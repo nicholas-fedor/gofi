@@ -207,7 +207,7 @@ func (s *Settings) Interface(ctx context.Context) (Interface, error) {
 //   - bool: whether the settings ask for the first run.
 //   - error: the read failure.
 func (s *Settings) FirstRunDue(ctx context.Context) (bool, error) {
-	on, err := Get(ctx, s, firstRun)
+	on, err := Get(ctx, s, FirstRun)
 	if err != nil {
 		return false, fmt.Errorf("read %s: %w", FirstRunKey, err)
 	}

@@ -6,6 +6,8 @@ package settings
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strconv"
 )
 
 // Key names a setting whose decoded value has type T, so a reader gets the value without naming
@@ -76,8 +78,8 @@ var (
 	LocalWatch = Key[bool]{name: LocalWatchKey}
 	// LocalPoll is the minutes between checks of a music folder gofi cannot watch.
 	LocalPoll = Key[int]{name: LocalPollKey}
-	// searchLocal is whether a search of every source includes the music folders.
-	searchLocal = Key[bool]{name: SearchLocalKey}
+	// SearchLocal is whether a search of every source includes the music folders.
+	SearchLocal = Key[bool]{name: SearchLocalKey}
 	// Theme is the theme family, or a single theme.
 	Theme = Key[string]{name: ThemeKey}
 	// Appearance is the dark or light variant, or auto to follow the terminal.
@@ -86,8 +88,8 @@ var (
 	mouse = Key[bool]{name: MouseKey}
 	// CoverArt is how covers draw.
 	CoverArt = Key[string]{name: CoverArtKey}
-	// firstRun is whether the first run shows while gofi has no music folders and no servers.
-	firstRun = Key[bool]{name: FirstRunKey}
+	// FirstRun is whether the first run shows while gofi has no music folders and no servers.
+	FirstRun = Key[bool]{name: FirstRunKey}
 	// qAction is what q does in the TUI: close it and keep gofi playing, or quit gofi.
 	qAction = Key[string]{name: QActionKey}
 	// Resume is whether the TUI of gofi serve opens as it was left, rather than afresh.
@@ -131,6 +133,22 @@ func Get[T any](ctx context.Context, cfg Reader, key Key[T]) (T, error) {
 	reading := read(ctx, cfg, key)
 
 	return reading.Value, reading.Err
+}
+
+// Put stores a typed setting's value, which the registry checks as [Settings.Set] checks text.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - cfg: the settings.
+//   - key: the setting.
+//   - value: the value to store.
+//
+// Returns:
+//   - error: a failure naming the setting when it refuses the value, or the write failure.
+func Put[T any](ctx context.Context, cfg Setter, key Key[T], value T) error {
+	_, err := cfg.Set(ctx, key.name, argsOf(value))
+
+	return err //nolint:wrapcheck // Settings failures name the setting, and callers say what they saved.
 }
 
 // Watch follows a typed setting. The channel receives the setting's current value first, then
@@ -226,12 +244,37 @@ func QuitsServe(ctx context.Context, cfg Reader) (bool, error) {
 //   - bool: the search.local value.
 //   - error: the read failure.
 func LocalSearch(ctx context.Context, cfg Reader) (bool, error) {
-	on, err := Get(ctx, cfg, searchLocal)
+	on, err := Get(ctx, cfg, SearchLocal)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", searchLocal.Name(), err)
+		return false, fmt.Errorf("read %s: %w", SearchLocal.Name(), err)
 	}
 
 	return on, nil
+}
+
+// argsOf returns a typed value as the arguments [Settings.Set] parses: one per path for a list
+// of paths, and the value's text otherwise.
+//
+// Parameters:
+//   - value: the value.
+//
+// Returns:
+//   - []string: the arguments.
+func argsOf(value any) []string {
+	switch value := value.(type) {
+	case []string:
+		return slices.Clone(value)
+	case bool:
+		return []string{strconv.FormatBool(value)}
+	case int:
+		return []string{strconv.Itoa(value)}
+	case float64:
+		return []string{strconv.FormatFloat(value, 'f', -1, 64)}
+	case string:
+		return []string{value}
+	default:
+		return []string{fmt.Sprint(value)}
+	}
 }
 
 // offer puts a reading in a one-slot channel that only its sender fills, replacing a reading the

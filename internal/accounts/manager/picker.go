@@ -6,7 +6,6 @@ package manager
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -160,7 +159,7 @@ func searchTarget(ctx context.Context, db *store.Store, name string) (accounts.A
 // Returns:
 //   - error: the settings failure.
 func setLocalInSearch(ctx context.Context, cfg *settings.Settings, on bool) error {
-	_, err := cfg.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(on)})
+	err := settings.Put(ctx, cfg, settings.SearchLocal, on)
 	if err != nil {
 		return fmt.Errorf("set %s in search: %w", source.LocalKey, err)
 	}

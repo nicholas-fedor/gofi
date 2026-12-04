@@ -293,8 +293,8 @@ func (t *Themes) read(pick theme.Pick) tea.Cmd {
 // Returns:
 //   - error: the failed writes, or nil.
 func savePick(ctx context.Context, store settings.Setter, pick theme.Pick) error {
-	_, themeErr := store.Set(ctx, settings.ThemeKey, []string{pick.Name})
-	_, modeErr := store.Set(ctx, settings.AppearanceKey, []string{pick.Mode})
+	themeErr := settings.Put(ctx, store, settings.Theme, pick.Name)
+	modeErr := settings.Put(ctx, store, settings.Appearance, pick.Mode)
 
 	err := errors.Join(themeErr, modeErr)
 	if err != nil {

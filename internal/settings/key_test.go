@@ -41,6 +41,42 @@ func TestGet(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownKey)
 }
 
+// TestPut covers storing a typed setting of each kind, which then reads back as stored, and a
+// value the setting refuses, which stores nothing.
+func TestPut(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	s, _ := newSettings(t)
+
+	require.NoError(t, Put(ctx, s, Key[int]{name: "audio.level"}, 7))
+	require.NoError(t, Put(ctx, s, Key[bool]{name: "ui.mouse"}, false))
+	require.NoError(t, Put(ctx, s, Key[string]{name: "ui.theme"}, "rose-pine"))
+	require.NoError(t, Put(ctx, s, Key[[]string]{name: "local.paths"}, []string{"/music", "/nas/music"}))
+
+	level, err := Get(ctx, s, Key[int]{name: "audio.level"})
+	require.NoError(t, err)
+	assert.Equal(t, 7, level)
+
+	mouse, err := Get(ctx, s, Key[bool]{name: "ui.mouse"})
+	require.NoError(t, err)
+	assert.False(t, mouse)
+
+	theme, err := Get(ctx, s, Key[string]{name: "ui.theme"})
+	require.NoError(t, err)
+	assert.Equal(t, "rose-pine", theme)
+
+	paths, err := Get(ctx, s, Key[[]string]{name: "local.paths"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"/music", "/nas/music"}, paths)
+
+	require.Error(t, Put(ctx, s, Key[int]{name: "audio.rate"}, 22_050), "a value outside the choices")
+
+	rate, err := Get(ctx, s, Key[int]{name: "audio.rate"})
+	require.NoError(t, err)
+	assert.Equal(t, 44_100, rate, "a refused value stores nothing")
+}
+
 // TestKeysMatchDefs covers every typed key naming a built-in setting whose kind decodes to the
 // key's type, so no typed read fails for its kind.
 func TestKeysMatchDefs(t *testing.T) {

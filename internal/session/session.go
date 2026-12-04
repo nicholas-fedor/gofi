@@ -122,7 +122,7 @@ func (s *Session) LogStart(log *zerolog.Logger) {
 // Returns:
 //   - error: the settings failure, naming the setting.
 func (s *Session) SetBackend(ctx context.Context, backend string) error {
-	_, err := s.Settings.Set(ctx, settings.SecretsBackendKey, []string{backend})
+	err := settings.Put(ctx, s.Settings, settings.SecretsBackend, backend)
 
 	return err //nolint:wrapcheck // Settings errors name the setting, and callers say what they saved.
 }

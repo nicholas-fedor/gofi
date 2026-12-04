@@ -213,7 +213,7 @@ func (ix *Indexer) Folders(ctx context.Context) ([]string, error) {
 // Returns:
 //   - error: the settings failure.
 func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
-	_, err := ix.cfg.Set(ctx, settings.LocalPathsKey, folders)
+	err := settings.Put(ctx, ix.cfg, settings.LocalPaths, folders)
 	if err != nil {
 		return fmt.Errorf("set %s: %w", settings.LocalPathsKey, err)
 	}

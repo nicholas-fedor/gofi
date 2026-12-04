@@ -79,7 +79,7 @@ func (d *firstRun) dismiss() tea.Cmd {
 	}
 
 	return d.rt.Run(func(ctx context.Context) tea.Msg {
-		_, err := store.Set(ctx, settings.FirstRunKey, []string{"false"})
+		err := settings.Put(ctx, store, settings.FirstRun, false)
 		if err != nil {
 			err = fmt.Errorf("set %s: %w", settings.FirstRunKey, err)
 		}
