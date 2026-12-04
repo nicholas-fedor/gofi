@@ -4,10 +4,12 @@
 package engine_test
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -18,6 +20,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
+
+// remoteBody reads a file as a server's response does, which cannot seek.
+type remoteBody struct {
+	io.ReadCloser
+}
 
 // Output settings and fixture lengths shared by the integration tests.
 const (
@@ -40,6 +47,25 @@ func openTrack(t *testing.T, name string) *engine.Track {
 	require.NoError(t, err)
 
 	return engine.NewTrack(dec, 1)
+}
+
+// openRemote decodes the named testdata file as a remote track, which cannot seek and decodes
+// ahead of the audio thread, failing the test on error.
+func openRemote(t *testing.T, name string) *engine.Track {
+	t.Helper()
+
+	f, err := os.Open(filepath.Join("..", "testdata", name))
+	require.NoError(t, err)
+
+	body := remoteBody{ReadCloser: f}
+
+	dec, err := decode.Decode(t.Context(), body, audio.CodecForName(name))
+	require.NoError(t, err)
+
+	buffered, err := decode.NewBuffered(t.Context(), decode.Feed{Decoded: dec, Stop: body})
+	require.NoError(t, err)
+
+	return engine.NewTrack(buffered, 1)
 }
 
 // closeFinished closes every track the engine has finished and returns how many it closed.
@@ -191,6 +217,103 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 		// The track may finish between Enqueue and Seek. Any other error is a bug.
 		if seekErr != nil {
 			require.ErrorIs(t, seekErr, engine.ErrNotCurrent)
+		}
+
+		_ = eng.Position(sink.Buffered())
+		closed += closeFinished(t, eng)
+	}
+
+	close(stop)
+	wg.Wait()
+
+	sink.Flush(func() { eng.Load(nil, 0) })
+
+	closed += closeFinished(t, eng)
+
+	assert.Equal(t, opened, closed, "every opened track is handed back to be closed")
+}
+
+// TestGaplessRemote covers two remote tracks played back to back through their decode-ahead
+// buffers. They play exactly the frames the local files play, with no fade at either start and
+// no silence between them, and the position follows the device as it does for local files.
+func TestGaplessRemote(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		play := func(open func(*testing.T, string) *engine.Track) [][2]float64 {
+			eng, sink := audiotest.OpenEngine(t, outRate, readAhead)
+			trackA := open(t, "s16-44k-stereo.flac")
+			trackB := open(t, "vorbis-44k.ogg")
+
+			// The whole of each track fits in its buffer, so each has decoded to its end.
+			synctest.Wait()
+
+			sink.Flush(func() { eng.Load(trackA, 0) })
+			eng.EnqueueAt(trackB, 0)
+			sink.Play()
+
+			out := sink.Advance(fixtureFrames + 50)
+
+			pos := eng.Position(sink.Buffered())
+			assert.Same(t, trackB, pos.Track)
+			assert.Equal(t, 50, elapsedFrames(pos))
+
+			out = append(out, sink.Advance(fixtureFrames)...)
+
+			assert.Equal(t, 2, closeFinished(t, eng))
+
+			return out
+		}
+
+		assert.Equal(t, play(openTrack), play(openRemote), "remote tracks play the frames local files play")
+	})
+}
+
+// TestRapidRemoteSwapsAreRaceFree plays remote tracks on one goroutine while another loads them,
+// queues them and swaps them, as seeks in remote tracks do, as fast as it can. Run with -race.
+func TestRapidRemoteSwapsAreRaceFree(t *testing.T) {
+	t.Parallel()
+
+	eng, sink := audiotest.OpenEngine(t, outRate, readAhead)
+	sink.Play()
+
+	stop := make(chan struct{})
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				sink.Advance(256)
+			}
+		}
+	})
+
+	opened := 0
+	closed := 0
+
+	for i := range 10 {
+		track := openRemote(t, "s16-44k-stereo.flac")
+		next := openRemote(t, "vorbis-44k.ogg")
+		reopened := openRemote(t, "s16-44k-stereo.flac")
+		opened += 3
+
+		sink.Flush(func() { eng.Load(track, 0) })
+		eng.EnqueueAt(next, 0)
+
+		var swapErr error
+
+		sink.Flush(func() { swapErr = eng.Swap(track, reopened, time.Duration(i)*10*time.Millisecond) })
+
+		// The track may finish before the swap, which then refuses. Any other error is a bug.
+		if swapErr != nil {
+			require.ErrorIs(t, swapErr, engine.ErrNotCurrent)
+			require.NoError(t, reopened.Close())
+
+			closed++
 		}
 
 		_ = eng.Position(sink.Buffered())

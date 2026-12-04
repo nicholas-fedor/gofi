@@ -3,7 +3,8 @@
 
 // Package decode turns the encoded audio of a stream into stereo frames. [Decode] decodes MP3,
 // FLAC, Vorbis and WAV natively, after it checks the headers a decoder would read unsafely. It
-// takes ownership of the stream it is given. [NewLive] decodes a live stream ahead of the audio
-// thread and redials it when its connection drops. [Guard] turns a decoder's panic into its
-// failure, so a malformed file ends its track rather than gofi.
+// takes ownership of the stream it is given. [NewBuffered] decodes a remote track ahead of the
+// audio thread, so a server that stalls plays silence rather than holding up the device.
+// [NewLive] does the same for a live stream and redials it when its connection drops. [Guard]
+// turns a decoder's panic into its failure, so a malformed file ends its track rather than gofi.
 package decode

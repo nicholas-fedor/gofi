@@ -81,3 +81,36 @@ func (t *Track) Reconnecting() bool {
 
 	return ok && live.Reconnecting()
 }
+
+// silenced returns how many frames of silence the track's decoder has played for stalls.
+//
+// Returns:
+//   - int64: the frames of silence at the decoder's rate, or 0 for a decoder that never stalls.
+func (t *Track) silenced() int64 {
+	buffered, ok := t.dec.Stream.(*decode.Buffered)
+	if !ok {
+		return 0
+	}
+
+	return buffered.Silenced()
+}
+
+// stalled returns how many of the frames the track just streamed were silence for a stall. Call
+// it with the engine lock held.
+//
+// Parameters:
+//   - before: what silenced returned before the frames were streamed.
+//
+// Returns:
+//   - int: the frames of silence, at the rate the track plays at.
+func (t *Track) stalled(before int64) int {
+	after := t.silenced()
+	if after == before {
+		return 0
+	}
+
+	// The totals convert whole, so rounding never adds up over many stalls.
+	from, to := int64(t.dec.Format.SampleRate), int64(t.rate)
+
+	return int(after*to/from - before*to/from)
+}

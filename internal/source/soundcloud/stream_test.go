@@ -46,7 +46,8 @@ func registered(src *service, id int) (*source.Registry, *queue.Item) {
 	return reg, &queue.Item{Source: src.key, Ref: soundcloudtest.TrackURN(id)}
 }
 
-// played decodes a stream to its end.
+// played decodes a stream to its end. A remote track plays silence while it waits for the
+// server, which does not count.
 //
 // Parameters:
 //   - t: the test.
@@ -72,6 +73,10 @@ func played(t *testing.T, dec *decode.Decoded) time.Duration {
 	}
 
 	require.NoError(t, dec.Stream.Err())
+
+	if buffered, ok := dec.Stream.(*decode.Buffered); ok {
+		frames -= int(buffered.Silenced())
+	}
 
 	length, _ := audio.FrameTime(int64(frames), int(dec.Format.SampleRate))
 

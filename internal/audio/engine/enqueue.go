@@ -30,7 +30,7 @@ func (e *Engine) EnqueueAt(track *Track, offset time.Duration) {
 	case e.cur == nil:
 		e.cur = track
 		e.segments = append(e.segments, segment{
-			track: track, start: e.cursorLocked(), offset: offset, rate: track.rate,
+			track: track, start: e.cursorLocked(), offset: offset, rate: track.rate, still: false,
 		})
 		e.wantLocked()
 	default:
@@ -62,7 +62,7 @@ func (e *Engine) Swap(old, track *Track, offset time.Duration) error {
 
 	e.finished = append(e.finished, Finished{Track: old, Err: nil})
 	e.cur = track
-	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: track.rate}}
+	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: track.rate, still: false}}
 	e.wantLocked()
 
 	return nil

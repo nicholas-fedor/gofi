@@ -97,10 +97,12 @@ func (o *Opener) Live(item *queue.Item) bool {
 	return err == nil && player.Live
 }
 
-// Open opens item through its source and decodes it. A live stream, such as an internet radio
-// station's, redials when its connection ends and plays silence meanwhile. What a live stream
-// says about itself is recorded before the decoder is returned, so the snapshot that shows it
-// comes after the record. The decoder carries the stream's feed.
+// Open opens item through its source and decodes it. A stream from anywhere but a local file
+// decodes ahead of the audio thread, so a server that stalls plays silence rather than holding
+// up the device. A live stream, such as an internet radio station's, also redials when its
+// connection ends. What a live stream says about itself is recorded before the decoder is
+// returned, so the snapshot that shows it comes after the record. The decoder carries the
+// stream's feed.
 func (o *Opener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	player, err := o.sources.Lookup(item.Source)
 	if err != nil {
@@ -123,11 +125,9 @@ func (o *Opener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, e
 		return nil, err //nolint:wrapcheck // The decoder's failure says it failed to decode.
 	}
 
-	if stream.Redial != nil {
-		// A live stream outlasts its connections: it redials when one ends.
-		feed := decode.Feed{Decoded: decoded, Stop: stream.Body}
-
-		decoded = decode.NewLive(ctx, feed, &redialer{redial: stream.Redial, external: o.external})
+	decoded, err = o.ahead(ctx, stream, decoded)
+	if err != nil {
+		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
 	decoded.Live = stream.Live
@@ -147,4 +147,30 @@ func (o *Opener) Unavailable(item *queue.Item) bool {
 	player, err := o.sources.Lookup(item.Source)
 
 	return err == nil && player.Warm != nil && player.Warm.Unavailable(item.Ref)
+}
+
+// ahead has a stream from anywhere but a local file decoded ahead of the audio thread, so the
+// device never waits on the network. A live stream redials when its connection ends. Any other
+// remote stream waits for its first frames before it is returned, so it starts at once. A local
+// file decodes as the device reads it, since the sink reads it ahead from the disk.
+//
+// Parameters:
+//   - ctx: bounds the wait for the first frames, and the stream for as long as it plays.
+//   - stream: the stream.
+//   - decoded: the stream's decoder, which ahead takes over.
+//
+// Returns:
+//   - *decode.Decoded: the decoder the device reads.
+//   - error: ctx's error when it ended before the first frames, after the decoder is closed.
+func (o *Opener) ahead(ctx context.Context, stream *audio.Stream, decoded *decode.Decoded) (*decode.Decoded, error) {
+	feed := decode.Feed{Decoded: decoded, Stop: stream.Body}
+
+	switch {
+	case stream.Redial != nil:
+		return decode.NewLive(ctx, feed, &redialer{redial: stream.Redial, external: o.external}), nil
+	case stream.Path == "":
+		return decode.NewBuffered(ctx, feed) //nolint:wrapcheck // The caller names the source.
+	default:
+		return decoded, nil
+	}
 }

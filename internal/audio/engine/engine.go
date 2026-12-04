@@ -33,10 +33,17 @@ type Position struct {
 // segment marks the output frame at which a track starts being heard, and the rate its frames
 // play at.
 type segment struct {
-	track  *Track
-	start  int64
+	// track is the track heard, or nil for silence after the last track.
+	track *Track
+	// start is the output frame the segment starts at.
+	start int64
+	// offset is where in the track the segment starts.
 	offset time.Duration
-	rate   int
+	// rate is the rate the track's frames play at.
+	rate int
+	// still reports whether the segment is silence a stalled track played, over which the
+	// track's position holds at offset.
+	still bool
 }
 
 // Engine is the [output.FrameSource] that plays a current track and an optional next track gaplessly.
@@ -128,7 +135,7 @@ func (e *Engine) Load(track *Track, offset time.Duration) {
 	}
 
 	e.cur, e.next, e.nextOffset = track, nil, 0
-	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: rateOf(track)}}
+	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: rateOf(track), still: false}}
 	e.wantLocked()
 }
 
@@ -160,11 +167,7 @@ func (e *Engine) Position(buffered int) Position {
 		return Position{}
 	}
 
-	// The sink can briefly report more buffered frames than were played since the segment
-	// started, so elapsed never goes below the segment offset.
-	heard, _ := audio.FrameTime(max(played-seg.start, 0), seg.rate)
-
-	return Position{Track: seg.track, Elapsed: seg.offset + heard}
+	return Position{Track: seg.track, Elapsed: seg.elapsed(played)}
 }
 
 // Seek moves t to pos. The track t must be the current track. Call Seek inside [output.Sink.Flush].
@@ -191,7 +194,7 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 
 	offset, _ := audio.FrameTime(int64(frame), int(track.dec.Format.SampleRate))
 
-	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: track.rate}}
+	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: track.rate, still: false}}
 
 	return nil
 }
@@ -242,7 +245,9 @@ func (e *Engine) Tracks() (cur, next *Track) {
 // advanceLocked retires the current track and starts the next one at output frame at.
 func (e *Engine) advanceLocked(at int64) {
 	e.finished = append(e.finished, Finished{Track: e.cur, Err: e.cur.streamer.Err()})
-	e.segments = append(e.segments, segment{track: e.next, start: at, offset: e.nextOffset, rate: rateOf(e.next)})
+	e.segments = append(e.segments, segment{
+		track: e.next, start: at, offset: e.nextOffset, rate: rateOf(e.next), still: false,
+	})
 	e.cur, e.next, e.nextOffset = e.next, nil, 0
 	e.wantLocked()
 
@@ -259,12 +264,14 @@ func (e *Engine) cursorLocked() int64 {
 
 // fill fills chunk and advances the write cursor. Each track's frames get that track's gain, so
 // a gapless change of track changes the gain on the exact frame. While the output must switch
-// rates first, the rest of the chunk is silence.
+// rates first, the rest of the chunk is silence. The silence a remote track plays while its
+// server stalls holds the track's position.
 //
-// The decoder streams outside the engine lock, so a remote track whose decoder waits on the
-// network holds up only the audio, never the controller's calls into the engine. Load and Seek
-// change the current track and its decoder. They run inside [output.Sink.Flush], which never runs while
-// the sink streams. So the track cannot change while it decodes.
+// The decoder streams outside the engine lock, so a slow decoder holds up only the audio, never
+// the controller's calls into the engine. A remote track decodes ahead on a goroutine of its own,
+// so its decoder never waits on the network here. Load and Seek change the current track and its
+// decoder. They run inside [output.Sink.Flush], which never runs while the sink streams. So the
+// track cannot change while it decodes.
 func (e *Engine) fill(chunk [][2]float64) {
 	filled := 0
 
@@ -279,11 +286,17 @@ func (e *Engine) fill(chunk [][2]float64) {
 			break
 		}
 
+		before := cur.silenced()
 		streamed, ok := cur.streamer.Stream(chunk[filled:])
 
 		e.mu.Lock()
 
 		cur.level.apply(chunk[filled : filled+streamed])
+
+		stalled := min(cur.stalled(before), streamed)
+		if stalled > 0 {
+			e.stallLocked(cur, e.cursorLocked()+int64(filled+streamed-stalled), stalled)
+		}
 
 		filled += streamed
 

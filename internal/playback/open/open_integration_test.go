@@ -4,33 +4,88 @@
 package open_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// errOffline is the error failingSource returns.
-var errOffline = errors.New("offline")
+// Errors the fake sources return.
+var (
+	// errOffline is the error failingSource returns.
+	errOffline = errors.New("offline")
+	// errHungUp is the error a stalled body's read returns once the body is closed.
+	errHungUp = errors.New("hung up")
+)
 
 // failingSource is a source whose every Open fails, like a remote server that is down.
 type failingSource struct{}
 
+// stallingBody sends the first bytes of a file, then waits as a server that stops sending does,
+// until it is closed.
+type stallingBody struct {
+	// data is what the server sends before it stalls.
+	data *bytes.Reader
+	// closed is closed by Close, which ends a read that waits.
+	closed chan struct{}
+	// once makes Close safe to call twice.
+	once sync.Once
+}
+
+// stallingSource streams its one body from a server, as a media server streams a song.
+type stallingSource struct {
+	// body is the body every open streams.
+	body *stallingBody
+}
+
 // Open always fails as offline.
 func (failingSource) Open(context.Context, string) (*audio.Stream, error) {
 	return nil, errOffline
+}
+
+// Read sends what is left of the data, then waits until the body is closed.
+func (b *stallingBody) Read(dst []byte) (int, error) {
+	if b.data.Len() > 0 {
+		return b.data.Read(dst)
+	}
+
+	<-b.closed
+
+	return 0, errHungUp
+}
+
+// Close ends a read that waits.
+func (b *stallingBody) Close() error {
+	b.once.Do(func() { close(b.closed) })
+
+	return nil
+}
+
+// Open streams the body through a read-ahead, as the media servers' sources do.
+func (s stallingSource) Open(context.Context, string) (*audio.Stream, error) {
+	return &audio.Stream{
+		Body: readahead.New(s.body, 0), Redial: nil, Live: nil, Path: "", Codec: audio.CodecWAV, Start: 0, Length: 0,
+	}, nil
 }
 
 // fixture returns the absolute path of the named file in the audio package's testdata.
@@ -143,4 +198,98 @@ func TestOpenerOpenFFmpeg(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, decoded.Seekable)
 	require.NoError(t, decoded.Stream.Close())
+}
+
+// TestOpenerRemoteStallPlaysSilence covers a remote track whose server stops sending partway
+// through, with the device pulling frames on a goroutine of its own. The device plays the audio
+// that arrived, then silence, and never waits on the network. A stop flushes the sink within a
+// device period instead of waiting for the server.
+func TestOpenerRemoteStallPlaysSilence(t *testing.T) {
+	t.Parallel()
+
+	data, err := os.ReadFile(fixture(t, "s16-44k.wav"))
+	require.NoError(t, err)
+
+	// About 340 ms of the 500 ms tone arrive before the server stalls.
+	body := &stallingBody{data: bytes.NewReader(data[:60_000]), closed: make(chan struct{}), once: sync.Once{}}
+	t.Cleanup(func() { _ = body.Close() })
+
+	reg := source.NewRegistry()
+	reg.Register("remote", source.Player{Open: stallingSource{body: body}})
+
+	dec, err := open.New(reg, nil, nil).Open(t.Context(), &queue.Item{Source: "remote", Ref: "song"})
+	require.NoError(t, err)
+
+	eng, sink := audiotest.OpenEngine(t, output.DefaultSampleRate, 441)
+	track := engine.NewTrack(dec, 1)
+
+	sink.Flush(func() { eng.Load(track, 0) })
+	sink.Play()
+
+	var (
+		silent atomic.Bool
+		device sync.WaitGroup
+	)
+
+	stop := make(chan struct{})
+
+	// The device pulls 10 ms at a time, ten times faster than it plays, as long as it can.
+	device.Go(func() {
+		for {
+			select {
+			case <-stop:
+				return
+			case <-time.After(time.Millisecond):
+			}
+
+			silent.Store(isSilent(sink.Advance(441)))
+		}
+	})
+
+	t.Cleanup(func() {
+		// Ending the stall lets a device that waits on it go on, so it can stop.
+		_ = body.Close()
+
+		close(stop)
+		device.Wait()
+
+		sink.Flush(func() { eng.Load(nil, 0) })
+
+		for _, done := range eng.TakeFinished() {
+			_ = done.Track.Close()
+		}
+	})
+
+	require.Eventually(t, silent.Load, 2*time.Second, 5*time.Millisecond,
+		"the device plays silence while the server sends nothing")
+
+	flushed := make(chan struct{})
+
+	go func() {
+		defer close(flushed)
+
+		sink.Flush(func() { eng.Load(nil, 0) })
+	}()
+
+	select {
+	case <-flushed:
+	case <-time.After(250 * time.Millisecond):
+		require.Fail(t, "a stop waits on the stalled server")
+	}
+}
+
+// isSilent reports whether frames hold only silence. No frames are not silence, since the device
+// pulled nothing.
+func isSilent(frames [][2]float64) bool {
+	if len(frames) == 0 {
+		return false
+	}
+
+	for _, frame := range frames {
+		if frame != [2]float64{} {
+			return false
+		}
+	}
+
+	return true
 }

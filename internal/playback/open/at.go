@@ -53,8 +53,8 @@ var _ decode.Redialer = (*redialer)(nil)
 // OpenAt opens item partway through, at offset, for a seek in a track that cannot seek in
 // place. The stream may start before offset, as a FLAC seek point or a server's whole-second
 // offset does. The decoder still starts at offset exactly, because the frames between are
-// decoded and dropped here, off the audio thread. Its read-ahead is filled before it is
-// returned.
+// decoded and dropped here, off the audio thread. Its read-ahead is filled and its first frames
+// are decoded before it is returned.
 //
 // Parameters:
 //   - ctx: bounds the open, and the stream for as long as it plays.
@@ -92,21 +92,10 @@ func (o *Opener) OpenAt(
 		return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	in := decode.Input{Body: stream.Body, Path: stream.Path, Codec: stream.Codec, Rate: item.Format.SampleRate}
-
-	dec, err := decode.Open(ctx, in, o.external)
+	dec, start, err := o.decodeAt(ctx, item, stream, offset)
 	if err != nil {
-		return nil, 0, err //nolint:wrapcheck // The decoder's failure says it failed to decode.
-	}
-
-	start, err := skipTo(dec, stream.Start, offset)
-	if err != nil {
-		_ = dec.Stream.Close()
-
 		return nil, 0, err
 	}
-
-	dec.Frames = audio.FrameCount(stream.Length, int(dec.Format.SampleRate))
 
 	if body, ok := stream.Body.(prefiller); ok {
 		err = body.Prime(ctx, primeBytes)
@@ -115,6 +104,11 @@ func (o *Opener) OpenAt(
 
 			return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
 		}
+	}
+
+	dec, err = o.ahead(ctx, stream, dec)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
 	return dec, start, nil
@@ -156,6 +150,42 @@ func (d *redialer) Redial(ctx context.Context) (decode.Feed, error) {
 			return decode.Feed{}, err //nolint:wrapcheck // The decoder's failure says it failed to decode.
 		}
 	}
+}
+
+// decodeAt decodes a stream its source opened partway through, from offset on. The frames
+// between where the stream starts and offset are decoded and dropped.
+//
+// Parameters:
+//   - ctx: bounds the stream for as long as it plays.
+//   - item: the item, whose format names the stream's rate.
+//   - stream: the stream, which decodeAt takes over.
+//   - offset: where playback is to start.
+//
+// Returns:
+//   - *decode.Decoded: the decoder, at offset, whose length is the whole track's when the stream
+//     says it.
+//   - [time.Duration]: where the decoder now is.
+//   - error: the decode failure, after the stream is closed.
+func (o *Opener) decodeAt(
+	ctx context.Context, item *queue.Item, stream *audio.Stream, offset time.Duration,
+) (*decode.Decoded, time.Duration, error) {
+	in := decode.Input{Body: stream.Body, Path: stream.Path, Codec: stream.Codec, Rate: item.Format.SampleRate}
+
+	dec, err := decode.Open(ctx, in, o.external)
+	if err != nil {
+		return nil, 0, err //nolint:wrapcheck // The decoder's failure says it failed to decode.
+	}
+
+	start, err := skipTo(dec, stream.Start, offset)
+	if err != nil {
+		_ = dec.Stream.Close()
+
+		return nil, 0, err
+	}
+
+	dec.Frames = audio.FrameCount(stream.Length, int(dec.Format.SampleRate))
+
+	return dec, start, nil
 }
 
 // skipTo decodes and drops the frames from where a stream starts to offset.

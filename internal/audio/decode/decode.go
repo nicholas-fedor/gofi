@@ -34,7 +34,7 @@ type Decoded struct {
 	Seekable bool
 }
 
-// chunkFrames bounds how many frames the live decoder moves under its lock at a time, as the
+// chunkFrames bounds how many frames a stream decoded ahead moves under its lock at a time, as the
 // audio thread rules ask.
 const chunkFrames = 1024
 
