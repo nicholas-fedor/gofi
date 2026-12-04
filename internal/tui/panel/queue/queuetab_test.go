@@ -240,8 +240,8 @@ func TestQueueMarksLoad(t *testing.T) {
 		r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})
 
 		play(r, []queue.Item{
-			queue.ItemOf(library.LocalTrack("Teardrop")), angel, stations.Item(groove.Name, groove.URL, "MP3", 128),
-			stations.Item("Dead Air", "https://dead.example/air", "MP3", 128),
+			queue.ItemOf(library.LocalTrack("Teardrop")), angel, stations.Item(groove.Name, groove.URL, "MP3", "", 128),
+			stations.Item("Dead Air", "https://dead.example/air", "MP3", "", 128),
 		})
 		require.NotContains(t, r.Frame(), "╭─ Queue ", "another view shows")
 
@@ -303,7 +303,7 @@ func queueRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, 
 
 	items := []queue.Item{
 		queue.ItemOf(library.LocalTrack("Angel")), queue.ItemOf(library.LocalTrack("Teardrop")),
-		stations.Item(groove.Name, groove.URL, "MP3", 128),
+		stations.Item(groove.Name, groove.URL, "MP3", "", 128),
 	}
 
 	play(r, items)

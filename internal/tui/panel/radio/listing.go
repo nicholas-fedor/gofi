@@ -62,8 +62,8 @@ func (s *State) Focused() (view.Row, bool) {
 
 	row.Station = &stations.Station{
 		Added: time.Time{}, Name: listed.Name, URL: listed.URL, Genre: listed.Genre, Codec: listed.Codec,
-		Country: listed.Country, Description: "", Homepage: "", UUID: "", ID: listed.ID, Kbps: listed.Kbps,
-		Variable: listed.Variable,
+		Country: listed.Country, Description: "", Homepage: "", Logo: listed.Logo, UUID: "", ID: listed.ID,
+		Kbps: listed.Kbps, Variable: listed.Variable,
 	}
 
 	return row, true
@@ -144,8 +144,8 @@ func (s *State) station() (listedStation, bool) {
 func stationRow(station *stations.Station, decoder ffmpeg.Support) listedStation {
 	return listedStation{
 		Name: station.Name, URL: station.URL, Genre: station.Genre, Codec: station.Codec,
-		Country: station.Country, Kbps: station.Kbps, Decoder: decoder, ID: station.ID, Variable: station.Variable,
-		Favorite: false,
+		Country: station.Country, Logo: station.Logo, Kbps: station.Kbps, Decoder: decoder, ID: station.ID,
+		Variable: station.Variable, Favorite: false,
 	}
 }
 

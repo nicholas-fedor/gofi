@@ -37,6 +37,9 @@ type Station struct {
 	Description string
 	// Homepage is the station's web site.
 	Homepage string
+	// Logo is the link to the station's logo, as radio-browser.info lists it, which shows in the
+	// cover's place while the station's stream names no art.
+	Logo string
 	// UUID is the station's ID in radio-browser.info, in lower case, for a station added from
 	// there. A play of it tells radio-browser it was started.
 	UUID string
@@ -61,6 +64,8 @@ type Details struct {
 	Codec string
 	// Homepage is the station's web site, an http or https URL.
 	Homepage string
+	// Logo is the link to the station's logo, an http or https URL.
+	Logo string
 	// UUID is the station's ID in radio-browser.info.
 	UUID string
 	// Kbps is the stream's bitrate in kilobits per second.
@@ -78,7 +83,7 @@ const (
 	maxText = 200
 	// countryLength is the length of a country code.
 	countryLength = 2
-	// maxURL is the longest homepage, in bytes.
+	// maxURL is the longest homepage or logo link, in bytes.
 	maxURL = 2048
 	// maxKbps is the highest bitrate taken as real.
 	maxKbps = 100_000
@@ -145,7 +150,7 @@ func (l *Library) add(ctx context.Context, name, rawURL string, details Details)
 	added := Station{
 		Added: time.Now().Truncate(time.Second), Name: name, URL: rawURL, Genre: details.Genre,
 		Codec: details.Codec, Country: details.Country, Description: "", Homepage: details.Homepage,
-		UUID: details.UUID, ID: 0, Kbps: details.Kbps, Variable: details.Variable,
+		Logo: details.Logo, UUID: details.UUID, ID: 0, Kbps: details.Kbps, Variable: details.Variable,
 	}
 
 	err = l.db.Write(ctx, func(tx *sql.Tx) error {
@@ -163,11 +168,11 @@ func (l *Library) add(ctx context.Context, name, rawURL string, details Details)
 
 		// A detail left out stays NULL, so the stream's report can fill it.
 		insertErr := tx.QueryRowContext(ctx, `INSERT INTO radio_stations
-				(name, url, added, genre, country, codec, kbps, variable, homepage, uuid)
+				(name, url, added, genre, country, codec, kbps, variable, homepage, logo, uuid)
 			VALUES (?, ?, ?, nullif(?, ''), nullif(?, ''), nullif(?, ''), nullif(?, 0), ?, nullif(?, ''),
-				nullif(?, ''))
+				nullif(?, ''), nullif(?, ''))
 			RETURNING id`, name, rawURL, added.Added.Unix(), details.Genre, details.Country, details.Codec,
-			details.Kbps, variableOf(&details), details.Homepage, details.UUID).Scan(&added.ID)
+			details.Kbps, variableOf(&details), details.Homepage, details.Logo, details.UUID).Scan(&added.ID)
 		if insertErr != nil {
 			return fmt.Errorf("insert: %w", insertErr)
 		}
@@ -284,7 +289,7 @@ func query(ctx context.Context, db *store.Store, clause string, args ...any) ([]
 	found, err := store.Rows(ctx, db.Read(), scanStation, `
 		SELECT id, name, url, added, coalesce(genre, ''), coalesce(codec, ''), coalesce(kbps, 0),
 			coalesce(variable, 0), coalesce(country, ''), coalesce(description, ''), coalesce(homepage, ''),
-			coalesce(uuid, '')
+			coalesce(logo, ''), coalesce(uuid, '')
 		FROM radio_stations `+clause, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list stations: %w", err)
@@ -309,7 +314,7 @@ func scanStation(rows *sql.Rows) (Station, error) {
 
 	err := rows.Scan(&station.ID, &station.Name, &station.URL, &added, &station.Genre, &station.Codec,
 		&station.Kbps, &station.Variable, &station.Country, &station.Description, &station.Homepage,
-		&station.UUID)
+		&station.Logo, &station.UUID)
 	if err != nil {
 		return Station{}, fmt.Errorf("read station: %w", err)
 	}

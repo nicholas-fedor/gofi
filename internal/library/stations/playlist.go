@@ -189,7 +189,7 @@ func (l *Library) ImportStations(ctx context.Context, entries []Entry) (Tally, e
 
 	for _, entry := range entries {
 		_, err := l.add(ctx, entry.Name, entry.URL, Details{
-			Genre: "", Country: "", Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
+			Genre: "", Country: "", Codec: "", Homepage: "", Logo: "", UUID: "", Kbps: 0, Variable: false,
 		})
 
 		switch {

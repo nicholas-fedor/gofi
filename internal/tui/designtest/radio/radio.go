@@ -127,8 +127,8 @@ func BoardStations() []stations.Station {
 	for _, row := range rows {
 		all = append(all, stations.Station{
 			Added: time.Time{}, Name: row.name, URL: "https://radio.example/" + strings.ReplaceAll(row.name, " ", "-"),
-			Genre: row.genre, Codec: row.codec, Country: row.country, Description: "", Homepage: "", UUID: "", ID: 0,
-			Kbps: row.kbps, Variable: false,
+			Genre: row.genre, Codec: row.codec, Country: row.country, Description: "", Homepage: "", Logo: "",
+			UUID: "", ID: 0, Kbps: row.kbps, Variable: false,
 		})
 	}
 

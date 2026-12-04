@@ -81,7 +81,7 @@ func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
 			continue
 		}
 
-		item := stations.Item("", key.Ref, "", 0)
+		item := stations.Item("", key.Ref, "", "", 0)
 
 		fav, err := l.Current(ctx, &item, KindStation)
 

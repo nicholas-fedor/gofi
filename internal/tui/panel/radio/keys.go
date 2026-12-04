@@ -149,7 +149,7 @@ func (s *State) withStation(fn action) tea.Cmd {
 	}
 
 	station := &s.stations[s.pos.Cursor]
-	item, ctrl := stations.Item(station.Name, station.URL, station.Codec, station.Kbps), s.rt.Player
+	item, ctrl := stations.Item(station.Name, station.URL, station.Codec, station.Logo, station.Kbps), s.rt.Player
 
 	return s.rt.Call(func(ctx context.Context) error { return fn(ctx, ctrl, &item) })
 }

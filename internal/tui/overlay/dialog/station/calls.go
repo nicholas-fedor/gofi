@@ -71,8 +71,8 @@ func added(adder adder) *kind.Target {
 		Done: nil,
 		Submit: func(ctx context.Context, call kind.Call, in *signin.Inputs) tea.Msg {
 			details := stations.Details{
-				Genre: in.Text[fieldGenre], Country: in.Text[fieldCountry], Codec: "", Homepage: "", UUID: "", Kbps: 0,
-				Variable: false,
+				Genre: in.Text[fieldGenre], Country: in.Text[fieldCountry], Codec: "", Homepage: "", Logo: "", UUID: "",
+				Kbps: 0, Variable: false,
 			}
 
 			_, err := adder.AddStation(ctx, in.Text[fieldName], in.Text[fieldURL], details)

@@ -30,26 +30,27 @@ type artLinks struct {
 // keptLinks is the most art links a source remembers.
 const keptLinks = 64
 
-// Art fetches the art a station named in its stream with what is on air, such as the album's
-// cover or the station's logo. It reaches the user's own network only when the station that
-// named the link is on it, as the station's stream does.
+// Art fetches the art of a station: what its stream named with what is on air, such as the
+// album's cover, or its logo. A link a stream named reaches the user's own network only when that
+// station is on it, as the station's stream does. Any other link, such as a logo radio-browser.info
+// lists, never reaches it.
 //
 // Parameters:
 //   - ctx: bounds the request and the read.
-//   - link: the art link, as [audio.OnAir] carries it.
+//   - link: the art link, as [audio.OnAir] or a station's logo carries it.
 //
 // Returns:
 //   - [io.ReadCloser]: the image.
 //   - string: its media type, such as image/jpeg.
-//   - error: [source.ErrNoArt] for a link no station named since gofi started, one that is gone,
-//     or one that leads to no image, or the request's redacted failure.
+//   - error: [source.ErrNoArt] for a link that is gone or that leads to no image, or the
+//     request's redacted failure.
 func (s *Source) Art(ctx context.Context, link string) (io.ReadCloser, string, error) {
-	station, ok := s.links.namedBy(link)
-	if !ok {
-		return nil, "", source.ErrNoArt
+	guarded := httpx.WithPublicOrigin(ctx)
+	if station, ok := s.links.namedBy(link); ok {
+		guarded = httpx.WithOrigin(ctx, station)
 	}
 
-	ctx, cancel := context.WithTimeout(httpx.WithOrigin(ctx, station), httpx.APITimeout)
+	ctx, cancel := context.WithTimeout(guarded, httpx.APITimeout)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, http.NoBody)

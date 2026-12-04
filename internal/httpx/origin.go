@@ -80,6 +80,18 @@ func WithOrigin(ctx context.Context, rawURL string) context.Context {
 	return context.WithValue(ctx, originKey{}, from)
 }
 
+// WithPublicOrigin returns a context whose requests never reach the user's own network, for an
+// address a public listing named, such as a station's logo that radio-browser.info lists.
+//
+// Parameters:
+//   - ctx: the requests' context.
+//
+// Returns:
+//   - [context.Context]: the context.
+func WithPublicOrigin(ctx context.Context) context.Context {
+	return context.WithValue(ctx, originKey{}, &startPoint{host: "", local: atomic.Bool{}})
+}
+
 // originDialer returns a dial function that keeps the requests of a context with an origin to
 // the addresses [WithOrigin] allows, and dials as dialer does otherwise.
 //

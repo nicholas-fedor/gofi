@@ -33,7 +33,8 @@ func addStation(
 	ctx context.Context, out io.Writer, dataDir, name, rawURL string, addFlags *radioflags.AddFlags,
 ) error {
 	details := stations.Details{
-		Genre: addFlags.Genre, Country: addFlags.Country, Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
+		Genre: addFlags.Genre, Country: addFlags.Country, Codec: "", Homepage: "", Logo: "", UUID: "", Kbps: 0,
+		Variable: false,
 	}
 
 	return keep(ctx, out, dataDir, name, rawURL, details)

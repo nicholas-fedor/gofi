@@ -155,7 +155,7 @@ func TestAddListedDetails(t *testing.T) {
 
 	fip, err := NewLibrary(db).AddStation(ctx, "FIP", "https://icecast.radiofrance.fr/fip-hifi.aac", Details{
 		Genre: "jazz / eclectic", Country: "fr", Codec: " aac ", Homepage: " https://www.radiofrance.fr/fip ",
-		UUID: strings.ToUpper(fipUUID), Kbps: 192, Variable: false,
+		Logo: " https://www.radiofrance.fr/fip.png ", UUID: strings.ToUpper(fipUUID), Kbps: 192, Variable: false,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "AAC", fip.Codec)
@@ -174,6 +174,7 @@ func TestAddListedDetails(t *testing.T) {
 	assert.Equal(t, grooveReport.Description, found.Description, "the stream fills what the directory left out")
 	assert.Equal(t, fipUUID, found.UUID)
 	assert.Equal(t, "https://www.radiofrance.fr/fip", found.Homepage)
+	assert.Equal(t, "https://www.radiofrance.fr/fip.png", found.Logo, "the listed logo stays")
 }
 
 // TestVariableWithoutCodec covers whether a bitrate varies staying unknown without a codec, so
@@ -208,7 +209,8 @@ func TestVariableWithoutCodec(t *testing.T) {
 }
 
 // TestDetailRefusals covers the details the database does not take: an overlong codec, a
-// bitrate out of range, a homepage that is not a web address, and an ID that is not a UUID.
+// bitrate out of range, a homepage or a logo that is not a web address, and an ID that is not a
+// UUID.
 func TestDetailRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -220,6 +222,7 @@ func TestDetailRefusals(t *testing.T) {
 		"huge kbps":     {Kbps: maxKbps + 1},
 		"homepage":      {Homepage: "javascript:alert(1)"},
 		"long homepage": {Homepage: "https://radio.example/" + strings.Repeat("x", maxURL)},
+		"logo":          {Logo: "file:///etc/passwd"},
 		"uuid":          {UUID: "56f6bfc1"},
 	}
 

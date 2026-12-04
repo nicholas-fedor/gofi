@@ -198,7 +198,7 @@ func TestStationKeys(t *testing.T) {
 		r := stationsRig(t, tt.list, kept)
 		r.d.list.Pos.Cursor = tt.row
 
-		r.ctrl.EXPECT().Play(mock.Anything, []queue.Item{stations.Item(boardStation, boardStationURL, "", 0)}, 0).
+		r.ctrl.EXPECT().Play(mock.Anything, []queue.Item{stations.Item(boardStation, boardStationURL, "", "", 0)}, 0).
 			Return(nil).Once()
 
 		cmd, ok := r.d.detailKey(keymap.Enter)

@@ -159,7 +159,7 @@ func TestActionRow(t *testing.T) {
 
 		assert.True(t, r.noRow(t), "nothing plays")
 
-		stream := stations.Item("FIP", "https://fip.example", "", 0)
+		stream := stations.Item("FIP", "https://fip.example", "", "", 0)
 		r.Send(live.StateMsg(playback.State{Queue: []queue.Entry{{Item: stream, ID: 1}}, Current: 1}))
 
 		row = r.favoredRow(t)
@@ -229,7 +229,7 @@ func TestListsActionRow(t *testing.T) {
 		require.NoError(t, err)
 
 		recent.played(t, new(queue.ItemOf(library.LocalTrack("Angel"))), time.Hour)
-		recent.played(t, new(stations.Item(played.Name, played.URL, "", 0)), time.Minute)
+		recent.played(t, new(stations.Item(played.Name, played.URL, "", "", 0)), time.Minute)
 
 		recent.openOwnLists(t)
 		assert.True(t, recent.noRow(t), "the list of playlists has no row the keys act on")

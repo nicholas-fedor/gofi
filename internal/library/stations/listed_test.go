@@ -24,14 +24,15 @@ func TestListed(t *testing.T) {
 
 	entry, details := Listed(&directory.Station{
 		UUID: fipUUID, Name: " FIP ", URL: "https://fip.example/fip.pls", ResolvedURL: "https://fip.example/fip.aac",
-		Homepage: "https://www.radiofrance.fr/fip", Favicon: "", CountryCode: "FR", Codec: "AAC+",
-		Tags: []string{"jazz", "eclectic", "world"}, Languages: nil, Bitrate: 192, Votes: 0, ClickCount: 0,
+		Homepage: "https://www.radiofrance.fr/fip", Favicon: "https://www.radiofrance.fr/fip.png", CountryCode: "FR",
+		Codec: "AAC+",
+		Tags:  []string{"jazz", "eclectic", "world"}, Languages: nil, Bitrate: 192, Votes: 0, ClickCount: 0,
 		HLS: false, LastCheckOK: true,
 	})
 	assert.Equal(t, Entry{Name: "FIP", URL: "https://fip.example/fip.aac"}, entry)
 	assert.Equal(t, Details{
 		Genre: "jazz / eclectic", Country: "FR", Codec: "AAC", Homepage: "https://www.radiofrance.fr/fip",
-		UUID: fipUUID, Kbps: 192, Variable: false,
+		Logo: "https://www.radiofrance.fr/fip.png", UUID: fipUUID, Kbps: 192, Variable: false,
 	}, details)
 
 	_, flac := Listed(&directory.Station{Codec: "FLAC", Bitrate: 900, Tags: []string{"eclectic"}})
@@ -48,7 +49,7 @@ func TestListed(t *testing.T) {
 //   - a long name, cut to fit.
 //   - a country code that is not two letters.
 //   - a codec gofi does not know.
-//   - a homepage that is not a web address.
+//   - a homepage or a logo that is not a web address.
 //   - a bitrate out of range.
 //   - no resolved stream.
 func TestListedLeavesOut(t *testing.T) {
@@ -58,13 +59,13 @@ func TestListedLeavesOut(t *testing.T) {
 
 	entry, details := Listed(&directory.Station{
 		UUID: fipUUID, Name: long, URL: "https://radio.example/stream", ResolvedURL: "",
-		Homepage: "www.radio.example", CountryCode: "USA", Codec: "UNKNOWN", Tags: nil, Bitrate: 5_000_000,
+		Homepage: "www.radio.example", Favicon: "data:image/png;base64,AAAA", CountryCode: "USA", Codec: "UNKNOWN", Tags: nil, Bitrate: 5_000_000,
 	})
 	assert.Equal(t, maxName, utf8.RuneCountInString(entry.Name))
 	assert.True(t, strings.HasPrefix(long, entry.Name))
 	assert.Equal(t, "https://radio.example/stream", entry.URL)
 	assert.Equal(t, Details{
-		Genre: "", Country: "", Codec: "", Homepage: "", UUID: fipUUID, Kbps: 0, Variable: false,
+		Genre: "", Country: "", Codec: "", Homepage: "", Logo: "", UUID: fipUUID, Kbps: 0, Variable: false,
 	}, details)
 
 	db := openStore(t)

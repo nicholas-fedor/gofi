@@ -33,7 +33,7 @@ type Change struct {
 // A station whose stream URL changes forgets what its old stream reported and what
 // radio-browser.info listed of it: its codec, bitrate, whether that bitrate varies, its
 // description and its radio-browser ID. Its new stream fills them in as it plays, and a play of
-// it tells the directory nothing. Its homepage stays.
+// it tells the directory nothing. Its homepage and its logo stay.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -59,7 +59,8 @@ func (l *Library) UpdateStation(ctx context.Context, name string, change Change)
 	}
 
 	details, err := checkDetails(Details{
-		Genre: change.Genre, Country: change.Country, Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
+		Genre: change.Genre, Country: change.Country, Codec: "", Homepage: "", Logo: "", UUID: "", Kbps: 0,
+		Variable: false,
 	})
 	if err != nil {
 		return Station{}, err
@@ -163,6 +164,7 @@ func checkDetails(details Details) (Details, error) {
 
 	details.Codec = strings.ToUpper(strings.TrimSpace(details.Codec))
 	details.Homepage = strings.TrimSpace(details.Homepage)
+	details.Logo = strings.TrimSpace(details.Logo)
 	details.UUID = strings.ToLower(strings.TrimSpace(details.UUID))
 
 	err := checkListing(&details)
@@ -179,21 +181,39 @@ func checkDetails(details Details) (Details, error) {
 //   - details: the details, trimmed.
 //
 // Returns:
-//   - error: a refusal for an overlong codec, a bitrate out of range, a homepage that is not an
-//     http or https URL, or an ID that is not a UUID.
+//   - error: a refusal for an overlong codec, a bitrate out of range, a homepage or a logo that
+//     is not an http or https URL, or an ID that is not a UUID.
 func checkListing(details *Details) error {
 	switch {
 	case utf8.RuneCountInString(details.Codec) > maxName:
 		return fmt.Errorf("%w: codec %q", errBadDetails, details.Codec)
 	case details.Kbps < 0 || details.Kbps > maxKbps:
 		return fmt.Errorf("%w: bitrate %d", errBadDetails, details.Kbps)
-	case details.Homepage != "" && !webAddress(details.Homepage):
-		return fmt.Errorf("%w: homepage %q", errBadDetails, details.Homepage)
 	case details.UUID != "" && !directory.ValidID(details.UUID):
 		return fmt.Errorf("%w: station id %q", errBadDetails, details.UUID)
 	default:
-		return nil
+		return checkLinks(details)
 	}
+}
+
+// checkLinks checks the web addresses radio-browser.info lists of a station: its homepage and its
+// logo.
+//
+// Parameters:
+//   - details: the details, trimmed.
+//
+// Returns:
+//   - error: a refusal for a homepage or a logo that is not an http or https URL.
+func checkLinks(details *Details) error {
+	if details.Homepage != "" && !webAddress(details.Homepage) {
+		return fmt.Errorf("%w: homepage %q", errBadDetails, details.Homepage)
+	}
+
+	if details.Logo != "" && !webAddress(details.Logo) {
+		return fmt.Errorf("%w: logo %q", errBadDetails, details.Logo)
+	}
+
+	return nil
 }
 
 // variableOf returns what the database records of whether a station's bitrate varies:

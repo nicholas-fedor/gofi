@@ -55,9 +55,10 @@ func artServer(t *testing.T) *httptest.Server {
 
 // TestArt covers fetching the art a station named:
 //   - an image, with its media type.
-//   - a link no station named, a page, and an image that is gone, which have no art.
+//   - a page and an image that is gone, which have no art.
 //   - a server failure, which is no lack of art, so the art cache tries again later.
-//   - a public station's link to the user's own network, which is refused.
+//   - a public station's link to the user's own network, which is refused, as is a link no
+//     stream named, such as a logo the directory lists.
 func TestArt(t *testing.T) {
 	t.Parallel()
 
@@ -78,7 +79,7 @@ func TestArt(t *testing.T) {
 	assert.Equal(t, pngHead, data)
 	assert.Equal(t, "image/png", mediaType)
 
-	for _, link := range []string{server.URL + "/unnamed.png", server.URL + "/page", server.URL + "/gone"} {
+	for _, link := range []string{server.URL + "/page", server.URL + "/gone"} {
 		_, _, err = src.Art(t.Context(), link)
 		require.ErrorIs(t, err, source.ErrNoArt, link)
 	}
@@ -93,6 +94,10 @@ func TestArt(t *testing.T) {
 
 	_, _, err = public.Art(t.Context(), server.URL+"/logo.png")
 	require.Error(t, err, "a public station may not lead to the user's own network")
+	require.NotErrorIs(t, err, source.ErrNoArt)
+
+	_, _, err = NewSource(httpx.NewClient()).Art(t.Context(), server.URL+"/logo.png")
+	require.Error(t, err, "a link no stream named may not reach the user's own network")
 	require.NotErrorIs(t, err, source.ErrNoArt)
 }
 

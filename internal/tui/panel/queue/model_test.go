@@ -181,7 +181,7 @@ func TestMarked(t *testing.T) {
 
 	angel := queue.Item{Source: source.LocalKey, Ref: "angel.flac", Title: "Angel"}
 	st := playback.State{Queue: []queue.Entry{
-		{Item: angel, ID: 1}, {Item: stations.Item("Groove Salad", "https://groove.example/stream", "", 0), ID: 2},
+		{Item: angel, ID: 1}, {Item: stations.Item("Groove Salad", "https://groove.example/stream", "", "", 0), ID: 2},
 	}}
 	state, _ := newTestState(t, &st)
 

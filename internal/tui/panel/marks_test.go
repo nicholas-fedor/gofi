@@ -98,7 +98,7 @@ func TestLoadMarksWithout(t *testing.T) {
 		assert.Nil(t, bare.Update(live.StateMsg(designtest.State())), "the TUI asks nothing")
 
 		r := newListsRig(t)
-		stream := stations.Item("Dead Air", "https://dead.example/air", "MP3", 128)
+		stream := stations.Item("Dead Air", "https://dead.example/air", "MP3", "", 128)
 		playing := live.StateMsg(playback.State{
 			Queue: []queue.Entry{{Item: stream, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 		})
@@ -336,7 +336,7 @@ func TestToggleFavoritePlaying(t *testing.T) {
 		groove, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 		require.NoError(t, err)
 
-		item := stations.Item(groove.Name, groove.URL, "MP3", 128)
+		item := stations.Item(groove.Name, groove.URL, "MP3", "", 128)
 		r.Send(live.StateMsg(playback.State{
 			Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 		}))
@@ -422,7 +422,7 @@ func TestFavoritesDetailKeys(t *testing.T) {
 		assert.Contains(t, text, "1 track  ·  1 album  ·  1 artist  ·  1 station")
 		assert.Contains(t, text, "x remove · esc back")
 
-		r.Ctrl.EXPECT().Play(mock.Anything, []queue.Item{stations.Item(station.Name, station.URL, "", 0)}, 0).
+		r.Ctrl.EXPECT().Play(mock.Anything, []queue.Item{stations.Item(station.Name, station.URL, "", "", 0)}, 0).
 			Return(nil).Once()
 
 		r.Press(keymap.Down, keymap.Down, keymap.Enter)
@@ -481,7 +481,7 @@ func TestRecentDetailKeys(t *testing.T) {
 		require.NoError(t, err)
 
 		r.played(t, new(queue.ItemOf(library.LocalTrack("Angel"))), time.Hour)
-		r.played(t, new(stations.Item(station.Name, station.URL, "", 0)), time.Minute)
+		r.played(t, new(stations.Item(station.Name, station.URL, "", "", 0)), time.Minute)
 
 		r.openOwnLists(t)
 		r.Press(keymap.Down, keymap.Enter)
@@ -491,7 +491,7 @@ func TestRecentDetailKeys(t *testing.T) {
 		assert.Contains(t, r.Frame(), "2 plays")
 		assert.Contains(t, r.Frame(), "Internet radio")
 
-		r.Ctrl.EXPECT().Play(mock.Anything, []queue.Item{stations.Item(station.Name, station.URL, "", 0)}, 0).
+		r.Ctrl.EXPECT().Play(mock.Anything, []queue.Item{stations.Item(station.Name, station.URL, "", "", 0)}, 0).
 			Return(nil).Once()
 		r.Press(keymap.Enter)
 

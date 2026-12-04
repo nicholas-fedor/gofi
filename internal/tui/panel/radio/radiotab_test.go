@@ -386,7 +386,7 @@ func TestPlayToast(t *testing.T) {
 		st := radiotest.ScreenPlayback()
 
 		station := st
-		entry := queue.Entry{Item: stations.Item("Talk Radio Europe", "https://example.com/tre", "", 0), ID: 900}
+		entry := queue.Entry{Item: stations.Item("Talk Radio Europe", "https://example.com/tre", "", "", 0), ID: 900}
 		station.Queue = append(slices.Clone(st.Queue), entry)
 		station.Err = &queue.PlayError{Err: errEditor, Op: "open", Title: entry.Item.Title, ID: entry.ID}
 

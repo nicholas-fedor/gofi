@@ -45,7 +45,7 @@ var grooveReport = audio.Live{
 func TestIsStation(t *testing.T) {
 	t.Parallel()
 
-	station := Item("FIP", "https://fip.example/stream", "", 0)
+	station := Item("FIP", "https://fip.example/stream", "", "", 0)
 	track := queue.Item{Source: source.LocalKey, Ref: "/m/a.flac"}
 
 	assert.True(t, IsStation(&station))
@@ -57,7 +57,7 @@ func TestIsStation(t *testing.T) {
 func TestPlaysStream(t *testing.T) {
 	t.Parallel()
 
-	item := Item("FIP", "https://fip.example/stream", "", 0)
+	item := Item("FIP", "https://fip.example/stream", "", "", 0)
 
 	assert.True(t, PlaysStream(&item, "https://fip.example/stream"))
 	assert.False(t, PlaysStream(&item, "https://nts.example/stream"))
@@ -72,7 +72,7 @@ func TestPlaysStream(t *testing.T) {
 func TestPlaysNamed(t *testing.T) {
 	t.Parallel()
 
-	item := Item("FIP", "https://fip.example/stream", "", 0)
+	item := Item("FIP", "https://fip.example/stream", "", "", 0)
 	track := queue.Item{Source: "local", Ref: "/m/fip.flac", Title: "FIP"}
 
 	assert.True(t, PlaysNamed(&item, "FIP"))
@@ -88,7 +88,7 @@ func TestPlaysNamed(t *testing.T) {
 func TestFailed(t *testing.T) {
 	t.Parallel()
 
-	queued := queue.Entry{Item: Item("Talk Radio Europe", "https://example.com/tre", "", 0), ID: 900}
+	queued := queue.Entry{Item: Item("Talk Radio Europe", "https://example.com/tre", "", "", 0), ID: 900}
 	angel := queue.Entry{
 		Item: queue.Item{Track: catalog.Track{Source: "local", Ref: "a.flac", Title: "Angel"}}, ID: 901,
 	}
@@ -132,7 +132,7 @@ func TestFailed(t *testing.T) {
 func TestCurrent(t *testing.T) {
 	t.Parallel()
 
-	station := queue.Entry{Item: Item("SomaFM · Groove Salad", grooveURL, "MP3", 128), ID: 7}
+	station := queue.Entry{Item: Item("SomaFM · Groove Salad", grooveURL, "MP3", "", 128), ID: 7}
 	track := queue.Entry{Item: queue.Item{Track: catalog.Track{Source: source.LocalKey, Ref: "a.flac"}}, ID: 8}
 	queued := []queue.Entry{station, track}
 
@@ -292,14 +292,15 @@ func TestRecorderRecord(t *testing.T) {
 //   - played by the radio source from its stream URL.
 //   - titled with its name.
 //   - carrying the codec and bitrate known of its stream.
+//   - with its logo as its cover's ref.
 func TestItem(t *testing.T) {
 	t.Parallel()
 
-	item := Item("FIP", "https://fip.example/fip.aac", "AAC", 192)
+	item := Item("FIP", "https://fip.example/fip.aac", "AAC", "https://fip.example/fip.png", 192)
 
 	assert.Equal(t, queue.Item{
 		Source: source.RadioKey, Ref: "https://fip.example/fip.aac", Title: "FIP", Artist: "", Album: "",
-		AlbumRef: "", Genre: "", From: catalog.Origin{Source: "", Ref: ""},
+		AlbumRef: "https://fip.example/fip.png", Genre: "", From: catalog.Origin{Source: "", Ref: ""},
 		Format: audio.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 192}, Gain: audio.Gain{},
 		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}, item)

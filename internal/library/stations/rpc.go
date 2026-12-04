@@ -46,6 +46,8 @@ type addParams struct {
 	Codec string `json:"codec"`
 	// Homepage is the station's web site, or "".
 	Homepage string `json:"homepage"`
+	// Logo is the link to the station's logo, or "".
+	Logo string `json:"logo"`
 	// UUID is the station's radio-browser.info ID, or "".
 	UUID string `json:"uuid"`
 	// Kbps is the stream's bitrate in kbps, or 0.
@@ -115,7 +117,7 @@ func Serve(srv *ipc.Server, lib *Library) {
 	ipc.Register(srv, addMethod, func(ctx context.Context, params addParams) (nameResult, error) {
 		station, err := lib.AddStation(ctx, params.Name, params.URL, Details{
 			Genre: params.Genre, Country: params.Country, Codec: params.Codec, Homepage: params.Homepage,
-			UUID: params.UUID, Kbps: params.Kbps, Variable: params.Variable,
+			Logo: params.Logo, UUID: params.UUID, Kbps: params.Kbps, Variable: params.Variable,
 		})
 		if err != nil {
 			return nameResult{}, ipc.Fail("add station", err)
@@ -162,7 +164,8 @@ func Serve(srv *ipc.Server, lib *Library) {
 func (r Remote) AddStation(ctx context.Context, name, rawURL string, details Details) (Station, error) {
 	result, err := ipc.Call(ctx, r.Client, addMethod, addParams{
 		Name: name, URL: rawURL, Genre: details.Genre, Country: details.Country, Codec: details.Codec,
-		Homepage: details.Homepage, UUID: details.UUID, Kbps: details.Kbps, Variable: details.Variable,
+		Homepage: details.Homepage, Logo: details.Logo, UUID: details.UUID, Kbps: details.Kbps,
+		Variable: details.Variable,
 	})
 	if err != nil {
 		return Station{}, err //nolint:wrapcheck // The running gofi says what failed.

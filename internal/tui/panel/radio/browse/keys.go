@@ -225,7 +225,7 @@ func (s *Browser) play() tea.Cmd {
 	}
 
 	entry, details := stations.Listed(&found)
-	item := stations.Item(entry.Name, entry.URL, details.Codec, details.Kbps)
+	item := stations.Item(entry.Name, entry.URL, details.Codec, details.Logo, details.Kbps)
 	ctrl, noter, id := s.rt.Player, s.noter, found.UUID
 
 	return s.rt.Call(func(ctx context.Context) error {

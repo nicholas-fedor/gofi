@@ -165,7 +165,7 @@ func TestRadioActions(t *testing.T) {
 
 	player := &fakePlayer{}
 	first := boardStations()[0]
-	item := stations.Item(first.Name, first.URL, first.Codec, first.Kbps)
+	item := stations.Item(first.Name, first.URL, first.Codec, "", first.Kbps)
 
 	require.NoError(t, play(t.Context(), player, &item))
 	require.NoError(t, enqueue(t.Context(), player, &item))
@@ -196,7 +196,7 @@ func TestRadioActions(t *testing.T) {
 //   - playback.State: the snapshot.
 func failedPlayback(st *playback.State, name, stream string) playback.State {
 	failed := *st
-	entry := queue.Entry{Item: stations.Item(name, stream, "", 0), ID: failedEntry}
+	entry := queue.Entry{Item: stations.Item(name, stream, "", "", 0), ID: failedEntry}
 	failed.Queue = append(slices.Clone(st.Queue), entry)
 	failed.Err = &queue.PlayError{Err: errUnreachable, Op: "open", Title: name, ID: entry.ID}
 

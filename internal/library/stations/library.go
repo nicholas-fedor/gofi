@@ -198,7 +198,7 @@ func (l *Library) Station(ctx context.Context, name string) (queue.Item, error) 
 		return queue.Item{}, err
 	}
 
-	return Item(station.Name, station.URL, station.Codec, station.Kbps), nil
+	return Item(station.Name, station.URL, station.Codec, station.Logo, station.Kbps), nil
 }
 
 // Stations returns every station by name through [List]. Each has the details the user gave or

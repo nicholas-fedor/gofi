@@ -220,7 +220,7 @@ func failBrowsed(r *rig.Rig, board string) {
 
 	st := stateFor(board + ".txt")
 	failed := st
-	entry := queue.Entry{Item: stations.Item(found.Name, found.StreamURL(), "", 0), ID: browseFailedID}
+	entry := queue.Entry{Item: stations.Item(found.Name, found.StreamURL(), "", "", 0), ID: browseFailedID}
 	failed.Queue = append(slices.Clone(st.Queue), entry)
 	failed.Err = &queue.PlayError{Err: errBrowseBoard, Op: "open", Title: found.Name, ID: entry.ID}
 

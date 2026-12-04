@@ -213,14 +213,16 @@ func cut(text string, limit int) string {
 //   - name: the station's name, which titles the item.
 //   - rawURL: the stream URL.
 //   - codec: the stream's codec label, or "".
+//   - logo: the link to the station's logo, or "".
 //   - kbps: the stream's bitrate in kilobits per second, or 0.
 //
 // Returns:
-//   - queue.Item: the item, with the codec and bitrate known of its stream.
-func Item(name, rawURL, codec string, kbps int) queue.Item {
+//   - queue.Item: the item, with the codec and bitrate known of its stream. Its AlbumRef is the
+//     logo, which the radio source fetches as the item's cover.
+func Item(name, rawURL, codec, logo string, kbps int) queue.Item {
 	return queue.Item{
 		Source: source.RadioKey, Ref: rawURL, Title: name, Artist: "", ArtistRef: "", Album: "",
-		AlbumRef: "", Genre: "",
+		AlbumRef: logo, Genre: "",
 		From:   catalog.Origin{Source: "", Ref: ""},
 		Format: audio.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Gain: audio.Gain{},
 		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,

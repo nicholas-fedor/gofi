@@ -38,6 +38,8 @@ type listedStation struct {
 	Codec string
 	// Country is the station's country code, such as US, or "".
 	Country string
+	// Logo is the link to the station's logo, which shows in the cover's place, or "".
+	Logo string
 	// Kbps is the stream's bitrate in kilobits per second, or 0 when unknown.
 	Kbps int
 	// Decoder is what decodes the stream, or [ffmpeg.SupportUnknown] while the codec is unknown.

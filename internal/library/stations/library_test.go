@@ -276,7 +276,7 @@ func TestLibraryStation(t *testing.T) {
 
 	item, err = lib.Station(t.Context(), "Groove Salad")
 	require.NoError(t, err)
-	assert.Equal(t, Item("Groove Salad", groove, "MP3", 128), item)
+	assert.Equal(t, Item("Groove Salad", groove, "MP3", "", 128), item)
 
 	_, err = lib.Station(t.Context(), "nope")
 	require.ErrorIs(t, err, ErrNoStation)

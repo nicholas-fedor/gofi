@@ -34,13 +34,13 @@ var (
 // Listed returns the stream and the details to add a station radio-browser.info lists with:
 //   - its name and stream.
 //   - its genre, from its first tags.
-//   - its country, codec, bitrate and homepage.
+//   - its country, codec, bitrate, homepage and logo.
 //   - whether its bitrate varies, as an HLS or FLAC stream's does.
 //   - its UUID, so a play of it tells the directory.
 //
 // What gofi would refuse is left out, so the station still adds. A name is cut to fit. A country
-// code that is not two letters, a codec gofi does not know and a homepage that is not a web
-// address are left unknown.
+// code that is not two letters, a codec gofi does not know, and a homepage or a logo that is not a
+// web address are left unknown.
 //
 // Parameters:
 //   - found: the station, as the directory lists it.
@@ -54,11 +54,15 @@ func Listed(found *directory.Station) (Entry, Details) {
 	// An HLS stream and a FLAC one vary their bitrate with the music.
 	details := Details{
 		Genre: genreOf(found.Tags), Country: countryOf(found.CountryCode), Codec: codec, Homepage: "",
-		UUID: found.UUID, Kbps: 0, Variable: found.HLS || codec == audio.CodecFLAC.String(),
+		Logo: "", UUID: found.UUID, Kbps: 0, Variable: found.HLS || codec == audio.CodecFLAC.String(),
 	}
 
 	if webAddress(found.Homepage) {
 		details.Homepage = found.Homepage
+	}
+
+	if webAddress(found.Favicon) {
+		details.Logo = found.Favicon
 	}
 
 	if found.Bitrate > 0 && found.Bitrate <= maxKbps {
@@ -88,7 +92,7 @@ func genreOf(tags []string) string {
 //   - string: the code, or "" when it is not two letters.
 func countryOf(code string) string {
 	details, err := checkDetails(Details{
-		Genre: "", Country: code, Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
+		Genre: "", Country: code, Codec: "", Homepage: "", Logo: "", UUID: "", Kbps: 0, Variable: false,
 	})
 	if err != nil {
 		return ""

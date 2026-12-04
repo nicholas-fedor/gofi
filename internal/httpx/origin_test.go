@@ -60,6 +60,22 @@ func TestWithOrigin(t *testing.T) {
 	assert.Equal(t, t.Context(), WithOrigin(t.Context(), "::not a url"), "an address that does not parse adds no origin")
 }
 
+// TestWithPublicOrigin covers requests a public listing named: one to the local network is
+// refused, and a public address stays reachable.
+func TestWithPublicOrigin(t *testing.T) {
+	t.Parallel()
+
+	local := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(local.Close)
+
+	err := get(t, WithPublicOrigin(t.Context()), NewClient(), local.URL)
+	require.ErrorIs(t, err, errPrivateAddress)
+
+	from, ok := WithPublicOrigin(t.Context()).Value(originKey{}).(*startPoint)
+	require.True(t, ok)
+	require.NoError(t, from.control(false, false)("tcp", "93.184.216.34:443", nil))
+}
+
 // TestOriginControl covers the check on each address dialed. The origin's own host is reached
 // whatever it resolves to. Resolving to a private address marks the origin local, and then its
 // requests reach the local network too. A proxy is always reached.

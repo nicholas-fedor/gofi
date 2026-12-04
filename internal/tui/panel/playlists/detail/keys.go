@@ -186,7 +186,7 @@ func (d *Detail) playStation(ref string) tea.Cmd {
 			return fmt.Errorf("find station: %w", err)
 		}
 
-		item := stations.Item(station.Name, station.URL, station.Codec, station.Kbps)
+		item := stations.Item(station.Name, station.URL, station.Codec, station.Logo, station.Kbps)
 
 		err = player.Play(ctx, []queue.Item{item}, 0)
 		if err != nil {

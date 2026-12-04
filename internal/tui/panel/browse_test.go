@@ -120,7 +120,7 @@ func TestShowPlaying(t *testing.T) {
 		assert.Equal(t, favorites.KindTrack, row.Kind)
 		assert.Equal(t, playing.Title, row.Title)
 
-		stream := stations.Item("FIP", "https://fip.example", "", 0)
+		stream := stations.Item("FIP", "https://fip.example", "", "", 0)
 		r.Send(live.StateMsg(playback.State{Queue: []queue.Entry{{Item: stream, ID: 1}}, Current: 1}))
 		r.Press(keymap.ShowPlaying)
 
