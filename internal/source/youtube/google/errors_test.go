@@ -110,6 +110,10 @@ func TestAPIAnswer(t *testing.T) {
 	assert.Equal(t, errQuota, apiAnswer(http.StatusForbidden, reason("dailyLimitExceeded")))
 	assert.Equal(t, ErrSignedOut, apiAnswer(http.StatusForbidden, reason("insufficientPermissions")))
 	assert.Equal(t, errNotFound, apiAnswer(http.StatusNotFound, reason("playlistNotFound")))
+	assert.Equal(t, errNoChannel, apiAnswer(http.StatusNotFound, reason("channelNotFound")))
+
+	unknown := apiAnswer(http.StatusNotFound, reason("videoNotFound"))
+	assert.Equal(t, "the YouTube Data API answered HTTP 404: videoNotFound: m", unknown.Error())
 
 	other := apiAnswer(http.StatusInternalServerError, reason("backendError"))
 	assert.Equal(t, "the YouTube Data API answered HTTP 500: backendError: m", other.Error())

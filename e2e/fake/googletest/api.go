@@ -142,8 +142,16 @@ func (f *Fake) playlistsByID(resp http.ResponseWriter, ids []string) {
 	reply(resp, http.StatusOK, map[string]any{"items": items})
 }
 
-// ownPlaylists answers one page of playlists.list for the account's own playlists.
+// ownPlaylists answers one page of playlists.list for the account's own playlists. An account
+// without a channel gets the 404 the API answers for it.
 func (f *Fake) ownPlaylists(resp http.ResponseWriter, from, size int) {
+	if f.opts.Channel == "" {
+		apiError(resp, http.StatusNotFound, "channelNotFound", "The channel specified in the channelId parameter "+
+			"can't be found.")
+
+		return
+	}
+
 	last := min(from+size, f.opts.Playlists)
 	items := make([]any, 0, max(last-from, 0))
 

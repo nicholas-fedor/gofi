@@ -6,6 +6,7 @@ package google
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"net/url"
@@ -95,6 +96,8 @@ func (s *Session) Channel(ctx context.Context) (Channel, error) {
 
 // Playlists reads one page of the playlists the account made or saved, [PageSize] at a time.
 //
+// An account without a YouTube channel has none, so its page is empty.
+//
 // Parameters:
 //   - ctx: bounds the calls.
 //   - token: the token of the page, or "" for the first.
@@ -111,6 +114,10 @@ func (s *Session) Playlists(ctx context.Context, token string) (PlaylistPage, er
 	var answer playlistList
 
 	err := s.get(ctx, "playlists", query, &answer)
+	if errors.Is(err, errNoChannel) {
+		return PlaylistPage{Next: "", Items: nil}, nil
+	}
+
 	if err != nil {
 		return PlaylistPage{}, fmt.Errorf("list the YouTube playlists: %w", err)
 	}

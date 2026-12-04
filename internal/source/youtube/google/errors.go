@@ -37,6 +37,14 @@ type apiError struct {
 	Status int
 }
 
+// reasonError is an error the YouTube Data API's answer gives for any of its reasons.
+type reasonError struct {
+	// err is the error.
+	err error
+	// reasons are the API's reasons that give it, such as quotaExceeded.
+	reasons []string
+}
+
 // oauthBody is the part of an error answer of Google's OAuth endpoints that x/oauth2 does not
 // read.
 //
@@ -90,14 +98,26 @@ var (
 	ErrSignedOut = errors.New("the Google account needs signing in again")
 	// errNotFound is returned for a playlist the YouTube Data API does not have.
 	errNotFound = errors.New("not found in the YouTube Data API")
+	// errNoChannel is returned for a call about the account's own channel when the account has
+	// no YouTube channel.
+	errNoChannel = errors.New("the Google account has no YouTube channel")
 	// errBadResponse is returned for an answer gofi cannot read.
 	errBadResponse = errors.New("the answer from Google is not one gofi reads")
 	// errUnauthorized is an access token the YouTube Data API refuses, which a new one fixes.
 	errUnauthorized = errors.New("the access token was refused")
-	// quotaReasons are the reasons of an API answer over the project's quota.
-	quotaReasons = []string{"quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded"}
-	// disabledReasons are the reasons of an API answer from a project without the API enabled.
-	disabledReasons = []string{"accessNotConfigured", "SERVICE_DISABLED"}
+	// reasonErrors are the errors the API's reasons give, the first that matches winning:
+	//   - a project without the API enabled.
+	//   - a project over its quota.
+	//   - a token without the scope.
+	//   - an account without a channel.
+	//   - a playlist the API does not have.
+	reasonErrors = []reasonError{
+		{reasons: []string{"accessNotConfigured", "SERVICE_DISABLED"}, err: errAPIDisabled},
+		{reasons: []string{"quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded"}, err: errQuota},
+		{reasons: []string{"insufficientPermissions"}, err: ErrSignedOut},
+		{reasons: []string{"channelNotFound"}, err: errNoChannel},
+		{reasons: []string{"playlistNotFound"}, err: errNotFound},
+	}
 )
 
 // Error describes the answer.
@@ -184,9 +204,9 @@ func oauthFailure(err, grant error) error {
 //
 // Returns:
 //   - error: a refusal a new access token fixes, for 401, [ErrSignedOut] for a token without the
-//     scope, errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota], an error for a 404 on a
-//     playlist the API does not have, or an error with the API's reason and message for any other
-//     answer.
+//     scope, errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota], errors for an account
+//     without a channel and for a playlist the API does not have, or an error with the API's
+//     reason and message for any other answer.
 func apiAnswer(status int, body []byte) error {
 	var answer apiBody
 
@@ -203,29 +223,22 @@ func apiAnswer(status int, body []byte) error {
 		reasons = append(reasons, item.Reason)
 	}
 
-	has := func(list []string) bool {
-		return slices.ContainsFunc(reasons, func(reason string) bool { return slices.Contains(list, reason) })
-	}
-
-	switch {
-	case status == http.StatusUnauthorized:
+	if status == http.StatusUnauthorized {
 		return errUnauthorized
-	case has(disabledReasons):
-		return errAPIDisabled
-	case has(quotaReasons):
-		return errQuota
-	case slices.Contains(reasons, "insufficientPermissions"):
-		return ErrSignedOut
-	case status == http.StatusNotFound:
-		return errNotFound
-	default:
-		reason := ""
-		if len(reasons) > 0 {
-			reason = reasons[0]
-		}
-
-		return &apiError{Reason: reason, Message: cut(answer.Error.Message), Status: status}
 	}
+
+	for _, known := range reasonErrors {
+		if slices.ContainsFunc(reasons, func(reason string) bool { return slices.Contains(known.reasons, reason) }) {
+			return known.err
+		}
+	}
+
+	reason := ""
+	if len(reasons) > 0 {
+		reason = reasons[0]
+	}
+
+	return &apiError{Reason: reason, Message: cut(answer.Error.Message), Status: status}
 }
 
 // answered describes an error answer: what answered with which HTTP status, then each detail

@@ -32,6 +32,18 @@ func TestChannel(t *testing.T) {
 	assert.Equal(t, Channel{Title: "", Likes: ""}, channel)
 }
 
+// TestPlaylistsWithoutChannel covers an account without a YouTube channel, whose own playlists
+// the API refuses to list. It has none, so the page is empty.
+func TestPlaylistsWithoutChannel(t *testing.T) {
+	t.Parallel()
+
+	fake := googletest.New(t, &googletest.Options{Playlists: 3})
+
+	page, err := newTestClient(fake).Session(&oauth.MemoryKeeper{}, refreshOnly()).Playlists(t.Context(), "")
+	require.NoError(t, err)
+	assert.Equal(t, PlaylistPage{Next: "", Items: nil}, page)
+}
+
 // TestPlaylistsPaging covers the account's playlists, 50 to a page, and the liked playlists
 // read by ID, without LM when the API does not have it.
 func TestPlaylistsPaging(t *testing.T) {
