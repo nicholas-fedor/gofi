@@ -4,19 +4,12 @@
 package doctor
 
 import (
-	"context"
-	"fmt"
-
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
-	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
@@ -51,71 +44,5 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 
 			return doctor.Run(cmd.Context(), cmd.OutOrStdout(), readSettings(rootFlags.DataDir), probes)
 		},
-	}
-}
-
-// openAudio opens the audio device as a [output.Sink] for the doctor check, as playback opens
-// it. For auto, it opens an output that follows each track's rate where the system has one.
-// Where the system has none, it opens the device at the default rate.
-//
-//nolint:ireturn // It satisfies [doctor.AudioOpener], which returns the [output.Sink] interface.
-func openAudio(ctx context.Context, opts output.Options, src output.FrameSource) (output.Sink, error) {
-	if opts.SampleRate <= 0 {
-		opts.SampleRate = output.DefaultSampleRate
-
-		following, err := output.OpenFollowing(ctx, opts, src)
-		if err == nil {
-			return following, nil
-		}
-	}
-
-	out, err := output.Open(ctx, opts, src)
-	if err != nil {
-		return nil, fmt.Errorf("probe audio: %w", err)
-	}
-
-	return out, nil
-}
-
-// askRunning returns how the doctor asks the gofi that runs on a data directory for its audio
-// output and ffmpeg checks, through [session.Running].
-//
-// Parameters:
-//   - dataDir: the data directory override, or "" for the default.
-//
-// Returns:
-//   - doctor.RunningProbe: the ask, which returns [ipc.ErrNotRunning] when no gofi runs.
-func askRunning(dataDir string) doctor.RunningProbe {
-	return func(ctx context.Context) ([]doctor.Check, error) {
-		var checks []doctor.Check
-
-		err := session.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
-			found, err := doctor.Remote{Client: client}.Checks(ctx)
-			if err != nil {
-				return fmt.Errorf("ask the running gofi: %w", err)
-			}
-
-			checks = found
-
-			return nil
-		})
-
-		return checks, err //nolint:wrapcheck // The doctor checks for ipc.ErrNotRunning as it is.
-	}
-}
-
-// readSettings returns how the doctor reads the settings of a data directory, through
-// [session.ReadSettings].
-//
-// Parameters:
-//   - dataDir: the data directory override, or "" for the default.
-//
-// Returns:
-//   - doctor.Settings: the reader.
-func readSettings(dataDir string) doctor.Settings {
-	return func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error {
-		return session.ReadSettings(ctx, dataDir, func(ctx context.Context, cfg settings.Lister) error {
-			return fn(ctx, cfg)
-		})
 	}
 }

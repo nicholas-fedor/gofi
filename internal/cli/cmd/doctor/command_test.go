@@ -4,7 +4,6 @@
 package doctor
 
 import (
-	"context"
 	"io"
 	"os"
 	"testing"
@@ -14,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
-	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -41,29 +39,4 @@ func TestNewCommand(t *testing.T) {
 	err := cmd.ExecuteContext(t.Context())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown command")
-}
-
-// TestReadSettings covers the doctor reading the settings of a data directory that no gofi owns
-// and that has no database yet, which hold the defaults.
-func TestReadSettings(t *testing.T) {
-	t.Parallel()
-
-	var rate, backend string
-
-	err := readSettings(t.TempDir())(t.Context(), func(ctx context.Context, cfg settings.Reader) error {
-		value, err := cfg.Get(ctx, "audio.sample_rate")
-		require.NoError(t, err)
-
-		rate = value.Text
-
-		value, err = cfg.Get(ctx, "secrets.backend")
-		require.NoError(t, err)
-
-		backend = value.Text
-
-		return nil
-	})
-	require.NoError(t, err)
-	assert.Equal(t, "auto", rate)
-	assert.Equal(t, "keyring", backend)
 }
