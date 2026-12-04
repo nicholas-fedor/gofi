@@ -4,11 +4,8 @@
 package playlists
 
 import (
-	"context"
-
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
@@ -124,12 +121,10 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		return view.ContextMenu{}, cmd, false
 	}
 
-	own := view.ContextMenu{Title: playlist.Title, Entries: []menu.ContextItem{
-		{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
-		{Ask: playMsg{shuffle: false}, Label: caption.PlayLabel, Key: ""},
-		{Ask: playMsg{shuffle: true}, Label: caption.ShuffleLabel, Key: ""},
-		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
-	}, Places: nil}
+	own := view.ContextMenu{
+		Title: playlist.Title, Entries: view.CollectionEntries(playMsg{shuffle: false}, playMsg{shuffle: true}),
+		Places: nil,
+	}
 
 	if _, mine := s.ownRow(); mine && s.editsList() {
 		own.Entries = append(own.Entries,
@@ -249,11 +244,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command, or nil when the view lists no source or the cursor is on no loaded
 //     playlist.
 func (s *State) play(msg *playMsg) tea.Cmd {
-	ctrl, button := s.rt.Player, detail.PlayZone{Shuffle: msg.shuffle}
-
-	return s.withPlaylist(func(ctx context.Context, items []queue.Item) error {
-		return detail.Start(ctx, button, ctrl, items)
-	})
+	return s.withPlaylist(detail.Start(detail.PlayZone{Shuffle: msg.shuffle}, s.rt.Player))
 }
 
 // pointRow puts the cursor on a playlist a click picked and asks for the pages the list may now

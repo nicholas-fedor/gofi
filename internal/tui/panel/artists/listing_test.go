@@ -58,8 +58,8 @@ func TestListing(t *testing.T) {
 
 	assert.Equal(t, "Local", s.source)
 	assert.Equal(t, paneAlbums, s.focus)
-	assert.Equal(t, library.ArtistsArtistRow, s.artists.Position().Cursor)
-	assert.Equal(t, library.ArtistsAlbumRow, s.albums.Position().Cursor)
+	assert.Equal(t, library.ArtistsArtistRow, s.artists.Cursor())
+	assert.Equal(t, library.ArtistsAlbumRow, s.albums.Cursor())
 	assert.Equal(t, 0, s.trackList.Cursor)
 	assert.Len(t, slices.Collect(s.artists.All()), catalog.DefaultPageSize, "the first page has loaded")
 	assert.Len(t, slices.Collect(s.albums.All()), 5)

@@ -395,11 +395,11 @@ func TestArtistsResize(t *testing.T) {
 	assert.Len(t, files.ArtistQueries, 1)
 
 	s.artists.Point(60)
-	offset := s.artists.Position().Offset
+	offset := s.artists.Visible(10).Offset
 	settleArtists(t, s, s.Resize(columnsPanel(80)))
 
 	assert.Len(t, files.ArtistQueries, 2, "the taller column reaches the second page")
-	assert.Equal(t, offset, s.artists.Position().Offset, "the cursor stays in view where it was")
+	assert.Equal(t, offset, s.artists.Visible(80).Offset, "the cursor stays in view where it was")
 
 	s.Resize(layout.Rect{})
 	assert.Equal(t, 60, s.artists.Cursor())

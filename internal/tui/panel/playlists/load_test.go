@@ -229,7 +229,7 @@ func TestResize(t *testing.T) {
 	r.s.playlists.Point(13)
 
 	assert.Nil(t, r.s.Resize(layout.Rect{Col: 0, Row: 0, Width: 80, Height: 5 + style.BorderCells + table.HeaderRows}))
-	assert.Equal(t, 9, r.s.playlists.Position().Offset)
+	assert.Equal(t, 9, r.s.playlists.Visible(5).Offset)
 
 	r.openAt(t, 0)
 	r.s.Resize(layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight})

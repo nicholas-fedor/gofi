@@ -21,7 +21,7 @@ func TestSpec(t *testing.T) {
 	opened, cmd, ok := spec.Open(nil, boardAsk())
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.IsType(t, &Dialog{}, opened)
+	assert.IsType(t, &detailsDialog{}, opened)
 
 	_, _, ok = spec.Open(nil, ask.StopMsg{})
 	assert.False(t, ok)

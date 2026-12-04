@@ -13,6 +13,6 @@ import tea "charm.land/bubbletea/v2"
 // Returns:
 //   - tea.Cmd: nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) Click(at int) (tea.Cmd, bool) {
+func (d *detailsDialog) Click(at int) (tea.Cmd, bool) {
 	return nil, at == closeControl
 }

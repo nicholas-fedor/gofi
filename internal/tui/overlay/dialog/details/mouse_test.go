@@ -14,7 +14,7 @@ func TestClick(t *testing.T) {
 	t.Parallel()
 
 	asked := boardAsk()
-	d := New(&asked)
+	d := newDialog(&asked)
 
 	cmd, closed := d.Click(closeControl)
 	assert.Nil(t, cmd)

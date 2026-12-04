@@ -59,7 +59,7 @@ func (d *Detail) editKey(key string) (tea.Cmd, bool) {
 		return d.askDelete(playlist), true
 	case keymap.Remove:
 		if positions := d.pickedPositions(); len(positions) > 0 {
-			d.list.Unselect()
+			d.list.Selection.Clear()
 
 			return d.edit(func(ctx context.Context) error {
 				_, err := lib.Remove(ctx, playlist.Title, positions)
@@ -75,7 +75,7 @@ func (d *Detail) editKey(key string) (tea.Cmd, bool) {
 		}), true
 	case keymap.MoveDown, keymap.MoveDownShift, keymap.MoveUp, keymap.MoveUpShift:
 		// The places move, so the entries picked are dropped.
-		d.list.Unselect()
+		d.list.Selection.Clear()
 
 		return d.moveEntry(key), true
 	default:

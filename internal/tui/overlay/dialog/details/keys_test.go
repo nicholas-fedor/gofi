@@ -17,7 +17,7 @@ func TestKey(t *testing.T) {
 	t.Parallel()
 
 	asked := boardAsk()
-	d := New(&asked)
+	d := newDialog(&asked)
 
 	for _, key := range []string{keymap.Enter, keymap.Esc, keymap.Close} {
 		cmd, closed := d.Key(key, "")

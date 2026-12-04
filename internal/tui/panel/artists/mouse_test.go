@@ -33,7 +33,7 @@ func TestClick(t *testing.T) {
 	require.True(t, ok)
 	settleArtists(t, s, cmd)
 	assert.Equal(t, paneArtists, s.focus)
-	assert.Equal(t, 0, s.artists.Position().Cursor)
+	assert.Equal(t, 0, s.artists.Cursor())
 	assert.Equal(t, "artist-0", s.artist.ref)
 
 	cmd, ok = s.Click(rowZone{Pane: paneTracks, Index: 3})
@@ -113,7 +113,7 @@ func TestScroll(t *testing.T) {
 	require.True(t, ok)
 	settleArtists(t, s, cmd)
 	assert.Equal(t, paneArtists, s.focus)
-	assert.Equal(t, library.ArtistsArtistRow+1, s.artists.Position().Cursor)
+	assert.Equal(t, library.ArtistsArtistRow+1, s.artists.Cursor())
 
 	_, ok = s.Scroll(struct{}{}, keymap.Up)
 	assert.False(t, ok)
@@ -164,7 +164,7 @@ func TestArtistsSourceMenu(t *testing.T) {
 
 	_, took = s.Scroll(rowZone{Pane: paneArtists, Index: 2}, keymap.Down)
 	assert.True(t, took)
-	assert.Zero(t, s.artists.Position().Cursor, "the wheel outside the menu does nothing")
+	assert.Zero(t, s.artists.Cursor(), "the wheel outside the menu does nothing")
 
 	cmd, took := s.Key(keymap.Down, "")
 	require.True(t, took)

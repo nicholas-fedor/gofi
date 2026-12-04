@@ -165,7 +165,7 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 		row := first + i
 		data := page.Row(at)
 
-		data.Selected = list.Selected(at)
+		data.Selected = list.Selection.Has(at)
 
 		styles := trackStyles(&data, pal)
 		if at == list.Pos.Cursor {

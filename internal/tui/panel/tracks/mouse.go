@@ -41,7 +41,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	s.list.Unselect()
+	s.list.Selection.Clear()
 
 	return s.point(zone.Index), true
 }
@@ -68,14 +68,14 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		return view.ContextMenu{}, nil, false
 	}
 
-	if s.list.Selected(zone.Index) {
+	if s.list.Selection.Has(zone.Index) {
 		cmd := s.point(zone.Index)
-		title := format.Tracks(s.list.Selecting())
+		title := format.Tracks(s.list.Selection.Len())
 
 		return view.ContextMenu{Title: title, Entries: view.PlayEntries(), Places: nil}, cmd, true
 	}
 
-	s.list.Unselect()
+	s.list.Selection.Clear()
 
 	cmd := s.point(zone.Index)
 	row, _ := s.Focused()

@@ -18,7 +18,7 @@ func (l *List) ExtendTo(index int) {
 	from := l.Pos.Cursor
 
 	l.Point(index)
-	l.sel.Range(from, l.Pos.Cursor, paging.Places)
+	l.Selection.Range(from, l.Pos.Cursor, paging.Places)
 }
 
 // Picked returns the tracks the user picked, in the list's order.
@@ -46,7 +46,7 @@ func (l *List) Picked() []catalog.Track {
 func (l *List) PickedPlaces() []int {
 	var places []int
 
-	for _, at := range l.sel.Keys() {
+	for _, at := range l.Selection.Keys() {
 		if at < len(l.Tracks) {
 			places = append(places, at)
 		}
@@ -64,7 +64,7 @@ func (l *List) SelectAt(index int) {
 	l.Point(index)
 
 	if l.Pos.Cursor < len(l.Tracks) {
-		l.sel.Toggle(l.Pos.Cursor)
+		l.Selection.Toggle(l.Pos.Cursor)
 	}
 }
 
@@ -79,33 +79,9 @@ func (l *List) SelectAt(index int) {
 func (l *List) SelectKey(key string) bool {
 	cursor := func() (int, bool) { return l.Pos.Cursor, l.Pos.Cursor < len(l.Tracks) }
 
-	return l.sel.Key(key, cursor, func(step string) int {
+	return l.Selection.Key(key, cursor, func(step string) int {
 		l.Move(step)
 
 		return l.Pos.Cursor
 	}, paging.Places)
-}
-
-// Selected reports whether the user picked a track.
-//
-// Parameters:
-//   - index: the track's place in the list.
-//
-// Returns:
-//   - bool: whether the track is picked.
-func (l *List) Selected(index int) bool {
-	return l.sel.Has(index)
-}
-
-// Selecting returns how many tracks the user picked.
-//
-// Returns:
-//   - int: the count, 0 while none is picked.
-func (l *List) Selecting() int {
-	return l.sel.Len()
-}
-
-// Unselect drops every track the user picked, as a plain click does.
-func (l *List) Unselect() {
-	l.sel.Clear()
 }

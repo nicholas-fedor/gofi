@@ -29,7 +29,7 @@ const (
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *detailsDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	labels := 0
 	for _, row := range d.rows {
 		labels = max(labels, canvas.Width(row.Label))

@@ -58,7 +58,7 @@ func collect(t *testing.T, a *Artwork, cmd tea.Cmd) string {
 			require.True(t, ok)
 			written.WriteString(text)
 		default:
-			follow, ok := a.take(msg)
+			follow, ok := a.Update(msg)
 			require.True(t, ok, "the covers take %T", msg)
 
 			queue = append(queue, follow)

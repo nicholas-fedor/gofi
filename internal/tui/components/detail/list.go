@@ -20,8 +20,11 @@ import (
 type List struct {
 	// Err is why the tracks could not be loaded, or nil.
 	Err error
-	// sel is the tracks the user picked.
-	sel paging.Selection[int]
+	// Selection is the tracks the user picked.
+	//
+	// The views read it and clear it. The list's keys and clicks pick the tracks, since they move the
+	// cursor too.
+	Selection paging.Selection[int]
 	// Tracks are the tracks in the order the detail lists them, once they have loaded: an album's
 	// in disc and track order, or a playlist's in playlist order.
 	Tracks []catalog.Track
@@ -116,7 +119,7 @@ func (l *List) Start(gen uint64) {
 	l.Gen = gen
 	l.Err, l.Tracks, l.Loaded = nil, nil, false
 	l.Pos = paging.Position{Cursor: 0, Offset: 0}
-	l.sel.Clear()
+	l.Selection.Clear()
 }
 
 // TrackRows returns how many tracks fit in a detail panel.

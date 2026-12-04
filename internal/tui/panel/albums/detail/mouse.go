@@ -38,7 +38,7 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 
 	switch zone := tag.(type) {
 	case detail.RowZone:
-		list.Unselect()
+		list.Selection.Clear()
 		list.Point(zone.Index)
 
 		return nil, true
@@ -80,14 +80,14 @@ func (d *Detail) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		return view.ContextMenu{}, nil, false
 	}
 
-	if d.list.Selected(zone.Index) {
+	if d.list.Selection.Has(zone.Index) {
 		d.list.Point(zone.Index)
 
-		return view.ContextMenu{Title: format.Tracks(d.list.Selecting()), Entries: view.PlayEntries(), Places: nil},
+		return view.ContextMenu{Title: format.Tracks(d.list.Selection.Len()), Entries: view.PlayEntries(), Places: nil},
 			nil, true
 	}
 
-	d.list.Unselect()
+	d.list.Selection.Clear()
 	d.list.Point(zone.Index)
 
 	row, _ := d.Focused()

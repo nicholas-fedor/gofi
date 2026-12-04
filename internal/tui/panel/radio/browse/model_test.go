@@ -257,7 +257,7 @@ func TestStationBrowseResize(t *testing.T) {
 		r.bs.results.Move(keymap.Down)
 	}
 
-	assert.Equal(t, 3, r.bs.results.Position().Offset, "three stations show below the search field and the filters")
+	assert.Equal(t, 3, r.bs.results.Visible(3).Offset, "three stations show below the search field and the filters")
 
 	r.bs.Resize(-4 + head)
 	assert.Equal(t, 0, r.bs.results.Visible(0).Offset, "a list with no room shows from its first station")

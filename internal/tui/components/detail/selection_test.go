@@ -41,8 +41,8 @@ func TestListSelect(t *testing.T) {
 	assert.False(t, list.SelectKey(keymap.Enter), "another key is left")
 
 	list.SelectAt(5)
-	assert.Equal(t, 3, list.Selecting())
-	assert.True(t, list.Selected(5))
+	assert.Equal(t, 3, list.Selection.Len())
+	assert.True(t, list.Selection.Has(5))
 
 	list.ExtendTo(7)
 	assert.Equal(t, []int{5, 6, 7}, list.PickedPlaces(), "the range runs from the track ctrl picked")
@@ -52,12 +52,12 @@ func TestListSelect(t *testing.T) {
 	assert.False(t, list.SelectKey(keymap.Esc), "with none picked esc is left")
 
 	list.SelectAt(3)
-	list.Unselect()
-	assert.Zero(t, list.Selecting())
+	list.Selection.Clear()
+	assert.Zero(t, list.Selection.Len())
 
 	list.SelectAt(4)
 	list.Start(2)
-	assert.Zero(t, list.Selecting(), "a new listing picks nothing")
+	assert.Zero(t, list.Selection.Len(), "a new listing picks nothing")
 
 	list.SelectAt(0)
 	assert.Nil(t, list.Picked(), "nothing has loaded to pick")

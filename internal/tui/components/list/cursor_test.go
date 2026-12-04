@@ -18,7 +18,7 @@ import (
 // TestMove covers the cursor:
 //   - the list keys move it within the rows known and scroll to show it.
 //   - a click points it at a row.
-//   - a resize keeps it in view.
+//   - a resize keeps it in view, and a list with no room keeps no scroll.
 func TestMove(t *testing.T) {
 	t.Parallel()
 
@@ -36,14 +36,14 @@ func TestMove(t *testing.T) {
 	}
 
 	assert.Equal(t, 31, l.Cursor())
-	assert.Equal(t, paging.Position{Cursor: 31, Offset: 22}, l.Position())
+	assert.Equal(t, paging.Position{Cursor: 31, Offset: 22}, l.pos)
 	assert.Equal(t, paging.Position{Cursor: 31, Offset: 27}, l.Visible(5), "a smaller panel scrolls further")
 
 	l.Point(25)
-	assert.Equal(t, paging.Position{Cursor: 25, Offset: 22}, l.Position(), "a click keeps the rows that show")
+	assert.Equal(t, paging.Position{Cursor: 25, Offset: 22}, l.pos, "a click keeps the rows that show")
 
 	l.Resize(3)
-	assert.Equal(t, paging.Position{Cursor: 25, Offset: 23}, l.Position())
+	assert.Equal(t, paging.Position{Cursor: 25, Offset: 23}, l.pos)
 
 	l.Move("G")
 	landAll(t, l, 1, l.Load(t.Context(), 1))
@@ -53,6 +53,9 @@ func TestMove(t *testing.T) {
 	row, ok := l.Row(249)
 	require.True(t, ok)
 	assert.Equal(t, 249, row)
+
+	l.Resize(0)
+	assert.Equal(t, paging.Position{Cursor: 249, Offset: 0}, l.pos, "a list with no room keeps no scroll")
 }
 
 // TestTrail covers the rows after a listing's last row, such as the row that creates a playlist.
@@ -111,7 +114,7 @@ func TestFailureRow(t *testing.T) {
 	assert.Equal(t, 499, l.Cursor(), "G stops on the last row that loaded")
 
 	l.Move("j")
-	assert.Equal(t, paging.Position{Cursor: 500, Offset: 488}, l.Position(), "the cursor reaches the failure row")
+	assert.Equal(t, paging.Position{Cursor: 500, Offset: 488}, l.pos, "the cursor reaches the failure row")
 
 	l.Move("j")
 	assert.Equal(t, 500, l.Cursor(), "and stops there")
@@ -120,7 +123,7 @@ func TestFailureRow(t *testing.T) {
 	assert.False(t, ok, "the failure row holds no row")
 
 	l.Move("k")
-	assert.Equal(t, paging.Position{Cursor: 499, Offset: 488}, l.Position())
+	assert.Equal(t, paging.Position{Cursor: 499, Offset: 488}, l.pos)
 
 	l.Reset("a", 1, failing)
 	landAll(t, l, 1, l.Load(t.Context(), 1))

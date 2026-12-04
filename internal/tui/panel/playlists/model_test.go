@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
@@ -541,7 +542,8 @@ func TestShow(t *testing.T) {
 
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
 	assert.Equal(t, "Navidrome", r.s.source)
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, r.s.playlists.Position())
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0},
+		r.s.playlists.Visible(fullHeight-style.BorderCells-table.HeaderRows))
 	assert.False(t, r.s.detailed())
 	assert.Zero(t, length)
 	assert.True(t, more, "the new listing has not loaded")

@@ -25,7 +25,7 @@ func TestDraw(t *testing.T) {
 	t.Parallel()
 
 	asked := boardAsk()
-	d := New(&asked)
+	d := newDialog(&asked)
 	pal := designtest.Palette(t)
 	area := designtest.DialogArea()
 	cv := canvas.New(area.Width, area.Height, pal.Base)

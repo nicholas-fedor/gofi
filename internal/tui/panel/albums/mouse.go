@@ -115,12 +115,9 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		cmd, _ := s.Click(tag)
 		row, _ := s.Focused()
 
-		return view.ContextMenu{Title: row.Title(), Entries: []menu.ContextItem{
-			{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
-			{Ask: playMsg{shuffle: false}, Label: caption.PlayLabel, Key: ""},
-			{Ask: playMsg{shuffle: true}, Label: caption.ShuffleLabel, Key: ""},
-			{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
-		}, Places: nil}, cmd, true
+		entries := view.CollectionEntries(playMsg{shuffle: false}, playMsg{shuffle: true})
+
+		return view.ContextMenu{Title: row.Title(), Entries: entries, Places: nil}, cmd, true
 	default:
 		return view.ContextMenu{}, nil, false
 	}

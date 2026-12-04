@@ -35,8 +35,8 @@ func TestSelectKeys(t *testing.T) {
 	l.SelectKey(keymap.SelectDown)
 	assert.Equal(t, 3, l.Cursor())
 	assert.Equal(t, []int{1, 2, 3}, l.Picked())
-	assert.Equal(t, 3, l.Selecting())
-	assert.True(t, l.Selected(2))
+	assert.Equal(t, 3, l.Selection.Len())
+	assert.True(t, l.Selection.Has(2))
 
 	assert.False(t, l.SelectKey(keymap.Enter), "another key is left")
 	assert.Equal(t, 3, l.Cursor())

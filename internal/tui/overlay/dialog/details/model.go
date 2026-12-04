@@ -17,20 +17,20 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// Dialog shows the details of one track over the main panel, titled with the track's title, above
-// a Close button at its bottom right. A row shows only where the track has something to say, so the ones below it
-// move up.
+// detailsDialog shows the details of one track over the main panel, titled with the track's title,
+// above a Close button at its bottom right. A row shows only where the track has something to say,
+// so the ones below it move up.
 //
-// A Dialog holds no lock, so only the update loop may use it.
-type Dialog struct {
+// The dialog holds no lock, so only the update loop may use it.
+type detailsDialog struct {
 	// title is the track's title, in the top border.
 	title string
 	// rows are the details, in display order.
-	rows []Row
+	rows []detailRow
 }
 
-// Row is one detail: a label and what it says.
-type Row struct {
+// detailRow is one detail: a label and what it says.
+type detailRow struct {
 	// Label names the detail, such as Artist.
 	Label string
 	// Value is what the detail says, such as Massive Attack.
@@ -68,18 +68,18 @@ const closeControl = 0
 
 // The details dialog is an open dialog, which shows over the main panel.
 var (
-	_ dialog.Dialog    = (*Dialog)(nil)
-	_ dialog.OverPanel = (*Dialog)(nil)
+	_ dialog.Dialog    = (*detailsDialog)(nil)
+	_ dialog.OverPanel = (*detailsDialog)(nil)
 )
 
-// New returns the dialog of a track's details.
+// newDialog returns the dialog of a track's details.
 //
 // Parameters:
 //   - asked: the track, its source's name and its file.
 //
 // Returns:
-//   - *Dialog: the dialog.
-func New(asked *ask.DetailsMsg) *Dialog {
+//   - *detailsDialog: the dialog.
+func newDialog(asked *ask.DetailsMsg) *detailsDialog {
 	track := &asked.Track
 	year := ""
 
@@ -92,7 +92,7 @@ func New(asked *ask.DetailsMsg) *Dialog {
 		length = format.Clock(track.Duration)
 	}
 
-	all := []Row{
+	all := []detailRow{
 		{Label: artistLabel, Value: track.Artist},
 		{Label: albumLabel, Value: track.Album},
 		{Label: yearLabel, Value: year},
@@ -105,9 +105,9 @@ func New(asked *ask.DetailsMsg) *Dialog {
 		{Label: fileLabel, Value: asked.File},
 	}
 
-	return &Dialog{
+	return &detailsDialog{
 		title: track.Title,
-		rows:  slices.DeleteFunc(all, func(row Row) bool { return strings.TrimSpace(row.Value) == "" }),
+		rows:  slices.DeleteFunc(all, func(row detailRow) bool { return strings.TrimSpace(row.Value) == "" }),
 	}
 }
 
@@ -119,15 +119,15 @@ func New(asked *ask.DetailsMsg) *Dialog {
 //   - bool: false.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *detailsDialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return nil, false, false
 }
 
 // OverPanel marks the dialog as one that shows over the main panel, beside the row it tells of.
-func (d *Dialog) OverPanel() {}
+func (d *detailsDialog) OverPanel() {}
 
 // Release drops nothing, since the dialog holds nothing that must not outlive it.
-func (d *Dialog) Release() {}
+func (d *detailsDialog) Release() {}
 
 // gains describes the ReplayGain tags of a track, such as track −7.1 dB · album −6.8 dB, with
 // each gain the track's tags give.

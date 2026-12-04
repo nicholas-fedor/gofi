@@ -4,6 +4,8 @@
 package view
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -74,6 +76,24 @@ func LayoutEntry(label string) menu.ContextItem {
 //   - menu.ContextItem: the entry.
 func SortEntry() menu.ContextItem {
 	return menu.ContextItem{Ask: nil, Label: caption.SortLabel, Key: keymap.SortMenu}
+}
+
+// CollectionEntries returns the entries the context menu of a collection of tracks takes, such as
+// an album's or a playlist's: Open, Play, Shuffle and Add to queue.
+//
+// Parameters:
+//   - play: the ask that plays the collection from its first track.
+//   - shuffle: the ask that turns shuffle on and plays the collection.
+//
+// Returns:
+//   - []menu.ContextItem: the entries.
+func CollectionEntries(play, shuffle tea.Msg) []menu.ContextItem {
+	return []menu.ContextItem{
+		{Ask: nil, Label: caption.OpenLabel, Key: keymap.Enter},
+		{Ask: play, Label: caption.PlayLabel, Key: ""},
+		{Ask: shuffle, Label: caption.ShuffleLabel, Key: ""},
+		{Ask: nil, Label: caption.AddToQueueLabel, Key: keymap.Add},
+	}
 }
 
 // PlayEntries returns the entries a track's context menu takes from a list where enter plays the

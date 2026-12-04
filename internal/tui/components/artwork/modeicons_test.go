@@ -33,7 +33,7 @@ func iconArt(t *testing.T, protocol graphics.Protocol) *Artwork {
 	a := newArt(t, nil)
 	a.gfx.protocol = protocol
 
-	_, ok := a.take(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	_, ok := a.Update(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
 	require.True(t, ok)
 
 	return a

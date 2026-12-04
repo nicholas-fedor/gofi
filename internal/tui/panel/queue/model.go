@@ -102,17 +102,12 @@ func (s *State) Focused() (view.Row, bool) {
 // Returns:
 //   - keymap.Group: the QUEUE group.
 func (s *State) Help() keymap.Group {
-	return keymap.Group{Title: helpTitle, Entries: []keymap.Entry{
-		{
-			Caps: keymap.MoveUp + " " + keymap.MoveDown, Text: "move",
-			Keys: []string{
-				keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift,
-			},
+	return keymap.Group{Title: helpTitle, Entries: append(keymap.EditEntries(),
+		keymap.Entry{Caps: keymap.Clear, Text: "clear", Keys: []string{keymap.Clear}},
+		keymap.Entry{
+			Caps: keymap.ShuffleQueue, Text: "shuffle", Keys: []string{keymap.ShuffleQueue, keymap.ShuffleQueueShift},
 		},
-		{Caps: keymap.Remove, Text: "remove", Keys: []string{keymap.Remove}},
-		{Caps: keymap.Clear, Text: "clear", Keys: []string{keymap.Clear}},
-		{Caps: keymap.ShuffleQueue, Text: "shuffle", Keys: []string{keymap.ShuffleQueue, keymap.ShuffleQueueShift}},
-	}}
+	)}
 }
 
 // Marked appends the keys of the entries the queue holds: a radio stream's under its address, as

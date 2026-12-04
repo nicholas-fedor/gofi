@@ -571,10 +571,10 @@ func TestTrackResize(t *testing.T) {
 	}
 
 	require.Equal(t, 100, state.list.Cursor())
-	assert.Equal(t, 76, state.list.Position().Offset)
+	assert.Equal(t, 76, state.list.Visible(boardRows).Offset)
 
 	landTrackPages(t, state, state.Resize(rowsPanel(10)))
-	assert.Equal(t, 91, state.list.Position().Offset)
+	assert.Equal(t, 91, state.list.Visible(10).Offset)
 
 	landTrackPages(t, state, state.Resize(rowsPanel(100)))
 	assert.Equal(t, []int{0, 100, 200}, browser.Offsets())

@@ -53,8 +53,11 @@ type List[T any] struct {
 
 	// pager asks for a page, or is nil while the listing lists nothing.
 	pager Pager[T]
-	// sel is the rows the user picked.
-	sel paging.Selection[int]
+	// Selection is the rows the user picked.
+	//
+	// The views read it and clear it. The list's keys and clicks pick the rows, since they move the
+	// cursor too.
+	Selection paging.Selection[int]
 	// wrap makes the view's own message of a page.
 	wrap func(page PageMsg[T]) tea.Msg
 	// key is the key of the source listed, or "" before any is.
@@ -79,15 +82,15 @@ type List[T any] struct {
 //   - *List[T]: the list.
 func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 	return &List[T]{
-		Window: catalog.NewWindow[T](catalog.DefaultPageSize),
-		pager:  nil,
-		wrap:   wrap,
-		key:    "",
-		pos:    paging.Position{Cursor: 0, Offset: 0},
-		sel:    paging.Selection[int]{},
-		rows:   0,
-		trail:  0,
-		gen:    0,
+		Window:    catalog.NewWindow[T](catalog.DefaultPageSize),
+		pager:     nil,
+		wrap:      wrap,
+		key:       "",
+		pos:       paging.Position{Cursor: 0, Offset: 0},
+		Selection: paging.Selection[int]{},
+		rows:      0,
+		trail:     0,
+		gen:       0,
 	}
 }
 
@@ -225,7 +228,7 @@ func (l *List[T]) Reset(key string, gen uint64, pager Pager[T]) {
 	l.key, l.gen, l.pager = key, gen, pager
 	l.pos = paging.Position{Cursor: 0, Offset: 0}
 
-	l.sel.Clear()
+	l.Selection.Clear()
 	l.Window.Reset()
 }
 

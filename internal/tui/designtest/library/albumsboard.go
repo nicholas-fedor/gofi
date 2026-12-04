@@ -4,7 +4,6 @@
 package library
 
 import (
-	"errors"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -12,8 +11,27 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
-// errPageFailed is the failure AlbumsBrowser reports for a page from its FailFrom on.
-var errPageFailed = errors.New("page failed")
+// designAlbum is an album the Albums boards name, with the columns the 120x36 and 200x50 boards
+// add.
+type designAlbum struct {
+	// title is the album name.
+	title string
+	// artist is the album artist.
+	artist string
+	// genre is the album's genre.
+	genre string
+	// length is the album length.
+	length time.Duration
+	// age is how long before BoardNow the album was added, which the added time counts.
+	age time.Duration
+	// year is the release year.
+	year int
+	// tracks is the album's track count.
+	tracks int
+}
+
+// day is a day, for the ages of the design albums.
+const day = 24 * time.Hour
 
 // BoardAlbums returns the local albums the design boards list, with the track counts, genres and
 // added times the 120x36 and 200x50 boards show. Untitled albums pad the list up to the total the
@@ -89,4 +107,24 @@ func BoardAlbums() []catalog.Album {
 	}
 
 	return albums
+}
+
+// BoardNow returns the time the design boards count from, such as the Albums boards' added times.
+//
+// Returns:
+//   - [time.Time]: the time.
+func BoardNow() time.Time {
+	return time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)
+}
+
+// daysAgo returns an age of n days and five hours, so the board's added times stay clear of the
+// boundaries between their units.
+//
+// Parameters:
+//   - n: the days.
+//
+// Returns:
+//   - [time.Duration]: the age.
+func daysAgo(n int) time.Duration {
+	return time.Duration(n)*day + 5*time.Hour
 }

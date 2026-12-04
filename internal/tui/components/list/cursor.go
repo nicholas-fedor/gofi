@@ -37,14 +37,6 @@ func (l *List[T]) Point(index int) {
 	l.keepCursor()
 }
 
-// Position returns the cursor and the first visible row, as the update loop keeps them.
-//
-// Returns:
-//   - paging.Position: the cursor and the first visible row.
-func (l *List[T]) Position() paging.Position {
-	return l.pos
-}
-
 // Resize takes how many rows show at once, and keeps the cursor in view.
 //
 // Parameters:

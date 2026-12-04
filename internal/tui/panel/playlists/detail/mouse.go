@@ -31,7 +31,7 @@ import (
 func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case detail.RowZone:
-		d.list.Unselect()
+		d.list.Selection.Clear()
 		d.list.Point(zone.Index)
 
 		return nil, true
@@ -68,13 +68,13 @@ func (d *Detail) Context(tag any) (view.ContextMenu, bool) {
 		return view.ContextMenu{}, false
 	}
 
-	if d.list.Selected(zone.Index) {
+	if d.list.Selection.Has(zone.Index) {
 		d.list.Point(zone.Index)
 
 		return view.ContextMenu{Title: d.pickedTitle(), Entries: d.pickedEntries(), Places: nil}, true
 	}
 
-	d.list.Unselect()
+	d.list.Selection.Clear()
 	d.list.Point(zone.Index)
 
 	row, ok := d.Focused()
@@ -225,8 +225,8 @@ func (d *Detail) pickedEntries() []menu.ContextItem {
 //   - string: the title, such as 3 tracks.
 func (d *Detail) pickedTitle() string {
 	if d.builtin() == library.FavoritesRef {
-		return format.Plural(d.list.Selecting(), favoriteNoun)
+		return format.Plural(d.list.Selection.Len(), favoriteNoun)
 	}
 
-	return format.Tracks(d.list.Selecting())
+	return format.Tracks(d.list.Selection.Len())
 }

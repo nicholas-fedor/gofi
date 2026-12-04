@@ -279,12 +279,19 @@ func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return a.useMode(msg.Mode), true
 	case sixel.PaintMsg:
 		return a.sixel.Paint(msg), true
-	default:
-		if cmd, ok := a.probe(msg); ok {
-			return cmd, true
+	case tea.ColorProfileMsg:
+		a.depth(msg.Profile)
+
+		return nil, true
+	case coverMsg:
+		upload, taken := a.land(&msg)
+		if taken && msg.err != nil && !errors.Is(msg.err, source.ErrNoArt) {
+			a.log.Debug().Err(msg.err).Str("source", msg.key.source).Msg("could not load a cover")
 		}
 
-		return a.take(msg)
+		return upload, true
+	default:
+		return a.probe(msg)
 	}
 }
 
@@ -373,31 +380,4 @@ func (a *Artwork) key(sourceKey, album string, size TileSize, bg color.Color) (t
 	}
 
 	return key, true
-}
-
-// take takes in the terminal's color depth and the tiles loads drew. A load that failed for
-// another reason than the album having no cover is logged, and its tile keeps the placeholder.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the upload of a kitty graphics image a load drew, or nil.
-//   - bool: whether the message was one of the covers'.
-func (a *Artwork) take(msg tea.Msg) (tea.Cmd, bool) {
-	switch msg := msg.(type) {
-	case tea.ColorProfileMsg:
-		a.depth(msg.Profile)
-
-		return nil, true
-	case coverMsg:
-		upload, taken := a.land(&msg)
-		if taken && msg.err != nil && !errors.Is(msg.err, source.ErrNoArt) {
-			a.log.Debug().Err(msg.err).Str("source", msg.key.source).Msg("could not load a cover")
-		}
-
-		return upload, true
-	default:
-		return nil, false
-	}
 }

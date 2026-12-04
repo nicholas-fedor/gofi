@@ -5,7 +5,6 @@ package albums
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -236,28 +234,7 @@ func (s *State) add() tea.Cmd {
 	ctrl := s.rt.Player
 
 	return s.withFocused(func(ctx context.Context, items []queue.Item) error {
-		err := ctrl.Add(ctx, items)
-		if err != nil {
-			return fmt.Errorf("add: %w", err)
-		}
-
-		return nil
-	})
-}
-
-// play loads the tracks of the album under the cursor and plays them from the first, in place of
-// the queue, outside the update loop, as the album detail's Play and Shuffle buttons do.
-//
-// Parameters:
-//   - msg: the ask, which says whether shuffle turns on first.
-//
-// Returns:
-//   - tea.Cmd: the command, or nil when there is no source or the cursor is on no loaded album.
-func (s *State) play(msg *playMsg) tea.Cmd {
-	ctrl, button := s.rt.Player, detail.PlayZone{Shuffle: msg.shuffle}
-
-	return s.withFocused(func(ctx context.Context, items []queue.Item) error {
-		return detail.Start(ctx, button, ctrl, items)
+		return view.AddToQueue(ctx, ctrl, items)
 	})
 }
 

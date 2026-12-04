@@ -32,6 +32,22 @@ func TestEntries(t *testing.T) {
 	assert.Equal(t, PlayNextMsg{}, PlayEntries()[1].Ask)
 }
 
+// TestCollectionEntries covers the entries a collection's menu takes: Open and Add to queue press
+// enter and a, and Play and Shuffle ask the view with the asks it gives.
+func TestCollectionEntries(t *testing.T) {
+	t.Parallel()
+
+	entries := CollectionEntries("play", "shuffle")
+
+	assert.Equal(t, []string{"Open", "Play", "Shuffle", "Add to queue"}, labelsOf(entries))
+	assert.Equal(t, []string{keymap.Enter, "", "", keymap.Add}, []string{
+		entries[0].Key, entries[1].Key, entries[2].Key, entries[3].Key,
+	})
+	assert.Equal(t, []any{nil, "play", "shuffle", nil}, []any{
+		entries[0].Ask, entries[1].Ask, entries[2].Ask, entries[3].Ask,
+	})
+}
+
 // TestPlayingMenu covers the menu of what plays: titled with the current item, Pause while it
 // plays and Play while it is paused, then Stop unless it is stopped, then Next and Previous, with
 // Open Queue as its place. With nothing current there is no menu.

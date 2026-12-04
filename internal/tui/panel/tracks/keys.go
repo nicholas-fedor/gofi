@@ -301,7 +301,7 @@ func (s *State) binds(key string) bool {
 		keymap.SelectDown:
 		return true
 	case keymap.Esc:
-		return s.list.Selecting() > 0
+		return s.list.Selection.Len() > 0
 	default:
 		return paging.Moves(key)
 	}

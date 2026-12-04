@@ -21,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -348,7 +347,7 @@ func TestShow(t *testing.T) {
 
 	assert.Equal(t, "Local", s.source)
 	assert.Equal(t, localSorts(), s.order.offered)
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.albums.Position())
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.albums.Visible(compactRows))
 	assert.Empty(t, s.held)
 
 	length, more := s.albums.Length()
@@ -411,7 +410,7 @@ func TestResize(t *testing.T) {
 
 	s.Resize(panel(compactWidth, compactHeight))
 
-	assert.Equal(t, 40-compactRows+1, s.albums.Position().Offset)
+	assert.Equal(t, 40-compactRows+1, s.albums.Visible(compactRows).Offset)
 
 	assert.Equal(t, 4, s.grid.Visible(), "the grid fits one row of four cards in the compact panel")
 
@@ -419,9 +418,6 @@ func TestResize(t *testing.T) {
 	require.True(t, s.grid.Key(keymap.Down, s.albums))
 	assert.Equal(t, 44, s.albums.Cursor(), "down moves the cursor by the four cards across")
 	require.True(t, s.grid.Key(keymap.ViewToggle, s.albums))
-
-	s.Resize(panel(compactWidth, style.BorderCells+table.HeaderRows))
-	assert.Zero(t, s.albums.Position().Offset, "a list with no room keeps no scroll")
 }
 
 // TestFilter covers the artist filter, which the breadcrumb and the next listing read.

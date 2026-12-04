@@ -34,18 +34,13 @@ func (d *Detail) Help() keymap.Group {
 	case !d.edits():
 		return keymap.Group{Title: "", Entries: nil}
 	default:
-		return keymap.Group{Title: playlistHelpTitle, Entries: []keymap.Entry{
-			{
-				Caps: keymap.MoveUp + " " + keymap.MoveDown, Text: "move",
-				Keys: []string{keymap.MoveUp, keymap.MoveDown, keymap.MoveUpShift, keymap.MoveDownShift},
-			},
-			{Caps: keymap.Remove, Text: "remove", Keys: []string{keymap.Remove}},
-			{Caps: keymap.Edit, Text: "rename", Keys: []string{keymap.Edit}},
-			{
+		return keymap.Group{Title: playlistHelpTitle, Entries: append(keymap.EditEntries(),
+			keymap.Entry{Caps: keymap.Edit, Text: "rename", Keys: []string{keymap.Edit}},
+			keymap.Entry{
 				Caps: keymap.DeletePlaylist, Text: "delete",
 				Keys: []string{keymap.DeletePlaylist, keymap.DeletePlaylistShift},
 			},
-		}}
+		)}
 	}
 }
 

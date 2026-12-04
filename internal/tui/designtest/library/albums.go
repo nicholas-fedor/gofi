@@ -5,6 +5,7 @@ package library
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -64,25 +65,6 @@ type listedAlbum struct {
 	year int
 }
 
-// designAlbum is an album the Albums boards name, with the columns the 120x36 and 200x50 boards
-// add.
-type designAlbum struct {
-	// title is the album name.
-	title string
-	// artist is the album artist.
-	artist string
-	// genre is the album's genre.
-	genre string
-	// length is the album length.
-	length time.Duration
-	// age is how long before BoardNow the album was added, which the added time counts.
-	age time.Duration
-	// year is the release year.
-	year int
-	// tracks is the album's track count.
-	tracks int
-}
-
 // Listings the Albums boards show.
 const (
 	// AlbumsCount is the number of albums the design boards report for the local files.
@@ -104,12 +86,13 @@ const (
 	boardNickDrake = "Nick Drake"
 	// boardDummy is Portishead's Dummy, an album of the Albums boards.
 	boardDummy = "Dummy"
-	// day is a day, for the ages of the design albums.
-	day = 24 * time.Hour
 )
 
 // AlbumsBrowser serves the Albums view's tests as a source and as its favorite albums.
 var _ source.Browser = (*AlbumsBrowser)(nil)
+
+// errPageFailed is the failure AlbumsBrowser reports for a page from its FailFrom on.
+var errPageFailed = errors.New("page failed")
 
 // AlbumTracks records the call and returns the tracks.
 //
@@ -263,14 +246,6 @@ func (b *AlbumsBrowser) counted(ref string) []catalog.Track {
 	return tracks
 }
 
-// BoardNow returns the time the design boards count from, such as the Albums boards' added times.
-//
-// Returns:
-//   - [time.Time]: the time.
-func BoardNow() time.Time {
-	return time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)
-}
-
 // AlbumListing returns length untitled albums of the source with key, as the filler rows of a
 // board's listing. Each album has its row as its Ref.
 //
@@ -390,16 +365,4 @@ func shelved(listing []catalog.Album, query *catalog.AlbumQuery) []catalog.Album
 		return (query.Genre != "" && album.Genre != query.Genre) ||
 			(query.Decade != 0 && (album.Year < query.Decade || album.Year >= query.Decade+catalog.DecadeYears))
 	})
-}
-
-// daysAgo returns an age of n days and five hours, so the board's added times stay clear of the
-// boundaries between their units.
-//
-// Parameters:
-//   - n: the days.
-//
-// Returns:
-//   - [time.Duration]: the age.
-func daysAgo(n int) time.Duration {
-	return time.Duration(n)*day + 5*time.Hour
 }

@@ -101,7 +101,7 @@ func panelOf(state *State, menus []style.Segment, first, visible int) style.Pane
 	return style.Panel{
 		Title:      title,
 		Count:      count,
-		Picked:     caption.Selected(state.list.Selecting()),
+		Picked:     caption.Selected(state.list.Selection.Len()),
 		Footer:     paging.RangeText(first, visible, length, count),
 		Background: theme.Background,
 		Toolbar:    nil,

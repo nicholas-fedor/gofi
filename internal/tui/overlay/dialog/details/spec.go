@@ -22,7 +22,7 @@ func Spec() dialog.Spec {
 				return nil, nil, false
 			}
 
-			return New(&asked), nil, true
+			return newDialog(&asked), nil, true
 		},
 		Land:  nil,
 		Stray: nil,

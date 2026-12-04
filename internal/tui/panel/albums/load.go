@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -18,8 +19,9 @@ type pageMsg struct {
 	list.PageMsg[catalog.Album]
 }
 
-// playMsg asks the Albums view to play the album under the cursor from its first track, as the
-// album's context menu does.
+// playMsg asks the Albums view to play the album under the cursor from its first track, in place of
+// the queue, as the album's context menu does. The view loads the album's tracks outside the update
+// loop and plays them as the album detail's Play and Shuffle buttons do.
 type playMsg struct {
 	// shuffle reports whether shuffle turns on before the album plays.
 	shuffle bool
@@ -41,7 +43,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	case pageMsg:
 		return s.land(&msg), true
 	case playMsg:
-		return s.play(&msg), true
+		return s.withFocused(detail.Start(detail.PlayZone{Shuffle: msg.shuffle}, s.rt.Player)), true
 	case view.PlayNextMsg:
 		return s.detail.EnqueueTrack(view.PlayNext), true
 	default:

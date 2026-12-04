@@ -260,3 +260,15 @@ const (
 	// ClearLine deletes everything before the cursor.
 	ClearLine = "ctrl+u"
 )
+
+// EditEntries returns the help entries of the keys that edit a list in its own order, such as the
+// queue or one of the user's playlists: move, then remove.
+//
+// Returns:
+//   - []Entry: the entries.
+func EditEntries() []Entry {
+	return []Entry{
+		{Caps: MoveUp + " " + MoveDown, Text: "move", Keys: []string{MoveUp, MoveDown, MoveUpShift, MoveDownShift}},
+		{Caps: Remove, Text: "remove", Keys: []string{Remove}},
+	}
+}

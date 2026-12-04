@@ -78,7 +78,7 @@ func TestStart(t *testing.T) {
 	t.Parallel()
 
 	player := &fakePlayer{}
-	require.NoError(t, Start(t.Context(), PlayZone{Shuffle: true}, player, []string{"a", "b"}))
+	require.NoError(t, Start(PlayZone{Shuffle: true}, player)(t.Context(), []string{"a", "b"}))
 	assert.Equal(t, []string{"shuffle", "play"}, player.calls)
 	assert.Equal(t, []string{"a", "b"}, player.played)
 }

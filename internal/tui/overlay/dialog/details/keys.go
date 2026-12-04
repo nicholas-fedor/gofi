@@ -19,7 +19,7 @@ import (
 // Returns:
 //   - tea.Cmd: nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog) Key(key, _ string) (tea.Cmd, bool) {
+func (d *detailsDialog) Key(key, _ string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter, keymap.Esc, keymap.Close:
 		return nil, true
@@ -32,4 +32,4 @@ func (d *Dialog) Key(key, _ string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *Dialog) Paste(string) tea.Cmd { return nil }
+func (d *detailsDialog) Paste(string) tea.Cmd { return nil }

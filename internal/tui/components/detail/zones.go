@@ -55,34 +55,36 @@ func Play[T any](
 		return nil
 	}
 
-	return call(func(ctx context.Context) error {
-		return Start(ctx, zone, ctrl, items)
-	})
+	start := Start(zone, ctrl)
+
+	return call(func(ctx context.Context) error { return start(ctx, items) })
 }
 
-// Start does what a Play or a Shuffle button does, in the calling goroutine: it plays items from
-// the first, and the Shuffle button turns shuffle on first.
+// Start returns what a Play or a Shuffle button does, to run in the calling goroutine.
+//
+// It plays the items from the first. The Shuffle button turns shuffle on first.
 //
 // Parameters:
-//   - ctx: cancellation for the controller calls.
 //   - zone: the button.
 //   - ctrl: the controller.
-//   - items: the items to play.
 //
 // Returns:
-//   - error: the failed controller call.
-func Start[T any](ctx context.Context, zone PlayZone, ctrl Player[T], items []T) error {
-	if zone.Shuffle {
-		err := ctrl.SetShuffle(ctx, true)
-		if err != nil {
-			return fmt.Errorf("shuffle: %w", err)
+//   - func([context.Context], []T) error: plays the items under the context, and returns the failed
+//     controller call.
+func Start[T any](zone PlayZone, ctrl Player[T]) func(ctx context.Context, items []T) error {
+	return func(ctx context.Context, items []T) error {
+		if zone.Shuffle {
+			err := ctrl.SetShuffle(ctx, true)
+			if err != nil {
+				return fmt.Errorf("shuffle: %w", err)
+			}
 		}
-	}
 
-	err := ctrl.Play(ctx, items, 0)
-	if err != nil {
-		return fmt.Errorf("play: %w", err)
-	}
+		err := ctrl.Play(ctx, items, 0)
+		if err != nil {
+			return fmt.Errorf("play: %w", err)
+		}
 
-	return nil
+		return nil
+	}
 }

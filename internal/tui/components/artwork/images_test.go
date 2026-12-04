@@ -48,7 +48,7 @@ func kittyArt(t *testing.T, covers CoverLoader) *Artwork {
 		require.True(t, ok)
 	}
 
-	_, ok := a.take(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	_, ok := a.Update(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
 	require.True(t, ok)
 	require.Equal(t, graphics.Kitty, a.Protocol())
 

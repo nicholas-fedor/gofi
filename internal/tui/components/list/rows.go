@@ -66,7 +66,7 @@ func (l *List[T]) Rows(first, visible int, row func(item *T) table.Row, ends *En
 
 	for i := range rows {
 		if _, loaded := l.Row(first + i); loaded {
-			rows[i].Selected = l.sel.Has(first + i)
+			rows[i].Selected = l.Selection.Has(first + i)
 		}
 	}
 

@@ -43,7 +43,7 @@ func TestNew(t *testing.T) {
 
 	asked := boardAsk()
 
-	assert.Equal(t, []Row{
+	assert.Equal(t, []detailRow{
 		{Label: "Artist", Value: "Massive Attack"},
 		{Label: "Album", Value: "Mezzanine"},
 		{Label: "Year", Value: "1998"},
@@ -54,13 +54,13 @@ func TestNew(t *testing.T) {
 		{Label: "ReplayGain", Value: "track −7.1 dB · album −6.8 dB"},
 		{Label: "Source", Value: "Local"},
 		{Label: "File", Value: "/music/Massive Attack/Mezzanine/06 Dissolved Girl.flac"},
-	}, New(&asked).rows)
+	}, newDialog(&asked).rows)
 
 	bare := ask.DetailsMsg{Source: "Navidrome · music.home.lan", File: "", Track: catalog.Track{Title: "Angel"}}
-	assert.Equal(t, []Row{{Label: "Source", Value: "Navidrome · music.home.lan"}}, New(&bare).rows)
+	assert.Equal(t, []detailRow{{Label: "Source", Value: "Navidrome · music.home.lan"}}, newDialog(&bare).rows)
 
 	album := ask.DetailsMsg{Track: catalog.Track{Gain: audio.Gain{AlbumGain: 1.5, AlbumGainKnown: true}}}
-	assert.Equal(t, []Row{{Label: "ReplayGain", Value: "album +1.5 dB"}}, New(&album).rows)
+	assert.Equal(t, []detailRow{{Label: "ReplayGain", Value: "album +1.5 dB"}}, newDialog(&album).rows)
 }
 
 // TestLand covers the dialog taking no outcome, since it makes no call.
@@ -68,7 +68,7 @@ func TestLand(t *testing.T) {
 	t.Parallel()
 
 	asked := boardAsk()
-	d := New(&asked)
+	d := newDialog(&asked)
 
 	cmd, closed, ok := d.Land(nil)
 	assert.Nil(t, cmd)
