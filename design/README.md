@@ -29,14 +29,14 @@ Only solid colours from tokens are used. There is no opacity, gradient or shadow
 
 - Mini player rows have 2-column side margins and equal top and bottom padding. Info is always separated from the controls by a blank row or the progress bar.
 
-| Rows | Content                                  |
-|------|------------------------------------------|
-| 5    | title · artist, blank, controls + time   |
-| 6    | adds album row and progress bar          |
-| 7    | adds a blank row before the progress bar |
-| 8+   | queue fills the space above              |
-| 12+  | adds the UP NEXT header                  |
-| 14+  | adds the title bar                       |
+| Rows | Content                                                                |
+|------|------------------------------------------------------------------------|
+| 5    | title · artist, blank, controls with the times                         |
+| 6    | the times move to a progress row, and the controls end with the volume |
+| 7    | adds a blank row before the progress row                               |
+| 8+   | queue fills the space above                                            |
+| 12+  | adds the UP NEXT header                                                |
+| 14+  | adds the title bar                                                     |
 
   The "Now playing" divider label appears only at ≥ 80 cols.
 - Copy is terse, with no explanatory blurbs and no em-dashes.
@@ -80,14 +80,16 @@ Built-in themes are generated from this file into `internal/tui/foundations/them
 
 Each theme is checked against the backgrounds each token is drawn on:
 
-| Pair                     | Minimum |
-|--------------------------|---------|
-| `text`                   | 7:1     |
-| `text-muted`             | 6:1     |
-| `text-dim`               | 4.5:1   |
-| `accent-fg` on `accent`  | 4.5:1   |
-| `selection-fg`           | 7:1     |
-| Non-text (borders, bars) | 3:1     |
+| Pair                                                                    | Minimum |
+|-------------------------------------------------------------------------|---------|
+| `text` on `bg`, `surface` and `surface-alt`                             | 7:1     |
+| `text-muted` on the same                                                | 6:1     |
+| `text-dim` on the same                                                  | 4.5:1   |
+| `accent`, `accent-alt`, `playing`, `success`, `warning`, `error` on `bg` | 4.5:1   |
+| `accent-fg` on `accent`                                                 | 4.5:1   |
+| `selection-fg` on `selection-bg`                                        | 7:1     |
+| `selection-bg` on `bg`                                                  | 1.5:1   |
+| `border-focus` and `progress-fill` on `bg`                              | 3:1     |
 
 ## Boards
 
