@@ -59,7 +59,7 @@ var (
 )
 
 // added returns what the Add station dialog's calls reach. The adder adds the station the fields
-// hold, with its genre and its country as the details known of it.
+// hold, with its genre, its country and its logo as the details known of it.
 //
 // Parameters:
 //   - adder: adds the station.
@@ -71,8 +71,8 @@ func added(adder adder) *kind.Target {
 		Done: nil,
 		Submit: func(ctx context.Context, call kind.Call, in *signin.Inputs) tea.Msg {
 			details := stations.Details{
-				Genre: in.Text[fieldGenre], Country: in.Text[fieldCountry], Codec: "", Homepage: "", Logo: "", UUID: "",
-				Kbps: 0, Variable: false,
+				Genre: in.Text[fieldGenre], Country: in.Text[fieldCountry], Codec: "", Homepage: "",
+				Logo: in.Text[fieldLogo], UUID: "", Kbps: 0, Variable: false,
 			}
 
 			_, err := adder.AddStation(ctx, in.Text[fieldName], in.Text[fieldURL], details)
@@ -101,7 +101,7 @@ func edited(editor editor, station *listedStation) *kind.Target {
 		Submit: func(ctx context.Context, call kind.Call, in *signin.Inputs) tea.Msg {
 			change := stations.Change{
 				Name: in.Text[fieldName], URL: in.Text[fieldURL], Genre: in.Text[fieldGenre],
-				Country: in.Text[fieldCountry],
+				Country: in.Text[fieldCountry], Logo: in.Text[fieldLogo],
 			}
 
 			_, err := editor.UpdateStation(ctx, was.Name, change)
@@ -114,7 +114,8 @@ func edited(editor editor, station *listedStation) *kind.Target {
 }
 
 // rules returns the rules of a station's one way to be added or saved. A station needs its name
-// and its stream URL, and goes without its genre and its country. None of its fields is secret.
+// and its stream URL, and goes without its genre, its country and its logo. None of its fields is
+// secret.
 //
 // Returns:
 //   - []signin.Method: the rules.
@@ -126,6 +127,7 @@ func rules() []signin.Method {
 			{Name: fieldURL, Label: "", Secret: false, Optional: false, EditRequired: false, Kept: false},
 			{Name: fieldGenre, Label: "", Secret: false, Optional: true, EditRequired: false, Kept: false},
 			{Name: fieldCountry, Label: "", Secret: false, Optional: true, EditRequired: false, Kept: false},
+			{Name: fieldLogo, Label: "", Secret: false, Optional: true, EditRequired: false, Kept: false},
 		},
 	}}
 }

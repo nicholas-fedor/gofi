@@ -83,7 +83,7 @@ func (s *State) askKey(key string) (tea.Cmd, bool) {
 		}
 
 		return ask.Ask(ask.EditStationMsg{
-			Name: focused.Name, URL: focused.URL, Genre: focused.Genre, Country: focused.Country,
+			Name: focused.Name, URL: focused.URL, Genre: focused.Genre, Country: focused.Country, Logo: focused.Logo,
 		}), true
 	case keymap.Import:
 		listed := s.stations

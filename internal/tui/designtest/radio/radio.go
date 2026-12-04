@@ -52,6 +52,8 @@ const (
 	RadioStream = "https://ice.somafm.com/groovesalad-128-mp3"
 	// ntsStream is the stream of NTS Radio 1.
 	ntsStream = "https://stream-relay-geo.ntslive.net/stream"
+	// ntsLogo is NTS Radio 1's logo, as the Edit station board shows it.
+	ntsLogo = "https://www.nts.live/apple-touch-icon.png"
 	// RadioOnAir is what the board's station says is on air.
 	RadioOnAir = "Bonobo - Kerala"
 	// RadioAge is how long ago the board's stream title changed.
@@ -105,7 +107,7 @@ func Epoch() time.Time {
 // the order the user added them, which the stations library sorts by name.
 //
 // Groove Salad streams from [RadioStream], and NTS Radio 1 from the stream the Edit station board
-// shows. Radio Paradise's bitrate varies.
+// shows, with the logo it shows. Radio Paradise's bitrate varies.
 //
 // Returns:
 //   - []stations.Station: the stations.
@@ -134,7 +136,7 @@ func BoardStations() []stations.Station {
 
 	all[0].URL = RadioStream
 	all[1].Variable = true
-	all[2].URL = ntsStream
+	all[2].URL, all[2].Logo = ntsStream, ntsLogo
 
 	return all
 }

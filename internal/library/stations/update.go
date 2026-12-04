@@ -26,24 +26,27 @@ type Change struct {
 	Genre string
 	// Country is the station's two-letter country code, such as GB, in any case, or "".
 	Country string
+	// Logo is the link to the station's logo, an http or https URL, or "" for none.
+	Logo string
 }
 
-// UpdateStation changes the name, the stream URL, the genre and the country of the station with
-// name. It tells of the change.
+// UpdateStation changes the name, the stream URL, the genre, the country and the logo of the
+// station with name. It tells of the change.
 // A station whose stream URL changes forgets what its old stream reported and what
 // radio-browser.info listed of it: its codec, bitrate, whether that bitrate varies, its
 // description and its radio-browser ID. Its new stream fills them in as it plays, and a play of
-// it tells the directory nothing. Its homepage and its logo stay.
+// it tells the directory nothing. Its homepage stays.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - name: the station's name as it is now.
-//   - change: the station's new name, stream URL, genre and country.
+//   - change: the station's new name, stream URL, genre, country and logo.
 //
 // Returns:
 //   - Station: the station as it is after the change.
 //   - error: a refusal of a bad name or of a URL that is not http or https, a refusal of an
-//     overlong genre, a refusal of a country code that is not two letters, [ErrNoStation] for a
+//     overlong genre, a refusal of a country code that is not two letters or of a logo that is not
+//     an http or https URL, [ErrNoStation] for a
 //     name no station has, [ErrExists] for a new name another station has, or the write failure.
 func (l *Library) UpdateStation(ctx context.Context, name string, change Change) (Station, error) {
 	change.Name = strings.TrimSpace(change.Name)
@@ -59,8 +62,8 @@ func (l *Library) UpdateStation(ctx context.Context, name string, change Change)
 	}
 
 	details, err := checkDetails(Details{
-		Genre: change.Genre, Country: change.Country, Codec: "", Homepage: "", Logo: "", UUID: "", Kbps: 0,
-		Variable: false,
+		Genre: change.Genre, Country: change.Country, Codec: "", Homepage: "", Logo: change.Logo, UUID: "",
+		Kbps: 0, Variable: false,
 	})
 	if err != nil {
 		return Station{}, err
@@ -87,7 +90,7 @@ func (l *Library) UpdateStation(ctx context.Context, name string, change Change)
 //   - tx: the transaction.
 //   - name: the station's name as it is now, trimmed.
 //   - change: the new name and stream URL, trimmed and checked.
-//   - details: the new genre and country, checked.
+//   - details: the new genre, country and logo, checked.
 //
 // Returns:
 //   - error: [ErrNoStation], [ErrExists], or the query failure.
@@ -120,7 +123,8 @@ func updateRow(ctx context.Context, tx *sql.Tx, name string, change *Change, det
 	}
 
 	_, err = tx.ExecContext(ctx, `UPDATE radio_stations SET name = ?, url = ?, genre = nullif(?, ''),
-			country = nullif(?, '') WHERE id = ?`, change.Name, change.URL, details.Genre, details.Country, id)
+			country = nullif(?, ''), logo = nullif(?, '') WHERE id = ?`, change.Name, change.URL, details.Genre,
+		details.Country, details.Logo, id)
 	if err != nil {
 		return fmt.Errorf("update: %w", err)
 	}

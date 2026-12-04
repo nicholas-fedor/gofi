@@ -219,6 +219,8 @@ type EditStationMsg struct {
 	Genre string
 	// Country is the station's country code, or "".
 	Country string
+	// Logo is the link to the station's logo, or "".
+	Logo string
 }
 
 // ImportStationsMsg asks for the Import M3U/PLS dialog.

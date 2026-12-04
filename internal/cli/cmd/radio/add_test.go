@@ -23,8 +23,8 @@ var fipDetails = stations.Details{
 	UUID: directorytest.FIP, Kbps: 192, Variable: false,
 }
 
-// TestAddStation covers adding stations with and without a genre and a country while no gofi
-// runs, and a duplicate and a bad country refused.
+// TestAddStation covers adding stations with and without a genre, a country and a logo while no
+// gofi runs, and a duplicate, a bad country and a bad logo refused.
 func TestAddStation(t *testing.T) {
 	t.Parallel()
 
@@ -34,18 +34,20 @@ func TestAddStation(t *testing.T) {
 	var out bytes.Buffer
 
 	require.NoError(t, addStation(ctx, &out, data, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3",
-		&radioflags.AddFlags{Genre: "Ambient / downtempo", Country: "us"}))
+		&radioflags.AddFlags{Genre: "Ambient / downtempo", Country: "us", Logo: "https://somafm.com/logo.png"}))
 	assert.Equal(t, "Added Groove Salad.\n", out.String())
 
 	require.NoError(t, addStation(ctx, &out, data, "a", "http://radio.example/a", &radioflags.AddFlags{}))
 	require.ErrorIs(t, addStation(ctx, &out, data, "a", "http://radio.example/a", &radioflags.AddFlags{}),
 		stations.ErrExists)
+	require.Error(t, addStation(ctx, &out, data, "c", "http://radio.example/c", &radioflags.AddFlags{Logo: "logo.png"}))
 	require.EqualError(t, addStation(ctx, &out, data, "b", "http://radio.example/b", &radioflags.AddFlags{Country: "USA"}), "country codes must be two letters, such as US: \"USA\"")
 
 	groove, err := stations.Find(ctx, openSession(t, data).Store, "Groove Salad")
 	require.NoError(t, err)
 	assert.Equal(t, "Ambient / downtempo", groove.Genre)
 	assert.Equal(t, "US", groove.Country)
+	assert.Equal(t, "https://somafm.com/logo.png", groove.Logo)
 }
 
 // TestAddStationWithInstance covers radio add while gofi runs. The running gofi adds the station

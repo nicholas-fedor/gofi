@@ -33,7 +33,7 @@ func TestSubmit(t *testing.T) {
 	assert.Nil(t, added(editor).Remove, "an add removes nothing")
 
 	d := newAdd(deps(t, editor))
-	for _, typed := range []string{" FIP ", "https://fip.example/live", " Jazz ", " fr "} {
+	for _, typed := range []string{" FIP ", "https://fip.example/live", " Jazz ", " fr ", "https://fip.example/logo.png"} {
 		d.Paste(typed)
 		d.Key(keymap.NextFocus, "")
 	}
@@ -43,19 +43,20 @@ func TestSubmit(t *testing.T) {
 	assert.Equal(t, addedMsg{Err: nil, Owner: d, Gen: 1}, cmd())
 	assert.Equal(t, []string{"FIP=https://fip.example/live"}, editor.Added)
 	assert.Equal(t, stations.Details{
-		Genre: "Jazz", Country: "fr", Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
+		Genre: "Jazz", Country: "fr", Codec: "", Homepage: "", Logo: "https://fip.example/logo.png", UUID: "", Kbps: 0,
+		Variable: false,
 	}, editor.Details[0])
 
 	station := ntsRadio()
 	edit := edited(editor, &station)
 
 	msg := edit.Submit(t.Context(), call, &signin.Inputs{Text: map[string]string{
-		fieldName: "NTS Radio 1", fieldURL: station.URL, fieldGenre: "Eclectic", fieldCountry: "UK",
+		fieldName: "NTS Radio 1", fieldURL: station.URL, fieldGenre: "Eclectic", fieldCountry: "UK", fieldLogo: "",
 	}, Secrets: nil, SignInAgain: false})
 	assert.Equal(t, savedMsg{Err: nil, Owner: owner, Gen: 1}, msg)
 	assert.Equal(t, radio.StationUpdate{Was: "NTS Radio 1", Change: stations.Change{
-		Name: "NTS Radio 1", URL: station.URL, Genre: "Eclectic", Country: "UK",
-	}}, editor.Updates[0])
+		Name: "NTS Radio 1", URL: station.URL, Genre: "Eclectic", Country: "UK", Logo: "",
+	}}, editor.Updates[0], "an empty logo clears it")
 
 	station.Name = "renamed after the dialog opened"
 

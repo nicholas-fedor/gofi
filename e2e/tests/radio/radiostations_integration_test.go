@@ -66,7 +66,7 @@ func TestRadioStationDialogs(t *testing.T) {
 		"Save"), suite.ScreenTimeout)
 	tui.Press("ctrl+u")
 	tui.Type("Groove FM")
-	tui.Press("tab", "tab", "tab", "tab", "tab", "tab", "enter")
+	tui.Press("tab", "tab", "tab", "tab", "tab", "tab", "tab", "enter")
 
 	tui.WaitForFunc(t, "the station saved", func(screen []string) bool {
 		return !terminal.Contains(screen, "╭─ Edit station ─") && strings.Contains(rowWith(screen, "Groove FM"), "Ambient") &&
@@ -75,7 +75,7 @@ func TestRadioStationDialogs(t *testing.T) {
 
 	tui.Press("e")
 	tui.WaitFor(t, "╭─ Edit station ─", suite.ScreenTimeout)
-	tui.Press("tab", "tab", "tab", "tab", "enter")
+	tui.Press("tab", "tab", "tab", "tab", "tab", "enter")
 	tui.WaitForFunc(t, "the remove dialog", suite.ContainsAll("Remove Groove FM", station.URL(), "Cancel"), suite.ScreenTimeout)
 	tui.Snapshot("radio-station-remove")
 

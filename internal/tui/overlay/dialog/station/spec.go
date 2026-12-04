@@ -72,7 +72,9 @@ func opened(kept Stations, rt *dialog.Runtime, msg tea.Msg) dialog.Dialog {
 	case ask.AddStationMsg:
 		return newAdd(keepers{Adder: kept, Editor: nil, Remover: nil, Run: rt.Run})
 	case ask.EditStationMsg:
-		return newEdit(deps, &listedStation{Name: msg.Name, URL: msg.URL, Genre: msg.Genre, Country: msg.Country})
+		return newEdit(deps, &listedStation{
+			Name: msg.Name, URL: msg.URL, Genre: msg.Genre, Country: msg.Country, Logo: msg.Logo,
+		})
 	case removeAskMsg:
 		return newRemove(deps, &msg.station)
 	default:

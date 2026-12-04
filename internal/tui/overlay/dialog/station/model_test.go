@@ -38,7 +38,10 @@ func deps(t *testing.T, editor *radio.Stations) keepers {
 
 // ntsRadio returns NTS Radio 1, which the Radio board lists under the cursor.
 func ntsRadio() listedStation {
-	return listedStation{Name: "NTS Radio 1", URL: "https://radio.example/NTS-Radio-1", Genre: "Eclectic", Country: "UK"}
+	return listedStation{
+		Name: "NTS Radio 1", URL: "https://radio.example/NTS-Radio-1", Genre: "Eclectic", Country: "UK",
+		Logo: "https://radio.example/nts.png",
+	}
 }
 
 // typeInto types text into a dialog's control in focus, one key press per character.
@@ -91,7 +94,7 @@ func TestNew(t *testing.T) {
 	_, rows := drawnStation(t, add)
 	assert.Contains(t, strings.Join(rows, "\n"), "╭─ "+addStationCopy)
 	assert.Equal(t, designtest.Control(t, add, form.NameCopy), designtest.Focused(t, add))
-	assert.Equal(t, 5, designtest.Control(t, add, addStationCopy), "four fields, Cancel and Add station")
+	assert.Equal(t, 6, designtest.Control(t, add, addStationCopy), "five fields, Cancel and Add station")
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, designtest.StatusLine(t, add))
 
 	station := ntsRadio()
@@ -99,8 +102,9 @@ func TestNew(t *testing.T) {
 	_, rows = drawnStation(t, edit)
 	assert.Contains(t, strings.Join(rows, "\n"), "╭─ "+editStationCopy)
 	assert.Contains(t, strings.Join(rows, "\n"), "NTS Radio 1")
-	assert.Equal(t, 4, designtest.Control(t, edit, box.RemoveCopy), "Remove, Cancel and Save follow the fields")
-	assert.Equal(t, 6, designtest.Control(t, edit, box.SaveCopy))
+	assert.Equal(t, 5, designtest.Control(t, edit, box.RemoveCopy), "Remove, Cancel and Save follow the fields")
+	assert.Equal(t, 7, designtest.Control(t, edit, box.SaveCopy))
+	assert.Contains(t, strings.Join(rows, "\n"), "https://radio.example/nts.png", "the logo field holds the station's logo")
 
 	_, _, ok := edit.Land(tea.KeyPressMsg{})
 	assert.False(t, ok)
@@ -270,8 +274,9 @@ func TestEditKey(t *testing.T) {
 	assert.True(t, closed)
 	require.Len(t, editor.Updates, 2)
 	assert.Equal(t, "NTS Radio 1", editor.Updates[1].Was, "the station is saved under its old name")
-	assert.Equal(t, stations.Change{Name: "NTS Radio 1!", URL: station.URL, Genre: "Eclectic", Country: "GB"},
-		editor.Updates[1].Change)
+	assert.Equal(t, stations.Change{
+		Name: "NTS Radio 1!", URL: station.URL, Genre: "Eclectic", Country: "GB", Logo: station.Logo,
+	}, editor.Updates[1].Change)
 
 	cmd, closed = d.Click(designtest.Control(t, d, box.RemoveCopy))
 	assert.False(t, closed)
@@ -322,8 +327,9 @@ func TestDialogClick(t *testing.T) {
 // TestDialogDraw covers the Add station dialog:
 //   - the Name and Stream URL fields across the box.
 //   - the Genre and Country fields side by side.
+//   - the Logo URL field across the box.
 //   - Cancel and Add station at the right.
-//   - the box of [form.Height]'s three rows of fields.
+//   - the box of [form.Height]'s four rows of fields.
 //   - a zone for each field and button.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()
@@ -333,14 +339,14 @@ func TestDialogDraw(t *testing.T) {
 	text := strings.Join(rows, "\n")
 
 	for _, want := range []string{
-		"╭─ Add station ─", form.NameCopy, streamURLCopy, genreCopy + strings.Repeat(" ", 24) + countryCopy,
+		"╭─ Add station ─", form.NameCopy, streamURLCopy, genreCopy + strings.Repeat(" ", 24) + countryCopy, logoCopy,
 		"Cancel    Add station",
 	} {
 		assert.Contains(t, text, want)
 	}
 
-	assert.Len(t, strings.Split(strings.TrimSpace(text), "\n"), form.Height(3))
-	assert.Equal(t, form.Gaps(3), d.Gaps())
+	assert.Len(t, strings.Split(strings.TrimSpace(text), "\n"), form.Height(4))
+	assert.Equal(t, form.Gaps(4), d.Gaps())
 
 	tags := zoneTags(cv)
 	for at := range designtest.Control(t, d, addStationCopy) + 1 {

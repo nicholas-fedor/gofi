@@ -130,8 +130,8 @@ func keepStations(t *testing.T, cfg *rig.Config, favored []string) {
 
 	for _, station := range radiotest.BoardStations() {
 		kept, err := lib.AddStation(t.Context(), station.Name, station.URL, stations.Details{
-			Genre: station.Genre, Country: station.Country, Codec: station.Codec, Homepage: "", UUID: "",
-			Kbps: station.Kbps, Variable: station.Variable,
+			Genre: station.Genre, Country: station.Country, Codec: station.Codec, Homepage: "", Logo: station.Logo,
+			UUID: "", Kbps: station.Kbps, Variable: station.Variable,
 		})
 		require.NoError(t, err)
 

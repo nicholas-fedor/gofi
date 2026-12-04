@@ -39,18 +39,19 @@ The panel's top border has the same actions as buttons: **+ Add station**, **Imp
 
 `n`, or **+ Add station**, opens **Add station**, the dialog that **+ Radio** on the first run's Welcome screen opens too:
 
-| Field              | Takes                                                  |
-|--------------------|--------------------------------------------------------|
-| Name               | 1 to 100 characters, not taken by another station      |
-| Stream URL         | The stream's address, starting `http://` or `https://` |
-| Genre (optional)   | Up to 100 characters                                   |
-| Country (optional) | A two-letter code, such as `US`, in either case        |
+| Field               | Takes                                                          |
+|---------------------|----------------------------------------------------------------|
+| Name                | 1 to 100 characters, not taken by another station              |
+| Stream URL          | The stream's address, starting `http://` or `https://`         |
+| Genre (optional)    | Up to 100 characters                                           |
+| Country (optional)  | A two-letter code, such as `US`, in either case                |
+| Logo URL (optional) | A link to the station's logo, starting `http://` or `https://` |
 
 `enter` in the Name field moves on to the Stream URL, and `enter` in a later field, or **Add station**, adds the station. gofi saves it without contacting it, as [`gofi radio add`](/sources/radio/#adding-stations) does. The status line reads `Adding…`, then the dialog closes and the station shows in the list. A missing field reads `Enter the station name` or `Enter the stream URL`, and a value gofi refuses, such as a name another station has, leaves the dialog open with the reason in the status line.
 
 ## Editing and removing
 
-`e` opens **Edit station** on the station under the cursor, with its fields filled in. **Save** keeps the changes. A station whose stream URL you change forgets what its old stream reported, its codec, bitrate and description, and the radio-browser.info ID it came with, so its plays no longer [count on radio-browser.info](/sources/radio/#what-radio-browserinfo-sees). Its homepage stays.
+`e` opens **Edit station** on the station under the cursor, with its fields filled in. **Save** keeps the changes. A station whose stream URL you change forgets what its old stream reported, its codec, bitrate and description, and the radio-browser.info ID it came with, so its plays no longer [count on radio-browser.info](/sources/radio/#what-radio-browserinfo-sees). Its homepage stays. The Logo URL sets the logo the player shows while the stream names no art, and emptying it clears the logo.
 
 **Remove**, at the left of the dialog's buttons, asks first: **Remove** and the station's name, with its stream URL. `y` or `enter` removes it, and `n` or `esc` keeps it. Removing a station leaves the queue as it is. The Radio view has no key of its own for removing.
 

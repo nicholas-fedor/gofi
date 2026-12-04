@@ -27,8 +27,8 @@ type adder interface {
 // editor saves the stations the Edit station dialog changes. Its calls run outside the update
 // loop.
 type editor interface {
-	// UpdateStation changes the name, the stream URL, the genre and the country of the station
-	// with name.
+	// UpdateStation changes the name, the stream URL, the genre, the country and the logo of the
+	// station with name.
 	UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error)
 }
 
@@ -61,13 +61,15 @@ type listedStation struct {
 	Genre string
 	// Country is its country code, or "".
 	Country string
+	// Logo is the link to its logo, or "".
+	Logo string
 }
 
 // stationDialog is the Add station dialog or the Edit station dialog, which the account dialog runs.
 //
 // The Radio view's n and the first run's Radio button open Add station. The Radio view's e opens Edit
-// station on the station under the cursor. Both hold the station's name, stream URL, genre and
-// country, drawn as the Add Navidrome / Subsonic dialog is, with the Genre and Country fields sharing
+// station on the station under the cursor. Both hold the station's name, stream URL, genre, country
+// and logo, drawn as the Add Navidrome / Subsonic dialog is, with the Genre and Country fields sharing
 // the third row.
 type stationDialog = account.Dialog
 
@@ -81,6 +83,8 @@ const (
 	fieldGenre = "genre"
 	// fieldCountry is the station's country code.
 	fieldCountry = "country"
+	// fieldLogo is the link to the station's logo.
+	fieldLogo = "logo"
 )
 
 // Copy of the station dialogs, from the Add station and Edit station boards.
@@ -95,6 +99,8 @@ const (
 	genreCopy = "Genre (optional)"
 	// countryCopy labels the station's country code.
 	countryCopy = "Country (optional)"
+	// logoCopy labels the link to the station's logo.
+	logoCopy = "Logo URL (optional)"
 )
 
 // Layout and names of the station dialogs, from the Add station and Edit station boards.
@@ -118,7 +124,7 @@ var _ dialog.Dialog = (*removeDialog)(nil)
 // Returns:
 //   - *stationDialog: the dialog.
 func newAdd(deps keepers) *stationDialog {
-	none := listedStation{Name: "", URL: "", Genre: "", Country: ""}
+	none := listedStation{Name: "", URL: "", Genre: "", Country: "", Logo: ""}
 
 	return account.New(dialogDeps(deps.Run, added(deps.Adder)),
 		declared(addStationCopy, addStationCopy, status.AddingCopy, &none))
@@ -154,7 +160,8 @@ func dialogDeps(run func(fn func(ctx context.Context) tea.Msg) tea.Cmd, target *
 }
 
 // declared returns the declaration of a station dialog: the station's name and stream URL across
-// the box, then its genre and its country, which the dialog's action does without, side by side.
+// the box, then its genre and its country side by side, then its logo. The dialog's action does
+// without the last three.
 //
 // Parameters:
 //   - title: the dialog's title.
@@ -187,6 +194,10 @@ func declared(title, action, busy string, station *listedStation) kind.Kind {
 				{
 					Name: fieldCountry, Label: countryCopy, What: "", Secret: false, Visible: false, Address: false,
 					Value: station.Country, Width: 0, Beside: true,
+				},
+				{
+					Name: fieldLogo, Label: logoCopy, What: "", Secret: false, Visible: false, Address: false,
+					Value: station.Logo, Width: 0, Beside: false,
 				},
 			},
 		}},

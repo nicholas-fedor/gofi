@@ -25,6 +25,7 @@ const fipUUID = "56f6bfc1-0b2c-4c7f-a7b4-1d6b2a0c3e01"
 //   - the details the stream reported and the directory's ID stay.
 //   - the old name names no station.
 //   - an emptied genre is unknown again.
+//   - a logo given replaces the directory's, and an emptied one clears it.
 func TestUpdateKeepsTheStream(t *testing.T) {
 	t.Parallel()
 
@@ -32,11 +33,14 @@ func TestUpdateKeepsTheStream(t *testing.T) {
 	ctx := t.Context()
 
 	added, err := NewLibrary(db).AddStation(ctx, "NTS 1", ntsURL, Details{
-		Genre: "Eclectic", Country: "GB", Codec: "MP3", Homepage: "https://www.nts.live", UUID: ntsUUID, Kbps: 256,
+		Genre: "Eclectic", Country: "GB", Codec: "MP3", Homepage: "https://www.nts.live",
+		Logo: "https://www.nts.live/listed.png", UUID: ntsUUID, Kbps: 256,
 	})
 	require.NoError(t, err)
 
-	changed, err := NewLibrary(db).UpdateStation(ctx, "NTS 1", Change{Name: " NTS Radio 1 ", URL: ntsURL, Genre: "", Country: "uk"})
+	changed, err := NewLibrary(db).UpdateStation(ctx, "NTS 1", Change{
+		Name: " NTS Radio 1 ", URL: ntsURL, Genre: "", Country: "uk", Logo: " https://www.nts.live/mine.png ",
+	})
 	require.NoError(t, err)
 
 	assert.Equal(t, added.ID, changed.ID)
@@ -47,6 +51,11 @@ func TestUpdateKeepsTheStream(t *testing.T) {
 	assert.Equal(t, 256, changed.Kbps)
 	assert.Equal(t, ntsUUID, changed.UUID, "the directory's ID stays with the stream")
 	assert.Equal(t, "https://www.nts.live", changed.Homepage)
+	assert.Equal(t, "https://www.nts.live/mine.png", changed.Logo, "the logo given replaces the listed one")
+
+	cleared, err := NewLibrary(db).UpdateStation(ctx, "NTS Radio 1", Change{Name: "NTS Radio 1", URL: ntsURL})
+	require.NoError(t, err)
+	assert.Empty(t, cleared.Logo, "an emptied logo is cleared")
 
 	_, err = Find(ctx, db, "NTS 1")
 	require.ErrorIs(t, err, ErrNoStation)
@@ -98,7 +107,7 @@ func TestUpdateNewStream(t *testing.T) {
 // TestUpdateRefusals covers the changes that are refused, none of which changes a station:
 //   - a name no station has.
 //   - a name another station has.
-//   - a bad name, URL, genre or country.
+//   - a bad name, URL, genre, country or logo.
 //   - a closed database.
 func TestUpdateRefusals(t *testing.T) {
 	t.Parallel()
@@ -124,6 +133,7 @@ func TestUpdateRefusals(t *testing.T) {
 		{"bad URL", Change{Name: "a", URL: "ftp://radio.example/a"}, errBadURL},
 		{"long genre", Change{Name: "a", URL: "http://radio.example/a", Genre: strings.Repeat("x", maxName+1)}, errBadGenre},
 		{"bad country", Change{Name: "a", URL: "http://radio.example/a", Country: "USA"}, errBadCountry},
+		{"bad logo", Change{Name: "a", URL: "http://radio.example/a", Logo: "file:///logo.png"}, errBadDetails},
 	}
 
 	for _, tt := range tests {

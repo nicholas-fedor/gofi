@@ -65,7 +65,8 @@ func addCommand(rootFlags *root.Flags) *cobra.Command {
 		Long: "Add a station by its name and stream URL, or pick one radio-browser.info lists with " +
 			"--from-browser and the ID gofi radio search shows, or the station's full ID. A station picked " +
 			"from radio-browser keeps its name, unless NAME gives another, and its genre, country, codec, " +
-			"bitrate and homepage, and each play of it tells radio-browser the station was started.",
+			"bitrate, homepage and logo, and each play of it tells radio-browser the station was started. " +
+			"The logo shows in the cover's place while the station's stream names no art.",
 		Example: `  gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
   gofi radio add FIP https://icecast.radiofrance.fr/fip-midfi.mp3 --genre "Jazz / eclectic" --country FR
   gofi radio search groove salad

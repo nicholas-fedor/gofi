@@ -7,7 +7,7 @@ type: docs
 
 Add a station by its stream URL, or one radio-browser.info lists
 
-Add a station by its name and stream URL, or pick one radio-browser.info lists with --from-browser and the ID gofi radio search shows, or the station's full ID. A station picked from radio-browser keeps its name, unless NAME gives another, and its genre, country, codec, bitrate and homepage, and each play of it tells radio-browser the station was started.
+Add a station by its name and stream URL, or pick one radio-browser.info lists with --from-browser and the ID gofi radio search shows, or the station's full ID. A station picked from radio-browser keeps its name, unless NAME gives another, and its genre, country, codec, bitrate, homepage and logo, and each play of it tells radio-browser the station was started. The logo shows in the cover's place while the station's stream names no art.
 
 ## Usage
 
@@ -32,6 +32,7 @@ gofi radio add --from-browser 960e57c5 "Groove Salad"
 | `--country` | string | | Two-letter country code of the station, such as US |
 | `--from-browser` | string | | Add the radio-browser.info station with this ID, as gofi radio search shows it, in place of a URL |
 | `--genre` | string | | Genre of the station, such as "Ambient / downtempo" |
+| `--logo` | string | | Link to the station's logo, shown while its stream names no art |
 
 ## Global flags
 

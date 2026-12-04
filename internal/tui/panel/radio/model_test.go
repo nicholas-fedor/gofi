@@ -118,8 +118,8 @@ func (f *fakeLister) Stations(context.Context) ([]stations.Station, error) {
 
 		kept = append(kept, stations.Station{
 			Added: time.Time{}, Name: row.Name, URL: row.URL, Genre: row.Genre, Codec: row.Codec,
-			Country: row.Country, Description: "", Homepage: "", UUID: "", ID: row.ID, Kbps: row.Kbps,
-			Variable: row.Variable,
+			Country: row.Country, Description: "", Homepage: "", Logo: row.Logo, UUID: "", ID: row.ID,
+			Kbps: row.Kbps, Variable: row.Variable,
 		})
 	}
 
@@ -494,8 +494,8 @@ func boardLibrary(t *testing.T) *stations.Library {
 
 	for _, station := range radio.BoardStations() {
 		_, err = lib.AddStation(t.Context(), station.Name, station.URL, stations.Details{
-			Genre: station.Genre, Country: station.Country, Codec: station.Codec, Homepage: "", UUID: "",
-			Kbps: station.Kbps, Variable: station.Variable,
+			Genre: station.Genre, Country: station.Country, Codec: station.Codec, Homepage: "", Logo: station.Logo,
+			UUID: "", Kbps: station.Kbps, Variable: station.Variable,
 		})
 		require.NoError(t, err)
 	}

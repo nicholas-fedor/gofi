@@ -21,12 +21,15 @@ func TestBind(t *testing.T) {
 	flags.Bind(set)
 	assert.Empty(t, flags.Genre)
 	assert.Empty(t, flags.Country)
+	assert.Empty(t, flags.Logo)
 	assert.Empty(t, flags.FromBrowser)
 
 	require.NoError(t, set.Parse([]string{
-		"--genre", "Ambient / downtempo", "--country", "US", "--from-browser", "960e57c5",
+		"--genre", "Ambient / downtempo", "--country", "US", "--logo", "https://somafm.com/logo.png",
+		"--from-browser", "960e57c5",
 	}))
 	assert.Equal(t, "Ambient / downtempo", flags.Genre)
 	assert.Equal(t, "US", flags.Country)
+	assert.Equal(t, "https://somafm.com/logo.png", flags.Logo)
 	assert.Equal(t, "960e57c5", flags.FromBrowser)
 }

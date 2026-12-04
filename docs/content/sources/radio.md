@@ -13,7 +13,7 @@ gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
 gofi radio add "Night Owl" https://radio.example.com/stream.mp3 --genre jazz --country US
 ```
 
-`gofi radio add` saves the station without contacting it, and prints `Added Groove Salad.` A name is 1 to 100 characters and must be new, and the URL must start with `http://` or `https://`. `--genre` and `--country`, a two-letter code, are optional. The codec, the bitrate and a missing genre fill in from the stream the first time the station plays.
+`gofi radio add` saves the station without contacting it, and prints `Added Groove Salad.` A name is 1 to 100 characters and must be new, and the URL must start with `http://` or `https://`. `--genre`, `--country`, a two-letter code, and `--logo`, a link to the station's logo, are optional. The codec, the bitrate and a missing genre fill in from the stream the first time the station plays.
 
 These commands work whether gofi runs or not, and a running gofi's Radio view shows the change at once. In the TUI, the [Radio view](/tui/radio/) adds, edits, removes and imports stations, and **+ Radio** on the first run's Welcome screen adds one. To find a station's stream URL, [search radio-browser.info](#finding-stations-on-radio-browserinfo).
 
@@ -121,6 +121,8 @@ From the shell, `gofi radio play NAME` plays a saved station in the running gofi
 ## Playing a station
 
 A station is live, so the player shows `● LIVE` and how long you have listened, such as `1:12:04 listening`, in place of the progress bar, and the stream's format, such as `MP3 · 128 kbps · ICY`. The title is the song the station names in its stream, with the station's name below it. A station that names no songs shows its own name. When nothing follows the station in the queue, its description shows where the next track would be.
+
+The cover shows the art the station names with the song, such as the album's cover or the station's logo. A station that names none shows its logo: the one radio-browser.info lists for a station added from there, or the one you give it with `--logo` or in Add station and Edit station. A station without either shows gofi's icon. The art reaches the desktop's media controls as album covers do.
 
 A station cannot seek, and **Previous** is dimmed. In the queue its length reads `live`.
 

@@ -24,7 +24,7 @@ import (
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: the station name.
 //   - rawURL: the stream URL.
-//   - addFlags: the add flags, with the genre and country, each "" when not given.
+//   - addFlags: the add flags, with the genre, country and logo, each "" when not given.
 //
 // Returns:
 //   - error: a stations error such as [stations.ErrExists], or the connect, open or write
@@ -33,8 +33,8 @@ func addStation(
 	ctx context.Context, out io.Writer, dataDir, name, rawURL string, addFlags *radioflags.AddFlags,
 ) error {
 	details := stations.Details{
-		Genre: addFlags.Genre, Country: addFlags.Country, Codec: "", Homepage: "", Logo: "", UUID: "", Kbps: 0,
-		Variable: false,
+		Genre: addFlags.Genre, Country: addFlags.Country, Codec: "", Homepage: "", Logo: addFlags.Logo, UUID: "",
+		Kbps: 0, Variable: false,
 	}
 
 	return keep(ctx, out, dataDir, name, rawURL, details)
@@ -52,8 +52,8 @@ func addStation(
 //   - finder: finds the station.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: what the user calls the station, or "" for the name the directory gives.
-//   - addFlags: the add flags, with the station's ID and the genre and country that replace the
-//     listed ones, each "" when not given.
+//   - addFlags: the add flags, with the station's ID and the genre, country and logo that replace
+//     the listed ones, each "" when not given.
 //
 // Returns:
 //   - error: [directory.ErrUnknownID], [directory.ErrAmbiguousID], the directory's failure, a
@@ -78,6 +78,10 @@ func addPicked(
 
 	if addFlags.Country != "" {
 		details.Country = addFlags.Country
+	}
+
+	if addFlags.Logo != "" {
+		details.Logo = addFlags.Logo
 	}
 
 	return keep(ctx, out, dataDir, entry.Name, entry.URL, details)
