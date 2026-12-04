@@ -139,11 +139,11 @@ func TestCatalogShelves(t *testing.T) {
 	lib := fixtureCatalog(t)
 	ctx := t.Context()
 
-	genres, err := lib.Genres(ctx)
+	genres, err := lib.genres(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"J-Pop", "Trip Hop"}, genres)
 
-	decades, err := lib.Decades(ctx)
+	decades, err := lib.decades(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, []int{2020, 2010, 1990}, decades)
 
@@ -379,7 +379,7 @@ func TestCatalogClosedStore(t *testing.T) {
 		{
 			name: "genres",
 			call: func(ctx context.Context) error {
-				_, err := lib.Genres(ctx)
+				_, err := lib.genres(ctx)
 
 				return err
 			},
@@ -387,7 +387,7 @@ func TestCatalogClosedStore(t *testing.T) {
 		{
 			name: "decades",
 			call: func(ctx context.Context) error {
-				_, err := lib.Decades(ctx)
+				_, err := lib.decades(ctx)
 
 				return err
 			},

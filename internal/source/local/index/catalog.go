@@ -172,86 +172,6 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
 }
 
-// Decades lists the decades the indexed albums come from, newest first, each by its first year.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//
-// Returns:
-//   - []int: the decades, such as 1990, or none for an index with no dated album.
-//   - error: the query failure.
-func (c *Catalog) Decades(ctx context.Context) ([]int, error) {
-	rows, err := c.db.Read().QueryContext(ctx, `
-		SELECT DISTINCT a.year / ? * ? FROM albums a
-		WHERE a.album != '' AND a.year > 0
-		ORDER BY 1 DESC`, catalog.DecadeYears, catalog.DecadeYears)
-	if err != nil {
-		return nil, fmt.Errorf("list decades: %w", err)
-	}
-
-	defer rows.Close()
-
-	var decades []int
-
-	for rows.Next() {
-		var decade int
-
-		err = rows.Scan(&decade)
-		if err != nil {
-			return nil, fmt.Errorf("read decade: %w", err)
-		}
-
-		decades = append(decades, decade)
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("list decades: %w", err)
-	}
-
-	return decades, nil
-}
-
-// Genres lists the genres the indexed albums carry, in name order.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//
-// Returns:
-//   - []string: the genres, or none for an index with no album that names one.
-//   - error: the query failure.
-func (c *Catalog) Genres(ctx context.Context) ([]string, error) {
-	rows, err := c.db.Read().QueryContext(ctx, `
-		SELECT DISTINCT a.genre FROM albums a
-		WHERE a.album != '' AND a.genre != ''
-		ORDER BY a.genre COLLATE NOCASE`)
-	if err != nil {
-		return nil, fmt.Errorf("list genres: %w", err)
-	}
-
-	defer rows.Close()
-
-	var genres []string
-
-	for rows.Next() {
-		var genre string
-
-		err = rows.Scan(&genre)
-		if err != nil {
-			return nil, fmt.Errorf("read genre: %w", err)
-		}
-
-		genres = append(genres, genre)
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("list genres: %w", err)
-	}
-
-	return genres, nil
-}
-
 // collectAlbums reads every album row and closes rows. A row holds an album's artist and title.
 // The album's totals follow: year, track count, length, genre and latest file change. Then come
 // the columns extra scans into. An album's Added is the latest change to any of its files.
@@ -317,6 +237,64 @@ func (c *Catalog) countAlbums(ctx context.Context, filter string, args []any) (i
 	}
 
 	return total, nil
+}
+
+// decades lists the decades the indexed albums come from, newest first, each by its first year.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//
+// Returns:
+//   - []int: the decades, such as 1990, or none for an index with no dated album.
+//   - error: the query failure.
+func (c *Catalog) decades(ctx context.Context) ([]int, error) {
+	decades, err := store.Rows(ctx, c.db.Read(), func(rows *sql.Rows) (int, error) {
+		var decade int
+
+		err := rows.Scan(&decade)
+		if err != nil {
+			return 0, fmt.Errorf("read decade: %w", err)
+		}
+
+		return decade, nil
+	}, `
+		SELECT DISTINCT a.year / ? * ? FROM albums a
+		WHERE a.album != '' AND a.year > 0
+		ORDER BY 1 DESC`, catalog.DecadeYears, catalog.DecadeYears)
+	if err != nil {
+		return nil, fmt.Errorf("list decades: %w", err)
+	}
+
+	return decades, nil
+}
+
+// genres lists the genres the indexed albums carry, in name order.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//
+// Returns:
+//   - []string: the genres, or none for an index with no album that names one.
+//   - error: the query failure.
+func (c *Catalog) genres(ctx context.Context) ([]string, error) {
+	genres, err := store.Rows(ctx, c.db.Read(), func(rows *sql.Rows) (string, error) {
+		var genre string
+
+		err := rows.Scan(&genre)
+		if err != nil {
+			return "", fmt.Errorf("read genre: %w", err)
+		}
+
+		return genre, nil
+	}, `
+		SELECT DISTINCT a.genre FROM albums a
+		WHERE a.album != '' AND a.genre != ''
+		ORDER BY a.genre COLLATE NOCASE`)
+	if err != nil {
+		return nil, fmt.Errorf("list genres: %w", err)
+	}
+
+	return genres, nil
 }
 
 // sourceTracks returns indexed tracks as the catalog's tracks, each with its file path as its

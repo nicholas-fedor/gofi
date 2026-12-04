@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
@@ -93,7 +94,7 @@ func newAPI(client *http.Client, session *oauth.Session, base string) (*api, err
 func (a *api) authorized(ctx context.Context, call func(access secrets.Secret) error) error {
 	access, err := a.session.Access(ctx, secrets.Secret{})
 	if err != nil {
-		return signedOut(err)
+		return source.MarkSignIn(err, auth.ErrSignedOut)
 	}
 
 	err = call(access)
@@ -103,12 +104,12 @@ func (a *api) authorized(ctx context.Context, call func(access secrets.Secret) e
 
 	access, err = a.session.Access(ctx, access)
 	if err != nil {
-		return signedOut(err)
+		return source.MarkSignIn(err, auth.ErrSignedOut)
 	}
 
 	err = call(access)
 	if errors.Is(err, errUnauthorized) {
-		return signedOut(auth.ErrSignedOut)
+		return source.MarkSignIn(auth.ErrSignedOut, auth.ErrSignedOut)
 	}
 
 	return err

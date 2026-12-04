@@ -6,6 +6,7 @@ package source
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -217,4 +218,27 @@ func StatusOf(err error) Status {
 	default:
 		return StatusOffline
 	}
+}
+
+// MarkSignIn marks a failure that signing in again fixes with [ErrSignIn].
+//
+// Such a failure is the service's own error for a sign-in it no longer accepts, or a credential
+// missing from the secrets store. [StatusOf] then gives the source [StatusSignIn].
+//
+// Parameters:
+//   - err: the failure, or nil.
+//   - signedOut: the service's error for a sign-in it no longer accepts.
+//
+// Returns:
+//   - error: err, wrapped with [ErrSignIn] when signing in again fixes it.
+func MarkSignIn(err, signedOut error) error {
+	if err == nil || errors.Is(err, ErrSignIn) {
+		return err
+	}
+
+	if errors.Is(err, signedOut) || errors.Is(err, secrets.ErrNotFound) {
+		return fmt.Errorf("%w: %w", ErrSignIn, err)
+	}
+
+	return err
 }

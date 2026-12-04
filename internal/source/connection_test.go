@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -45,4 +46,23 @@ func TestStatusOf(t *testing.T) {
 			assert.Equal(t, tt.want, StatusOf(tt.err))
 		})
 	}
+}
+
+// TestMarkSignIn covers marking the failures that signing in again fixes, and leaving the rest.
+func TestMarkSignIn(t *testing.T) {
+	t.Parallel()
+
+	signedOut := errors.New("signed out")
+	renew := fmt.Errorf("renew: %w", signedOut)
+
+	require.NoError(t, MarkSignIn(nil, signedOut))
+	require.ErrorIs(t, MarkSignIn(renew, signedOut), ErrSignIn)
+	require.ErrorIs(t, MarkSignIn(fmt.Errorf("read: %w", secrets.ErrNotFound), signedOut), ErrSignIn)
+	require.EqualError(t, MarkSignIn(renew, signedOut), "sign in again: renew: signed out")
+
+	marked := MarkSignIn(signedOut, signedOut)
+	assert.Equal(t, marked, MarkSignIn(marked, signedOut), "a marked failure stays as it is")
+
+	other := errors.New("offline")
+	assert.Equal(t, other, MarkSignIn(other, signedOut))
 }

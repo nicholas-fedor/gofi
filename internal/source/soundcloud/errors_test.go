@@ -4,7 +4,6 @@
 package soundcloud
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -13,8 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	hlsplaylist "github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
@@ -37,21 +34,6 @@ func TestAPIAnswer(t *testing.T) {
 	assert.Equal(t, http.StatusBadGateway, apiErr.Status)
 	assert.Len(t, []rune(apiErr.Message), messageLimit+1)
 	assert.Equal(t, "SoundCloud's API answered HTTP 500", (&apiError{Message: "", Status: 500}).Error())
-}
-
-// TestSignedOut covers marking the failures that signing in again fixes, and leaving the rest.
-func TestSignedOut(t *testing.T) {
-	t.Parallel()
-
-	require.NoError(t, signedOut(nil))
-	require.ErrorIs(t, signedOut(auth.ErrSignedOut), source.ErrSignIn)
-	require.ErrorIs(t, signedOut(fmt.Errorf("read: %w", secrets.ErrNotFound)), source.ErrSignIn)
-
-	marked := signedOut(auth.ErrSignedOut)
-	assert.Equal(t, marked, signedOut(marked), "a marked failure stays as it is")
-
-	other := errors.New("offline")
-	assert.Equal(t, other, signedOut(other))
 }
 
 // TestStreamFailure covers a DRM refusal, which also says errDRM, and any other.

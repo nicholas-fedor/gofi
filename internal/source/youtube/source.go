@@ -5,7 +5,6 @@ package youtube
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -312,7 +311,9 @@ func googleSession(
 	for _, field := range youtubelogin.GoogleFields() {
 		value, err := creds.Get(ctx, secrets.Item(acct.ID, field))
 		if err != nil {
-			return nil, signedOut(fmt.Errorf("read the Google sign-in: %s: %w", field, err))
+			err = fmt.Errorf("read the Google sign-in: %s: %w", field, err)
+
+			return nil, source.MarkSignIn(err, google.ErrSignedOut)
 		}
 
 		values[field] = value
@@ -324,27 +325,6 @@ func googleSession(
 	app := google.NewClient(client, base, values[signin.FieldClientID], values[signin.FieldClientSecret])
 
 	return app.Session(keeper, &token), nil
-}
-
-// signedOut marks a failure that signing in again fixes with [source.ErrSignIn], so the Sources
-// view shows the source's sign-in status as it does a server's: a sign-in Google no longer
-// accepts, or a credential missing from the secrets store.
-//
-// Parameters:
-//   - err: the failure, or nil.
-//
-// Returns:
-//   - error: err, wrapped with [source.ErrSignIn] when signing in again fixes it.
-func signedOut(err error) error {
-	if err == nil || errors.Is(err, source.ErrSignIn) {
-		return err
-	}
-
-	if errors.Is(err, google.ErrSignedOut) || errors.Is(err, secrets.ErrNotFound) {
-		return fmt.Errorf("%w: %w", source.ErrSignIn, err)
-	}
-
-	return err
 }
 
 // playlistCount writes how many playlists a listing holds.

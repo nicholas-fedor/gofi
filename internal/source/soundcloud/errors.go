@@ -9,8 +9,6 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	hlsplaylist "github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
@@ -102,27 +100,6 @@ func apiAnswer(status int, body []byte) error {
 
 		return &apiError{Message: message, Status: status}
 	}
-}
-
-// signedOut marks a failure that signing in again fixes with [source.ErrSignIn]. Such a failure
-// is a sign-in SoundCloud no longer accepts, or a credential missing from the secrets store. The
-// Sources view then shows the source's sign-in status as it does a server's.
-//
-// Parameters:
-//   - err: the failure, or nil.
-//
-// Returns:
-//   - error: err, wrapped with [source.ErrSignIn] when signing in again fixes it.
-func signedOut(err error) error {
-	if err == nil || errors.Is(err, source.ErrSignIn) {
-		return err
-	}
-
-	if errors.Is(err, auth.ErrSignedOut) || errors.Is(err, secrets.ErrNotFound) {
-		return fmt.Errorf("%w: %w", source.ErrSignIn, err)
-	}
-
-	return err
 }
 
 // streamFailure names the HLS reader's refusal of a stream: DRM, which gofi never plays, and any

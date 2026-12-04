@@ -5287,6 +5287,8 @@ linters:
         - source.UnknownTrack(
         # source.Cover passes a server's cover download failure on, which already says what failed.
         - source.Cover(
+        # source.MarkSignIn hands back a failure as it is, or marked as one signing in again fixes.
+        - source.MarkSignIn(
         # source.NoAlbums refuses an album order by naming the order it refuses.
         - source.NoAlbums(
         # oauth.Renew says which service's sign-in it failed to renew.

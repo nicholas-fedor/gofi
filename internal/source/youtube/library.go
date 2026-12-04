@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
@@ -195,7 +197,7 @@ func (s *service) listing(ctx context.Context) ([]catalog.Playlist, error) {
 	}
 
 	if err != nil {
-		return nil, signedOut(err)
+		return nil, source.MarkSignIn(err, google.ErrSignedOut)
 	}
 
 	s.library.keep(all, api)

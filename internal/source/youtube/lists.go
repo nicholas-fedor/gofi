@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
@@ -250,7 +251,7 @@ func (s *service) googleTrack(item *google.Item, length time.Duration) catalog.T
 func (s *service) googleTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	items, err := s.googleItems(ctx, playlist)
 	if err != nil {
-		return nil, signedOut(err)
+		return nil, source.MarkSignIn(err, google.ErrSignedOut)
 	}
 
 	ids := make([]string, 0, len(items))
@@ -263,7 +264,7 @@ func (s *service) googleTracks(ctx context.Context, playlist string) ([]catalog.
 	for batch := range slices.Chunk(ids, google.PageSize) {
 		found, lengthErr := s.session.Durations(ctx, batch)
 		if lengthErr != nil {
-			return nil, signedOut(lengthErr)
+			return nil, source.MarkSignIn(lengthErr, google.ErrSignedOut)
 		}
 
 		maps.Copy(lengths, found)

@@ -328,7 +328,9 @@ func connect(
 	for _, field := range fields {
 		value, err := creds.Get(ctx, secrets.Item(acct.ID, field))
 		if err != nil {
-			return nil, signedOut(fmt.Errorf("connect %s: read the SoundCloud sign-in: %s: %w", acct.Name, field, err))
+			err = fmt.Errorf("connect %s: read the SoundCloud sign-in: %s: %w", acct.Name, field, err)
+
+			return nil, source.MarkSignIn(err, auth.ErrSignedOut)
 		}
 
 		values[field] = value

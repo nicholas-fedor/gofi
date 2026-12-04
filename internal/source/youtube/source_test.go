@@ -213,7 +213,6 @@ func TestConnect(t *testing.T) {
 	require.ErrorContains(t, err, "the YouTube source records a sign-in gofi does not know")
 
 	assert.Equal(t, "1 playlist", playlistCount(1))
-	require.NoError(t, signedOut(nil))
 }
 
 // offHost is how a pinned client words an address off the hosts it may reach.
