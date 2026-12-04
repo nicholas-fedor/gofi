@@ -48,7 +48,7 @@ func (m *Mouse) ZoneClick(tag any) (tea.Cmd, bool) {
 //   - a source lists it on the Playlists view or as the active source.
 //   - Add source opens the add source menu over the Sources view.
 //   - Settings opens the Settings view, or closes it while it shows.
-//   - the header's zones do what [Mouse.headerClick] says.
+//   - the header's zones go back along the breadcrumb, open the Search view or show the help.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.

@@ -58,8 +58,9 @@ const (
 // Returns:
 //   - []Metadata: the albums, none past the end.
 //   - int: the number of albums in the library.
-//   - error: [errBadKey], [errBadPage] or [catalog.ErrUnsupportedSort] for a value that names
-//     no order, all before any request, or the call failure.
+//   - error: an error for a key that is not all digits or a page that starts before the first
+//     item or holds none, or [catalog.ErrUnsupportedSort] for a value that names no order, all
+//     before any request, or the call failure.
 func (s *MediaServer) Albums(
 	ctx context.Context, sectionKey string, sort catalog.AlbumSort, start, size int,
 ) ([]Metadata, int, error) {
@@ -84,7 +85,8 @@ func (s *MediaServer) Albums(
 // Returns:
 //   - []Metadata: the tracks, none past the end.
 //   - int: the number of tracks in the library.
-//   - error: [errBadKey] or [errBadPage] before any request, or the call failure.
+//   - error: an error before any request for a key that is not all digits or a page that starts
+//     before the first item or holds none, or the call failure.
 func (s *MediaServer) AllTracks(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
 	return s.sectionPage(ctx, sectionKey, trackType, byAlbumArtist, start, size)
 }
@@ -100,7 +102,8 @@ func (s *MediaServer) AllTracks(ctx context.Context, sectionKey string, start, s
 // Returns:
 //   - []Metadata: the artists, none past the end.
 //   - int: the number of artists in the library.
-//   - error: [errBadKey] or [errBadPage] before any request, or the call failure.
+//   - error: an error before any request for a key that is not all digits or a page that starts
+//     before the first item or holds none, or the call failure.
 func (s *MediaServer) Artists(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
 	return s.sectionPage(ctx, sectionKey, artistType, byTitle, start, size)
 }
@@ -147,7 +150,8 @@ func albumOrder(sort catalog.AlbumSort) (string, error) {
 // Returns:
 //   - []Metadata: the items, none past the end.
 //   - int: the number of items of the type in the library.
-//   - error: [errBadKey] or [errBadPage] before any request, or the call failure.
+//   - error: an error before any request for a key that is not all digits or a page that starts
+//     before the first item or holds none, or the call failure.
 func (s *MediaServer) sectionPage(
 	ctx context.Context, sectionKey, itemType, sort string, start, size int,
 ) ([]Metadata, int, error) {

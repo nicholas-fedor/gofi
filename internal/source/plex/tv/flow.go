@@ -144,7 +144,8 @@ func (f *Flow) Close() error {
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code, [signin.Choose] with the servers' names, then
 //     [signin.Done] with what the sign-in found.
-//   - error: [errLinkExpired], [ErrNoServer], [errServerGone], [ErrUnreachable], the call
+//   - error: an error matching [signin.ErrCodeExpired] for a code that expired, [ErrNoServer], an
+//     error for an account that does not hold the source's server, [ErrUnreachable], the call
 //     failure, [signin.ErrNeedsUser] before a server was chosen, or [signin.ErrFlowDone] once the
 //     result was handed out.
 //
@@ -194,7 +195,8 @@ func (f *Flow) begin(ctx context.Context) (signin.Step, error) {
 //
 // Returns:
 //   - []Resource: the servers to offer, at least one.
-//   - error: [errServerGone], or [ErrNoServer] for an account with none or none of the name.
+//   - error: an error for an account that does not hold the source's server, or [ErrNoServer]
+//     for an account with none or none of the name.
 func (f *Flow) offer(servers []Resource) ([]Resource, error) {
 	switch {
 	case f.machine != "":
@@ -246,8 +248,8 @@ func (f *Flow) pick(index int) error {
 //
 // Returns:
 //   - signin.Step: [signin.Done] with the server's address, its token and the account's.
-//   - error: [signin.ErrNeedsUser] before a server was chosen, [errNotLinked], or
-//     [ErrUnreachable].
+//   - error: [signin.ErrNeedsUser] before a server was chosen, an error when the sign-in was not
+//     approved, or [ErrUnreachable].
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *Flow) reach(ctx context.Context) (signin.Step, error) {
@@ -278,7 +280,8 @@ func (f *Flow) reach(ctx context.Context) (signin.Step, error) {
 //
 // Returns:
 //   - signin.Step: [signin.Choose] with the servers' names.
-//   - error: [errLinkExpired], [ErrNoServer], [errServerGone], or the call failure.
+//   - error: an error matching [signin.ErrCodeExpired] for a code that expired, [ErrNoServer], an
+//     error for an account that does not hold the source's server, or the call failure.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *Flow) wait(ctx context.Context) (signin.Step, error) {

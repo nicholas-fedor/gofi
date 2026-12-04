@@ -39,8 +39,9 @@ var (
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, with where it starts.
-//   - error: an error wrapping [audio.ErrNotSeekable] for a server that sends no byte ranges,
-//     [errUnknownFormat], or the request failure.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a server that sends no byte ranges, or
+//     the request failure. A stream whose media type gofi cannot decode fails with an error of its
+//     own.
 func (s *player) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	transcode := func(ctx context.Context, offset time.Duration) (*audio.Stream, error) {
 		return s.transcodeAt(ctx, ref, offset)
@@ -74,7 +75,7 @@ func (f itemFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead.
-//   - error: [errUnknownFormat], or the request failure.
+//   - error: an error for a stream whose media type gofi cannot decode, or the request failure.
 func (s *player) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	resp, err := s.client.StreamAt(ctx, s.userID, ref, offset, 0)
 	if err != nil {

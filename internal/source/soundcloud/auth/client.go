@@ -106,7 +106,7 @@ func (c *Client) AuthorizeURL(pkce PKCE) string {
 //
 // Returns:
 //   - oauth.Token: the access and refresh tokens.
-//   - error: [errCodeRefused], [errInvalidClient],
+//   - error: an error matching [signin.ErrCodeRefused] or [signin.ErrInvalidClient],
 //     [ErrRateLimited], [ErrBadResponse], or the call failure.
 func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (oauth.Token, error) {
 	token, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.Token, error) {
@@ -133,9 +133,9 @@ func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (o
 // Returns:
 //   - oauth.Token: the new tokens. Refresh is the token SoundCloud gave in its place, or refresh
 //     when SoundCloud gave none.
-//   - error: [ErrSignedOut] for an empty refresh token or one SoundCloud no longer accepts,
-//     [errInvalidClient], [ErrRateLimited], [ErrBadResponse], or
-//     the call failure.
+//   - error: [ErrSignedOut] for an empty refresh token or one SoundCloud no longer accepts, an
+//     error matching [signin.ErrInvalidClient], [ErrRateLimited], [ErrBadResponse], or the call
+//     failure.
 func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
 	return oauth.Renew(ctx, c.http, c.config, service, refresh, ErrSignedOut, tokenFailure)
 }

@@ -198,7 +198,7 @@ func (t *TV) authURL(pin pinCode) string {
 //
 // Returns:
 //   - secrets.Secret: the account token.
-//   - error: [errPending] before approval, or the call failure.
+//   - error: an error while the user has not approved the PIN yet, or the call failure.
 func (t *TV) claim(ctx context.Context, pin pinCode) (secrets.Secret, error) {
 	target := t.base.JoinPath("api", "v2", "pins", strconv.FormatInt(pin.ID, 10))
 
@@ -288,8 +288,8 @@ func (b *flexBool) UnmarshalJSON(raw []byte) error {
 // Returns:
 //   - Resource: the server.
 //   - error: [ErrNoServer] for an account with none. [ErrNoServer] with name and the servers'
-//     names when none has the name. [errSeveralServers] with the servers' names when
-//     name is empty and the account has several.
+//     names when none has the name. An error matching [signin.ErrSeveralChoices], with the
+//     servers' names, when name is empty and the account has several.
 func choose(servers []Resource, name string) (Resource, error) {
 	names := make([]string, 0, len(servers))
 	for i := range servers {

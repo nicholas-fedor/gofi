@@ -77,7 +77,8 @@ const (
 //
 // Returns:
 //   - *Listener: the listener, which the caller closes.
-//   - error: [errNotLoopback], or the failure to bind, such as a port another program holds.
+//   - error: an error for an address off 127.0.0.1 and ::1, or the failure to bind, such as a
+//     port another program holds.
 func Listen(ctx context.Context, address string) (*Listener, error) {
 	host, _, err := net.SplitHostPort(address)
 	if err != nil {
@@ -105,15 +106,16 @@ func Listen(ctx context.Context, address string) (*Listener, error) {
 	return &Listener{ln: ln, redirect: redirect, closeOnce: sync.Once{}}, nil
 }
 
-// RedirectFor returns the redirect address of a loopback listen address: plain http, the host
-// and port, and [callbackPath].
+// RedirectFor returns the redirect address of a loopback listen address, which is plain http with
+// the host, the port and the path /callback.
 //
 // Parameters:
 //   - address: the host and port, such as 127.0.0.1:8765.
 //
 // Returns:
 //   - *[url.URL]: the redirect address, such as http://127.0.0.1:8765/callback.
-//   - error: [errNotLoopback] for an address that does not make one.
+//   - error: an error saying the sign-in listens on a loopback address alone, for an address that
+//     does not make one.
 func RedirectFor(address string) (*url.URL, error) {
 	redirect, err := url.Parse(plainScheme + schemeSeparator + address + callbackPath)
 	if err != nil || redirect.Host != address {
@@ -153,8 +155,9 @@ func (l *Listener) Redirect() *url.URL {
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [errState], [errDenied], [errNoCode], a [*signInError], or the cause of ctx or the
-//     timeout.
+//   - error: an error matching [signin.ErrOtherSignIn] for another sign-in's state or a missing
+//     code, one matching [signin.ErrDenied] for a refused sign-in, an error naming SoundCloud's
+//     error code for any other error, or the cause of ctx or the timeout.
 func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, error) {
 	ctx, cancel := context.WithTimeout(ctx, WaitTimeout)
 	defer cancel()

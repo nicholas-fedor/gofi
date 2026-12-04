@@ -58,7 +58,8 @@ var _ accounts.Kind = Kind{}
 //
 // Returns:
 //   - signin.Flow: the flow.
-//   - error: [signin.ErrUnknownMethod], [errNoUser], or a password that makes no token.
+//   - error: [signin.ErrUnknownMethod], an error matching [signin.ErrNoUser] for a password with no
+//     user name, or the failure of a password that makes no token.
 //
 //nolint:ireturn // A kind hands out the flow of its sign-in.
 func (Kind) Begin(

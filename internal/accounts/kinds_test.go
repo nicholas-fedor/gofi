@@ -18,14 +18,14 @@ import (
 // other kind.
 type declared map[string]Declaration
 
-// Declaration returns the declaration of kind, or [errRefused] for a kind it does not declare.
+// Declaration returns the declaration of kind, or the tests' refusal for a kind it does not declare.
 //
 // Parameters:
 //   - kind: the kind.
 //
 // Returns:
 //   - Declaration: the declaration.
-//   - error: [errRefused] for a kind it does not declare.
+//   - error: the tests' refusal for a kind it does not declare.
 func (d declared) Declaration(kind string) (Declaration, error) {
 	decl, ok := d[kind]
 	if !ok {

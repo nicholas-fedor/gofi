@@ -544,8 +544,7 @@ func searchModelWith(t *testing.T, cfg rig.Config) (*rig.Rig, searchFakes) {
 	return r, fakes
 }
 
-// searchModel builds the rig of [searchModelWith] with the options the rig gives, running every
-// timer.
+// searchModel builds the search rig with the options the rig gives, running every timer.
 //
 // Parameters:
 //   - t: the test.

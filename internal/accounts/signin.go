@@ -74,8 +74,10 @@ const (
 	finishTimeout = 2 * time.Minute
 )
 
-// RecordAgain stores what a sign-in to an account again found, as [relink] does. That is the
-// account's credentials, address, user and details. The account keeps its ID and name.
+// RecordAgain stores what a sign-in to an account again found: the account's credentials, address,
+// user and details. The account keeps its ID and name, so the queue's songs of the source still
+// play. Stored credential fields the sign-in no longer uses are deleted. When the account cannot
+// be updated, the secrets store gets back what it held.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -86,7 +88,8 @@ const (
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: the failure of [relink].
+//   - error: [ErrBadURL], [ErrNoAccount], or the secrets or database failure. An address that
+//     holds credentials or a query fails with an error of its own.
 func RecordAgain(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, found *signin.Result,
 ) (Account, error) {

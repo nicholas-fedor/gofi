@@ -20,8 +20,8 @@ import (
 )
 
 // TestOAuthFailure covers how each OAuth error code reads: the ones the sign-in tells apart,
-// invalid_grant by the endpoint that gave it, and the rest as an [*oauthError] with Google's
-// code and description. An answer x/oauth2 cannot read is one gofi cannot read either. The
+// invalid_grant by the endpoint that gave it, and the rest as an error with Google's code and
+// description. An answer x/oauth2 cannot read is one gofi cannot read either. The
 // codes of a sign-in still waiting, authorization_pending and slow_down, are x/oauth2's to read,
 // and TestDeviceFlow covers them.
 func TestOAuthFailure(t *testing.T) {
@@ -95,7 +95,7 @@ func retrieved(status int, body string) *oauth2.RetrieveError {
 
 // TestAPIAnswer covers how each Data API failure reads: a refused token, a project without the
 // API, one over its quota, a token without the scope, a missing playlist, and any other answer
-// as an [*apiError].
+// as an error with the API's reason and message.
 func TestAPIAnswer(t *testing.T) {
 	t.Parallel()
 

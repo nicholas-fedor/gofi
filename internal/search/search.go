@@ -186,7 +186,7 @@ func Targets(all []Participant, scope string) []Participant {
 //     [Targets] takes it.
 //
 // Returns:
-//   - int: [limitOne] for a search scoped to one source, and [limitAll] otherwise.
+//   - int: 50 for a search scoped to one source, and 10 otherwise.
 func Limit(scope string) int {
 	if scope != "" {
 		return limitOne

@@ -116,8 +116,8 @@ func ownBoards(board string) (boardBuild, bool) {
 // lateNightShown is how many of Late Night's entries its detail shows.
 const lateNightShown = 15
 
-// ownBoard returns the build of a board of gofi's own lists, as [ownListsBuild] lists them, on
-// which enter opens the list on a row. Then the keys are pressed.
+// ownBoard returns the build of a board of gofi's own lists, on which enter opens the list on a
+// row. Then the keys are pressed.
 //
 // Parameters:
 //   - keep: fills gofi's own lists, the favorites and the plays.

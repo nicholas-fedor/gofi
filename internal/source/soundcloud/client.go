@@ -114,14 +114,15 @@ func (a *api) authorized(ctx context.Context, call func(access secrets.Secret) e
 	return err
 }
 
-// cdn checks a CDN address, as [api.onCDN] does.
+// cdn checks that an address is on SoundCloud's CDN hosts, sndcdn.com and soundcloud.cloud, over
+// https. A fake's plain http API serves its CDN on its own host name.
 //
 // Parameters:
 //   - target: the address.
 //
 // Returns:
 //   - *[url.URL]: target.
-//   - error: [errForeignLink] for an address off SoundCloud's CDN.
+//   - error: an error for an address off SoundCloud's CDN.
 func (a *api) cdn(target *url.URL) (*url.URL, error) {
 	if !a.onCDN(target) {
 		return nil, fmt.Errorf("%w: a stream link off SoundCloud's CDN", errForeignLink)
@@ -139,9 +140,10 @@ func (a *api) cdn(target *url.URL) (*url.URL, error) {
 //   - into: what the answer decodes into.
 //
 // Returns:
-//   - error: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], [errNotFound], an [*apiError], [auth.ErrBadResponse], or the
-//     request failure with its URL redacted.
+//   - error: an error for a link off the API's host, [auth.ErrSignedOut] wrapped with
+//     [source.ErrSignIn], [auth.ErrRateLimited], a not-found error, an error with the status and
+//     SoundCloud's message for any other error answer, [auth.ErrBadResponse], or the request
+//     failure with its URL redacted.
 func (a *api) get(ctx context.Context, target *url.URL, into any) error {
 	if !a.onAPI(target) {
 		return errForeignLink
@@ -206,9 +208,9 @@ func (a *api) path(query url.Values, segments ...string) *url.URL {
 //   - into: what the answer decodes into.
 //
 // Returns:
-//   - error: a refused access token or request, [errNotFound],
-//     [auth.ErrRateLimited] or an [*apiError] for an error answer, [auth.ErrBadResponse],
-//     or the request failure.
+//   - error: a refused access token or request, a not-found error, [auth.ErrRateLimited], or an
+//     error with the status and SoundCloud's message for an error answer. Otherwise
+//     [auth.ErrBadResponse] or the request failure.
 func (a *api) read(ctx context.Context, target *url.URL, access secrets.Secret, into any) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -246,9 +248,9 @@ func (a *api) read(ctx context.Context, target *url.URL, access secrets.Secret, 
 //
 // Returns:
 //   - *[url.URL]: the address, resolved against the link.
-//   - error: a refused access token or request, [errNotFound],
-//     [auth.ErrRateLimited] or an [*apiError] for an error answer, [auth.ErrBadResponse] for
-//     an answer that is no redirect, or the request failure.
+//   - error: a refused access token or request, a not-found error, [auth.ErrRateLimited], or an
+//     error with the status and SoundCloud's message for an error answer. Otherwise
+//     [auth.ErrBadResponse] for an answer that is no redirect, or the request failure.
 func (a *api) redirect(ctx context.Context, target *url.URL, access secrets.Secret) (*url.URL, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()

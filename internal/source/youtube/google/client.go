@@ -108,8 +108,9 @@ func (c *Client) do(req *http.Request) (int, []byte, error) {
 //
 // Returns:
 //   - error: a refusal a new access token fixes, for a token the API refuses, [ErrSignedOut],
-//     [errAPIDisabled], [errQuota], [errNotFound], a [*apiError],
-//     [errBadResponse], or the request failure with its URL redacted.
+//     errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota], an error for a playlist the
+//     API does not have, an error with the API's reason and message for any other refusal, an
+//     error for an answer gofi cannot read, or the request failure with its URL redacted.
 func (c *Client) getAPI(ctx context.Context, access secrets.Secret, resource string, query url.Values, into any) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -161,7 +162,8 @@ func addresses(base string) (device, token, api string) {
 //   - into: what it decodes into.
 //
 // Returns:
-//   - error: [errBadResponse], which never quotes the answer, since it may hold a token.
+//   - error: an error for an answer gofi cannot read, which never quotes the answer, since it may
+//     hold a token.
 func decode(body []byte, into any) error {
 	err := json.Unmarshal(body, into)
 	if err != nil {

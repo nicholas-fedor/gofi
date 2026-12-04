@@ -133,8 +133,8 @@ func (s *player) startsTranscodes(ctx context.Context) (bool, error) {
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead.
-//   - error: an error wrapping [audio.ErrNotSeekable] for a server that cannot,
-//     [errUnknownFormat], or the request failure.
+//   - error: an error wrapping [audio.ErrNotSeekable] for a server that cannot, or the request
+//     failure. A stream whose media type gofi cannot decode fails with an error of its own.
 func (s *player) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	ok, err := s.startsTranscodes(ctx)
 	if err != nil {

@@ -175,7 +175,7 @@ func soundcloudCard() boardSource {
 }
 
 // showSources builds the TUI over cfg, whose sources are the Sources board's, and shows the
-// Sources board as [sourcesTabBoard] describes it.
+// Sources board, on which Navidrome is focused.
 //
 // Parameters:
 //   - t: the test of the bubble.

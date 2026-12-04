@@ -76,8 +76,9 @@ func (e *apiError) Error() string {
 //   - body: the answer.
 //
 // Returns:
-//   - error: a refused access token for 401, a refused request for 403, [errNotFound] for 404,
-//     [auth.ErrRateLimited] for 429, or an [*apiError].
+//   - error: a refused access token for 401, a refused request for 403, a not-found error for
+//     404, [auth.ErrRateLimited] for 429, or an error that carries any other status and
+//     SoundCloud's message.
 func apiAnswer(status int, body []byte) error {
 	switch status {
 	case http.StatusUnauthorized:
@@ -131,7 +132,7 @@ func signedOut(err error) error {
 //   - err: the failure to open the stream.
 //
 // Returns:
-//   - error: err, wrapped with [errDRM] for a DRM key.
+//   - error: err, wrapped with an error that names DRM for a DRM key.
 func streamFailure(err error) error {
 	if errors.Is(err, hlsplaylist.ErrDRM) {
 		return fmt.Errorf("%w: %w", errDRM, err)

@@ -59,7 +59,7 @@ var errBadPath = errors.New("unreadable path data")
 //
 // Returns:
 //   - [][]point: the closed contours, each from its first point.
-//   - error: [errBadPath].
+//   - error: an error for a command the outlines do not use, or a command without its numbers.
 func parse(data string) ([][]point, error) {
 	reader := pathReader{data: data, at: 0}
 	trace := tracer{contours: nil, contour: nil, pen: point{x: 0, y: 0}, start: point{x: 0, y: 0}}
@@ -100,7 +100,7 @@ func parse(data string) ([][]point, error) {
 // Returns:
 //   - byte: the command more numbers repeat: a line after a move, none after a close, and
 //     the command itself otherwise.
-//   - error: [errBadPath].
+//   - error: an error for a command the outlines do not use, or a command without its numbers.
 func (t *tracer) apply(reader *pathReader, command byte) (byte, error) {
 	if command == 'Z' || command == 'z' {
 		t.close()
@@ -202,7 +202,7 @@ func (r *pathReader) done() bool {
 //
 // Returns:
 //   - float32: the number.
-//   - error: [errBadPath] when no number comes next.
+//   - error: an error when no number comes next.
 func (r *pathReader) number() (float32, error) {
 	r.skip()
 
@@ -239,7 +239,7 @@ func (r *pathReader) number() (float32, error) {
 //
 // Returns:
 //   - point: the point.
-//   - error: [errBadPath] when the numbers are missing.
+//   - error: an error when the numbers are missing.
 func (r *pathReader) pair(origin point) (point, error) {
 	across, err := r.number()
 	if err != nil {
@@ -261,7 +261,7 @@ func (r *pathReader) pair(origin point) (point, error) {
 //
 // Returns:
 //   - float32: where the line ends along it.
-//   - error: [errBadPath] when the number is missing.
+//   - error: an error when the number is missing.
 func (r *pathReader) single(origin float32) (float32, error) {
 	value, err := r.number()
 	if err != nil {
@@ -286,7 +286,7 @@ func (r *pathReader) skip() {
 //
 // Returns:
 //   - point: where the pen moves to.
-//   - error: [errBadPath] for a command the outlines do not use, or missing numbers.
+//   - error: an error for a command the outlines do not use, or missing numbers.
 func (r *pathReader) step(command byte, pen point) (point, error) {
 	// A relative command counts from the pen, and an absolute one from the outline's corner.
 	origin := point{x: 0, y: 0}

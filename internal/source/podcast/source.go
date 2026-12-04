@@ -88,8 +88,9 @@ func NewSource(db *store.Store, client *http.Client, locate *podcasts.Library) *
 // Returns:
 //   - *audio.Stream: the audio, named so its extension gives the codec, with the episode's
 //     length when the feed gives it.
-//   - error: [podcasts.ErrBadRef], [podcasts.ErrNoEpisode], [podcasts.ErrNotInFeed],
-//     [errRefused], [errUnknownFormat], or the redacted request failure.
+//   - error: [podcasts.ErrBadRef], [podcasts.ErrNoEpisode], [podcasts.ErrNotInFeed], or the
+//     redacted request failure. An episode whose host refuses its audio fails with an error of its
+//     own, and so does one whose audio format gofi cannot tell.
 func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	episode, err := s.episode(ctx, ref)
 	if err != nil {
@@ -168,7 +169,8 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status.
-//   - error: [errRefused], or the redacted request failure.
+//   - error: an error when the host answers with a status other than 2xx, or the redacted request
+//     failure.
 func (e enclosure) Fetch(ctx context.Context, first, last int64) (*http.Response, error) {
 	return e.get(ctx, http.Header{"Range": {httpx.RangeHeader(first, last)}})
 }
@@ -252,7 +254,7 @@ func (s *Source) privateFile(address, feed string) enclosure {
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
-//   - error: [errRefused] for another status, or the redacted request failure.
+//   - error: an error for another status, or the redacted request failure.
 func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response, error) {
 	// A public feed may not lead gofi onto the user's own network.
 	req, err := http.NewRequestWithContext(httpx.WithOrigin(ctx, e.origin), http.MethodGet, e.address, http.NoBody)

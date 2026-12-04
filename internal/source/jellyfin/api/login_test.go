@@ -199,7 +199,7 @@ func TestQuickConnect(t *testing.T) {
 }
 
 // TestQuickConnectOff covers a server with Quick Connect turned off, whose start and checks
-// fail with [errQuickConnectOff].
+// fail with an error matching [signin.ErrMethodOff].
 func TestQuickConnectOff(t *testing.T) {
 	t.Parallel()
 

@@ -244,7 +244,8 @@ func grid(cols, rows int, cell func(col, row int) Cell) [][]Cell {
 //   - profile: the terminal's color depth.
 //
 // Returns:
-//   - [color.Color]: pixel in [TrueColor], or its [nearest256] in [ANSI256].
+//   - [color.Color]: pixel in [TrueColor]. In [ANSI256], the nearest color of the xterm palette
+//     past its first 16, which a terminal theme redefines.
 func paint(pixel color.RGBA, profile Profile) color.Color {
 	switch profile {
 	case ANSI256:

@@ -62,8 +62,8 @@ type importTheme struct {
 	busy bool
 }
 
-// Controls of the Import theme dialog in focus order. [importTheme.Click] and the dialog's
-// [dialog.ControlZone] tags count in this order.
+// Controls of the Import theme dialog in focus order. Clicks and the dialog's [dialog.ControlZone]
+// tags count in this order.
 const (
 	// fileControl is the File field.
 	fileControl = 0

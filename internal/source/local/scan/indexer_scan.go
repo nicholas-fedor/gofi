@@ -248,7 +248,7 @@ func (ix *Indexer) scanPaths(ctx context.Context, root string, paths []string) (
 //
 // Returns:
 //   - source.ScanResult: what the scan found.
-//   - error: [errScanning], or the count or scan failure.
+//   - error: an error when a scan is already running, or the count or scan failure.
 func (ix *Indexer) scanOnce(ctx context.Context, roots []string, progress *meter) (source.ScanResult, error) {
 	if !ix.turn.take() {
 		return source.ScanResult{}, errScanning

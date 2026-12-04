@@ -279,7 +279,7 @@ func errorBody(contentType string) bool {
 //   - method: the method name, for errors.
 //
 // Returns:
-//   - error: the [*APIError] the server sent, or [errBadResponse] when the body holds none.
+//   - error: the [*APIError] the server sent, or an error for a body that holds none.
 func failure(body io.ReadCloser, method string) error {
 	defer func() { _ = body.Close() }()
 
@@ -299,7 +299,8 @@ func failure(body io.ReadCloser, method string) error {
 //   - id: the song ID.
 //
 // Returns:
-//   - error: an [*APIError], [errBadResponse], or the redacted transport failure.
+//   - error: an [*APIError], an error for a response that is not Subsonic JSON, or the redacted
+//     transport failure.
 func (c *Client) NowPlaying(ctx context.Context, id string) error {
 	_, err := c.call(ctx, "scrobble", url.Values{"id": {id}, "submission": {"false"}})
 
@@ -316,7 +317,8 @@ func (c *Client) NowPlaying(ctx context.Context, id string) error {
 //   - at: when the play started.
 //
 // Returns:
-//   - error: an [*APIError], [errBadResponse], or the redacted transport failure.
+//   - error: an [*APIError], an error for a response that is not Subsonic JSON, or the redacted
+//     transport failure.
 func (c *Client) Scrobble(ctx context.Context, id string, at time.Time) error {
 	_, err := c.call(ctx, "scrobble", url.Values{
 		"id":         {id},

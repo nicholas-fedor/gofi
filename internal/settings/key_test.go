@@ -168,7 +168,7 @@ func TestQuitsServe(t *testing.T) {
 	assert.ErrorContains(t, err, QActionKey)
 }
 
-// errLocked is the failure a [lockedReader] returns.
+// errLocked is the failure of a settings reader whose database is locked.
 var errLocked = errors.New("database locked")
 
 // textReader is settings that hold one text for every key, under the key's built-in definition.
@@ -202,7 +202,7 @@ type lockedReader struct{}
 //
 // Returns:
 //   - Value: always the zero value.
-//   - error: always [errLocked].
+//   - error: always the failure of a locked database.
 func (lockedReader) Get(context.Context, string) (Value, error) {
 	return Value{}, errLocked
 }

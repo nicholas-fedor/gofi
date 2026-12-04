@@ -42,7 +42,7 @@ const (
 )
 
 // templateData is the data directory of a session whose store is migrated, which each design
-// board's session starts as a copy of. [templateRunner] makes it before the tests run.
+// board's session starts as a copy of. [TestMain] makes it before the tests run.
 var templateData string
 
 // templateRunner runs the tests after it makes the data directory every board's session copies,

@@ -144,7 +144,7 @@ func shownBoard(t *testing.T, board string, width, height int) *rig.Rig {
 // The TUI lists the sources. It keeps its settings, its index and a favorites library that holds
 // none in one session, so every view offers Favorites only. The session's data directory starts as
 // a copy of the template [TestMain] makes, whose store is already migrated. The TUI reads the
-// accounts of the Sources board and signs in through [designSignIn].
+// accounts of the Sources board and signs in through fakes of Subsonic, Jellyfin and Plex.
 //
 // Parameters:
 //   - t: the test of the bubble.

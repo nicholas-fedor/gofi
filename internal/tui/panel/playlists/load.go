@@ -301,8 +301,7 @@ func (s *State) landPage(msg *pageMsg) tea.Cmd {
 	return s.load()
 }
 
-// relist lists gofi's own playlists again after the playlists, the favorites or the plays changed,
-// as [State.changed] does.
+// relist lists gofi's own playlists again after the playlists, the favorites or the plays changed.
 //
 // Parameters:
 //   - kind: the library that changed.

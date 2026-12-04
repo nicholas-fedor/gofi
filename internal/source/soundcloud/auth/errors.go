@@ -100,12 +100,13 @@ func (e *signInError) Error() string {
 //
 // Parameters:
 //   - err: the call's failure, as [oauth2.Config] returns it for an answer.
-//   - grant: the error invalid_grant becomes. That is [errCodeRefused] for a code,
-//     and [ErrSignedOut] for a refresh token.
+//   - grant: the error invalid_grant becomes. That is an error matching [signin.ErrCodeRefused]
+//     for a code, and [ErrSignedOut] for a refresh token.
 //
 // Returns:
-//   - error: [ErrRateLimited], grant, [errInvalidClient] or a [*signInError] for an error
-//     answer, or [ErrBadResponse] for an answer without an access token.
+//   - error: for an error answer, [ErrRateLimited], grant, an error matching
+//     [signin.ErrInvalidClient], or an error naming SoundCloud's code and the HTTP status. For an
+//     answer without an access token, [ErrBadResponse].
 func tokenFailure(err, grant error) error {
 	answer, ok := errors.AsType[*oauth2.RetrieveError](err)
 	if !ok {

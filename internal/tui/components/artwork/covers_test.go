@@ -253,7 +253,8 @@ func tileShows(t *testing.T, rows []string, tile *shownTile, cells [][]render.Ce
 	return true
 }
 
-// wantedOf describes the tiles a frame shows, as [tilesOf] reads them, by their albums and sizes.
+// wantedOf describes the tiles a frame shows, read as rectangles of upper half blocks, by their
+// albums and sizes.
 //
 // Parameters:
 //   - t: the test.

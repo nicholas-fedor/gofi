@@ -209,7 +209,7 @@ func serveConns(t *testing.T, data string, handle func(conn net.Conn)) func() {
 //   - reply: returns the raw response to the client's hello, without a newline.
 //
 // Returns:
-//   - func(net.Conn): the handler for [serveConns].
+//   - func(net.Conn): the handler that plays gofi's side of one connection.
 func answerHello(reply func(hello []byte) string) func(conn net.Conn) {
 	return func(conn net.Conn) {
 		messages := bufio.NewScanner(conn)

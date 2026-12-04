@@ -90,8 +90,8 @@ var (
 //
 // Returns:
 //   - Login: the sign-in.
-//   - error: a failure for an account of another kind, [errBadLogin], [browsers.ErrUnknown] or
-//     [browsers.ErrBadProfile].
+//   - error: a failure for an account of another kind or one whose recorded sign-in gofi does
+//     not know, [browsers.ErrUnknown] or [browsers.ErrBadProfile].
 func Of(acct *accounts.Account) (Login, error) {
 	login := Login{Cookies: nil, Channel: "", Google: false}
 
@@ -201,7 +201,8 @@ func (l Login) Summary() string {
 //   - mode: what it records.
 //
 // Returns:
-//   - error: [errBadLogin] naming the account and what it records.
+//   - error: the error that the account records a sign-in gofi does not know, naming the account
+//     and what it records.
 func badLogin(acct *accounts.Account, mode string) error {
 	return fmt.Errorf("%w: %s records %q", errBadLogin, acct.Name, format.Printable(mode, ""))
 }

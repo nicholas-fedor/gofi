@@ -99,9 +99,10 @@ func (s *service) Search(ctx context.Context, query string, kind catalog.Kind, l
 //
 // Returns:
 //   - []catalog.Track: the tracks.
-//   - error: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], [errNotFound], an [*apiError], [auth.ErrBadResponse], or the
-//     request failure with its URL redacted.
+//   - error: an error for a link off the API's host, [auth.ErrSignedOut] wrapped with
+//     [source.ErrSignIn], [auth.ErrRateLimited], a not-found error, an error with the status and
+//     SoundCloud's message for any other error answer, [auth.ErrBadResponse], or the request
+//     failure with its URL redacted.
 func (s *service) searchTracks(ctx context.Context, query string, limit int) ([]catalog.Track, error) {
 	var found page[track]
 
@@ -123,9 +124,10 @@ func (s *service) searchTracks(ctx context.Context, query string, limit int) ([]
 //
 // Returns:
 //   - []catalog.Playlist: the playlists.
-//   - error: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], [errNotFound], an [*apiError], [auth.ErrBadResponse], or the
-//     request failure with its URL redacted.
+//   - error: an error for a link off the API's host, [auth.ErrSignedOut] wrapped with
+//     [source.ErrSignIn], [auth.ErrRateLimited], a not-found error, an error with the status and
+//     SoundCloud's message for any other error answer, [auth.ErrBadResponse], or the request
+//     failure with its URL redacted.
 func (s *service) searchPlaylists(ctx context.Context, query string, limit int) ([]catalog.Playlist, error) {
 	var found page[playlist]
 

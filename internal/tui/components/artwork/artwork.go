@@ -52,7 +52,7 @@ type CoverLoader interface {
 // the screen has left.
 //
 // An Artwork holds no lock, so only the update loop may use it. Loads run outside the loop and
-// hand their tiles back to it as a [coverMsg].
+// hand their tiles back to it through [Artwork.Update].
 type Artwork struct {
 	// parent is the context every generation's context derives from, the TUI's root context.
 	parent context.Context //nolint:containedctx // Every generation derives from the TUI's own lifetime.
@@ -130,14 +130,16 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 	}
 }
 
-// AskCellSizeFor asks the terminal its cell size again after a resize, as [Artwork.askCellSize]
-// does.
+// AskCellSizeFor asks the terminal its cell size again after a resize, since a change of font size
+// makes one. It asks only while covers draw as kitty graphics or sixel, whose pictures are as large
+// as their cells.
 //
 // Parameters:
 //   - msg: the message the TUI handled.
 //
 // Returns:
-//   - tea.Cmd: the question, or nil for another message and for a nil Artwork.
+//   - tea.Cmd: the question, or nil for another message or a nil Artwork. It is nil too while
+//     covers draw as blocks or before the probe settles.
 func (a *Artwork) AskCellSizeFor(msg tea.Msg) tea.Cmd {
 	if _, resized := msg.(tea.WindowSizeMsg); !resized || a == nil {
 		return nil
@@ -253,10 +255,12 @@ func (a *Artwork) ShowSixels(pictures []canvas.Picture) {
 }
 
 // Update handles the messages of the covers:
-//   - what finds how the terminal draws covers, as [Artwork.probe] does.
+//   - the probe that finds how the terminal draws covers, with the terminal's answers and the
+//     end of the wait for them.
 //   - the ui.cover_art setting after a change.
 //   - the paint of the frame's sixel images.
-//   - the terminal's color depth and the tiles loads drew, as [Artwork.take] takes them.
+//   - the terminal's color depth and the tiles loads drew. A load that failed for another reason
+//     than the album having no cover is logged, and its tile keeps the placeholder.
 //
 // Parameters:
 //   - msg: the message.

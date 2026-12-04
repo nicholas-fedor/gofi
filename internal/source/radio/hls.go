@@ -43,7 +43,7 @@ var (
 // thread below it wait only on memory. The segments carry no ICY metadata, so the titles come
 // from their ID3 tags or EXTINF tags. The titles are cleaned as a station's headers are. The
 // stream redials when a reload of its playlist or a segment fails, as a dropped connection does.
-// It ends with [errEnded] once a playlist that ends has played out.
+// It ends with an error once a playlist that ends has played out, and is not opened again.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -53,8 +53,8 @@ var (
 //
 // Returns:
 //   - *connection: the connection, whose stream is named for the decoder its segments need.
-//   - error: [errUnknownFormat] for a playlist that is not HLS, or the HLS reader's refusal,
-//     such as [playlist.ErrEncrypted].
+//   - error: the unsupported station format failure for a playlist that is not HLS, or the HLS
+//     reader's refusal, such as [playlist.ErrEncrypted].
 func (s *Source) connectHLS(
 	ctx context.Context, ref string, resp *http.Response, feed *audio.LiveFeed,
 ) (*connection, error) {

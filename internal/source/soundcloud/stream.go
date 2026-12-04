@@ -34,8 +34,8 @@ import (
 // Returns:
 //   - [io.ReadCloser]: the image.
 //   - string: the media type the CDN gave, or "".
-//   - error: [source.ErrNoArt] for Likes, Reposts, and a track or playlist without artwork,
-//     [errBadRef], or the failure to fetch it.
+//   - error: [source.ErrNoArt] for Likes, Reposts, and a track or playlist without artwork. An
+//     error for a ref that is no track or playlist, or the failure to fetch it.
 func (s *service) Art(ctx context.Context, ref string) (io.ReadCloser, string, error) {
 	found, ok := s.known.get(ref)
 	if !ok {
@@ -68,7 +68,7 @@ func (s *service) Art(ctx context.Context, ref string) (io.ReadCloser, string, e
 //
 // Returns:
 //   - *audio.Stream: the audio.
-//   - error: as [service.OpenAt] returns.
+//   - error: as opening the track from an offset fails.
 func (s *service) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	return s.OpenAt(ctx, ref, 0)
 }
@@ -83,9 +83,9 @@ func (s *service) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead.
-//   - error: [errBadRef], [errPreviewOnly] for a track SoundCloud serves the account as a
-//     preview alone, [errUnavailable] for one it does not stream, [errDRM], an HLS refusal such
-//     as [hlsplaylist.ErrEncrypted], or as the API calls return.
+//   - error: an error for a ref that is no track's URN, a track SoundCloud serves the account as
+//     a preview alone, a track it does not stream, or a stream protected by DRM. Otherwise an HLS
+//     refusal such as [hlsplaylist.ErrEncrypted], or as the API calls return.
 func (s *service) OpenAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
 	err := checkTrack(ref)
 	if err != nil {
@@ -164,7 +164,8 @@ func (s *service) fetchArt(ctx context.Context, target *url.URL) (io.ReadCloser,
 //
 // Returns:
 //   - note: what SoundCloud says of it.
-//   - error: [source.ErrNoArt] for Likes and Reposts, [errBadRef], or the call's failure.
+//   - error: [source.ErrNoArt] for Likes and Reposts, an error for a ref that is no track or
+//     playlist, or the call's failure.
 func (s *service) lookUp(ctx context.Context, ref string) (note, error) {
 	switch {
 	case ref == likesRef, ref == repostsRef:
@@ -208,7 +209,8 @@ func (s *service) lookUp(ctx context.Context, ref string) (note, error) {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, named by its segments' format.
-//   - error: [errDRM], the HLS reader's refusal, or the link's failure.
+//   - error: an error that names DRM for a stream protected by it, the HLS reader's other
+//     refusals, or the link's failure.
 func (s *service) openHLS(ctx context.Context, link string, offset time.Duration) (*audio.Stream, error) {
 	target, err := s.api.media(ctx, link)
 	if err != nil {
@@ -240,8 +242,8 @@ func (s *service) openHLS(ctx context.Context, link string, offset time.Duration
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead.
-//   - error: [errPreviewOnly] for a track with a preview alone, [errUnavailable] for one with no
-//     stream, or the stream's failure.
+//   - error: an error for a track with a preview alone, an error for one with no stream, or the
+//     stream's failure.
 func (s *service) openStream(ctx context.Context, links *streamLinks, offset time.Duration) (*audio.Stream, error) {
 	switch {
 	case links.AAC != "":
@@ -263,9 +265,10 @@ func (s *service) openStream(ctx context.Context, links *streamLinks, offset tim
 //
 // Returns:
 //   - streamLinks: the links of its transcodings.
-//   - error: [errUnavailable] for a track the API refuses or does not have, or the API call's
-//     other failure: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], an [*apiError], [auth.ErrBadResponse], or the request failure
+//   - error: an error saying SoundCloud does not stream the track, for a track the API refuses or
+//     does not have. Otherwise the API call's other failure: an error for a link off the API's
+//     host, [auth.ErrSignedOut] wrapped with [source.ErrSignIn], [auth.ErrRateLimited], an error
+//     with the status and SoundCloud's message, [auth.ErrBadResponse], or the request failure
 //     with its URL redacted.
 func (s *service) streams(ctx context.Context, ref string) (streamLinks, error) {
 	var links streamLinks
@@ -292,9 +295,10 @@ func (s *service) streams(ctx context.Context, ref string) (streamLinks, error) 
 //
 // Returns:
 //   - *[url.URL]: the CDN address, which holds its signature and lives in memory alone.
-//   - error: [errForeignLink] for an address that is not https, [errUnavailable] for a link the
-//     API refuses, [auth.ErrBadResponse] for an answer without a redirect, or the API call's other
-//     failure, such as [auth.ErrSignedOut] wrapped with [source.ErrSignIn].
+//   - error: an error for an address that is not https, an error saying SoundCloud does not
+//     stream the track for a link the API refuses, [auth.ErrBadResponse] for an answer without a
+//     redirect, or the API call's other failure, such as [auth.ErrSignedOut] wrapped with
+//     [source.ErrSignIn].
 func (a *api) media(ctx context.Context, raw string) (*url.URL, error) {
 	target, err := url.Parse(raw)
 	if err != nil {

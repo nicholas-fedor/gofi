@@ -53,11 +53,11 @@ const (
 //
 // Parameters:
 //   - ctx: bounds the calls.
-//   - ref: [likesRef], [repostsRef], or a playlist's URN.
+//   - ref: likes for the liked tracks, reposts for the reposted ones, or a playlist's URN.
 //
 // Returns:
 //   - []catalog.Track: the tracks, at most 5,000.
-//   - error: [errBadRef], or as the API calls return.
+//   - error: an error for a ref that is no playlist, or as the API calls return.
 func (s *service) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Track, error) {
 	query := listQuery(pageLimit, "access", everyAccess)
 
@@ -227,9 +227,10 @@ func (l *listing) keep(playlists []catalog.DatedPlaylist) {
 //
 // Returns:
 //   - []T: the entries, in order.
-//   - error: [errForeignLink], [auth.ErrSignedOut] wrapped with [source.ErrSignIn],
-//     [auth.ErrRateLimited], [errNotFound], an [*apiError], [auth.ErrBadResponse], or the
-//     request failure with its URL redacted.
+//   - error: an error for a link off the API's host, [auth.ErrSignedOut] wrapped with
+//     [source.ErrSignIn], [auth.ErrRateLimited], a not-found error, an error with the status and
+//     SoundCloud's message for any other error answer, [auth.ErrBadResponse], or the request
+//     failure with its URL redacted.
 func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) ([]T, error) {
 	var all []T
 

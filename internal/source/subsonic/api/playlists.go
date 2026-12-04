@@ -93,7 +93,7 @@ func (p *Playlist) Updated() time.Time {
 //
 // Returns:
 //   - []Playlist: the playlists, or nil when the user has none.
-//   - error: [errBadResponse] for an answer without the list, or the call failure.
+//   - error: an error for an answer without the list, or the call failure.
 func (c *Client) Playlists(ctx context.Context) ([]Playlist, error) {
 	resp, err := c.call(ctx, "getPlaylists", nil)
 	if err != nil {
@@ -116,8 +116,8 @@ func (c *Client) Playlists(ctx context.Context) ([]Playlist, error) {
 // Returns:
 //   - Playlist: the playlist.
 //   - []Song: the playlist's songs.
-//   - error: [ErrNotFound] for a playlist the server does not have, [errBadResponse] for an
-//     answer without the playlist, or the call failure.
+//   - error: [ErrNotFound] for a playlist the server does not have, an error for an answer
+//     without the playlist, or the call failure.
 func (c *Client) Playlist(ctx context.Context, id string) (Playlist, []Song, error) {
 	resp, err := c.call(ctx, "getPlaylist", url.Values{"id": {id}})
 	if err != nil {

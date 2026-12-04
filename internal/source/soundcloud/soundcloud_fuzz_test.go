@@ -68,8 +68,8 @@ func FuzzDecodeListing(f *testing.F) {
 }
 
 // FuzzAPIAnswer feeds arbitrary bytes to the reader of an error answer, as the API can send with
-// a status gofi does not name. It checks that the failure is an [*apiError] with that status and
-// a message of valid UTF-8 cut to 200 characters and an ellipsis.
+// a status gofi does not name. It checks that the failure carries that status and a message of
+// valid UTF-8 cut to 200 characters and an ellipsis.
 //
 // The seed corpus holds an answer with a message, one whose message is longer than the limit and
 // ends in a character of several bytes, and answers that do not decode.

@@ -52,8 +52,8 @@ func (p *pipeBody) Close() error {
 //
 // Returns:
 //   - int: how many bytes were read.
-//   - error: a bare [io.EOF] when yt-dlp finished the download, or a [*runError] when it
-//     failed.
+//   - error: a bare [io.EOF] when yt-dlp finished the download, or an error with yt-dlp's last
+//     error line when it failed.
 func (p *pipeBody) Read(dst []byte) (int, error) {
 	if p.ended {
 		return 0, p.end()
@@ -77,7 +77,8 @@ func (p *pipeBody) Read(dst []byte) (int, error) {
 // end returns how the download ended, for every read after its last byte.
 //
 // Returns:
-//   - error: a bare [io.EOF] when yt-dlp finished it, or a [*runError] when it failed.
+//   - error: a bare [io.EOF] when yt-dlp finished it, or an error with yt-dlp's last error line
+//     when it failed.
 func (p *pipeBody) end() error {
 	if p.err != nil {
 		return p.err
@@ -105,8 +106,8 @@ func (p *pipeBody) wait() {
 //     for none. It reaches yt-dlp through a pipe of its own, never through its arguments.
 //
 // Returns:
-//   - [io.ReadCloser]: the download, which the caller closes. A failed run reads as a
-//     [*runError] once its output ends.
+//   - [io.ReadCloser]: the download, which the caller closes. A failed run reads as an error
+//     with yt-dlp's last error line once its output ends.
 //   - error: the start failure.
 func (r *Runner) Pipe(ctx context.Context, args []string, input []byte) (io.ReadCloser, error) {
 	ctx, cancel := context.WithCancel(ctx)

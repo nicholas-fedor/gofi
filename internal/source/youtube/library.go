@@ -46,7 +46,8 @@ var hiddenTitles = []string{"Private video", "Deleted video"}
 //
 // Parameters:
 //   - ctx: bounds the run or the calls.
-//   - query: the page and its order, one of [service.playlistSorts].
+//   - query: the page and its order. YouTube's own order and by title always list, and a Google
+//     account's also by the most videos.
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, with the listing's full count.

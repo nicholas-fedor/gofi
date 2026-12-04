@@ -40,21 +40,7 @@ var (
 
 // runCommands runs driver commands, one per line, against a running gofi. After each one, once the
 // output pauses, it writes the screen to out. A failed command prints its error and the
-// screen, and the driver carries on. The commands are:
-//
-//	keys NAME...       press keys, named as [terminal.Term.Press] names them, such as keys / down enter
-//	type TEXT          type the rest of the line
-//	click X Y          click the left button at a cell, counted from 0
-//	dclick X Y         double-click a cell
-//	wheel up|down X Y  turn the wheel a step over a cell
-//	resize W H         resize the terminal
-//	screen             print the screen
-//	wait TEXT [DUR]    wait up to DUR, such as 5s, for a row to hold TEXT (default 10s)
-//	sleep DUR          pause, such as 500ms
-//	cell X Y           print the text, colors and attributes of a cell
-//	snapshot PATH      write the screen to a file
-//	log                print the end of the gofi log
-//	quit               quit gofi and report how it exited
+// screen, and the driver carries on. The package documentation lists the commands.
 //
 // Blank lines and lines that start with # are skipped. The end of in quits too.
 //

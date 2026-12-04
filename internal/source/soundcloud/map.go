@@ -254,7 +254,7 @@ func artURL(raw string) string {
 //   - ref: the ref.
 //
 // Returns:
-//   - error: [errBadRef], or nil.
+//   - error: an error for a ref that is no track's URN, or nil.
 func checkTrack(ref string) error {
 	if !trackURN.MatchString(ref) {
 		return fmt.Errorf("%w: %q", errBadRef, ref)

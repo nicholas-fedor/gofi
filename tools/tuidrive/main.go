@@ -4,9 +4,27 @@
 //go:build e2e
 
 // Command tuidrive runs gofi in a sandboxed pseudo-terminal and drives it with commands read
-// one per line. It prints the screen as text after each one. See [runCommands] for the commands.
+// one per line. It prints the screen as text after each one.
 //
 //	go run -tags e2e ./tools/tuidrive [flags] < commands
+//
+// The commands are:
+//
+//	keys NAME...       press keys by name, such as keys / down enter
+//	type TEXT          type the rest of the line
+//	click X Y          click the left button at a cell, counted from 0
+//	dclick X Y         double-click a cell
+//	wheel up|down X Y  turn the wheel a step over a cell
+//	resize W H         resize the terminal
+//	screen             print the screen
+//	wait TEXT [DUR]    wait up to DUR, such as 5s, for a row to hold TEXT (default 10s)
+//	sleep DUR          pause, such as 500ms
+//	cell X Y           print the text, colors and attributes of a cell
+//	snapshot PATH      write the screen to a file
+//	log                print the end of the gofi log
+//	quit               quit gofi and report how it exited
+//
+// Blank lines and lines that start with # are skipped, and the end of the input quits.
 package main
 
 import (

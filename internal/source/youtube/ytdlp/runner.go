@@ -191,8 +191,9 @@ func NewRunner(path string, command CommandFunc) *Runner {
 //
 // Returns:
 //   - []byte: what yt-dlp printed on its output.
-//   - error: [errOutputTooLarge], a [*runError] for a failed run, the error of ctx or of the
-//     limit when either ended the run, or the start failure.
+//   - error: an error for a run that printed more than 16 MiB, an error with yt-dlp's last error
+//     line for a failed run, the error of ctx or of the limit when either ended the run, or the
+//     start failure.
 func (r *Runner) Output(ctx context.Context, args []string) ([]byte, error) {
 	ctx, stop := context.WithTimeout(ctx, runLimit)
 	defer stop()
@@ -240,7 +241,7 @@ func (r *Runner) Output(ctx context.Context, args []string) ([]byte, error) {
 //
 // Returns:
 //   - string: the version, such as 2026.08.19.
-//   - error: a [*runError], or the start failure.
+//   - error: an error with yt-dlp's last error line for a failed run, or the start failure.
 func (r *Runner) Version(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, versionTimeout)
 	defer cancel()

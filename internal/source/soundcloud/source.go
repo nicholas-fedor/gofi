@@ -102,12 +102,13 @@ var fields = []string{signin.FieldClientID, signin.FieldClientSecret, signin.Fie
 //
 // Returns:
 //   - []catalog.Track: the tracks.
-//   - error: as [service.PlaylistTracks] returns.
+//   - error: an error for a ref that is no playlist, or as the API calls return.
 func (s *service) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	return s.PlaylistTracks(ctx, album)
 }
 
-// Albums lists no albums: SoundCloud has playlists, which [service.Playlists] lists.
+// Albums lists no albums. SoundCloud keeps playlists instead, and the source lists them as
+// playlists.
 //
 // Parameters:
 //   - _: the context, which an empty listing does not need.

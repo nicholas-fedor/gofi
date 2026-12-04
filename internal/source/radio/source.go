@@ -99,9 +99,11 @@ func NewSource(client *http.Client) *Source {
 //
 // Returns:
 //   - *audio.Stream: the audio, read ahead, with its codec and its live feed.
-//   - error: [errBadURL], [errStation], [errUnknownFormat], [errNoAnswer], a failure for a
-//     station that sends no audio, the HLS reader's refusal, such as [playlist.ErrEncrypted], or
-//     the redacted request failure.
+//   - error: the failure to start the stream, with a request failure redacted. Open fails for a
+//     station URL that is not http or https, or that holds a user name or password. It fails when
+//     the station refuses the stream or sends a format gofi cannot decode. It fails when the
+//     station does not answer within 15 seconds or sends no audio. An HLS station also fails with
+//     the HLS reader's refusal, such as [playlist.ErrEncrypted].
 func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	feed := new(audio.LiveFeed)
 
@@ -126,7 +128,9 @@ func (s *Source) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 //
 // Returns:
 //   - *connection: the connection, whose audio redials when the connection drops.
-//   - error: [errBadURL], [errStation], [errUnknownFormat], or the redacted request failure.
+//   - error: a failure for a station URL that is not http or https, or that holds a user name or
+//     password. A station that refuses the stream or sends a format gofi cannot decode fails too.
+//     Otherwise, the redacted request failure.
 func (s *Source) connect(ctx context.Context, ref string, feed *audio.LiveFeed) (*connection, error) {
 	resp, err := s.request(ctx, ref)
 	if err != nil {
@@ -172,7 +176,9 @@ func (s *Source) connect(ctx context.Context, ref string, feed *audio.LiveFeed) 
 //
 // Returns:
 //   - *[http.Response]: the response, with a 200 status, whose body the caller closes.
-//   - error: [errBadURL], [errStation], or the redacted request failure.
+//   - error: a failure for a station URL that is not http or https, or that holds a user name or
+//     password. A station that refuses the stream fails too. Otherwise, the redacted request
+//     failure.
 func (s *Source) request(ctx context.Context, ref string) (*http.Response, error) {
 	target, err := url.Parse(ref)
 	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" || target.User != nil {
@@ -217,7 +223,8 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 //
 // Returns:
 //   - *[http.Response]: the response, whose body ends the request as it closes.
-//   - error: [errNoAnswer], or the redacted request failure.
+//   - error: a failure for a station that does not answer within 15 seconds, or the redacted
+//     request failure.
 func (s *Source) sendWithin(ctx context.Context, req *http.Request, cancel context.CancelFunc) (*http.Response, error) {
 	late := time.AfterFunc(s.backoff.headers, cancel)
 

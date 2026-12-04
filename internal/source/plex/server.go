@@ -47,7 +47,7 @@ type server struct {
 	// so each track is looked up once.
 	ratingKeys map[string]string
 	// playlistArt maps the rating key of each listed playlist with an image to the image's
-	// server path, so [server.Art] fetches a playlist's image by its Ref.
+	// server path, so [source.ArtFetcher.Art] fetches a playlist's image by its Ref.
 	playlistArt map[string]string
 	// account is the account token, which lists the account's servers and their tokens.
 	account secrets.Secret

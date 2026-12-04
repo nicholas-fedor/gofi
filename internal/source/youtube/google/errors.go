@@ -184,8 +184,9 @@ func oauthFailure(err, grant error) error {
 //
 // Returns:
 //   - error: a refusal a new access token fixes, for 401, [ErrSignedOut] for a token without the
-//     scope, [errAPIDisabled], [errQuota], [errNotFound] for 404, or a
-//     [*apiError].
+//     scope, errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota], an error for a 404 on a
+//     playlist the API does not have, or an error with the API's reason and message for any other
+//     answer.
 func apiAnswer(status int, body []byte) error {
 	var answer apiBody
 

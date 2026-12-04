@@ -38,9 +38,10 @@ const (
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [errNotRedirect], [errState],
-//     [errDenied], [errNoCode], or a [*signInError] for the error
-//     the redirect brought back. No error quotes the address.
+//   - error: an error matching [signin.ErrBadRedirect] for an address that is not the redirect
+//     address, one matching [signin.ErrOtherSignIn] for another sign-in's state or a missing code,
+//     one matching [signin.ErrDenied] for a refused sign-in, or an error naming SoundCloud's error
+//     code for any other error the redirect brought back. No error quotes the address.
 func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error) {
 	raw = strings.TrimSpace(raw)
 	if !strings.Contains(raw, schemeSeparator) {
@@ -64,8 +65,9 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 //
 // Returns:
 //   - secrets.Secret: the code.
-//   - error: [errState], [errDenied], [errNoCode],
-//     or a [*signInError] naming the error code.
+//   - error: an error matching [signin.ErrOtherSignIn] for another sign-in's state or a missing
+//     code, one matching [signin.ErrDenied] for a refused sign-in, or an error naming any other
+//     error code.
 func redirectCode(values url.Values, state string) (secrets.Secret, error) {
 	if subtle.ConstantTimeCompare([]byte(values.Get(paramState)), []byte(state)) != 1 || state == "" {
 		return secrets.Secret{}, errState

@@ -141,8 +141,8 @@ var (
 //
 // Returns:
 //   - []Metadata: the children.
-//   - error: [errBadKey] before any request, [ErrNotFound] for an item the server does not
-//     have, or the call failure.
+//   - error: an error before any request for a key that is not all digits, [ErrNotFound] for an
+//     item the server does not have, or the call failure.
 func (s *MediaServer) Children(ctx context.Context, ratingKey string) ([]Metadata, error) {
 	err := checkKey(ratingKey)
 	if err != nil {
@@ -295,7 +295,7 @@ func (b *listingBody) items() []Metadata {
 //   - key: the library or item key.
 //
 // Returns:
-//   - error: [errBadKey], or nil.
+//   - error: an error for a key that is not all digits, or nil.
 func checkKey(key string) error {
 	notDigit := func(r rune) bool { return r < '0' || r > '9' }
 

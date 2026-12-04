@@ -47,7 +47,7 @@ var (
 //
 // Returns:
 //   - string: the address without its surrounding space.
-//   - error: [ErrBadURL] or [errURLSecrets].
+//   - error: [ErrBadURL], or an error for an address that holds credentials or a query.
 func checkURL(rawURL string) (string, error) {
 	rawURL = strings.TrimSpace(rawURL)
 
@@ -134,7 +134,8 @@ func Rename(ctx context.Context, db *store.Store, acct *Account, name string) (A
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: [ErrBadURL], [errURLSecrets], [ErrNoAccount], or the database failure.
+//   - error: [ErrBadURL], [ErrNoAccount] or the database failure. An address that holds
+//     credentials or a query fails with an error of its own.
 func update(ctx context.Context, db *store.Store, acct *Account) (Account, error) {
 	checked, err := checkURL(acct.URL)
 	if err != nil {
@@ -158,7 +159,7 @@ func update(ctx context.Context, db *store.Store, acct *Account) (Account, error
 
 // Revise records an edit of an account of kind in place and keeps its ID, so the queue's songs
 // of the source still play. An edit that gives a secret, such as a new password, signs in again
-// with method. It stores what the sign-in found, as [relink] does. Any other edit changes the
+// with method. It stores what the sign-in found, as [RecordAgain] does. Any other edit changes the
 // account as the kind's Revise says, such as its address. A new address or user is signed in at
 // with the stored credentials before it is recorded. An edit that changes nothing sends nothing.
 //
@@ -174,8 +175,9 @@ func update(ctx context.Context, db *store.Store, acct *Account) (Account, error
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: [ErrBadURL], [errURLSecrets], the sign-in's failure, [ErrNoAccount], or the secrets
-//     or database failure. Nothing is stored then.
+//   - error: [ErrBadURL], the sign-in's failure, [ErrNoAccount], or the secrets or database
+//     failure. An address that holds credentials or a query fails with an error of its own.
+//     Nothing is stored then.
 func Revise(
 	ctx context.Context, db *store.Store, creds secrets.Store, kind Kind, acct *Account, method string,
 	in *signin.Inputs, client *http.Client,
@@ -247,7 +249,7 @@ func Check(
 //
 // Returns:
 //   - Account: the account after the edit.
-//   - error: [ErrBadURL] or [errURLSecrets].
+//   - error: [ErrBadURL], or an error for an address that holds credentials or a query.
 func Readdress(acct *Account, in *signin.Inputs) (Account, error) {
 	edited := *acct
 

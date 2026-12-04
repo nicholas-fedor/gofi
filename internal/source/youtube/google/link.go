@@ -115,7 +115,7 @@ func StartAgain(
 // Returns:
 //   - map[string]secrets.Secret: the client ID, the client secret and the refresh token.
 //   - string: the channel name.
-//   - error: [errNotApproved] before approval.
+//   - error: an error before approval.
 func (l *Link) Approved() (map[string]secrets.Secret, string, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

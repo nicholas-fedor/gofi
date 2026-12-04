@@ -71,7 +71,8 @@ func Forget(
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: [ErrBadURL], [errURLSecrets], [ErrNoAccount], or the secrets or database failure.
+//   - error: [ErrBadURL], [ErrNoAccount], or the secrets or database failure. An address that
+//     holds credentials or a query fails with an error of its own.
 func relink(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,
 ) (Account, error) {

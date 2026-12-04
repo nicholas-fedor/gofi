@@ -48,7 +48,7 @@ var isoDuration = regexp.MustCompile(`^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:
 //
 // Returns:
 //   - ItemPage: the page.
-//   - error: [errNotFound] for a playlist the API does not have, or as the calls fail.
+//   - error: an error for a playlist the API does not have, or as the calls fail.
 func (s *Session) Items(ctx context.Context, playlist, token string) (ItemPage, error) {
 	query := url.Values{partParam: {listParts}, "playlistId": {playlist}, "maxResults": {strconv.Itoa(PageSize)}}
 	if token != "" {

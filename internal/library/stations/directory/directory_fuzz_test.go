@@ -23,7 +23,7 @@ const (
 
 // FuzzDecodeStations feeds arbitrary bytes to the answer decoder as a station list, as any
 // directory server can send. It turns the answer into stations as the client does. It checks
-// that a failure is a [*retryError]. It checks that every station kept has:
+// that a failure moves on to the next server. It checks that every station kept has:
 //   - a normal UUID.
 //   - a name, codec, tags and languages safe to show.
 //   - at most 20 tags and 20 languages, without blanks or repeats.
@@ -82,8 +82,8 @@ func FuzzDecodeStations(f *testing.F) {
 
 // FuzzDecodeCounts feeds arbitrary bytes to the answer decoder as a list of tags, countries or
 // languages with their station counts, as any directory server can send. It checks that a
-// failure is a [*retryError]. It checks that every entry has a name safe to show, a code without
-// control characters and a station count of at least 0.
+// failure moves on to the next server. It checks that every entry has a name safe to show, a code
+// without control characters and a station count of at least 0.
 //
 // The seed corpus holds the tag, country and language lists of the unit tests, with counts as
 // numbers and strings, and a language whose code is null.

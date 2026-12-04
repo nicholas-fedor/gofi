@@ -102,8 +102,8 @@ func (a Album) Length() time.Duration {
 // Returns:
 //   - Album: the album.
 //   - []Song: the album's songs.
-//   - error: [ErrNotFound] for an album the server does not have, [errBadResponse] for an
-//     answer without the album, or the call failure.
+//   - error: [ErrNotFound] for an album the server does not have, an error for an answer without
+//     the album, or the call failure.
 func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 	resp, err := c.call(ctx, "getAlbum", url.Values{"id": {id}})
 	if err != nil {
@@ -169,8 +169,8 @@ func (c *Client) AlbumList(
 //
 // Returns:
 //   - []Album: the artist's albums.
-//   - error: [ErrNotFound] for an artist the server does not have, [errBadResponse] for an
-//     answer without the artist, or the call failure.
+//   - error: [ErrNotFound] for an artist the server does not have, an error for an answer without
+//     the artist, or the call failure.
 func (c *Client) Artist(ctx context.Context, id string) ([]Album, error) {
 	resp, err := c.call(ctx, "getArtist", url.Values{"id": {id}})
 	if err != nil {

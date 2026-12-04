@@ -268,7 +268,8 @@ func (o sorts) Sort(at int) tea.Cmd {
 // inUse returns the order the view lists its source's playlists in.
 //
 // Returns:
-//   - catalog.PlaylistSort: the order, as [State.orderOf] gives it for the source listed.
+//   - catalog.PlaylistSort: the order chosen when the source listed offers it, and its default
+//     otherwise.
 func (s *State) inUse() catalog.PlaylistSort {
 	src, _ := s.sourceOf(s.key)
 

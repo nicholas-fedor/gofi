@@ -156,13 +156,13 @@ func connect(
 //
 // Returns:
 //   - []catalog.Track: the playable videos, in playlist order.
-//   - error: as [service.PlaylistTracks] returns.
+//   - error: as listing the playlist's tracks fails.
 func (s *service) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	return s.PlaylistTracks(ctx, album)
 }
 
-// Albums lists no albums: YouTube has playlists rather than albums, which [service.Playlists]
-// lists.
+// Albums lists no albums. YouTube has playlists rather than albums, and the source lists them as
+// playlists.
 //
 // Parameters:
 //   - _: the context, which an empty listing does not need.

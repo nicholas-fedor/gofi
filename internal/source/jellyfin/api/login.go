@@ -163,7 +163,8 @@ func (q *QuickConnect) Code() string {
 //
 // Returns:
 //   - Login: the login.
-//   - error: [errQuickConnectOff], the cancellation of ctx, or the call failure.
+//   - error: an error matching [signin.ErrMethodOff] when Quick Connect is turned off on the server,
+//     the cancellation of ctx, or the call failure.
 func (q *QuickConnect) Wait(ctx context.Context, poll time.Duration) (Login, error) {
 	ticker := time.NewTicker(poll)
 	defer ticker.Stop()

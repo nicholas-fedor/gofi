@@ -270,8 +270,9 @@ func (Kind) Methods() []signin.Method {
 //
 // Returns:
 //   - accounts.Account: the account after the edit.
-//   - error: [errGoogleLink] to turn on a Google account the source keeps no sign-in for, or
-//     [browsers.ErrUnknown] or [browsers.ErrBadProfile] for cookies gofi cannot read.
+//   - error: an error to turn on a Google account the source keeps no sign-in for, since that
+//     signs in through the device flow, or [browsers.ErrUnknown] or [browsers.ErrBadProfile] for
+//     cookies gofi cannot read.
 func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	was, err := youtubelogin.Of(acct)
 	if err != nil {

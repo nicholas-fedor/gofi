@@ -111,7 +111,8 @@ func (s *Source) answer(ctx context.Context, ref string, feed *audio.LiveFeed) (
 //
 // Returns:
 //   - *audio.Stream: the new connection's audio, read ahead.
-//   - error: [errDropped] wrapping the last failure, or ctx's error.
+//   - error: a failure for a station that did not answer again within two minutes, wrapping the
+//     last failure, or ctx's error.
 func (s *Source) redial(ctx context.Context, ref string, feed *audio.LiveFeed) (*audio.Stream, error) {
 	dropped := time.Now()
 	wait := s.backoff.first

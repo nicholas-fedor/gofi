@@ -146,7 +146,7 @@ func (c *Client) Genres(ctx context.Context) ([]Genre, error) {
 //
 // Returns:
 //   - []Artist: the artists in the server's name order, or nil when the server has none.
-//   - error: [errBadResponse] for an answer without the artist index, or the call failure.
+//   - error: an error for an answer without the artist index, or the call failure.
 func (c *Client) Artists(ctx context.Context) ([]Artist, error) {
 	resp, err := c.call(ctx, "getArtists", nil)
 	if err != nil {

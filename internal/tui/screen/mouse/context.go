@@ -78,8 +78,7 @@ func (m *Mouse) contextAt(col, row int, tag any) tea.Cmd {
 	return m.panel.ContextClick(tag, col, row)
 }
 
-// rightClick opens the context menu of the zone a right click hit, at the pointer, as
-// [Mouse.contextAt] does.
+// rightClick opens the context menu of the zone a right click hit, at the pointer.
 //
 // Parameters:
 //   - at: where the press came.

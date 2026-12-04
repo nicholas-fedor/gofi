@@ -94,7 +94,7 @@ func NewCatalog(db *store.Store, key string) *Catalog {
 //
 // Returns:
 //   - []catalog.Track: the tracks, or none when the index does not hold the album.
-//   - error: [errBadAlbumRef] for a ref no listing returns, or the query failure.
+//   - error: an error for a ref no listing returns, or the query failure.
 func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	artist, title, ok := local.SplitAlbumRef(album)
 	if !ok {
@@ -117,8 +117,8 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 	return c.sourceTracks(tracks), nil
 }
 
-// Albums returns one page of the local albums, in the order query.Sort names, one of
-// [albumSorts]. Recently added means the latest change to any of an album's files. When
+// Albums returns one page of the local albums, in the order query.Sort names: recently added,
+// name, artist or year. Recently added means the latest change to any of an album's files. When
 // query.Artist is set, the page holds only the albums of the artist it names. Tracks without an
 // album title belong to no album.
 //
@@ -128,8 +128,8 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
-//   - error: [catalog.ErrBadAlbumQuery], or [catalog.ErrUnsupportedSort] for an order outside
-//     [albumSorts]. Both come before any query. Otherwise, the query failure.
+//   - error: [catalog.ErrBadAlbumQuery], or [catalog.ErrUnsupportedSort] for any other order,
+//     such as [catalog.SortPlays]. Both come before any query. Otherwise, the query failure.
 func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	err := catalog.CheckAlbumQuery(query)
 	if err != nil {

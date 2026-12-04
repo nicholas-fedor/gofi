@@ -63,9 +63,10 @@ func (c *Client) Session(keeper oauth.Keeper, token *oauth.Token) *Session {
 //
 // Returns:
 //   - error: [ErrSignedOut] when no new access token fixes a refusal, the renewal's failure as
-//     [Client.Refresh] returns it, [errAPIDisabled], [errQuota],
-//     [errNotFound], a [*apiError], [errBadResponse], or the request failure with its URL
-//     redacted.
+//     [Client.Refresh] returns it, errors matching [signin.ErrAPIDisabled] or [signin.ErrQuota],
+//     an error for a playlist the API does not have, an error with the API's reason and message
+//     for any other refusal, an error for an answer gofi cannot read, or the request failure with
+//     its URL redacted.
 func (s *Session) get(ctx context.Context, resource string, query url.Values, into any) error {
 	access, err := s.tokens.Access(ctx, secrets.Secret{})
 	if err != nil {

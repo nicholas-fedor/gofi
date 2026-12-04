@@ -73,7 +73,7 @@ var (
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, named so its extension gives the codec.
-//   - error: [errUnknownFormat], or the stream failure.
+//   - error: an error for a stream whose media type gofi cannot decode, or the stream failure.
 func (s *player) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	containers := s.containers
 

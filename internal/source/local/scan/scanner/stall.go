@@ -53,7 +53,8 @@ var errStalled = errors.New("reading the file stalled")
 //
 // Returns:
 //   - Track: what was read.
-//   - error: an error wrapping [errStalled], ctx's error, or the read failure.
+//   - error: an error for a read that did not finish within its deadline, a minute by default,
+//     ctx's error, or the read failure.
 func (s *Scanner) readWithin(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {
 	// One slot lets a read that finishes after the wait was given up end without a reader.
 	done := make(chan readResult, 1)

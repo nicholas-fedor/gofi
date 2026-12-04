@@ -14,8 +14,8 @@ import (
 const maxFuzzBody = 1 << 16
 
 // FuzzDecode feeds arbitrary bytes to the response decoder, as any server can send. It checks
-// that a failure is an [*APIError] or wraps [errBadResponse], and that a decoded response has
-// the ok status.
+// that a failure is an [*APIError] or wraps the failure for a response that is not Subsonic JSON.
+// A decoded response must have the ok status.
 //
 // The seed corpus holds the search3, getAlbumList2, getArtists, getAlbum and getPlaylist
 // answers of the unit tests. It also holds a failed answer and replay gain values past their

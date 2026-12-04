@@ -25,9 +25,9 @@ const plexPage = 500
 // The server sorts and pages them the newest first, by title or the latest change first, through
 // one request with the listing's total. For the most entries first gofi reads every playlist in
 // pages, sorts them and cuts the page. Each request renews the token once when the server refuses
-// it. Each playlist's Ref is its rating key, which [server.PlaylistTracks] takes. The image the
-// listing names, its poster or else its composite, is kept for [server.Art]. Plex names no owner,
-// so every Owner is "".
+// it. Each playlist's Ref is its rating key, which [source.PlaylistBrowser.PlaylistTracks] takes.
+// The image the listing names, its poster or else its composite, is kept for
+// [source.ArtFetcher.Art]. Plex names no owner, so every Owner is "".
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.

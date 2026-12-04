@@ -30,8 +30,8 @@ type answerReads struct {
 	failure error
 }
 
-// answerBody is an answer's body that tells its reads' failures to the call's [answerReads], and
-// ends its request once it is read or closed.
+// answerBody is an answer's body that keeps the first failure of its reads for the call, and ends
+// its request once it is read or closed.
 type answerBody struct {
 	io.ReadCloser
 

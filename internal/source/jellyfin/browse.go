@@ -84,8 +84,8 @@ func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.P
 //
 // The server sorts and pages them the newest first or by name. It sorts by no entry count, so for
 // the most entries first gofi reads every playlist in pages, sorts them and cuts the page. Each
-// playlist's Ref is its item ID. [server.PlaylistTracks] takes it, and [server.Art] fetches its
-// primary image. Jellyfin names no owner, so every Owner is "".
+// playlist's Ref is its item ID, which opens the playlist's tracks and fetches its primary image
+// as cover art. Jellyfin names no owner, so every Owner is "".
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.

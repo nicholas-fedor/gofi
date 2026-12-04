@@ -189,8 +189,9 @@ func markInfo(
 	}
 }
 
-// markSpan marks width cells from col on a row of the panel with a zone, cut as [textAt] cuts
-// the text written there.
+// markSpan marks width cells from col on a row of the panel with a zone, cut where the text
+// written there is cut. A zone that would start left of the inside of the panel or below it marks
+// nothing.
 //
 // Parameters:
 //   - cv: the canvas to mark.

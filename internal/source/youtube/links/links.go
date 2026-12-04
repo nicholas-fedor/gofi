@@ -93,7 +93,8 @@ func IsLink(text string) bool {
 //
 // Returns:
 //   - Target: the video, the playlist, or both.
-//   - error: [errNotYouTube].
+//   - error: an error for a link that is not a YouTube or YouTube Music link to a video or
+//     playlist.
 func Parse(raw string) (Target, error) {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") {
@@ -127,7 +128,7 @@ func Parse(raw string) (Target, error) {
 //
 // Returns:
 //   - string: the page URL.
-//   - error: [errBadRef] for a ref that is not a video ID.
+//   - error: an error for a ref that is not a video ID.
 func VideoPage(ref string) (string, error) {
 	if !VideoID.MatchString(ref) {
 		return "", fmt.Errorf("%w: %q", errBadRef, ref)
@@ -144,7 +145,7 @@ func VideoPage(ref string) (string, error) {
 //
 // Returns:
 //   - string: the page URL.
-//   - error: [errBadRef] for a ref that is not a playlist ID.
+//   - error: an error for a ref that is not a playlist ID.
 func PlaylistPage(ref string) (string, error) {
 	if !PlaylistID.MatchString(ref) || VideoID.MatchString(ref) {
 		return "", fmt.Errorf("%w: %q", errBadRef, ref)

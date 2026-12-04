@@ -198,7 +198,8 @@ func (t *TabSources) Playlists(key string) (int, bool) {
 }
 
 // Replace puts a source signed in to again or edited in its old connection's place, as
-// [Sources.replace] does.
+// [sourcelist.Follower.Replace] does. The active source stays active, and an unlisted key changes
+// nothing.
 //
 // Parameters:
 //   - src: the source.

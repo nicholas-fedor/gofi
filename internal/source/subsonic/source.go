@@ -38,7 +38,7 @@ type server struct {
 	// extensions, or holds nil before any ping succeeded.
 	openSubsonic atomic.Pointer[bool]
 	// covers maps the ID of each listed playlist to the cover art ID the listing gave it when the
-	// two differ. [server.Art] then fetches a playlist's cover by its Ref.
+	// two differ. The cover art fetch then finds a playlist's cover by its Ref.
 	covers map[string]string
 	// key is the source key the server's artists, albums, playlists and tracks carry.
 	key string
@@ -85,7 +85,7 @@ func newPlayer(client *api.Client) *player {
 //
 // Returns:
 //   - *audio.Stream: the stream, read ahead, named so its extension gives the codec.
-//   - error: [errUnknownFormat], or the stream failure.
+//   - error: an error for a stream whose media type gofi cannot decode, or the stream failure.
 func (s *player) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 	stream, err := s.client.Stream(ctx, ref)
 	if err != nil {

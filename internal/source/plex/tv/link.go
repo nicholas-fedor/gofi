@@ -143,7 +143,7 @@ func (l *pinLink) forget() {
 // Returns:
 //   - accounts.Account: the account, with the server's address and details.
 //   - map[string]secrets.Secret: the server's token and the account token.
-//   - error: [errNotLinked], or [ErrUnreachable].
+//   - error: an error when the sign-in was not approved, or [ErrUnreachable].
 func (l *pinLink) reach(
 	ctx context.Context, server *Resource,
 ) (accounts.Account, map[string]secrets.Secret, error) {
@@ -180,7 +180,7 @@ func (l *pinLink) reach(
 //
 // Returns:
 //   - []Resource: the servers.
-//   - error: [errNotLinked], or the call failure.
+//   - error: an error when the sign-in was not approved, or the call failure.
 func (l *pinLink) servers(ctx context.Context) ([]Resource, error) {
 	account, err := l.token()
 	if err != nil {
@@ -210,7 +210,7 @@ func (l *pinLink) setPIN(pin pinCode) {
 //
 // Returns:
 //   - secrets.Secret: the token.
-//   - error: [errNotLinked] before approval or after the token was dropped.
+//   - error: an error before approval or after the token was dropped.
 func (l *pinLink) token() (secrets.Secret, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -230,7 +230,8 @@ func (l *pinLink) token() (secrets.Secret, error) {
 //   - poll: how long to wait between checks.
 //
 // Returns:
-//   - error: [errLinkExpired], the cancellation of ctx, or the call failure.
+//   - error: an error matching [signin.ErrCodeExpired] when the code expired, the cancellation of
+//     ctx, or the call failure.
 func (l *pinLink) wait(ctx context.Context, poll time.Duration) error {
 	if !l.expires.IsZero() {
 		var cancel context.CancelFunc
@@ -275,7 +276,8 @@ func (l *pinLink) wait(ctx context.Context, poll time.Duration) error {
 //   - ctx: the wait's context, which ended.
 //
 // Returns:
-//   - error: [errLinkExpired], or the cancellation of ctx.
+//   - error: an error matching [signin.ErrCodeExpired] when the code expired, or the cancellation
+//     of ctx.
 func (l *pinLink) waitEnded(ctx context.Context) error {
 	if !l.expires.IsZero() && errors.Is(ctx.Err(), context.DeadlineExceeded) && !time.Now().Before(l.expires) {
 		return errLinkExpired

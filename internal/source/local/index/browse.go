@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// errNoTrack is returned by [trackAt] for a path the index does not hold.
+// errNoTrack is returned for a track path the index does not hold.
 var errNoTrack = errors.New("track not in the library")
 
 // trackAt returns the indexed track at path.
@@ -26,7 +26,7 @@ var errNoTrack = errors.New("track not in the library")
 //
 // Returns:
 //   - Track: the track.
-//   - error: [errNoTrack] for a path the index does not hold, or the query failure.
+//   - error: an error for a path the index does not hold, or the query failure.
 func trackAt(ctx context.Context, db *store.Store, path string) (local.Track, error) {
 	rows, err := db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+` FROM tracks t WHERE t.path = ?`, []byte(path))

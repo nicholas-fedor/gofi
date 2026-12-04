@@ -35,8 +35,8 @@ var errNoProfile = errors.New("no browser profile found")
 //
 // Returns:
 //   - string: the option's value, such as firefox:/home/me/.zen/abcd.Default or brave.
-//   - error: [errNoProfile] for a fork with no such profile, or [ErrBadProfile] for a folder
-//     yt-dlp would misread. Each names the browser and never the folder.
+//   - error: an error for a fork with no such profile, or [ErrBadProfile] for a folder yt-dlp
+//     would misread. Each names the browser and never the folder.
 func (p *Places) Resolve(cookies Cookies) (string, error) {
 	switch familyOf(cookies.Browser) {
 	case familyFirefox:
@@ -57,7 +57,7 @@ func (p *Places) Resolve(cookies Cookies) (string, error) {
 //
 // Returns:
 //   - string: the option's value.
-//   - error: [errNoProfile] or [ErrBadProfile].
+//   - error: an error when gofi finds no such profile, or [ErrBadProfile].
 func (p *Places) resolveFirefox(cookies Cookies) (string, error) {
 	fork := cookies.Browser != browserFirefox
 	if !fork && (cookies.Profile == "" || isPathProfile(cookies.Profile)) {
@@ -186,7 +186,7 @@ func isPathProfile(profile string) bool {
 //   - cookies: the browser and profile.
 //
 // Returns:
-//   - error: [errNoProfile].
+//   - error: the error that no browser profile was found, with the browser and the profile.
 func noProfile(cookies Cookies) error {
 	if cookies.Profile == "" {
 		return fmt.Errorf("%w: %s keeps no profile on this computer", errNoProfile, Title(cookies.Browser))

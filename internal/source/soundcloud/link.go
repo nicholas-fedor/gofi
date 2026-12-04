@@ -172,7 +172,7 @@ func (l *appSignIn) approve(ctx context.Context, code secrets.Secret) error {
 // Returns:
 //   - map[string]secrets.Secret: the client ID, the client secret and the refresh token.
 //   - string: the username.
-//   - error: [errNotApproved] before approval.
+//   - error: an error saying the sign-in was not approved, before approval.
 func (l *appSignIn) credentials(ctx context.Context) (map[string]secrets.Secret, string, error) {
 	refresh, _ := l.keeper.Stored(ctx) //nolint:errcheck // Memory always answers.
 	if !l.done() || refresh.Empty() {

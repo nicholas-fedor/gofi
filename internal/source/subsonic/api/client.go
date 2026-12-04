@@ -201,7 +201,8 @@ func (e *APIError) Is(target error) bool {
 //
 // Returns:
 //   - *response: the decoded response, with the HTTP response headers.
-//   - error: an [*APIError], [errBadResponse], or the redacted transport failure.
+//   - error: an [*APIError], an error for a response that is not Subsonic JSON, or the redacted
+//     transport failure.
 func (c *Client) call(ctx context.Context, method string, params url.Values) (*response, error) {
 	resp, err := c.get(ctx, method, params)
 	if err != nil {
@@ -315,7 +316,8 @@ func (c *Client) sendWith(
 //
 // Returns:
 //   - *response: the response.
-//   - error: an [*APIError] when the server reported one, or [errBadResponse].
+//   - error: an [*APIError] when the server reported one, or an error for a body that is not
+//     Subsonic JSON.
 func decodeResponse(body io.Reader, method string) (*response, error) {
 	var env envelope
 
