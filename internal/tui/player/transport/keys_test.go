@@ -7,6 +7,7 @@ import (
 	"context"
 	"math"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -147,6 +148,32 @@ func TestWheel(t *testing.T) {
 			keys.Wheel(key, &st)()
 		})
 	}
+}
+
+// TestWheelNotch covers the steps a terminal such as Ghostty reports for one notch at once
+// turning the volume once, and the next notch turning it again.
+func TestWheelNotch(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		st := playback.State{Volume: 0.5}
+		ctrl := mocks.NewMockControls(t)
+		keys := NewKeys(ctrl, runCall(t))
+
+		ctrl.EXPECT().SetVolume(mock.Anything, mock.Anything).Return(nil).Twice()
+
+		cmd := keys.Wheel(keymap.Up, &st)
+		require.NotNil(t, cmd, "the first step of the notch")
+		cmd()
+		assert.Nil(t, keys.Wheel(keymap.Up, &st), "the second step of the notch")
+		assert.Nil(t, keys.Wheel(keymap.Up, &st), "the third step of the notch")
+
+		time.Sleep(notchBurst)
+
+		cmd = keys.Wheel(keymap.Up, &st)
+		require.NotNil(t, cmd, "the next notch")
+		cmd()
+	})
 }
 
 // TestStop covers Stop asking the controller to stop, as the Stop entry of the menu of what plays

@@ -29,6 +29,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
+// notchApart is longer than the burst of steps a terminal reports for one notch of the wheel, so
+// two steps a test sends this far apart are two notches.
+const notchApart = 50 * time.Millisecond
+
 // mouseRig returns a rig that plays the design state in a window of a size.
 //
 // The rig lists two sources. The local files list the design albums and hold the album detail's
@@ -271,8 +275,8 @@ func TestNoSeekWithoutLength(t *testing.T) {
 
 // TestWheelVolume covers the wheel over the volume at each window size that shows it.
 //
-// A step up turns the volume up 1% from the level a mute kept, which ends the mute. A step down
-// turns it down 1%.
+// A step up turns the volume up 1% from the level a mute kept, which ends the mute. A step down a
+// notch later turns it down 1%.
 func TestWheelVolume(t *testing.T) {
 	t.Parallel()
 
@@ -299,6 +303,7 @@ func TestWheelVolume(t *testing.T) {
 				r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelUp, Mod: 0})
 
 				r.Send(live.StateMsg(designtest.State()))
+				time.Sleep(notchApart)
 				r.Send(tea.MouseWheelMsg{X: col + 4, Y: row, Button: tea.MouseWheelDown, Mod: 0})
 			})
 		})

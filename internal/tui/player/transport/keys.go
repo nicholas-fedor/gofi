@@ -41,6 +41,8 @@ type Controls interface {
 //
 // They drive playback as the controls of the button row do when clicked.
 type Keys struct {
+	// wheeled is when a step of the wheel last turned the volume.
+	wheeled time.Time
 	// ctrl receives the playback commands.
 	ctrl Controls
 	// call turns a controller call into a command that reports its failure.
@@ -55,6 +57,10 @@ const (
 	SeekJump = 30 * time.Second
 	// volumeStep is how much one volume key press changes the volume.
 	volumeStep = 0.05
+	// notchBurst is how long after a step of the wheel turns the volume the wheel's further steps
+	// belong to the same notch. A terminal such as Ghostty reports one notch as several steps at
+	// once, and fast turning still leaves notches further apart than this.
+	notchBurst = 15 * time.Millisecond
 )
 
 // NewKeys returns the transport keys.
@@ -66,7 +72,7 @@ const (
 // Returns:
 //   - *Keys: the keys.
 func NewKeys(ctrl Controls, call ask.Call) *Keys {
-	return &Keys{ctrl: ctrl, call: call}
+	return &Keys{wheeled: time.Time{}, ctrl: ctrl, call: call}
 }
 
 // Key handles the transport keys: play/pause, next, previous, shuffle, repeat, the seek keys,
@@ -149,17 +155,26 @@ func (k *Keys) Stop() tea.Cmd {
 	return k.call(k.ctrl.Stop)
 }
 
-// Wheel changes the volume by [playback.WheelStep] for a step of the wheel over it, and ends mute.
+// Wheel changes the volume by [playback.WheelStep] for a notch of the wheel over it, and ends
+// mute.
 //
-// A step down turns it down, and any other step turns it up.
+// A step down turns it down, and any other step turns it up. Steps within 15 ms of the one that
+// turned the volume belong to its notch, and turn nothing.
 //
 // Parameters:
 //   - key: keymap.Down for a step down, or keymap.Up for a step up.
 //   - st: the playback state, for the volume.
 //
 // Returns:
-//   - tea.Cmd: the volume command.
+//   - tea.Cmd: the volume command, or nil for a step of the same notch.
 func (k *Keys) Wheel(key string, st *playback.State) tea.Cmd {
+	now := time.Now()
+	if now.Sub(k.wheeled) < notchBurst {
+		return nil
+	}
+
+	k.wheeled = now
+
 	if key == keymap.Down {
 		return k.volume(-playback.WheelStep, st)
 	}
