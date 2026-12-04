@@ -100,7 +100,7 @@ func tag(index int) any {
 // drawToast draws one toast:
 //   - the gutter on either side.
 //   - the box in the kind's color.
-//   - the mark and the bold title in the top border.
+//   - the mark in bold in the kind's color, and the bold title, in the top border.
 //   - the muted body inside.
 //
 // Parameters:
@@ -121,7 +121,7 @@ func drawToast(cv *canvas.Canvas, box *layout.Rect, item *item, pal *style.Palet
 	titleCol := box.Col + toastTitleInset
 
 	cv.Text(box.Col+toastMarkInset-1, box.Row, " ", fill, 1)
-	cv.Text(box.Col+toastMarkInset, box.Row, mark, edge, 1)
+	cv.Text(box.Col+toastMarkInset, box.Row, mark, pal.Style(tone, theme.Surface, true), 1)
 	cv.Text(titleCol-1, box.Row, " ", fill, 1)
 
 	end := titleCol + cv.Text(titleCol, box.Row, title, pal.Style(theme.Text, theme.Surface, true), -1)

@@ -227,7 +227,7 @@ func TestDrawToastsFit(t *testing.T) {
 }
 
 // TestToastColors covers the colors of each kind:
-//   - the border and mark in the kind's color.
+//   - the border in the kind's color, and the mark in bold in it.
 //   - the bold title in the text color.
 //   - the body muted.
 //
@@ -236,7 +236,7 @@ func TestDrawToastsFit(t *testing.T) {
 func TestToastColors(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each kind with its title and the color of its border and mark.
+	// tests lists each kind with its title, its mark and the color of its border and mark.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -270,7 +270,7 @@ func TestToastColors(t *testing.T) {
 			gutter := styleCode(t, pal.Style(theme.Text, theme.Background, false))
 
 			assert.Equal(t, edge, styleAt(t, rows[1], style.CornerTopLeft), "border")
-			assert.Equal(t, edge, styleAt(t, rows[1], tt.mark), "mark")
+			assert.Equal(t, styleCode(t, pal.Style(tt.tone, theme.Surface, true)), styleAt(t, rows[1], tt.mark), "mark")
 			assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Surface, true)), styleAt(t, rows[1], tt.title),
 				"title")
 			assert.Equal(t, styleCode(t, pal.Style(theme.TextMuted, theme.Surface, false)), styleAt(t, rows[2], "Body"),

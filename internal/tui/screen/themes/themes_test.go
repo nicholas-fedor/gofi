@@ -323,7 +323,7 @@ func assertPaints(t *testing.T, r *rig.Rig, th *theme.Theme, msgAndArgs ...any) 
 }
 
 // shownToasts returns the toasts the frame shows, top down, and fails the test for a toast whose
-// mark does not show in its kind's color in th.
+// mark does not show bold in its kind's color in th.
 //
 // Parameters:
 //   - t: the test.
@@ -357,8 +357,8 @@ func shownToasts(t *testing.T, r *rig.Rig, th *theme.Theme) []shownToast {
 			// The i marks an info toast.
 		}
 
-		assert.Equal(t, designtest.SGR(pal.Style(tone, theme.Surface, false)),
-			designtest.CellStyle(t, rows[at], canvas.Width(line[:match[2]])), "the mark shows in its kind's color")
+		assert.Equal(t, designtest.SGR(pal.Style(tone, theme.Surface, true)),
+			designtest.CellStyle(t, rows[at], canvas.Width(line[:match[2]])), "the mark shows bold in its kind's color")
 
 		left := len([]rune(line[:match[0]]))
 		below := []rune(lines[at+1])
