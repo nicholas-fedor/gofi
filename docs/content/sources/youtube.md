@@ -1,7 +1,7 @@
 ---
 title: YouTube
 description: Play YouTube and YouTube Music through yt-dlp, with no account, your browser's cookies, a Google account for your playlists, or both
-weight: 7
+weight: 8
 ---
 
 gofi plays [YouTube](https://www.youtube.com) and [YouTube Music](https://music.youtube.com) through [yt-dlp](https://github.com/yt-dlp/yt-dlp), which you install. YouTube is off until you turn it on, and gofi never downloads yt-dlp or anything else for you.

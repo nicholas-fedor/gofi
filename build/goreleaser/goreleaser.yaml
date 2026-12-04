@@ -174,7 +174,7 @@ nfpms:
     vendor: &vendor Nicholas Fedor
     homepage: &homepage https://github.com/nicholas-fedor/gofi
     maintainer: &maintainer Nicholas Fedor <nick@nickfedor.com>
-    description: Terminal music player for local files, media servers and internet radio.
+    description: Terminal music player for local files, music servers, internet radio, podcasts, YouTube and SoundCloud.
     license: &license AGPL-3.0-or-later
     formats: &formats
       - deb

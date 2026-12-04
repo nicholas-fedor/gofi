@@ -40,7 +40,7 @@ gofi asks for the password on the terminal, without echoing it. In the TUI's dia
 
 ## What gofi stores
 
-The access token, in the [secrets store](/security/). The database keeps the server's address, your user name and the device ID gofi signed in as. Each sign-in uses a new device ID, and removing the server from gofi does not sign that device out of Jellyfin.
+The access token, in the [secrets store](/security/). The database keeps the server's address, your user name and the device ID gofi signed in as. Adding a server uses a new device ID, and signing in to it again keeps that one. Removing the server from gofi does not sign that device out of Jellyfin.
 
 The token goes in a request header, so use an `https://` address for a server you reach over a network you do not trust. gofi warns about a plain `http://` address outside your private network, as it does [for Subsonic](/sources/subsonic/#what-gofi-stores).
 

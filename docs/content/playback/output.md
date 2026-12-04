@@ -66,4 +66,4 @@ gofi decodes MP3, MP2, FLAC, Ogg Vorbis and WAV itself. Its [MPEG audio decoder]
 - Streams that a server or a radio station sends as AAC, MP4, Opus or WebM audio, [HLS stations](/sources/radio/#hls-stations) whose segments are AAC or MPEG-TS, and podcast episodes in those formats.
 - The audio of [YouTube](/sources/youtube/) and [SoundCloud](/sources/soundcloud/), which they send as Opus or AAC.
 
-gofi looks for `ffmpeg` on your `PATH` when the TUI starts, so restart gofi after installing it. Without it, those tracks fail with an **ffmpeg not installed** toast, and `gofi doctor` warns that AAC, M4A, Opus and some radio stations will not play.
+gofi looks for `ffmpeg` on your `PATH` when its player starts, in the TUI or in `gofi serve`, so restart gofi after installing it. `gofi serve` run as the systemd user service looks on the service's `PATH`. Without it, those tracks fail with an **ffmpeg not installed** toast, and `gofi doctor` warns that AAC, M4A, Opus and some radio stations will not play.

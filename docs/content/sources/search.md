@@ -1,7 +1,7 @@
 ---
 title: Search across sources
 description: Which sources a search asks, how to leave one out, timeouts, and how each source matches
-weight: 8
+weight: 9
 ---
 
 A search in the TUI asks your music folders and every server at once, and shows the results grouped by source as they arrive. [Search](/tui/search/) covers the view and its keys. This page covers what a search asks and how.
@@ -36,10 +36,12 @@ A search of every source asks each source for up to 10 artists, albums and track
 | Navidrome, Subsonic | The server's own search                                                                                                           |
 | Jellyfin            | The server's own search of album artists, albums and tracks                                                                       |
 | Plex                | The server's own search                                                                                                           |
+| YouTube             | YouTube's search of videos and playlists                                                                                          |
+| SoundCloud          | SoundCloud's search of tracks and playlists                                                                                       |
 
 So `mass ang` finds Angel by Massive Attack in your music folders, and `bjork` finds Björk. For Chinese, Japanese and Korean, a local search matches the text anywhere in those fields. What a server matches is up to the server.
 
-A [find](/tui/library/#finding-in-a-list) on `f` wants one kind of match: albums, artists or tracks. It asks your music folders, Navidrome and Subsonic servers, and Jellyfin for that kind alone, and keeps only that kind from a Plex server's answer.
+A [find](/tui/library/#finding-in-a-list) on `f` wants one kind of match: albums, artists or tracks. It asks your music folders, Navidrome and Subsonic servers, Jellyfin, YouTube and SoundCloud for that kind alone, and keeps only that kind from a Plex server's answer. YouTube and SoundCloud have no artists or albums, so a find of those finds nothing there.
 
 ## From the shell
 

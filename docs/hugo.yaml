@@ -63,7 +63,7 @@ module:
 
 # https://gohugo.io/configuration/params/
 params:
-  description: "A terminal music player for local files, music servers, internet radio and podcasts"
+  description: "A terminal music player for local files, music servers, internet radio, podcasts, YouTube and SoundCloud"
 
   displayUpdatedDate: true
   dateFormat: "January 2, 2006"

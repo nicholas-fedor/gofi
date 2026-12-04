@@ -111,7 +111,7 @@ After gofi restarts, an episode that was current comes back at the queue's saved
 
 ### Seeking and formats
 
-An episode seeks as it resumes: MP3, FLAC with a seek table and WAV episodes seek, from a host that answers byte range requests, and other formats do not. gofi tells an episode's format from the media type its host sends, then the type the feed gives, then the file's extension. Episodes in AAC, M4A or Opus need [ffmpeg](/playback/output/#formats-that-need-ffmpeg), and an episode whose format gofi cannot tell fails with `unsupported episode format`.
+An episode seeks as it resumes: MP3, FLAC with a seek table, WAV, WebM and fragmented MP4 episodes seek, from a host that answers byte range requests, and other formats, such as a plain M4A, do not. gofi tells an episode's format from the media type its host sends, then the type the feed gives, then the file's extension. Episodes in AAC, M4A or Opus need [ffmpeg](/playback/output/#formats-that-need-ffmpeg), and an episode whose format gofi cannot tell fails with `unsupported episode format`.
 
 ## Podcasts in the TUI
 

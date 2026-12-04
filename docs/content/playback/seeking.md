@@ -1,6 +1,6 @@
 ---
 title: Seeking
-description: Seeking in local files, server songs and podcast episodes, and what each source and format allows
+description: Seeking in local files, server songs, podcast episodes, YouTube and SoundCloud, and what each source and format allows
 weight: 2
 ---
 
@@ -30,14 +30,15 @@ A song from a server arrives as a stream, so gofi seeks by opening the song agai
 
 How gofi opens a song partway through depends on the server and on the file:
 
-| Source              | WAV, FLAC with a seek table, MP3, MP2 | Other formats                                                                                                   |
-|---------------------|---------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| Navidrome, Subsonic | Byte ranges of the original file      | Transcoded to MP3 at 320 kbps from the seek position, when the server supports OpenSubsonic's `transcodeOffset` |
-| Jellyfin            | Byte ranges of the original file      | Transcoded to MP3 at 320 kbps from the seek position                                                            |
-| Plex                | Byte ranges of the original file      | Not seekable                                                                                                    |
+| Source              | WAV, FLAC with a seek table, MP3, MP2, WebM, fragmented MP4 | Other formats                                                                                                   |
+|---------------------|-------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| Navidrome, Subsonic | Byte ranges of the original file                            | Transcoded to MP3 at 320 kbps from the seek position, when the server supports OpenSubsonic's `transcodeOffset` |
+| Jellyfin            | Byte ranges of the original file                            | Transcoded to MP3 at 320 kbps from the seek position                                                            |
+| Plex                | Byte ranges of the original file                            | Not seekable                                                                                                    |
 
 - **WAV** files seek exactly. **FLAC** files need a SEEKTABLE block. **MP3** files use their Xing table of contents, or their constant bitrate, and **MP2** files their bitrate. Both land within a frame or two of the target before gofi trims to the exact spot. An MPEG audio frame draws on the frames before it, so gofi opens the file a few frames before the target, and the audio at the target sounds as it does when the song plays from its start.
-- **Ogg Vorbis** and every format gofi plays through ffmpeg cannot be opened partway by byte ranges, so they take the transcoding route, or cannot seek on Plex.
+- **WebM** and **fragmented MP4** files open at the last cluster or fragment their index names before the target, and ffmpeg decodes from there.
+- **Ogg Vorbis**, a plain **MP4** or **M4A** that is not fragmented, and the other formats gofi plays through ffmpeg cannot be opened partway by byte ranges, so they take the transcoding route, or cannot seek on Plex.
 - A Subsonic server without `transcodeOffset` cannot start those other formats partway through.
 - A server that does not answer byte range requests cannot seek its songs at all.
 
@@ -47,7 +48,11 @@ Jellyfin streams FLAC, MP3, WAV and Ogg Vorbis as they are. While ffmpeg is inst
 
 ## Podcasts
 
-A [podcast](/sources/podcasts/) episode seeks by byte ranges of its file, as a Plex song does: WAV, FLAC with a seek table and MP3 episodes seek, from a host that answers byte range requests, and other formats cannot seek. An episode resumes where it stopped the same way, however it starts. See [How far you played](/sources/podcasts/#how-far-you-played).
+A [podcast](/sources/podcasts/) episode seeks by byte ranges of its file, as a Plex song does: WAV, FLAC with a seek table, MP3, WebM and fragmented MP4 episodes seek, from a host that answers byte range requests, and other formats cannot seek. An episode resumes where it stopped the same way, however it starts. See [How far you played](/sources/podcasts/#how-far-you-played).
+
+## YouTube and SoundCloud
+
+A [YouTube](/sources/youtube/#what-plays) video seeks through its file's index and asks for the range from the new position. A live stream, or audio YouTube refuses to gofi, plays through yt-dlp's own download, where a seek decodes from the start up to the new position. A [SoundCloud](/sources/soundcloud/#what-plays) track opens its stream again at the segment that holds the new position.
 
 ## Radio
 

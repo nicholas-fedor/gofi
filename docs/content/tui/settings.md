@@ -85,15 +85,16 @@ The section's title has an **Open Sources view** button, which closes Settings a
 
 ## Scrobbling
 
-| Row           | Shows or sets                                                                   |
-|---------------|---------------------------------------------------------------------------------|
-| ListenBrainz  | `✓ linked as <user> · 0 queued` with **Unlink**, or `not linked` with **Link…** |
-| Send plays    | `scrobble.listenbrainz`, **On** or **Off**                                      |
-| Last.fm       | The same for Last.fm                                                            |
-| Send plays    | `scrobble.lastfm`, **On** or **Off**                                            |
-| Music servers | `scrobble.servers`, **On** or **Off**                                           |
+| Row                | Shows or sets                                                                   |
+|--------------------|---------------------------------------------------------------------------------|
+| ListenBrainz       | `✓ linked as <user> · 0 queued` with **Unlink**, or `not linked` with **Link…** |
+| Send plays         | `scrobble.listenbrainz`, **On** or **Off**                                      |
+| Last.fm            | The same for Last.fm                                                            |
+| Send plays         | `scrobble.lastfm`, **On** or **Off**                                            |
+| Music servers      | `scrobble.servers`, **On** or **Off**                                           |
+| radio-browser.info | `radio.report_clicks`, **On** or **Off**                                        |
 
-**Link…** opens the service's link dialog, and **Unlink** asks first. [Scrobbling from the TUI](/scrobbling/#from-the-tui) walks through both dialogs and what they store. Before either opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains.
+**radio-browser.info** sets whether gofi tells the directory of each play of a station from it, as [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees) explains. **Link…** opens the service's link dialog, and **Unlink** asks first. [Scrobbling from the TUI](/scrobbling/#from-the-tui) walks through both dialogs and what they store. Before either opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains.
 
 **Unlink ListenBrainz** or **Unlink Last.fm** names the account and the plays it drops, such as `Drops 3 queued plays`, or reads `No plays are queued for it`. It takes the same keys as the dialog that removes a folder.
 

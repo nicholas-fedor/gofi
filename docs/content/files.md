@@ -39,7 +39,7 @@ When a new gofi needs a newer database layout, it backs the database up first, a
 
 ## Logs
 
-The TUI writes its log to `$XDG_STATE_HOME/gofi/gofi.log`, never to the terminal, since that would draw over the screen. When gofi starts and the log is over 5 MiB, it renames it to `gofi.log.1`, replacing the one before. Each line is a JSON object with the level, the time and the message.
+The running gofi, the TUI or `gofi serve`, writes its log to `$XDG_STATE_HOME/gofi/gofi.log`, never to the terminal, since that would draw over the screen. Whenever the log grows past 5 MiB, at the start or while gofi runs, gofi moves it to `gofi.log.1`, replacing the one before. Each line is a JSON object with the level, the time and the message.
 
 The log level is `info` by default. Raise it for a session to see more:
 

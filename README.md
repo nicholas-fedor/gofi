@@ -12,7 +12,7 @@
 
 <!-- markdownlint-enable -->
 
-gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and internet radio from one terminal window. Local files are indexed into a small database. Servers are browsed live, and a search asks every source at once.
+gofi plays your local music, your Navidrome, Jellyfin and Plex servers, internet radio, podcasts, YouTube and SoundCloud from one terminal window. Local files are indexed into a small database. Servers are browsed live, and a search asks every source at once.
 
 **Documentation: [gofi.nickfedor.com](https://gofi.nickfedor.com/)**
 
@@ -43,9 +43,10 @@ gofi plays your local music, your Navidrome, Jellyfin and Plex servers, and inte
 - **Local files**, indexed from your music folders. MP3, MP2 (`.mp2` and `.mpa`), FLAC, Ogg Vorbis (`.ogg` and `.oga`) and WAV play natively. AAC and ALAC (`.m4a`, `.m4b`, `.mp4` and `.aac`), Opus, WebM, Matroska audio (`.mka`), WMA, AIFF, APE and WavPack play through ffmpeg when it is installed.
 - **Navidrome and other Subsonic servers, Jellyfin and Plex**, browsed live, one source at a time, without copying their libraries.
 - **Internet radio**, Icecast, Shoutcast and HLS stations alike, with the station's current title. Find stations on radio-browser.info, or import M3U and PLS playlists, in the TUI's Radio view or from the shell.
+- **YouTube and SoundCloud**, browsed live with your own account. YouTube plays through your yt-dlp, signed in with your browser's cookies or a Google account. SoundCloud signs in with an app you register with it.
 - **Podcasts** from their RSS or Atom feeds, refreshed while gofi runs, with each episode resuming where it stopped, and OPML import and export. A private feed's URL, such as a Patreon or Substack one, lives in the secrets store.
 - **Parallel search** across every source, with the results grouped by source. Any source can sit out of search.
-- **Cover art** from tags, folder images and servers, cached on disk and drawn in the full layout at the terminal's own resolution with kitty graphics or sixel, or as half blocks where the terminal has neither.
+- **Cover art** from tags, folder images, servers and radio stations, cached on disk and drawn in the full layout at the terminal's own resolution with kitty graphics or sixel, or as half blocks where the terminal has neither.
 - **Remote control** from the shell with `gofi play`, `gofi status` and friends, and **MPRIS** media controls and desktop notifications on Linux.
 - **Scrobbling** to ListenBrainz, Last.fm (with your own API account) and the music servers, with an offline queue.
 - **ReplayGain** by track, by album, or by album whenever the track before or after in play order is from the same album, from tags and from the servers.
