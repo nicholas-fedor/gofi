@@ -294,10 +294,7 @@ func keepPlays(t *testing.T, cfg *rig.Config) {
 }
 
 // keepOwnLists keeps what the boards that list gofi's own lists count: the Favorites board's
-// favorites and the Recently played board's plays.
-//
-// These boards show the video that plays as no favorite, so its favorite is kept under a ref of
-// its own. Favorites counts as many tracks, as long.
+// favorites, the playing track among them, and the Recently played board's plays.
 //
 // Parameters:
 //   - t: the test.
@@ -306,20 +303,6 @@ func keepOwnLists(t *testing.T, cfg *rig.Config) {
 	t.Helper()
 
 	keepFavorites(t, cfg)
-
-	favs := playlists.BoardFavorites()
-	playing := favs[slices.IndexFunc(favs, func(fav favorites.Favorite) bool {
-		return fav.Ref == playlists.LikedTracks()[playlists.PlayingVideo].Ref
-	})]
-
-	_, err := cfg.Favorites.Remove(t.Context(), playing.Key())
-	require.NoError(t, err)
-
-	playing.Ref = "own-lists-" + playing.Ref
-
-	_, err = cfg.Favorites.Toggle(t.Context(), []favorites.Favorite{playing})
-	require.NoError(t, err)
-
 	recordPlays(t, cfg)
 }
 
