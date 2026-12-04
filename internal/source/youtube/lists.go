@@ -152,6 +152,54 @@ func (s *service) googlePlaylist(found *google.Playlist) catalog.Playlist {
 	}
 }
 
+// googleListing reads a Google account's listing, with the playlists only browser cookies reach
+// when the source reads them too.
+//
+// An account without a YouTube channel has no playlists of its own. When the source reads
+// browser cookies, the whole listing then comes from the browser's YouTube session through
+// yt-dlp, since that session can be the channel's, such as a Brand Account's.
+//
+// Parameters:
+//   - ctx: bounds the calls and the run.
+//
+// Returns:
+//   - []catalog.Playlist: the playlists.
+//   - map[string]bool: the refs of the playlists whose videos the Data API reads.
+//   - error: the calls' or the run's failure.
+func (s *service) googleListing(ctx context.Context) ([]catalog.Playlist, map[string]bool, error) {
+	channel, err := s.session.Channel(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("list your playlists: %w", err)
+	}
+
+	s.library.setChannel(channel.Title)
+
+	if channel.Title == "" && s.login.Cookies != nil {
+		all, feedErr := s.feedPlaylists(ctx)
+		if feedErr != nil {
+			return nil, nil, feedErr
+		}
+
+		return all, map[string]bool{}, nil
+	}
+
+	all, err := s.googlePlaylists(ctx, &channel)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	api := make(map[string]bool, len(all))
+	for i := range all {
+		api[all[i].Ref] = true
+	}
+
+	if s.login.Cookies != nil {
+		all = s.withCookieLists(all)
+	}
+
+	return all, api, nil
+}
+
 // googlePlaylists reads a Google account's playlists through the Data API. Liked Music comes
 // first when the API has it, then Liked Videos. The playlists the user made follow, 50 to a call,
 // up to the first thousand. The Data API does not document LM, so it is read by ID and listed
@@ -159,18 +207,12 @@ func (s *service) googlePlaylist(found *google.Playlist) catalog.Playlist {
 //
 // Parameters:
 //   - ctx: bounds the calls.
+//   - channel: the account's channel.
 //
 // Returns:
 //   - []catalog.Playlist: the playlists.
 //   - error: the calls' failure.
-func (s *service) googlePlaylists(ctx context.Context) ([]catalog.Playlist, error) {
-	channel, err := s.session.Channel(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list your playlists: %w", err)
-	}
-
-	s.library.setChannel(channel.Title)
-
+func (s *service) googlePlaylists(ctx context.Context, channel *google.Channel) ([]catalog.Playlist, error) {
 	ids := []string{links.LikedMusic}
 	if channel.Likes != "" {
 		ids = append(ids, channel.Likes)

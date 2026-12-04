@@ -289,6 +289,35 @@ func bothRules(t *testing.T) []ytdlptest.Rule {
 	}
 }
 
+// TestBothWithoutChannel covers a source with browser cookies and a Google account that has no
+// YouTube channel, such as one whose channel is a Brand Account's. The Data API reads only the
+// channel. The listing comes from the browser's session, and the playlists' videos through
+// yt-dlp with the cookies.
+func TestBothWithoutChannel(t *testing.T) {
+	t.Parallel()
+
+	api := googletest.New(t, &googletest.Options{Playlists: 2, Items: 3})
+	yt := ytdlptest.New(t, slices.Concat(
+		[]ytdlptest.Rule{{Match: "feed/playlists", Cat: fixturePath(t, "feed.json")}}, bothRules(t),
+	)...)
+	src := newBothSource(t, yt, api)
+	ctx := t.Context()
+
+	page, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistSourceOrder})
+	require.NoError(t, err)
+	assert.Equal(t, 7, page.Total, "the browser session's playlists")
+	assert.Equal(t, "PLfakeLateNight00000000000000000001", page.Items[4].Ref)
+	assert.Equal(t, []string{"POST /token", "GET /youtube/v3/channels"}, api.Calls(), "the API reads only the channel")
+
+	_, err = src.PlaylistTracks(ctx, page.Items[4].Ref)
+	require.NoError(t, err)
+	assert.Len(t, api.Calls(), 2, "a playlist's videos come through yt-dlp")
+
+	for _, run := range yt.Runs(t) {
+		assertCookies(t, run, testCookies)
+	}
+}
+
 // TestBothPlaylists covers a source with browser cookies and a Google account. Its playlists
 // list through the Data API, with their counts. Watch later and History list through the cookies
 // after the liked ones, without a run of yt-dlp. The videos and the art of the playlists the API

@@ -181,15 +181,7 @@ func (s *service) listing(ctx context.Context) ([]catalog.Playlist, error) {
 
 	switch {
 	case s.session != nil:
-		all, err = s.googlePlaylists(ctx)
-
-		for i := range all {
-			api[all[i].Ref] = true
-		}
-
-		if err == nil && s.login.Cookies != nil {
-			all = s.withCookieLists(all)
-		}
+		all, api, err = s.googleListing(ctx)
 	case s.login.Cookies != nil:
 		all, err = s.feedPlaylists(ctx)
 	default:
