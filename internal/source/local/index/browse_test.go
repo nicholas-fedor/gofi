@@ -48,10 +48,10 @@ func TestTrackAt(t *testing.T) {
 	require.ErrorIs(t, err, errNoTrack)
 }
 
-// TestCatalogItems covers turning the paths gofi play names into queue items. An indexed file
+// TestCatalogFileTracks covers turning the paths gofi play names into tracks. An indexed file
 // gets its tags and the ref of the album the catalog files it under. A file the index lacks gets
 // its file name and no album. A closed store fails the lookup.
-func TestCatalogItems(t *testing.T) {
+func TestCatalogFileTracks(t *testing.T) {
 	t.Parallel()
 
 	db := newStore(t)
@@ -63,19 +63,19 @@ func TestCatalogItems(t *testing.T) {
 	track, err := trackAt(t.Context(), db, indexed)
 	require.NoError(t, err)
 
-	items, err := catalog.Items(t.Context(), []string{indexed, unindexed})
+	tracks, err := catalog.FileTracks(t.Context(), []string{indexed, unindexed})
 	require.NoError(t, err)
-	assert.Equal(t, track.Item(), items[0], "an indexed file keeps its tags")
-	assert.Equal(t, "Teardrop", items[0].Title)
-	assert.Equal(t, track.Format(), items[0].Format, "an indexed file keeps its stream format")
-	assert.NotZero(t, items[0].Format.SampleRate, "the header's sample rate comes along")
-	assert.Equal(t, "Massive Attack\x1fMezzanine", items[0].AlbumRef, "an indexed file names its album")
-	assert.Empty(t, items[1].AlbumRef, "a file outside the index has no album")
-	assert.Equal(t, local.Item(unindexed), items[1], "a file outside the index is named after itself")
+	assert.Equal(t, track.AsTrack(), tracks[0], "an indexed file keeps its tags")
+	assert.Equal(t, "Teardrop", tracks[0].Title)
+	assert.Equal(t, track.Format(), tracks[0].Format, "an indexed file keeps its stream format")
+	assert.NotZero(t, tracks[0].Format.SampleRate, "the header's sample rate comes along")
+	assert.Equal(t, "Massive Attack\x1fMezzanine", tracks[0].AlbumRef, "an indexed file names its album")
+	assert.Empty(t, tracks[1].AlbumRef, "a file outside the index has no album")
+	assert.Equal(t, local.FileTrack(unindexed), tracks[1], "a file outside the index is named after itself")
 
 	require.NoError(t, db.Close())
 
-	_, err = catalog.Items(t.Context(), []string{unindexed})
+	_, err = catalog.FileTracks(t.Context(), []string{unindexed})
 	require.Error(t, err, "a closed store fails the lookup")
 }
 

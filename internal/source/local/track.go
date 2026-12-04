@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
 // Track is an indexed local file.
@@ -92,6 +92,26 @@ func (t *Track) ArtistRef() string {
 	return cmp.Or(t.AlbumArtist, t.Artist)
 }
 
+// AsTrack returns the track that plays the track's file from its path, with the track's display
+// metadata, the ref of its album and its ReplayGain data.
+//
+// Returns:
+//   - catalog.Track: the track.
+func (t *Track) AsTrack() catalog.Track {
+	track := FileTrack(t.Path)
+
+	track.Title = t.Title
+	track.Artist = t.Artist
+	track.Album = t.Album
+	track.AlbumRef = t.AlbumRef()
+	track.Year = t.Year
+	track.Duration = t.Duration
+	track.Format = t.Format()
+	track.Gain = t.Gain
+
+	return track
+}
+
 // Format returns how the track's file is encoded, for display. The codec is the one its stream
 // header declares, or a name from its decoder or extension when the header was not recognized.
 //
@@ -104,26 +124,6 @@ func (t *Track) Format() audio.Format {
 	}
 
 	return audio.Format{Codec: codec, BitDepth: t.BitDepth, SampleRate: t.SampleRate, Bitrate: 0}
-}
-
-// Item returns the queue item that plays the track's file from its path, with the track's
-// display metadata, the ref of its album and its ReplayGain data.
-//
-// Returns:
-//   - queue.Item: the item.
-func (t *Track) Item() queue.Item {
-	item := Item(t.Path)
-
-	item.Title = t.Title
-	item.Artist = t.Artist
-	item.Album = t.Album
-	item.AlbumRef = t.AlbumRef()
-	item.Year = t.Year
-	item.Duration = t.Duration
-	item.Format = t.Format()
-	item.Gain = t.Gain
-
-	return item
 }
 
 // AlbumRef returns the ref of an album: its artist and its title, joined by the ASCII unit

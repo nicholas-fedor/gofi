@@ -56,7 +56,7 @@ func TestOpenerOpen(t *testing.T) {
 	t.Run("decodes a local file", func(t *testing.T) {
 		t.Parallel()
 
-		dec, err := open.New(reg, nil, nil).Open(t.Context(), new(local.Item(fixture(t, "s16-44k-stereo.flac"))))
+		dec, err := open.New(reg, nil, nil).Open(t.Context(), new(queue.ItemOf(local.FileTrack(fixture(t, "s16-44k-stereo.flac")))))
 		require.NoError(t, err)
 
 		defer dec.Stream.Close()
@@ -82,14 +82,14 @@ func TestOpenerOpen(t *testing.T) {
 	t.Run("decode error", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := open.New(reg, nil, nil).Open(t.Context(), new(local.Item(fixture(t, "not-audio.mp3"))))
+		_, err := open.New(reg, nil, nil).Open(t.Context(), new(queue.ItemOf(local.FileTrack(fixture(t, "not-audio.mp3")))))
 		require.Error(t, err)
 	})
 
 	t.Run("unsupported codec", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := open.New(reg, nil, nil).Open(t.Context(), new(local.Item(fixture(t, "generate.sh"))))
+		_, err := open.New(reg, nil, nil).Open(t.Context(), new(queue.ItemOf(local.FileTrack(fixture(t, "generate.sh")))))
 		require.ErrorIs(t, err, decode.ErrUnsupportedCodec)
 	})
 }
@@ -126,7 +126,7 @@ func TestOpenerRegisterWhileOpening(t *testing.T) {
 func TestOpenerOpenFFmpeg(t *testing.T) {
 	t.Parallel()
 
-	item := local.Item(fixture(t, "aac-44k.m4a"))
+	item := queue.ItemOf(local.FileTrack(fixture(t, "aac-44k.m4a")))
 
 	registry := source.NewRegistry()
 	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}})

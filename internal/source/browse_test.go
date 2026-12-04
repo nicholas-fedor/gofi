@@ -8,25 +8,12 @@ import (
 	"errors"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
-
-// albumBrowser lists one album's tracks from memory and records the albums it is asked for. It
-// fails with err when err is set.
-type albumBrowser struct {
-	// err fails every call when set.
-	err error
-	// tracks are the album's tracks.
-	tracks []catalog.Track
-	// refs records the albums AlbumTracks was asked for, in order.
-	refs []string
-}
 
 // artistBrowser lists an artist's albums from memory, a page at a time, and every album's tracks.
 // It records the album queries it is asked. It fails the albums or the tracks when asked to.
@@ -41,79 +28,11 @@ type artistBrowser struct {
 	total int
 }
 
-// The fakes stand in for a source's browser.
-var (
-	_ Browser = (*albumBrowser)(nil)
-	_ Browser = (*artistBrowser)(nil)
-)
+// The fake stands in for a source's browser.
+var _ Browser = (*artistBrowser)(nil)
 
-// errAlbumRefused is the failure the album browser reports when a test sets it.
+// errAlbumRefused is the failure the artist browser reports when a test sets it.
 var errAlbumRefused = errors.New("refused")
-
-// Albums lists no albums.
-//
-// Parameters:
-//   - ctx: unused.
-//   - q: unused.
-//
-// Returns:
-//   - Page[Album]: an empty page.
-//   - error: err.
-func (b *albumBrowser) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, b.err
-}
-
-// AlbumTracks records album and returns the tracks.
-//
-// Parameters:
-//   - ctx: unused.
-//   - album: the album's Ref, which is recorded.
-//
-// Returns:
-//   - []Track: the tracks.
-//   - error: err.
-func (b *albumBrowser) AlbumTracks(_ context.Context, album string) ([]catalog.Track, error) {
-	b.refs = append(b.refs, album)
-
-	if b.err != nil {
-		return nil, b.err
-	}
-
-	return b.tracks, nil
-}
-
-// minSec builds a length from minutes and seconds.
-func minSec(minutes, seconds int) time.Duration {
-	return time.Duration(minutes)*time.Minute + time.Duration(seconds)*time.Second
-}
-
-// TestAlbumItems covers an album's tracks becoming queue items in order, carrying their source
-// and ref. It also covers a failure to list them being wrapped.
-func TestAlbumItems(t *testing.T) {
-	t.Parallel()
-
-	browser := &albumBrowser{err: nil, refs: nil, tracks: []catalog.Track{
-		{
-			Source: "subsonic:3", Ref: "t1", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
-			Duration: minSec(6, 19),
-		},
-		{
-			Source: "subsonic:3", Ref: "t2", Title: "Risingson", Artist: "Massive Attack", Album: "Mezzanine",
-			Year: 1998, Duration: minSec(4, 58),
-		},
-	}}
-
-	items, err := AlbumItems(t.Context(), browser, "al-1")
-	require.NoError(t, err)
-	assert.Equal(t, queue.Of(browser.tracks), items)
-	assert.Equal(t, 2, items[1].TrackCount, "each item knows how many tracks the album holds")
-	assert.Equal(t, []string{"al-1"}, browser.refs)
-
-	browser.err = errAlbumRefused
-
-	_, err = AlbumItems(t.Context(), browser, "al-1")
-	require.ErrorIs(t, err, errAlbumRefused)
-}
 
 // Albums records the query and returns its page of the albums.
 //

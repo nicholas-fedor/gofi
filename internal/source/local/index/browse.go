@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -46,7 +46,7 @@ func trackAt(ctx context.Context, db *store.Store, path string) (local.Track, er
 	return tracks[0], nil
 }
 
-// Items returns a queue item for each path, as gofi play names the files. An item has the
+// FileTracks returns the track of each path, as gofi play names the files. A track has the
 // indexed tags when the index holds the file, and the file name as its title when it does not.
 //
 // Parameters:
@@ -54,25 +54,25 @@ func trackAt(ctx context.Context, db *store.Store, path string) (local.Track, er
 //   - paths: the file paths.
 //
 // Returns:
-//   - []queue.Item: the items, in the order of paths.
+//   - []catalog.Track: the tracks, in the order of paths.
 //   - error: a lookup failure other than a file missing from the index.
-func (c *Catalog) Items(ctx context.Context, paths []string) ([]queue.Item, error) {
-	items := make([]queue.Item, 0, len(paths))
+func (c *Catalog) FileTracks(ctx context.Context, paths []string) ([]catalog.Track, error) {
+	tracks := make([]catalog.Track, 0, len(paths))
 
 	for _, path := range paths {
 		track, err := trackAt(ctx, c.db, path)
 
 		switch {
 		case errors.Is(err, errNoTrack):
-			items = append(items, local.Item(path))
+			tracks = append(tracks, local.FileTrack(path))
 		case err != nil:
 			return nil, fmt.Errorf("look up %s: %w", path, err)
 		default:
-			items = append(items, track.Item())
+			tracks = append(tracks, track.AsTrack())
 		}
 	}
 
-	return items, nil
+	return tracks, nil
 }
 
 // NewConnection returns the source of the local files, listed under [source.LocalKey]. One
@@ -86,12 +86,12 @@ func (c *Catalog) Items(ctx context.Context, paths []string) ([]queue.Item, erro
 // Returns:
 //   - source.Connection: the source.
 func NewConnection(db *store.Store) source.Connection {
-	catalog := NewCatalog(db, source.LocalKey)
+	files := NewCatalog(db, source.LocalKey)
 
 	return source.Connection{
 		Open: &local.Source{}, Seek: nil, Warm: nil, Report: nil, Live: false,
-		Browser: catalog, Lists: nil, Searcher: catalog, Link: nil, Art: catalog, Artists: catalog, Tracks: catalog,
-		Avail: nil, File: local.File, Genres: catalog.genres, Decades: catalog.decades, Refresh: nil, Test: nil,
+		Browser: files, Lists: nil, Searcher: files, Link: nil, Art: files, Artists: files, Tracks: files,
+		Avail: nil, File: local.File, Genres: files.genres, Decades: files.decades, Refresh: nil, Test: nil,
 		Err: nil, Sorts: albumSorts(), PlaylistSorts: nil,
 		Key: source.LocalKey, Name: source.LocalLabel, Kind: source.LocalKey, Label: source.LocalLabel, Host: "",
 		Status: source.StatusConnected, InSearch: true, PlaylistsOnly: false,

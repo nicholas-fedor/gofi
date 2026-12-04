@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -75,11 +76,7 @@ func (d Deps) playLinks(ctx context.Context, params linksParams) (ipc.None, erro
 		return ipc.None{}, fmt.Errorf("read links: %w", err)
 	}
 
-	items := make([]queue.Item, 0, len(tracks))
-	for i := range tracks {
-		items = append(items, queue.ItemOf(tracks[i]))
-	}
-
+	items := queue.OfList(tracks, catalog.Origin{Source: "", Ref: ""})
 	if len(items) == 0 {
 		return ipc.None{}, &ipc.Error{Message: "the links name nothing to play", Code: ipc.CodeInvalidParams}
 	}

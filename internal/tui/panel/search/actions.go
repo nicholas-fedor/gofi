@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -138,7 +137,12 @@ func (s *State) withAlbum(album *catalog.Album, fn view.Enqueue) tea.Cmd {
 	browser, ref, ctrl := conn.Browser, album.Ref, s.rt.Player
 
 	return s.rt.Load(conn.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
-		return source.AlbumItems(ctx, browser, ref)
+		tracks, err := browser.AlbumTracks(ctx, ref)
+		if err != nil {
+			return nil, fmt.Errorf("load album: %w", err)
+		}
+
+		return queue.Of(tracks), nil
 	}, func(ctx context.Context, items []queue.Item) error { return fn(ctx, ctrl, items) })
 }
 

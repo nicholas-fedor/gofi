@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -50,24 +50,24 @@ func (_m *MockPathResolver) EXPECT() *MockPathResolver_Expecter {
 	return &MockPathResolver_Expecter{mock: &_m.Mock}
 }
 
-// Items provides a mock function for the type MockPathResolver
-func (_mock *MockPathResolver) Items(ctx context.Context, paths []string) ([]queue.Item, error) {
+// FileTracks provides a mock function for the type MockPathResolver
+func (_mock *MockPathResolver) FileTracks(ctx context.Context, paths []string) ([]catalog.Track, error) {
 	ret := _mock.Called(ctx, paths)
 
 	if len(ret) == 0 {
-		panic("no return value specified for Items")
+		panic("no return value specified for FileTracks")
 	}
 
-	var r0 []queue.Item
+	var r0 []catalog.Track
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]queue.Item, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]catalog.Track, error)); ok {
 		return returnFunc(ctx, paths)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []queue.Item); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []catalog.Track); ok {
 		r0 = returnFunc(ctx, paths)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]queue.Item)
+			r0 = ret.Get(0).([]catalog.Track)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) error); ok {
@@ -78,19 +78,19 @@ func (_mock *MockPathResolver) Items(ctx context.Context, paths []string) ([]que
 	return r0, r1
 }
 
-// MockPathResolver_Items_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Items'
-type MockPathResolver_Items_Call struct {
+// MockPathResolver_FileTracks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FileTracks'
+type MockPathResolver_FileTracks_Call struct {
 	*mock.Call
 }
 
-// Items is a helper method to define mock.On call
+// FileTracks is a helper method to define mock.On call
 //   - ctx context.Context
 //   - paths []string
-func (_e *MockPathResolver_Expecter) Items(ctx any, paths any) *MockPathResolver_Items_Call {
-	return &MockPathResolver_Items_Call{Call: _e.mock.On("Items", ctx, paths)}
+func (_e *MockPathResolver_Expecter) FileTracks(ctx any, paths any) *MockPathResolver_FileTracks_Call {
+	return &MockPathResolver_FileTracks_Call{Call: _e.mock.On("FileTracks", ctx, paths)}
 }
 
-func (_c *MockPathResolver_Items_Call) Run(run func(ctx context.Context, paths []string)) *MockPathResolver_Items_Call {
+func (_c *MockPathResolver_FileTracks_Call) Run(run func(ctx context.Context, paths []string)) *MockPathResolver_FileTracks_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -108,12 +108,12 @@ func (_c *MockPathResolver_Items_Call) Run(run func(ctx context.Context, paths [
 	return _c
 }
 
-func (_c *MockPathResolver_Items_Call) Return(items []queue.Item, err error) *MockPathResolver_Items_Call {
-	_c.Call.Return(items, err)
+func (_c *MockPathResolver_FileTracks_Call) Return(tracks []catalog.Track, err error) *MockPathResolver_FileTracks_Call {
+	_c.Call.Return(tracks, err)
 	return _c
 }
 
-func (_c *MockPathResolver_Items_Call) RunAndReturn(run func(ctx context.Context, paths []string) ([]queue.Item, error)) *MockPathResolver_Items_Call {
+func (_c *MockPathResolver_FileTracks_Call) RunAndReturn(run func(ctx context.Context, paths []string) ([]catalog.Track, error)) *MockPathResolver_FileTracks_Call {
 	_c.Call.Return(run)
 	return _c
 }

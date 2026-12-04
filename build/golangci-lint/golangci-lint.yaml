@@ -197,14 +197,8 @@ linters:
         drivers-below-playback:
           list-mode: lax
           files:
-            - "**/internal/source/subsonic/*.go"
-            - "**/internal/source/subsonic/api/*.go"
-            - "**/internal/source/jellyfin/*.go"
-            - "**/internal/source/jellyfin/api/*.go"
-            - "**/internal/source/plex/*.go"
-            - "**/internal/source/radio/*.go"
-            - "**/internal/source/podcast/*.go"
-            - "**/internal/source/soundcloud/*.go"
+            - "**/internal/source/**/*.go"
+            - "**/internal/source/*.go"
             - "**/internal/accounts/cache/**/*.go"
             - "**/internal/accounts/cache/*.go"
             - "**/internal/search/**/*.go"

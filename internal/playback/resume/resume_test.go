@@ -84,7 +84,7 @@ func fixtures(t *testing.T, names ...string) []queue.Item {
 		require.NoError(t, err)
 		require.FileExists(t, path)
 
-		items = append(items, local.Item(path))
+		items = append(items, queue.ItemOf(local.FileTrack(path)))
 	}
 
 	return items

@@ -82,12 +82,12 @@ func TestFile(t *testing.T) {
 	assert.Equal(t, "/music/Mezzanine/06 Dissolved Girl.flac", File("/music/Mezzanine/06 Dissolved Girl.flac"))
 }
 
-// TestItem covers building a playback item from a path, titled by its base name.
-func TestItem(t *testing.T) {
+// TestFileTrack covers building a track from a path, titled by its base name.
+func TestFileTrack(t *testing.T) {
 	t.Parallel()
 
-	item := Item("/music/Air/Moon Safari/01 La femme d'argent.flac")
-	assert.Equal(t, source.LocalKey, item.Source)
-	assert.Equal(t, "/music/Air/Moon Safari/01 La femme d'argent.flac", item.Ref)
-	assert.Equal(t, "01 La femme d'argent.flac", item.Title)
+	track := FileTrack("/music/Air/Moon Safari/01 La femme d'argent.flac")
+	assert.Equal(t, source.LocalKey, track.Source)
+	assert.Equal(t, "/music/Air/Moon Safari/01 La femme d'argent.flac", track.Ref)
+	assert.Equal(t, "01 La femme d'argent.flac", track.Title)
 }

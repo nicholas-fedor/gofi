@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -100,10 +101,11 @@ func TestClientPlayAndAdd(t *testing.T) {
 	ctx := t.Context()
 	named := []string{"/m"}
 	paths := []string{"/m/a.flac", "/m/b.flac"}
+	tracks := []catalog.Track{{Source: "local", Ref: "/m/a.flac"}, {Source: "local", Ref: "/m/b.flac"}}
 	resolved := []queue.Item{{Source: "local", Ref: "/m/a.flac"}, {Source: "local", Ref: "/m/b.flac"}}
 
 	r.folders.EXPECT().Expand(mock.Anything, named).Return(paths, nil).Twice()
-	r.paths.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Twice()
+	r.paths.EXPECT().FileTracks(mock.Anything, paths).Return(tracks, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, resolved, 0).Return(nil).Once()
 	expectOpened(ctrl, 1, 1)
 	ctrl.EXPECT().Add(mock.Anything, resolved).Return(nil).Once()
@@ -123,7 +125,7 @@ func TestClientPlayAndAdd(t *testing.T) {
 	assert.Equal(t, "expand paths: refused", rpcErr.Message)
 
 	r.folders.EXPECT().Expand(mock.Anything, paths).Return(paths, nil).Once()
-	r.paths.EXPECT().Items(mock.Anything, paths).Return(nil, errRefused).Once()
+	r.paths.EXPECT().FileTracks(mock.Anything, paths).Return(nil, errRefused).Once()
 
 	rpcErr, ok = errors.AsType[*ipc.Error](client.Add(ctx, paths))
 	require.True(t, ok)
@@ -147,7 +149,8 @@ func TestClientAddLibrary(t *testing.T) {
 	resolved := []queue.Item{{Source: "local", Ref: paths[0]}}
 
 	r.folders.EXPECT().Expand(mock.Anything, paths).Return(paths, nil).Once()
-	r.paths.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Once()
+	r.paths.EXPECT().FileTracks(mock.Anything, paths).
+		Return([]catalog.Track{{Source: "local", Ref: paths[0]}}, nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, resolved).Return(nil).Once()
 
 	require.NoError(t, client.Add(t.Context(), paths))

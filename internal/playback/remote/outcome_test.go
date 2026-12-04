@@ -76,7 +76,8 @@ func TestPlayWaitsForOpen(t *testing.T) {
 			played := []queue.Item{queued[0].Item}
 
 			r.folders.EXPECT().Expand(mock.Anything, []string{"/dead"}).Return([]string{"/dead"}, nil).Once()
-			r.paths.EXPECT().Items(mock.Anything, []string{"/dead"}).Return(played, nil).Once()
+			r.paths.EXPECT().FileTracks(mock.Anything, []string{"/dead"}).
+				Return([]catalog.Track{queued[0].Item.Track}, nil).Once()
 			ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil).Once()
 			ctrl.EXPECT().Play(mock.Anything, played, 0).Return(nil).Once()
 			// The snapshots after the play come once its state has been read.

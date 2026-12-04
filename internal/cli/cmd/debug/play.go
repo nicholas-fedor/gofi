@@ -350,7 +350,7 @@ func resolveItems(paths []string) ([]queue.Item, error) {
 			return nil, fmt.Errorf("resolve %q: %w", path, err)
 		}
 
-		items = append(items, local.Item(abs))
+		items = append(items, queue.ItemOf(local.FileTrack(abs)))
 	}
 
 	return items, nil

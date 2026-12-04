@@ -154,9 +154,9 @@ func TestTrackFormat(t *testing.T) {
 	}
 }
 
-// TestTrackItem covers the queue item of an indexed track, which plays its file from its path
-// with its display metadata, the ref of its album, its format and its ReplayGain data.
-func TestTrackItem(t *testing.T) {
+// TestTrackAsTrack covers the catalog track of an indexed track, which plays its file from its
+// path with its display metadata, the ref of its album, its format and its ReplayGain data.
+func TestTrackAsTrack(t *testing.T) {
 	t.Parallel()
 
 	track := Track{
@@ -165,17 +165,17 @@ func TestTrackItem(t *testing.T) {
 		SampleRate: 44_100, Gain: audio.NewGain(new(-6.5), nil, nil, nil),
 	}
 
-	item := track.Item()
-	assert.Equal(t, source.LocalKey, item.Source)
-	assert.Equal(t, track.Path, item.Ref)
-	assert.Equal(t, "Angel", item.Title)
-	assert.Equal(t, "Massive Attack", item.Artist)
-	assert.Equal(t, "Mezzanine", item.Album)
-	assert.Equal(t, track.AlbumRef(), item.AlbumRef)
-	assert.Equal(t, 1998, item.Year)
-	assert.Equal(t, 6*time.Minute, item.Duration)
-	assert.Equal(t, track.Format(), item.Format)
-	assert.Equal(t, track.Gain, item.Gain)
+	got := track.AsTrack()
+	assert.Equal(t, source.LocalKey, got.Source)
+	assert.Equal(t, track.Path, got.Ref)
+	assert.Equal(t, "Angel", got.Title)
+	assert.Equal(t, "Massive Attack", got.Artist)
+	assert.Equal(t, "Mezzanine", got.Album)
+	assert.Equal(t, track.AlbumRef(), got.AlbumRef)
+	assert.Equal(t, 1998, got.Year)
+	assert.Equal(t, 6*time.Minute, got.Duration)
+	assert.Equal(t, track.Format(), got.Format)
+	assert.Equal(t, track.Gain, got.Gain)
 }
 
 // TestCodecName covers naming a track's codec in upper case when its header named none. It also

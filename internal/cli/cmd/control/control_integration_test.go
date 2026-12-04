@@ -148,7 +148,7 @@ func TestCommands(t *testing.T) {
 		return make(chan playback.State, 1), nil
 	}).Twice()
 	items.folders.EXPECT().Expand(mock.Anything, []string{track}).Return([]string{track}, nil).Twice()
-	items.paths.EXPECT().Items(mock.Anything, []string{track}).Return([]queue.Item{item}, nil).Twice()
+	items.paths.EXPECT().FileTracks(mock.Anything, []string{track}).Return([]catalog.Track{item.Track}, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, []queue.Item{item}, 0).Return(nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, []queue.Item{item}).Return(nil).Once()
 

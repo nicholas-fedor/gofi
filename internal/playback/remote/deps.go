@@ -46,10 +46,10 @@ type FolderExpander interface {
 	Expand(ctx context.Context, paths []string) ([]string, error)
 }
 
-// PathResolver turns the file paths clients name into queue items.
+// PathResolver turns the file paths clients name into the tracks that play them.
 type PathResolver interface {
-	// Items returns an item for each path, in order.
-	Items(ctx context.Context, paths []string) ([]queue.Item, error)
+	// FileTracks returns a track for each path, in order.
+	FileTracks(ctx context.Context, paths []string) ([]catalog.Track, error)
 }
 
 // StationResolver turns the radio station a client names into its queue item.
@@ -72,7 +72,7 @@ type Deps struct {
 	Ctrl Controller
 	// Folders turns the files and folders clients name into the files to queue.
 	Folders FolderExpander
-	// Paths turns file paths into queue items.
+	// Paths turns file paths into tracks.
 	Paths PathResolver
 	// Stations turns a station's name into its queue item.
 	Stations StationResolver

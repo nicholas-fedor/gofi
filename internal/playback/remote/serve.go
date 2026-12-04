@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
@@ -216,12 +217,12 @@ func (d Deps) resolve(ctx context.Context, paths []string) ([]queue.Item, error)
 		return nil, fmt.Errorf("expand paths: %w", err)
 	}
 
-	items, err := d.Paths.Items(ctx, files)
+	tracks, err := d.Paths.FileTracks(ctx, files)
 	if err != nil {
 		return nil, fmt.Errorf("resolve paths: %w", err)
 	}
 
-	return items, nil
+	return queue.OfList(tracks, catalog.Origin{Source: "", Ref: ""}), nil
 }
 
 // seek moves the position. A target past the longest Duration, about 292 years, is that

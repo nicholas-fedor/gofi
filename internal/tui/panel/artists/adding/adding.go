@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -283,10 +284,12 @@ func (a *State) addNext() tea.Cmd {
 	ref := a.albums[a.added].Ref
 
 	return func() tea.Msg {
-		items, err := source.AlbumItems(ctx, browser, ref)
+		tracks, err := browser.AlbumTracks(ctx, ref)
 		if err != nil {
-			return AddedMsg{loadErr: err, addErr: nil, seq: seq}
+			return AddedMsg{loadErr: fmt.Errorf("load album: %w", err), addErr: nil, seq: seq}
 		}
+
+		items := queue.Of(tracks)
 
 		if len(items) == 0 {
 			return AddedMsg{loadErr: nil, addErr: nil, seq: seq}

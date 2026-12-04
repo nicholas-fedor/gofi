@@ -258,7 +258,12 @@ func (s *State) withAlbum(act actFunc) tea.Cmd {
 	}
 
 	return s.load(func(ctx context.Context, browser source.Browser) ([]queue.Item, error) {
-		return source.AlbumItems(ctx, browser, album.Ref)
+		tracks, err := browser.AlbumTracks(ctx, album.Ref)
+		if err != nil {
+			return nil, fmt.Errorf("load album: %w", err)
+		}
+
+		return queue.Of(tracks), nil
 	}, act)
 }
 

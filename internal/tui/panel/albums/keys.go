@@ -5,13 +5,13 @@ package albums
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
@@ -261,7 +261,12 @@ func (s *State) withFocused(start func(ctx context.Context, items []queue.Item) 
 	browser, ref := src.Browser, album.Ref
 
 	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
-		return source.AlbumItems(ctx, browser, ref)
+		tracks, err := browser.AlbumTracks(ctx, ref)
+		if err != nil {
+			return nil, fmt.Errorf("load album: %w", err)
+		}
+
+		return queue.Of(tracks), nil
 	}, start)
 }
 

@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
@@ -184,7 +183,12 @@ func (s *State) addAlbum() tea.Cmd {
 	browser, ref, player := src.Browser, track.AlbumRef, s.rt.Player
 
 	return s.rt.Load(src.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
-		return source.AlbumItems(ctx, browser, ref)
+		tracks, err := browser.AlbumTracks(ctx, ref)
+		if err != nil {
+			return nil, fmt.Errorf("load album: %w", err)
+		}
+
+		return queue.Of(tracks), nil
 	}, func(ctx context.Context, items []queue.Item) error {
 		return view.AddToQueue(ctx, player, items)
 	})
@@ -317,10 +321,5 @@ func (s *State) pickedItems() []queue.Item {
 		return nil
 	}
 
-	items := make([]queue.Item, 0, len(tracks))
-	for _, track := range tracks {
-		items = append(items, queue.ItemOf(track))
-	}
-
-	return items
+	return queue.OfList(tracks, catalog.Origin{Source: "", Ref: ""})
 }

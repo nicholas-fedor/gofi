@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -38,24 +37,29 @@ func File(ref string) string {
 	return ref
 }
 
-// Item returns a queue item for the file at path, which must be absolute.
-func Item(path string) queue.Item {
-	return queue.Item{
+// FileTrack returns the track that plays the file at path, titled with the file's name.
+//
+// Parameters:
+//   - path: the file's absolute path, which is the track's Ref.
+//
+// Returns:
+//   - catalog.Track: the track, with no other metadata.
+func FileTrack(path string) catalog.Track {
+	return catalog.Track{
 		Source:    source.LocalKey,
 		Ref:       path,
 		Title:     filepath.Base(path),
 		Artist:    "",
 		ArtistRef: "",
 		Album:     "",
-		AlbumRef:  "", Genre: "",
-		From:       catalog.Origin{Source: "", Ref: ""},
-		Format:     audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
-		Gain:       audio.Gain{},
-		Year:       0,
-		Disc:       0,
-		Number:     0,
-		TrackCount: 0,
-		Duration:   0,
+		AlbumRef:  "",
+		Genre:     "",
+		Format:    audio.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Gain:      audio.Gain{},
+		Year:      0,
+		Disc:      0,
+		Number:    0,
+		Duration:  0,
 	}
 }
 

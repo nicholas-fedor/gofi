@@ -5,6 +5,7 @@ package addto
 
 import (
 	"context"
+	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -13,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -253,7 +253,14 @@ func (m *Menu) albumRequest(key, ref, title string) (addRequest, bool) {
 	browser := src.Browser
 
 	return addRequest{
-		Load:  func(ctx context.Context) ([]queue.Item, error) { return source.AlbumItems(ctx, browser, ref) },
+		Load: func(ctx context.Context) ([]queue.Item, error) {
+			tracks, err := browser.AlbumTracks(ctx, ref)
+			if err != nil {
+				return nil, fmt.Errorf("load album: %w", err)
+			}
+
+			return queue.Of(tracks), nil
+		},
 		Title: title, Artist: "", Album: true, Several: false,
 	}, true
 }
