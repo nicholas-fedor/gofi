@@ -218,7 +218,6 @@ linters:
             - "**/internal/search/**/*.go"
             - "**/internal/search/*.go"
             - "!**/internal/source/podcast/*.go"
-            - "!**/internal/source/podcast/**/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/library
@@ -259,10 +258,6 @@ linters:
             - "**/internal/tui/*.go"
             - "**/internal/tui/**/*.go"
             - "!$test"
-            - "!**/internal/cli/**/mocks/*.go"
-            - "!**/internal/tui/mocks/*.go"
-            - "!**/internal/tui/**/mocks/*.go"
-            - "!**/internal/tui/designtest/*.go"
             - "!**/internal/tui/designtest/**/*.go"
             - "!**/internal/cli/cmd/local/*.go"
             - "!**/internal/cli/cmd/doctor/command.go"
@@ -382,7 +377,6 @@ linters:
           files:
             - "**/internal/source/**/*.go"
             - "!**/internal/source/jellyfin/*.go"
-            - "!**/internal/source/jellyfin/api/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/jellyfin/api
@@ -392,7 +386,6 @@ linters:
           files:
             - "**/internal/source/**/*.go"
             - "!**/internal/source/subsonic/*.go"
-            - "!**/internal/source/subsonic/api/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic/api
@@ -427,8 +420,6 @@ linters:
           files:
             - $all
             - "!**/internal/app/*.go"
-            - "!**/internal/source/podcast/*.go"
-            - "!**/internal/source/podcast/**/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/podcast
               desc: the composition root builds the podcast source, and the rest reads the podcasts through internal/library/podcasts
@@ -531,11 +522,7 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/components/paging$
             - github.com/nicholas-fedor/gofi/internal/tui/foundations/style$
             - github.com/nicholas-fedor/gofi/internal/tui/components/box$
-            - github.com/nicholas-fedor/gofi/internal/tui/components/detail$
-            - github.com/nicholas-fedor/gofi/internal/tui/components/form$
-            - github.com/nicholas-fedor/gofi/internal/tui/components/grid$
             - github.com/nicholas-fedor/gofi/internal/tui/components/list$
-            - github.com/nicholas-fedor/gofi/internal/tui/components/menu$
             - github.com/nicholas-fedor/gofi/internal/tui/components/table$
           deny:
             - pkg: github.com/nicholas-fedor/gofi
@@ -686,7 +673,6 @@ linters:
             - "!**/internal/tui/panel/playlists/*.go"
             - "!**/internal/tui/panel/settings/*.go"
             - "!**/internal/tui/panel/cover/*.go"
-            - "!**/internal/tui/panel/tabs/*.go"
             - "!**/internal/tui/panel/tablist/*.go"
             - "!$test"
             - "!**/mocks/**"
@@ -745,7 +731,6 @@ linters:
             - "!$test"
             - "!**/mocks/**"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/specs$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/
               desc: only overlay/dialog/specs lists the dialogs, and the rest of the TUI opens them through dialog.Host
@@ -756,7 +741,6 @@ linters:
             - "**/internal/tui/overlay/dialog/account/*.go"
             - "!$test"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind$
@@ -782,7 +766,6 @@ linters:
             - "**/internal/tui/overlay/dialog/account/kind/*.go"
             - "!$test"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube$
@@ -806,7 +789,6 @@ linters:
             - "**/internal/tui/overlay/dialog/account/call/*.go"
             - "!$test"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind$
@@ -827,7 +809,6 @@ linters:
             - "**/internal/tui/overlay/dialog/station/*.go"
             - "!$test"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account$
@@ -1035,7 +1016,6 @@ linters:
             - "!$test"
             - "!**/mocks/**"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
               desc: the tabs reach the views that show in their place through the Covers func the TUI hands them, so the cover can hold the tabs
@@ -1059,8 +1039,6 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/tabs$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
-            - github.com/nicholas-fedor/gofi/internal/tui/components/
-            - github.com/nicholas-fedor/gofi/internal/tui/foundations/
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
               desc: the main panel holds the views through the view contract, and only panel/tablist builds them
@@ -1114,9 +1092,6 @@ linters:
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/tabs$
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/tablist$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
               desc: only panel/tablist builds the views, and the rest of the TUI reaches them through the main panel and the view contract
@@ -1152,7 +1127,6 @@ linters:
           files:
             - "**/internal/**/*.go"
             - "!**/internal/app/*.go"
-            - "!**/internal/drivers/*.go"
             - "!**/internal/tui/designtest/**"
             - "!$test"
             - "!**/mocks/**"
@@ -1165,8 +1139,6 @@ linters:
           list-mode: lax
           files:
             - "**/internal/tui/**/*.go"
-            - "!**/internal/tui/tui.go"
-            - "!**/internal/tui/assembly/**"
             - "!**/internal/tui/designtest/rig/*.go"
             - "!$test"
             - "!**/mocks/**"
@@ -1296,7 +1268,6 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/sources$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/tablist$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
-            - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/call$
             - github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring$
@@ -1319,8 +1290,6 @@ linters:
             - "!$test"
           allow:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/tabs$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
@@ -1343,9 +1312,6 @@ linters:
             - "!$test"
             - "!**/mocks/**"
           allow:
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/active$
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
-            - github.com/nicholas-fedor/gofi/internal/tui/panel/tabs$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/
@@ -1473,8 +1439,6 @@ linters:
             - "**/internal/**/*.go"
             - "**/main.go"
             - "!**/internal/playback/*.go"
-            - "!**/internal/playback/open/*.go"
-            - "!**/internal/playback/open/**/*.go"
             - "!**/internal/app/*.go"
             - "!**/internal/cli/cmd/debug/*.go"
             - "!$test"
@@ -1490,7 +1454,6 @@ linters:
             - "!**/e2e/**/*.go"
             - "!**/tools/**/*.go"
             # The in-process TUI test support runs the fakes of the account-backed sources.
-            - "!**/internal/tui/designtest/*.go"
             - "!**/internal/tui/designtest/**/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/e2e
@@ -1513,7 +1476,6 @@ linters:
           files:
             - $all
             - "!$test"
-            - "!**/internal/**/*test/*.go"
             - "!**/internal/tui/designtest/**/*.go"
             - "!**/e2e/**/*.go"
           deny:
@@ -1543,7 +1505,6 @@ linters:
           files:
             - $all
             - "!$test"
-            - "!**/internal/tui/designtest/rig/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/designtest/rig$
               desc: the rig runs the whole TUI for tests, and production code never imports it
@@ -1564,7 +1525,6 @@ linters:
             - $all
             - "!**/internal/app/*.go"
             - "!**/internal/cli/**/*.go"
-            - "!**/internal/e2eenv/*.go"
             - "!**/e2e/**/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/e2eenv$
