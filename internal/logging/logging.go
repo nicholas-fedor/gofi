@@ -70,7 +70,7 @@ func rotate(path string) error {
 
 // Start opens the log file at path for appending.
 //
-// The log moves to path.1 and starts anew whenever it grows past 5 MB, at the start or while gofi
+// The log moves to path.1 and starts anew whenever it grows past 5 MiB, at the start or while gofi
 // runs. The move replaces the path.1 before it.
 //
 // Start also sends what the standard library's log package prints to the log, a line at a time.

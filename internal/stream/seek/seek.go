@@ -88,8 +88,9 @@ func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*audio.St
 // OpenAt opens a remote file partway through by byte ranges, as [Open] does, and has the server
 // transcode a file that byte ranges cannot open.
 //
-// MP3, FLAC and WAV files are read from the byte where the offset lies, as they are. Any other
-// file is opened through transcode, from offset.
+// MP3, FLAC and WAV files are read from the byte where the offset lies, as they are. WebM and
+// fragmented MP4 files are read from the last cluster or fragment their index names at or before
+// the offset. Any other file is opened through transcode, from offset.
 //
 // Parameters:
 //   - ctx: bounds the fetches, and the stream for as long as it plays.

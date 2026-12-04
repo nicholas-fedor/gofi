@@ -30,7 +30,7 @@ type Program struct {
 var _ terminal.Hosted = (*Program)(nil)
 
 // New returns the TUI. It reads the ui settings, the themes the user imported and whether the first
-// run shows. It lists the local files and the sources startup connected. It follows the settings
+// run shows. It lists the sources the registry holds as it starts. It follows the settings
 // from before it reads them, so [Run] forwards every later change. Controller calls run with ctx,
 // outside the update loop, and the requests made of the sources run under contexts derived from it.
 //
@@ -38,7 +38,7 @@ var _ terminal.Hosted = (*Program)(nil)
 //   - ctx: the context controller calls run with, the root of the source requests, and the
 //     lifetime of the settings' change signal.
 //   - ctrl: the controller the TUI drives.
-//   - opts: the sources, the keepers and the settings.
+//   - opts: the source registry, the libraries and the settings.
 //
 // Returns:
 //   - *Program: the TUI, which shows the first run when gofi has no music folders and no servers.

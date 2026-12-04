@@ -113,7 +113,8 @@ func (s *player) Open(ctx context.Context, ref string) (*audio.Stream, error) {
 
 // OpenAt opens a track partway through by byte ranges of its file, renewing the token once if
 // the server says it expired. MP3, FLAC and WAV files open at the byte where the offset lies.
-// Other formats cannot, since a file part has no time offset.
+// WebM and fragmented MP4 files open at the last cluster or fragment their index names at or
+// before it. Other formats cannot, since a file part has no time offset.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

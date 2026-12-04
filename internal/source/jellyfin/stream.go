@@ -30,7 +30,9 @@ var (
 )
 
 // OpenAt opens an item partway through. MP3, FLAC and WAV files are read from the byte where
-// the offset lies, as they are. Other formats are transcoded to MP3 from the offset.
+// the offset lies, as they are. WebM and fragmented MP4 files are read from the last cluster or
+// fragment their index names at or before the offset. Other formats are transcoded to MP3 from
+// the offset.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

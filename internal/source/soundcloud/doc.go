@@ -4,7 +4,8 @@
 // Package soundcloud plays, searches and lists a SoundCloud account through SoundCloud's API. It
 // uses the user's own app, which SoundCloud reviews before it works.
 //
-// A sign-in signs the account in, as package oauth does it, with:
+// A sign-in uses OAuth 2.0's authorization code flow with a proof key, as package auth runs it,
+// with:
 //   - a link to SoundCloud's sign-in page.
 //   - a loopback redirect on [auth.RedirectURI] that gofi listens on.
 //   - the address the browser ended on, pasted by hand when the browser runs on another machine.

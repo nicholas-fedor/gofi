@@ -93,10 +93,9 @@ type YouTubeTools = youtube.Tools
 
 // Options are what the TUI works with, and the TUI's New assembles it from them.
 //
-// They carry the sources startup connected and the keepers of what gofi keeps. The settings, the
-// store, the directories in Hooks, the accounts, the backend reader and the music library are
-// required. Every other interface is nil for a TUI that has none, whose views then offer nothing for
-// it.
+// They carry the source registry and the libraries. The settings, the store, the directories in
+// Hooks, the accounts, the backend reader and the music library are required. Every other
+// interface is nil for a TUI that has none, whose views then offer nothing for it.
 type Options struct {
 	// Log receives errors.
 	Log zerolog.Logger

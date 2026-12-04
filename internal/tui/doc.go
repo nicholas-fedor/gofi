@@ -5,8 +5,8 @@
 // playback controller.
 //
 // [New] reads what the TUI starts with and has package assembly build the root model from the
-// [assembly.Options] that internal/app fills. The options carry the sources startup connected and
-// the keepers of what gofi keeps. [Run] runs the model in a bubbletea program until the user quits.
-// The keepers tell the TUI of the changes made outside it through the changes bus, which each model
-// follows for its lifetime.
+// [assembly.Options] that internal/app fills. The options carry the source registry, the libraries
+// and the settings. [Run] runs the model in a bubbletea program until the user quits. The changes
+// made outside the TUI reach it through the changes bus, which each model follows for its
+// lifetime.
 package tui
