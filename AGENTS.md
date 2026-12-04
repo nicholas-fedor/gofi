@@ -178,7 +178,7 @@ The table below is gofi's Go style. Where it differs from the Uber and AdGuard g
 | **No globals**                    | Dependency injection from `internal/app`, through constructors and the TUI's `tui.Options`. Build metadata vars are the only exception.    |
 | **No fire-and-forget goroutines** | Track lifecycle, respect `ctx.Done()`, recover and restore the terminal on panic.                                                          |
 | **Channel sizes**                 | 1 or unbuffered. Justify any other size.                                                                                                   |
-| **File size**                     | ≤400 LOC. Split by responsibility.                                                                                                         |
+| **File size**                     | ≤400 lines for hand-written Go outside the tests, mocks and generated files (`task policy-check`). Split by responsibility.                |
 
 ### File sets
 

@@ -281,6 +281,20 @@ tasks:
           exit 1
         fi
       - |
+        # No hand-written Go file outside the tests is over 400 lines. Mocks and generated files are left out.
+        long=$(git ls-files -co --exclude-standard '*.go' | grep -v '_test\.go$' | grep -v '/mocks/' |
+          while read -r f; do
+            [ -f "$f" ] || continue
+            grep -q '^// Code generated .* DO NOT EDIT\.$' "$f" && continue
+            n=$(wc -l < "$f")
+            [ "$n" -le 400 ] || echo "$f: $n lines"
+          done)
+        if [ -n "$long" ]; then
+          echo "policy-check: split these files by responsibility, each under 400 lines:" >&2
+          echo "$long" >&2
+          exit 1
+        fi
+      - |
         # The TUI root holds doc.go and tui.go. Its tests and everything else live in subdirectories.
         extra=$(find internal/tui -mindepth 1 -maxdepth 1 ! -type d ! -name doc.go ! -name tui.go)
         if [ -n "$extra" ]; then
