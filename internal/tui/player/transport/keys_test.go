@@ -5,11 +5,13 @@ package transport
 
 import (
 	"context"
+	"math"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -123,7 +125,28 @@ func TestMute(t *testing.T) {
 	keys.Mute(&st)()
 
 	ctrl.EXPECT().SetVolume(t.Context(), 0.65).Return(nil).Once()
-	keys.Volume(keymap.VolumeUp, &st)()
+	press(t, keys, keymap.VolumeUp, &st)
+}
+
+// TestWheel covers a step of the wheel turning the volume by 1%, up for a step up and down for
+// a step down.
+func TestWheel(t *testing.T) {
+	t.Parallel()
+
+	for key, want := range map[string]float64{keymap.Up: 0.51, keymap.Down: 0.49} {
+		t.Run(key, func(t *testing.T) {
+			t.Parallel()
+
+			st := playback.State{Volume: 0.5}
+			ctrl := mocks.NewMockControls(t)
+			keys := NewKeys(ctrl, runCall(t))
+
+			ctrl.EXPECT().SetVolume(t.Context(), mock.MatchedBy(func(v float64) bool {
+				return math.Abs(v-want) < 1e-9
+			})).Return(nil).Once()
+			keys.Wheel(key, &st)()
+		})
+	}
 }
 
 // TestStop covers Stop asking the controller to stop, as the Stop entry of the menu of what plays

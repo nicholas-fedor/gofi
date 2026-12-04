@@ -180,9 +180,9 @@ QtObject {
         setPlayer("LoopStatus", new DBus.string(repeat === "off" ? "Playlist" : repeat === "all" ? "Track" : "None"));
     }
 
-    // A wheel notch is 120 units of angle, and each notch steps the volume by 5%.
+    // A wheel notch is 120 units of angle, and each notch steps the volume by 1%.
     readonly property real wheelNotch: 120
-    readonly property real volumeStep: 0.05
+    readonly property real volumeStep: 0.01
     property real wheelDelta: 0
 
     // Turns the volume up or down for a turn of the wheel, a notch at a time. It keeps what is
@@ -196,7 +196,7 @@ QtObject {
         }
     }
 
-    // Steps the volume by a share of the whole, such as 0.05 for a notch of the wheel.
+    // Steps the volume by a share of the whole, such as 0.01 for a notch of the wheel.
     function stepVolume(by: real) {
         setVolume(Math.round((volume + by) * 100) / 100);
     }

@@ -64,8 +64,6 @@ const (
 	iconName = appCopy
 	// wheelStep is how far one notch of the wheel turns, in the units the host reports.
 	wheelStep = 120
-	// volumeStep is how far one notch of the wheel changes the volume.
-	volumeStep = 0.05
 	// vertical is the orientation of the usual wheel.
 	vertical = "vertical"
 	// argbBytes is the size of one ARGB32 pixel.
@@ -95,7 +93,7 @@ func (item) ContextMenu(_, _ int32) *dbus.Error {
 	return nil
 }
 
-// Scroll changes the volume by 0.05 for each notch of the wheel, up for louder.
+// Scroll changes the volume by 1% for each notch of the wheel, up for louder.
 //
 // Parameters:
 //   - delta: how far the wheel turned.

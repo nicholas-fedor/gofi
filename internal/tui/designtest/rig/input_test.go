@@ -130,7 +130,7 @@ func TestDoubleClick(t *testing.T) {
 }
 
 // TestWheel covers the wheel over the volume of the full layout's player. A step up raises it by
-// five points, from the design state's 72% to 77%.
+// one point, from the design state's 72% to 73%.
 func TestWheel(t *testing.T) {
 	t.Parallel()
 
@@ -141,7 +141,7 @@ func TestWheel(t *testing.T) {
 
 		col, row := r.Cell("♪ 72%")
 
-		r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.77)).Return(nil).Once()
+		r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.73)).Return(nil).Once()
 		r.Wheel(col, row, tea.MouseWheelUp)
 	})
 }

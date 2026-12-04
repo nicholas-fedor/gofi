@@ -83,7 +83,7 @@ While the background service runs, gofi shows its icon in the system tray, as a 
 
 - **A click** opens the TUI in your terminal, as [Opening the TUI](#opening-the-tui) explains.
 - **A middle click** plays or pauses.
-- **The wheel** turns the volume up or down by 5% a notch.
+- **The wheel** turns the volume up or down by 1% a notch.
 - **Its tooltip** shows what plays, its artist and album, and Paused while paused.
 
 A right click opens its menu: what plays, **Pause** or **Play**, **Previous**, **Next**, **Shuffle**, the **Repeat** submenu with **Off**, **All** and **One**, then **Open gofi** and **Quit gofi**, which stops the service. With nothing queued, the menu reads **Nothing playing** and the playback items are off.
@@ -98,7 +98,7 @@ In the panel it shows the cover, the title and artist, and **Previous**, **Play*
 
 - **A click** opens the popup.
 - **A middle click** plays or pauses.
-- **The wheel** turns the volume up or down by 5% a notch.
+- **The wheel** turns the volume up or down by 1% a notch.
 
 On the desktop, the widget takes any size you give it and keeps it, and picks a layout by its shape and size:
 

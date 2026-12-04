@@ -189,7 +189,7 @@ func commonZones(player int) []boardZone {
 			ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once()
 		}},
 		{name: "volume", text: "♪ 72%", from: player, how: wheelUp, expect: func(ctrl *mocks.MockControls) {
-			ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.77)).Return(nil).Once()
+			ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.73)).Return(nil).Once()
 		}},
 		{name: "seek", text: style.GlyphFill, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().Seek(mock.Anything, time.Duration(0)).Return(nil).Once()

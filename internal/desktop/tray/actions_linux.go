@@ -64,7 +64,7 @@ func (t *tray) command(ctx context.Context, act action) error {
 	}
 }
 
-// scroll changes the volume by 0.05 for each notch the wheel turned, up for louder.
+// scroll changes the volume by [playback.WheelStep] for each notch the wheel turned, up for louder.
 //
 // Parameters:
 //   - delta: how far the wheel turned. A notch is 120 units, and part of one counts as one.
@@ -81,7 +81,7 @@ func (t *tray) scroll(delta int32) {
 
 	t.mu.Lock()
 
-	volume := playback.VolumeTarget(t.volume, float64(notches)*volumeStep)
+	volume := playback.VolumeTarget(t.volume, float64(notches)*playback.WheelStep)
 
 	t.volume = volume
 	t.mu.Unlock()

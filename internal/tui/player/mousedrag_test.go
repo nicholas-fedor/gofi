@@ -271,8 +271,8 @@ func TestNoSeekWithoutLength(t *testing.T) {
 
 // TestWheelVolume covers the wheel over the volume at each window size that shows it.
 //
-// A step up turns the volume up by the volume key's step from the level a mute kept, which ends
-// the mute. A step down turns it down by the same step.
+// A step up turns the volume up 1% from the level a mute kept, which ends the mute. A step down
+// turns it down 1%.
 func TestWheelVolume(t *testing.T) {
 	t.Parallel()
 
@@ -285,8 +285,8 @@ func TestWheelVolume(t *testing.T) {
 
 				mock.InOrder(
 					r.Ctrl.EXPECT().SetMuted(mock.Anything, true).Return(nil).Once(),
-					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.77)).Return(nil).Once(),
-					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.67)).Return(nil).Once(),
+					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.73)).Return(nil).Once(),
+					r.Ctrl.EXPECT().SetVolume(mock.Anything, designtest.VolumeNear(0.71)).Return(nil).Once(),
 				)
 
 				r.Press(keymap.Mute)

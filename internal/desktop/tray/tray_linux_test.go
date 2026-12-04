@@ -49,7 +49,7 @@ type fakeCtrl struct {
 	latest playback.State
 	// subs are the open subscriptions.
 	subs map[chan playback.State]struct{}
-	// calls are the commands, such as Next or SetVolume 0.55.
+	// calls are the commands, such as Next or SetVolume 0.51.
 	calls []string
 	// mu guards latest, subs and calls.
 	mu sync.Mutex
@@ -385,7 +385,7 @@ func TestTrayActions(t *testing.T) {
 	require.NoError(t, r.item().Call(itemInterface+".Scroll", 0, int32(240), "horizontal").Err)
 
 	assert.Equal(t, []string{
-		"Toggle", "Prev", "Next", "SetShuffle false", "SetRepeat 2", "Toggle", "SetVolume 0.55", "SetVolume 0.50",
+		"Toggle", "Prev", "Next", "SetShuffle false", "SetRepeat 2", "Toggle", "SetVolume 0.51", "SetVolume 0.50",
 	}, r.ctrl.made())
 
 	require.NoError(t, r.item().Call(itemInterface+".Activate", 0, int32(0), int32(0)).Err)

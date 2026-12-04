@@ -104,7 +104,11 @@ func (k *Keys) Key(key string, st *playback.State) (tea.Cmd, bool) {
 
 		return k.Seek(playback.SeekTarget(st.Position, step)), true
 	case keymap.VolumeUp, keymap.VolumeUpPlain, keymap.VolumeDown:
-		return k.Volume(key, st), true
+		step := map[string]float64{
+			keymap.VolumeUp: volumeStep, keymap.VolumeUpPlain: volumeStep, keymap.VolumeDown: -volumeStep,
+		}[key]
+
+		return k.volume(step, st), true
 	case keymap.Mute:
 		return k.Mute(st), true
 	default:
@@ -145,22 +149,33 @@ func (k *Keys) Stop() tea.Cmd {
 	return k.call(k.ctrl.Stop)
 }
 
-// Volume changes the volume for a volume key, and ends mute.
+// Wheel changes the volume by [playback.WheelStep] for a step of the wheel over it, and ends mute.
 //
-// The volume down key turns it down, and any other key turns it up.
+// A step down turns it down, and any other step turns it up.
 //
 // Parameters:
-//   - key: the volume key press.
+//   - key: keymap.Down for a step down, or keymap.Up for a step up.
 //   - st: the playback state, for the volume.
 //
 // Returns:
 //   - tea.Cmd: the volume command.
-func (k *Keys) Volume(key string, st *playback.State) tea.Cmd {
-	step := volumeStep
-	if key == keymap.VolumeDown {
-		step = -volumeStep
+func (k *Keys) Wheel(key string, st *playback.State) tea.Cmd {
+	if key == keymap.Down {
+		return k.volume(-playback.WheelStep, st)
 	}
 
+	return k.volume(playback.WheelStep, st)
+}
+
+// volume changes the volume by step, and ends mute.
+//
+// Parameters:
+//   - step: how much to change the volume, negative to turn it down.
+//   - st: the playback state, for the volume.
+//
+// Returns:
+//   - tea.Cmd: the volume command.
+func (k *Keys) volume(step float64, st *playback.State) tea.Cmd {
 	target := playback.VolumeTarget(st.Volume, step)
 
 	return k.call(func(ctx context.Context) error { return k.ctrl.SetVolume(ctx, target) })

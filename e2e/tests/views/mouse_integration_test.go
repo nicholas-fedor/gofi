@@ -25,7 +25,7 @@ const (
 	// apart never pair.
 	clickApart = 500 * time.Millisecond
 	// volumeStep is how far a step of the wheel turns the volume, in percent.
-	volumeStep = 5
+	volumeStep = 1
 	// angelLength is the length of Angel, the first track of Mezzanine, as the player shows it.
 	angelLength = "6:19"
 	// repeatFromNext is how far the repeat icon starts from the next track control: the

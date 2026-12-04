@@ -95,6 +95,9 @@ const (
 // unknownName is what a String method returns for a value that names nothing it knows.
 const unknownName = "unknown"
 
+// WheelStep is how much one notch of the mouse wheel changes the volume, in every frontend.
+const WheelStep = 0.01
+
 // The kinds of trouble.
 const (
 	// TroubleNone is a failure that needs no word, because the user caused it or sees it without

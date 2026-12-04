@@ -265,7 +265,7 @@ func (m *Mouse) zoneOpen(tag any) (tea.Cmd, bool) {
 
 // zoneScroll does what a step of the wheel over a zone of the chrome or of the Add to playlist
 // menu does:
-//   - the volume turns up for a step up and down for a step down, as + and - do.
+//   - the volume turns up 1% for a step up and down 1% for a step down.
 //   - the mini player's up next list moves its cursor, as the arrow keys do.
 //   - the Up next panel moves its entries one row.
 //   - the menu moves its cursor, as the arrow keys do.
@@ -280,11 +280,7 @@ func (m *Mouse) zoneOpen(tag any) (tea.Cmd, bool) {
 func (m *Mouse) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case transport.VolumeZone:
-		if key == keymap.Up {
-			return m.keys.Volume("+", m.state()), true
-		}
-
-		return m.keys.Volume("-", m.state()), true
+		return m.keys.Wheel(key, m.state()), true
 	case upnext.RowZone:
 		return m.upNext.MiniKey(key, m.state()), true
 	case upnext.PanelZone:

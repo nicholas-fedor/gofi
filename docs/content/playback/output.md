@@ -42,7 +42,7 @@ Files with more than two channels play their front left and right channels.
 | `m`      |                     | Mute, or bring back the volume the mute kept     |
 |          | `gofi volume 70`    | Set the volume to 70%                            |
 
-The volume is gofi's own, from 0% to 100%, separate from your system's volume. gofi keeps it across restarts. `m` silences the output and keeps the volume, which the player then shows dimmed as `× 72%`, and a second `m` brings that level back. `+` or `-` during a mute ends it, stepping from the kept level. `gofi status` adds `muted` after the volume, and the media controls read the volume as 0% while it lasts. A restart starts unmuted. With the mouse, the wheel over the volume label changes it, and a click on it mutes or unmutes, as `m` does.
+The volume is gofi's own, from 0% to 100%, separate from your system's volume. gofi keeps it across restarts. `m` silences the output and keeps the volume, which the player then shows dimmed as `× 72%`, and a second `m` brings that level back. `+` or `-` during a mute ends it, stepping from the kept level. `gofi status` adds `muted` after the volume, and the media controls read the volume as 0% while it lasts. A restart starts unmuted. With the mouse, the wheel over the volume label changes it by 1% a notch, and a click on it mutes or unmutes, as `m` does.
 
 ## Audio backends
 
