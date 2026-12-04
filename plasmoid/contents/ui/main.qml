@@ -4,6 +4,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import org.kde.kquickcontrolsaddons as KQuickControlsAddons
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
@@ -14,9 +15,20 @@ PlasmoidItem {
 
     property PlayerModel player: PlayerModel {}
 
+    // Holds what Copy title puts on the clipboard.
+    KQuickControlsAddons.Clipboard {
+        id: clipboard
+    }
+
     Plasmoid.icon: "gofi"
     Plasmoid.backgroundHints: PlasmaCore.Types.StandardBackground | PlasmaCore.Types.ConfigurableBackground
     Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            text: i18nc("@action", "Copy title")
+            icon.name: "edit-copy"
+            visible: root.player.hasTrack
+            onTriggered: clipboard.content = root.player.track.title
+        },
         PlasmaCore.Action {
             text: i18nc("@action", "Open gofi")
             icon.name: "gofi"
