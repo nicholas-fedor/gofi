@@ -155,17 +155,18 @@ func (c *Canvas) Render() string {
 
 		var active *Style
 
-		for _, current := range c.cells[row*c.width : (row+1)*c.width] {
+		line := c.cells[row*c.width : (row+1)*c.width]
+
+		for i := range line {
+			current := &line[i]
 			if current.text == "" {
 				continue
 			}
 
 			if active == nil || *active != current.style {
 				out = append(out, c.escapes.of(current.style)...)
-
-				style := current.style
-
-				active = &style
+				// The pointer stays valid, since Render writes no cell.
+				active = &current.style
 			}
 
 			out = append(out, current.text...)
