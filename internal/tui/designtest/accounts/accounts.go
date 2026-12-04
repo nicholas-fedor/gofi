@@ -9,14 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
+	"github.com/nicholas-fedor/gofi/internal/drivers"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -151,7 +146,7 @@ func (*Accounts) CheckNew(_ context.Context, _, name string) (string, error) {
 //   - accounts.Declaration: the declaration.
 //   - error: [manager.ErrUnknownKind] for a kind no driver declares.
 func (*Accounts) Declaration(kind string) (accounts.Declaration, error) {
-	signer, ok := Kinds()[kind]
+	signer, ok := drivers.Kinds(new(drivers.Config))[kind]
 	if !ok {
 		return accounts.Declaration{}, fmt.Errorf("%w: %q", manager.ErrUnknownKind, kind)
 	}
@@ -278,23 +273,6 @@ func (a *Accounts) Test(ctx context.Context, kind, method string, in *signin.Inp
 //   - error: the fake's failure.
 func (a *Accounts) TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error) {
 	return a.Subsonic.testEdit(ctx, key, method, in)
-}
-
-// Kinds returns each kind of source the fakes stand in for, as its driver builds it with no
-// service to reach. The dialogs and the Sources view read what each declares.
-//
-// Returns:
-//   - map[string]accounts.Kind: the kinds, by kind.
-func Kinds() map[string]accounts.Kind {
-	return map[string]accounts.Kind{
-		accounts.KindSubsonic:   subsonic.Kind{},
-		accounts.KindJellyfin:   jellyfin.Kind{Poll: 0, FFmpeg: false},
-		accounts.KindPlex:       plex.Kind{TV: "", Poll: 0},
-		accounts.KindSoundCloud: soundcloud.Kind{Listen: "", Base: ""},
-		accounts.KindYouTube: youtube.Kind{
-			Find: nil, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false},
-		},
-	}
 }
 
 // Declaration returns the declaration of kind.

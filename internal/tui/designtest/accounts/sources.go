@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/drivers"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -221,7 +222,7 @@ func (f *SourceAdmin) Folders(context.Context) ([]string, error) {
 // Returns:
 //   - string: the method, or "" for a kind that does not tell its methods apart.
 func (*SourceAdmin) MethodOf(acct *accounts.Account) string {
-	signer, ok := Kinds()[acct.Kind]
+	signer, ok := drivers.Kinds(new(drivers.Config))[acct.Kind]
 	if !ok {
 		return ""
 	}

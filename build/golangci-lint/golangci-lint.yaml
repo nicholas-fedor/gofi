@@ -1151,6 +1151,20 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/assembly
               desc: only the composition root hands the TUI its options
+        # The table of kinds configures every driver, so only the composition root, the tools and
+        # the TUI's fakes build it. The rest of gofi reaches the kinds through the accounts manager.
+        drivers-in-app:
+          list-mode: lax
+          files:
+            - "**/internal/**/*.go"
+            - "!**/internal/app/*.go"
+            - "!**/internal/drivers/*.go"
+            - "!**/internal/tui/designtest/**"
+            - "!$test"
+            - "!**/mocks/**"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/drivers
+              desc: only the composition root, the tools and the TUI's fakes build the table of kinds
         # The TUI's assembly sits on top of the TUI. Only the TUI root, which runs what it assembles,
         # and the rig, which runs the TUI for tests, import it.
         assembly-on-top:

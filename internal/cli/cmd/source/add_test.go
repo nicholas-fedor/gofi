@@ -24,12 +24,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/cli/flags/source"
+	"github.com/nicholas-fedor/gofi/internal/drivers"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -44,20 +41,20 @@ const (
 
 // testKinds returns the kinds the tests sign in with, each against the address its test reaches
 // it at:
-//   - Jellyfin's Quick Connect checks every millisecond.
+//   - a sign-in that waits for approval checks every millisecond.
 //   - SoundCloud listens on a free port.
 //   - YouTube finds yt-dlp.
 //
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.
 func testKinds() map[string]accounts.Kind {
-	return map[string]accounts.Kind{
-		accounts.KindSubsonic:   subsonic.Kind{},
-		accounts.KindJellyfin:   jellyfin.Kind{Poll: time.Millisecond, FFmpeg: false},
-		accounts.KindPlex:       plex.Kind{TV: "", Poll: time.Millisecond},
-		accounts.KindSoundCloud: soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""},
-		accounts.KindYouTube:    youTubeKind(true),
-	}
+	kinds := drivers.Kinds(&drivers.Config{
+		Find: nil, PlexTV: "", SoundCloud: "", Listen: "127.0.0.1:0", Google: "", Poll: time.Millisecond,
+		LoopbackMedia: false, FFmpeg: false,
+	})
+	kinds[accounts.KindYouTube] = youTubeKind(true)
+
+	return kinds
 }
 
 // withKind has opts sign in with signer for a kind, beside the test kinds.
