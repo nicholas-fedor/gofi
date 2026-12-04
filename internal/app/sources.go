@@ -42,6 +42,8 @@ type playerSources struct {
 	registry *source.Registry
 	// pods are the podcasts.
 	pods *podcasts.Library
+	// radio plays the internet radio stations and fetches the art they name.
+	radio *radio.Source
 	// directory is the radio-browser.info client, which finds its servers at its first request.
 	directory *directory.Client
 	// picks are the stations played from Browse without being added.
@@ -73,11 +75,10 @@ func registerSources(
 	over := e2eenv.Read()
 	servers := kinds(&over, ff)
 	registry, client := source.NewRegistry(), httpx.NewClient()
+	radioSource := radio.NewSource(client)
 
 	registry.Put(new(index.NewConnection(sess.Store)))
-	registry.Register(source.RadioKey, source.Player{
-		Open: radio.NewSource(client), Seek: nil, Warm: nil, Report: nil, Live: true,
-	})
+	registry.Register(source.RadioKey, source.Player{Open: radioSource, Seek: nil, Warm: nil, Report: nil, Live: true})
 
 	path := sess.Dirs.SecretsFile()
 	onTerminal, later := secrets.Terminal(sess, path, os.Stdin, os.Stderr), secrets.Locked(sess, path)
@@ -92,7 +93,7 @@ func registerSources(
 
 	return &playerSources{
 		secrets: secrets.NewHolder(creds, later, secrets.KeepInFile(sess, path)), terminal: onTerminal,
-		registry: registry, pods: pods,
+		registry: registry, pods: pods, radio: radioSource,
 		directory: directory.NewDefault(over.RadioBrowser), picks: stations.NewPicks(),
 		kinds: servers, http: client,
 		scrobbling: scrobbleServices(&over),

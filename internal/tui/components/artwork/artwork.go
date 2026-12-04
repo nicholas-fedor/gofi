@@ -210,12 +210,12 @@ func (a *Artwork) PlanSixels(msg tea.Msg) tea.Cmd {
 //   - *Tile: the tile, or nil while the placeholder shows as Cover gives it. It is also nil when
 //     no entry is current.
 func (a *Artwork) Playing(st *playback.State, size TileSize, bg color.Color) *Tile {
-	item, ok := st.NowPlaying()
-	if !ok {
+	key, ref := st.Cover()
+	if key == "" {
 		return nil
 	}
 
-	return a.Cover(item.Source, item.AlbumRef, size, bg)
+	return a.Cover(key, ref, size, bg)
 }
 
 // Reattach forgets the terminal the covers drew on, as when the TUI of gofi serve opens on

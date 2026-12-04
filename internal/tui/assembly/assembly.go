@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
@@ -85,6 +86,8 @@ func Assemble(ctx context.Context, ctrl Controls, opts *Options, first *Start) *
 		toasts: new(toast.Stack), reports: &reports, follower: follower, active: active.NewSources(ctx, follower),
 		themes: nil, dialogs: nil, panel: nil, Screen: nil, views: tablist.Views{},
 	}
+
+	follower.KeepArt(source.RadioKey, opts.RadioArt)
 
 	parts.themes = parts.newThemes(first)
 	parts.dialogs = parts.newDialogs(ctx)

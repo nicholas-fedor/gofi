@@ -68,12 +68,17 @@ func TestTakeTitles(t *testing.T) {
 
 	require.NoError(t, h.c.Play(ctx, items("station", "next"), 0))
 
-	station.SetTitle("Massive Attack - Teardrop")
+	station.Set(audio.OnAir{Title: "Massive Attack - Teardrop", Art: "https://x.example/mezzanine.jpg"})
 
 	st := h.titles(t)
 	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle)
+	assert.Equal(t, "https://x.example/mezzanine.jpg", st.StreamArt, "the art goes with its title")
 
-	next.SetTitle("Up next")
+	key, ref := st.Cover()
+	assert.Equal(t, "test", key, "the entry's source fetches the stream's art")
+	assert.Equal(t, "https://x.example/mezzanine.jpg", ref)
+
+	next.Set(audio.OnAir{Title: "Up next", Art: ""})
 
 	st = h.titles(t)
 	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle, "the next stream's title waits for its entry")
@@ -82,6 +87,7 @@ func TestTakeTitles(t *testing.T) {
 
 	st = h.titles(t)
 	assert.Equal(t, "Up next", st.StreamTitle)
+	assert.Empty(t, st.StreamArt, "a stream that names no art shows none")
 
 	require.NoError(t, h.c.Prev(ctx))
 
@@ -116,7 +122,7 @@ func TestTickTakesTitles(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, ctrl.Play(ctx, items("station"), 0))
 
-	feed.SetTitle("Boards of Canada - Roygbiv")
+	feed.Set(audio.OnAir{Title: "Boards of Canada - Roygbiv", Art: ""})
 
 	deadline := time.After(eventually)
 

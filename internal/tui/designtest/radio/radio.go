@@ -167,7 +167,7 @@ func Decoder(codec string) ffmpeg.Support {
 //   - playback.State: the state.
 func Playback() playback.State {
 	return playback.State{
-		Err: nil, StreamTitle: RadioOnAir,
+		Err: nil, StreamTitle: RadioOnAir, StreamArt: "",
 		Queue: []queue.Entry{{Item: queue.Item{
 			Source: source.RadioKey, Ref: RadioStream, Title: "SomaFM · Groove Salad", Artist: "", ArtistRef: "",
 			Album:    "",

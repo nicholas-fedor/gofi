@@ -133,9 +133,9 @@ func TestStationThroughRadioSource(t *testing.T) {
 		require.Zero(t, sample, "the stripped audio is silent")
 	}
 
-	title, fresh := opened.Live.Title()
+	now, fresh := opened.Live.Take()
 	assert.True(t, fresh)
-	assert.Equal(t, "Bonobo - Kerala", title)
+	assert.Equal(t, "Bonobo - Kerala", now.Title)
 }
 
 // TestStationDropOnce covers the drop-and-recover mode:

@@ -29,6 +29,21 @@ type stateFilter struct {
 	holding bool
 }
 
+// steadyStatus is the part of a state that a change of position alone leaves as it is.
+type steadyStatus struct {
+	// status, repeat, err, title and art are the state's Status, Repeat, Error, StreamTitle and
+	// StreamArt.
+	status, repeat, err, title, art string
+	// current and queue are the state's Current and QueueVersion.
+	current, queue uint64
+	// duration is the state's DurationMs.
+	duration int64
+	// volume is the state's Volume.
+	volume float64
+	// shuffle and loading are the state's Shuffle and Loading.
+	shuffle, loading bool
+}
+
 // Intervals of following the state.
 const (
 	// positionInterval is how often a stream reports a change of position alone.
@@ -219,7 +234,20 @@ func (f *stateFilter) wait(now time.Time) (time.Duration, bool) {
 // Returns:
 //   - bool: whether only the position or version changed, if anything.
 func samePosition(a, b *Status) bool {
-	return a.Status == b.Status && a.Repeat == b.Repeat && a.Error == b.Error &&
-		a.StreamTitle == b.StreamTitle && a.Current == b.Current && a.QueueVersion == b.QueueVersion &&
-		a.DurationMs == b.DurationMs && a.Volume == b.Volume && a.Shuffle == b.Shuffle && a.Loading == b.Loading
+	return steadyOf(a) == steadyOf(b)
+}
+
+// steadyOf returns the part of a state that a change of position alone leaves as it is.
+//
+// Parameters:
+//   - st: the state.
+//
+// Returns:
+//   - steadyStatus: the part.
+func steadyOf(st *Status) steadyStatus {
+	return steadyStatus{
+		status: st.Status, repeat: st.Repeat, err: st.Error, title: st.StreamTitle, art: st.StreamArt,
+		current: st.Current, queue: st.QueueVersion, duration: st.DurationMs, volume: st.Volume, shuffle: st.Shuffle,
+		loading: st.Loading,
+	}
 }

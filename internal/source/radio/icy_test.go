@@ -12,6 +12,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
 // metaBlock builds one ICY metadata block: a length byte, then text padded to 16-byte units.
@@ -30,22 +33,22 @@ func metaBlock(text string) []byte {
 	return block
 }
 
-// icyStream interleaves audio chunks of metaint bytes with metadata blocks.
+// icyStream interleaves sound chunks of metaint bytes with metadata blocks.
 //
 // Parameters:
-//   - audio: the audio bytes.
-//   - metaint: the audio bytes between blocks.
+//   - sound: the sound bytes.
+//   - metaint: the sound bytes between blocks.
 //   - metas: the metadata text after each chunk, "" for an empty block.
 //
 // Returns:
 //   - []byte: the stream as a station sends it.
-func icyStream(audio []byte, metaint int, metas []string) []byte {
+func icyStream(sound []byte, metaint int, metas []string) []byte {
 	var out bytes.Buffer
 
-	for i := 0; len(audio) > 0; i++ {
-		n := min(metaint, len(audio))
-		out.Write(audio[:n])
-		audio = audio[n:]
+	for i := 0; len(sound) > 0; i++ {
+		n := min(metaint, len(sound))
+		out.Write(sound[:n])
+		sound = sound[n:]
 
 		if n < metaint {
 			break
@@ -66,49 +69,55 @@ func icyStream(audio []byte, metaint int, metas []string) []byte {
 	return out.Bytes()
 }
 
-// TestICYReaderStripsMetadata covers the reader returning exactly the audio, with metadata
+// TestICYReaderStripsMetadata covers the reader returning exactly the sound, with metadata
 // blocks of every size removed. The reader also passes the checks of a correct reader.
 func TestICYReaderStripsMetadata(t *testing.T) {
 	t.Parallel()
 
-	audio := bytes.Repeat([]byte("0123456789abcdef"), 400)
-	stream := icyStream(audio, 1000, []string{"StreamTitle='One';", "", "StreamTitle='" + strings.Repeat("x", 200) + "';"})
+	sound := bytes.Repeat([]byte("0123456789abcdef"), 400)
+	stream := icyStream(sound, 1000, []string{"StreamTitle='One';", "", "StreamTitle='" + strings.Repeat("x", 200) + "';"})
 
-	reader := newICYReader(bytes.NewReader(stream), 1000, func(string) {})
-	require.NoError(t, iotest.TestReader(reader, audio))
+	reader := newICYReader(bytes.NewReader(stream), 1000, func(audio.OnAir) {})
+	require.NoError(t, iotest.TestReader(reader, sound))
 }
 
-// TestICYReaderTitles covers each new title being reported once, with repeats and empty blocks
-// ignored. It also covers titles that hold apostrophes or extra fields.
+// TestICYReaderTitles covers each change of what is on air being reported once, with repeats,
+// empty blocks and blocks without a title ignored. It also covers titles that hold apostrophes,
+// and the art a block links to beside its title.
 func TestICYReaderTitles(t *testing.T) {
 	t.Parallel()
 
-	audio := bytes.Repeat([]byte{7}, 50)
-	stream := icyStream(audio, 10, []string{
+	sound := bytes.Repeat([]byte{7}, 60)
+	stream := icyStream(sound, 10, []string{
 		"StreamTitle='Massive Attack - Teardrop';",
 		"StreamTitle='Massive Attack - Teardrop';",
 		"",
-		"StreamTitle='Sinéad O'Connor - Troy';StreamUrl='https://x.example/';",
+		"StreamTitle='Sinéad O'Connor - Troy';StreamUrl='https://x.example/troy.jpg';",
+		"StreamTitle='Sinéad O'Connor - Troy';StreamUrl='https://x.example/logo.jpg';",
 		"StreamUrl='https://x.example/';",
 	})
 
-	var titles []string
+	var reported []audio.OnAir
 
-	reader := newICYReader(bytes.NewReader(stream), 10, func(title string) { titles = append(titles, title) })
+	reader := newICYReader(bytes.NewReader(stream), 10, func(now audio.OnAir) { reported = append(reported, now) })
 
 	got, err := io.ReadAll(reader)
 	require.NoError(t, err)
-	assert.Equal(t, audio, got)
-	assert.Equal(t, []string{"Massive Attack - Teardrop", "Sinéad O'Connor - Troy"}, titles)
+	assert.Equal(t, sound, got)
+	assert.Equal(t, []audio.OnAir{
+		{Title: "Massive Attack - Teardrop", Art: ""},
+		{Title: "Sinéad O'Connor - Troy", Art: "https://x.example/troy.jpg"},
+		{Title: "Sinéad O'Connor - Troy", Art: "https://x.example/logo.jpg"},
+	}, reported)
 }
 
-// TestICYReaderPassThrough covers a station without metadata passing its audio through as is.
+// TestICYReaderPassThrough covers a station without metadata passing its sound through as is.
 func TestICYReaderPassThrough(t *testing.T) {
 	t.Parallel()
 
-	audio := []byte("plain audio")
-	reader := newICYReader(bytes.NewReader(audio), 0, func(string) { t.Error("no titles expected") })
-	require.NoError(t, iotest.TestReader(reader, audio))
+	sound := []byte("plain audio")
+	reader := newICYReader(bytes.NewReader(sound), 0, func(audio.OnAir) { t.Error("no titles expected") })
+	require.NoError(t, iotest.TestReader(reader, sound))
 }
 
 // TestICYReaderTruncated covers a stream that ends inside a metadata block, which is an
@@ -118,13 +127,13 @@ func TestICYReaderTruncated(t *testing.T) {
 
 	stream := append(bytes.Repeat([]byte{1}, 10), 3, 'S', 't')
 
-	_, err := io.ReadAll(newICYReader(bytes.NewReader(stream), 10, func(string) {}))
+	_, err := io.ReadAll(newICYReader(bytes.NewReader(stream), 10, func(audio.OnAir) {}))
 	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
 }
 
-// TestStreamTitle covers pulling the title out of metadata text, with escapes dropped and
-// Latin-1 read as such.
-func TestStreamTitle(t *testing.T) {
+// TestMetaField covers pulling a field out of metadata text, as the title cleans it, with escapes
+// dropped and Latin-1 read as such.
+func TestMetaField(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]string{
@@ -140,6 +149,31 @@ func TestStreamTitle(t *testing.T) {
 	}
 
 	for meta, want := range tests {
-		assert.Equal(t, want, streamTitle(meta), meta)
+		assert.Equal(t, want, format.CleanText(metaField(meta, titleKey), maxText), meta)
+	}
+
+	assert.Equal(t, "https://x.example/a.jpg", metaField("StreamTitle='A';StreamUrl='https://x.example/a.jpg';", artKey))
+}
+
+// TestArtLink covers the art links kept: absolute http and https links to a host, and nothing
+// else a station might send in StreamUrl.
+func TestArtLink(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]string{
+		"https://somafm.com/logos/512/defcon512.jpg": "https://somafm.com/logos/512/defcon512.jpg",
+		" http://x.example/a.png ":                   "http://x.example/a.png",
+		"":                                           "",
+		"x":                                          "",
+		"/relative/art.jpg":                          "",
+		"file:///etc/passwd":                         "",
+		"ftp://x.example/a.jpg":                      "",
+		"https://user:secret@x.example/a.jpg":        "",
+		"https:///no-host.jpg":                       "",
+		"https://x.example/" + strings.Repeat("a", maxLink): "",
+	}
+
+	for raw, want := range tests {
+		assert.Equal(t, want, artLink(raw), raw)
 	}
 }

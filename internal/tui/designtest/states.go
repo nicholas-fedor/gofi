@@ -215,7 +215,7 @@ func localItem(track *BoardTrack) queue.Item {
 //nolint:mnd // The position and the length are the boards' data.
 func playing(queued []queue.Entry, current uint64) playback.State {
 	return playback.State{
-		Err: nil, StreamTitle: "", Queue: queued, Stream: audio.Live{}, Gain: replaygain.Applied{},
+		Err: nil, StreamTitle: "", StreamArt: "", Queue: queued, Stream: audio.Live{}, Gain: replaygain.Applied{},
 		Version: 0, QueueVersion: 0, Seeks: 0, Current: current, Position: MinSec(2, 7),
 		Duration: MinSec(6, 5), Volume: BoardVolume, Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
 		Shuffle: false, Muted: false, Reconnecting: false, Loading: false,

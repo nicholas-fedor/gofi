@@ -268,19 +268,14 @@ func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
 // Returns:
 //   - string: the file URL.
 //   - bool: whether the current entry's cover is kept in a file. It is also false without a
-//     current entry, covers or an album ref, as for a radio station.
+//     current entry, covers or a cover, as for a radio station that names no art.
 func artURL(st *playback.State, covers Covers) (string, bool) {
-	idx := st.Index()
-	if covers == nil || idx < 0 {
+	key, ref := st.Cover()
+	if covers == nil || ref == "" {
 		return "", false
 	}
 
-	item := &st.Queue[idx].Item
-	if item.AlbumRef == "" {
-		return "", false
-	}
-
-	path, ok := covers.Path(item.Source, item.AlbumRef)
+	path, ok := covers.Path(key, ref)
 	if !ok || !filepath.IsAbs(path) {
 		return "", false
 	}

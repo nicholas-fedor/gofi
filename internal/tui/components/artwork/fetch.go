@@ -48,7 +48,7 @@ const coverRetryWait = 30 * time.Second
 
 // Fetch loads the covers of the art tiles a frame shows, each from its album's source. It skips
 // the tiles that are drawn or loading. It skips the tiles waiting to try again after a failure.
-// A source that fetches no covers, such as internet radio, keeps the placeholder. A theme that
+// A source that fetches no covers keeps the placeholder. A theme that
 // changed starts a new generation of loads first. The tiles on screen are marked as just used,
 // so the memo keeps them. An artwork that loads no covers loads nothing.
 //

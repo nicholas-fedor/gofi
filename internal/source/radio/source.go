@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -30,6 +31,8 @@ import (
 type Source struct {
 	// http sends the requests.
 	http *http.Client
+	// links remembers which station named each art link, for [Source.Art].
+	links *artLinks
 	// backoff paces the redials of a dropped station.
 	backoff backoff
 }
@@ -70,7 +73,10 @@ var (
 	errNoAnswer = errors.New("the station did not answer")
 )
 
-var _ source.Source = (*Source)(nil)
+var (
+	_ source.Source     = (*Source)(nil)
+	_ source.ArtFetcher = (*Source)(nil)
+)
 
 // NewSource returns a source that plays stations. Its requests send no Referer when a station
 // redirects, since a station's address can carry a listener key.
@@ -82,7 +88,8 @@ var _ source.Source = (*Source)(nil)
 //   - *Source: the source.
 func NewSource(client *http.Client) *Source {
 	return &Source{
-		http: httpx.NoReferer(client),
+		http:  httpx.NoReferer(client),
+		links: &artLinks{station: map[string]string{}, order: nil, mu: sync.Mutex{}},
 		backoff: backoff{
 			first: redialFirst, limit: redialLimit, giveUp: redialGiveUp, stall: redialStall, headers: answerHeaders,
 		},
@@ -157,7 +164,10 @@ func (s *Source) connect(ctx context.Context, ref string, feed *audio.LiveFeed) 
 	// A station that keeps the connection open but stops sending is ended, so it redials.
 	guarded := readahead.NewStallGuard(resp.Body, readahead.StreamIdle)
 
-	icy := newICYReader(guarded, metaint, feed.SetTitle)
+	icy := newICYReader(guarded, metaint, func(now audio.OnAir) {
+		s.links.name(now.Art, ref)
+		feed.Set(now)
+	})
 
 	ahead := readahead.New(stream{Reader: icy, Closer: guarded}, 0)
 	opened := &audio.Stream{

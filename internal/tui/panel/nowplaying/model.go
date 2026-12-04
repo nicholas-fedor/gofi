@@ -72,8 +72,8 @@ func New(rt *view.Runtime, deps Deps) *State {
 // Returns:
 //   - []artwork.Want: the tile, or nil.
 func (s *State) Art(area layout.Rect) []artwork.Want {
-	item, ok := s.rt.State().NowPlaying()
-	if !ok {
+	key, ref := s.rt.State().Cover()
+	if key == "" {
 		return nil
 	}
 
@@ -82,7 +82,7 @@ func (s *State) Art(area layout.Rect) []artwork.Want {
 		return nil
 	}
 
-	return []artwork.Want{{Source: item.Source, Album: item.AlbumRef, BG: theme.Background, Size: size}}
+	return []artwork.Want{{Source: key, Album: ref, BG: theme.Background, Size: size}}
 }
 
 // Close hides the view. A nil view, as a TUI without one leaves it, has nothing to hide.

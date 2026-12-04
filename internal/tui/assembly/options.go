@@ -123,6 +123,9 @@ type Options struct {
 	ReadTheme func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Covers loads the album covers the art tiles draw.
 	Covers artwork.CoverLoader
+	// RadioArt fetches the art internet radio stations name with what is on air, or nil to show
+	// none.
+	RadioArt source.ArtFetcher
 	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
 	Sources SourceLister
 	// Events are the changes made outside the TUI, which the TUI follows for its lifetime, or

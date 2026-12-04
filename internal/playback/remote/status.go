@@ -24,6 +24,8 @@ type Status struct {
 	Error string `json:"error,omitempty"`
 	// StreamTitle is what a radio station says is on air, or "".
 	StreamTitle string `json:"streamTitle,omitempty"`
+	// StreamArt is the link to the art a radio station names with what is on air, or "".
+	StreamArt string `json:"streamArt,omitempty"`
 	// Version increases with every change.
 	Version uint64 `json:"version"`
 	// QueueVersion changes whenever the queue's entries or play order do.
@@ -106,6 +108,7 @@ func statusOf(st *playback.State) Status {
 		Repeat:       st.Repeat.String(),
 		Error:        message,
 		StreamTitle:  st.StreamTitle,
+		StreamArt:    st.StreamArt,
 		Entry:        current,
 		Version:      st.Version,
 		QueueVersion: st.QueueVersion,

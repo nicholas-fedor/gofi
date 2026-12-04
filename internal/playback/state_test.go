@@ -71,6 +71,28 @@ func TestNowPlaying(t *testing.T) {
 	assert.False(t, ok)
 }
 
+// TestCover covers the cover the current entry shows: the art its stream names, its album's cover
+// otherwise, and none while nothing is current.
+func TestCover(t *testing.T) {
+	t.Parallel()
+
+	st := State{Current: 1, Queue: []queue.Entry{{ID: 1, Item: queue.Item{Source: "radio", AlbumRef: "album"}}}}
+
+	key, ref := st.Cover()
+	assert.Equal(t, "radio", key)
+	assert.Equal(t, "album", ref, "the album's cover while the stream names no art")
+
+	st.StreamArt = "https://x.example/art.jpg"
+
+	key, ref = st.Cover()
+	assert.Equal(t, "radio", key)
+	assert.Equal(t, "https://x.example/art.jpg", ref, "the stream's art wins")
+
+	key, ref = (&State{Queue: st.Queue}).Cover()
+	assert.Empty(t, key)
+	assert.Empty(t, ref)
+}
+
 // TestUpNext covers the entries after the current one, and the whole queue while nothing is
 // current.
 func TestUpNext(t *testing.T) {

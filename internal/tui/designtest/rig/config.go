@@ -143,7 +143,7 @@ func (r *Rig) options(cfg *Config) *assembly.Options {
 	sess, kept := r.Session, stations.NewLibrary(r.Session.Store)
 
 	opts := &assembly.Options{
-		Log: zerolog.Nop(), Sources: r.sources, Events: nil, Stop: nil,
+		Log: zerolog.Nop(), Sources: r.sources, Events: nil, Stop: nil, RadioArt: nil,
 		Radio: assembly.RadioOptions{Stations: kept, Listing: kept, Directory: nil, Picks: nil},
 		Hooks: assembly.SettingsHooks{
 			Scanner: nil, Scrobble: nil, Terminals: nil, Desktop: nil, Dirs: sess.Dirs,

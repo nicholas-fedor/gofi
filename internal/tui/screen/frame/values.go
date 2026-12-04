@@ -120,8 +120,8 @@ func (r *Regions) Focus() Focus {
 
 // LoadArt loads the covers of the art tiles a frame shows, each from its album's source.
 //
-// [artwork.Artwork.Fetch] picks the sources. A source the TUI does not list, such as internet
-// radio, or one that fetches no covers keeps the placeholder.
+// [artwork.Artwork.Fetch] picks the sources. A source that fetches no covers keeps the
+// placeholder.
 //
 // Parameters:
 //   - width: the window width.
@@ -339,10 +339,8 @@ func wantedArt(width, height int, st *playback.State, shown func(area layout.Rec
 
 	var wanted []artwork.Want
 
-	if item, playing := st.NowPlaying(); playing && mode == layout.Full {
-		wanted = append(wanted, artwork.Want{
-			Source: item.Source, Album: item.AlbumRef, BG: theme.Surface, Size: full.PlayerTile(),
-		})
+	if key, ref := st.Cover(); key != "" && mode == layout.Full {
+		wanted = append(wanted, artwork.Want{Source: key, Album: ref, BG: theme.Surface, Size: full.PlayerTile()})
 	}
 
 	return append(wanted, shown(layout.MainPanel(width, height))...)

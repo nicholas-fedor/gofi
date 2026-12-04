@@ -136,9 +136,9 @@ func waitTitle(t *testing.T, feed *audio.LiveFeed, want string) {
 
 	require.NotNil(t, feed, "a station's stream has a feed")
 	require.Eventually(t, func() bool {
-		title, _ := feed.Title()
+		now, _ := feed.Take()
 
-		return title == want
+		return now.Title == want
 	}, 5*time.Second, 5*time.Millisecond, "the title %q comes", want)
 }
 

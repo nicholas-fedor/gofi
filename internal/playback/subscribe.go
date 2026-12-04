@@ -76,11 +76,14 @@ func (c *Controller) snapshot() State {
 	st.QueueVersion = c.queue.Version
 	st.Shuffle = c.queue.Shuffle
 	st.Output = c.sink.Device()
-	st.StreamTitle = ""
+	st.StreamTitle, st.StreamArt = "", ""
 	st.Stream = audio.Live{}
 
 	if entry, ok := c.queue.Entry(st.Current); ok {
-		st.StreamTitle, st.Stream = c.streams.Of(&entry.Item)
+		var onAir audio.OnAir
+
+		onAir, st.Stream = c.streams.Of(&entry.Item)
+		st.StreamTitle, st.StreamArt = onAir.Title, onAir.Art
 	}
 
 	return st

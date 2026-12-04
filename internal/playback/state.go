@@ -30,6 +30,9 @@ type State struct {
 	Err error
 	// StreamTitle is what a live stream, such as a radio station, says is on air now, or "".
 	StreamTitle string
+	// StreamArt is the http or https link to the art a live stream names with what is on air,
+	// such as the album's cover or the station's logo, or "".
+	StreamArt string
 	// Output is what the audio output plays through now: its sound system, its sample format and
 	// its rate. The rate follows the track being heard when the output follows the tracks' rates.
 	Output output.Device
@@ -129,6 +132,26 @@ func (s Status) String() string {
 	default:
 		return unknownName
 	}
+}
+
+// Cover returns the cover the current entry shows: the art its live stream names with what is on
+// air, or its album's cover.
+//
+// Returns:
+//   - key: the key of the source that fetches the cover, or "" while nothing is current.
+//   - ref: the cover's ref in that source, an album's ref or the stream's art link, or "" when
+//     the entry has neither.
+func (s *State) Cover() (key, ref string) { //nolint:nonamedreturns // Same-type returns need names.
+	item, ok := s.CurrentItem()
+	if !ok {
+		return "", ""
+	}
+
+	if s.StreamArt != "" {
+		return item.Source, s.StreamArt
+	}
+
+	return item.Source, item.AlbumRef
 }
 
 // CurrentItem returns the current entry's item as the queue holds it, with a station's name in
@@ -332,6 +355,7 @@ func startState() State {
 	return State{
 		Err:          nil,
 		StreamTitle:  "",
+		StreamArt:    "",
 		Stream:       audio.Live{},
 		Gain:         replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false},
 		Queue:        nil,

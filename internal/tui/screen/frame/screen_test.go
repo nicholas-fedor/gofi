@@ -254,7 +254,7 @@ func TestMiniQueueRow(t *testing.T) {
 }
 
 // TestArt covers the art tiles a frame shows: in the full layout the current entry's cover at
-// the Now playing panel's size and the main panel's, in the compact layout the main panel's alone,
+// the Now playing panel's size, or the art its stream names, and the main panel's, in the compact layout the main panel's alone,
 // and none in a mini layout.
 func TestArt(t *testing.T) {
 	t.Parallel()
@@ -278,6 +278,13 @@ func TestArt(t *testing.T) {
 	assert.Equal(t, layout.MainPanel(120, 36), asked)
 
 	assert.Len(t, wantedArt(120, 36, &playback.State{}, panel), 1, "nothing plays")
+
+	onAir := st
+	onAir.StreamArt = "https://x.example/mezzanine.jpg"
+
+	assert.Equal(t, artwork.Want{
+		Source: item.Source, Album: "https://x.example/mezzanine.jpg", BG: theme.Surface, Size: full.PlayerTile(),
+	}, wantedArt(120, 36, &onAir, panel)[0], "a stream's art takes the cover's place")
 
 	compact := wantedArt(80, 24, &st, panel)
 	assert.Equal(t, []artwork.Want{{Source: "local", Album: "mezzanine", BG: theme.Background, Size: full.PlayerTile()}},

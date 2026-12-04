@@ -61,7 +61,7 @@ func (s *Source) connectHLS(
 	opts := hls.Options{
 		Title: func(title string) {
 			if title = format.CleanText(title, maxText); title != "" {
-				feed.SetTitle(title)
+				feed.Set(audio.OnAir{Title: title, Art: ""})
 			}
 		},
 		UserAgent:  build.UserAgent(),

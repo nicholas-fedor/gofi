@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/mocks"
 )
 
 // goneWarmer warms nothing and knows the item gone cannot play.
@@ -70,4 +71,21 @@ func TestAvailability(t *testing.T) {
 
 	assert.Nil(t, listed.ArtFetcher("nowhere:1"), "a source the follower does not hold fetches no covers")
 	assert.Nil(t, listed.ArtFetcher(source.LocalKey), "a source with no fetcher fetches none")
+}
+
+// TestKeepArt covers the art of a source no list shows, such as internet radio's: kept, then
+// dropped by keeping none.
+func TestKeepArt(t *testing.T) {
+	t.Parallel()
+
+	listed := NewFollower(nil)
+	art := mocks.NewMockArtFetcher(t)
+
+	assert.Nil(t, listed.ArtFetcher(source.RadioKey), "no art until it is kept")
+
+	listed.KeepArt(source.RadioKey, art)
+	assert.Same(t, art, listed.ArtFetcher(source.RadioKey))
+
+	listed.KeepArt(source.RadioKey, nil)
+	assert.Nil(t, listed.ArtFetcher(source.RadioKey))
 }

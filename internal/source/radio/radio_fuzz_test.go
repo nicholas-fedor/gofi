@@ -9,6 +9,8 @@ import (
 	"testing"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // FuzzICYReader feeds an arbitrary stream with ICY metadata blocks every metaint bytes, as any
@@ -26,22 +28,28 @@ func FuzzICYReader(f *testing.F) {
 		return append([]byte{byte(len(padded) / 16)}, padded...)
 	}
 
-	audio := bytes.Repeat([]byte{0xAA}, 8)
+	sound := bytes.Repeat([]byte{0xAA}, 8)
 
 	for _, seed := range [][]byte{
-		append(append(bytes.Clone(audio), block("StreamTitle='Massive Attack - Teardrop';")...), audio...),
-		append(append(append(bytes.Clone(audio), 0), audio...), block("StreamTitle='"+string(bytes.Repeat([]byte("x"), 255*16))+"';")...),
-		append(bytes.Clone(audio), block("StreamTitle='\x1b]52;c;aGk=\a';")...),
-		append(bytes.Clone(audio), block("StreamTitle='Bj\xf6rk';")...),
-		append(bytes.Clone(audio), 0xff, 'S'),
+		append(append(bytes.Clone(sound), block("StreamTitle='Massive Attack - Teardrop';")...), sound...),
+		append(append(append(bytes.Clone(sound), 0), sound...), block("StreamTitle='"+string(bytes.Repeat([]byte("x"), 255*16))+"';")...),
+		append(bytes.Clone(sound), block("StreamTitle='\x1b]52;c;aGk=\a';")...),
+		append(bytes.Clone(sound), block("StreamTitle='Bj\xf6rk';")...),
+		append(bytes.Clone(sound), 0xff, 'S'),
 	} {
-		f.Add(seed, uint16(len(audio)))
+		f.Add(seed, uint16(len(sound)))
 	}
 
 	f.Fuzz(func(t *testing.T, stream []byte, metaint uint16) {
 		var titles []string
 
-		reader := newICYReader(bytes.NewReader(stream), int(metaint), func(title string) { titles = append(titles, title) })
+		reader := newICYReader(bytes.NewReader(stream), int(metaint), func(now audio.OnAir) {
+			titles = append(titles, now.Title)
+
+			if now.Art != "" && artLink(now.Art) != now.Art {
+				t.Fatalf("reported the art link %q", now.Art)
+			}
+		})
 
 		out, _ := io.ReadAll(reader)
 		if len(out) > len(stream) {

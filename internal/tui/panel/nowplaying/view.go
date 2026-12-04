@@ -128,7 +128,9 @@ func (s *State) lookOf(st *playback.State, covers view.Covers, size artwork.Tile
 	}
 
 	if covers != nil {
-		shown.Cover = covers.Cover(item.Source, item.AlbumRef, size, pal.Theme.Color(theme.Background))
+		key, ref := st.Cover()
+
+		shown.Cover = covers.Cover(key, ref, size, pal.Theme.Color(theme.Background))
 	}
 
 	if s.deps.Reports != nil {

@@ -29,6 +29,8 @@ type Follower struct {
 	counts map[sourceCount]int
 	// builds counts the registry's puts of each source the follower took a listing of, by key.
 	builds map[string]uint64
+	// art fetches the covers of the sources no list shows, such as internet radio's, by key.
+	art map[string]source.ArtFetcher
 	// own is gofi's own playlists, which the Playlists view lists first, or nil without them. It
 	// is no source of the sidebar, the search or the views that list albums.
 	own *source.Connection
@@ -44,7 +46,10 @@ type Follower struct {
 // Returns:
 //   - *Follower: the follower.
 func NewFollower(list []source.Connection) *Follower {
-	return &Follower{counts: map[sourceCount]int{}, builds: map[string]uint64{}, own: nil, list: slices.Clone(list)}
+	return &Follower{
+		counts: map[sourceCount]int{}, builds: map[string]uint64{}, art: map[string]source.ArtFetcher{}, own: nil,
+		list: slices.Clone(list),
+	}
 }
 
 // Add puts a server the user added among the sources, after the local files and among the other
@@ -68,20 +73,21 @@ func (f *Follower) All() []source.Connection {
 	return slices.Clone(f.list)
 }
 
-// ArtFetcher returns the source with a key when it fetches album covers.
+// ArtFetcher returns what fetches the covers of the source with a key: a listed source's, or
+// the one [Follower.KeepArt] keeps for a source no list shows.
 //
 // Parameters:
 //   - key: the source's key.
 //
 // Returns:
-//   - source.ArtFetcher: the source, or nil for a source the follower does not hold, such as
-//     internet radio, or one that fetches no covers.
+//   - source.ArtFetcher: the fetcher, or nil for a source the follower does not know or one that
+//     fetches no covers.
 //
 //nolint:ireturn // The connection holds its fetcher as the interface.
 func (f *Follower) ArtFetcher(key string) source.ArtFetcher {
 	src, ok := f.ByKey(key)
 	if !ok {
-		return nil
+		return f.art[key]
 	}
 
 	return src.Art
@@ -157,6 +163,22 @@ func (f *Follower) Drop(key string) bool {
 //   - int: the position, or -1 when the follower holds no source with key.
 func (f *Follower) IndexOf(key string) int {
 	return slices.IndexFunc(f.list, func(src source.Connection) bool { return src.Key == key })
+}
+
+// KeepArt keeps what fetches the covers of a source no list shows, such as internet radio, whose
+// stations name their art.
+//
+// Parameters:
+//   - key: the source's key.
+//   - art: the fetcher, or nil for none.
+func (f *Follower) KeepArt(key string, art source.ArtFetcher) {
+	if art == nil {
+		delete(f.art, key)
+
+		return
+	}
+
+	f.art[key] = art
 }
 
 // MarkInSearch records whether a search of every source asks the source with key.

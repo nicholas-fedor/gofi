@@ -194,7 +194,7 @@ func Playing(key, album string) playback.State {
 	length := 6*time.Minute + 19*time.Second
 
 	return playback.State{
-		Err: nil, StreamTitle: "", Stream: audio.Live{}, Gain: replaygain.Applied{},
+		Err: nil, StreamTitle: "", StreamArt: "", Stream: audio.Live{}, Gain: replaygain.Applied{},
 		Queue: []queue.Entry{{ID: 1, Item: queue.Item{
 			Source: key, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
 			Artist: "Massive Attack", ArtistRef: "", Album: "Mezzanine", AlbumRef: album, Genre: "",

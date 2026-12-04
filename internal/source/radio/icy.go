@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/format"
 )
 
@@ -17,10 +19,10 @@ import (
 type icyReader struct {
 	// src is the station's stream.
 	src io.Reader
-	// onTitle receives each new title. It must not block.
-	onTitle func(title string)
-	// title is the last title reported.
-	title string
+	// onAir receives each change of what is on air. It must not block.
+	onAir func(now audio.OnAir)
+	// reported is what was last reported on air.
+	reported audio.OnAir
 	// meta holds a metadata block while it is read.
 	meta [maxMetaBytes]byte
 	// metaint is the audio bytes between metadata blocks, or 0 when the station sends none.
@@ -37,6 +39,10 @@ const (
 	maxMetaBytes = 255 * metaUnit
 	// titleKey starts the title field in metadata text.
 	titleKey = "StreamTitle='"
+	// artKey starts the field in metadata text that links to art for what is on air.
+	artKey = "StreamUrl='"
+	// maxLink is the longest art link kept, in bytes.
+	maxLink = 2048
 	// fieldEnd ends a field in metadata text.
 	fieldEnd = "';"
 )
@@ -46,13 +52,13 @@ const (
 // Parameters:
 //   - src: the station's stream.
 //   - metaint: the icy-metaint header value, or 0 when the station sends no metadata.
-//   - onTitle: receives each new title, and must not block.
+//   - onAir: receives each change of what is on air, and must not block.
 //
 // Returns:
 //   - *icyReader: the reader.
-func newICYReader(src io.Reader, metaint int, onTitle func(title string)) *icyReader {
+func newICYReader(src io.Reader, metaint int, onAir func(now audio.OnAir)) *icyReader {
 	return &icyReader{
-		src: src, onTitle: onTitle, title: "", meta: [maxMetaBytes]byte{}, metaint: metaint, left: metaint,
+		src: src, onAir: onAir, reported: audio.OnAir{}, meta: [maxMetaBytes]byte{}, metaint: metaint, left: metaint,
 	}
 }
 
@@ -90,7 +96,8 @@ func (r *icyReader) Read(dst []byte) (int, error) {
 	return n, err //nolint:wrapcheck // io.EOF must stay bare.
 }
 
-// readMeta reads one metadata block and reports its title when it changed.
+// readMeta reads one metadata block and reports what is on air when its title or its art changed.
+// A block without a title reports nothing.
 //
 // Returns:
 //   - error: [io.EOF] when the stream ends cleanly before the block, [io.ErrUnexpectedEOF]
@@ -115,39 +122,64 @@ func (r *icyReader) readMeta() error {
 		return fmt.Errorf("read stream metadata: %w", err)
 	}
 
-	title := streamTitle(string(r.meta[:size]))
-	if title != "" && title != r.title {
-		r.title = title
-		r.onTitle(title)
+	meta := string(r.meta[:size])
+	now := audio.OnAir{
+		Title: format.CleanText(metaField(meta, titleKey), maxText), Art: artLink(metaField(meta, artKey)),
+	}
+
+	if now.Title != "" && now != r.reported {
+		r.reported = now
+		r.onAir(now)
 	}
 
 	return nil
 }
 
-// streamTitle returns the StreamTitle field of metadata text, as [format.CleanText] cleans it. The
-// value ends at the first "';", so titles holding apostrophes survive.
+// metaField returns a field of metadata text. The value ends at the first "';", so values holding
+// apostrophes survive.
 //
 // Parameters:
 //   - meta: the metadata text, padded with NUL bytes.
+//   - key: the start of the field, such as StreamTitle='.
 //
 // Returns:
-//   - string: the title, or "" when there is none.
-func streamTitle(meta string) string {
+//   - string: the raw value, or "" when the text has no such field.
+func metaField(meta, key string) string {
 	meta = strings.TrimRight(meta, "\x00")
 
-	start := strings.Index(meta, titleKey)
+	start := strings.Index(meta, key)
 	if start < 0 {
 		return ""
 	}
 
-	value := meta[start+len(titleKey):]
+	value := meta[start+len(key):]
 
-	end := strings.Index(value, fieldEnd)
-	if end >= 0 {
-		value = value[:end]
-	} else {
-		value = strings.TrimSuffix(value, "'")
+	before, _, ok := strings.Cut(value, fieldEnd)
+	if ok {
+		return before
 	}
 
-	return format.CleanText(value, maxText)
+	return strings.TrimSuffix(value, "'")
+}
+
+// artLink returns the StreamUrl field of metadata text as a link to art: an absolute http or https
+// link to a host, without a user name or password, of at most 2,048 bytes.
+//
+// Parameters:
+//   - raw: the field's value.
+//
+// Returns:
+//   - string: the link, or "" when the value is no such link.
+func artLink(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || len(raw) > maxLink {
+		return ""
+	}
+
+	link, err := url.Parse(raw)
+	if err != nil || (link.Scheme != "http" && link.Scheme != "https") || link.Host == "" || link.User != nil {
+		return ""
+	}
+
+	return link.String()
 }

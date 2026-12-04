@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// streamKeys returns the keys of the streams whose details or titles are kept, sorted.
+// streamKeys returns the keys of the streams whose details or what is on air are kept, sorted.
 //
 // Parameters:
 //   - s: the streams.
@@ -27,7 +27,7 @@ import (
 //   - []string: the keys.
 func streamKeys(s *Streams) []string {
 	keys := slices.Collect(maps.Keys(s.details))
-	for key := range s.titles {
+	for key := range s.onAir {
 		if !slices.Contains(keys, key) {
 			keys = append(keys, key)
 		}
@@ -38,7 +38,7 @@ func streamKeys(s *Streams) []string {
 	return keys
 }
 
-// TestLivePrunes covers dropping the details and titles of streams no queue entry plays, so a
+// TestLivePrunes covers dropping the details and what is on air of streams no queue entry plays, so a
 // long session of stations does not hold every stream it ever opened. It also covers an item
 // that is not a live stream showing none.
 func TestLivePrunes(t *testing.T) {
@@ -59,24 +59,24 @@ func TestLivePrunes(t *testing.T) {
 	streams.Record(&station.Item, audio.Live{Name: "SomaFM: Groove Salad"}, queued)
 	streams.Record(&other.Item, audio.Live{Name: "Radio Paradise"}, queued)
 
-	title, live := streams.Of(&song.Item)
-	assert.Empty(t, title)
+	onAir, live := streams.Of(&song.Item)
+	assert.Equal(t, audio.OnAir{}, onAir)
 	assert.Equal(t, audio.Live{}, live, "an item that is not a live stream shows none")
 
 	require.True(t, queued.Remove(ids[0]))
 
 	feed := &audio.LiveFeed{}
-	feed.SetTitle("Air - Alone in Kyoto")
+	feed.Set(audio.OnAir{Title: "Air - Alone in Kyoto", Art: "https://x.example/talkie-walkie.jpg"})
 
 	track := engine.NewTrack(&decode.Decoded{Live: feed}, 1)
 	tracks := maps.All(map[*engine.Track]uint64{track: ids[2]})
 
-	assert.True(t, streams.Take(tracks, queued), "the title came")
+	assert.True(t, streams.Take(tracks, queued), "what is on air came")
 	assert.Equal(t, []string{other.Item.StreamKey()}, streamKeys(streams), "a removed entry's stream is dropped")
 
-	title, live = streams.Of(&other.Item)
-	assert.Equal(t, "Air - Alone in Kyoto", title)
+	onAir, live = streams.Of(&other.Item)
+	assert.Equal(t, audio.OnAir{Title: "Air - Alone in Kyoto", Art: "https://x.example/talkie-walkie.jpg"}, onAir)
 	assert.Equal(t, "Radio Paradise", live.Name)
 
-	assert.False(t, streams.Take(tracks, queued), "a title is taken once")
+	assert.False(t, streams.Take(tracks, queued), "what is on air is taken once")
 }

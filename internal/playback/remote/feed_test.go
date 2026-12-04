@@ -289,6 +289,7 @@ func TestSamePosition(t *testing.T) {
 		"current": func(st *Status) { st.Current = 2 },
 		"queue":   func(st *Status) { st.QueueVersion = 2 },
 		"title":   func(st *Status) { st.StreamTitle = "Teardrop" },
+		"art":     func(st *Status) { st.StreamArt = "https://x.example/mezzanine.jpg" },
 		"error":   func(st *Status) { st.Error = "boom" },
 		"loading": func(st *Status) { st.Loading = true },
 	} {

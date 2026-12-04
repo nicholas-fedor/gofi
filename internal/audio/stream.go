@@ -36,19 +36,27 @@ type Stream struct {
 }
 
 // LiveFeed carries what a live stream says about itself and what it has on air, from the readers
-// of its connections to the player. A stream keeps one feed across its redials. SetTitle never
-// blocks, so a reader calls it from its read-ahead goroutine. The player takes the latest title
-// when it looks.
+// of its connections to the player. A stream keeps one feed across its redials. Set never blocks,
+// so a reader calls it from its read-ahead goroutine. The player takes the latest when it looks.
 type LiveFeed struct {
-	// title is the latest title on air.
-	title string
+	// onAir is what the stream said last it has on air.
+	onAir OnAir
 	// Info is what the stream said about itself as it opened. The source sets it before it hands
 	// the stream over, and it stays as it is after.
 	Info Live
-	// mu guards title and fresh.
+	// mu guards onAir and fresh.
 	mu sync.Mutex
-	// fresh reports whether title came since the player last took it.
+	// fresh reports whether onAir came since the player last took it.
 	fresh bool
+}
+
+// OnAir is what a live stream says it has on air now.
+type OnAir struct {
+	// Title is the title, such as Artist - Title, or "".
+	Title string
+	// Art is the http or https link to the art the stream names with it, such as the album's
+	// cover or the station's logo, or "".
+	Art string
 }
 
 // Format describes how a track's file is encoded as its source reports it, for display. A
@@ -90,23 +98,23 @@ type Live struct {
 // and so does a source that cannot open a track partway through.
 var ErrNotSeekable = errors.New("track is not seekable")
 
-// SetTitle records what the stream has on air now, in place of a title the player has not taken.
+// Set records what the stream has on air now, in place of what the player has not taken.
 //
 // Parameters:
-//   - title: the title, such as Artist - Title.
-func (f *LiveFeed) SetTitle(title string) {
+//   - now: what is on air.
+func (f *LiveFeed) Set(now OnAir) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	f.title, f.fresh = title, true
+	f.onAir, f.fresh = now, true
 }
 
-// Title takes the title set since the last call.
+// Take takes what the stream set on air since the last call.
 //
 // Returns:
-//   - string: the latest title.
-//   - bool: whether a title came since the last call.
-func (f *LiveFeed) Title() (string, bool) {
+//   - OnAir: the latest on air.
+//   - bool: whether it came since the last call.
+func (f *LiveFeed) Take() (OnAir, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -114,5 +122,5 @@ func (f *LiveFeed) Title() (string, bool) {
 
 	f.fresh = false
 
-	return f.title, fresh
+	return f.onAir, fresh
 }

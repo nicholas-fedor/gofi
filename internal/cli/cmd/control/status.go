@@ -80,9 +80,9 @@ func showStatusJSON(ctx context.Context, player Player, out io.Writer) error {
 //   - error: nil when ctx was canceled, or the failure that ended the follow.
 func followJSON(ctx context.Context, dataDir string, retry time.Duration, out io.Writer) error {
 	offline := remote.Status{
-		Status: offlineStatus, Repeat: "", Error: "", StreamTitle: "", Entry: nil, Version: 0, QueueVersion: 0,
-		Current: 0, PositionMs: 0, DurationMs: 0, QueueLength: 0, Volume: 0, Shuffle: false, Muted: false,
-		Loading: false,
+		Status: offlineStatus, Repeat: "", Error: "", StreamTitle: "", StreamArt: "", Entry: nil, Version: 0,
+		QueueVersion: 0, Current: 0, PositionMs: 0, DurationMs: 0, QueueLength: 0, Volume: 0, Shuffle: false,
+		Muted: false, Loading: false,
 	}
 
 	return remote.Follow(ctx, dataDir, retry, //nolint:wrapcheck // The write and connect failures say what failed.
