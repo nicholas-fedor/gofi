@@ -165,7 +165,7 @@ The table below is gofi's Go style. Where it differs from the Uber and AdGuard g
 | **Indentation**                   | Tabs, max 4 levels deep                                                                                                                    |
 | **Naming**                        | Packages named for their domain (`library.Track`, `playback.State`). No `models`, `utils`, `helpers` or `common`. Interfaces end in `-er`. |
 | **License header**                | `// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>` then the SPDX line (goheader enforces it)                                      |
-| **Comments**                      | Go doc style above the code. No quotes around identifiers.                                                                                 |
+| **Comments**                      | Go doc style above the code. No quotes around identifiers. Doc links name exported identifiers alone.                                      |
 | **Receivers**                     | Pointer for mutating methods, value for read-only. One style per type.                                                                     |
 | **Defer cleanup**                 | `defer f.Close()` right after a successful open, in the same function that owns `f`.                                                       |
 | **Mutexes**                       | Field `mu sync.Mutex`, never embedded, never a pointer.                                                                                    |
