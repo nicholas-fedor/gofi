@@ -1,7 +1,7 @@
 # gofi: AI Agent Guidelines
 
 **Project:** Terminal music player
-**Language:** Go 1.26+
+**Language:** Go, at the version `go.mod` names
 **Repo:** nicholas-fedor/gofi
 **Architecture:** single-owner playback controller, DI-wired, SQLite-backed
 
@@ -25,7 +25,7 @@ gofi is a terminal music player for any music source: local files, media servers
 1. **Small slices.** A few hundred LOC per change at most. No scaffolding for future phases, and no stubs: delete rather than stub.
 2. **Done means proven.** A step is done only when `task check` passes and the user has run the demo.
 3. **Tests first** for the audio engine, playback controller, IPC, auth signing, the ICY parser and theme parsing.
-4. **Commits.** During greenfield development on the private remote, commit verified slices to `main`. Never force-push, tag, rewrite history or publish without the user's approval.
+4. **Commits.** While gofi is unreleased, commit verified slices to `main`. Never force-push, tag, rewrite history or publish without the user's approval.
 
 ---
 
@@ -35,7 +35,7 @@ gofi is a terminal music player for any music source: local files, media servers
 
 Registration uses explicit calls. `internal/app` builds the table of source kinds through `internal/drivers` and puts the sources in the `source.Registry`, `cmd.NewRootCmd` registers the commands, and `decode.Open` picks a decoder by codec.
 
-### 2. Go 1.26+ Idioms
+### 2. Current Go Idioms
 
 - Generics, `range over func`, `errors.Join()`, and the `slices`/`maps` packages where they fit.
 - Typed `sync/atomic` (`atomic.Int64`, `atomic.Pointer[T]`). `go.uber.org/atomic` is banned.
@@ -174,8 +174,8 @@ The table below is gofi's Go style. Where it differs from the Uber and AdGuard g
 | **Enums**                         | `const` + `iota`, starting at 1 unless 0 is a meaningful default.                                                                          |
 | **No `goto`/`fallthrough`**       | Rewrite with loops or switches.                                                                                                            |
 | **No `reflect`/`unsafe`**         | Unless a comment justifies it.                                                                                                             |
-| **Imports**                       | Three groups: std, third-party, `github.com/nicholas-fedor/gofi` (gci enforces it).                                                        |
-| **No globals**                    | Dependency injection from `internal/app`, through constructors and the TUI's `tui.Options`. Build metadata vars are the only exception.    |
+| **Imports**                       | Three groups: std, third-party, `github.com/nicholas-fedor/gofi` (goimports with the module's local prefix enforces it).                   |
+| **No mutable globals**            | Dependency injection from `internal/app`, through constructors and the TUI's `tui.Options`. Package vars hold only sentinel errors, read-only lookup tables and build metadata. |
 | **No fire-and-forget goroutines** | Track lifecycle, respect `ctx.Done()`, recover and restore the terminal on panic.                                                          |
 | **Channel sizes**                 | 1 or unbuffered. Justify any other size.                                                                                                   |
 | **File size**                     | ≤400 lines for hand-written Go outside the tests, mocks and generated files (`task policy-check`). Split by responsibility.                |

@@ -21,15 +21,16 @@ Thank you for helping with gofi. This guide covers the tools, the checks every c
 
 | Tool                                                   | Version          | Used by                               |
 |--------------------------------------------------------|------------------|---------------------------------------|
-| [Go](https://go.dev/dl/)                               | 1.27.3 or later  | Everything                            |
+| [Go](https://go.dev/dl/)                               | The `go.mod` one | Everything                            |
 | [Task](https://taskfile.dev)                           | 3.x              | Every task below                      |
 | [golangci-lint](https://golangci-lint.run)             | v2               | `task fmt`, `task lint`, `task e2e`   |
 | [GoReleaser](https://goreleaser.com)                   | v2               | `task release:snapshot`               |
 | [Syft](https://github.com/anchore/syft)                | Any              | The SBOMs of `task release:snapshot`  |
 | ffmpeg                                                 | Any              | The ffmpeg tests, and `task fixtures` |
 | dbus-daemon                                            | Any              | The D-Bus tests on Linux              |
+| Qt 6 `qmllint`                                         | 6.x              | `task qmllint` on Linux, optional     |
 
-The ffmpeg and D-Bus tests skip themselves when their tool is missing, so install both to run the whole suite. `task fixtures` also needs `flac`, `metaflac` and `python3`. betteralign, mockery and govulncheck run through `go tool` at the versions `go.mod` pins, so they need no install.
+The ffmpeg and D-Bus tests skip themselves when their tool is missing, so install both to run the whole suite. `task qmllint` skips the Plasma widget's QML where Qt 6 is missing. `task fixtures` also needs `flac`, `metaflac` and `python3`. betteralign, mockery and govulncheck run through `go tool` at the versions `go.mod` pins, so they need no install.
 
 ```bash
 git clone https://github.com/nicholas-fedor/gofi
@@ -53,9 +54,12 @@ task e2e
 1. `fmt`: golangci-lint's formatters, then `betteralign -apply` to align structs.
 2. `vet`: `go vet` for the host, and without cgo for linux/arm64, darwin/arm64 and windows/amd64.
 3. `modernize`: fails when `go fix` suggests a change. `FIX=true task modernize` applies them.
-4. `test`: every package with the race detector, and a gate of 80% total coverage.
-5. `lint`: `go mod tidy -diff`, golangci-lint with `build/golangci-lint/golangci-lint.yaml`, and betteralign. It must report 0 issues.
-6. `vuln`: govulncheck.
+4. `mocks:check`: fails when a mock differs from what mockery generates, or mocks an interface its package no longer declares.
+5. `test`: every package with the race detector, and a gate of 80% total coverage.
+6. `lint`: `go mod tidy -diff`, golangci-lint with `build/golangci-lint/golangci-lint.yaml`, and betteralign. It must report 0 issues.
+7. `qmllint`: lints the Plasma widget's QML with Qt 6 `qmllint` on Linux.
+8. `policy-check`: fails on a broken repository policy, such as a hand-written file over 400 lines or a doc link to an unexported name.
+9. `vuln`: govulncheck.
 
 The lint config enables every linter and sets `issues.fix`, so `task check` can rewrite files. Review `git diff` after it runs, before you commit. CI fails when golangci-lint would still rewrite a file.
 
