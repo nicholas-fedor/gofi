@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
@@ -35,6 +36,8 @@ type Controls interface {
 	SetShuffle(ctx context.Context, on bool) error
 	// Stop stops output and releases the current track, keeping the queue.
 	Stop(ctx context.Context) error
+	// SetSleep sets the sleep timer, or turns it off with the zero timer.
+	SetSleep(ctx context.Context, timer sleep.Timer) error
 }
 
 // Keys is the transport keys of every player.
@@ -73,6 +76,29 @@ const (
 //   - *Keys: the keys.
 func NewKeys(ctrl Controls, call ask.Call) *Keys {
 	return &Keys{wheeled: time.Time{}, ctrl: ctrl, call: call}
+}
+
+// Asked takes the asks of the menu of what plays that no key does:
+//   - a stop, which keeps the queue with the current entry at its start.
+//   - a sleep timer to set, a wait counting from now.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the command the ask starts, or nil.
+//   - bool: whether the message was such an ask.
+func (k *Keys) Asked(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case ask.StopMsg:
+		return k.call(k.ctrl.Stop), true
+	case ask.SleepMsg:
+		timer := msg.Timer(time.Now())
+
+		return k.call(func(ctx context.Context) error { return k.ctrl.SetSleep(ctx, timer) }), true
+	default:
+		return nil, false
+	}
 }
 
 // Key handles the transport keys: play/pause, next, previous, shuffle, repeat, the seek keys,
@@ -145,14 +171,6 @@ func (k *Keys) Mute(st *playback.State) tea.Cmd {
 //   - tea.Cmd: the seek command.
 func (k *Keys) Seek(target time.Duration) tea.Cmd {
 	return k.call(func(ctx context.Context) error { return k.ctrl.Seek(ctx, target) })
-}
-
-// Stop stops playback and keeps the queue, with the current entry at its start.
-//
-// Returns:
-//   - tea.Cmd: the stop command.
-func (k *Keys) Stop() tea.Cmd {
-	return k.call(k.ctrl.Stop)
 }
 
 // Wheel changes the volume by [playback.WheelStep] for a notch of the wheel over it, and ends

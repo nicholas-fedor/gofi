@@ -5,12 +5,14 @@ package ask
 
 import (
 	"context"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -78,6 +80,15 @@ type DetailsMsg struct {
 // StopMsg asks the TUI to stop playback, as the Stop entry of the menu of what plays does. The
 // queue stays, with the current entry at its start.
 type StopMsg struct{}
+
+// SleepMsg asks the TUI to set the sleep timer, as a choice of the menu of what plays does: to a
+// wait, to the end of the track, or off when it holds neither.
+type SleepMsg struct {
+	// Wait is how long until playback pauses, or 0.
+	Wait time.Duration
+	// TrackEnd reports whether playback stops at the end of the track that plays.
+	TrackEnd bool
+}
 
 // WelcomeMsg asks for the first run's Welcome dialog, which shows in place of the open tab.
 type WelcomeMsg struct{}
@@ -361,4 +372,19 @@ func Calling(run Run) Call {
 			return nil
 		})
 	}
+}
+
+// Timer returns the sleep timer the ask sets.
+//
+// Parameters:
+//   - now: the time the timer is set at, which a wait counts from.
+//
+// Returns:
+//   - sleep.Timer: the timer, the zero timer for off.
+func (m SleepMsg) Timer(now time.Time) sleep.Timer {
+	if m.Wait > 0 {
+		return sleep.In(now, m.Wait)
+	}
+
+	return sleep.Timer{At: time.Time{}, TrackEnd: m.TrackEnd}
 }

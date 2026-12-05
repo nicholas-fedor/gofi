@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -103,6 +104,7 @@ func DetailPlayback(key string) playback.State {
 		Position: designtest.MinSec(2, 7), Duration: designtest.MinSec(6, 5), Volume: 0.72,
 		Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
 		Shuffle: false, Muted: false, Reconnecting: false, Loading: false,
+		Sleep:  sleep.Timer{At: time.Time{}, TrackEnd: false},
 		Output: output.Device{Backend: "", Format: "", SampleRate: 0},
 	}
 }

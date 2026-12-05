@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -190,6 +192,12 @@ func stateFor(file string) playback.State {
 		return flacState()
 	case strings.HasPrefix(board, "artists-120x36"):
 		return library.ArtistsPlayback()
+	case board == "tracks-120x36-sleep-menu":
+		// A sleep timer that runs out 24 minutes after the boards' time.
+		st := library.TracksPlayback()
+		st.Sleep = sleep.In(library.BoardNow(), 24*time.Minute)
+
+		return st
 	case strings.HasPrefix(board, "tracks-120x36"):
 		return library.TracksPlayback()
 	case strings.HasPrefix(board, "album-detail-120x36") && board != "album-detail-120x36-discs":

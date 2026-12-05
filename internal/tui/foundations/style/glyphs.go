@@ -43,6 +43,8 @@ const (
 	GlyphStarOutline = "☆"
 	// GlyphRecent is the icon of the sidebar's Recently played.
 	GlyphRecent = "↺"
+	// GlyphSleep marks the sleep timer in the title bar.
+	GlyphSleep = "☾"
 	// GlyphNote marks the track that plays.
 	GlyphNote = "♪"
 	// GlyphMuted takes the note's place before the volume while the output is muted.

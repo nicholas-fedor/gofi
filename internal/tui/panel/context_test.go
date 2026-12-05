@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -16,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -187,11 +189,12 @@ func TestQueueContext(t *testing.T) {
 
 // TestPlayingContext covers the menu of what plays, which a right click on the player's title
 // opens:
-//   - it offers Pause, Stop, Next and Previous, then Add to playlist… and Favorite for the current
-//     item, then Go to album, Open Now playing and Open Queue.
+//   - it offers Pause, Stop, Sleep timer…, Next and Previous, then Add to playlist… and Favorite for
+//     the current item, then Go to album, Open Now playing and Open Queue.
 //   - Favorite marks the current item.
 //   - Stop stops playback.
 //   - while the Now playing view shows, the menu leaves out Open Now playing.
+//   - Sleep timer… opens the timer's choices in place, and End of track sets the timer.
 func TestPlayingContext(t *testing.T) {
 	t.Parallel()
 
@@ -210,16 +213,17 @@ func TestPlayingContext(t *testing.T) {
 		require.Contains(t, frame, "─ "+angel.Title+" ─")
 
 		for _, line := range []string{
-			"│ Pause             space │", "│ Stop                    │", "│ Next                  n │",
-			"│ Previous              p │",
+			"│ Pause             space │", "│ Stop                    │", "│ Sleep timer…            │",
+			"│ Next                  n │", "│ Previous              p │",
 			"│ Add to playlist…      P │", "│ Favorite              * │", "│ Go to album             │",
 			"│ Open Now playing      o │", "│ Open Queue            5 │",
 		} {
 			assert.Contains(t, frame, line)
 		}
 
-		// Favorite is the sixth entry, after Pause, Stop, Next, Previous and Add to playlist….
-		r.Press(slices.Repeat([]string{keymap.Down}, 5)...)
+		// Favorite is the seventh entry, after Pause, Stop, Sleep timer…, Next, Previous and Add to
+		// playlist….
+		r.Press(slices.Repeat([]string{keymap.Down}, 6)...)
 		r.Press(keymap.Enter)
 		synctest.Wait()
 
@@ -236,6 +240,18 @@ func TestPlayingContext(t *testing.T) {
 		r.Ctrl.EXPECT().Stop(mock.Anything).Return(nil).Once()
 		r.Press(keymap.Down, keymap.Enter)
 		synctest.Wait()
+
+		// Sleep timer… opens the timer's choices in its place, and End of track sets the timer.
+		r.RightClick(col, row)
+		r.Press(keymap.Down, keymap.Down, keymap.Enter)
+		require.Contains(t, r.Frame(), "─ Sleep timer ─")
+		assert.Contains(t, r.Frame(), "│ 15 min        │")
+
+		r.Ctrl.EXPECT().SetSleep(mock.Anything, sleep.Timer{At: time.Time{}, TrackEnd: true}).Return(nil).Once()
+		r.Press(slices.Repeat([]string{keymap.Down}, 5)...)
+		r.Press(keymap.Enter)
+		synctest.Wait()
+		assert.NotContains(t, r.Frame(), "─ Sleep timer ─", "a choice closes the menu")
 	})
 }
 

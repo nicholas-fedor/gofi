@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -49,6 +50,8 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return tracksContextBoard, true
 	case "tracks-120x36-player-menu":
 		return tracksPlayerMenuBoard, true
+	case "tracks-120x36-sleep-menu":
+		return tracksSleepMenuBoard, true
 	case "tracks-120x36-details":
 		return tracksDetailsBoard, true
 	case "tracks-120x36-selection":
@@ -118,6 +121,27 @@ func tracksPlayerMenuBoard(t *testing.T, board string, width, height int) *rig.R
 
 	r := tracksBoard(t, board, width, height)
 	r.RightClick(playerTitleCol, playerTitleRow)
+
+	return r
+}
+
+// tracksSleepMenuBoard builds the Tracks board with a sleep timer set, which the header shows, and
+// the timer's choices open from the menu of what plays: a right click on the player's title, then a
+// click on Sleep timer….
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func tracksSleepMenuBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := tracksPlayerMenuBoard(t, board, width, height)
+	r.ClickAlone(r.Cell(caption.SleepTimerLabel))
 
 	return r
 }

@@ -196,12 +196,13 @@ A right click on an entry in the Queue view or the Up next panel opens its menu 
 ╰─────────────────────────╯
 ```
 
-A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Stop stops playback and keeps the queue, as [`gofi stop`](/cli-reference/stop/) does, and `space` then plays the track again from its start. Add to playlist…, Favorite, Copy, Details… and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
+A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Stop stops playback and keeps the queue, as [`gofi stop`](/cli-reference/stop/) does, and `space` then plays the track again from its start. Sleep timer… shows the [sleep timer](/playback/sleep-timer/)'s choices in the menu's place: 15, 30 or 45 minutes, an hour, two hours, End of track, and Off while a timer is set. Add to playlist…, Favorite, Copy, Details… and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
 
 ```text
 ╭─ Dissolved Girl ────────╮
 │ Pause             space │
 │ Stop                    │
+│ Sleep timer…            │
 │ Next                  n │
 │ Previous              p │
 │ Add to playlist…      P │

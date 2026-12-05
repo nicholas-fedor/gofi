@@ -7,10 +7,13 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // TestAsk covers an ask's command delivering the ask itself, as the TUI then takes it in.
@@ -84,4 +87,16 @@ func TestCalling(t *testing.T) {
 	assert.Equal(t, "root", seen)
 
 	assert.Nil(t, call(func(context.Context) error { return nil })(), "a call that succeeds delivers nothing")
+}
+
+// TestSleepMsgTimer covers the timer each choice of the sleep timer sets: a wait counting from
+// now, the end of the track, and off.
+func TestSleepMsgTimer(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.December, 4, 22, 0, 0, 0, time.UTC)
+
+	assert.Equal(t, sleep.In(now, 30*time.Minute), SleepMsg{Wait: 30 * time.Minute, TrackEnd: false}.Timer(now))
+	assert.Equal(t, sleep.Timer{At: time.Time{}, TrackEnd: true}, SleepMsg{Wait: 0, TrackEnd: true}.Timer(now))
+	assert.False(t, SleepMsg{Wait: 0, TrackEnd: false}.Timer(now).On(), "neither turns the timer off")
 }

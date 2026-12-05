@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -206,5 +207,6 @@ func Playing(key, album string) playback.State {
 		Status: playback.StatusPlaying, Repeat: queue.RepeatOff, Shuffle: false, Muted: false, Reconnecting: false,
 		Loading: false,
 		Output:  output.Device{Backend: "", Format: "", SampleRate: 0},
+		Sleep:   sleep.Timer{At: time.Time{}, TrackEnd: false},
 	}
 }

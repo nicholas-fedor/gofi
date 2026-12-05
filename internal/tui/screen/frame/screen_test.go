@@ -35,8 +35,9 @@ import (
 // an empty main panel.
 func screenOf(st *playback.State, cursor int) *Values {
 	return &Values{
-		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil, Box: header.Box{},
-		Toasts: &toast.Stack{}, Help: nil, Crumbs: []string{"Albums"}, Tabs: nil,
+		Main: func(*canvas.Canvas, *layout.Rect, *style.Palette) {}, Dialogs: nil,
+		Header: header.Values{Crumbs: []string{"Albums"}, Note: nil, Box: header.Box{}},
+		Toasts: &toast.Stack{}, Help: nil, Tabs: nil,
 		Sidebar: sidebar.Values{Views: nil, Sources: nil, Cursor: -1, Open: 0, Active: -1, Settings: false, Empty: false},
 		Playing: player.Playing{
 			State: st, Icons: nil, Cover: nil, Source: player.SourceName{Name: "", Mark: "", Tone: ""}, Mark: "",

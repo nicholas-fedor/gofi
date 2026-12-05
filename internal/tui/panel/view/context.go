@@ -4,8 +4,11 @@
 package view
 
 import (
+	"time"
+
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -32,6 +35,9 @@ type ContextMenu struct {
 	// Places are the view's own places, such as Open Queue, which follow the row's own places.
 	Places []menu.ContextItem
 }
+
+// sleepWaits are the waits the sleep timer's choices offer.
+var sleepWaits = []time.Duration{15 * time.Minute, 30 * time.Minute, 45 * time.Minute, time.Hour, 2 * time.Hour}
 
 // BrowseEntries returns the entries a list of a source takes from the keys every such list binds:
 // Source…, Find… and Refresh, as ctrl+s, f and ctrl+r do.
@@ -110,8 +116,8 @@ func PlayEntries() []menu.ContextItem {
 }
 
 // PlayingMenu returns the context menu of what plays, titled with the current item: Pause while it
-// plays, or Play, then Stop unless stopped, then Next and Previous, as the playback keys do, and
-// Open Queue as a place.
+// plays, or Play, then Stop unless stopped, then Sleep timer…, which opens the timer's choices,
+// then Next and Previous, as the playback keys do, and Open Queue as a place.
 //
 // Parameters:
 //   - st: the playback state.
@@ -140,6 +146,10 @@ func PlayingMenu(st *playback.State) (ContextMenu, Row, bool) {
 	}
 
 	entries = append(entries,
+		menu.ContextItem{
+			Ask: menu.Sub{Title: caption.SleepTimerTitle, Entries: sleepChoices(st)}, Label: caption.SleepTimerLabel,
+			Key: "",
+		},
 		menu.ContextItem{Ask: nil, Label: caption.NextLabel, Key: keymap.Next},
 		menu.ContextItem{Ask: nil, Label: caption.PreviousLabel, Key: keymap.Prev},
 	)
@@ -149,6 +159,36 @@ func PlayingMenu(st *playback.State) (ContextMenu, Row, bool) {
 		Entries: entries,
 		Places:  []menu.ContextItem{{Ask: nil, Label: caption.OpenQueueLabel, Key: TabQueue.Key()}},
 	}, row, true
+}
+
+// sleepChoices returns the sleep timer's choices: a wait of 15, 30 or 45 minutes, an hour or two
+// hours, or the end of the track, and Off while a timer is set.
+//
+// Parameters:
+//   - st: the playback state, for whether a timer is set.
+//
+// Returns:
+//   - []menu.ContextItem: the choices.
+func sleepChoices(st *playback.State) []menu.ContextItem {
+	choices := make([]menu.ContextItem, 0, len(sleepWaits)+1+1)
+
+	for _, wait := range sleepWaits {
+		choices = append(choices, menu.ContextItem{
+			Ask: ask.SleepMsg{Wait: wait, TrackEnd: false}, Label: format.Minutes(wait), Key: "",
+		})
+	}
+
+	choices = append(choices, menu.ContextItem{
+		Ask: ask.SleepMsg{Wait: 0, TrackEnd: true}, Label: caption.TrackEndLabel, Key: "",
+	})
+
+	if st.Sleep.On() {
+		choices = append(choices, menu.ContextItem{
+			Ask: ask.SleepMsg{Wait: 0, TrackEnd: false}, Label: caption.SleepOffLabel, Key: "",
+		})
+	}
+
+	return choices
 }
 
 // QueueEntries returns the entries a queue entry's context menu takes from the queue's keys: Play,

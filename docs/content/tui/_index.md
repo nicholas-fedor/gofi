@@ -20,7 +20,7 @@ A terminal at least 120 columns wide but under 28 rows uses the compact layout, 
 
 ### Full
 
-The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`, the search box and `? help`. Below it:
+The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`, the search box and `? help`, with the [sleep timer](/playback/sleep-timer/)'s time left before `? help` while one is set. Below it:
 
 - **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Playlists `4`, Queue `5` with the number of entries, and Radio `6`. Below them, **☆ Favorites** and **↺ Recently played** open those lists of gofi's own, as [Favorites](/tui/library/#favorites) and [Recently played](/tui/library/#recently-played) say. Under **SOURCES** (`7`) are your sources, each with a [status mark](/tui/library/#choosing-the-source) and a [count that follows the open view](#sidebar-counts), then **+ Add source**, which opens the [add source menu](/sources/#adding-sources), and **⚙ Settings** at the bottom. The source the open view browses is marked. gofi's own playlists are no source here, so while the Playlists view shows them, no source is marked.
 - **The main panel** shows the open view.

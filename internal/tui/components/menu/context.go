@@ -27,6 +27,15 @@ type ContextItem struct {
 	Key string
 }
 
+// Sub is a menu that an entry opens in its menu's place, such as a sleep timer's choices. It goes
+// in the entry's Ask, and choosing the entry shows the sub menu's entries rather than choosing it.
+type Sub struct {
+	// Title names the sub menu in its top border.
+	Title string
+	// Entries are its entries, the default first.
+	Entries []ContextItem
+}
+
 // contextZone is an entry of an open context menu, which a click chooses.
 type contextZone struct {
 	// Index is the entry's place in the menu.
@@ -203,7 +212,8 @@ func (c *Context) Showing() bool {
 	return c.open
 }
 
-// choose closes the menu and returns the entry at a place.
+// choose closes the menu and returns the entry at a place. An entry that opens a [Sub] opens it
+// at the same pointer instead, and none is chosen.
 //
 // Parameters:
 //   - at: the entry's place.
@@ -213,6 +223,12 @@ func (c *Context) Showing() bool {
 //   - bool: whether the place holds an entry.
 func (c *Context) choose(at int) (ContextItem, bool) {
 	if at < 0 || at >= len(c.items) {
+		return ContextItem{}, false
+	}
+
+	if sub, ok := c.items[at].Ask.(Sub); ok {
+		c.Open(sub.Title, sub.Entries, nil, c.col, c.row)
+
 		return ContextItem{}, false
 	}
 

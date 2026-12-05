@@ -5,11 +5,13 @@ package frame
 
 import (
 	"testing"
+	"time"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	artworkmocks "github.com/nicholas-fedor/gofi/internal/tui/components/artwork/mocks"
@@ -155,7 +157,7 @@ func regionsOf(t *testing.T, art *artwork.Artwork, albums panelview.View) *Regio
 			Specs: func() []dialog.Spec { return nil },
 		}),
 		Toasts: stack, Art: art, Help: &help.State{Open: false}, Side: &sidebar.Cursor{}, Follower: follower,
-		End: new(transport.EndTime),
+		End: new(transport.EndTime), Clock: time.Now,
 	})
 }
 
@@ -168,4 +170,18 @@ func drawMain(vals *Values, pal *style.Palette) {
 	area := layout.MainPanel(120, 36)
 
 	vals.Main(canvas.New(120, 36, pal.Base), &area, pal)
+}
+
+// TestSleepNote covers the header's note of the sleep timer: the time left, the last seconds as a
+// minute, the end of the track, each with the moon alone to fall back on, and none while the timer
+// is off.
+func TestSleepNote(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.December, 4, 22, 0, 0, 0, time.UTC)
+
+	assert.Equal(t, []string{"☾ 24 min", "☾"}, sleepNote(sleep.In(now, 24*time.Minute), now))
+	assert.Equal(t, []string{"☾ 1 min", "☾"}, sleepNote(sleep.In(now, 10*time.Second), now))
+	assert.Equal(t, []string{"☾ end of track", "☾"}, sleepNote(sleep.Timer{At: time.Time{}, TrackEnd: true}, now))
+	assert.Nil(t, sleepNote(sleep.Timer{}, now))
 }

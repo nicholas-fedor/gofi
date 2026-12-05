@@ -5,12 +5,14 @@ package view
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/source"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -49,8 +51,9 @@ func TestCollectionEntries(t *testing.T) {
 }
 
 // TestPlayingMenu covers the menu of what plays: titled with the current item, Pause while it
-// plays and Play while it is paused, then Stop unless it is stopped, then Next and Previous, with
-// Open Queue as its place. With nothing current there is no menu.
+// plays and Play while it is paused, then Stop unless it is stopped, then Sleep timer…, then Next
+// and Previous, with Open Queue as its place. Sleep timer… opens the timer's choices in place, with
+// Off while a timer is set. With nothing current there is no menu.
 func TestPlayingMenu(t *testing.T) {
 	t.Parallel()
 
@@ -60,22 +63,35 @@ func TestPlayingMenu(t *testing.T) {
 	own, row, ok := PlayingMenu(&st)
 	require.True(t, ok)
 	assert.Equal(t, "Angel", own.Title)
-	assert.Equal(t, []string{"Pause", "Stop", "Next", "Previous"}, labelsOf(own.Entries))
-	assert.Equal(t, []string{keymap.Space, "", keymap.Next, keymap.Prev}, []string{
-		own.Entries[0].Key, own.Entries[1].Key, own.Entries[2].Key, own.Entries[3].Key,
+	assert.Equal(t, []string{"Pause", "Stop", "Sleep timer…", "Next", "Previous"}, labelsOf(own.Entries))
+	assert.Equal(t, []string{keymap.Space, "", "", keymap.Next, keymap.Prev}, []string{
+		own.Entries[0].Key, own.Entries[1].Key, own.Entries[2].Key, own.Entries[3].Key, own.Entries[4].Key,
 	})
 	assert.Equal(t, ask.StopMsg{}, own.Entries[1].Ask, "Stop asks the TUI, since no key stops")
 	assert.Equal(t, []string{"Open Queue"}, labelsOf(own.Places))
 	assert.Equal(t, TabQueue.Key(), own.Places[0].Key)
 	assert.Equal(t, ItemRow(&item), row)
 
+	sub, isSub := own.Entries[2].Ask.(menu.Sub)
+	require.True(t, isSub, "Sleep timer… opens its choices in place")
+	assert.Equal(t, "Sleep timer", sub.Title)
+	assert.Equal(t, []string{"15 min", "30 min", "45 min", "1 h", "2 h", "End of track"}, labelsOf(sub.Entries))
+	assert.Equal(t, ask.SleepMsg{Wait: 15 * time.Minute, TrackEnd: false}, sub.Entries[0].Ask)
+	assert.Equal(t, ask.SleepMsg{Wait: 0, TrackEnd: true}, sub.Entries[5].Ask)
+
+	st.Sleep = sleep.Timer{At: time.Time{}, TrackEnd: true}
+	own, _, _ = PlayingMenu(&st)
+	sub, _ = own.Entries[2].Ask.(menu.Sub)
+	assert.Equal(t, "Off", labelsOf(sub.Entries)[6], "a set timer can be turned off")
+	assert.Equal(t, ask.SleepMsg{Wait: 0, TrackEnd: false}, sub.Entries[6].Ask)
+
 	st.Status = playback.StatusPaused
 	own, _, _ = PlayingMenu(&st)
-	assert.Equal(t, []string{"Play", "Stop", "Next", "Previous"}, labelsOf(own.Entries))
+	assert.Equal(t, []string{"Play", "Stop", "Sleep timer…", "Next", "Previous"}, labelsOf(own.Entries))
 
 	st.Status = playback.StatusStopped
 	own, _, _ = PlayingMenu(&st)
-	assert.Equal(t, []string{"Play", "Next", "Previous"}, labelsOf(own.Entries), "a stopped item has no Stop")
+	assert.Equal(t, []string{"Play", "Sleep timer…", "Next", "Previous"}, labelsOf(own.Entries), "a stopped item has no Stop")
 
 	_, _, ok = PlayingMenu(&playback.State{})
 	assert.False(t, ok, "nothing current")

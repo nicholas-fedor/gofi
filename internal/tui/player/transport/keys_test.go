@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport/mocks"
@@ -176,16 +177,28 @@ func TestWheelNotch(t *testing.T) {
 	})
 }
 
-// TestStop covers Stop asking the controller to stop, as the Stop entry of the menu of what plays
-// does.
-func TestStop(t *testing.T) {
+// TestAsked covers the asks of the menu of what plays that no key does: Stop asks the controller
+// to stop, and a choice of the sleep timer sets it. Any other message is no such ask.
+func TestAsked(t *testing.T) {
 	t.Parallel()
 
 	ctrl := mocks.NewMockControls(t)
 	keys := NewKeys(ctrl, runCall(t))
+	timer := sleep.Timer{At: time.Time{}, TrackEnd: true}
 
 	ctrl.EXPECT().Stop(t.Context()).Return(nil).Once()
-	keys.Stop()()
+	ctrl.EXPECT().SetSleep(t.Context(), timer).Return(nil).Once()
+
+	cmd, ok := keys.Asked(ask.StopMsg{})
+	require.True(t, ok)
+	cmd()
+
+	cmd, ok = keys.Asked(ask.SleepMsg{Wait: 0, TrackEnd: true})
+	require.True(t, ok)
+	cmd()
+
+	_, ok = keys.Asked(ask.CopyMsg{Text: "x"})
+	assert.False(t, ok)
 }
 
 // TestSeek covers a seek to a position, as a drag of the progress bar ends.

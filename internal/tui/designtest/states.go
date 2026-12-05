@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -219,6 +220,7 @@ func playing(queued []queue.Entry, current uint64) playback.State {
 		Version: 0, QueueVersion: 0, Seeks: 0, Current: current, Position: MinSec(2, 7),
 		Duration: MinSec(6, 5), Volume: BoardVolume, Status: playback.StatusPlaying, Repeat: queue.RepeatAll,
 		Shuffle: false, Muted: false, Reconnecting: false, Loading: false,
+		Sleep:  sleep.Timer{At: time.Time{}, TrackEnd: false},
 		Output: output.Device{Backend: "", Format: "", SampleRate: 0},
 	}
 }

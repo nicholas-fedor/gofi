@@ -146,6 +146,14 @@ const (
 	PauseLabel = "Pause"
 	// StopLabel stops what plays and keeps the queue.
 	StopLabel = "Stop"
+	// SleepTimerLabel opens the sleep timer's choices.
+	SleepTimerLabel = "Sleep timer…"
+	// SleepTimerTitle names the sleep timer's choices.
+	SleepTimerTitle = "Sleep timer"
+	// TrackEndLabel sets the sleep timer for the end of the track.
+	TrackEndLabel = "End of track"
+	// SleepOffLabel turns the sleep timer off.
+	SleepOffLabel = "Off"
 	// NextLabel skips to the next entry of the queue.
 	NextLabel = "Next"
 	// PreviousLabel goes back to the previous entry of the queue.

@@ -128,6 +128,37 @@ func TestContextClick(t *testing.T) {
 	assert.False(t, menu.Showing())
 }
 
+// TestContextSub covers an entry that opens a sub menu: choosing it shows the sub menu's title and
+// entries at the same pointer, with the cursor on the first and no rule, and chooses nothing. An
+// entry of the sub menu is then chosen as any entry is.
+func TestContextSub(t *testing.T) {
+	t.Parallel()
+
+	var menu Context
+
+	sub := Sub{Title: "Sleep timer", Entries: []ContextItem{
+		{Ask: "15", Label: "15 min", Key: ""}, {Ask: "end", Label: "End of track", Key: ""},
+	}}
+	menu.Open("Angel", []ContextItem{{Ask: nil, Label: "Pause", Key: "space"}, {Ask: sub, Label: "Sleep timer…", Key: ""}},
+		[]ContextItem{{Ask: nil, Label: "Open Queue", Key: "5"}}, 7, 9)
+
+	_, chosen := menu.Click(contextZone{Index: 1})
+	require.False(t, chosen, "the sub menu opens in its place")
+	assert.True(t, menu.Showing())
+	assert.Equal(t, "Sleep timer", menu.title)
+	assert.Equal(t, sub.Entries, menu.items)
+	assert.Equal(t, [2]int{7, 9}, [2]int{menu.col, menu.row}, "at the same pointer")
+	assert.Zero(t, menu.cursor)
+	assert.Zero(t, menu.rule)
+
+	menu.Scroll(keymap.Down)
+
+	item, chosen := menu.Key(keymap.Enter)
+	require.True(t, chosen)
+	assert.Equal(t, "end", item.Ask)
+	assert.False(t, menu.Showing())
+}
+
 // TestContextDraw covers where an open menu draws and how wide it is:
 //   - below the pointer and right of it, as wide as its widest label, two spaces and its widest key
 //     need, with its title in the top border and a rule above its places.

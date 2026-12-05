@@ -28,8 +28,8 @@ import (
 // Values is what one frame shows, with the main panel and the dialogs as functions [Draw] calls in
 // their place.
 type Values struct {
-	// Box is the header's search box.
-	Box header.Box
+	// Header is what the header shows: the breadcrumb, the search box and the note.
+	Header header.Values
 	// Main draws the main panel in its area: the open view, or the view that shows in its place.
 	Main func(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 	// Dialogs draws the dialogs over the frame, or is nil while none shows.
@@ -40,8 +40,6 @@ type Values struct {
 	Playing player.Playing
 	// Help is the help overlay's groups while it shows, or nil.
 	Help []keymap.Group
-	// Crumbs is the breadcrumb after gofi's name, the last one being the current place.
-	Crumbs []string
 	// Tabs are the tabs of the compact layout's tab strip, in strip order.
 	Tabs []tabstrip.Tab
 	// Sidebar is what the full layout's sidebar lists.
@@ -120,7 +118,7 @@ func drawFull(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 
 	cv.Fill(0, 0, width, height, pal.Style(theme.Text, theme.Surface, false))
-	header.Draw(cv, vals.Crumbs, vals.Box, layout.Full, pal)
+	header.Draw(cv, &vals.Header, layout.Full, pal)
 	sidebar.Draw(cv, &vals.Sidebar, pal)
 
 	if layout.ShowsUpNext(width, height) {
@@ -148,7 +146,7 @@ func drawFull(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 //   - vals: what the frame shows.
 //   - pal: the styles to draw with.
 func drawCompact(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
-	header.Draw(cv, vals.Crumbs, vals.Box, layout.Compact, pal)
+	header.Draw(cv, &vals.Header, layout.Compact, pal)
 	tabstrip.Draw(cv, 1, vals.Tabs, vals.Open, pal)
 
 	main := layout.MainPanel(cv.Width(), cv.Height())

@@ -8,6 +8,8 @@ The sleep timer pauses playback on its own. The running gofi keeps it, so it hol
 
 ## Setting It
 
+In the TUI, right-click the player's title and pick **Sleep timer…**, which lists the timer's choices in the menu's place: 15, 30 or 45 minutes, an hour, two hours, End of track, and Off while a timer is set. From the command line:
+
 ```bash
 gofi sleep 30m     # pause in 30 minutes
 gofi sleep 45      # pause in 45 minutes
@@ -25,4 +27,4 @@ Setting a new timer replaces the one that was set. Either kind turns off once it
 
 ## Seeing It
 
-`gofi sleep` with no argument prints `sleep in 24 min`, `sleep at the end of the track` or `sleep off`. [`gofi status`](/remote-control/#following-the-state) ends its second line with the same words while a timer is set, and its JSON carries a `sleep` object with `atMs`, when the timer runs out in milliseconds since the Unix epoch, or `trackEnd`.
+While a timer is set, the TUI's title bar shows `☾ 24 min` or `☾ end of track` left of `? help`, or the moon alone where the words do not fit. `gofi sleep` with no argument prints `sleep in 24 min`, `sleep at the end of the track` or `sleep off`. [`gofi status`](/remote-control/#following-the-state) ends its second line with the same words while a timer is set, and its JSON carries a `sleep` object with `atMs`, when the timer runs out in milliseconds since the Unix epoch, or `trackEnd`.

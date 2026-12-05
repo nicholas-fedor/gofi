@@ -17,6 +17,17 @@ type BoxZone struct{}
 // HelpZone is the help hint in the header, which opens the help overlay.
 type HelpZone struct{}
 
+// Values is what the header shows.
+type Values struct {
+	// Crumbs is the breadcrumb after gofi's name, the last one being the current place.
+	Crumbs []string
+	// Note sits left of the help hint, such as the sleep timer's time left, as the texts to try
+	// in turn, widest first, or is nil.
+	Note []string
+	// Box is the search box.
+	Box Box
+}
+
 // CrumbZone is a part of the breadcrumb before the current place, which a click goes back to.
 type CrumbZone struct {
 	// Up is how many places back from the current one the part names.
@@ -39,33 +50,46 @@ const (
 	crumbGap = 2
 	// helpCopy follows the help key in the header.
 	helpCopy = "help"
+	// noteGap is the space between the note and the help hint.
+	noteGap = 3
 )
 
-// Draw draws the top row: gofi's name and the breadcrumb, the search box and the help hint.
+// Draw draws the top row: gofi's name and the breadcrumb, the search box, the note and the help
+// hint.
 //
 // The box goes 20 cells in from each side of the window in the compact layout, and 44 cells wide
 // in the middle of the full one. It starts further right when the breadcrumb reaches it. The
-// breadcrumb is cut short where it would leave the box narrower than its least width. A click on
-// the box opens the search, and one on the hint opens the help overlay.
+// breadcrumb is cut short where it would leave the box narrower than its least width. The note
+// ends 3 cells before the help hint, in its first text that leaves a blank cell after the box, or
+// not at all. A click on the box opens the search, and one on the hint opens the help overlay.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - crumbs: the breadcrumb after the app name, the last one being the current place.
-//   - box: the search box.
+//   - vals: what the header shows.
 //   - mode: the layout, the compact or the full one.
 //   - pal: the styles to draw with.
-func Draw(cv *canvas.Canvas, crumbs []string, box Box, mode layout.Mode, pal *style.Palette) {
+func Draw(cv *canvas.Canvas, vals *Values, mode layout.Mode, pal *style.Palette) {
 	width := cv.Width()
 	place := boxPlace(width, mode)
 	boxEnd := place.Col + place.Width
 
 	cv.Fill(0, 0, width, 1, pal.Style(theme.Text, theme.Surface, false))
 
-	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-box.least()-crumbGap, pal)
+	crumbsEnd := drawCrumbs(cv, vals.Crumbs, boxEnd-vals.Box.least()-crumbGap, pal)
 	boxCol := max(place.Col, crumbsEnd+crumbGap)
 
 	cv.Mark(boxCol, 0, boxEnd-boxCol, 1, BoxZone{})
-	box.drawOn(cv, boxCol, boxEnd, pal)
+	vals.Box.drawOn(cv, boxCol, boxEnd, pal)
+
+	noteEnd := width - helpOffset - noteGap
+
+	for _, note := range vals.Note {
+		if start := noteEnd - canvas.Width(note); start > boxEnd {
+			cv.Text(start, 0, note, pal.Style(theme.TextMuted, theme.Surface, false), -1)
+
+			break
+		}
+	}
 
 	cv.Text(width-helpOffset, 0, "?", pal.Style(theme.TextMuted, theme.Surface, true), 1)
 	cv.Text(width-helpOffset+helpTextGap, 0, helpCopy, pal.Style(theme.TextDim, theme.Surface, false), -1)

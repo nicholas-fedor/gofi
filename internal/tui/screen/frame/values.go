@@ -5,12 +5,13 @@ package frame
 
 import (
 	"image/color"
-	"strconv"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
@@ -58,6 +59,8 @@ type Deps struct {
 	Follower *sourcelist.Follower
 	// End is what the time at the end of the players' progress shows.
 	End *transport.EndTime
+	// Clock reads the time the sleep timer counts down from, such as [time.Now].
+	Clock func() time.Time
 }
 
 // Regions builds what each region of the screen shows in a frame, and holds which panel has focus.
@@ -80,6 +83,8 @@ type Regions struct {
 	follower *sourcelist.Follower
 	// end is what the time at the end of the players' progress shows.
 	end *transport.EndTime
+	// clock reads the time the sleep timer counts down from.
+	clock func() time.Time
 	// focus is the panel of the full layout that has focus.
 	focus Focus
 }
@@ -97,6 +102,10 @@ const (
 	FocusUpNext
 )
 
+// trackEndNote follows the moon in the header's note while the sleep timer waits for the end of
+// the track.
+const trackEndNote = "end of track"
+
 // New returns the regions of the screen, with the main panel in focus.
 //
 // Parameters:
@@ -107,7 +116,8 @@ const (
 func New(deps *Deps) *Regions {
 	return &Regions{
 		panel: deps.Panel, upnext: deps.UpNext, dialogs: deps.Dialogs, toasts: deps.Toasts, art: deps.Art,
-		help: deps.Help, side: deps.Side, follower: deps.Follower, end: deps.End, focus: FocusMain,
+		help: deps.Help, side: deps.Side, follower: deps.Follower, end: deps.End, clock: deps.Clock,
+		focus: FocusMain,
 	}
 }
 
@@ -150,68 +160,6 @@ func (r *Regions) SetFocus(to Focus) {
 	r.focus = to
 }
 
-// SidebarValues returns what the sidebar lists: the Library views with their icons, the length of
-// the queue for the Queue view, gofi's built-in lists and the Sources view as the SOURCES header,
-// then the sources with their status and their count of what the open view counts.
-//
-// The open view and the source it lists are selected. While the Playlists view shows the detail of
-// a built-in list, that list's row is selected in the view's place. While the Playlists view is open, that source
-// is the view's own, which is none for gofi's own playlists. Otherwise it is the active source. No
-// view is selected while the Search or the Now playing view shows in the open view's place.
-// Settings is selected while the Settings view shows. The cursor shows while the sidebar has focus.
-// While the first run shows and no server was added, the sidebar lists no source.
-//
-// Parameters:
-//   - st: the playback state, whose queue length the Queue view shows.
-//
-// Returns:
-//   - sidebar.Values: the sidebar.
-func (r *Regions) SidebarValues(st *playback.State) sidebar.Values {
-	listed := r.panel.Listed().Choices()
-	side := sidebar.Values{
-		Views: make([]sidebar.View, 0, len(panelview.AllTabs())), Lists: nil,
-		Sources: make([]sidebar.Source, 0, len(listed)),
-		Cursor:  -1, Open: int(r.panel.Tabs().Current()), OpenList: "", Active: r.panel.Listed().Marked(),
-		Settings: r.panel.Cover().Settings() != nil,
-		Empty:    r.dialogs.BeneathOpen() && len(listed) <= 1,
-	}
-
-	if r.panel.Cover().TabHidden() {
-		side.Open = 0
-	}
-
-	if r.focus == FocusSidebar {
-		side.Cursor = max(r.side.At(), 0)
-	}
-
-	for _, each := range panelview.AllTabs() {
-		spec := r.panel.Tabs().Spec(each)
-		note := ""
-
-		if each == panelview.TabQueue && len(st.Queue) > 0 {
-			note = strconv.Itoa(len(st.Queue))
-		}
-
-		side.Views = append(side.Views, sidebar.View{
-			Icon: spec.Tab.Icon, Title: spec.Tab.Title, Note: note, Number: int(each),
-			Header: each == panelview.TabSources,
-		})
-	}
-
-	side.Lists, side.OpenList = r.builtinLists(side.Open)
-
-	for i := range listed {
-		look := sourcecard.Listed(listed[i].Status)
-		label, tone := sourcecard.Label(&look, listed[i].Count, listed[i].Counted)
-
-		side.Sources = append(side.Sources, sidebar.Source{
-			Name: listed[i].Name, Mark: look.Mark, Label: label, Tone: look.Tone, LabelTone: tone,
-		})
-	}
-
-	return side
-}
-
 // Values returns what one frame shows: the breadcrumb, the search box, the tabs, the sidebar, the
 // players and the Up next panel, the toasts and the help overlay, with the main panel and the
 // dialogs as the functions that draw them.
@@ -241,7 +189,11 @@ func (r *Regions) Values(st *playback.State, pal *style.Palette) *Values {
 			r.panel.Draw(cv, area, st, r.art, pal)
 		},
 		Dialogs: r.dialogs.Draw,
-		Box:     header.Box(r.panel.Cover().Search().Box()), Toasts: r.toasts, Help: nil, Crumbs: r.panel.Crumbs(),
+		Header: header.Values{
+			Crumbs: r.panel.Crumbs(), Note: sleepNote(st.Sleep, r.clock()),
+			Box: header.Box(r.panel.Cover().Search().Box()),
+		},
+		Toasts: r.toasts, Help: nil,
 		Tabs: r.stripTabs(), Sidebar: r.SidebarValues(st), UpNext: look, Open: open,
 		Playing: r.playing(st, pal.Theme.Color(theme.Surface)), Focused: r.focus == FocusMain,
 	}
@@ -251,32 +203,6 @@ func (r *Regions) Values(st *playback.State, pal *style.Palette) *Values {
 	}
 
 	return vals
-}
-
-// builtinLists returns gofi's built-in lists as the sidebar lists them, Favorites then Recently
-// played, while the Playlists view lists gofi's own playlists.
-//
-// Parameters:
-//   - open: the number of the view that shows, or 0 while none is selected.
-//
-// Returns:
-//   - []sidebar.List: the lists, or nil while gofi keeps no playlists.
-//   - string: the Ref of the list whose detail the Playlists view shows, or "".
-func (r *Regions) builtinLists(open int) ([]sidebar.List, string) {
-	lists := r.panel.PlaylistsView()
-	if !lists.KeepsOwn() {
-		return nil, ""
-	}
-
-	shown := ""
-	if open == int(panelview.TabPlaylists) {
-		shown = lists.BuiltinOpen()
-	}
-
-	return []sidebar.List{
-		{Icon: style.GlyphStarOutline, Title: library.FavoritesTitle, Ref: library.FavoritesRef},
-		{Icon: style.GlyphRecent, Title: library.RecentTitle, Ref: library.RecentRef},
-	}, shown
 }
 
 // helpGroups returns the groups of keys the help overlay lists: the global table, with the tab
@@ -375,4 +301,25 @@ func wantedArt(width, height int, st *playback.State, shown func(area layout.Rec
 	}
 
 	return append(wanted, shown(layout.MainPanel(width, height))...)
+}
+
+// sleepNote returns the header's note of the sleep timer, widest first: the moon with the time
+// left, such as ☾ 24 min, or with end of track, then the moon alone. It is nil while the timer is
+// off.
+//
+// Parameters:
+//   - timer: the sleep timer.
+//   - now: the time the timer counts down from.
+//
+// Returns:
+//   - []string: the note's texts, or nil.
+func sleepNote(timer sleep.Timer, now time.Time) []string {
+	switch {
+	case timer.TrackEnd:
+		return []string{style.GlyphSleep + " " + trackEndNote, style.GlyphSleep}
+	case timer.On():
+		return []string{style.GlyphSleep + " " + format.Minutes(max(timer.Left(now), time.Second)), style.GlyphSleep}
+	default:
+		return nil
+	}
 }

@@ -22,7 +22,7 @@ func header(t *testing.T, width int, crumbs []string, mode layout.Mode) *canvas.
 	pal := designtest.Palette(t)
 	cv := canvas.New(width, 1, pal.Base)
 
-	Draw(cv, crumbs, Box{}, mode, pal)
+	Draw(cv, &Values{Crumbs: crumbs, Note: nil, Box: Box{}}, mode, pal)
 
 	return cv
 }
@@ -114,5 +114,40 @@ func TestDrawCrumbZones(t *testing.T) {
 	for _, zone := range cv.Zones() {
 		_, crumb := zone.Tag.(CrumbZone)
 		assert.False(t, crumb && zone.Cells.Col > 32, "the current place takes no clicks")
+	}
+}
+
+// TestDrawNote covers the note left of the help hint: its first text that leaves a blank cell
+// after the search box, ending 3 cells before the hint, and none where no text fits. The compact
+// layout's box leaves less room than the full layout's.
+func TestDrawNote(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+
+	// tests lists a width and the note's texts with the header's right part they draw.
+	tests := []struct {
+		name  string
+		want  string
+		note  []string
+		width int
+		mode  layout.Mode
+	}{
+		{name: "the full note", width: 80, mode: layout.Compact, note: []string{"☾ 24 min", "☾"}, want: " ☾ 24 min   ? help  "},
+		{name: "the short note", width: 80, mode: layout.Compact, note: []string{"☾ end of track", "☾"}, want: "        ☾   ? help  "},
+		{name: "no room", width: 80, mode: layout.Compact, note: []string{"☾ end of track"}, want: "            ? help  "},
+		{name: "the full layout", width: 120, mode: layout.Full, note: []string{"☾ end of track", "☾"}, want: " ☾ end of track   ? help  "},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cv := canvas.New(tt.width, 1, pal.Base)
+			Draw(cv, &Values{Crumbs: []string{"Albums"}, Note: tt.note, Box: Box{}}, tt.mode, pal)
+
+			row := []rune(cv.Plain())
+			assert.Equal(t, tt.want, string(row[len(row)-len([]rune(tt.want)):]))
+		})
 	}
 }

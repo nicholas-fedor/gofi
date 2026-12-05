@@ -193,7 +193,7 @@ func New(ctx context.Context, deps *Deps) *Model {
 	})
 	model.regions = frame.New(&frame.Deps{
 		Panel: model.panel, UpNext: model.upNext, Dialogs: model.dialogs, Toasts: model.toasts, Art: model.art,
-		Help: &model.help, Side: &model.side, Follower: model.follower, End: &model.end,
+		Help: &model.help, Side: &model.side, Follower: model.follower, End: &model.end, Clock: time.Now,
 	})
 
 	model.panel.Listed().ListSources()

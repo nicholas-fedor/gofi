@@ -13,10 +13,10 @@
 │▎ ● Local       8,412 ││  Xtal                            Aphex Twin               Selected Ambient Works 85…    4:54 │
 │  ● Jellyfin          ││  Roygbiv                         Boards of Canada         Music Has the Right to Ch…    2:31 │
 │  ● Navidrome  23,565 ││  Unfinished Sympathy             Massive Attack           Blue Lines                    5:08 │
-│  ▲ Plex      sign in ││  Jóga                            Björk                    Homogenic                     5:05 │
-│  + Add source        ││╭─ Dissolved Girl ────────╮       Sigur Rós                Ágætis byrjun                10:04 │
-│                      │││ Pause             space │       MF DOOM                  Mm..Food                      4:19 │
-│                      │││ Stop                    │       Björk                    Vespertine                    5:28 │
+│  ▲ Plex      sign in ││╭─ Dissolved Girl ────────╮       Björk                    Homogenic                     5:05 │
+│  + Add source        │││ Pause             space │       Sigur Rós                Ágætis byrjun                10:04 │
+│                      │││ Stop                    │       MF DOOM                  Mm..Food                      4:19 │
+│                      │││ Sleep timer…            │       Björk                    Vespertine                    5:28 │
 │                      │││ Next                  n │       Boards of Canada         Geogaddi                      3:53 │
 │                      │││ Previous              p │       Kate Bush                Hounds of Love                5:03 │
 │                      │││ Add to playlist…      P │       My Bloody Valentine      Loveless                      4:17 │
