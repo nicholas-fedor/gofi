@@ -4,26 +4,27 @@ description: What a click, a double-click, the wheel and a drag do in each part 
 weight: 10
 ---
 
-gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the favorite star, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
+gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click, a drag or the wheel on the progress bar seeks. The middle button over a player plays or pauses. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the favorite star, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
 
 ## Everywhere
 
-| Where                                                          | Does                                                                                                                         |
-|----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| The player's shuffle, previous, play, next and repeat controls | What `s`, `p`, `space`, `n` and `r` do, on the whole box of the boxed play or pause, and on both cells of shuffle and repeat |
-| The player's favorite star                                     | Marks what plays as a favorite, or unmarks it, on both cells of the star                                                    |
-| The volume, `♪ 72%`                                            | The wheel changes it by 1% a notch. A click mutes, as `m` does, and a second click unmutes                                   |
-| The progress bar                                               | A click seeks to that point. A drag moves the knob, and seeks when you let go                                                |
-| The length at the end of the progress, such as `6:05`          | Shows the time left, as `-3:58`, in every player. A second click shows the length again                                      |
-| The player's cover or title                                    | Opens or closes the Now playing view                                                                                         |
-| The player's artist                                            | Opens the artist's albums on the track's source, where gofi lists it. Elsewhere it does what the title does                  |
-| The player's album, such as `Mezzanine · 1998`                 | Opens the album on the track's source, where gofi lists it. Elsewhere it does what the title does                            |
-| **Next** and the next track                                    | Opens the Queue view                                                                                                         |
-| `Albums` in the breadcrumb `gofi › Albums › Dummy`             | Goes back to that place, as `esc` does as many times. The last part takes no click                                           |
-| The search box in the header                                   | Opens Search                                                                                                                 |
-| The search scope, such as `all sources ▾`                      | Searches the next scope, as `]` does                                                                                         |
-| `? help`                                                       | Opens the help overlay. A click anywhere closes it                                                                           |
-| A toast                                                        | Dismisses it                                                                                                                 |
+| Where                                                             | Does                                                                                                                                  |
+|-------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| The player's shuffle, previous, play, next and repeat controls    | What `s`, `p`, `space`, `n` and `r` do, on the whole box of the boxed play or pause, and on both cells of shuffle and repeat          |
+| The player's favorite star                                        | Marks what plays as a favorite, or unmarks it, on both cells of the star                                                              |
+| The volume, `♪ 72%`                                               | The wheel changes it by 1% a notch. A click mutes, as `m` does, and a second click unmutes                                            |
+| The progress bar                                                  | A click seeks to that point. A drag moves the knob, and seeks when you let go. The wheel seeks 5 seconds a notch, on up and back down |
+| The length at the end of the progress, such as `6:05`             | Shows the time left, as `-3:58`, in every player. A second click shows the length again                                               |
+| The player's cover or title                                       | Opens or closes the Now playing view                                                                                                  |
+| The player's artist                                               | Opens the artist's albums on the track's source, where gofi lists it. Elsewhere it does what the title does                           |
+| The player's album, such as `Mezzanine · 1998`                    | Opens the album on the track's source, where gofi lists it. Elsewhere it does what the title does                                     |
+| **Next** and the next track                                       | Opens the Queue view                                                                                                                  |
+| The player's title, artist, album, bar or controls, middle button | Plays or pauses, as `space` does                                                                                                      |
+| `Albums` in the breadcrumb `gofi › Albums › Dummy`                | Goes back to that place, as `esc` does as many times. The last part takes no click                                                    |
+| The search box in the header                                      | Opens Search                                                                                                                          |
+| The search scope, such as `all sources ▾`                         | Searches the next scope, as `]` does                                                                                                  |
+| `? help`                                                          | Opens the help overlay. A click anywhere closes it                                                                                    |
+| A toast                                                           | Dismisses it                                                                                                                          |
 
 The progress bar seeks only in a track whose length gofi knows, and never in a station.
 

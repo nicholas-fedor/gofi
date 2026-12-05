@@ -214,3 +214,28 @@ func TestSeek(t *testing.T) {
 	require.NotNil(t, cmd)
 	cmd()
 }
+
+// TestWheelSeek covers a notch of the wheel over the progress bar seeking 5 seconds on for a step
+// up and back for a step down, and the other steps of its notch seeking nothing.
+func TestWheelSeek(t *testing.T) {
+	t.Parallel()
+
+	for key, want := range map[string]time.Duration{keymap.Up: 65 * time.Second, keymap.Down: 55 * time.Second} {
+		t.Run(key, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				st := playback.State{Position: time.Minute, Duration: 5 * time.Minute}
+				ctrl := mocks.NewMockControls(t)
+				keys := NewKeys(ctrl, runCall(t))
+
+				ctrl.EXPECT().Seek(mock.Anything, want).Return(nil).Once()
+
+				cmd := keys.WheelSeek(key, &st)
+				require.NotNil(t, cmd)
+				cmd()
+				assert.Nil(t, keys.WheelSeek(key, &st), "another step of the same notch")
+			})
+		})
+	}
+}

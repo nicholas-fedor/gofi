@@ -186,18 +186,54 @@ func (k *Keys) Seek(target time.Duration) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the volume command, or nil for a step of the same notch.
 func (k *Keys) Wheel(key string, st *playback.State) tea.Cmd {
-	now := time.Now()
-	if now.Sub(k.wheeled) < notchBurst {
+	if !k.notch() {
 		return nil
 	}
-
-	k.wheeled = now
 
 	if key == keymap.Down {
 		return k.volume(-playback.WheelStep, st)
 	}
 
 	return k.volume(playback.WheelStep, st)
+}
+
+// WheelSeek seeks 5 seconds for a notch of the wheel over the progress bar, as the arrow keys do:
+// back for a step down, and on for any other step. Steps within 15 ms of the one that sought
+// belong to its notch, and seek nothing.
+//
+// Parameters:
+//   - key: keymap.Down for a step down, or keymap.Up for a step up.
+//   - st: the playback state, for the position.
+//
+// Returns:
+//   - tea.Cmd: the seek, or nil for a step of the same notch.
+func (k *Keys) WheelSeek(key string, st *playback.State) tea.Cmd {
+	if !k.notch() {
+		return nil
+	}
+
+	step := SeekStep
+	if key == keymap.Down {
+		step = -SeekStep
+	}
+
+	return k.Seek(playback.SeekTarget(st.Position, step))
+}
+
+// notch reports whether a step of the wheel starts a notch of its own, as a step more than 15 ms
+// after the last notch does. It counts the step as the notch's start when it does.
+//
+// Returns:
+//   - bool: whether the step starts a notch.
+func (k *Keys) notch() bool {
+	now := time.Now()
+	if now.Sub(k.wheeled) < notchBurst {
+		return false
+	}
+
+	k.wheeled = now
+
+	return true
 }
 
 // volume changes the volume by step, and ends mute.

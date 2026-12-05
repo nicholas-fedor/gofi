@@ -341,3 +341,30 @@ func TestClickVolume(t *testing.T) {
 		})
 	}
 }
+
+// TestWheelSeekAndMiddle covers the wheel over the progress bar, which seeks 5 seconds on for a
+// step up and back for a step down, and the middle button over the player, which plays or pauses
+// as space does. A middle click on the main panel does neither.
+func TestWheelSeekAndMiddle(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := mouseRig(t, 120, 36)
+		st := designtest.State()
+
+		mock.InOrder(
+			r.Ctrl.EXPECT().Seek(mock.Anything, st.Position+5*time.Second).Return(nil).Once(),
+			r.Ctrl.EXPECT().Seek(mock.Anything, st.Position-5*time.Second).Return(nil).Once(),
+			r.Ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once(),
+		)
+
+		col, row := r.Cell("━━━")
+		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelUp, Mod: 0})
+		time.Sleep(notchApart)
+		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
+
+		title, titleRow := r.Cell("Dissolved Girl")
+		r.Send(tea.MouseClickMsg{X: title, Y: titleRow, Button: tea.MouseMiddle, Mod: 0})
+		r.Send(tea.MouseClickMsg{X: 60, Y: 10, Button: tea.MouseMiddle, Mod: 0})
+	})
+}

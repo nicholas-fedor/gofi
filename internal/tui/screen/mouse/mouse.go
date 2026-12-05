@@ -250,30 +250,19 @@ func (m *Mouse) doubleClick(tag any) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// mouseDown handles a press of a mouse button. The left button clicks, and the right one opens a
-// context menu. An open source, sort or
-// add source menu takes every click, and a click outside it closes it. The Sources view's remove
-// dialog keeps every click from the zones outside it, as it keeps every key. So do the flow dialogs
-// and the first run's Welcome dialog, the one on top. A toast shows over them all and takes a click
-// on it. A press no menu, dialog or toast takes gives the focus to the panel it hits. A press on the
-// progress bar starts a drag, and a press anywhere ends a drag whose release never came.
+// leftClick handles a press of the left button. An open source, sort or add source menu takes
+// every click, and a click outside it closes it. The Sources view's remove dialog keeps every
+// click from the zones outside it, as it keeps every key. So do the flow dialogs and the first
+// run's Welcome dialog, the one on top. A toast shows over them all and takes a click on it. A
+// press no menu, dialog or toast takes gives the focus to the panel it hits. A press on the
+// progress bar starts a drag.
 //
 // Parameters:
-//   - at: where the press came and which button it was.
+//   - at: where the press came.
 //
 // Returns:
 //   - tea.Cmd: the command the click starts, or nil.
-func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
-	m.drag = player.SeekDrag{}
-
-	if at.Button == tea.MouseRight {
-		return m.rightClick(at)
-	}
-
-	if at.Button != tea.MouseLeft {
-		return nil
-	}
-
+func (m *Mouse) leftClick(at tea.Mouse) tea.Cmd {
 	zone, _ := m.zones.At(at.X, at.Y)
 
 	if cmd, ok := m.panel.MenuClick(zone.Tag); ok {
@@ -301,6 +290,32 @@ func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
 	}
 
 	return m.clickTag(zone.Tag, at.Mod)
+}
+
+// mouseDown handles a press of a mouse button, and ends a drag whose release never came. The left
+// button clicks, the right one opens a context menu, and the middle one plays or pauses over a
+// player.
+//
+// Parameters:
+//   - at: where the press came and which button it was.
+//
+// Returns:
+//   - tea.Cmd: the command the press starts, or nil.
+func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
+	m.drag = player.SeekDrag{}
+
+	switch at.Button {
+	case tea.MouseLeft:
+		return m.leftClick(at)
+	case tea.MouseRight:
+		return m.rightClick(at)
+	case tea.MouseMiddle:
+		zone, _ := m.zones.At(at.X, at.Y)
+
+		return m.middleClick(zone.Tag)
+	default:
+		return nil
+	}
 }
 
 // mouseWheel handles a step of the wheel over the zone under the pointer. An open menu takes the
@@ -342,29 +357,6 @@ func (m *Mouse) mouseWheel(at tea.Mouse) tea.Cmd {
 	cmd, _ := m.viewScroll(zone.Tag, key)
 
 	return cmd
-}
-
-// viewClick hands a click to the open dialog or the view whose zone it hit, among the dialogs and
-// views that own their zones.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit.
-//
-// Returns:
-//   - tea.Cmd: the command the click starts, or nil.
-//   - bool: whether the zone is a view's.
-func (m *Mouse) viewClick(tag any) (tea.Cmd, bool) {
-	if cmd, ok := m.dialogs.Click(tag); ok {
-		return cmd, true
-	}
-
-	for _, part := range m.panel.Pointers() {
-		if cmd, ok := part.Click(tag); ok {
-			return cmd, true
-		}
-	}
-
-	return nil, false
 }
 
 // viewScroll hands a step of the wheel to the view whose zone it turned over, among the views

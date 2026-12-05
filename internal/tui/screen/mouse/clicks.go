@@ -153,6 +153,25 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
+// middleClick handles a press of the middle button: over a player it plays or pauses, as space
+// does, and the tray icon's middle click. A dialog that holds the pointer takes it, and a menu over
+// a player is the zone under the pointer, so neither plays nor pauses.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer, or nil.
+//
+// Returns:
+//   - tea.Cmd: the command the press starts, or nil.
+func (m *Mouse) middleClick(tag any) tea.Cmd {
+	if m.dialogs.Holds(m.size()) || !onPlayer(tag) {
+		return nil
+	}
+
+	cmd, _ := m.keys.Key(keymap.Space, m.state())
+
+	return cmd
+}
+
 // controlClick does what a click on a player's controls row does:
 //   - a control does what its playback key does, wherever the focus is.
 //   - the favorite star marks what plays as a favorite, or unmarks it.
@@ -203,6 +222,29 @@ func (m *Mouse) openLink(tag any) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// viewClick hands a click to the open dialog or the view whose zone it hit, among the dialogs and
+// views that own their zones.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//
+// Returns:
+//   - tea.Cmd: the command the click starts, or nil.
+//   - bool: whether the zone is a view's.
+func (m *Mouse) viewClick(tag any) (tea.Cmd, bool) {
+	if cmd, ok := m.dialogs.Click(tag); ok {
+		return cmd, true
+	}
+
+	for _, part := range m.panel.Pointers() {
+		if cmd, ok := part.Click(tag); ok {
+			return cmd, true
+		}
+	}
+
+	return nil, false
 }
 
 // viewPick hands a click with ctrl or shift held to the view whose row it hit, among the views
@@ -292,6 +334,7 @@ func (m *Mouse) zoneOpen(tag any) (tea.Cmd, bool) {
 // zoneScroll does what a step of the wheel over a zone of the chrome or of the Add to playlist
 // menu does:
 //   - the volume turns up 1% for a step up and down 1% for a step down.
+//   - the progress bar seeks 5 seconds on for a step up and back for a step down.
 //   - the mini player's up next list moves its cursor, as the arrow keys do.
 //   - the Up next panel moves its entries one row.
 //   - the menu moves its cursor, as the arrow keys do.
@@ -307,6 +350,8 @@ func (m *Mouse) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case transport.VolumeZone:
 		return m.keys.Wheel(key, m.state()), true
+	case player.SeekZone:
+		return m.keys.WheelSeek(key, m.state()), true
 	case upnext.RowZone:
 		return m.upNext.MiniKey(key, m.state()), true
 	case upnext.PanelZone:
@@ -315,5 +360,23 @@ func (m *Mouse) zoneScroll(tag any, key string) (tea.Cmd, bool) {
 		return nil, true
 	default:
 		return m.panel.AddToScroll(tag, key)
+	}
+}
+
+// onPlayer reports whether a zone belongs to a player: its title, artist, album, progress bar or a
+// control of its button row.
+//
+// Parameters:
+//   - tag: the tag of the zone, or nil.
+//
+// Returns:
+//   - bool: whether the zone is a player's.
+func onPlayer(tag any) bool {
+	switch tag.(type) {
+	case player.SeekZone, player.NowViewZone, player.ArtistZone, player.AlbumZone, player.QueueViewZone,
+		transport.ControlZone, transport.VolumeZone, transport.EndZone, transport.FavoriteZone:
+		return true
+	default:
+		return false
 	}
 }
