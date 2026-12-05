@@ -4,7 +4,6 @@
 package queue
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -295,7 +294,12 @@ func countText(entries []queue.Entry) string {
 	var parts []string
 
 	if tracks > 0 {
-		parts = append(parts, format.Count(tracks, trackNoun, tracksNoun)+style.Separator+totalText(total))
+		counted := format.Count(tracks, trackNoun, tracksNoun)
+		if length := format.Minutes(total); length != "" {
+			counted += style.Separator + length
+		}
+
+		parts = append(parts, counted)
 	}
 
 	if live > 0 {
@@ -303,24 +307,6 @@ func countText(entries []queue.Entry) string {
 	}
 
 	return strings.Join(parts, style.Separator)
-}
-
-// totalText formats a total time to the nearest minute, such as "1 h 38 min" or "38 min".
-//
-// Parameters:
-//   - total: the total time.
-//
-// Returns:
-//   - string: the formatted time.
-func totalText(total time.Duration) string {
-	minutes := int(total.Round(time.Minute) / time.Minute)
-	hours := minutes / int(time.Hour/time.Minute)
-
-	if hours == 0 {
-		return fmt.Sprintf("%d min", minutes)
-	}
-
-	return fmt.Sprintf("%d h %d min", hours, minutes%int(time.Hour/time.Minute))
 }
 
 // footerText describes the queue around the playing entry, such as "played 5 · up next 12".

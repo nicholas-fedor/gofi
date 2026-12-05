@@ -134,7 +134,7 @@ func TestDetailDrawStyles(t *testing.T) {
 		{"title", designtest.SGR(pal.Title) + "Mezzanine" + designtest.SGR(pal.Base), 2},
 		{"back hint", designtest.SGR(pal.Dim) + widget.BackHint, 2},
 		{"artist", designtest.SGR(pal.Accent) + "Massive Attack" + designtest.SGR(pal.Base), 3},
-		{"meta", designtest.SGR(pal.Muted) + "1998  ·  Trip hop  ·  11 tracks  ·  63 min" + designtest.SGR(pal.Base), 5},
+		{"meta", designtest.SGR(pal.Muted) + "1998  ·  Trip hop  ·  11 tracks  ·  1 h 3 min" + designtest.SGR(pal.Base), 5},
 		{"format", designtest.SGR(pal.Dim) + "FLAC · 16-bit · 44.1 kHz" + designtest.SGR(pal.Base), 6},
 		{"play", designtest.SGR(pal.Style(theme.AccentFg, theme.Accent, true)) + " " + style.GlyphPlay + " Play " + designtest.SGR(pal.Base), 8},
 		{"shuffle", designtest.SGR(button) + " " + style.GlyphShuffle + " Shuffle " + designtest.SGR(pal.Base), 8},
@@ -214,7 +214,7 @@ func TestDetailDrawNotes(t *testing.T) {
 			assert.Equal(t, "│      "+tt.want, strings.TrimRight(rows[13], " │"))
 			assert.Equal(t, strings.Repeat(" ", 94), rows[14][len(style.EdgeVertical):len(rows[14])-len(style.EdgeVertical)])
 			assert.Contains(t, rows[28], " 11 tracks · 63:23 ")
-			assert.Contains(t, rows[5], "1998  ·  Trip hop  ·  11 tracks  ·  63 min")
+			assert.Contains(t, rows[5], "1998  ·  Trip hop  ·  11 tracks  ·  1 h 3 min")
 			assert.Equal(t, "│"+strings.Repeat(" ", 94)+"│", rows[6], "no format before the tracks load")
 		})
 	}
@@ -322,7 +322,7 @@ func TestDetailText(t *testing.T) {
 		footer string
 		loaded bool
 	}{
-		{"board", library.DetailAlbum(), library.DetailTracks(), "1998  ·  Trip hop  ·  11 tracks  ·  63 min", "11 tracks · 63:23", true},
+		{"board", library.DetailAlbum(), library.DetailTracks(), "1998  ·  Trip hop  ·  11 tracks  ·  1 h 3 min", "11 tracks · 63:23", true},
 		{"unknown while loading", catalog.Album{Source: source.LocalKey, Ref: "x", Title: "X"}, nil, "", "", false},
 		{
 			"summed once loaded",

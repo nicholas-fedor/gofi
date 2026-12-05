@@ -185,8 +185,6 @@ func TestText(t *testing.T) {
 		{name: "board count", got: countText(board.Queue), want: "18 tracks · 1 h 38 min"},
 		{name: "one track", got: countText(board.Queue[:1]), want: "1 track · 6 min"},
 		{name: "empty count", got: countText(nil), want: ""},
-		{name: "under an hour", got: totalText(designtest.MinSec(38, 29)), want: "38 min"},
-		{name: "rounded up", got: totalText(designtest.MinSec(59, 31)), want: "1 h 0 min"},
 		{name: "board footer", got: footerText(18, 5), want: "played 5 · up next 12"},
 		{name: "nothing plays", got: footerText(18, -1), want: "played 0 · up next 18"},
 		{name: "last plays", got: footerText(18, 17), want: "played 17 · up next 0"},

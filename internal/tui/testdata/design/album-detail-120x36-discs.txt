@@ -4,7 +4,7 @@
 │▎ ◉ Albums          2 ││                    OK Computer OKNOTOK 1997 2017                                    esc back │
 │  ♪ Tracks          3 ││                    Radiohead                                                                 │
 │  ◇ Playlists       4 ││                                                                                              │
-│  ≡ Queue 18        5 ││                    2017  ·  Art rock  ·  23 tracks  ·  92 min                                │
+│  ≡ Queue 18        5 ││                    2017  ·  Art rock  ·  23 tracks  ·  1 h 32 min                            │
 │  ◎ Radio           6 ││                    FLAC · 16-bit · 44.1 kHz                                                  │
 │  ☆ Favorites         ││                                                                                              │
 │  ↺ Recently played   ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │

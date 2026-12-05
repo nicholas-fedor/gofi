@@ -56,7 +56,7 @@ func TestUpNextPanel(t *testing.T) {
 
 	// wants lists the rows the panel should draw at 200x50, keyed by row.
 	wants := map[int]string{
-		1:  "╭─ Up next 12 · 65 min ────────────────╮",
+		1:  "╭─ Up next 12 · 1 h 5 min ─────────────╮",
 		2:  "│   Angel                         6:18 │",
 		6:  "│   Exchange                      4:11 │",
 		7:  "│ ▶ Dissolved Girl                6:05 │",
@@ -223,7 +223,7 @@ func TestUpNextColors(t *testing.T) {
 		row   int
 	}{
 		{text: "Up next", row: 1, style: pal.Style(theme.TextMuted, theme.Surface, true)},
-		{text: "12 · 65 min", row: 1, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "12 · 1 h 5 min", row: 1, style: pal.Style(theme.TextDim, theme.Surface, false)},
 		{text: "╭", row: 1, style: pal.Style(theme.Border, theme.Surface, false)},
 		{text: "Angel", row: 2, style: pal.Style(theme.TextDim, theme.Surface, false)},
 		{text: "6:18", row: 2, style: pal.Style(theme.TextDim, theme.Surface, false)},

@@ -266,7 +266,7 @@ func TestFullLayout(t *testing.T) {
 				assert.Equal(t, '/', []rune(rows[0])[tt.slash])
 				assert.Equal(t, "╭─ Library ────────────╮╭─ Albums 1,046 ─", string(top[:41]))
 				assert.Equal(t, '╮', top[tt.panelRight])
-				assert.Equal(t, tt.upNext, strings.Contains(rows[fullTop], "Up next 12 · 65 min"))
+				assert.Equal(t, tt.upNext, strings.Contains(rows[fullTop], "Up next 12 · 1 h 5 min"))
 				assert.Equal(t, "│  ⚙ Settings          │", string([]rune(rows[bottom-2])[:layout.SidebarWidth]))
 				assert.True(t, strings.HasPrefix(rows[bottom], "╭─ Now playing ─"), "row %d", bottom)
 				assert.True(t, strings.HasSuffix(rows[bottom], " Next ─╮"), "row %d", bottom)

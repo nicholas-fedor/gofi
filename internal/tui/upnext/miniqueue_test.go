@@ -24,10 +24,10 @@ func TestQueueSummary(t *testing.T) {
 	t.Parallel()
 
 	st := designtest.State()
-	assert.Equal(t, "12 · 65 min", summary(st.UpNext()))
+	assert.Equal(t, "12 · 1 h 5 min", summary(st.UpNext()))
 
 	idle := playback.State{Queue: st.Queue}
-	assert.Equal(t, "13 · 71 min", summary(idle.UpNext()))
+	assert.Equal(t, "13 · 1 h 11 min", summary(idle.UpNext()))
 
 	station := queue.Entry{Item: queue.Item{Source: source.RadioKey, Title: "Dead Air"}, ID: 99}
 	assert.Equal(t, "1 · live", summary([]queue.Entry{station}), "live entries alone read as live")
@@ -57,7 +57,7 @@ func TestDrawQueueArea(t *testing.T) {
 	DrawMiniQueue(cv, &st, 1, 10, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
-	assert.Equal(t, "  UP NEXT                                                                             12 · 65 min   ", rows[1])
+	assert.Equal(t, "  UP NEXT                                                                          12 · 1 h 5 min   ", rows[1])
 	assert.Equal(t, "   1 Man Next Door                                                                           5:55   ", rows[2])
 	assert.Equal(t, "   8 Sour Times                                                                              4:11   ", rows[9])
 	assert.Equal(t, pal.Cursor, cv.StyleAt(0, 3), "the cursor's row")

@@ -269,7 +269,7 @@ func TestQueueAreaRightEdge(t *testing.T) {
 	got := framesAt(t, 100, 20, &st)[0]
 
 	assert.Equal(t, "?   ", got[0][len(got[0])-4:])
-	assert.Equal(t, "12 · 65 min   ", string([]rune(got[1])[100-14:]))
+	assert.Equal(t, "12 · 1 h 5 min   ", string([]rune(got[1])[100-17:]))
 	assert.Equal(t, "5:55   ", got[2][len(got[2])-7:])
 	assert.Equal(t, "6:05   ", got[18][len(got[18])-7:])
 }

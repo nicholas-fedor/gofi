@@ -4,10 +4,10 @@
 package upnext
 
 import (
-	"fmt"
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -115,7 +115,7 @@ func drawQueueRows(
 	}
 }
 
-// summary describes entries as "12 · 65 min".
+// summary describes entries as "12 · 1 h 5 min", with the total length to the nearest minute.
 //
 // Live entries have no length. They count among the entries but are left out of the minutes.
 // Entries that are all live read as "1 · live".
@@ -124,7 +124,7 @@ func drawQueueRows(
 //   - entries: the entries to describe.
 //
 // Returns:
-//   - string: the entry count and total length in minutes.
+//   - string: the entry count, and the total length while it is known.
 func summary(entries []queue.Entry) string {
 	var total time.Duration
 
@@ -142,10 +142,10 @@ func summary(entries []queue.Entry) string {
 		return strconv.Itoa(len(entries)) + style.Separator + caption.LiveLength
 	}
 
-	return fmt.Sprintf(
-		"%d%s%d min",
-		len(entries),
-		style.Separator,
-		int(total.Round(time.Minute)/time.Minute),
-	)
+	text := strconv.Itoa(len(entries))
+	if length := format.Minutes(total); length != "" {
+		text += style.Separator + length
+	}
+
+	return text
 }

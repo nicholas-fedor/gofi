@@ -4,7 +4,7 @@
 │▎ ◉ Albums          2 ││                    Mezzanine *                                                      esc back │
 │  ♪ Tracks          3 ││                    Massive Attack                                                            │
 │  ◇ Playlists       4 ││                                                                                              │
-│  ≡ Queue 18        5 ││                    1998  ·  Trip hop  ·  11 tracks  ·  63 min                                │
+│  ≡ Queue 18        5 ││                    1998  ·  Trip hop  ·  11 tracks  ·  1 h 3 min                             │
 │  ◎ Radio           6 ││                    FLAC · 16-bit · 44.1 kHz                                                  │
 │  ☆ Favorites         ││                                                                                              │
 │  ↺ Recently played   ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │

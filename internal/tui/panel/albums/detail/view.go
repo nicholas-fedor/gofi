@@ -5,9 +5,7 @@ package detail
 
 import (
 	"slices"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
@@ -108,25 +106,9 @@ func detailFooter(album *catalog.Album, list *detail.List) string {
 //   - string: the known parts, joined by MetaSeparator.
 func detailMeta(album *catalog.Album, list *detail.List) string {
 	count, length := detail.Totals(album, list)
-	parts := []string{format.Year(album.Year), album.Genre, trackCount(count), minutes(length)}
+	parts := []string{format.Year(album.Year), album.Genre, trackCount(count), format.Minutes(length)}
 
 	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), detail.MetaSeparator)
-}
-
-// minutes formats an album's length in whole minutes, such as "63 min". A length under a minute
-// counts as one.
-//
-// Parameters:
-//   - length: the length, or 0 when unknown.
-//
-// Returns:
-//   - string: the minutes, or "" when the length is unknown.
-func minutes(length time.Duration) string {
-	if length <= 0 {
-		return ""
-	}
-
-	return strconv.Itoa(max(int(length.Round(time.Minute)/time.Minute), 1)) + " min"
 }
 
 // trackCount formats a track count, such as "1 track" or "11 tracks".
