@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/charmbracelet/x/vt"
 )
 
 // Cell is one screen cell with its style.
@@ -268,7 +268,7 @@ func containsPanic(output string) bool {
 //
 // Returns:
 //   - []string: one string per row, without trailing spaces.
-func screenLines(emu *vt.Emulator) []string {
+func screenLines(emu *cvt.Emulator) []string {
 	lines := make([]string, 0, emu.Height())
 
 	var text strings.Builder

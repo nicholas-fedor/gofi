@@ -244,22 +244,22 @@ func (_mock *MockDialog) Land(msg tea.Msg) (tea.Cmd, bool, bool) {
 	var r0 tea.Cmd
 	var r1 bool
 	var r2 bool
-	if returnFunc, ok := ret.Get(0).(func(tea.Msg) (tea.Cmd, bool, bool)); ok {
+	if returnFunc, ok1 := ret.Get(0).(func(tea.Msg) (tea.Cmd, bool, bool)); ok1 {
 		return returnFunc(msg)
 	}
-	if returnFunc, ok := ret.Get(0).(func(tea.Msg) tea.Cmd); ok {
+	if returnFunc, ok1 := ret.Get(0).(func(tea.Msg) tea.Cmd); ok1 {
 		r0 = returnFunc(msg)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(tea.Cmd)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(tea.Msg) bool); ok {
+	if returnFunc, ok1 := ret.Get(1).(func(tea.Msg) bool); ok1 {
 		r1 = returnFunc(msg)
 	} else {
 		r1 = ret.Get(1).(bool)
 	}
-	if returnFunc, ok := ret.Get(2).(func(tea.Msg) bool); ok {
+	if returnFunc, ok1 := ret.Get(2).(func(tea.Msg) bool); ok1 {
 		r2 = returnFunc(msg)
 	} else {
 		r2 = ret.Get(2).(bool)

@@ -16,7 +16,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/charmbracelet/x/vt"
+	"charm.land/cvt"
 	"github.com/creack/pty"
 )
 
@@ -47,7 +47,7 @@ type Term struct {
 	// pty is the controlling side of the pseudo-terminal.
 	pty *os.File
 	// emu is the terminal emulator, guarded by mu.
-	emu *vt.Emulator
+	emu *cvt.Emulator
 	// cancel stops gofi with SIGTERM, then SIGKILL.
 	cancel context.CancelFunc
 	// changed receives a value when output arrives, without blocking the pump.
@@ -288,7 +288,7 @@ func Spawn(ctx context.Context, spec *Spec) (*Term, error) {
 	}
 
 	term := &Term{
-		waitErr: nil, cmd: cmd, pty: ptmx, emu: vt.NewEmulator(width, height),
+		waitErr: nil, cmd: cmd, pty: ptmx, emu: cvt.NewEmulator(width, height),
 		cancel: cancel, changed: make(chan struct{}, 1), exited: make(chan struct{}),
 		pumped: make(chan struct{}), output: nil, pumps: sync.WaitGroup{}, closeOnce: sync.Once{},
 		closeErr: nil, mu: sync.Mutex{}, writeMu: sync.Mutex{},
