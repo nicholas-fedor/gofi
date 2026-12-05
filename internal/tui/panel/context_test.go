@@ -9,6 +9,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -76,6 +77,38 @@ func TestContextClick(t *testing.T) {
 		require.Contains(t, frame, "─ Albums ─", "the table's head opens the view's own menu")
 		assert.Contains(t, frame, "│ Sort…")
 		assert.NotContains(t, frame, "Add to playlist…")
+	})
+}
+
+// TestAddClick covers the middle button on the main panel. On an album's row it adds the album
+// to the queue, as the row's Add to queue entry does. A queue entry, whose menu has no Add to
+// queue, and the panel's background take nothing, and neither opens a menu.
+func TestAddClick(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newListsRig(t)
+		angel := queue.ItemOf(library.LocalTrack("Angel"))
+
+		r.Send(live.StateMsg(playback.State{
+			Queue: []queue.Entry{{Item: angel, ID: 1}}, Current: 0, Status: playback.StatusPlaying, Volume: 1,
+		}))
+		r.Press(panelview.TabQueue.Key())
+
+		col, row := r.Cell(angel.Title)
+		r.Send(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseMiddle, Mod: 0})
+		r.Send(tea.MouseClickMsg{X: blankCol, Y: blankRow, Button: tea.MouseMiddle, Mod: 0})
+		synctest.Wait()
+		assert.NotContains(t, r.Frame(), "╭─ "+angel.Title, "no menu opens")
+
+		r.Press(panelview.TabAlbums.Key())
+
+		title := r.files.Listing[0].Title
+		col, row = r.Cell(title)
+
+		r.Ctrl.EXPECT().Add(mock.Anything, mock.Anything).Return(nil).Once()
+		r.Send(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseMiddle, Mod: 0})
+		synctest.Wait()
 	})
 }
 

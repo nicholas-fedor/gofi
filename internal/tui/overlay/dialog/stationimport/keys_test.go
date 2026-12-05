@@ -121,3 +121,29 @@ func TestDialogKeyToggles(t *testing.T) {
 	d.Key(keymap.NextFocus, "")
 	assert.Equal(t, cancelControl, d.focus.At)
 }
+
+// TestDialogScroll covers the wheel over the dialog. Each step moves the cursor among the stations,
+// even while the focus is on another control, and stops at the first and the last station.
+func TestDialogScroll(t *testing.T) {
+	t.Parallel()
+
+	d, _ := readBoardPlaylist(t)
+	d.Key(keymap.NextFocus, "")
+	require.NotEqual(t, listControl, d.focus.At)
+
+	assert.Nil(t, d.Scroll(keymap.Down))
+	d.Scroll(keymap.Down)
+	assert.Equal(t, 2, d.pos.Cursor)
+
+	for range len(d.entries) {
+		d.Scroll(keymap.Down)
+	}
+
+	assert.Equal(t, len(d.entries)-1, d.pos.Cursor)
+
+	for range len(d.entries) {
+		d.Scroll(keymap.Up)
+	}
+
+	assert.Equal(t, 0, d.pos.Cursor)
+}

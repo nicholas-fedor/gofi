@@ -71,6 +71,19 @@ type Tagged interface {
 	ClickTag(tag any) (cmd tea.Cmd, closed, ok bool)
 }
 
+// Scroller is a dialog with a list the wheel moves through, such as the stations of Import
+// M3U/PLS.
+type Scroller interface {
+	// Scroll moves the list's cursor a step for a step of the wheel, wherever the focus is.
+	//
+	// Parameters:
+	//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+	//
+	// Returns:
+	//   - tea.Cmd: the command the step starts, or nil.
+	Scroll(key string) tea.Cmd
+}
+
 // Outcome is the outcome of one of a dialog's calls, which names the dialog and the call.
 type Outcome interface {
 	// Call returns the dialog that asked and the call's number in it.

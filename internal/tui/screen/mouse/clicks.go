@@ -153,23 +153,38 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// middleClick handles a press of the middle button: over a player it plays or pauses, as space
-// does, and the tray icon's middle click. A dialog that holds the pointer takes it, and a menu over
-// a player is the zone under the pointer, so neither plays nor pauses.
+// middleClick handles a press of the middle button:
+//   - over a player it plays or pauses, as space and the tray icon's middle click do.
+//   - on a row of the open view it gives the view the focus and adds the row to the queue, as the
+//     row's Add to queue entry does.
+//
+// A dialog that holds the pointer takes the press, and so does an open menu, which is the zone
+// under the pointer. The help overlay and the menus over the panel keep it from the rows.
 //
 // Parameters:
-//   - tag: the tag of the zone under the pointer, or nil.
+//   - at: where the press came.
 //
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
-func (m *Mouse) middleClick(tag any) tea.Cmd {
-	if m.dialogs.Holds(m.size()) || !onPlayer(tag) {
+func (m *Mouse) middleClick(at tea.Mouse) tea.Cmd {
+	width, height := m.size()
+	zone, _ := m.zones.At(at.X, at.Y)
+
+	switch {
+	case m.dialogs.Holds(width, height):
 		return nil
+	case onPlayer(zone.Tag):
+		cmd, _ := m.keys.Key(keymap.Space, m.state())
+
+		return cmd
+	case m.help.Open || m.panel.Cover().Menu() != nil:
+		return nil
+	default:
+		m.panel.CloseMenus()
+		m.focus(at.X, at.Y, zone.Tag)
+
+		return m.panel.AddClick(zone.Tag)
 	}
-
-	cmd, _ := m.keys.Key(keymap.Space, m.state())
-
-	return cmd
 }
 
 // controlClick does what a click on a player's controls row does:

@@ -110,6 +110,29 @@ func (h *Host) Paste(text string, width, height int) (tea.Cmd, bool) {
 	}
 }
 
+// Scroll hands a step of the wheel to the dialog open over the screen, when it has a list the
+// wheel moves through.
+//
+// Parameters:
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - tea.Cmd: the command the step starts, or nil.
+func (h *Host) Scroll(key string, width, height int) tea.Cmd {
+	if !h.shows(width, height) {
+		return nil
+	}
+
+	scroller, ok := h.dialog.(Scroller)
+	if !ok {
+		return nil
+	}
+
+	return scroller.Scroll(key)
+}
+
 // Land hands an outcome to the dialog open over the screen, then to the dialog beneath it, whether
 // either shows or not.
 //

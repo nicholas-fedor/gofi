@@ -54,6 +54,16 @@ func (f *Form) Paste(text string) {
 	}
 }
 
+// Scroll moves the cursor of the open picker's menu a step. While no menu is open it does nothing.
+//
+// Parameters:
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+func (f *Form) Scroll(key string) {
+	if f.menu.open {
+		f.menuKey(key)
+	}
+}
+
 // typeKey handles a key press that neither presses nor moves the focus. On a picker it changes
 // the browser or the profile. On a row, space checks or unchecks it. In a field it edits the
 // field, which clears a refusal.

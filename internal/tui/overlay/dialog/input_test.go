@@ -6,10 +6,27 @@ package dialog
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
+
+// scrollingDialog is a dialog with a list the wheel moves through, which records each step.
+type scrollingDialog struct {
+	fakeDialog
+
+	// steps are the steps of the wheel the dialog took, in order.
+	steps []string
+}
+
+// Scroll records the step.
+func (d *scrollingDialog) Scroll(key string) tea.Cmd {
+	d.steps = append(d.steps, key)
+
+	return nil
+}
 
 // emptyHost returns a host with no dialog open and no specs.
 //
@@ -67,4 +84,24 @@ func TestFlowHolds(t *testing.T) {
 	h.dialog = &fakeDialog{}
 	assert.False(t, h.Takes(BeneathZone{Index: 0}))
 	assert.True(t, h.Takes(ControlZone{Index: 0}))
+}
+
+// TestHostScroll covers the wheel over the dialogs. The dialog open over the screen takes each
+// step when it has a list. A dialog without one, no dialog and a window too small to show the
+// dialog take none.
+func TestHostScroll(t *testing.T) {
+	t.Parallel()
+
+	h := emptyHost()
+	assert.Nil(t, h.Scroll(keymap.Down, 120, 36), "no dialog")
+
+	h.dialog = &fakeDialog{}
+	assert.Nil(t, h.Scroll(keymap.Down, 120, 36), "a dialog without a list")
+
+	scrolling := &scrollingDialog{fakeDialog: fakeDialog{}, steps: nil}
+	h.dialog = scrolling
+	h.Scroll(keymap.Down, 120, 36)
+	h.Scroll(keymap.Up, 120, 36)
+	h.Scroll(keymap.Down, 30, 5)
+	assert.Equal(t, []string{keymap.Down, keymap.Up}, scrolling.steps)
 }

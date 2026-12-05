@@ -294,7 +294,7 @@ func (m *Mouse) leftClick(at tea.Mouse) tea.Cmd {
 
 // mouseDown handles a press of a mouse button, and ends a drag whose release never came. The left
 // button clicks, the right one opens a context menu, and the middle one plays or pauses over a
-// player.
+// player or adds a row to the queue.
 //
 // Parameters:
 //   - at: where the press came and which button it was.
@@ -310,17 +310,15 @@ func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
 	case tea.MouseRight:
 		return m.rightClick(at)
 	case tea.MouseMiddle:
-		zone, _ := m.zones.At(at.X, at.Y)
-
-		return m.middleClick(zone.Tag)
+		return m.middleClick(at)
 	default:
 		return nil
 	}
 }
 
 // mouseWheel handles a step of the wheel over the zone under the pointer. An open menu takes the
-// wheel over it and drops it elsewhere. The help overlay, the remove dialog, the flow dialogs and
-// the Welcome dialog drop it.
+// wheel over it and drops it elsewhere. While a dialog holds the pointer, the wheel moves through
+// its list when it has one, and does nothing else.
 //
 // Parameters:
 //   - at: where the wheel turned and which way.
@@ -340,14 +338,15 @@ func (m *Mouse) mouseWheel(at tea.Mouse) tea.Cmd {
 	}
 
 	zone, _ := m.zones.At(at.X, at.Y)
-	dialogHolds := m.dialogs.Holds(m.size())
+	width, height := m.size()
+	dialogHolds := m.dialogs.Holds(width, height)
 
 	if cmd, ok := m.panel.MenuScroll(zone.Tag, key); ok {
 		return cmd
 	}
 
 	if dialogHolds {
-		return nil
+		return m.dialogs.Scroll(key, width, height)
 	}
 
 	if cmd, ok := m.zoneScroll(zone.Tag, key); ok {

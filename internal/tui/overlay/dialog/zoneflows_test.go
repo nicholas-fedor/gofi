@@ -88,7 +88,7 @@ func TestFlowDialogClicks(t *testing.T) {
 
 		before := fr.Frame()
 		fr.Send(tea.MouseWheelMsg{X: 1, Y: 1, Button: tea.MouseWheelDown, Mod: 0})
-		assert.Equal(t, before, fr.Frame(), "the wheel is dropped")
+		assert.Equal(t, before, fr.Frame(), "a dialog without a list drops the wheel")
 
 		fr.Click(fr.Cell("Cancel    Add source"))
 		assert.NotContains(t, fr.Frame(), subsonicTitle)

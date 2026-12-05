@@ -114,10 +114,8 @@ func TestDoubleClick(t *testing.T) {
 	})
 }
 
-// TestOtherButtons covers the mouse buttons and moves that do not click.
-//
-// The middle button changes nothing. A release or motion with no drag does nothing, and the wheel
-// turned sideways does nothing too.
+// TestOtherButtons covers the mouse moves that do not click. A release or motion with no drag does
+// nothing, and the wheel turned sideways does nothing too.
 func TestOtherButtons(t *testing.T) {
 	t.Parallel()
 
@@ -125,11 +123,26 @@ func TestOtherButtons(t *testing.T) {
 		r := newMouseRig(t, 120, 36)
 		col, row := r.cellOf(t, "Dummy", 0)
 
-		assert.Nil(t, r.Update(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseMiddle, Mod: 0}))
 		assert.Nil(t, r.Update(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 		assert.Nil(t, r.Update(tea.MouseMotionMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 		assert.Nil(t, r.Update(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelLeft, Mod: 0}))
 		assert.True(t, selected(t, r.Rig, "Mezzanine"))
+	})
+}
+
+// TestMiddleClick covers the middle button on a row of the open view. It moves the cursor to the
+// row and adds the row's album to the queue, as the row's Add to queue entry does.
+func TestMiddleClick(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		col, row := r.cellOf(t, "Dummy", 0)
+
+		r.Ctrl.EXPECT().Add(mock.Anything, mock.Anything).Return(nil).Once()
+		r.Send(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseMiddle, Mod: 0})
+		synctest.Wait()
+		assert.True(t, selected(t, r.Rig, "Dummy"), "the cursor moves to the row")
 	})
 }
 

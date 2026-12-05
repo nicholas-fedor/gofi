@@ -104,10 +104,12 @@ const (
 	noneCheckedCopy = "Check a station to import"
 )
 
-// The Import dialog is an open dialog that names its blank rows.
+// The Import dialog is an open dialog that names its blank rows and moves through its stations
+// with the wheel.
 var (
-	_ dialog.Dialog = (*importDialog)(nil)
-	_ box.GapLister = (*importDialog)(nil)
+	_ dialog.Dialog   = (*importDialog)(nil)
+	_ box.GapLister   = (*importDialog)(nil)
+	_ dialog.Scroller = (*importDialog)(nil)
 )
 
 // newDialog returns the Import dialog with an empty path in focus.

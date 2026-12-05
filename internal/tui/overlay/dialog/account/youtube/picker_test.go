@@ -131,3 +131,20 @@ func TestYouTubeEditStartsOnFound(t *testing.T) {
 	d := ytEdit(t, newFakeYouTube(t), youtubelogin.Login{})
 	assert.Equal(t, "brave", d.browserName())
 }
+
+// TestYouTubeScroll covers the wheel over the form. Each step moves the cursor of the open picker's
+// menu. With no menu open it changes nothing.
+func TestYouTubeScroll(t *testing.T) {
+	t.Parallel()
+
+	f := browserMenuBoard(t)
+	f.Scroll(keymap.Down)
+	f.Scroll(keymap.Down)
+	f.Scroll(keymap.Up)
+	assert.Equal(t, 1, f.menu.cursor)
+	assert.True(t, f.menu.open, "the wheel chooses nothing")
+
+	f.menu.open = false
+	f.Scroll(keymap.Down)
+	assert.Equal(t, 1, f.menu.cursor)
+}

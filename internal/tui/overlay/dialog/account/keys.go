@@ -79,6 +79,22 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 	return nil
 }
 
+// Scroll moves the cursor of the YouTube form's open picker menu a step. Every other step does
+// nothing.
+//
+// Parameters:
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *Dialog) Scroll(key string) tea.Cmd {
+	if d.ownShows() {
+		d.own.Scroll(key)
+	}
+
+	return nil
+}
+
 // answer adds the option chosen or closes the dialog, as a key or a click on the options asks.
 //
 // Parameters:

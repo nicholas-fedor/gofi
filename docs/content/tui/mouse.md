@@ -4,7 +4,7 @@ description: What a click, a double-click, the wheel and a drag do in each part 
 weight: 10
 ---
 
-gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click, a drag or the wheel on the progress bar seeks. The middle button over a player plays or pauses. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the favorite star, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
+gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click, a drag or the wheel on the progress bar seeks. The middle button over a player plays or pauses, and on a row it adds the row to the queue. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the favorite star, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
 
 ## Everywhere
 
@@ -50,6 +50,8 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Up next panel   | Focuses the panel and selects                        | Plays the entry                                                                                                           | Scrolls                            |
 | Now playing     | Opens what a [link](/tui/now-playing/#links) names   | Plays an UP NEXT entry                                                                                                    |                                    |
 
+The middle button on a row puts the cursor on it and adds it to the queue, as the row's **Add to queue** entry in its [context menu](#context-menus) does. On a track you [selected](/tui/keys/#selecting-several-tracks) it adds every selected track. A row whose menu has no **Add to queue**, such as a Queue entry, takes no middle click.
+
 In the Tracks view, the album and playlist details and the Queue view, a click with `ctrl` held adds the track to the [selection](/tui/keys/#selecting-several-tracks), or takes it out, and a click with `shift` held selects every track from where the selection started. Kitty, WezTerm and Ghostty keep `shift` and a click for their own text selection unless set otherwise. In Ghostty, set `mouse-shift-capture = true` to pass it to gofi.
 
 The panels' borders hold more controls:
@@ -66,7 +68,7 @@ The panels' borders hold more controls:
 - **Search**: a click on a source's header shows that source's results alone, or every source again.
 - **Settings**: a click on a choice chooses it, on a stepper's `‹` or `›` steps it, and on a button presses it. In Appearance, **Import…** opens the Import theme dialog, **Export…** saves the theme under the cursor, and **Auto**, **Dark** and **Light** preview that appearance.
 
-In the source, sort and add source menus and Browse's picker menus, a click chooses an entry, and a click outside closes the menu. In a dialog, a click on a field focuses it and a click on a button presses it. In Add YouTube and Edit YouTube, a click on the **Browser cookies** or **Google account** row checks or unchecks it, a click on a dimmed field checks its row, a click on the browser or profile picker opens its menu, and a click on an entry chooses it. In Import M3U/PLS, a click on a station checks or unchecks it. While a menu or dialog is open, clicks elsewhere do nothing else.
+In the source, sort and add source menus and Browse's picker menus, a click chooses an entry, and a click outside closes the menu. In a dialog, a click on a field focuses it and a click on a button presses it. In Add YouTube and Edit YouTube, a click on the **Browser cookies** or **Google account** row checks or unchecks it, a click on a dimmed field checks its row, a click on the browser or profile picker opens its menu, and a click on an entry chooses it. In Import M3U/PLS, a click on a station checks or unchecks it. The wheel moves through the stations of Import M3U/PLS and the open browser or profile menu of Add YouTube and Edit YouTube. Every other dialog drops the wheel. While a menu or dialog is open, clicks elsewhere do nothing else.
 
 ## Context Menus
 

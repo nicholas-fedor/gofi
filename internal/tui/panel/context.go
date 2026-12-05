@@ -107,6 +107,36 @@ func (p *Panel) OpenContext(own view.ContextMenu, rows []view.Row, col, row int)
 	p.context.Open(own.Title, actions, places, col, row)
 }
 
+// AddClick adds the row a middle click hit to the queue, as the Add to queue entry of the row's
+// context menu does. The view the main panel shows puts its cursor on the row first. On the rows
+// the user picked, it adds them all. A row whose menu has no Add to queue, such as a queue entry,
+// and the panel's background take nothing.
+//
+// Parameters:
+//   - tag: the tag of the zone the middle click hit, or nil for no zone.
+//
+// Returns:
+//   - tea.Cmd: what moving the cursor started, with the press of the Add to queue key, or nil.
+func (p *Panel) AddClick(tag any) tea.Cmd {
+	part := p.cover.ShownPart()
+	if _, background := tag.(view.BackgroundZone); part == nil || tag == nil || background {
+		return nil
+	}
+
+	own, cmd, ok := part.Context(tag)
+	if !ok {
+		return cmd
+	}
+
+	for i := range own.Entries {
+		if own.Entries[i].Key == keymap.Add {
+			return tea.Batch(cmd, p.choose(&own.Entries[i]))
+		}
+	}
+
+	return cmd
+}
+
 // choose acts on an entry of the context menu. The shared entries act on their row. Play next goes
 // to the view the menu is the view's own entries of, which acts on the row under its cursor.
 // Another entry asks for what it names, or for a press of its key, which then acts on the row

@@ -384,3 +384,24 @@ func browserMenuBoard(t *testing.T) *Dialog {
 
 	return d
 }
+
+// TestYouTubeScrollPicker covers the wheel over the dialog while the profile picker's menu is open.
+// Each step moves the menu's cursor, as the arrow keys do, so enter adds the profile the wheel
+// reached.
+func TestYouTubeScrollPicker(t *testing.T) {
+	t.Parallel()
+
+	adder := newFakeYouTube(t)
+	d := ytChecked(t, New(withProfiles(ytDeps(t, adder, youtubelogin.Login{}), "firefox", "-work", "work"), named(t, gofiaccounts.KindYouTube)),
+		accounts.Ways{})
+	landOpen(t, d)
+	ytClick(t, d, cookiesLabel)
+	ytClick(t, d, profileLabel)
+
+	assert.Nil(t, d.Scroll(keymap.Down))
+	d.Scroll(keymap.Down)
+	designtest.Keys(t, d, keymap.Enter)
+
+	land(t, d, ytSubmit(d))
+	assert.Equal(t, "cookies firefox:work", adder.Called())
+}

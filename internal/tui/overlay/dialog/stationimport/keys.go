@@ -65,6 +65,19 @@ func (d *importDialog) Paste(text string) tea.Cmd {
 	return nil
 }
 
+// Scroll moves the cursor among the stations a step, wherever the focus is.
+//
+// Parameters:
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (d *importDialog) Scroll(key string) tea.Cmd {
+	d.step(key)
+
+	return nil
+}
+
 // listKey handles a key press while the stations have focus:
 //   - the list keys move the cursor.
 //   - space checks or unchecks the station under it.
@@ -82,11 +95,20 @@ func (d *importDialog) listKey(key string) {
 	case key == keymap.NextFocus || key == keymap.PrevFocus:
 		d.focus.Move(key)
 	case paging.Moves(key):
-		d.pos.Cursor = paging.Moved(d.pos.Cursor, len(d.entries), listRows, key)
-		d.pos.Offset = paging.Scrolled(d.pos.Offset, d.pos.Cursor, listRows, len(d.entries))
+		d.step(key)
 	default:
 		// Other keys do nothing on the stations.
 	}
+}
+
+// step moves the cursor among the stations for a list key, and scrolls the list to keep it in
+// view.
+//
+// Parameters:
+//   - key: the list key, such as down or page down.
+func (d *importDialog) step(key string) {
+	d.pos.Cursor = paging.Moved(d.pos.Cursor, len(d.entries), listRows, key)
+	d.pos.Offset = paging.Scrolled(d.pos.Offset, d.pos.Cursor, listRows, len(d.entries))
 }
 
 // press presses the control in focus. The File field reads the playlist. The stations and Import
