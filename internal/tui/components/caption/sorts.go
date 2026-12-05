@@ -69,3 +69,27 @@ func PlaylistSortName(order catalog.PlaylistSort, count string) string {
 		return order.String()
 	}
 }
+
+// TrackSortName returns the name the Tracks panel's sort picker and sort menu give a track order.
+//
+// Parameters:
+//   - order: the order.
+//
+// Returns:
+//   - string: the name, such as Artist or Recently added.
+func TrackSortName(order catalog.TrackSort) string {
+	switch order {
+	case catalog.TrackArtist:
+		return SortName(catalog.SortArtist)
+	case catalog.TrackTitle:
+		return "Title"
+	case catalog.TrackAlbum:
+		return "Album"
+	case catalog.TrackAdded:
+		return SortName(catalog.SortAdded)
+	case catalog.TrackLength:
+		return "Length"
+	default:
+		return order.String()
+	}
+}

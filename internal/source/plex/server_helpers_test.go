@@ -287,7 +287,7 @@ func listTracks(ctx context.Context, server source.Server, query catalog.ListQue
 		return catalog.Page[catalog.Track]{}, errNotListed
 	}
 
-	return tracks.Tracks(ctx, query)
+	return tracks.Tracks(ctx, catalog.TrackQuery{Offset: query.Offset, Limit: query.Limit})
 }
 
 // listPlaylists asks a server for a page of its playlists, through [source.PlaylistBrowser].

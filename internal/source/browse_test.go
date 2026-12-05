@@ -145,7 +145,7 @@ func (b *countedBrowser) Artists(context.Context, catalog.ListQuery) (catalog.Pa
 }
 
 // Tracks reports the track count.
-func (b *countedBrowser) Tracks(context.Context, catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+func (b *countedBrowser) Tracks(context.Context, catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	return catalog.Page[catalog.Track]{Items: nil, Total: b.tracks}, b.fails("tracks")
 }
 

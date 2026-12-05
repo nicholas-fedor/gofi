@@ -93,6 +93,9 @@ type Connection struct {
 	// Reversible are the orders of Sorts the source also lists the other way, as
 	// [catalog.AlbumQuery.Reversed] asks. A source that names none lists each order one way only.
 	Reversible []catalog.AlbumSort
+	// TrackSorts are the track orders the source lists its tracks in, each either way, in menu
+	// order. A source that names none lists them in its own order alone.
+	TrackSorts []catalog.TrackSort
 	// PlaylistSorts are the playlist orders the source lists its playlists in, in the sort menu's
 	// order, its default first.
 	//

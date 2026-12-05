@@ -6,6 +6,7 @@ package tracks
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -42,8 +43,22 @@ type State struct {
 	// pickers is the source and sort pickers in the panel's top border, with the menu one of
 	// them shows.
 	pickers menu.Pickers
+	// order is the order the view lists every track in, and the orders the source offers.
+	order order
 	// favorites reports whether the view lists the source's favorite tracks alone.
 	favorites bool
+}
+
+// order is the order of the Tracks view's listing, as its sort menu chooses it, and the orders the
+// active source offers. The order chosen stays for the session.
+type order struct {
+	// offered are the orders the active source lists its tracks in, either way, in menu order. A
+	// source that names none lists by artist alone, and only its own way.
+	offered []catalog.TrackSort
+	// chosen is the order chosen.
+	chosen catalog.TrackSort
+	// reversed reports whether the order chosen runs the other way.
+	reversed bool
 }
 
 // The Tracks view is a tab's view.
@@ -63,6 +78,7 @@ func New(rt *view.Runtime) *State {
 		down:      nil,
 		list:      list.New(func(page list.PageMsg[catalog.Track]) tea.Msg { return pageMsg{PageMsg: page} }),
 		pickers:   menu.Pickers{},
+		order:     order{offered: nil, chosen: catalog.TrackArtist, reversed: false},
 		source:    "",
 		favorites: false,
 	}
@@ -231,11 +247,12 @@ func (s *State) sync() bool {
 	}
 
 	s.source, s.down = src.Name, src.Err
+	s.order.offered = slices.Clone(src.TrackSorts)
 
 	var pager list.Pager[catalog.Track]
 
 	if lists && src.Err == nil {
-		pager = pagerOf(lister)
+		pager = pagerOf(lister, s.order.inUse(), s.order.flipped())
 	}
 
 	s.list.Reset(src.Key, gen, pager)
@@ -243,20 +260,55 @@ func (s *State) sync() bool {
 	return true
 }
 
-// pagerOf returns what asks a source for a page of its tracks.
+// pagerOf returns what asks a source for a page of its tracks in an order.
 //
 // Parameters:
 //   - lister: lists the source's tracks, or its favorite tracks.
+//   - sort: the order.
+//   - reversed: whether the order runs the other way.
 //
 // Returns:
 //   - list.Pager[catalog.Track]: the pager.
-func pagerOf(lister source.TrackBrowser) list.Pager[catalog.Track] {
+func pagerOf(lister source.TrackBrowser, sort catalog.TrackSort, reversed bool) list.Pager[catalog.Track] {
 	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Track], error) {
-		page, err := lister.Tracks(ctx, catalog.ListQuery{Offset: offset, Limit: limit})
+		page, err := lister.Tracks(ctx, catalog.TrackQuery{
+			Offset: offset, Limit: limit, Sort: sort, Reversed: reversed,
+		})
 		if err != nil {
 			return catalog.Page[catalog.Track]{}, fmt.Errorf("load tracks: %w", err)
 		}
 
 		return page, nil
 	}
+}
+
+// flipped reports whether the listing runs its order the other way: the order chosen was flipped,
+// and the active source lists the order in use either way.
+//
+// Returns:
+//   - bool: whether the listing runs the other way.
+func (o *order) flipped() bool {
+	return o.reversed && slices.Contains(o.offered, o.inUse())
+}
+
+// inUse returns the order the listing runs in: the order chosen, where the active source offers
+// it, or by artist.
+//
+// Returns:
+//   - catalog.TrackSort: the order.
+func (o *order) inUse() catalog.TrackSort {
+	return catalog.SupportedSort(o.offered, o.chosen)
+}
+
+// menu returns the orders the sort menu offers: those the active source offers, or by artist
+// alone.
+//
+// Returns:
+//   - []catalog.TrackSort: the orders, in menu order.
+func (o *order) menu() []catalog.TrackSort {
+	if len(o.offered) == 0 {
+		return []catalog.TrackSort{catalog.TrackArtist}
+	}
+
+	return o.offered
 }

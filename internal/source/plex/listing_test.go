@@ -5,6 +5,8 @@ package plex
 
 import (
 	"net/url"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -139,7 +141,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"420"}, refs(albums.Items))
 
-	tracks, err := server.Tracks(ctx, catalog.ListQuery{Offset: 1, Limit: 5})
+	tracks, err := server.Tracks(ctx, catalog.TrackQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Track{{
 		Source: plexKey, Ref: "431", Title: "Track 4-0-2", Artist: "Artist 4-0", ArtistRef: "410",
@@ -147,6 +149,35 @@ func TestServerListingsCarryKey(t *testing.T) {
 		Duration: time.Minute,
 	}}, tracks.Items)
 	assert.Equal(t, 2, tracks.Total)
+}
+
+// TestServerTrackOrders covers the tracks of a library listed in another order and that order run
+// the other way, each library in the order asked, and an order that names nothing refused.
+func TestServerTrackOrders(t *testing.T) {
+	t.Parallel()
+
+	server, _, _ := countedServer(t, [2]int{2, 0})
+	ctx := t.Context()
+
+	byTitle, err := server.Tracks(ctx, catalog.TrackQuery{Offset: 0, Limit: 10, Sort: catalog.TrackTitle})
+	require.NoError(t, err)
+	require.Len(t, byTitle.Items, 4)
+	assert.True(t, slices.IsSortedFunc(byTitle.Items, func(a, b catalog.Track) int {
+		return strings.Compare(a.Title, b.Title)
+	}), "A to Z")
+
+	backward, err := server.Tracks(ctx, catalog.TrackQuery{
+		Offset: 0, Limit: 10, Sort: catalog.TrackAlbum, Reversed: true,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Album 3-1", "Album 3-1", "Album 3-0", "Album 3-0"}, []string{
+		backward.Items[0].Album, backward.Items[1].Album, backward.Items[2].Album, backward.Items[3].Album,
+	}, "albums Z to A, each album's tracks in their order")
+	assert.Less(t, backward.Items[0].Number, backward.Items[1].Number)
+
+	_, err = server.Tracks(ctx, catalog.TrackQuery{Offset: 0, Limit: 10, Sort: catalog.TrackSort(99)})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+	assert.Equal(t, catalog.TrackSorts(), server.Orders().Tracks, "the server offers every track order")
 }
 
 // TestServerListingFailures covers a library that cannot be listed failing the whole page, with
@@ -160,7 +191,7 @@ func TestServerListingFailures(t *testing.T) {
 	_, err := server.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
 	require.ErrorContains(t, err, "list artists")
 
-	_, err = server.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
+	_, err = server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 5})
 	require.ErrorContains(t, err, "list tracks")
 }
 
@@ -197,7 +228,7 @@ func plexArtistRefs(t *testing.T, server *server, query catalog.ListQuery) ([]st
 func plexTrackRefs(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
 	t.Helper()
 
-	page, err := server.Tracks(t.Context(), query)
+	page, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: query.Offset, Limit: query.Limit})
 
 	return trackRefs(page.Items), page.Total, err
 }

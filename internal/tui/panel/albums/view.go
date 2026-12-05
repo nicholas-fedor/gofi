@@ -159,7 +159,12 @@ func drawList(
 
 	spec := grid.Panel(headOf(look, false), state.albums, area.Width, pos.Offset, visible, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	columns := arrowed(columnsOf(&inside), state.order.inUse(state.artist), state.order.reversed(state.artist))
+	columns := columnsOf(&inside)
+
+	// The favorites list in the order they were favorited, which no column names.
+	if !state.listsFavorites() {
+		columns = arrowed(columns, state.order.inUse(state.artist), state.order.reversed(state.artist))
+	}
 
 	var now time.Time
 

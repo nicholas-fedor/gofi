@@ -293,7 +293,8 @@ func (c Catalog) trackAlbum(id string) (int, bool) {
 	return number, isTrack && err == nil && number >= 0 && number < c.Albums
 }
 
-// tracks answers a listing of tracks: those a search finds, one album's, or every track.
+// tracks answers a listing of tracks: those a search finds, one album's, or every track. Every
+// track lists in the album artist order, whichever order gofi asks for.
 //
 // Parameters:
 //   - resp: the response.
@@ -314,7 +315,17 @@ func (c Catalog) tracks(resp http.ResponseWriter, req *http.Request) {
 
 		c.Reply(resp, query, c.TrackItems(number), 0)
 	default:
-		c.Page(resp, query, "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName", c.TrackItems(-1))
+		// Every track order gofi asks for lists the tracks in the one order the fake keeps.
+		sortBy := "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName"
+		asked := []string{
+			"SortName", "Album,ParentIndexNumber,IndexNumber,SortName", "DateCreated,SortName", "Runtime,SortName",
+		}
+
+		if slices.Contains(asked, query.Get("SortBy")) {
+			sortBy = query.Get("SortBy")
+		}
+
+		c.Page(resp, query, sortBy, c.TrackItems(-1))
 	}
 }
 

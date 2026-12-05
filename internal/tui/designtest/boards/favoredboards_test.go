@@ -27,7 +27,8 @@ import (
 // favoredBoards returns how the rig builds the boards that mark favorites.
 //
 // Each of these boards plays a favorite, which the player marks:
-//   - the Tracks board with six favorite tracks, Reckoner just marked under its toast.
+//   - the Tracks board with six favorite tracks, Reckoner just marked under its toast, and the
+//     same board with the sort menu open.
 //   - the Albums board listing the local files' twelve favorite albums alone, with the cursor on
 //     Blue Lines.
 //   - the Artists board with six favorite artists, two of Massive Attack's albums and two of
@@ -45,6 +46,8 @@ func favoredBoards(board string) (boardBuild, bool) {
 	switch board {
 	case "tracks-120x36-favorites":
 		return favoriteMarked(tracksBuild(keepTracks)), true
+	case "tracks-120x36-sort-menu":
+		return tracksSortMenuBoard, true
 	case "albums-120x36-favorites":
 		return favoriteAlbumsBoard, true
 	case "artists-120x36-favorites":
@@ -54,6 +57,26 @@ func favoredBoards(board string) (boardBuild, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// tracksSortMenuBoard builds the Tracks board with its six favorite tracks and the sort menu open:
+// the local files' track orders and, below a rule, Favorites only.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func tracksSortMenuBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := tracksBuild(keepTracks)(t, board, width, height)
+	r.Press(keymap.SortMenu)
+
+	return r
 }
 
 // TestContextMenuFavorite covers the favorite entry of a context menu:

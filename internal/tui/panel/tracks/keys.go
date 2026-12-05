@@ -6,6 +6,7 @@ package tracks
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -18,8 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// sorts is the sort side of the Tracks view's pickers. Its menu offers the one order the view
-// lists in and, below a rule, Favorites only, while gofi keeps favorites.
+// sorts is the sort side of the Tracks view's pickers. Its menu offers the orders the active
+// source offers, or by artist alone, and, below a rule, Favorites only, while gofi keeps
+// favorites.
 type sorts struct {
 	// state is the view.
 	state *State
@@ -28,10 +30,6 @@ type sorts struct {
 // playLimit is the most tracks enter queues: the track under the cursor and the loaded tracks
 // after it, as many as a page holds.
 const playLimit = catalog.DefaultPageSize
-
-// sortLabel names the order of the Tracks view's listing. The local files list by each track's
-// artist, then album and track number, and the servers list their tracks the way they keep them.
-const sortLabel = "Artist"
 
 // The Tracks view's orders serve its pickers.
 var _ menu.Sorts = sorts{state: nil}
@@ -91,40 +89,57 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	}
 }
 
-// InUse returns the entry the view lists in: Favorites only, or the one order.
+// InUse returns the entry the view lists in: Favorites only, or the order in use.
 //
 // Returns:
-//   - int: 1 while Favorites only lists, or 0.
+//   - int: the entry.
 func (o sorts) InUse() int {
+	orders := o.state.order.menu()
 	if o.state.favorites {
-		return 1
+		return len(orders)
 	}
 
-	return 0
+	return max(slices.Index(orders, o.state.order.inUse()), 0)
 }
 
-// Names returns the sort menu's entries: the one order and Favorites only.
+// Names returns the sort menu's entries: the orders, then Favorites only while gofi keeps
+// favorites.
 //
 // Returns:
-//   - []string: the entries, or nil while gofi keeps no favorites, which leaves the menu nothing
-//     to offer.
+//   - []string: the entries, or nil while the menu would offer the order in use alone.
 func (o sorts) Names() []string {
-	if o.state.rt.Favorites == nil {
+	orders := o.state.order.menu()
+	names := make([]string, 0, len(orders)+1)
+
+	for _, order := range orders {
+		names = append(names, caption.TrackSortName(order))
+	}
+
+	if o.state.rt.Favorites != nil {
+		names = append(names, caption.FavoritesOnly)
+	}
+
+	// One entry is the order in use alone, which leaves nothing to choose.
+	if len(names) == 1 {
 		return nil
 	}
 
-	return []string{sortLabel, caption.FavoritesOnly}
+	return names
 }
 
-// Rule returns the entry a rule shows above: Favorites only.
+// Rule returns the entry a rule shows above: Favorites only, while gofi keeps favorites.
 //
 // Returns:
-//   - int: 1.
-func (sorts) Rule() int {
-	return 1
+//   - int: the entry, or 0 for none.
+func (o sorts) Rule() int {
+	if o.state.rt.Favorites == nil {
+		return 0
+	}
+
+	return len(o.state.order.menu())
 }
 
-// Sort lists every track, or the favorite tracks alone after the first entry.
+// Sort lists every track in the order chosen, or the favorite tracks alone after the orders.
 //
 // Parameters:
 //   - at: the entry chosen.
@@ -132,11 +147,12 @@ func (sorts) Rule() int {
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil when the view lists them already.
 func (o sorts) Sort(at int) tea.Cmd {
-	if at > 0 {
-		return o.state.listFavorites()
+	orders := o.state.order.menu()
+	if at < len(orders) {
+		return o.state.sortBy(orders[at])
 	}
 
-	return o.state.listEvery()
+	return o.state.listFavorites()
 }
 
 // enqueue hands the tracks the user picked to the queue, or the track under the cursor, as a and
@@ -218,22 +234,6 @@ func (s *State) from(first, limit int) []queue.Item {
 	return items
 }
 
-// listEvery lists every track of the source again, from the top, in place of its favorites.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the view lists every track already.
-func (s *State) listEvery() tea.Cmd {
-	if !s.favorites {
-		return nil
-	}
-
-	// A listing of no generation is listed again at once, from the source's first track.
-	s.favorites = false
-	s.list.Reset(s.list.Key(), 0, nil)
-
-	return s.Open()
-}
-
 // listFavorites lists the source's favorite tracks alone, from the top.
 //
 // Returns:
@@ -245,21 +245,54 @@ func (s *State) listFavorites() tea.Cmd {
 	}
 
 	s.favorites = true
+
+	return s.listAgain()
+}
+
+// listAgain lists the source again from the top, as a new source does.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages.
+func (s *State) listAgain() tea.Cmd {
+	// A listing of no generation is listed again at once, from the source's first track.
 	s.list.Reset(s.list.Key(), 0, nil)
 
 	return s.Open()
 }
 
-// order returns the sort picker's text: the order the view lists in, or Favorites only.
+// sortText returns the sort picker's text: the order the view lists in, or Favorites only.
 //
 // Returns:
 //   - string: the text.
-func (s *State) order() string {
+func (s *State) sortText() string {
 	if s.favorites {
 		return caption.FavoritesOnly
 	}
 
-	return sortLabel
+	return caption.TrackSortName(s.order.inUse())
+}
+
+// sortBy chooses the order every track lists in, which stays for the session, and lists every
+// track again in place of the favorites alone. Choosing the order in use again runs it the other
+// way, where the source lists it so, and another order runs its own way first. When the order or
+// its direction changes, the source lists again from the top.
+//
+// Parameters:
+//   - chosen: the chosen order.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages, or nil when the listing stays the same.
+func (s *State) sortBy(chosen catalog.TrackSort) tea.Cmd {
+	before, backward, favored := s.order.inUse(), s.order.flipped(), s.favorites
+	flip := chosen == before && !favored && slices.Contains(s.order.offered, chosen)
+
+	s.order.chosen, s.order.reversed, s.favorites = chosen, flip && !backward, false
+
+	if s.order.inUse() == before && s.order.flipped() == backward && !favored {
+		return nil
+	}
+
+	return s.listAgain()
 }
 
 // play replaces the queue with the tracks the user picked and plays the first. With none picked,

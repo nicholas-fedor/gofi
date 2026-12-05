@@ -68,7 +68,7 @@ func FuzzDecode(f *testing.F) {
 			t.Fatal(err)
 		}
 
-		items, _, err := client.Tracks(t.Context(), "u1", 0, 1)
+		items, _, err := client.Tracks(t.Context(), "u1", &catalog.TrackQuery{Offset: 0, Limit: 1})
 		if err != nil {
 			return
 		}

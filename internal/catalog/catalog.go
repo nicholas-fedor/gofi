@@ -213,21 +213,26 @@ func (k Kind) String() string {
 	}
 }
 
-// SupportedSort returns the order a source lists albums in when it is asked for chosen: chosen
-// itself when the source offers it, and recently added otherwise, which every source supports.
+// SupportedSort returns the order a source lists in when it is asked for chosen: chosen itself
+// when the source offers it, and otherwise the zero order, which every source supports. That is
+// recently added for albums and by artist for tracks.
 //
 // Parameters:
 //   - offered: the orders the source offers.
 //   - chosen: the chosen order.
 //
 // Returns:
-//   - AlbumSort: the order to list in.
-func SupportedSort(offered []AlbumSort, chosen AlbumSort) AlbumSort {
+//   - S: the order to list in.
+//
+//nolint:ireturn // S is a concrete order type, not an interface.
+func SupportedSort[S AlbumSort | TrackSort](offered []S, chosen S) S {
 	if slices.Contains(offered, chosen) {
 		return chosen
 	}
 
-	return SortAdded
+	var every S
+
+	return every
 }
 
 // OfferedPlaylistSorts returns the playlist orders a source offers: those it declares, its

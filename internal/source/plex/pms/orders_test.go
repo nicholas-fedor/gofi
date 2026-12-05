@@ -1,0 +1,81 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package pms
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+)
+
+// TestAlbumOrderReversed covers each album order's sort parameter run the other way: the first
+// field takes the other direction and the tiebreaks stay. The random order is refused that way.
+func TestAlbumOrderReversed(t *testing.T) {
+	t.Parallel()
+
+	for sort, want := range map[catalog.AlbumSort]string{
+		catalog.SortAdded: "addedAt", catalog.SortName: "titleSort:desc",
+		catalog.SortArtist: "artist.titleSort:desc,album.titleSort,album.index,album.id,album.originallyAvailableAt",
+		catalog.SortYear:   "year:desc,titleSort", catalog.SortPlays: "viewCount",
+	} {
+		got, err := albumOrder(&catalog.AlbumQuery{
+			Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: sort, Reversed: true,
+		})
+		require.NoError(t, err, sort.String())
+		assert.Equal(t, want, got, sort.String())
+	}
+
+	_, err := albumOrder(&catalog.AlbumQuery{
+		Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: catalog.SortRandom, Reversed: true,
+	})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+}
+
+// TestTrackOrder covers each track order's sort parameter either way: run the other way, the first
+// field takes the other direction and the tiebreaks stay. A value that names no order is refused.
+func TestTrackOrder(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each order with the sort parameter it sends each way.
+	tests := []struct {
+		// forward is the parameter of the order run its own way.
+		forward string
+		// backward is the parameter of the order run the other way.
+		backward string
+		// sort is the order.
+		sort catalog.TrackSort
+	}{
+		{
+			sort: catalog.TrackArtist,
+			forward: "artist.titleSort,album.titleSort,album.year,track.absoluteIndex,track.index,track.titleSort," +
+				"track.id",
+			backward: "artist.titleSort:desc,album.titleSort,album.year,track.absoluteIndex,track.index," +
+				"track.titleSort,track.id",
+		},
+		{sort: catalog.TrackTitle, forward: "track.titleSort,track.id", backward: "track.titleSort:desc,track.id"},
+		{
+			sort:     catalog.TrackAlbum,
+			forward:  "album.titleSort,track.absoluteIndex,track.index,track.id",
+			backward: "album.titleSort:desc,track.absoluteIndex,track.index,track.id",
+		},
+		{sort: catalog.TrackAdded, forward: "track.addedAt:desc,track.id", backward: "track.addedAt,track.id"},
+		{sort: catalog.TrackLength, forward: "track.duration,track.id", backward: "track.duration:desc,track.id"},
+	}
+
+	for _, tt := range tests {
+		got, err := trackOrder(&catalog.TrackQuery{Offset: 0, Limit: 1, Sort: tt.sort, Reversed: false})
+		require.NoError(t, err, tt.sort.String())
+		assert.Equal(t, tt.forward, got, tt.sort.String())
+
+		got, err = trackOrder(&catalog.TrackQuery{Offset: 0, Limit: 1, Sort: tt.sort, Reversed: true})
+		require.NoError(t, err, tt.sort.String())
+		assert.Equal(t, tt.backward, got, tt.sort.String())
+	}
+
+	_, err := trackOrder(&catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackSort(99), Reversed: false})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+}

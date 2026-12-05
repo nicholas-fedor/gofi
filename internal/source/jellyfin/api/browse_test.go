@@ -451,7 +451,12 @@ func listings() []pagedCall {
 			library: []Item{{ID: "ar1"}, {ID: "ar2"}, {ID: "ar3"}, {ID: "ar4"}, {ID: "ar5"}},
 		},
 		{
-			call: (*Client).Tracks, name: "tracks",
+			call: func(c *Client, ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
+				return c.Tracks(ctx, userID, &catalog.TrackQuery{
+					Offset: offset, Limit: limit, Sort: catalog.TrackArtist, Reversed: false,
+				})
+			},
+			name:    "tracks",
 			library: []Item{{ID: "s1"}, {ID: "s2"}, {ID: "s3"}, {ID: "s4"}, {ID: "s5"}},
 		},
 	}
@@ -500,7 +505,6 @@ func TestListingQuery(t *testing.T) {
 		"StartIndex":             {"40"},
 		"Limit":                  {"20"},
 		"EnableTotalRecordCount": {"true"},
-		"SortOrder":              {"Ascending"},
 	}
 
 	// tests lists each listing with the request it should send for offset 40 and limit 20.
@@ -515,7 +519,7 @@ func TestListingQuery(t *testing.T) {
 		path string
 	}{
 		{
-			want: url.Values{"SortBy": {"SortName"}}, call: (*Client).AlbumArtists,
+			want: url.Values{"SortBy": {"SortName"}, "SortOrder": {"Ascending"}}, call: (*Client).AlbumArtists,
 			name: "album artists", path: "/Artists/AlbumArtists",
 		},
 		{
@@ -523,9 +527,15 @@ func TestListingQuery(t *testing.T) {
 				"IncludeItemTypes": {typeAudio},
 				"Recursive":        {"true"},
 				"SortBy":           {"AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName"},
+				"SortOrder":        {"Ascending,Ascending,Ascending,Ascending,Ascending"},
 				"Fields":           {"Genres"},
 			},
-			call: (*Client).Tracks, name: "tracks", path: "/Items",
+			call: func(c *Client, ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
+				return c.Tracks(ctx, userID, &catalog.TrackQuery{
+					Offset: offset, Limit: limit, Sort: catalog.TrackArtist, Reversed: false,
+				})
+			},
+			name: "tracks", path: "/Items",
 		},
 	}
 
@@ -678,7 +688,7 @@ func TestTracksDecode(t *testing.T) {
 			],"TotalRecordCount":1207,"StartIndex":200}`)
 	})
 
-	tracks, total, err := newClient(t, server, jellyfintest.ServerToken).Tracks(t.Context(), jellyfintest.CatalogUserID, 200, 1)
+	tracks, total, err := newClient(t, server, jellyfintest.ServerToken).Tracks(t.Context(), jellyfintest.CatalogUserID, &catalog.TrackQuery{Offset: 200, Limit: 1})
 	require.NoError(t, err)
 	require.Len(t, tracks, 1)
 	assert.Equal(t, 1207, total)

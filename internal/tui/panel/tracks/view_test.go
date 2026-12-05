@@ -288,7 +288,7 @@ func TestPanelOf(t *testing.T) {
 	t.Parallel()
 
 	state := boardTrackView(t)
-	menus := state.pickers.Segments(state.source, state.order(), 80, designtest.Palette(t))
+	menus := state.pickers.Segments(state.source, state.sortText(), 80, designtest.Palette(t))
 	spec := panelOf(state, menus, 0, compactRows)
 
 	assert.Equal(t, title, spec.Title)

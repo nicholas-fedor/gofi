@@ -41,6 +41,19 @@ type AlbumQuery struct {
 	Reversed bool
 }
 
+// TrackQuery selects one page of a source's tracks.
+type TrackQuery struct {
+	// Offset is how many tracks of the listing come before the page.
+	Offset int
+	// Limit is the most tracks the page holds.
+	Limit int
+	// Sort is the order of the listing. The zero value, [TrackArtist], lists the tracks by artist.
+	Sort TrackSort
+	// Reversed runs the order the other way: names from Z to A, the oldest added first, or the
+	// longest first. Tracks missing what the order sorts by still come last.
+	Reversed bool
+}
+
 // PlaylistQuery selects one page of a source's playlists in an order.
 //
 // It is a query of its own, apart from [ListQuery], because the artist, track, favorite and play
@@ -73,6 +86,9 @@ type Page[T any] struct {
 // as it describes.
 type AlbumSort int
 
+// TrackSort is the order of a track listing. The zero value is [TrackArtist].
+type TrackSort int
+
 // PlaylistSort is an order of a playlist listing, which [PlaylistQuery.Sort] selects.
 //
 // Each source offers the orders it lists its playlists in, its default first, and its listing
@@ -80,6 +96,21 @@ type AlbumSort int
 // sorts them itself, and ties fall to the playlists' names and then their refs. Where a server
 // sorts them, ties fall to the server's own tiebreak. The zero value names no order.
 type PlaylistSort int
+
+// Track orders, in menu order.
+const (
+	// TrackArtist lists tracks by artist, then by album, disc and track number. It is the zero value,
+	// so a query that names no order lists by artist.
+	TrackArtist TrackSort = iota
+	// TrackTitle lists tracks by title, A to Z.
+	TrackTitle
+	// TrackAlbum lists tracks by album, A to Z, each album's tracks by disc and track number.
+	TrackAlbum
+	// TrackAdded lists the most recently added tracks first.
+	TrackAdded
+	// TrackLength lists the shortest tracks first.
+	TrackLength
+)
 
 // DecadeYears is how many years the decade [AlbumQuery.Decade] names spans.
 const DecadeYears = 10
@@ -188,6 +219,57 @@ func (s PlaylistSort) String() string {
 	default:
 		return "PlaylistSort(" + strconv.Itoa(int(s)) + ")"
 	}
+}
+
+// String names the order, such as artist or length.
+//
+// Returns:
+//   - string: the name, or TrackSort(n) for a value that names no order.
+func (s TrackSort) String() string {
+	switch s {
+	case TrackArtist:
+		return "artist"
+	case TrackTitle:
+		return "title"
+	case TrackAlbum:
+		return "album"
+	case TrackAdded:
+		return "added"
+	case TrackLength:
+		return "length"
+	default:
+		return "TrackSort(" + strconv.Itoa(int(s)) + ")"
+	}
+}
+
+// TrackSorts returns every track order, in menu order: artist, title, album, recently added and
+// length.
+//
+// Returns:
+//   - []TrackSort: the orders, in a new slice.
+func TrackSorts() []TrackSort {
+	return []TrackSort{TrackArtist, TrackTitle, TrackAlbum, TrackAdded, TrackLength}
+}
+
+// CheckTrackQuery refuses a track page that starts before the first track or holds none, and an
+// order outside [TrackSorts]. Neither then costs a request.
+//
+// Parameters:
+//   - query: the page.
+//
+// Returns:
+//   - error: [ErrBadListQuery], [ErrUnsupportedSort], or nil.
+func CheckTrackQuery(query TrackQuery) error {
+	err := CheckListQuery(ListQuery{Offset: query.Offset, Limit: query.Limit})
+	if err != nil {
+		return err
+	}
+
+	if !slices.Contains(TrackSorts(), query.Sort) {
+		return fmt.Errorf("%w: %s", ErrUnsupportedSort, query.Sort)
+	}
+
+	return nil
 }
 
 // DecadeOf returns the first year of the decade a year falls in, as [AlbumQuery.Decade] names it,

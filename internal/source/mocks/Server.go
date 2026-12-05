@@ -386,6 +386,50 @@ func (_c *MockServer_Describe_Call) RunAndReturn(run func(ctx context.Context) (
 	return _c
 }
 
+// Orders provides a mock function for the type MockServer
+func (_mock *MockServer) Orders() source.Orders {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Orders")
+	}
+
+	var r0 source.Orders
+	if returnFunc, ok := ret.Get(0).(func() source.Orders); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(source.Orders)
+	}
+	return r0
+}
+
+// MockServer_Orders_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Orders'
+type MockServer_Orders_Call struct {
+	*mock.Call
+}
+
+// Orders is a helper method to define mock.On call
+func (_e *MockServer_Expecter) Orders() *MockServer_Orders_Call {
+	return &MockServer_Orders_Call{Call: _e.mock.On("Orders")}
+}
+
+func (_c *MockServer_Orders_Call) Run(run func()) *MockServer_Orders_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockServer_Orders_Call) Return(orders source.Orders) *MockServer_Orders_Call {
+	_c.Call.Return(orders)
+	return _c
+}
+
+func (_c *MockServer_Orders_Call) RunAndReturn(run func() source.Orders) *MockServer_Orders_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PlayCount provides a mock function for the type MockServer
 func (_mock *MockServer) PlayCount(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error) {
 	ret := _mock.Called(ctx, track)
@@ -757,52 +801,6 @@ func (_c *MockServer_ReportStopped_Call) RunAndReturn(run func(ctx context.Conte
 	return _c
 }
 
-// Reversible provides a mock function for the type MockServer
-func (_mock *MockServer) Reversible() []catalog.AlbumSort {
-	ret := _mock.Called()
-
-	if len(ret) == 0 {
-		panic("no return value specified for Reversible")
-	}
-
-	var r0 []catalog.AlbumSort
-	if returnFunc, ok := ret.Get(0).(func() []catalog.AlbumSort); ok {
-		r0 = returnFunc()
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]catalog.AlbumSort)
-		}
-	}
-	return r0
-}
-
-// MockServer_Reversible_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Reversible'
-type MockServer_Reversible_Call struct {
-	*mock.Call
-}
-
-// Reversible is a helper method to define mock.On call
-func (_e *MockServer_Expecter) Reversible() *MockServer_Reversible_Call {
-	return &MockServer_Reversible_Call{Call: _e.mock.On("Reversible")}
-}
-
-func (_c *MockServer_Reversible_Call) Run(run func()) *MockServer_Reversible_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		run()
-	})
-	return _c
-}
-
-func (_c *MockServer_Reversible_Call) Return(albumSorts []catalog.AlbumSort) *MockServer_Reversible_Call {
-	_c.Call.Return(albumSorts)
-	return _c
-}
-
-func (_c *MockServer_Reversible_Call) RunAndReturn(run func() []catalog.AlbumSort) *MockServer_Reversible_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // Search provides a mock function for the type MockServer
 func (_mock *MockServer) Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error) {
 	ret := _mock.Called(ctx, query, kind, limit)
@@ -972,7 +970,7 @@ func (_c *MockServer_Source_Call) RunAndReturn(run func() source.Seekable) *Mock
 }
 
 // Tracks provides a mock function for the type MockServer
-func (_mock *MockServer) Tracks(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+func (_mock *MockServer) Tracks(ctx context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	ret := _mock.Called(ctx, q)
 
 	if len(ret) == 0 {
@@ -981,15 +979,15 @@ func (_mock *MockServer) Tracks(ctx context.Context, q catalog.ListQuery) (catal
 
 	var r0 catalog.Page[catalog.Track]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) (catalog.Page[catalog.Track], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.TrackQuery) (catalog.Page[catalog.Track], error)); ok {
 		return returnFunc(ctx, q)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) catalog.Page[catalog.Track]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.TrackQuery) catalog.Page[catalog.Track]); ok {
 		r0 = returnFunc(ctx, q)
 	} else {
 		r0 = ret.Get(0).(catalog.Page[catalog.Track])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.ListQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.TrackQuery) error); ok {
 		r1 = returnFunc(ctx, q)
 	} else {
 		r1 = ret.Error(1)
@@ -1004,20 +1002,20 @@ type MockServer_Tracks_Call struct {
 
 // Tracks is a helper method to define mock.On call
 //   - ctx context.Context
-//   - q catalog.ListQuery
+//   - q catalog.TrackQuery
 func (_e *MockServer_Expecter) Tracks(ctx any, q any) *MockServer_Tracks_Call {
 	return &MockServer_Tracks_Call{Call: _e.mock.On("Tracks", ctx, q)}
 }
 
-func (_c *MockServer_Tracks_Call) Run(run func(ctx context.Context, q catalog.ListQuery)) *MockServer_Tracks_Call {
+func (_c *MockServer_Tracks_Call) Run(run func(ctx context.Context, q catalog.TrackQuery)) *MockServer_Tracks_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 catalog.ListQuery
+		var arg1 catalog.TrackQuery
 		if args[1] != nil {
-			arg1 = args[1].(catalog.ListQuery)
+			arg1 = args[1].(catalog.TrackQuery)
 		}
 		run(
 			arg0,
@@ -1032,7 +1030,7 @@ func (_c *MockServer_Tracks_Call) Return(page catalog.Page[catalog.Track], err e
 	return _c
 }
 
-func (_c *MockServer_Tracks_Call) RunAndReturn(run func(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error)) *MockServer_Tracks_Call {
+func (_c *MockServer_Tracks_Call) RunAndReturn(run func(ctx context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error)) *MockServer_Tracks_Call {
 	_c.Call.Return(run)
 	return _c
 }

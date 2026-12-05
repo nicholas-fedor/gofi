@@ -46,18 +46,45 @@ func albumOrder(page *catalog.AlbumQuery) (sortBy, sortOrder string, err error) 
 		return "", "", fmt.Errorf("albums: %w: %s reversed", catalog.ErrUnsupportedSort, page.Sort)
 	}
 
-	first, rest, _ := strings.Cut(sortOrder, ",")
+	return sortBy, flipFirst(sortOrder), nil
+}
 
-	flipped := orderAscending
-	if first == orderAscending {
-		flipped = orderDescending
+// trackOrder returns the SortBy and SortOrder parameters that list tracks in an order. Each order
+// ends with SortName, which breaks ties between tracks that share an album, a date or a length.
+// Adjacent pages then never repeat or skip a track. Reversed runs the order's first field the
+// other way and keeps the rest.
+//
+// Parameters:
+//   - page: the listing, whose order and direction are read.
+//
+// Returns:
+//   - sortBy: the SortBy parameter.
+//   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
+//   - err: [catalog.ErrUnsupportedSort] for a value that names no order.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func trackOrder(page *catalog.TrackQuery) (sortBy, sortOrder string, err error) {
+	switch page.Sort {
+	case catalog.TrackArtist:
+		sortBy, sortOrder = "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName",
+			"Ascending,Ascending,Ascending,Ascending,Ascending"
+	case catalog.TrackTitle:
+		sortBy, sortOrder = "SortName", orderAscending
+	case catalog.TrackAlbum:
+		sortBy, sortOrder = "Album,ParentIndexNumber,IndexNumber,SortName", "Ascending,Ascending,Ascending,Ascending"
+	case catalog.TrackAdded:
+		sortBy, sortOrder = "DateCreated,SortName", "Descending,Ascending"
+	case catalog.TrackLength:
+		sortBy, sortOrder = "Runtime,SortName", "Ascending,Ascending"
+	default:
+		return "", "", fmt.Errorf("tracks: %w: %s", catalog.ErrUnsupportedSort, page.Sort)
 	}
 
-	if rest == "" {
-		return sortBy, flipped, nil
+	if page.Reversed {
+		sortOrder = flipFirst(sortOrder)
 	}
 
-	return sortBy, flipped + "," + rest, nil
+	return sortBy, sortOrder, nil
 }
 
 // albumSortFields returns the fields an album order sorts by and the direction of each, the way the
@@ -89,4 +116,26 @@ func albumSortFields(sort catalog.AlbumSort) (sortBy, sortOrder string, err erro
 	default:
 		return "", "", fmt.Errorf("albums: %w: %s", catalog.ErrUnsupportedSort, sort)
 	}
+}
+
+// flipFirst returns a SortOrder parameter with its first direction turned the other way.
+//
+// Parameters:
+//   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
+//
+// Returns:
+//   - string: the parameter with its first direction flipped and the rest as they were.
+func flipFirst(sortOrder string) string {
+	first, rest, _ := strings.Cut(sortOrder, ",")
+
+	flipped := orderAscending
+	if first == orderAscending {
+		flipped = orderDescending
+	}
+
+	if rest == "" {
+		return flipped
+	}
+
+	return flipped + "," + rest
 }

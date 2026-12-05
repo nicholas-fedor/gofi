@@ -18,13 +18,6 @@ const (
 	listedArtist = "a.album != '' AND a.who != ''"
 	// trackTotal selects how many local tracks the index holds.
 	trackTotal = "SELECT COUNT(*) FROM tracks"
-	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
-	// album, with the tracks without an artist last. Each name compares ignoring ASCII case first
-	// and then exactly, so the tracks of an artist's album stay together. Disc, track number and
-	// path follow, so every page of the listing is stable. The tracks_listing index holds the same
-	// terms.
-	trackOrder = "t.artist = '', t.artist COLLATE NOCASE, t.artist, t.album COLLATE NOCASE, t.album, t.disc_no, " +
-		"t.track_no, t.path"
 )
 
 // Artists returns one page of the local album artists, by name ignoring ASCII case and then
@@ -88,18 +81,20 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ListQuery) (catalog
 // Returns:
 //   - catalog.Page[catalog.Track]: the tracks, and how many the listing holds.
 //   - error: [catalog.ErrBadListQuery], or the query failure.
-func (c *Catalog) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
-	err := catalog.CheckListQuery(query)
+func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
+	err := catalog.CheckTrackQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
 	}
+
+	order := trackOrderBy(&query)
 
 	// The count is a subquery rather than a window, so SQLite keeps only the rows up to the end
 	// of the page while it sorts. The subquery runs once, in the same read as the page.
 	rows, err := c.db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+`, (`+trackTotal+`)
 		FROM tracks t
-		ORDER BY `+trackOrder+`
+		ORDER BY `+order+`
 		LIMIT ? OFFSET ?`, query.Limit, query.Offset)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, fmt.Errorf("list tracks: %w", err)

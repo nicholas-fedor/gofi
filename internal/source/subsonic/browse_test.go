@@ -528,7 +528,7 @@ func TestServerTracks(t *testing.T) {
 
 			server, count := connected(t, subsonictest.Catalog{Albums: tt.albums, Total: true, OpenSubsonic: true})
 
-			page, err := server.Tracks(t.Context(), tt.query)
+			page, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: tt.query.Offset, Limit: tt.query.Limit})
 			assert.Equal(t, tt.calls, count.calls("/rest/search3"))
 
 			if tt.wantErr != nil {
@@ -558,7 +558,7 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 
 	server, count := connected(t, subsonictest.Catalog{Albums: 400, Total: true, OpenSubsonic: true})
 
-	page, err := server.Tracks(t.Context(), catalog.ListQuery{Offset: 100, Limit: 600})
+	page, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: 100, Limit: 600})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 600)
 
@@ -579,6 +579,26 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 	}, page.Items[0])
 }
 
+// TestServerTrackOrders covers the one order search3 lists songs in: every other order, and that
+// order run the other way, are refused before any request, and the server offers no track order
+// to choose.
+func TestServerTrackOrders(t *testing.T) {
+	t.Parallel()
+
+	server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true, OpenSubsonic: true})
+
+	for _, query := range []catalog.TrackQuery{
+		{Offset: 0, Limit: 2, Sort: catalog.TrackTitle, Reversed: false},
+		{Offset: 0, Limit: 2, Sort: catalog.TrackArtist, Reversed: true},
+	} {
+		_, err := server.Tracks(t.Context(), query)
+		require.ErrorIs(t, err, catalog.ErrUnsupportedSort, query.Sort.String())
+	}
+
+	assert.Zero(t, count.calls("/rest/search3"), "a refused order asks for nothing")
+	assert.Equal(t, source.Orders{Reversible: []catalog.AlbumSort{catalog.SortYear}, Tracks: nil}, server.Orders())
+}
+
 // TestServerTracksNeedOpenSubsonic covers the ping that decides whether a server can list
 // every track. A server without the OpenSubsonic extensions fails with
 // source.ErrNoTrackListing without being asked for songs. That error matches
@@ -587,7 +607,7 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 	t.Parallel()
 
-	page := catalog.ListQuery{Offset: 0, Limit: 2}
+	page := catalog.TrackQuery{Offset: 0, Limit: 2}
 
 	t.Run("plain Subsonic server", func(t *testing.T) {
 		t.Parallel()
@@ -646,7 +666,7 @@ func TestServerListingFailures(t *testing.T) {
 	count.refuse("/rest/search3")
 	count.refuse("/rest/getArtists")
 
-	_, err := server.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 2})
+	_, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 2})
 	require.ErrorContains(t, err, "connection refused")
 	assert.Equal(t, 1, count.calls("/rest/search3"))
 

@@ -295,6 +295,7 @@ func TestSortByFlips(t *testing.T) {
 // TestListFavorites covers Favorites only:
 //   - it lists the favorites alone in a new generation.
 //   - it does nothing while it lists them already.
+//   - no column's title carries an arrow while it lists, since no column names its order.
 //   - an order lists every album again.
 func TestListFavorites(t *testing.T) {
 	t.Parallel()
@@ -312,8 +313,12 @@ func TestListFavorites(t *testing.T) {
 	length, _ := s.albums.Length()
 	assert.Equal(t, 4, length)
 
-	settle(t, s, s.sortBy(catalog.SortAdded))
+	s.order.all = catalog.SortYear
+	assert.NotContains(t, listCanvas(t, s, 96, 20).Plain(), "↑", "the favorites list in no column's order")
+
+	settle(t, s, s.sortBy(catalog.SortYear))
 	assert.False(t, s.listsFavorites(), "an order lists every album again")
+	assert.Contains(t, listCanvas(t, s, 96, 20).Plain(), "Year↑")
 }
 
 // TestSortsSide covers the sort side of the Albums view's pickers: the orders the source offers

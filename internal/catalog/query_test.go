@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // TestAlbumSortString covers the name of every album order, and of a value that names none.
@@ -56,6 +57,38 @@ func TestErrUnsupportedSort(t *testing.T) {
 	t.Parallel()
 
 	assert.ErrorIs(t, ErrUnsupportedSort, errors.ErrUnsupported)
+}
+
+// TestTrackSortString covers the name of every track order in menu order, the zero value listing
+// by artist, and a value that names none.
+func TestTrackSortString(t *testing.T) {
+	t.Parallel()
+
+	names := make([]string, 0, len(TrackSorts()))
+	for _, sort := range TrackSorts() {
+		names = append(names, sort.String())
+	}
+
+	assert.Equal(t, []string{"artist", "title", "album", "added", "length"}, names)
+	assert.Equal(t, TrackArtist, TrackQuery{}.Sort)
+	assert.Equal(t, "TrackSort(99)", TrackSort(99).String())
+}
+
+// TestCheckTrackQuery covers a track page being refused when it starts before the first track or
+// holds none, and an order that names none being refused. Every order either way passes.
+func TestCheckTrackQuery(t *testing.T) {
+	t.Parallel()
+
+	for _, sort := range TrackSorts() {
+		require.NoError(t, CheckTrackQuery(TrackQuery{Offset: 0, Limit: 1, Sort: sort, Reversed: true}), sort.String())
+	}
+
+	require.ErrorIs(t, CheckTrackQuery(TrackQuery{Offset: -1, Limit: 1, Sort: TrackTitle, Reversed: false}),
+		ErrBadListQuery)
+	require.ErrorIs(t, CheckTrackQuery(TrackQuery{Offset: 0, Limit: 0, Sort: TrackTitle, Reversed: false}),
+		ErrBadListQuery)
+	require.ErrorIs(t, CheckTrackQuery(TrackQuery{Offset: 0, Limit: 1, Sort: TrackSort(99), Reversed: false}),
+		ErrUnsupportedSort)
 }
 
 // TestPlaylistSortString covers the name of every playlist order, and of a value that names none.

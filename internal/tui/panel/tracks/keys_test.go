@@ -19,6 +19,7 @@ import (
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -365,7 +366,7 @@ func TestTrackSorts(t *testing.T) {
 	landTrackPages(t, state, cmd)
 	assert.True(t, state.favorites)
 	assert.Equal(t, []int{0}, liked.Offsets())
-	assert.Equal(t, caption.FavoritesOnly, state.order())
+	assert.Equal(t, caption.FavoritesOnly, state.sortText())
 
 	_, _ = press(state, keymap.SortMenu)
 	_, _ = press(state, keymap.Up)
@@ -407,9 +408,9 @@ func TestTrackMenuCloses(t *testing.T) {
 	assert.False(t, state.Menu())
 }
 
-// TestTrackSortsSide covers the sort side of the pickers on its own: the entry in use, the rule
-// above Favorites only, and the entries chosen while gofi keeps no favorites, which list nothing
-// new.
+// TestTrackSortsSide covers the sort side of the pickers on its own, for a source that offers no
+// order and while gofi keeps no favorites: no menu and no rule, the order in use, and the entries
+// chosen, which list nothing new.
 func TestTrackSortsSide(t *testing.T) {
 	t.Parallel()
 
@@ -417,11 +418,95 @@ func TestTrackSortsSide(t *testing.T) {
 	side := sorts{state: state}
 
 	assert.Nil(t, side.Names())
-	assert.Equal(t, 1, side.Rule())
+	assert.Zero(t, side.Rule())
 	assert.Equal(t, 0, side.InUse())
 	assert.Nil(t, side.Sort(1), "gofi keeps no favorites")
 	assert.Nil(t, side.Sort(0), "the view lists every track already")
 
 	state.favorites = true
 	assert.Equal(t, 1, side.InUse())
+}
+
+// lastQuery returns the last track query a browser was asked.
+func lastQuery(t *testing.T, browser *library.TracksBrowser) catalog.TrackQuery {
+	t.Helper()
+
+	require.NotEmpty(t, browser.Queries)
+
+	return browser.Queries[len(browser.Queries)-1]
+}
+
+// headerOf returns the header row of the Tracks panel drawn at 120x36.
+func headerOf(t *testing.T, state *State) string {
+	t.Helper()
+
+	return strings.Split(drawn(t, state).Plain(), "\n")[1]
+}
+
+// TestTrackOrders covers a source that lists its tracks in every order:
+//   - the sort menu offers each order, and Favorites only below a rule while gofi keeps favorites.
+//   - choosing an order lists again from the top in it, with an arrow on its column's title.
+//   - choosing the order in use again runs it the other way, with the arrow turned.
+//   - a click on a column's title lists in its order.
+//   - the favorites alone show no arrow.
+//   - a source that offers no order lists by artist, its own way, with no column to click, and the
+//     order chosen comes back with the source that offers it.
+func TestTrackOrders(t *testing.T) {
+	t.Parallel()
+
+	files := listingTracks(t, source.LocalKey, 3, 3)
+	local := trackSource(source.LocalKey, localName, files)
+	local.TrackSorts = catalog.TrackSorts()
+	server := listingTracks(t, designtest.ServerKey, 2, 2)
+	state, lineup, _ := newTestTracks(t, boardRows, local, trackSource(designtest.ServerKey, serverName, server))
+	landTrackPages(t, state, openActive(state))
+
+	side := sorts{state: state}
+	assert.Equal(t, []string{"Artist", "Title", "Album", "Recently added", "Length"}, side.Names())
+	assert.Zero(t, side.Rule())
+	assert.Contains(t, headerOf(t, state), "Artist↑")
+
+	landTrackPages(t, state, side.Sort(1))
+	assert.Equal(t, catalog.TrackTitle, lastQuery(t, files).Sort)
+	assert.False(t, lastQuery(t, files).Reversed)
+	assert.Zero(t, lastQuery(t, files).Offset, "the listing starts again from the top")
+	assert.Equal(t, 1, side.InUse())
+	assert.Equal(t, "Title", state.sortText())
+	assert.Contains(t, headerOf(t, state), "Title↑")
+
+	landTrackPages(t, state, side.Sort(1))
+	assert.True(t, lastQuery(t, files).Reversed, "the order in use runs the other way")
+	assert.Contains(t, headerOf(t, state), "Title↓")
+
+	column, marked := designtest.ZoneAt(t, drawn(t, state), "Length")
+	require.True(t, marked, "the length's title takes clicks")
+
+	cmd, took := state.Click(column)
+	require.True(t, took)
+	landTrackPages(t, state, cmd)
+	assert.Equal(t, catalog.TrackQuery{Offset: 0, Limit: lastQuery(t, files).Limit, Sort: catalog.TrackLength},
+		lastQuery(t, files), "another order runs its own way first")
+	assert.Contains(t, headerOf(t, state), "↑Length")
+
+	liked := listingTracks(t, source.LocalKey, 1, 1)
+	state.rt.Favorites = liked
+	assert.Equal(t, len(catalog.TrackSorts()), side.Rule())
+
+	landTrackPages(t, state, side.Sort(len(catalog.TrackSorts())))
+	assert.True(t, state.favorites)
+	assert.NotContains(t, headerOf(t, state), "↑", "the favorites list in no column's order")
+
+	landTrackPages(t, state, side.Sort(4))
+	require.True(t, lineup.next())
+	landTrackPages(t, state, openActive(state))
+	assert.Equal(t, catalog.TrackQuery{Offset: 0, Limit: lastQuery(t, server).Limit, Sort: catalog.TrackArtist},
+		lastQuery(t, server), "a source that offers no order lists by artist")
+	assert.Equal(t, "Artist", state.sortText())
+
+	_, marked = designtest.ZoneAt(t, drawn(t, state), "Title")
+	assert.False(t, marked, "a source that offers no order takes no click on a title")
+
+	require.True(t, lineup.next())
+	landTrackPages(t, state, openActive(state))
+	assert.Equal(t, catalog.TrackLength, lastQuery(t, files).Sort, "the order chosen stays for the session")
 }

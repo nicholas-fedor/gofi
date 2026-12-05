@@ -153,13 +153,34 @@ func TestServerListingsCarryKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Artist{{Source: serverKey, Ref: "r0", Name: "Artist 0", Albums: 0}}, artists.Items)
 
-	tracks, err := server.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
+	tracks, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Track{{
 		Source: serverKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Genre: "Trip Hop",
 		AlbumRef: "j0", Format: audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: fakeGain,
 		Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 	}}, tracks.Items)
+}
+
+// TestServerTrackOrders covers the server offering every track order either way, and refusing a
+// value that names no order before any request.
+func TestServerTrackOrders(t *testing.T) {
+	t.Parallel()
+
+	server, count := connected(t, jellyfintest.Catalog{Albums: 1}, jellyfintest.CatalogToken)
+	assert.Equal(t, catalog.TrackSorts(), server.Orders().Tracks)
+
+	before := count.total()
+
+	_, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackSort(99)})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+	assert.Equal(t, before, count.total(), "a refused order asks for nothing")
+
+	tracks, err := server.Tracks(t.Context(), catalog.TrackQuery{
+		Offset: 0, Limit: 5, Sort: catalog.TrackLength, Reversed: true,
+	})
+	require.NoError(t, err)
+	assert.NotEmpty(t, tracks.Items)
 }
 
 // listArtists asks a server for a page of its album artists.
@@ -195,7 +216,7 @@ func listArtists(t *testing.T, server *server, query catalog.ListQuery) ([]strin
 func listTracks(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
 	t.Helper()
 
-	page, err := server.Tracks(t.Context(), query)
+	page, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: query.Offset, Limit: query.Limit})
 
 	return trackRefs(page.Items), page.Total, err
 }

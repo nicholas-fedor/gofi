@@ -63,7 +63,8 @@ func TestKindKeep(t *testing.T) {
 }
 
 // TestSupportedSort covers an order the source offers being kept, and any other order, or any
-// order of a source that offers none, falling back to recently added.
+// order of a source that offers none, falling back to recently added for albums and by artist for
+// tracks.
 func TestSupportedSort(t *testing.T) {
 	t.Parallel()
 
@@ -92,6 +93,11 @@ func TestSupportedSort(t *testing.T) {
 			assert.Equal(t, tt.want, SupportedSort(tt.offered, tt.chosen))
 		})
 	}
+
+	tracks := []TrackSort{TrackArtist, TrackTitle}
+	assert.Equal(t, TrackTitle, SupportedSort(tracks, TrackTitle))
+	assert.Equal(t, TrackArtist, SupportedSort(tracks, TrackLength))
+	assert.Equal(t, TrackArtist, SupportedSort(nil, TrackAlbum))
 }
 
 // TestSupportedPlaylistSort covers a playlist order the source offers being kept, any other

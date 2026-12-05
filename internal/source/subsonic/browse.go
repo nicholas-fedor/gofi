@@ -64,12 +64,14 @@ func (s *server) Shelves() source.Shelves {
 	return source.Shelves{Genres: s.genres, Decades: decades}
 }
 
-// Reversible returns the year order, the one getAlbumList2 lists the other way, newest first.
+// Orders returns the orders the server lists in beyond the album orders every server offers: the
+// year order the other way, newest first, through getAlbumList2. It lists its songs in search3's
+// order alone.
 //
 // Returns:
-//   - []catalog.AlbumSort: the order, in a new slice.
-func (s *server) Reversible() []catalog.AlbumSort {
-	return []catalog.AlbumSort{catalog.SortYear}
+//   - source.Orders: the orders.
+func (s *server) Orders() source.Orders {
+	return source.Orders{Reversible: []catalog.AlbumSort{catalog.SortYear}, Tracks: nil}
 }
 
 // albumList returns one page of the getAlbumList2 list in query.Sort's order, in as many calls
@@ -234,12 +236,17 @@ func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.
 // Returns:
 //   - catalog.Page[catalog.Track]: the playable songs as tracks, with [catalog.TotalUnknown]
 //     because search3 does not count its matches.
-//   - error: [catalog.ErrBadListQuery], [source.ErrNoTrackListing] for a server without the
-//     OpenSubsonic extensions, or the ping or call failure.
-func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
-	err := catalog.CheckListQuery(query)
+//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for any order but search3's,
+//     [source.ErrNoTrackListing] for a server without the OpenSubsonic extensions, or the ping or
+//     call failure.
+func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
+	err := catalog.CheckTrackQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
+	}
+
+	if query.Sort != catalog.TrackArtist || query.Reversed {
+		return catalog.Page[catalog.Track]{}, fmt.Errorf("%w: songs by %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -254,7 +261,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.P
 		return catalog.Page[catalog.Track]{}, source.ErrNoTrackListing
 	}
 
-	return s.songs(ctx, query)
+	return s.songs(ctx, catalog.ListQuery{Offset: query.Offset, Limit: query.Limit})
 }
 
 // listsTracks reports whether the server answers the query that matches everything with the

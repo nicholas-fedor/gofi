@@ -42,13 +42,27 @@ const (
 	noTracksCopy = "No tracks yet"
 )
 
+// The places of the Tracks table's cells in a row.
+const (
+	// cellTitle is the title's cell.
+	cellTitle = iota
+	// cellArtist is the artist's cell.
+	cellArtist
+	// cellAlbum is the album's cell.
+	cellAlbum
+	// cellLength is the length's cell.
+	cellLength
+)
+
 // Draw draws the Tracks panel and its visible rows, with the source and sort pickers in its top
 // border once the view lists a source. A wide panel names the pickers. The artist and the album
 // take the body text and only the length is muted, as the 120x36 board shows them. The open
 // source or sort menu hangs over the panel under its picker. Drawing changes nothing in the
 // state: the update loop keeps the scroll position, and drawing only makes sure the cursor row
-// shows. A click on a row selects it, a double-click plays it, and a click on a picker opens its
-// menu. The sort picker takes clicks while gofi keeps favorites.
+// shows. The title of the column the listing is ordered by carries an arrow, unless the favorites
+// list alone. A click on a row selects it, a double-click plays it, and a click on a picker opens
+// its menu. A click on a column's title lists in its order, where the source offers it, and the
+// sort picker takes clicks while its menu has more than one entry.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -59,7 +73,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	var menus []style.Segment
 
 	if s.source != "" {
-		menus = s.pickers.Segments(s.source, s.order(), area.Width, pal)
+		menus = s.pickers.Segments(s.source, s.sortText(), area.Width, pal)
 	}
 
 	visible := area.Height - style.BorderCells - table.HeaderRows
@@ -69,6 +83,10 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	playing, _ := frame.Playback.NowPlaying()
 	cols := columnsOf(&inside)
+
+	if !s.favorites {
+		cols = arrowed(cols, &s.order)
+	}
 
 	tbl := table.Table{
 		Columns:   cols,
@@ -80,6 +98,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 
 	table.Draw(cv, &inside, &tbl, pal)
 	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return rowZone{Index: index} })
+	markColumns(cv, inside.Row, cols, s.order.offered)
 	s.pickers.Draw(cv, area, menus, pal)
 }
 

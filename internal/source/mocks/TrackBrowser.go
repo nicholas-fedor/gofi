@@ -51,7 +51,7 @@ func (_m *MockTrackBrowser) EXPECT() *MockTrackBrowser_Expecter {
 }
 
 // Tracks provides a mock function for the type MockTrackBrowser
-func (_mock *MockTrackBrowser) Tracks(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+func (_mock *MockTrackBrowser) Tracks(ctx context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	ret := _mock.Called(ctx, q)
 
 	if len(ret) == 0 {
@@ -60,15 +60,15 @@ func (_mock *MockTrackBrowser) Tracks(ctx context.Context, q catalog.ListQuery) 
 
 	var r0 catalog.Page[catalog.Track]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) (catalog.Page[catalog.Track], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.TrackQuery) (catalog.Page[catalog.Track], error)); ok {
 		return returnFunc(ctx, q)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) catalog.Page[catalog.Track]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.TrackQuery) catalog.Page[catalog.Track]); ok {
 		r0 = returnFunc(ctx, q)
 	} else {
 		r0 = ret.Get(0).(catalog.Page[catalog.Track])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.ListQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.TrackQuery) error); ok {
 		r1 = returnFunc(ctx, q)
 	} else {
 		r1 = ret.Error(1)
@@ -83,20 +83,20 @@ type MockTrackBrowser_Tracks_Call struct {
 
 // Tracks is a helper method to define mock.On call
 //   - ctx context.Context
-//   - q catalog.ListQuery
+//   - q catalog.TrackQuery
 func (_e *MockTrackBrowser_Expecter) Tracks(ctx any, q any) *MockTrackBrowser_Tracks_Call {
 	return &MockTrackBrowser_Tracks_Call{Call: _e.mock.On("Tracks", ctx, q)}
 }
 
-func (_c *MockTrackBrowser_Tracks_Call) Run(run func(ctx context.Context, q catalog.ListQuery)) *MockTrackBrowser_Tracks_Call {
+func (_c *MockTrackBrowser_Tracks_Call) Run(run func(ctx context.Context, q catalog.TrackQuery)) *MockTrackBrowser_Tracks_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 catalog.ListQuery
+		var arg1 catalog.TrackQuery
 		if args[1] != nil {
-			arg1 = args[1].(catalog.ListQuery)
+			arg1 = args[1].(catalog.TrackQuery)
 		}
 		run(
 			arg0,
@@ -111,7 +111,7 @@ func (_c *MockTrackBrowser_Tracks_Call) Return(page catalog.Page[catalog.Track],
 	return _c
 }
 
-func (_c *MockTrackBrowser_Tracks_Call) RunAndReturn(run func(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error)) *MockTrackBrowser_Tracks_Call {
+func (_c *MockTrackBrowser_Tracks_Call) RunAndReturn(run func(ctx context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error)) *MockTrackBrowser_Tracks_Call {
 	_c.Call.Return(run)
 	return _c
 }

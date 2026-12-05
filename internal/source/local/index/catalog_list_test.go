@@ -4,7 +4,9 @@
 package index
 
 import (
+	"cmp"
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -153,12 +155,79 @@ func TestCatalogTracks(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := lib.Tracks(t.Context(), tt.query)
+			page, err := lib.Tracks(t.Context(), catalog.TrackQuery{Offset: tt.query.Offset, Limit: tt.query.Limit})
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, trackRefs(page.Items))
 			assert.Equal(t, len(listOrder), page.Total)
 		})
 	}
+}
+
+// TestCatalogTrackOrders covers the track listing in each order, either way: every track listed
+// once, each next to the one before it in the order's direction, names compared ignoring case,
+// and the tracks missing what the order sorts by last both ways. Ties fall to the path.
+func TestCatalogTrackOrders(t *testing.T) {
+	t.Parallel()
+
+	lib := listCatalog(t)
+
+	// rows holds each listed track's row by path, which holds the change time and the length.
+	rows := map[string]indexRow{}
+	for _, row := range listRows() {
+		rows[row.path] = row
+	}
+
+	// keys holds what each order compares a track by, and whether the track lacks it.
+	keys := map[catalog.TrackSort]func(track *catalog.Track) (string, int64, bool){
+		catalog.TrackTitle: func(track *catalog.Track) (string, int64, bool) {
+			return strings.ToLower(track.Title), 0, track.Title == ""
+		},
+		catalog.TrackAlbum: func(track *catalog.Track) (string, int64, bool) {
+			return strings.ToLower(track.Album), 0, track.Album == ""
+		},
+		catalog.TrackAdded: func(track *catalog.Track) (string, int64, bool) {
+			return "", -rows[track.Ref].mtime, false
+		},
+		catalog.TrackLength: func(track *catalog.Track) (string, int64, bool) {
+			return "", rows[track.Ref].durationMS, rows[track.Ref].durationMS == 0
+		},
+	}
+
+	for sort, key := range keys {
+		for _, reversed := range []bool{false, true} {
+			page, err := lib.Tracks(t.Context(), catalog.TrackQuery{
+				Offset: 0, Limit: 100, Sort: sort, Reversed: reversed,
+			})
+			require.NoError(t, err)
+			require.ElementsMatch(t, listOrder, trackRefs(page.Items), "%s every track once", sort)
+
+			for i := 1; i < len(page.Items); i++ {
+				prevName, prevValue, prevMissing := key(&page.Items[i-1])
+				name, value, missing := key(&page.Items[i])
+
+				if prevMissing || missing {
+					assert.False(t, prevMissing && !missing, "%s reversed %t: missing last at %d", sort, reversed, i)
+
+					continue
+				}
+
+				step := cmp.Or(strings.Compare(prevName, name), cmp.Compare(prevValue, value))
+				if reversed {
+					step = -step
+				}
+
+				assert.LessOrEqual(t, step, 0, "%s reversed %t: in order at %d", sort, reversed, i)
+			}
+		}
+	}
+
+	byArtist, err := lib.Tracks(t.Context(), catalog.TrackQuery{
+		Offset: 0, Limit: 100, Sort: catalog.TrackArtist, Reversed: true,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "/music/宇多田ヒカル/First Love/01 Automatic.flac", byArtist.Items[0].Ref, "artists Z to A")
+	assert.Equal(t, []string{"/music/Demos/a.wav", "/music/Demos/b.wav"}, trackRefs(byArtist.Items[len(byArtist.Items)-2:]),
+		"the tracks without an artist last")
 }
 
 // TestCatalogTracksFields covers the tags a listed track carries:
@@ -172,7 +241,7 @@ func TestCatalogTracks(t *testing.T) {
 func TestCatalogTracksFields(t *testing.T) {
 	t.Parallel()
 
-	page, err := listCatalog(t).Tracks(t.Context(), catalog.ListQuery{Offset: 9, Limit: 1})
+	page, err := listCatalog(t).Tracks(t.Context(), catalog.TrackQuery{Offset: 9, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Page[catalog.Track]{Items: []catalog.Track{{
 		Source:    testKey,
@@ -205,7 +274,7 @@ func TestCatalogListEmpty(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, catalog.Page[catalog.Artist]{Items: nil, Total: 0}, artists, "artists at %d", offset)
 
-		tracks, err := lib.Tracks(t.Context(), query)
+		tracks, err := lib.Tracks(t.Context(), catalog.TrackQuery{Offset: query.Offset, Limit: query.Limit})
 		require.NoError(t, err)
 		assert.Empty(t, tracks.Items, "tracks at %d", offset)
 		assert.Zero(t, tracks.Total, "tracks at %d", offset)
@@ -238,7 +307,7 @@ func TestCatalogListBadQuery(t *testing.T) {
 			require.ErrorIs(t, err, catalog.ErrBadListQuery)
 			assert.Empty(t, artists.Items)
 
-			tracks, err := lib.Tracks(t.Context(), tt.query)
+			tracks, err := lib.Tracks(t.Context(), catalog.TrackQuery{Offset: tt.query.Offset, Limit: tt.query.Limit})
 			require.ErrorIs(t, err, catalog.ErrBadListQuery)
 			assert.Empty(t, tracks.Items)
 		})
@@ -272,7 +341,7 @@ func TestCatalogListClosedStore(t *testing.T) {
 		{
 			name: "tracks",
 			call: func(ctx context.Context) error {
-				_, err := lib.Tracks(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
+				_, err := lib.Tracks(ctx, catalog.TrackQuery{Offset: 0, Limit: 10})
 
 				return err
 			},

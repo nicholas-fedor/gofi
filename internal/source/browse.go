@@ -82,12 +82,13 @@ type ArtistBrowser interface {
 // TrackBrowser is a [Browser] that also lists every track of the source, one page at a time.
 // The TUI's Tracks view asks for it, and a source that cannot list its tracks leaves it out.
 type TrackBrowser interface {
-	// Tracks returns one page of the source's playable tracks. A source that sorts them itself,
-	// as the local files do, sorts them by each track's own artist first. That is the artist a
-	// listed [Track.Artist] names. Then it sorts by album, then by disc and track number. A server
-	// lists them in its own stable order, such as by album artist. gofi keeps that order. A page
-	// shorter than q.Limit ends the listing, and an offset at or past the end returns an empty
-	// page.
+	// Tracks returns one page of the source's playable tracks, in the order q names, either way,
+	// where the source offers it as [Connection.TrackSorts] says. By artist, a source that sorts
+	// them itself, as the local files do, sorts them by each track's own artist first. That is the
+	// artist a listed [Track.Artist] names. Then it sorts by album, then by disc and track number.
+	// A server lists them in its own stable order, such as by album artist. gofi keeps that order.
+	// A page shorter than q.Limit ends the listing, and an offset at or past the end returns an
+	// empty page.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.
@@ -96,7 +97,7 @@ type TrackBrowser interface {
 	// Returns:
 	//   - Page[Track]: the tracks, with the full count of the listing or [TotalUnknown].
 	//   - error: the failure to list the tracks.
-	Tracks(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error)
+	Tracks(ctx context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error)
 }
 
 // PlaylistBrowser lists a source's playlists and their tracks live, read-only.
@@ -203,9 +204,17 @@ type Server interface {
 	// Shelves returns how the server's albums can be browsed beside their orders: its genre and
 	// decade listings, each nil where the server cannot list its albums that way.
 	Shelves() Shelves
-	// Reversible returns the album orders the server also lists the other way, as
-	// [Connection.Reversible] holds them.
-	Reversible() []catalog.AlbumSort
+	// Orders returns the orders the server lists in beyond the album orders every server offers.
+	Orders() Orders
+}
+
+// Orders are the orders a server lists in beyond the album orders every server offers, as
+// [Connection.Reversible] and [Connection.TrackSorts] hold them.
+type Orders struct {
+	// Reversible are the album orders the server also lists the other way.
+	Reversible []catalog.AlbumSort
+	// Tracks are the track orders the server lists its tracks in, each either way, in menu order.
+	Tracks []catalog.TrackSort
 }
 
 // Shelves are a source's listings of what its albums can be browsed by, as
@@ -302,7 +311,9 @@ func CountListings(ctx context.Context, conn *Connection) (Totals, error) {
 	}
 
 	if conn.Tracks != nil {
-		tracks, err := conn.Tracks.Tracks(ctx, first)
+		tracks, err := conn.Tracks.Tracks(ctx, catalog.TrackQuery{
+			Offset: 0, Limit: 1, Sort: catalog.TrackArtist, Reversed: false,
+		})
 		if err != nil {
 			return Totals{}, fmt.Errorf("count tracks: %w", err)
 		}

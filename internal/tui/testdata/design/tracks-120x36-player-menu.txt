@@ -1,6 +1,6 @@
   gofi › Tracks                        / Search artists, albums, tracks…                                        ? help  
 ╭─ Library ────────────╮╭─ Tracks 8,412 ────────────────────────────────────────────── source Local ▾ · sort Artist ▾ ─╮
-│  ♫ Artists         1 ││  Title                           Artist                   Album                       Length │
+│  ♫ Artists         1 ││  Title                           Artist↑                  Album                       Length │
 │  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │▎ ♪ Tracks          3 ││▶ Dissolved Girl                  Massive Attack           Mezzanine                     6:05 │
 │  ◇ Playlists       4 ││  Glory Box                       Portishead               Dummy                         5:06 │

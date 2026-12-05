@@ -23,24 +23,24 @@ func TestTracksBrowser(t *testing.T) {
 
 	files := &TracksBrowser{Browser: nil, Err: nil, Listing: BoardTracks(), Queries: nil, Total: TracksTotal}
 
-	page, err := files.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: catalog.DefaultPageSize})
+	page, err := files.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: catalog.DefaultPageSize})
 	require.NoError(t, err)
 	require.Len(t, page.Items, catalog.DefaultPageSize)
 	assert.Equal(t, "Reckoner", page.Items[TracksCursor].Title)
 	assert.Equal(t, TracksTotal, page.Total)
 
-	_, err = files.Tracks(t.Context(), catalog.ListQuery{Offset: catalog.DefaultPageSize, Limit: 10})
+	_, err = files.Tracks(t.Context(), catalog.TrackQuery{Offset: catalog.DefaultPageSize, Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, []int{0, catalog.DefaultPageSize}, files.Offsets())
 
 	files.Err = errBoard
-	_, err = files.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
+	_, err = files.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, errBoard)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = files.Tracks(ctx, catalog.ListQuery{Offset: 0, Limit: 1})
+	_, err = files.Tracks(ctx, catalog.TrackQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, context.Canceled)
 
 	st := TracksPlayback()

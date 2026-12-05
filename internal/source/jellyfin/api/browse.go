@@ -268,29 +268,31 @@ func (c *Client) AlbumArtists(ctx context.Context, userID string, offset, limit 
 	return items, total, nil
 }
 
-// Tracks returns one page of the user's tracks, sorted by album artist, album, disc number and
-// track number. The request asks for the tracks' genres on top of the fields the server sends
-// unasked. It does not ask for their streams, so each track's format is its container alone.
+// Tracks returns one page of the user's tracks in the query's order. The request asks for the
+// tracks' genres on top of the fields the server sends unasked. It does not ask for their streams,
+// so each track's format is its container alone.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - userID: the user whose library is listed.
-//   - offset: how many tracks of the listing come before the page.
-//   - limit: the most tracks the page holds.
+//   - page: the page and its order.
 //
 // Returns:
-//   - []Item: the tracks, fewer than limit only at the end of the listing.
+//   - []Item: the tracks, fewer than the page's limit only at the end of the listing.
 //   - int: how many tracks the whole listing holds.
-//   - error: the call failure.
-func (c *Client) Tracks(ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
+//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, or the call failure.
+func (c *Client) Tracks(ctx context.Context, userID string, page *catalog.TrackQuery) ([]Item, int, error) {
+	sortBy, sortOrder, err := trackOrder(page)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	query := listQuery(userID, typeAudio)
-	// SortName orders the tracks that have no disc or track number and breaks the remaining ties.
-	// Adjacent pages then never repeat or skip a track. One sort order covers every key.
-	query.Set("SortBy", "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName")
-	query.Set("SortOrder", "Ascending")
+	query.Set("SortBy", sortBy)
+	query.Set("SortOrder", sortOrder)
 	query.Set("Fields", listedTrackFields)
 
-	items, total, err := c.page(ctx, "/Items", query, offset, limit)
+	items, total, err := c.page(ctx, "/Items", query, page.Offset, page.Limit)
 	if err != nil {
 		return nil, 0, fmt.Errorf("tracks: %w", err)
 	}

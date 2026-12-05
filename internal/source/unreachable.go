@@ -85,6 +85,6 @@ func (u Unreachable) Search(context.Context, string, catalog.Kind, int) (catalog
 // Returns:
 //   - catalog.Page[catalog.Track]: an empty page.
 //   - error: the reason.
-func (u Unreachable) Tracks(context.Context, catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+func (u Unreachable) Tracks(context.Context, catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	return catalog.Page[catalog.Track]{Items: nil, Total: 0}, u.Err
 }

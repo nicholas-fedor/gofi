@@ -311,13 +311,14 @@ func (f *fakeBrowser) Artists(_ context.Context, q catalog.ListQuery) (catalog.P
 //
 // Parameters:
 //   - _: unused.
-//   - q: the page to return.
+//   - q: the page to return, in its order.
 //
 // Returns:
 //   - catalog.Page[catalog.Track]: the page.
 //   - error: the injected failure.
-func (f *fakeBrowser) Tracks(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+func (f *fakeBrowser) Tracks(_ context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	req := trackPageReq(q.Offset, q.Limit)
+	req.tracks, req.reversed = q.Sort, q.Reversed
 
 	err := f.called(req)
 	if err != nil {

@@ -117,7 +117,7 @@ func stubOpener(t *testing.T, got *[]string) connectKind {
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Source().Return(sourcemocks.NewMockSeekable(t)).Maybe()
 		server.EXPECT().Shelves().Return(source.Shelves{Genres: nil, Decades: nil}).Maybe()
-		server.EXPECT().Reversible().Return(nil).Maybe()
+		server.EXPECT().Orders().Return(source.Orders{}).Maybe()
 
 		return server, nil
 	}

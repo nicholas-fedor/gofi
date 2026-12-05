@@ -42,3 +42,54 @@ func TestAlbumOrderReversed(t *testing.T) {
 	})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 }
+
+// TestTrackOrder covers each track order either way: each ends with its tiebreak by name, and run
+// the other way only its first field flips. A value that names no order is refused.
+func TestTrackOrder(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each order with the SortBy it sends and its SortOrder each way.
+	tests := []struct {
+		// sortBy is the SortBy parameter.
+		sortBy string
+		// forward is the SortOrder of the order run its own way.
+		forward string
+		// backward is the SortOrder of the order run the other way.
+		backward string
+		// sort is the order.
+		sort catalog.TrackSort
+	}{
+		{
+			sort: catalog.TrackArtist, sortBy: "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName",
+			forward:  "Ascending,Ascending,Ascending,Ascending,Ascending",
+			backward: "Descending,Ascending,Ascending,Ascending,Ascending",
+		},
+		{sort: catalog.TrackTitle, sortBy: "SortName", forward: "Ascending", backward: "Descending"},
+		{
+			sort: catalog.TrackAlbum, sortBy: "Album,ParentIndexNumber,IndexNumber,SortName",
+			forward: "Ascending,Ascending,Ascending,Ascending", backward: "Descending,Ascending,Ascending,Ascending",
+		},
+		{
+			sort: catalog.TrackAdded, sortBy: "DateCreated,SortName", forward: "Descending,Ascending",
+			backward: "Ascending,Ascending",
+		},
+		{
+			sort: catalog.TrackLength, sortBy: "Runtime,SortName", forward: "Ascending,Ascending",
+			backward: "Descending,Ascending",
+		},
+	}
+
+	for _, tt := range tests {
+		sortBy, sortOrder, err := trackOrder(&catalog.TrackQuery{Offset: 0, Limit: 1, Sort: tt.sort, Reversed: false})
+		require.NoError(t, err, tt.sort.String())
+		assert.Equal(t, tt.sortBy, sortBy, tt.sort.String())
+		assert.Equal(t, tt.forward, sortOrder, tt.sort.String())
+
+		_, sortOrder, err = trackOrder(&catalog.TrackQuery{Offset: 0, Limit: 1, Sort: tt.sort, Reversed: true})
+		require.NoError(t, err, tt.sort.String())
+		assert.Equal(t, tt.backward, sortOrder, tt.sort.String())
+	}
+
+	_, _, err := trackOrder(&catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackSort(99), Reversed: false})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+}

@@ -34,14 +34,38 @@ const (
 	mostPlayed = "viewCount:desc"
 	// shuffled is the sort that lists albums in a random order, a new one on every request.
 	shuffled = "random"
-	// byAlbumArtist is the sort the fake lists tracks in, a server's Album Artist sort of tracks.
+	// byAlbumArtist is the sort the fake lists tracks in by default, a server's Album Artist sort of
+	// tracks, in which the fake makes them.
 	byAlbumArtist = "artist.titleSort,album.titleSort,album.year,track.absoluteIndex,track.index,track.titleSort," +
 		"track.id"
 )
 
+// trackSorts holds how each track sort but the default compares two tracks, the larger first for a
+// sort that runs :desc. Titles compare as their bytes do, and ties keep the order the tracks were
+// made in.
+var trackSorts = map[string]func(a, b *entry) int{
+	"artist.titleSort:desc,album.titleSort,album.year,track.absoluteIndex,track.index,track.titleSort,track.id": func(
+		a, b *entry,
+	) int {
+		return strings.Compare(b.item.GrandparentTitle, a.item.GrandparentTitle)
+	},
+	"track.titleSort,track.id":      func(a, b *entry) int { return strings.Compare(a.item.Title, b.item.Title) },
+	"track.titleSort:desc,track.id": func(a, b *entry) int { return strings.Compare(b.item.Title, a.item.Title) },
+	"album.titleSort,track.absoluteIndex,track.index,track.id": func(a, b *entry) int {
+		return strings.Compare(a.item.ParentTitle, b.item.ParentTitle)
+	},
+	"album.titleSort:desc,track.absoluteIndex,track.index,track.id": func(a, b *entry) int {
+		return strings.Compare(b.item.ParentTitle, a.item.ParentTitle)
+	},
+	"track.addedAt:desc,track.id":  func(a, b *entry) int { return cmp.Compare(b.item.AddedAt, a.item.AddedAt) },
+	"track.addedAt,track.id":       func(a, b *entry) int { return cmp.Compare(a.item.AddedAt, b.item.AddedAt) },
+	"track.duration,track.id":      func(a, b *entry) int { return cmp.Compare(a.item.Duration, b.item.Duration) },
+	"track.duration:desc,track.id": func(a, b *entry) int { return cmp.Compare(b.item.Duration, a.item.Duration) },
+}
+
 // serveListing answers one page of a music library's artists, albums or tracks with the
-// listing's total. It answers 400 for another item type. Albums list in any of the album sorts gofi
-// asks for, and keep to one genre or one decade where the query names it. Tracks come with their
+// listing's total. It answers 400 for another item type. Albums and tracks list in any of the
+// sorts gofi asks for, and albums and keep to one genre or one decade where the query names it. Tracks come with their
 // files and carry their own album, artist and year, because a page of them spans albums.
 //
 // Parameters:
@@ -71,7 +95,16 @@ func (l *library) serveListing(resp http.ResponseWriter, req *http.Request, key 
 
 		servePage(resp, req, albums, sort)
 	case trackType:
-		servePage(resp, req, l.tracks[key], byAlbumArtist)
+		sort := req.URL.Query().Get("sort")
+
+		tracks, ok := sortTracks(l.tracks[key], sort)
+		if !ok {
+			http.Error(resp, "unknown track sort", http.StatusBadRequest)
+
+			return
+		}
+
+		servePage(resp, req, tracks, sort)
 	default:
 		http.Error(resp, "unknown item type", http.StatusBadRequest)
 	}
@@ -161,6 +194,31 @@ func sortAlbums(albums []*entry, sort string) ([]*entry, bool) {
 	default:
 		return nil, false
 	}
+
+	return sorted, true
+}
+
+// sortTracks returns a music library's tracks in the order of a track sort.
+//
+// Parameters:
+//   - tracks: the tracks, in the default order.
+//   - sort: the sort parameter.
+//
+// Returns:
+//   - []*entry: the tracks in the sort's order, in a new slice.
+//   - bool: whether the sort is one the fake lists tracks in.
+func sortTracks(tracks []*entry, sort string) ([]*entry, bool) {
+	if sort == byAlbumArtist {
+		return slices.Clone(tracks), true
+	}
+
+	compare, ok := trackSorts[sort]
+	if !ok {
+		return nil, false
+	}
+
+	sorted := slices.Clone(tracks)
+	slices.SortStableFunc(sorted, compare)
 
 	return sorted, true
 }

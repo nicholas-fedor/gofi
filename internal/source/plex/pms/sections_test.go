@@ -32,7 +32,10 @@ func sectionCalls() map[string]sectionCall {
 		"albums": func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
 			return server.Albums(ctx, sectionKey, &catalog.AlbumQuery{Sort: catalog.SortAdded}, start, size)
 		},
-		"artists": (*MediaServer).Artists, "tracks": (*MediaServer).AllTracks,
+		"artists": (*MediaServer).Artists,
+		"tracks": func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
+			return server.AllTracks(ctx, sectionKey, &catalog.TrackQuery{Sort: catalog.TrackArtist}, start, size)
+		},
 	}
 }
 
@@ -322,7 +325,7 @@ func TestArtistFields(t *testing.T) {
 func TestAllTrackFields(t *testing.T) {
 	t.Parallel()
 
-	tracks, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{2, 0})).AllTracks(t.Context(), "3", 1, 2)
+	tracks, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{2, 0})).AllTracks(t.Context(), "3", &catalog.TrackQuery{}, 1, 2)
 	require.NoError(t, err)
 	require.Len(t, tracks, 2, "the page spans two albums")
 
@@ -396,27 +399,4 @@ func TestSectionPageRefusals(t *testing.T) {
 			})
 		}
 	}
-}
-
-// TestAlbumOrderReversed covers each album order's sort parameter run the other way: the first
-// field takes the other direction and the tiebreaks stay. The random order is refused that way.
-func TestAlbumOrderReversed(t *testing.T) {
-	t.Parallel()
-
-	for sort, want := range map[catalog.AlbumSort]string{
-		catalog.SortAdded: "addedAt", catalog.SortName: "titleSort:desc",
-		catalog.SortArtist: "artist.titleSort:desc,album.titleSort,album.index,album.id,album.originallyAvailableAt",
-		catalog.SortYear:   "year:desc,titleSort", catalog.SortPlays: "viewCount",
-	} {
-		got, err := albumOrder(&catalog.AlbumQuery{
-			Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: sort, Reversed: true,
-		})
-		require.NoError(t, err, sort.String())
-		assert.Equal(t, want, got, sort.String())
-	}
-
-	_, err := albumOrder(&catalog.AlbumQuery{
-		Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: catalog.SortRandom, Reversed: true,
-	})
-	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 }

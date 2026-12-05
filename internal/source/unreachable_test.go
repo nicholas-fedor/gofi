@@ -40,7 +40,7 @@ func TestUnreachable(t *testing.T) {
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, artists.Items)
 
-	all, err := down.Tracks(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
+	all, err := down.Tracks(ctx, catalog.TrackQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, down.Err)
 	assert.Empty(t, all.Items)
 

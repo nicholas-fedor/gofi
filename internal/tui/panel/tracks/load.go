@@ -24,7 +24,7 @@ type pageMsg struct {
 }
 
 // favoriteTracks lists the favorite tracks of one source, newest first, as the source lists its
-// own tracks.
+// own tracks, whatever the order asked.
 type favoriteTracks struct {
 	// lister lists the favorites.
 	lister view.FavoriteLister
@@ -60,14 +60,16 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - query: the page to return.
+//   - query: the page to return. Its order is not read.
 //
 // Returns:
 //   - catalog.Page[catalog.Track]: the tracks, with how many favorite tracks the source has as the
 //     total.
 //   - error: the failure to list the favorites.
-func (b favoriteTracks) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
-	favs, err := b.lister.From(ctx, favorites.KindTrack, b.key, query)
+func (b favoriteTracks) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
+	favs, err := b.lister.From(ctx, favorites.KindTrack, b.key, catalog.ListQuery{
+		Offset: query.Offset, Limit: query.Limit,
+	})
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, fmt.Errorf("list favorite tracks: %w", err)
 	}

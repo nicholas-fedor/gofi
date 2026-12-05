@@ -1,0 +1,36 @@
+  gofi › Tracks                        / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Tracks 8,412 ────────────────────────────────────────────── source Local ▾ · sort Artist ▾ ─╮
+│  ♫ Artists         1 ││  Title                           Artist↑                  Album            ╭────────────────╮│
+│  ◉ Albums          2 ││────────────────────────────────────────────────────────────────────────────│ Artist         ││
+│▎ ♪ Tracks          3 ││▶ Dissolved Girl                  Massive Attack           Mezzanine        │ Title          ││
+│  ◇ Playlists       4 ││* Glory Box                       Portishead               Dummy            │ Album          ││
+│  ≡ Queue 18        5 ││  La femme d’argent               Air                      Moon Safari      │ Recently added ││
+│  ◎ Radio           6 ││* Midnight in a Perfect World     DJ Shadow                Endtroducing.....│ Length         ││
+│  ☆ Favorites         ││  Reckoner                        Radiohead                In Rainbows      │────────────────││
+│  ↺ Recently played   ││  Everything in Its Right Place   Radiohead                Kid A            │ Favorites only ││
+│                      ││  Workinonit                      J Dilla                  Donuts           ╰────────────────╯│
+│  SOURCES           7 ││  Since I Left You                The Avalanches           Since I Left You              4:21 │
+│▎ ● Local       8,412 ││  Xtal                            Aphex Twin               Selected Ambient Works 85…    4:54 │
+│  ● Jellyfin          ││  Roygbiv                         Boards of Canada         Music Has the Right to Ch…    2:31 │
+│  ● Navidrome  23,565 ││* Unfinished Sympathy             Massive Attack           Blue Lines                    5:08 │
+│  ▲ Plex      sign in ││  Jóga                            Björk                    Homogenic                     5:05 │
+│  + Add source        ││* Svefn-g-englar                  Sigur Rós                Ágætis byrjun                10:04 │
+│                      ││  Rhymes Like Dimes               MF DOOM                  Mm..Food                      4:19 │
+│                      ││  Hidden Place                    Björk                    Vespertine                    5:28 │
+│                      ││  Dawn Chorus                     Boards of Canada         Geogaddi                      3:53 │
+│                      ││  Running Up That Hill            Kate Bush                Hounds of Love                5:03 │
+│                      ││* Only Shallow                    My Bloody Valentine      Loveless                      4:17 │
+│                      ││  1/1                             Brian Eno                Ambient 1: Music for Airp…   17:21 │
+│                      ││  Check the Rhime                 A Tribe Called Quest     The Low End Theory            3:36 │
+│                      ││  Archangel                       Burial                   Untrue                        3:58 │
+│                      ││  Digital Love                    Daft Punk                Discovery                     4:58 │
+│                      ││  Cherry-coloured Funk            Cocteau Twins            Heaven or Las Vegas           3:12 │
+│                      ││  Pink Moon                       Nick Drake               Pink Moon                     2:04 │
+│  ⚙ Settings          ││  So What                         Miles Davis              Kind of Blue                  9:22 │
+╰──────────────────────╯╰────────────────────────────────────────────────────────────────────────────── 1–25 of 8,412 ─╯
+╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
+│           Dissolved Girl *                            ╭─────╮                                         Man Next Door  │
+│           Massive Attack                      ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻   ★       ♪ 72%                 Massive Attack  │
+│           Mezzanine · 1998                            ╰─────╯                                               ● Local  │
+│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

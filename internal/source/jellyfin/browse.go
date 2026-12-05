@@ -26,14 +26,18 @@ func (s *server) Shelves() source.Shelves {
 	return source.Shelves{Genres: s.genres, Decades: s.decades}
 }
 
-// Reversible returns the album orders the server lists the other way: every order but the
-// random one, through SortOrder.
+// Orders returns the orders the server lists in beyond the album orders every server offers:
+// every album order but the random one the other way, and every track order either way, through
+// SortBy and SortOrder.
 //
 // Returns:
-//   - []catalog.AlbumSort: the orders, in a new slice.
-func (s *server) Reversible() []catalog.AlbumSort {
-	return []catalog.AlbumSort{
-		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
+//   - source.Orders: the orders.
+func (s *server) Orders() source.Orders {
+	return source.Orders{
+		Reversible: []catalog.AlbumSort{
+			catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
+		},
+		Tracks: catalog.TrackSorts(),
 	}
 }
 
@@ -64,8 +68,8 @@ func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.
 	return catalog.Page[catalog.Artist]{Items: catalog.Convert(items, s.artist), Total: total}, nil
 }
 
-// Tracks returns one page of the user's tracks, sorted by album artist, album, disc and track.
-// Each track's Ref is its item ID.
+// Tracks returns one page of the user's tracks in the query's order, either way. By artist they
+// come by album artist, album, disc and track. Each track's Ref is its item ID.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -74,8 +78,8 @@ func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.
 // Returns:
 //   - catalog.Page[catalog.Track]: the playable tracks, and how many the listing holds.
 //   - error: [catalog.ErrBadListQuery], or the call failure.
-func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
-	err := catalog.CheckListQuery(query)
+func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
+	err := catalog.CheckTrackQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
 	}
@@ -83,7 +87,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.P
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	items, total, err := s.client.Tracks(ctx, s.userID, query.Offset, query.Limit)
+	items, total, err := s.client.Tracks(ctx, s.userID, &query)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
 	}

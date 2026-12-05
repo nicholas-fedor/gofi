@@ -29,7 +29,7 @@ type TracksBrowser struct {
 	// Listing holds the tracks, in listing order.
 	Listing []catalog.Track
 	// Queries records the track queries, in order.
-	Queries []catalog.ListQuery
+	Queries []catalog.TrackQuery
 	// Total is the total Tracks reports, or [catalog.TotalUnknown].
 	Total int
 }
@@ -72,7 +72,9 @@ var _ source.TrackBrowser = (*TracksBrowser)(nil)
 func (b *TracksBrowser) From(
 	ctx context.Context, _ favorites.Kind, _ string, query catalog.ListQuery,
 ) (catalog.Page[favorites.Favorite], error) {
-	page, err := b.Tracks(ctx, query)
+	page, err := b.Tracks(ctx, catalog.TrackQuery{
+		Offset: query.Offset, Limit: query.Limit, Sort: catalog.TrackArtist, Reversed: false,
+	})
 	if err != nil {
 		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0}, err
 	}
@@ -114,10 +116,11 @@ func (b *TracksBrowser) Offsets() []int {
 // Returns:
 //   - catalog.Page[catalog.Track]: the page, with Total as its total.
 //   - error: the context's error, or Err.
-func (b *TracksBrowser) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
+func (b *TracksBrowser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	b.Queries = append(b.Queries, query)
 
-	return pageOf(ctx, b.Err, b.Listing, query, b.Total, "list tracks")
+	return pageOf(ctx, b.Err, b.Listing, catalog.ListQuery{Offset: query.Offset, Limit: query.Limit}, b.Total,
+		"list tracks")
 }
 
 // pageOf answers a fake's call for a page of a listing, as a source that lists from memory does.

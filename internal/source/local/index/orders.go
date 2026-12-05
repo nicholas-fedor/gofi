@@ -17,6 +17,37 @@ type orderTerms struct {
 	backward string
 }
 
+// The ORDER BY terms of the track orders, over the tracks table. Each ends with the path, so every
+// page of a listing is stable. Names compare ignoring ASCII case, and then exactly. A track missing
+// what an order sorts by comes after every track that has it, whichever way the order runs.
+const (
+	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
+	// album, with the tracks without an artist last. Disc and track number follow, so the tracks of
+	// an artist's album stay in their order. The tracks_listing index holds the same terms.
+	trackOrder = "t.artist = '', t.artist COLLATE NOCASE, t.artist, t.album COLLATE NOCASE, t.album, t.disc_no, " +
+		"t.track_no, t.path"
+	// trackArtistReversed sorts tracks by their own artist from Z to A, each artist's albums and
+	// tracks in their order.
+	trackArtistReversed = "t.artist = '', t.artist COLLATE NOCASE DESC, t.artist DESC, t.album COLLATE NOCASE, " +
+		"t.album, t.disc_no, t.track_no, t.path"
+	// trackTitleOrder sorts tracks by title from A to Z.
+	trackTitleOrder = "t.title = '', t.title COLLATE NOCASE, t.title, t.path"
+	// trackTitleReversed sorts tracks by title from Z to A.
+	trackTitleReversed = "t.title = '', t.title COLLATE NOCASE DESC, t.title DESC, t.path"
+	// trackAlbumOrder sorts tracks by album from A to Z, each album's tracks by disc and number.
+	trackAlbumOrder = "t.album = '', t.album COLLATE NOCASE, t.album, t.disc_no, t.track_no, t.path"
+	// trackAlbumReversed sorts tracks by album from Z to A, each album's tracks by disc and number.
+	trackAlbumReversed = "t.album = '', t.album COLLATE NOCASE DESC, t.album DESC, t.disc_no, t.track_no, t.path"
+	// trackAddedOrder sorts tracks by when their file last changed, newest first.
+	trackAddedOrder = "t.mtime DESC, t.path"
+	// trackAddedReversed sorts tracks by when their file last changed, oldest first.
+	trackAddedReversed = "t.mtime, t.path"
+	// trackLengthOrder sorts tracks by length, shortest first, the tracks of no known length last.
+	trackLengthOrder = "t.duration_ms = 0, t.duration_ms, t.path"
+	// trackLengthReversed sorts tracks by length, longest first, the tracks of no known length last.
+	trackLengthReversed = "t.duration_ms = 0, t.duration_ms DESC, t.path"
+)
+
 // The ORDER BY terms of the album orders, over the albums table. Each ends with the artist
 // order below, so every page of a listing is stable. Names compare ignoring ASCII case, and
 // then exactly. An album missing what an order sorts by comes after every album that has it.
@@ -86,4 +117,34 @@ func albumOrderBy(query *catalog.AlbumQuery) (string, error) {
 	}
 
 	return terms.forward, nil
+}
+
+// trackOrderBy returns the ORDER BY terms that list tracks in a query's order, either way.
+//
+// Parameters:
+//   - query: the listing, whose order and direction are read, already checked.
+//
+// Returns:
+//   - string: the terms.
+func trackOrderBy(query *catalog.TrackQuery) string {
+	var terms orderTerms
+
+	switch query.Sort {
+	case catalog.TrackTitle:
+		terms = orderTerms{forward: trackTitleOrder, backward: trackTitleReversed}
+	case catalog.TrackAlbum:
+		terms = orderTerms{forward: trackAlbumOrder, backward: trackAlbumReversed}
+	case catalog.TrackAdded:
+		terms = orderTerms{forward: trackAddedOrder, backward: trackAddedReversed}
+	case catalog.TrackLength:
+		terms = orderTerms{forward: trackLengthOrder, backward: trackLengthReversed}
+	default:
+		terms = orderTerms{forward: trackOrder, backward: trackArtistReversed}
+	}
+
+	if query.Reversed {
+		return terms.backward
+	}
+
+	return terms.forward
 }

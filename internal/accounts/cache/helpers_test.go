@@ -326,7 +326,9 @@ func ask(ctx context.Context, conn source.Connection, req request) (answer, erro
 			return answer{}, errNoListing
 		}
 
-		page, err := conn.Tracks.Tracks(ctx, catalog.ListQuery{Offset: req.offset, Limit: req.limit})
+		page, err := conn.Tracks.Tracks(ctx, catalog.TrackQuery{
+			Offset: req.offset, Limit: req.limit, Sort: req.tracks, Reversed: req.reversed,
+		})
 
 		return answer{trackPage: page}, err
 	default:

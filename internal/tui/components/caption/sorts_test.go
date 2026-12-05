@@ -54,3 +54,17 @@ func TestPlaylistSortName(t *testing.T) {
 		})
 	}
 }
+
+// TestTrackSortName covers the name of each track order as the Tracks sort menu lists them, and an
+// order no menu names, which shows as the order names itself.
+func TestTrackSortName(t *testing.T) {
+	t.Parallel()
+
+	names := make([]string, 0, len(catalog.TrackSorts()))
+	for _, order := range catalog.TrackSorts() {
+		names = append(names, TrackSortName(order))
+	}
+
+	assert.Equal(t, []string{"Artist", "Title", "Album", "Recently added", "Length"}, names)
+	assert.Equal(t, "TrackSort(99)", TrackSortName(catalog.TrackSort(99)))
+}

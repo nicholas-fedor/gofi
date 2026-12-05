@@ -166,7 +166,7 @@ func BenchmarkCatalogTracks(b *testing.B) {
 	for _, bm := range benchmarks {
 		b.Run(bm.name, func(b *testing.B) {
 			for b.Loop() {
-				page, err := lib.Tracks(b.Context(), bm.query)
+				page, err := lib.Tracks(b.Context(), catalog.TrackQuery{Offset: bm.query.Offset, Limit: bm.query.Limit})
 				require.NoError(b, err)
 				require.Equal(b, benchTracks, page.Total)
 			}

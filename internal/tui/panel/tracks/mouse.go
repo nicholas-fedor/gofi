@@ -4,11 +4,17 @@
 package tracks
 
 import (
+	"slices"
+
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -19,10 +25,18 @@ type rowZone struct {
 	Index int
 }
 
+// columnZone is the title of a column of the Tracks table that names an order the active source
+// offers. A click lists in that order, or runs it the other way when it is in use.
+type columnZone struct {
+	// Order is the order the column names.
+	Order catalog.TrackSort
+}
+
 // Click acts on a click. While a menu shows, it takes every click: one on an entry chooses it, as
 // enter does with the cursor on it, and one outside the menu closes it. Otherwise a click on a row
-// puts the cursor on the track and drops the tracks the user picked, and one on a picker opens its
-// menu, as ctrl+s and ctrl+o do.
+// puts the cursor on the track and drops the tracks the user picked, one on a picker opens its
+// menu, as ctrl+s and ctrl+o do, and one on a column's title lists in its order, or runs the order
+// in use the other way.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil for no zone.
@@ -36,14 +50,16 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	zone, ok := tag.(rowZone)
-	if !ok {
+	switch zone := tag.(type) {
+	case rowZone:
+		s.list.Selection.Clear()
+
+		return s.point(zone.Index), true
+	case columnZone:
+		return s.sortBy(zone.Order), true
+	default:
 		return nil, false
 	}
-
-	s.list.Selection.Clear()
-
-	return s.point(zone.Index), true
 }
 
 // Context acts on a right click of a row. On a track the user picked it returns the menu of every
@@ -192,4 +208,81 @@ func (s *State) background() view.ContextMenu {
 	entries := append([]menu.ContextItem{view.SortEntry()}, view.BrowseEntries()...)
 
 	return view.ContextMenu{Title: title, Entries: entries, Places: nil}
+}
+
+// markColumns marks the titles of the Tracks table's columns that name an order the active source
+// offers, so a click lists in it.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - row: the row of the table's header.
+//   - columns: the table's columns, in the order of a row's cells.
+//   - offered: the orders the active source offers.
+func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []catalog.TrackSort) {
+	for i, col := range columns {
+		named, ok := columnOrder(i)
+		if !ok || !slices.Contains(offered, named) {
+			continue
+		}
+
+		cv.Mark(col.Col, row, col.Width, 1, columnZone{Order: named})
+	}
+}
+
+// arrowed returns the Tracks table's columns with an arrow on the title of the column the listing
+// is ordered by: up while its lowest value comes first, down while its highest does. The arrow
+// follows a title aligned left and comes before one aligned right.
+//
+// Parameters:
+//   - columns: the table's columns, in the order of a row's cells.
+//   - listed: the order the listing runs in.
+//
+// Returns:
+//   - []table.Column: the columns, in a new slice.
+func arrowed(columns []table.Column, listed *order) []table.Column {
+	marked := slices.Clone(columns)
+
+	// Every order with a column lists the lowest value first.
+	arrow := style.GlyphAscending
+	if listed.flipped() {
+		arrow = style.GlyphDescending
+	}
+
+	for i := range marked {
+		named, ok := columnOrder(i)
+		if !ok || named != listed.inUse() {
+			continue
+		}
+
+		if marked[i].AlignRight {
+			marked[i].Title = arrow + marked[i].Title
+		} else {
+			marked[i].Title += arrow
+		}
+	}
+
+	return marked
+}
+
+// columnOrder returns the order a Tracks table column lists in.
+//
+// Parameters:
+//   - column: the column's place in a row's cells.
+//
+// Returns:
+//   - catalog.TrackSort: the order.
+//   - bool: whether the column names an order.
+func columnOrder(column int) (catalog.TrackSort, bool) {
+	switch column {
+	case cellTitle:
+		return catalog.TrackTitle, true
+	case cellArtist:
+		return catalog.TrackArtist, true
+	case cellAlbum:
+		return catalog.TrackAlbum, true
+	case cellLength:
+		return catalog.TrackLength, true
+	default:
+		return 0, false
+	}
 }

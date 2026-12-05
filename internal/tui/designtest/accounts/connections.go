@@ -38,8 +38,8 @@ func ServerConn(key, name, kind string) source.Connection {
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
 		Genres: nil, Decades: nil,
-		Refresh: nil, Test: nil, Err: nil, Sorts: catalog.AlbumSorts(), Reversible: nil, PlayCount: nil,
-		PlaylistSorts: nil, Key: key, Name: name,
+		Refresh: nil, Test: nil, Err: nil, Sorts: catalog.AlbumSorts(), Reversible: nil, TrackSorts: nil,
+		PlayCount: nil, PlaylistSorts: nil, Key: key, Name: name,
 		Kind: kind, Label: label, Host: "", Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
 	}
 

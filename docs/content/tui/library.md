@@ -139,7 +139,7 @@ An artist's albums join the queue one at a time, each as soon as its tracks load
 
 ## Tracks
 
-`3` opens Tracks, every track of the source with its **Title**, **Artist**, **Album** and **Length**. Local tracks are listed by artist, then album, disc and track number, with the tracks that have no artist tag last. A server lists them in its own order. A Subsonic server without OpenSubsonic support lists no tracks, and the view says `no track listing on` and the server's name.
+`3` opens Tracks, every track of the source with its **Title**, **Artist**, **Album** and **Length**. Tracks are listed by artist, then album, disc and track number. A Subsonic server without OpenSubsonic support lists no tracks, and the view says `no track listing on` and the server's name.
 
 | Key     | Does                                                                                       |
 |---------|--------------------------------------------------------------------------------------------|
@@ -149,7 +149,23 @@ An artist's albums join the queue one at a time, each as soon as its tracks load
 | `*`     | Marks the track as a favorite, or unmarks it                                               |
 | `P`     | Opens the [Add to playlist](#add-to-playlist) menu for the track                           |
 
-A `*` marks each favorite where the `▶` of the track playing shows. While gofi keeps favorites, `ctrl+o` opens a sort menu with **Artist**, the order the view lists in, and below a rule **Favorites only**, which lists the source's favorite tracks alone, newest first, and counts them.
+A `*` marks each favorite where the `▶` of the track playing shows.
+
+### Sorting Tracks
+
+`ctrl+o`, or a click on the sort picker, opens the sort menu. Your music folders, Jellyfin and Plex offer every order, and other sources list by artist alone:
+
+| Order          | Lists                                                       |
+|----------------|-------------------------------------------------------------|
+| Artist         | By artist, then album, disc and track number                |
+| Title          | By title, A to Z                                            |
+| Album          | By album, A to Z, each album's tracks by disc and number    |
+| Recently added | The newest first                                            |
+| Length         | The shortest first                                          |
+
+Choosing the order in use again runs it the other way, and so does a click on the title of the column the list is ordered by. A click on another column's title orders the list by it. That column's title carries an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Artist↑`. In your music folders, tracks without what the order sorts by come last, whichever way it runs. A Plex server sorts each music library and keeps the libraries in their order. The choice lasts until gofi quits, and a source without the chosen order lists by artist.
+
+While gofi keeps favorites, the menu offers **Favorites only** below a rule, which lists the source's favorite tracks alone, newest first, and counts them.
 
 After you switch source or refresh, the first key only lists the new tracks, so `enter` never plays from a list you have not seen.
 

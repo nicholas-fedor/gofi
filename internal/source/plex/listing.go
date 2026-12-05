@@ -13,8 +13,8 @@ import (
 )
 
 // sectionLister asks a server for one page of a music library's items of one kind, in the
-// order that kind lists in. The method expressions (*pms.MediaServer).Artists and
-// (*pms.MediaServer).AllTracks do so, and the album lister of each order does for albums.
+// order that kind lists in. The method expression (*pms.MediaServer).Artists does so for
+// artists, and the album and track listers of each order do for albums and tracks.
 type sectionLister func(
 	server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
 ) ([]pms.Metadata, int, error)
@@ -47,9 +47,9 @@ func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.
 }
 
 // Tracks returns one page of the tracks of every music library, and every page walks the
-// libraries afresh. Each library's tracks come by album artist, album, disc and track. The
-// libraries come in the server's order. Each track's Ref is its rating key, and tracks without
-// a file are left out.
+// libraries afresh. Each library's tracks come in the query's order, either way. By artist they
+// come by album artist, album, disc and track. The libraries come in the server's order. Each
+// track's Ref is its rating key, and tracks without a file are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
@@ -58,14 +58,21 @@ func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.
 // Returns:
 //   - catalog.Page[catalog.Track]: the playable tracks, and how many the libraries hold
 //     together.
-//   - error: [catalog.ErrBadListQuery], or the call failure.
-func (s *server) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
-	err := catalog.CheckListQuery(query)
+//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for a value that names no
+//     order, or the call failure.
+func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
+	err := catalog.CheckTrackQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
 	}
 
-	listed, err := s.walk(ctx, "tracks", (*pms.MediaServer).AllTracks, query)
+	tracks := func(
+		server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
+	) ([]pms.Metadata, int, error) {
+		return server.AllTracks(ctx, sectionKey, &query, start, size)
+	}
+
+	listed, err := s.walk(ctx, "tracks", tracks, catalog.ListQuery{Offset: query.Offset, Limit: query.Limit})
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
 	}

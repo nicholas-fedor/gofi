@@ -62,7 +62,9 @@ func TestServe(t *testing.T) {
 
 		genres := func(context.Context) ([]string, error) { return []string{"Jazz"}, nil }
 		server.EXPECT().Shelves().Return(source.Shelves{Genres: genres, Decades: nil}).Once()
-		server.EXPECT().Reversible().Return([]catalog.AlbumSort{catalog.SortYear}).Once()
+		server.EXPECT().Orders().Return(source.Orders{
+			Reversible: []catalog.AlbumSort{catalog.SortYear}, Tracks: []catalog.TrackSort{catalog.TrackTitle},
+		}).Once()
 
 		lists := []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName}
 		src := Served(&acct, "Subsonic", lists, server, nil)
@@ -73,6 +75,7 @@ func TestServe(t *testing.T) {
 		assert.Equal(t, source.StatusUnchecked, src.Status)
 		assert.True(t, src.InSearch)
 		assert.Equal(t, []catalog.AlbumSort{catalog.SortYear}, src.Reversible, "the server's reversible orders")
+		assert.Equal(t, []catalog.TrackSort{catalog.TrackTitle}, src.TrackSorts, "the server's track orders")
 		query := catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: catalog.SortAdded}
 		server.EXPECT().Albums(mock.Anything, query).Return(catalog.Page[catalog.Album]{}, nil).Once()
 
@@ -134,7 +137,7 @@ func TestServe(t *testing.T) {
 		assert.Empty(t, artists.Items)
 
 		require.NotNil(t, src.Tracks, "its Tracks tab lists the reason")
-		all, err := src.Tracks.Tracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
+		all, err := src.Tracks.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 10})
 		require.ErrorIs(t, err, refused)
 		assert.Empty(t, all.Items)
 

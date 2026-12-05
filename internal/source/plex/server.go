@@ -189,6 +189,21 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	return accounts.KindPlex, nil
 }
 
+// Orders returns the orders the server lists in beyond the album orders every server offers:
+// every album order but the random one the other way, and every track order either way, through
+// the sort media query. Each library runs the order, and the libraries keep their own order.
+//
+// Returns:
+//   - source.Orders: the orders.
+func (s *server) Orders() source.Orders {
+	return source.Orders{
+		Reversible: []catalog.AlbumSort{
+			catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
+		},
+		Tracks: catalog.TrackSorts(),
+	}
+}
+
 // Refresh gets a working token after the server refused the one in use: a new transient token
 // when the stored one still works, or else the server's current token from plex.tv.
 //
@@ -237,18 +252,6 @@ func (s *server) Refresh(ctx context.Context) (*pms.MediaServer, error) {
 	s.server, s.refreshedAt, s.failure = transient, time.Now(), nil
 
 	return transient, nil
-}
-
-// Reversible returns the album orders the server lists the other way: every order but the
-// random one, through a sort field's :desc. Each library runs the order the other way, and the
-// libraries keep their own order.
-//
-// Returns:
-//   - []catalog.AlbumSort: the orders, in a new slice.
-func (s *server) Reversible() []catalog.AlbumSort {
-	return []catalog.AlbumSort{
-		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
-	}
 }
 
 // Source returns the playback source.
