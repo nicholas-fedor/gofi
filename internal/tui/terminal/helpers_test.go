@@ -53,8 +53,6 @@ func (*fakeModel) Init() tea.Cmd {
 // Returns:
 //   - tea.Model: the model.
 //   - tea.Cmd: the command that gives secondMsg, a quit, or nil.
-//
-
 func (f *fakeModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	f.seen = append(f.seen, msg)
 
@@ -92,8 +90,6 @@ func (*fakeModel) Follow(ctx context.Context, _ func(tea.Msg)) {
 //
 // Returns:
 //   - tea.Msg: msg.
-//
-
 func (*fakeModel) Filter(msg tea.Msg) tea.Msg {
 	return msg
 }
@@ -102,8 +98,6 @@ func (*fakeModel) Filter(msg tea.Msg) tea.Msg {
 //
 // Returns:
 //   - tea.Msg: the message.
-//
-
 func (*fakeModel) Detach() tea.Msg {
 	return detachedMsg{}
 }

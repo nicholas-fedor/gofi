@@ -114,8 +114,6 @@ func TestNotes(t *testing.T) {
 // Returns:
 //   - forward: the refs from the oldest to the newest.
 //   - backward: the refs from the newest to the oldest, turned back to the oldest first.
-//
-
 func noteOrder(kept *notes) (forward, backward []string) {
 	for held := kept.oldest; held != nil && len(forward) <= len(kept.byRef); held = held.newer {
 		forward = append(forward, held.ref)

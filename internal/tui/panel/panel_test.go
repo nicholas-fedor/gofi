@@ -191,8 +191,6 @@ func cursorRow(t *testing.T, r *rig.Rig, title string) int {
 //   - col: the column of its left border.
 //   - top: the row of its top border.
 //   - bottom: the row of its bottom border.
-//
-
 func panelBounds(t *testing.T, r *rig.Rig, title string) (col, top, bottom int) {
 	t.Helper()
 

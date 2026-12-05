@@ -63,6 +63,11 @@ func (f *heldFlow) Close() error {
 	return nil
 }
 
+// Next returns the page that asks the user to allow gofi on the board's service page.
+//
+// Returns:
+//   - signin.Step: the page.
+//   - error: always nil.
 func (*heldFlow) Next(context.Context) (signin.Step, error) {
 	return signin.Prompt{Listening: nil, Paste: nil, Code: "", URL: settings.BoardPage, Redirect: "", Expires: 0}, nil
 }

@@ -111,8 +111,6 @@ func (s *fakeStream) Fail(err error) {
 // Returns:
 //   - bool: whether it stopped.
 //   - bool: whether it closed.
-//
-
 func (s *fakeStream) State() (stopped, closed bool) {
 	return s.state()
 }

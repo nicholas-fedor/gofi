@@ -371,8 +371,6 @@ func (f *pageFlow) Close() error {
 // Returns:
 //   - signin.Step: the page.
 //   - error: always nil.
-//
-
 func (f *pageFlow) Next(context.Context) (signin.Step, error) {
 	return signin.Prompt{
 		Listening: nil, Paste: nil, Code: "", URL: "https://example.com/allow", Redirect: "", Expires: 0,
