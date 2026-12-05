@@ -46,7 +46,7 @@ The token goes in a request header, so use an `https://` address for a server yo
 
 ## Browsing and Playing
 
-- **Albums** come in pages, with every sort order: Recently added, Name, Artist, Year, Most played and Random.
+- **Albums** come in pages, in the orders Recently added, Name, Artist, Year, Most played and Random.
 - **Artists** list the album artists, by name or recently added. **Tracks** list every track, in every sort order: Artist, Title, Album, Recently added and Length.
 - **Songs** in FLAC, MP3, WAV and Ogg Vorbis stream as they are. While ffmpeg is installed, so do Ogg of any codec, ALAC, AAC, AIFF, Monkey's Audio and WavPack. The server transcodes other formats to MP3 at 320 kbps. [Seeking](/playback/seeking/#server-songs) uses byte ranges, or the server's transcoding from the seek position.
 - **Covers** come from the server.

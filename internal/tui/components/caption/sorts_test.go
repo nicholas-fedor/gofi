@@ -16,12 +16,16 @@ import (
 func TestSortName(t *testing.T) {
 	t.Parallel()
 
-	names := make([]string, 0, len(catalog.AlbumSorts()))
-	for _, order := range catalog.AlbumSorts() {
+	orders := append(catalog.AlbumSorts(), catalog.SortGenre, catalog.SortTracks, catalog.SortLength)
+
+	names := make([]string, 0, len(orders))
+	for _, order := range orders {
 		names = append(names, SortName(order))
 	}
 
-	assert.Equal(t, []string{"Recently added", "Name", "Artist", "Year", "Most played", "Random"}, names)
+	assert.Equal(t, []string{
+		"Recently added", "Name", "Artist", "Year", "Most played", "Random", "Genre", "Tracks", "Length",
+	}, names)
 	assert.Equal(t, "AlbumSort(99)", SortName(catalog.AlbumSort(99)))
 }
 

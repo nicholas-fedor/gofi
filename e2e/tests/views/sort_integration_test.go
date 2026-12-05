@@ -34,6 +34,12 @@ const (
 	sortPlays = "│ Most played    │"
 	// sortRandom is the menu row of the random order.
 	sortRandom = "│ Random         │"
+	// sortGenre is the menu row of the genre order.
+	sortGenre = "│ Genre          │"
+	// sortTracks is the menu row of the track count order.
+	sortTracks = "│ Tracks         │"
+	// sortLength is the menu row of the length order.
+	sortLength = "│ Length         │"
 )
 
 // rowOf returns the first screen row that holds text.
@@ -74,7 +80,7 @@ func inOrder(texts ...string) func(screen []string) bool {
 }
 
 // TestLocalSortMenu covers the sort menu over the local files:
-//   - ctrl+o lists the four orders the index supports.
+//   - ctrl+o lists the seven orders the index supports.
 //   - esc closes it.
 //   - choosing Name lists the albums again by title under the picker's new name.
 func TestLocalSortMenu(t *testing.T) {
@@ -85,7 +91,7 @@ func TestLocalSortMenu(t *testing.T) {
 
 	tui.Press("ctrl+o")
 	tui.WaitForFunc(t, "the local orders", func(screen []string) bool {
-		return suite.ContainsAll(sortAdded, sortName, sortArtist, sortYear)(screen) &&
+		return suite.ContainsAll(sortAdded, sortName, sortArtist, sortYear, sortGenre, sortTracks, sortLength)(screen) &&
 			!terminal.Contains(screen, "Most played") && !terminal.Contains(screen, "Random")
 	}, suite.ScreenTimeout)
 

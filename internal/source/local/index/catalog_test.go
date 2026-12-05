@@ -440,7 +440,8 @@ func TestAlbumSorts(t *testing.T) {
 
 	sorts := albumSorts()
 	assert.Equal(t, []catalog.AlbumSort{
-		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear,
+		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortGenre,
+		catalog.SortTracks, catalog.SortLength,
 	}, sorts)
 
 	sorts[0] = catalog.SortRandom
@@ -528,6 +529,54 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortYear, Reversed: true},
 			want: []string{
 				"THE BOOK", "Mezzanine", "First Love", "Homogenic", "Protection", "Blue Lines", "Demos",
+			},
+			total: 7,
+		},
+		{
+			name:  "genre, without a genre last by artist",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortGenre},
+			want: []string{
+				"THE BOOK", "Mezzanine", "Homogenic", "Blue Lines", "Protection", "First Love", "Demos",
+			},
+			total: 7,
+		},
+		{
+			name:  "genre reversed, without a genre still last",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortGenre, Reversed: true},
+			want: []string{
+				"Mezzanine", "THE BOOK", "Homogenic", "Blue Lines", "Protection", "First Love", "Demos",
+			},
+			total: 7,
+		},
+		{
+			name:  "tracks, the most first",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortTracks},
+			want: []string{
+				"Mezzanine", "Blue Lines", "Demos", "Homogenic", "Protection", "THE BOOK", "First Love",
+			},
+			total: 7,
+		},
+		{
+			name:  "tracks reversed, the fewest first",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortTracks, Reversed: true},
+			want: []string{
+				"Homogenic", "Protection", "THE BOOK", "First Love", "Blue Lines", "Demos", "Mezzanine",
+			},
+			total: 7,
+		},
+		{
+			name:  "length, the longest first",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortLength},
+			want: []string{
+				"Mezzanine", "Blue Lines", "Protection", "First Love", "Homogenic", "THE BOOK", "Demos",
+			},
+			total: 7,
+		},
+		{
+			name:  "length reversed, the shortest first",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortLength, Reversed: true},
+			want: []string{
+				"Demos", "THE BOOK", "Homogenic", "First Love", "Protection", "Blue Lines", "Mezzanine",
 			},
 			total: 7,
 		},

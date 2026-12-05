@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestCheckAlbumQuery covers the album pages every server refuses before sending a request: a
-// page that starts before the first album or holds none, an order outside [AlbumSorts], and a
-// random order run the other way. Every order of [AlbumSorts] is accepted, and any other order
+// TestCheckAlbumQuery covers the album pages every source refuses before it lists: a page that
+// starts before the first album or holds none, a value that names no order, and a random order
+// run the other way. Every order is accepted, from Recently added to Length, and any other order
 // run the other way.
 func TestCheckAlbumQuery(t *testing.T) {
 	t.Parallel()
@@ -52,17 +52,19 @@ func TestCheckAlbumQuery(t *testing.T) {
 		})
 	}
 
-	for _, sort := range AlbumSorts() {
+	for _, sort := range append(AlbumSorts(), SortGenre, SortTracks, SortLength) {
 		require.NoError(t, CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sort}), sort.String())
 	}
 
-	err := CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: AlbumSort(99)})
-	require.ErrorIs(t, err, ErrUnsupportedSort)
-	require.ErrorContains(t, err, "AlbumSort(99)")
+	for _, sort := range []AlbumSort{SortAdded - 1, SortLength + 1} {
+		err := CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sort})
+		require.ErrorIs(t, err, ErrUnsupportedSort)
+		require.ErrorContains(t, err, sort.String())
+	}
 
 	require.NoError(t, CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: SortYear, Reversed: true}))
 
-	err = CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: SortRandom, Reversed: true})
+	err := CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: SortRandom, Reversed: true})
 	require.ErrorIs(t, err, ErrUnsupportedSort, "a random order never runs the other way")
 }
 

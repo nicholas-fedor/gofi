@@ -80,6 +80,13 @@ const (
 	// carries. It lists the oldest first and then by title. Albums without a year have year 0,
 	// and come last.
 	yearOrder = "a.year = 0, a.year, " + nameOrder
+	// genreOrder lists the albums by genre from A to Z, each genre's albums by artist and title,
+	// the albums without a genre last.
+	genreOrder = "a.genre = '', a.genre COLLATE NOCASE, a.genre, " + artistOrder
+	// tracksOrder lists the albums with the most tracks first.
+	tracksOrder = "a.tracks DESC, " + artistOrder
+	// lengthOrder lists the longest albums first, the albums of no known length last.
+	lengthOrder = "a.duration_ms = 0, a.duration_ms DESC, " + artistOrder
 )
 
 // The ORDER BY terms of the album orders run the other way. The albums missing what an order
@@ -93,16 +100,25 @@ const (
 	nameReversed = "a.album = '', a.album COLLATE NOCASE DESC, a.album DESC, " + artistOrder
 	// yearReversed lists the albums by year with the newest first, and then by title.
 	yearReversed = "a.year = 0, a.year DESC, " + nameOrder
+	// genreReversed lists the albums by genre from Z to A.
+	genreReversed = "a.genre = '', a.genre COLLATE NOCASE DESC, a.genre DESC, " + artistOrder
+	// tracksReversed lists the albums with the fewest tracks first.
+	tracksReversed = "a.tracks, " + artistOrder
+	// lengthReversed lists the shortest albums first, the albums of no known length last.
+	lengthReversed = "a.duration_ms = 0, a.duration_ms, " + artistOrder
 )
 
 // albumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
-// added, name, artist and year, each of which runs both ways. The index keeps no play counts, so
-// [catalog.SortPlays] is not among them. Neither is [catalog.SortRandom].
+// added, name, artist, year, genre, tracks and length, each of which runs both ways. The index
+// keeps no play counts, so [catalog.SortPlays] is not among them. Neither is [catalog.SortRandom].
 //
 // Returns:
 //   - []catalog.AlbumSort: the orders, in a new slice.
 func albumSorts() []catalog.AlbumSort {
-	return []catalog.AlbumSort{catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear}
+	return []catalog.AlbumSort{
+		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortGenre,
+		catalog.SortTracks, catalog.SortLength,
+	}
 }
 
 // albumOrderBy returns the ORDER BY terms that list albums in a query's order, either way,
@@ -126,6 +142,12 @@ func albumOrderBy(query *catalog.AlbumQuery) (string, error) {
 		terms = orderTerms{forward: artistOrder, backward: artistReversed}
 	case catalog.SortYear:
 		terms = orderTerms{forward: yearOrder, backward: yearReversed}
+	case catalog.SortGenre:
+		terms = orderTerms{forward: genreOrder, backward: genreReversed}
+	case catalog.SortTracks:
+		terms = orderTerms{forward: tracksOrder, backward: tracksReversed}
+	case catalog.SortLength:
+		terms = orderTerms{forward: lengthOrder, backward: lengthReversed}
 	default:
 		return "", fmt.Errorf("%w: local files have no %s order", catalog.ErrUnsupportedSort, query.Sort)
 	}

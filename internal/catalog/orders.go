@@ -52,6 +52,13 @@ const (
 	// [TotalUnknown]. Asking for the page at offset 0 again draws a new sample, such as after a
 	// cache refresh.
 	SortRandom
+	// SortGenre lists albums by genre, A to Z, and the albums of a genre by album artist and title.
+	// Albums without a genre come last.
+	SortGenre
+	// SortTracks lists the albums with the most tracks first.
+	SortTracks
+	// SortLength lists the longest albums first. Albums of no known length come last.
+	SortLength
 )
 
 // Artist orders, in menu order.
@@ -98,27 +105,22 @@ const (
 	PlaylistTracks
 )
 
+// albumSortNames names each album order, at the order's place.
+var albumSortNames = [...]string{
+	SortAdded: "added", SortName: "name", SortArtist: "artist", SortYear: "year", SortPlays: "plays",
+	SortRandom: "random", SortGenre: "genre", SortTracks: "tracks", SortLength: "length",
+}
+
 // String names the order, such as added or year.
 //
 // Returns:
 //   - string: the name, or AlbumSort(n) for a value that names no order.
 func (s AlbumSort) String() string {
-	switch s {
-	case SortAdded:
-		return "added"
-	case SortName:
-		return "name"
-	case SortArtist:
-		return "artist"
-	case SortYear:
-		return "year"
-	case SortPlays:
-		return "plays"
-	case SortRandom:
-		return "random"
-	default:
+	if !s.named() {
 		return "AlbumSort(" + strconv.Itoa(int(s)) + ")"
 	}
+
+	return albumSortNames[s]
 }
 
 // String names the order, such as name or albums.
@@ -195,4 +197,12 @@ func ArtistSorts() []ArtistSort {
 //   - []TrackSort: the orders, in a new slice.
 func TrackSorts() []TrackSort {
 	return []TrackSort{TrackArtist, TrackTitle, TrackAlbum, TrackAdded, TrackLength}
+}
+
+// named reports whether the value names an album order.
+//
+// Returns:
+//   - bool: whether it does.
+func (s AlbumSort) named() bool {
+	return s >= SortAdded && int(s) < len(albumSortNames)
 }

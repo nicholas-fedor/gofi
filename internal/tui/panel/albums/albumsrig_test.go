@@ -317,8 +317,8 @@ func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 // TestColumnZones covers the column titles that sort.
 //
 // Only the orders the active source offers take clicks. A server that offers recently added alone
-// marks none of the narrower panels' titles. The widest panel's Added column lists in recently
-// added, and its Genre and Length columns name no order.
+// marks none of the narrower panels' titles. On the local files, the Length column lists the
+// longest first. The widest panel's Genre, Trk, Length and Added columns each list in their order.
 func TestColumnZones(t *testing.T) {
 	t.Parallel()
 
@@ -344,10 +344,9 @@ func TestColumnZones(t *testing.T) {
 		label := sortLabel(t, r)
 		require.NotEqual(t, "sort Recently added ▾", label)
 
-		asked = len(local.Queries)
 		r.ClickAlone(cellIn(t, r, "Length", header, layout.SidebarWidth), header)
-		assert.Len(t, local.Queries, asked, "the length names no order")
-		assert.Equal(t, label, sortLabel(t, r))
+		assert.Equal(t, catalog.SortLength, local.Queries[len(local.Queries)-1].Sort)
+		assert.Equal(t, "sort Length ▾", sortLabel(t, r))
 	})
 
 	synctest.Test(t, func(t *testing.T) {
@@ -358,17 +357,24 @@ func TestColumnZones(t *testing.T) {
 		wide.ClickAlone(cellIn(t, wide, "Added", header, layout.SidebarWidth), header)
 		assert.Len(t, local.Queries, asked, "the order in use lists nothing again")
 
-		wide.Press(keymap.SortMenu, keymap.Down, keymap.Enter)
-		label := sortLabel(t, wide)
-		require.NotEqual(t, "sort Recently added ▾", label)
+		for _, column := range []struct {
+			// title is the column's title.
+			title string
+			// label is the sort picker's label once the order is in use.
+			label string
+			// order is the order a click on it lists in.
+			order catalog.AlbumSort
+		}{
+			{title: "Genre", label: "sort Genre ▾", order: catalog.SortGenre},
+			{title: "Trk", label: "sort Tracks ▾", order: catalog.SortTracks},
+			{title: "Length", label: "sort Length ▾", order: catalog.SortLength},
+		} {
+			wide.ClickAlone(cellIn(t, wide, column.title, header, layout.SidebarWidth), header)
+			assert.Equal(t, column.order, local.Queries[len(local.Queries)-1].Sort, column.title)
+			assert.Equal(t, column.label, sortLabel(t, wide))
+		}
 
 		asked = len(local.Queries)
-
-		for _, title := range []string{"Genre", "Length"} {
-			wide.ClickAlone(cellIn(t, wide, title, header, layout.SidebarWidth), header)
-			assert.Len(t, local.Queries, asked, "the %s names no order", title)
-			assert.Equal(t, label, sortLabel(t, wide), title)
-		}
 
 		// The Added column lists in recently added once another order is in use.
 		wide.ClickAlone(cellIn(t, wide, "Added", header, layout.SidebarWidth), header)

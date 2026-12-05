@@ -159,8 +159,8 @@ func DecadeOf(year int) int {
 }
 
 // CheckAlbumQuery refuses an album page that starts before the first album or holds none. It
-// refuses an order outside [AlbumSorts] too, and a random order run the other way. None of these
-// then costs a request.
+// refuses a value that names no album order too, and a random order run the other way. None of
+// these then costs a request. Each source refuses the orders it does not list in itself.
 //
 // Parameters:
 //   - query: the page.
@@ -172,7 +172,7 @@ func CheckAlbumQuery(query AlbumQuery) error {
 		return fmt.Errorf("%w: offset %d, limit %d", ErrBadAlbumQuery, query.Offset, query.Limit)
 	}
 
-	if !slices.Contains(AlbumSorts(), query.Sort) || query.Reversed && query.Sort == SortRandom {
+	if !query.Sort.named() || query.Reversed && query.Sort == SortRandom {
 		return fmt.Errorf("%w: %s", ErrUnsupportedSort, query.Sort)
 	}
 

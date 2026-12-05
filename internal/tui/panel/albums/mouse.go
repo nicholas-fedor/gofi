@@ -269,7 +269,8 @@ func (s *State) background() view.ContextMenu {
 }
 
 // markColumns marks the titles of the Albums table's columns that name an order the active source
-// offers: the album name, the artist, the year and the time added.
+// offers: the album name, the artist, the year, the length, the track count, the genre and the
+// time added.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -307,8 +308,11 @@ func arrowed(columns []table.Column, inUse catalog.AlbumSort, reversed bool) []t
 		}
 	}
 
-	// Recently added lists the newest first, and the other orders the lowest value first.
-	return table.Arrowed(columns, at, (inUse == catalog.SortAdded) != reversed)
+	// Recently added, Tracks and Length list the highest value first, and the other orders the
+	// lowest.
+	highest := inUse == catalog.SortAdded || inUse == catalog.SortTracks || inUse == catalog.SortLength
+
+	return table.Arrowed(columns, at, highest != reversed)
 }
 
 // columnOrder returns the order an Albums table column lists in.
@@ -318,7 +322,7 @@ func arrowed(columns []table.Column, inUse catalog.AlbumSort, reversed bool) []t
 //
 // Returns:
 //   - catalog.AlbumSort: the order.
-//   - bool: false for a column that names no order, such as the length.
+//   - bool: false for a column that names no order.
 func columnOrder(cell int) (catalog.AlbumSort, bool) {
 	switch cell {
 	case grid.CellTitle:
@@ -327,6 +331,12 @@ func columnOrder(cell int) (catalog.AlbumSort, bool) {
 		return catalog.SortArtist, true
 	case grid.CellYear:
 		return catalog.SortYear, true
+	case cellLength:
+		return catalog.SortLength, true
+	case cellTracks:
+		return catalog.SortTracks, true
+	case cellGenre:
+		return catalog.SortGenre, true
 	case cellAdded:
 		return catalog.SortAdded, true
 	default:

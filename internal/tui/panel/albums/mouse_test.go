@@ -182,7 +182,9 @@ func TestColumnOrder(t *testing.T) {
 	t.Parallel()
 
 	for cell, want := range map[int]catalog.AlbumSort{
-		grid.CellTitle: catalog.SortName, grid.CellArtist: catalog.SortArtist, grid.CellYear: catalog.SortYear, cellAdded: catalog.SortAdded,
+		grid.CellTitle: catalog.SortName, grid.CellArtist: catalog.SortArtist, grid.CellYear: catalog.SortYear,
+		cellLength: catalog.SortLength, cellTracks: catalog.SortTracks, cellGenre: catalog.SortGenre,
+		cellAdded: catalog.SortAdded,
 	} {
 		order, ok := columnOrder(cell)
 
@@ -190,8 +192,8 @@ func TestColumnOrder(t *testing.T) {
 		assert.Equal(t, want, order)
 	}
 
-	_, ok := columnOrder(3)
-	assert.False(t, ok, "the length names no order")
+	_, ok := columnOrder(cellAdded + 1)
+	assert.False(t, ok, "past the last column")
 }
 
 // TestArrowed covers the arrow on the title of the column the listing is ordered by: down on

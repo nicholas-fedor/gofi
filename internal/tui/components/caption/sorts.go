@@ -13,6 +13,13 @@ const (
 	recentlyChanged = "Recently changed"
 )
 
+// albumSortNames are the names the sort picker and the sort menu give the album orders.
+var albumSortNames = map[catalog.AlbumSort]string{
+	catalog.SortAdded: "Recently added", catalog.SortName: "Name", catalog.SortArtist: "Artist",
+	catalog.SortYear: "Year", catalog.SortPlays: "Most played", catalog.SortRandom: "Random",
+	catalog.SortGenre: "Genre", catalog.SortTracks: "Tracks", catalog.SortLength: "Length",
+}
+
 // SortName returns the name the Albums panel's sort picker and sort menu give an album order.
 //
 // The playlist orders an album order shares take its name too.
@@ -23,22 +30,12 @@ const (
 // Returns:
 //   - string: the name, such as Recently added or Most played.
 func SortName(order catalog.AlbumSort) string {
-	switch order {
-	case catalog.SortAdded:
-		return "Recently added"
-	case catalog.SortName:
-		return "Name"
-	case catalog.SortArtist:
-		return "Artist"
-	case catalog.SortYear:
-		return "Year"
-	case catalog.SortPlays:
-		return "Most played"
-	case catalog.SortRandom:
-		return "Random"
-	default:
+	name, ok := albumSortNames[order]
+	if !ok {
 		return order.String()
 	}
+
+	return name
 }
 
 // PlaylistSortName returns the name the Playlists panel's sort picker and sort menu give a

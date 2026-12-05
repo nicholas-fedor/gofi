@@ -33,6 +33,12 @@ const (
 
 // Places of an album's table cells, in the order of the columns.
 const (
+	// cellLength is the length's place, after the year.
+	cellLength = 3
+	// cellTracks is the track count's place, after the length.
+	cellTracks = 4
+	// cellGenre is the genre's place, after the track count.
+	cellGenre = 5
 	// cellAdded is the added time's place, after the genre.
 	cellAdded = 6
 )

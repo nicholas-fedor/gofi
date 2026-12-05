@@ -128,7 +128,7 @@ func menuOrders(r *rig.Rig) []catalog.AlbumSort {
 	rows := map[catalog.AlbumSort]int{}
 
 	for at, line := range r.Lines() {
-		for _, order := range catalog.AlbumSorts() {
+		for order := catalog.SortAdded; order <= catalog.SortLength; order++ {
 			if strings.Contains(line, "│ "+caption.SortName(order)+" ") {
 				rows[order] = at
 			}
@@ -176,11 +176,11 @@ func TestSortMenuKeys(t *testing.T) {
 
 		text := r.Frame()
 		assert.Contains(t, text, "│ Recently added │")
-		assert.Contains(t, text, "│ Year           │")
+		assert.Contains(t, text, "│ Length         │")
 		assert.NotContains(t, text, "Most played")
 
-		// The cursor goes down to Year, the last order. It stays there, then comes back up to Name.
-		r.Press("j", "down", "j", "j", "k", "up")
+		// The cursor goes down to Length, the last order. It stays there, then comes back up to Name.
+		r.Press("j", "down", "j", "j", "j", "j", "j", "k", "up", "k", "up", "k")
 
 		for _, key := range []string{"]", "v", "?", "3", "a", "ctrl+r"} {
 			assert.Nil(t, r.Pressed(key), key)

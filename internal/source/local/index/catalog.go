@@ -102,7 +102,8 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 }
 
 // Albums returns one page of the local albums, in the order query.Sort names: recently added,
-// name, artist or year, each either way. Recently added means the latest change to any of an album's files. When
+// name, artist, year, genre, tracks or length, each either way. Recently added means the latest
+// change to any of an album's files. When
 // query.Artist is set, the page holds only the albums of the artist it names. Tracks without an
 // album title belong to no album.
 //

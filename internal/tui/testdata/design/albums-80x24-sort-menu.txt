@@ -6,12 +6,12 @@
 │▶ Mezzanine                        Massive Attack         │ Name           │3 │
 │  Dummy                            Portishead             │ Artist         │6 │
 │  Moon Safari                      Air                    │ Year           │6 │
-│  Endtroducing.....                DJ Shadow              │────────────────│3 │
-│  In Rainbows                      Radiohead              │ Favorites only │9 │
-│  Kid A                            Radiohead              ╰────────────────╯6 │
-│  Donuts                           J Dilla                       2006   43:16 │
-│  Since I Left You                 The Avalanches                2000   60:05 │
-│  Selected Ambient Works 85–92     Aphex Twin                    1992   74:26 │
+│  Endtroducing.....                DJ Shadow              │ Genre          │3 │
+│  In Rainbows                      Radiohead              │ Tracks         │9 │
+│  Kid A                            Radiohead              │ Length         │6 │
+│  Donuts                           J Dilla                │────────────────│6 │
+│  Since I Left You                 The Avalanches         │ Favorites only │5 │
+│  Selected Ambient Works 85–92     Aphex Twin             ╰────────────────╯6 │
 │  Music Has the Right to Children  Boards of Canada              1998   70:44 │
 │  Blue Lines                       Massive Attack                1991   45:01 │
 │  Homogenic                        Björk                         1997   43:35 │

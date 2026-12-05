@@ -26,6 +26,9 @@ func TestAlbumSortString(t *testing.T) {
 		{want: "year", sort: SortYear},
 		{want: "plays", sort: SortPlays},
 		{want: "random", sort: SortRandom},
+		{want: "genre", sort: SortGenre},
+		{want: "tracks", sort: SortTracks},
+		{want: "length", sort: SortLength},
 		{want: "AlbumSort(99)", sort: AlbumSort(99)},
 		{want: "AlbumSort(-1)", sort: AlbumSort(-1)},
 	}

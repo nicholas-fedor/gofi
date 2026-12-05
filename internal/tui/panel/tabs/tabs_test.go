@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -369,7 +370,7 @@ func TestArtistsAlbumOrder(t *testing.T) {
 		played := srcs[0]
 		played.Sorts = append(index.NewConnection(nil).Sorts, catalog.SortPlays)
 		r.Put(&played)
-		artistOrder("Most played", keymap.Down, keymap.Down, keymap.Down)
+		artistOrder("Most played", slices.Repeat([]string{keymap.Down}, 6)...)
 		r.Put(&srcs[0])
 		r.Press(keymap.Esc)
 
