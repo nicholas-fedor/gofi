@@ -56,3 +56,36 @@ func TestFitTail(t *testing.T) {
 		})
 	}
 }
+
+// TestWrap covers lines broken between words, a word longer than a line broken inside it, wide
+// characters counted by their cells, empty text, and a width with no room.
+func TestWrap(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each text and width with the lines it wraps to.
+	tests := []struct {
+		// name names the case.
+		name string
+		// text is the text.
+		text string
+		// want are the lines.
+		want []string
+		// width is the most cells a line takes.
+		width int
+	}{
+		{name: "fits", text: "under the pale lamp", width: 30, want: []string{"under the pale lamp"}},
+		{name: "between words", text: "under the pale lamp", width: 10, want: []string{"under the", "pale lamp"}},
+		{name: "long word", text: "wonderwonderwonder", width: 8, want: []string{"wonderwo", "nderwond", "er"}},
+		{name: "wide", text: "夜に駆ける 夜", width: 10, want: []string{"夜に駆ける", "夜"}},
+		{name: "empty", text: "", width: 10, want: []string{""}},
+		{name: "no room", text: "word", width: 0, want: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, Wrap(tt.text, tt.width))
+		})
+	}
+}

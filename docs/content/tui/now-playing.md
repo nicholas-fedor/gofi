@@ -1,10 +1,10 @@
 ---
 title: Now Playing
-description: The Now playing view with the cover, the track's details, the scrobble row and what is up next
+description: The Now playing view with the cover, the track's details, the scrobble row, what is up next and the lyrics
 weight: 6
 ---
 
-`o` opens the Now playing view over the main panel, and `o` or `esc` closes it. `.` closes it too, and shows the playing track in its album or the queue. A click on the player's cover or title opens and closes it too.
+`o` opens the Now playing view over the main panel, and `o` or `esc` closes it. It has two pages, its details and the track's [lyrics](#lyrics), and `v` switches between them. `.` closes it too, and shows the playing track in its album or the queue. A click on the player's cover or title opens and closes it too.
 
 It shows the cover large, the title, the artist, and a line with the album, the year and the track number, such as `track 6 of 11`, or `disc 2 · track 3 of 9` on an album of several discs. Below them, as far as gofi knows them:
 
@@ -19,6 +19,23 @@ It shows the cover large, the title, the artist, and a line with the album, the 
 The [Scrobble row](/scrobbling/#the-scrobble-row) marks whether the play has counted yet, and whether it was sent, queued or refused.
 
 **UP NEXT** lists up to 6 of the tracks that follow. With nothing playing, the view reads `Nothing playing` and `Pick something from your library`.
+
+## Lyrics
+
+`v`, or the **Lyrics** button in the view's top border, shows the track's lyrics in place of its details and what is up next. `v` again, or the **Details** button, shows the details. The page you chose stays until gofi quits.
+
+gofi asks the track's source for its lyrics when the page shows, and again for each new track:
+
+| Source                             | Lyrics from                                                                                                                 |
+|------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| Your music folders                 | An `.lrc` file beside the track with the same name, or the lyrics in the file's tags. Synced lyrics come first, from either |
+| Navidrome and OpenSubsonic servers | The server's synced or plain lyrics. Other Subsonic servers look them up by artist and title, as plain lyrics               |
+| Jellyfin                           | The lyrics Jellyfin keeps for the track                                                                                     |
+| Plex                               | The track's lyrics, such as an `.lrc` or `.txt` file beside it on the server                                                |
+
+Internet radio, podcasts, YouTube and SoundCloud have no lyrics.
+
+Synced lyrics follow the song. The line sung is bold in the accent, the lines sung before it are dim, and the page keeps three lines above it. Lyrics that are not synced start at the top, and `↑` `↓` or `j` `k`, `pgup` `pgdown`, `g` `G` and the wheel scroll them. While the lyrics load, the page reads `◐ loading lyrics`. A track without lyrics reads `No lyrics for this track`, and lyrics that fail to load read `× lyrics did not load`.
 
 ## Links
 

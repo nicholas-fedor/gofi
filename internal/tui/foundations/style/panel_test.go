@@ -237,3 +237,12 @@ func TestDrawRightAligned(t *testing.T) {
 	assert.Equal(t, []int{5, 12}, cols)
 	assert.Equal(t, "      Auto   Dark   ", strings.Split(cv.Plain(), "\n")[0])
 }
+
+// TestInside covers the inside of a panel's border: one cell in from each edge, as DrawPanel
+// returns it.
+func TestInside(t *testing.T) {
+	t.Parallel()
+
+	area := layout.Rect{Col: 24, Row: 1, Width: 96, Height: 28}
+	assert.Equal(t, layout.Rect{Col: 25, Row: 2, Width: 94, Height: 26}, Inside(&area))
+}

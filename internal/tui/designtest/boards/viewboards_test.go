@@ -4,13 +4,16 @@
 package boards
 
 import (
+	"context"
 	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -48,6 +51,8 @@ func viewBoards(board string) (boardBuild, bool) {
 		return queueSelectionBoard, true
 	case "now-playing-120x36":
 		return nowPlayingBoard, true
+	case "now-playing-120x36-lyrics":
+		return nowPlayingLyricsBoard, true
 	default:
 		return nil, false
 	}
@@ -183,7 +188,51 @@ func queueHelpBoard(t *testing.T, board string, width, height int) *rig.Rig {
 func nowPlayingBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	t.Helper()
 
-	r := shownBoard(t, board, width, height)
+	return nowPlayingOver(t, board, width, height, designSources())
+}
+
+// nowPlayingLyricsBoard builds the Now playing board on its lyrics page, with Navidrome giving the
+// board's synced lyrics. At 2:07 the line sung is the fifteenth.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func nowPlayingLyricsBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	srcs := designSources()
+	srcs[2].Lyrics = func(context.Context, *catalog.Track) (catalog.Lyrics, error) {
+		return designtest.BoardLyrics(), nil
+	}
+
+	r := nowPlayingOver(t, board, width, height, srcs)
+	r.Press(keymap.ViewToggle)
+
+	return r
+}
+
+// nowPlayingOver builds the Now playing board over the sources the TUI lists: Navidrome's
+// Dissolved Girl playing at 2:07 with both scrobbling services sent, and the view open on its
+// details.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//   - srcs: the sources the TUI lists.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func nowPlayingOver(t *testing.T, board string, width, height int, srcs []source.Connection) *rig.Rig {
+	t.Helper()
+
+	r := openBoard(t, board, width, height, designConfig(t, srcs))
 	countServer(r)
 
 	st := designtest.NowPlayingState()

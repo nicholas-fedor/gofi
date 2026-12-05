@@ -118,6 +118,7 @@ func New(ctx context.Context, deps *Deps) Views {
 	})
 	views.NowPlaying = nowplaying.New(rts.Plain(), nowplaying.Deps{
 		Reports: deps.Scrobble, ServiceName: scrobble.LabelOf, SourceName: deps.SourceTitle,
+		Sources: deps.Follower,
 	})
 	views.Search = searchview.New(rts.Plain(), searchview.Deps{
 		Lineup: deps.Sources.ForTab(sourcelist.CountAlbums, deps.Log, searchview.Title), Asker: nil,

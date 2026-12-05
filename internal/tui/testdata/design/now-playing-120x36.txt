@@ -1,5 +1,5 @@
   gofi › Now playing                   / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Now playing ────────────────────────────────────────────────────────────────────────────────╮
+╭─ Library ────────────╮╭─ Now playing ─  Details  Lyrics  ────────────────────────────────────────────────────────────╮
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││                                                                                              │
 │  ♪ Tracks          3 ││                                      Dissolved Girl                                          │

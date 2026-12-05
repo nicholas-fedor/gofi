@@ -4,6 +4,7 @@
 package canvas
 
 import (
+	"strings"
 	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
@@ -42,6 +43,28 @@ func FitTail(text string, width int) string {
 	}
 
 	return ansi.TruncateLeft(text, over+Width(ellipsis), ellipsis)
+}
+
+// Wrap breaks text into lines of at most width cells, between words where it can and inside a
+// word longer than a line. Each line loses the spaces at its ends.
+//
+// Parameters:
+//   - text: the text, on one line.
+//   - width: the most cells a line may take.
+//
+// Returns:
+//   - []string: the lines, one empty line for empty text, or nil when width is not positive.
+func Wrap(text string, width int) []string {
+	if width <= 0 {
+		return nil
+	}
+
+	lines := strings.Split(ansi.Wrap(text, width, ""), "\n")
+	for i := range lines {
+		lines[i] = strings.TrimSpace(lines[i])
+	}
+
+	return lines
 }
 
 // Width returns the display width of s in cells.

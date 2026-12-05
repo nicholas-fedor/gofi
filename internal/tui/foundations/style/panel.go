@@ -123,6 +123,17 @@ func DrawPanel(cv *canvas.Canvas, area *layout.Rect, spec *Panel, pal *Palette) 
 		cv.Text(right-1-canvas.Width(footer), bottom, footer, pal.Style(theme.TextDim, spec.Background, false), -1)
 	}
 
+	return Inside(area)
+}
+
+// Inside returns the inside of a panel's border, where [DrawPanel] leaves its content to go.
+//
+// Parameters:
+//   - area: the panel, border included.
+//
+// Returns:
+//   - layout.Rect: the inside.
+func Inside(area *layout.Rect) layout.Rect {
 	return layout.Rect{
 		Col: area.Col + 1, Row: area.Row + 1, Width: area.Width - BorderCells, Height: area.Height - BorderCells,
 	}

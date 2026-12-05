@@ -48,6 +48,7 @@ The TUI's dialog shows `× Not encrypted · use https` under the address instead
 - **Covers** come from the server.
 - **ReplayGain** comes from the OpenSubsonic `replayGain` fields, when the server sends them.
 - **Plays** go to the server as now playing and as scrobbles, so its play counts stay current. See [Scrobbling](/scrobbling/#your-music-servers).
+- **Lyrics** come through OpenSubsonic `songLyrics`, synced where the server has them, or else by artist and title. See [Lyrics](/tui/now-playing/#lyrics).
 
 ## When the Password Changes
 

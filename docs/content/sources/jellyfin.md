@@ -52,6 +52,7 @@ The token goes in a request header, so use an `https://` address for a server yo
 - **Covers** come from the server.
 - **ReplayGain** comes from the server's normalization gain for the track and the album.
 - **Plays** are reported to the server, which marks them played. See [Scrobbling](/scrobbling/#your-music-servers).
+- **Lyrics** come from the server, synced where Jellyfin has them. See [Lyrics](/tui/now-playing/#lyrics).
 
 ## Signing In Again
 

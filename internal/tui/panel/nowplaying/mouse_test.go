@@ -4,6 +4,7 @@
 package nowplaying
 
 import (
+	"context"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -124,6 +126,38 @@ func TestClick(t *testing.T) {
 	cmd, ok := s.Click(upNextZone{ID: 1})
 	assert.False(t, ok, "an up next entry takes a double-click")
 	assert.Nil(t, cmd)
+}
+
+// TestPageClicks covers a click on a page button showing its page, the lyrics page asking for the
+// lyrics, and the wheel over the lyrics scrolling lyrics that are not synced, while it turns over
+// no other zone.
+func TestPageClicks(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.NowPlayingState()
+	asked := 0
+	s := lyricsPart(t, &st, func(context.Context, *catalog.Track) (catalog.Lyrics, error) {
+		return plainLyrics(40), nil
+	}, &asked)
+	_ = s.Resize(layout.Rect{Col: 0, Row: 0, Width: 96, Height: 28})
+
+	cmd, ok := s.Click(pageZone{page: pageLyrics})
+	require.True(t, ok)
+	settle(s, cmd)
+	assert.Equal(t, pageLyrics, s.page)
+	assert.Equal(t, 1, asked)
+
+	_, ok = s.Scroll(lyricsZone{}, keymap.Down)
+	require.True(t, ok)
+	assert.Equal(t, 1, s.words.scroll)
+
+	_, ok = s.Scroll(trackZone{}, keymap.Down)
+	assert.False(t, ok, "the wheel turns over no other zone")
+
+	cmd, ok = s.Click(pageZone{page: pageDetails})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, pageDetails, s.page)
 }
 
 // TestContext covers a right click on the title, the artist, the album or the source line giving

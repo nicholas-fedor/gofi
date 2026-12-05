@@ -50,6 +50,7 @@ Your plex.tv account token and the server's access token, in the [secrets store]
 - **Covers** come from the server.
 - **ReplayGain** comes from the server's loudness analysis of the track and the album.
 - **Plays** are reported to the server's timeline and scrobbled. See [Scrobbling](/scrobbling/#your-music-servers).
+- **Lyrics** come from the lyrics Plex keeps for a track, such as an `.lrc` or `.txt` file beside it. See [Lyrics](/tui/now-playing/#lyrics).
 
 ## Linking Again
 

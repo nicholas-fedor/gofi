@@ -7,14 +7,22 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
+
+// Sources finds the connection of a source, whose lyrics capability fetches its tracks' lyrics.
+type Sources interface {
+	// ByKey returns the connection of the source with a key, and whether gofi lists it.
+	ByKey(key string) (source.Connection, bool)
+}
 
 // Reporter holds the scrobbler's latest report, which the Scrobble row shows.
 type Reporter interface {
@@ -31,6 +39,25 @@ type Deps struct {
 	// SourceName names a source by key as the sidebar names it, with a server's host after it,
 	// such as Navidrome · music.home.lan.
 	SourceName func(key string) string
+	// Sources finds the current track's source, which fetches its lyrics, or is nil.
+	Sources Sources
+}
+
+// page is which page of the view shows: the current track's details or its lyrics.
+type page int
+
+// words are the lyrics the view holds for one track and how far the page scrolls them.
+type words struct {
+	// err is why the lyrics did not load, or nil.
+	err error
+	// lyrics are the track's lyrics, with no lines for a track without them.
+	lyrics catalog.Lyrics
+	// entry is the queue entry whose track the lyrics were asked for, or 0 before any was.
+	entry uint64
+	// scroll is how many rows of lyrics that are not synced scroll above the page.
+	scroll int
+	// loaded reports whether the lyrics, or why they did not load, have come.
+	loaded bool
 }
 
 // State is the state of the Now playing view, which shows the current track large in the main
@@ -43,9 +70,24 @@ type State struct {
 	// Output is what the audio output plays through, which the view's Output row names. It is
 	// the zero device when it is not known.
 	Output output.Device
+	// words are the lyrics of the track the lyrics page last asked for.
+	words words
+	// area is the panel the view draws in, which sets how far lyrics scroll.
+	area layout.Rect
+	// page is the page that shows, which stays for the session.
+	page page
 	// shown reports whether the view shows in place of the open tab.
 	shown bool
 }
+
+// The pages of the view.
+const (
+	// pageDetails shows the track's details and what plays next. It is the zero value, so the view
+	// opens on it.
+	pageDetails page = iota
+	// pageLyrics shows the track's lyrics.
+	pageLyrics
+)
 
 // The Now playing view takes keys, messages and the pointer through the view contract.
 var _ view.NowPlaying = (*State)(nil)
@@ -60,7 +102,11 @@ var _ view.NowPlaying = (*State)(nil)
 // Returns:
 //   - *State: the view.
 func New(rt *view.Runtime, deps Deps) *State {
-	return &State{rt: rt, deps: deps, Output: output.Device{}, shown: false}
+	return &State{
+		rt: rt, deps: deps, Output: output.Device{},
+		words: words{err: nil, entry: 0, lyrics: catalog.Lyrics{}, scroll: 0, loaded: false},
+		area:  layout.Rect{}, page: pageDetails, shown: false,
+	}
 }
 
 // Art returns the art tile of the current item's cover, which the view shows, or none while
@@ -145,14 +191,16 @@ func (s *State) Open() tea.Cmd {
 	return nil
 }
 
-// Resize fits the view to the main panel, which it lays out as it draws.
+// Resize takes the panel the view draws in, which sets how far its lyrics scroll.
 //
 // Parameters:
-//   - area: unused.
+//   - area: the panel, border included.
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (s *State) Resize(layout.Rect) tea.Cmd {
+func (s *State) Resize(area layout.Rect) tea.Cmd {
+	s.area = area
+
 	return nil
 }
 
@@ -179,24 +227,29 @@ func (s *State) Typing() bool {
 	return false
 }
 
-// Update follows each playback snapshot: the output an audio output reports is kept, so the
-// Output row still names it while nothing plays.
+// Update follows each playback snapshot and takes the lyrics fetched. The output an audio output
+// reports is kept, so the Output row still names it while nothing plays. While the lyrics page
+// shows, a new current track has its lyrics fetched.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: nil.
-//   - bool: whether the message was a snapshot.
+//   - tea.Cmd: the lyrics' fetch, or nil.
+//   - bool: whether the message was a snapshot or lyrics.
 func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
-	followed, ok := msg.(view.PlaybackMsg)
-	if !ok {
+	switch msg := msg.(type) {
+	case view.PlaybackMsg:
+		if msg.State.Output.SampleRate > 0 {
+			s.Output = msg.State.Output
+		}
+
+		return s.fetch(), true
+	case lyricsMsg:
+		s.land(&msg)
+
+		return nil, true
+	default:
 		return nil, false
 	}
-
-	if followed.State.Output.SampleRate > 0 {
-		s.Output = followed.State.Output
-	}
-
-	return nil, true
 }

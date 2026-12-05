@@ -57,6 +57,7 @@ The panels' borders hold more controls:
 - **Playlists**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. The column titles sort nothing.
 - **Album and playlist detail**: **▶ Play**, **⇄ Shuffle** and **+ Add to queue**, and `esc back`.
 - **Tracks**: the source picker opens the source menu, and the sort picker the sort menu. A click on the **Title**, **Artist**, **Album** or **Length** column title sorts by it, when the source offers that order.
+- **Now playing**: **Details** and **Lyrics** show the view's [details or lyrics](/tui/now-playing/#lyrics). Over lyrics that are not synced, the wheel scrolls them.
 - **Queue**: **⇄ Shuffle** reshuffles what is up next, **↻ Repeat** cycles the repeat mode, and **Clear** clears the queue but the current entry.
 - **Radio**: **+ Add station**, **Import M3U/PLS** and **Browse ›** do what `n`, `i` and `b` do. In [Browse](/tui/radio/#browse), a click on the search field focuses it, a click on a filter or the sort picker opens its menu, and a click on `esc back` goes back to the list.
 - **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud** and **YouTube**. Each card has its **Sign in** or **Test** button, or both on a SoundCloud card or a YouTube card whose Google account is on, then **Edit** and **Remove**, as [The Sources view](/sources/#the-sources-view) lists. The Local card has **Edit** alone.

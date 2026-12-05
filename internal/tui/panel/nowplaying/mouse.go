@@ -53,7 +53,14 @@ type scrobbleZone struct{}
 // upNextHeadZone is the up next list's heading, which opens the Queue view.
 type upNextHeadZone struct{}
 
-// Click acts on a click on a link of the view: it asks the TUI to open what the link names.
+// pageZone is a page button of the panel's top border, which shows its page.
+type pageZone struct {
+	// page is the page the button shows.
+	page page
+}
+
+// Click acts on a click on a link or a page button of the view. A page button shows its page, and
+// a link asks the TUI to open what it names:
 //   - the artist opens the artist's albums, and the album line the album's detail on the track.
 //   - the Source row opens the Sources view on the source's card.
 //   - the Scrobble row opens the Settings view at Scrobbling.
@@ -63,10 +70,14 @@ type upNextHeadZone struct{}
 //   - tag: the tag of the zone the click hit.
 //
 // Returns:
-//   - tea.Cmd: the ask, or nil.
-//   - bool: whether the zone is a link of the view.
+//   - tea.Cmd: the ask or the lyrics' fetch, or nil.
+//   - bool: whether the zone is a link or a page button of the view.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
+	case pageZone:
+		s.page = zone.page
+
+		return s.fetch(), true
 	case artistZone:
 		return ask.Ask(view.OpenArtistMsg{Artist: zone.artist}), true
 	case albumZone:
@@ -141,17 +152,24 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	}), true
 }
 
-// Scroll acts on a step of the wheel, which no zone of the Now playing view takes.
+// Scroll acts on a step of the wheel over the lyrics, which moves lyrics that are not synced a
+// row, as the arrow keys do.
 //
 // Parameters:
-//   - tag: unused.
-//   - key: unused.
+//   - tag: the tag of the zone the wheel turned over.
+//   - key: the arrow key the step stands for.
 //
 // Returns:
 //   - tea.Cmd: nil.
-//   - bool: always false.
-func (s *State) Scroll(any, string) (tea.Cmd, bool) {
-	return nil, false
+//   - bool: whether the wheel turned over the lyrics.
+func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
+	if _, ok := tag.(lyricsZone); !ok {
+		return nil, false
+	}
+
+	s.scrollLyrics(key)
+
+	return nil, true
 }
 
 // markInfo marks the current track's title with the zone whose right click opens the menu of what

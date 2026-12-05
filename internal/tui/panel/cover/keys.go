@@ -51,7 +51,7 @@ func (c *Cover) CoverKey(key string, width, height int) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	return nil, c.nowPlayingKey(key)
+	return c.nowPlayingKey(key)
 }
 
 // playingListKey handles the keys of the Now playing view that act on what plays.
@@ -123,26 +123,25 @@ func (c *Cover) settingsKey(key string, width, height int) (tea.Cmd, bool) {
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
 //
 // Returns:
+//   - tea.Cmd: the command the view starts, such as the fetch of the lyrics, or nil.
 //   - bool: whether the view took the key, so the TUI must not handle it.
-func (c *Cover) nowPlayingKey(key string) bool {
+func (c *Cover) nowPlayingKey(key string) (tea.Cmd, bool) {
 	now := c.nowPlaying
 	if !now.Showing() {
-		_, used := now.Key(key, "")
-
-		return used
+		return now.Key(key, "")
 	}
 
-	if _, used := now.Key(key, ""); used {
-		return true
+	if cmd, used := now.Key(key, ""); used {
+		return cmd, true
 	}
 
 	if coverLeaves(key) {
 		now.Close()
 
-		return false
+		return nil, false
 	}
 
-	return !coverPasses(key)
+	return nil, !coverPasses(key)
 }
 
 // coverLeaves reports whether a key opens a view that takes the place of the Now playing or the

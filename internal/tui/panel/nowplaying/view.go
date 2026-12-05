@@ -6,7 +6,6 @@ package nowplaying
 import (
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
@@ -72,6 +71,16 @@ const (
 	endInset = 1
 )
 
+// The page buttons of the panel's top border, from the 120x36 boards.
+const (
+	// pageDashes is the rule between the panel's title and its buttons.
+	pageDashes = 1
+	// detailsButton shows the details page.
+	detailsButton = " Details "
+	// lyricsButton shows the lyrics page.
+	lyricsButton = " Lyrics "
+)
+
 // Now playing view copy for the ReplayGain row, from the 120x36 design board, which reads
 // album  −7.1 dB  (peak 0.98).
 const (
@@ -90,9 +99,9 @@ const (
 // Draw draws the Now playing view in the main panel's place:
 //   - the current track's cover over the cover art placeholder.
 //   - its title, artist and album with where it sits on the album.
-//   - its format, ReplayGain, source and the audio output.
-//   - how the scrobbler stands with it.
-//   - the entries that play next.
+//   - on the details page, its format, ReplayGain, source and the audio output, how the scrobbler
+//     stands with it, and the entries that play next.
+//   - on the lyrics page, its lyrics.
 //
 // Nothing draws past the inside of the panel's border.
 //
@@ -145,23 +154,63 @@ func (s *State) lookOf(st *playback.State, covers view.Covers, size artwork.Tile
 }
 
 // draw draws the Now playing panel, as Draw describes, with what it draws beside the snapshot.
+// The Details and Lyrics buttons in its top border show the page that shows, and a click on one
+// shows its page.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state to show.
-//   - state: the view, which names the audio output.
+//   - state: the view, which names the audio output and holds the page and the lyrics.
 //   - look: the cover, the source's name and the scrobbler's report.
 //   - pal: the styles to draw with.
 func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *extras, pal *style.Palette) {
-	inside := style.DrawPanel(cv, area, &style.Panel{
-		Title: viewTitle, Count: "", Picked: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
-		CountCells: 0, Dashes: 0, Focused: true,
-	}, pal)
+	spec := style.Panel{
+		Title: viewTitle, Count: "", Picked: "", Footer: "", Toolbar: pageButtons(state.page, pal), Menus: nil,
+		Background: theme.Background, CountCells: 0, Dashes: pageDashes, Focused: true,
+	}
+	inside := style.DrawPanel(cv, area, &spec, pal)
 
+	style.MarkToolbar(cv, area, &spec, []any{pageZone{page: pageDetails}, pageZone{page: pageLyrics}})
 	drawArt(cv, &inside, st, look.Cover, tile(*area), pal)
-	drawInfo(cv, &inside, st, state.Output, look, pal)
-	drawUpNext(cv, &inside, st.UpNext(), pal)
+
+	item, ok := drawInfo(cv, &inside, st, pal)
+
+	switch {
+	case state.page == pageLyrics:
+		if ok {
+			drawLyrics(cv, &inside, st.Position, &state.words, pal)
+		}
+	case ok:
+		details := detailsOf(&item, st.Gain, look.Source, state.Output)
+		marks := scrobbleMarks(look.Scrobble, st, look.ServiceName)
+
+		drawDetails(cv, &inside, details, pal)
+		drawScrobble(cv, &inside, inside.Row+detailRow+len(details), marks, pal)
+		drawUpNext(cv, &inside, st.UpNext(), pal)
+	default:
+		drawUpNext(cv, &inside, st.UpNext(), pal)
+	}
+}
+
+// pageButtons returns the Details and Lyrics buttons of the panel's top border, the button of the
+// page that shows in the accent.
+//
+// Parameters:
+//   - shown: the page that shows.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - []style.Segment: the buttons, Details first.
+func pageButtons(shown page, pal *style.Palette) []style.Segment {
+	active, idle := pal.Style(theme.AccentFg, theme.Accent, true), pal.Style(theme.TextMuted, theme.SurfaceAlt, false)
+	details, lyrics := active, idle
+
+	if shown == pageLyrics {
+		details, lyrics = idle, active
+	}
+
+	return []style.Segment{{Style: details, Text: detailsButton}, {Style: lyrics, Text: lyricsButton}}
 }
 
 // tile returns the size of the cover in the Now playing view: the board's 32 by 16 cells, or the
@@ -208,20 +257,20 @@ func drawArt(
 }
 
 // drawInfo draws the current track's title in bold and its artist in the accent. Its album, year
-// and place on the album follow, muted. Then come its details, with the Scrobble row below them.
-// The artist and the album line link to them where the track's source names their refs. Without
-// a current track it says that nothing is playing, as the player does.
+// and place on the album follow, muted. The artist and the album line link to them where the
+// track's source names their refs. Without a current track it says that nothing is playing, as
+// the player does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - st: the playback state.
-//   - output: what the audio output plays through, which the Output row names.
-//   - look: the source's name and the scrobbler's report the details name.
 //   - pal: the styles to draw with.
-func drawInfo(
-	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, device output.Device, look *extras, pal *style.Palette,
-) {
+//
+// Returns:
+//   - queue.Item: the current track.
+//   - bool: whether a track is current.
+func drawInfo(cv *canvas.Canvas, inside *layout.Rect, st *playback.State, pal *style.Palette) (queue.Item, bool) {
 	row := inside.Row + infoRow
 
 	item, ok := st.NowPlaying()
@@ -229,7 +278,7 @@ func drawInfo(
 		infoText(cv, inside, row, caption.IdleTitle, pal.MutedBold)
 		infoText(cv, inside, row+layout.BlockRows-1, caption.IdleHint, pal.Dim)
 
-		return
+		return item, false
 	}
 
 	lines := caption.TrackLines(&item, pal)
@@ -245,10 +294,7 @@ func drawInfo(
 
 	markInfo(cv, inside, row+1, &item, &lines)
 
-	details := detailsOf(&item, st.Gain, look.Source, device)
-
-	drawDetails(cv, inside, details, pal)
-	drawScrobble(cv, inside, inside.Row+detailRow+len(details), scrobbleMarks(look.Scrobble, st, look.ServiceName), pal)
+	return item, true
 }
 
 // drawUpNext draws the up next header and at most 6 entries below it, as far as the panel

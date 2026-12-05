@@ -19,6 +19,8 @@ gofi reads the title, artist, album artist, album, genre, year, track and disc n
 
 A cover comes from the picture in the tags of the album's first track, or else from an image named `cover`, `folder` or `front` in that track's folder, as `.jpg`, `.jpeg`, `.png`, `.webp` or `.gif`.
 
+Lyrics come from an `.lrc` file beside the track with the same name, or from the lyrics in its tags. See [Lyrics](/tui/now-playing/#lyrics).
+
 ## Choosing the Folders
 
 The first run's Welcome screen offers your system's music folder, and **+ add folder** adds more. From the shell, set the list, which replaces the folders you had:
