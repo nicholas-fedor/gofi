@@ -4,9 +4,12 @@
 package ipc
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
+	"time"
 )
 
 // Error is an error response from the server.
@@ -119,6 +122,17 @@ const (
 	methodQuit = "quit"
 )
 
+// Connection timeouts.
+const (
+	// idleTimeout closes a connection that sends nothing for this long.
+	idleTimeout = time.Minute
+	// writeTimeout bounds writing one response.
+	writeTimeout = 5 * time.Second
+)
+
+// errHangup is returned when the client closes the connection while its next message is awaited.
+var errHangup = errors.New("client hung up")
+
 // Error returns the message. The code is for programs, so it is left out.
 //
 // Returns:
@@ -221,4 +235,54 @@ func errorOf(err error) *Error {
 	}
 
 	return &Error{Message: err.Error(), Code: codeFailed}
+}
+
+// readLine waits up to a minute for the next message.
+//
+// Parameters:
+//   - conn: the connection, whose read deadline is set.
+//   - lines: the scanner reading conn.
+//
+// Returns:
+//   - []byte: the message, valid until the next read.
+//   - error: the deadline or read failure, or a hang-up failure when the client closed.
+func readLine(conn net.Conn, lines *bufio.Scanner) ([]byte, error) {
+	err := conn.SetReadDeadline(time.Now().Add(idleTimeout))
+	if err != nil {
+		return nil, fmt.Errorf("set read deadline: %w", err)
+	}
+
+	if !lines.Scan() {
+		err = lines.Err()
+		if err == nil {
+			return nil, errHangup
+		}
+
+		return nil, fmt.Errorf("read message: %w", err)
+	}
+
+	return lines.Bytes(), nil
+}
+
+// writeLine sends one response or notification within 5 seconds.
+//
+// Parameters:
+//   - conn: the connection, whose write deadline is set.
+//   - out: the encoder writing to conn.
+//   - msg: the response or notification.
+//
+// Returns:
+//   - error: the deadline or write failure.
+func writeLine(conn net.Conn, out *json.Encoder, msg any) error {
+	err := conn.SetWriteDeadline(time.Now().Add(writeTimeout))
+	if err != nil {
+		return fmt.Errorf("set write deadline: %w", err)
+	}
+
+	err = out.Encode(msg)
+	if err != nil {
+		return fmt.Errorf("write message: %w", err)
+	}
+
+	return nil
 }
