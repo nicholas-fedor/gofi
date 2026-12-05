@@ -39,35 +39,35 @@ func iconArt(t *testing.T, protocol graphics.Protocol) *Artwork {
 	return a
 }
 
-// TestDrawModeIconsKitty covers the icons on a kitty graphics screen: every shape is drawn in
+// TestDrawControlIconsKitty covers the icons on a kitty graphics screen: every shape is drawn in
 // each ink on each panel under an ID of its own, two cells wide. The same screen draws nothing
 // again. A change of what the pictures are drawn for draws them again and gives the old IDs
 // back.
-func TestDrawModeIconsKitty(t *testing.T) {
+func TestDrawControlIconsKitty(t *testing.T) {
 	t.Parallel()
 
 	a := iconArt(t, graphics.Kitty)
 	th := gofiTheme(t)
 
-	require.NotNil(t, a.DrawModeIcons(th))
+	require.NotNil(t, a.DrawControlIcons(th))
 
 	tiles := a.icons.tiles
 	require.NotEmpty(t, tiles)
 
 	for key, tile := range tiles {
 		assert.NotZero(t, tile.image, "%v", key)
-		assert.Equal(t, modeIconTile, tile.size)
+		assert.Equal(t, controlIconTile, tile.size)
 	}
 
 	accent, _ := th.RGB(theme.Accent)
 	surface, _ := th.RGB(theme.Surface)
 
 	for _, shape := range []icon.Shape{icon.Shuffle, icon.Repeat, icon.RepeatOne} {
-		assert.NotNil(t, tiles[modeIconKey{shape: shape, ink: accent, bg: surface}], "shape %d", shape)
+		assert.NotNil(t, tiles[controlIconKey{shape: shape, ink: accent, bg: surface}], "shape %d", shape)
 		assert.NotNil(t, a.Icons().Tile(shape, accent, surface), "shape %d", shape)
 	}
 
-	assert.Nil(t, a.DrawModeIcons(th), "the same screen draws nothing again")
+	assert.Nil(t, a.DrawControlIcons(th), "the same screen draws nothing again")
 
 	old := map[graphics.ID]bool{}
 	for _, tile := range tiles {
@@ -76,7 +76,7 @@ func TestDrawModeIconsKitty(t *testing.T) {
 
 	a.icons.made.profile = 0
 
-	require.NotNil(t, a.DrawModeIcons(th))
+	require.NotNil(t, a.DrawControlIcons(th))
 	assert.Len(t, a.icons.tiles, len(tiles))
 
 	for id := range old {
@@ -84,14 +84,14 @@ func TestDrawModeIconsKitty(t *testing.T) {
 	}
 }
 
-// TestDrawModeIconsSixel covers the icons on a sixel screen. Every picture is a sixel image of
+// TestDrawControlIconsSixel covers the icons on a sixel screen. Every picture is a sixel image of
 // its own, with no image ID. Nothing is uploaded.
-func TestDrawModeIconsSixel(t *testing.T) {
+func TestDrawControlIconsSixel(t *testing.T) {
 	t.Parallel()
 
 	a := iconArt(t, graphics.Sixel)
 
-	assert.Nil(t, a.DrawModeIcons(gofiTheme(t)), "sixel uploads nothing")
+	assert.Nil(t, a.DrawControlIcons(gofiTheme(t)), "sixel uploads nothing")
 	require.NotEmpty(t, a.icons.tiles)
 
 	for key, tile := range a.icons.tiles {
@@ -100,15 +100,15 @@ func TestDrawModeIconsSixel(t *testing.T) {
 	}
 }
 
-// TestDrawModeIconsWithoutPictures covers screens the icons keep their glyphs on:
+// TestDrawControlIconsWithoutPictures covers screens the icons keep their glyphs on:
 //   - one drawn in half blocks.
 //   - one in the Terminal theme, whose colors the terminal sets.
 //   - no covers, or no theme yet at all.
-func TestDrawModeIconsWithoutPictures(t *testing.T) {
+func TestDrawControlIconsWithoutPictures(t *testing.T) {
 	t.Parallel()
 
 	blocks := iconArt(t, graphics.Blocks)
-	assert.Nil(t, blocks.DrawModeIcons(gofiTheme(t)))
+	assert.Nil(t, blocks.DrawControlIcons(gofiTheme(t)))
 	assert.Empty(t, blocks.icons.tiles)
 
 	themes, err := theme.Builtin()
@@ -118,26 +118,26 @@ func TestDrawModeIconsWithoutPictures(t *testing.T) {
 	require.NoError(t, err)
 
 	kitty := iconArt(t, graphics.Kitty)
-	assert.Nil(t, kitty.DrawModeIcons(terminal))
+	assert.Nil(t, kitty.DrawControlIcons(terminal))
 	assert.Empty(t, kitty.icons.tiles)
 
 	var none *Artwork
 
-	assert.Nil(t, none.DrawModeIcons(gofiTheme(t)))
-	assert.Nil(t, kitty.DrawModeIcons(nil))
+	assert.Nil(t, none.DrawControlIcons(gofiTheme(t)))
+	assert.Nil(t, kitty.DrawControlIcons(nil))
 }
 
-// TestModeIconTile covers looking up a picture. There is none without icons or for a color the
+// TestControlIconTile covers looking up a picture. There is none without icons or for a color the
 // terminal sets. There is none for colors no picture was drawn in either.
-func TestModeIconTile(t *testing.T) {
+func TestControlIconTile(t *testing.T) {
 	t.Parallel()
 
 	ink := color.RGBA{R: 1, G: 2, B: 3, A: 0xff}
 
-	var none *ModeIcons
+	var none *ControlIcons
 	assert.Nil(t, none.Tile(icon.Shuffle, ink, ink))
 
-	icons := &ModeIcons{tiles: map[modeIconKey]*Tile{{shape: icon.Shuffle, ink: ink, bg: ink}: {}}, made: modeIconsFor{}}
+	icons := &ControlIcons{tiles: map[controlIconKey]*Tile{{shape: icon.Shuffle, ink: ink, bg: ink}: {}}, made: controlIconsFor{}}
 	assert.NotNil(t, icons.Tile(icon.Shuffle, ink, ink))
 	assert.Nil(t, icons.Tile(icon.Repeat, ink, ink))
 	assert.Nil(t, icons.Tile(icon.Shuffle, ansi.BasicColor(4), ink))

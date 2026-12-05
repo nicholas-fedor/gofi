@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -50,6 +51,23 @@ func TestItemRow(t *testing.T) {
 	assert.Equal(t, "Angel", row.Item.Title, "the row keeps its own copy")
 
 	assert.Equal(t, favorites.KindStation, ItemRow(&stream).Kind)
+}
+
+// TestPlayingRow covers the row of what plays, and no row while nothing is current.
+func TestPlayingRow(t *testing.T) {
+	t.Parallel()
+
+	track := queue.Item{Source: source.LocalKey, Ref: "/music/angel.flac", Title: "Angel"}
+	st := playback.State{Queue: []queue.Entry{{Item: track, ID: 1}}, Current: 1}
+
+	row, ok := PlayingRow(&st)
+	require.True(t, ok)
+	assert.Equal(t, favorites.KindTrack, row.Kind)
+	require.NotNil(t, row.Item)
+	assert.Equal(t, "Angel", row.Item.Title)
+
+	_, ok = PlayingRow(&playback.State{})
+	assert.False(t, ok, "nothing is current")
 }
 
 // TestRowSong covers the track a row holds: a track row's own, a queue item's as a track of its

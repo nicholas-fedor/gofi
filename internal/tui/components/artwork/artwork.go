@@ -44,7 +44,7 @@ type CoverLoader interface {
 //   - the tiles drawn so far and the loads in flight.
 //   - the albums whose covers failed to load and wait to be tried again.
 //   - the terminal's color depth and graphics.
-//   - the pictures of the mode icons.
+//   - the pictures of the control icons.
 //   - the generation of the loads.
 //
 // A theme or color depth that changes starts a new generation. It cancels the loads of the one
@@ -79,8 +79,8 @@ type Artwork struct {
 	now func() time.Time
 	// sixel draws the sixel images the frame places once it is on the screen.
 	sixel sixel.Painter
-	// icons are the pictures of the player's shuffle and repeat icons.
-	icons ModeIcons
+	// icons are the pictures of the player's shuffle, repeat and favorite icons.
+	icons ControlIcons
 	// gfx is how the terminal draws covers.
 	gfx coverGraphics
 	// gen counts the generations, starting at 1.
@@ -126,7 +126,7 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 	return &Artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, log: log, theme: nil, memo: newTileMemo(),
 		images: newImagePool(), pending: map[tileKey]bool{}, waits: map[coverAlbum]time.Time{}, now: time.Now,
-		gen: 1, profile: 0, gfx: gfx, icons: ModeIcons{tiles: nil, made: modeIconsFor{}}, sixel: sixel.New(),
+		gen: 1, profile: 0, gfx: gfx, icons: ControlIcons{tiles: nil, made: controlIconsFor{}}, sixel: sixel.New(),
 	}
 }
 
@@ -236,7 +236,7 @@ func (a *Artwork) Reattach() {
 	a.memo, a.images = newTileMemo(), newImagePool()
 	a.waits = map[coverAlbum]time.Time{}
 	a.profile = 0
-	a.icons = ModeIcons{tiles: nil, made: modeIconsFor{}}
+	a.icons = ControlIcons{tiles: nil, made: controlIconsFor{}}
 	a.sixel = sixel.New()
 }
 

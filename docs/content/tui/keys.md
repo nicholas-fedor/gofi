@@ -90,7 +90,7 @@ While tracks are selected, `enter` plays them, `a` adds them to the queue, `P` a
 
 `.` opens the album of the track that plays with the cursor on the track. A station has no album, so there `.` opens the Queue view at the current entry instead. It does the same when nothing plays or gofi doesn't list the track's source.
 
-In the [Now playing view](/tui/now-playing/), `*` and `P` act on what plays. The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
+In the [Now playing view](/tui/now-playing/), `*` and `P` act on what plays, and so does `*` in the [mini player](/tui/#mini). The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
 
 ## Playlists view
 

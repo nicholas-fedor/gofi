@@ -51,7 +51,8 @@ func TestPlayerZones(t *testing.T) {
 	}{
 		{tag: transport.ControlZone{Key: "n"}, col: 43, row: 21},
 		{tag: transport.ControlZone{Key: keymap.Space}, col: 37, row: 20},
-		{tag: transport.VolumeZone{}, col: 52, row: 21},
+		{tag: transport.FavoriteZone{}, col: 51, row: 21},
+		{tag: transport.VolumeZone{}, col: 56, row: 21},
 		{tag: player.SeekZone{}, col: 30, row: 23},
 		{tag: player.NowViewZone{}, col: 3, row: 20},
 		{tag: player.QueueViewZone{}, col: 70, row: 20},
@@ -101,7 +102,7 @@ func TestCompactPlayer(t *testing.T) {
 			st:   &last,
 			wants: map[int]string{
 				19: "── Now playing ─────────────────────────────────────────────────────────────────",
-				21: "   Massive Attack         ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻    ♪ 72%                       ",
+				21: "   Massive Attack         ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻   ☆    ♪ 72%                   ",
 			},
 		},
 		{
@@ -109,7 +110,7 @@ func TestCompactPlayer(t *testing.T) {
 			st:   &idle,
 			wants: map[int]string{
 				20: "   Nothing playing                ╭─────╮                                       ",
-				21: "   Pick something from    ⇄   ▏◀  │  ▶  │  ▶▕  ↻                                ",
+				21: "   Pick something from    ⇄   ▏◀  │  ▶  │  ▶▕  ↻   ☆                            ",
 				22: "   your library                   ╰─────╯                                       ",
 				23: "        ────────────────────────────────────────────────────────────────        ",
 			},

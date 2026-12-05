@@ -36,21 +36,21 @@ func TestMiniLayouts(t *testing.T) {
 	}{
 		{
 			name: "44x9 keeps the plain glyph", width: 44, height: 9, divider: 3, queue: true,
-			wants: map[int]string{7: "             ⇄   ▏◀  ▐ ▌  ▶▕  ↻      ♪ 72%  "},
+			wants: map[int]string{7: "             ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆  ♪ 72%  "},
 		},
 		{
 			name:  "44x10 boxes the button, draws the mode icons and keeps one queue row",
 			width: 44, height: 10, divider: 2, queue: true,
 			wants: map[int]string{
 				6: "                   ╭─────╮                  ",
-				7: "           ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻    ♪ 72%  ",
+				7: "           ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻   ☆  72%  ",
 			},
 		},
 		{
 			name: "60x8 sets the info block beside the box", width: 60, height: 8, divider: 2, queue: true,
 			wants: map[int]string{
 				2: strings.Repeat(style.GlyphRule, 60),
-				4: "  Massive Attack   ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻    ♪ 72%          ",
+				4: "  Massive Attack   ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻   ☆    ♪ 72%      ",
 				7: strings.Repeat(" ", 60),
 			},
 		},
@@ -58,7 +58,7 @@ func TestMiniLayouts(t *testing.T) {
 			name: "60x7 is too low for the queue", width: 60, height: 7, divider: 0, queue: false,
 			wants: map[int]string{
 				1: "               Dissolved Girl · Massive Attack              ",
-				3: "                     ⇄   ▏◀  ▐ ▌  ▶▕  ↻              ♪ 72%  ",
+				3: "                     ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆          ♪ 72%  ",
 			},
 		},
 	}

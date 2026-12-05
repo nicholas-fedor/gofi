@@ -33,7 +33,7 @@ import (
 )
 
 // TestValuesArt covers each frame drawing through the screen's covers, as the full and compact
-// boards show them: the players get the covers' mode icons, and the open view gets the covers.
+// boards show them: the players get the covers' control icons, and the open view gets the covers.
 func TestValuesArt(t *testing.T) {
 	t.Parallel()
 
@@ -53,7 +53,7 @@ func TestValuesArt(t *testing.T) {
 	)
 
 	vals := regions.Values(&st, pal)
-	assert.Same(t, art.Icons(), vals.Playing.Icons, "the players draw the covers' mode icons")
+	assert.Same(t, art.Icons(), vals.Playing.Icons, "the players draw the covers' control icons")
 
 	drawMain(vals, pal)
 	assert.Same(t, art, covers, "the open view draws the covers")

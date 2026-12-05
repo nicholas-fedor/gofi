@@ -17,8 +17,9 @@ import (
 // The main panel hands it the keys its views leave, and the mouse the keys of the player's
 // controls. The open source or sort menu takes every key press. Otherwise ctrl+r refreshes the
 // active source from any tab, or the Playlists view's source while that view shows, as the
-// keymap's global keys do. The player's transport keys come next. The open list takes the rest, or
-// the Mini player's queue where no list shows.
+// keymap's global keys do. The player's transport keys come next. The open list takes the rest.
+// Where no list shows, the favorite key marks what plays, and the Mini player's queue takes the
+// rest.
 //
 // Parameters:
 //   - key: the key press.
@@ -45,6 +46,10 @@ func (m *Model) Key(key string) tea.Cmd {
 
 	if layout.Browses(layout.For(m.width, m.height)) {
 		return m.panel.Browse(key, m.state)
+	}
+
+	if key == keymap.Favorite {
+		return m.panel.FavoritePlaying(m.state)
 	}
 
 	return m.upNext.MiniKey(key, m.state)

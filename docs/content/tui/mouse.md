@@ -4,13 +4,14 @@ description: What a click, a double-click, the wheel and a drag do in each part 
 weight: 10
 ---
 
-gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
+gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click or drag along the progress bar seeks. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the favorite star, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
 
 ## Everywhere
 
 | Where                                                          | Does                                                                                                                         |
 |----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
 | The player's shuffle, previous, play, next and repeat controls | What `s`, `p`, `space`, `n` and `r` do, on the whole box of the boxed play or pause, and on both cells of shuffle and repeat |
+| The player's favorite star                                     | Marks what plays as a favorite, or unmarks it, on both cells of the star                                                    |
 | The volume, `♪ 72%`                                            | The wheel changes it by 1% a notch. A click mutes, as `m` does, and a second click unmutes                                   |
 | The progress bar                                               | A click seeks to that point. A drag moves the knob, and seeks when you let go                                                |
 | The length at the end of the progress, such as `6:05`          | Shows the time left, as `-3:58`, in every player. A second click shows the length again                                      |

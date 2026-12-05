@@ -176,8 +176,9 @@ func TestQueueViewZone(t *testing.T) {
 // TestMiniZones covers the mini players.
 //
 // The controls drive the controller, and the progress bar seeks. The up next rows take the cursor
-// and play on a double-click. They scroll with the wheel. The shortest player shows the times in
-// place of the bar, so it has nothing to seek.
+// and play on a double-click. They scroll with the wheel. The shortest player shows the elapsed
+// time in place of the bar, so it has nothing to seek. At 37 columns the favorite star leaves no
+// room for the length.
 func TestMiniZones(t *testing.T) {
 	t.Parallel()
 
@@ -210,9 +211,8 @@ func TestMiniZones(t *testing.T) {
 					r.Ctrl.EXPECT().Seek(mock.Anything, mock.AnythingOfType("time.Duration")).Return(nil).Once()
 					r.clickText(t, style.GlyphKnob, 0)
 				} else {
-					// The controller expects no seek, so a click on the times seeks nothing.
+					// The controller expects no seek, so a click on the elapsed time seeks nothing.
 					r.clickText(t, "2:07", 0)
-					r.clickText(t, "6:05", 0)
 				}
 
 				if tt.upNext == 0 {

@@ -106,9 +106,7 @@ func (m *Mouse) headerClick(tag any) (tea.Cmd, bool) {
 }
 
 // playerClick does what a click on a player, a toast or the Add to playlist menu does:
-//   - a control does what its playback key does, wherever the focus is.
-//   - the volume mutes or unmutes, as m does.
-//   - the time at the end of the progress turns between the length and the time left.
+//   - a zone of the controls row acts as its control does.
 //   - the art and the title open the Now playing view, or close it while it shows.
 //   - the artist row opens the artist's albums, and the album row the album's detail. Where the
 //     TUI does not list their source, they do what the title does.
@@ -124,15 +122,11 @@ func (m *Mouse) headerClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is one of them.
 func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
-	switch zone := tag.(type) {
-	case transport.ControlZone:
-		return m.key(zone.Key), true
-	case transport.VolumeZone:
-		return m.keys.Mute(m.state()), true
-	case transport.EndZone:
-		*m.end = m.end.Toggled()
+	if cmd, ok := m.controlClick(tag); ok {
+		return cmd, true
+	}
 
-		return nil, true
+	switch zone := tag.(type) {
 	case player.NowViewZone, player.ArtistZone, player.AlbumZone:
 		if cmd, ok := m.openLink(tag); ok {
 			return cmd, true
@@ -153,6 +147,35 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 		return nil, true
 	default:
 		return m.panel.AddTo().Click(tag)
+	}
+}
+
+// controlClick does what a click on a player's controls row does:
+//   - a control does what its playback key does, wherever the focus is.
+//   - the favorite star marks what plays as a favorite, or unmarks it.
+//   - the volume mutes or unmutes, as m does.
+//   - the time at the end of the progress turns between the length and the time left.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit, or nil.
+//
+// Returns:
+//   - tea.Cmd: the command the click starts, or nil.
+//   - bool: whether the zone is one of them.
+func (m *Mouse) controlClick(tag any) (tea.Cmd, bool) {
+	switch zone := tag.(type) {
+	case transport.ControlZone:
+		return m.key(zone.Key), true
+	case transport.FavoriteZone:
+		return m.panel.FavoritePlaying(m.state()), true
+	case transport.VolumeZone:
+		return m.keys.Mute(m.state()), true
+	case transport.EndZone:
+		*m.end = m.end.Toggled()
+
+		return nil, true
+	default:
+		return nil, false
 	}
 }
 
@@ -219,9 +242,9 @@ func (m *Mouse) viewPick(tag any, mod tea.KeyMod) (tea.Cmd, bool) {
 }
 
 // toggles reports whether a click on a zone of the chrome turns something on or off, so that a
-// double-click on it acts once: Settings, play and pause, shuffle, the mute, the time at the end of
-// the progress and the info block, which shows and hides the Now playing view or opens its artist
-// or album. The skip controls and repeat, which steps through its modes, take every click.
+// double-click on it acts once: Settings, play and pause, shuffle, the favorite star, the mute, the
+// time at the end of the progress and the info block, which shows and hides the Now playing view or
+// opens its artist or album. The skip controls and repeat, which steps through its modes, take every click.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -230,8 +253,8 @@ func (m *Mouse) viewPick(tag any, mod tea.KeyMod) (tea.Cmd, bool) {
 //   - bool: whether the zone toggles.
 func toggles(tag any) bool {
 	switch zone := tag.(type) {
-	case sidebar.SettingsZone, transport.VolumeZone, transport.EndZone, player.NowViewZone, player.ArtistZone,
-		player.AlbumZone:
+	case sidebar.SettingsZone, transport.VolumeZone, transport.EndZone, transport.FavoriteZone, player.NowViewZone,
+		player.ArtistZone, player.AlbumZone:
 		return true
 	case transport.ControlZone:
 		return zone.Key == keymap.Space || zone.Key == keymap.Shuffle

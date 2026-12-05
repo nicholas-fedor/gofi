@@ -22,6 +22,10 @@ const (
 	Repeat
 	// RepeatOne is the loop with a 1 inside.
 	RepeatOne
+	// Star is a filled star, for what is a favorite.
+	Star
+	// StarOutline is the outline of a star, for what is no favorite.
+	StarOutline
 )
 
 // Icon geometry, from the Material Design outlines and the design's player boards.
@@ -41,6 +45,9 @@ var outlines = map[Shape]string{
 		"20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z",
 	Repeat:    "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z",
 	RepeatOne: "M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z",
+	Star:      "M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+	StarOutline: "M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 " +
+		"9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z",
 }
 
 // Draw paints a shape in ink on bg, in the middle of a picture of width by height pixels. The

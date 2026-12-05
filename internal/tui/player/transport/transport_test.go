@@ -46,8 +46,10 @@ func TestTransportColumns(t *testing.T) {
 				tt.tr.ButtonEnd(), tt.tr.nextCol(), tt.tr.repeatStart(),
 			}
 			assert.Equal(t, []int{tt.shuffle, tt.prev, tt.start, tt.stop, tt.next, tt.again}, got)
-			assert.Equal(t, tt.again+artwork.ModeIconWidth, tt.tr.End())
-			assert.Equal(t, tt.again+artwork.ModeIconWidth+ModeGap, tt.tr.FollowCol(), "what follows sits a gap after the icon")
+			star := tt.again + artwork.ControlIconWidth + skipGap
+			assert.Equal(t, star, tt.tr.starStart(), "the star sits two cells after repeat")
+			assert.Equal(t, star+artwork.ControlIconWidth, tt.tr.End())
+			assert.Equal(t, star+artwork.ControlIconWidth+ModeGap, tt.tr.FollowCol(), "what follows sits a gap after the star")
 		})
 	}
 }
@@ -59,7 +61,7 @@ func TestRepeatGlyphsFitTheIcon(t *testing.T) {
 	t.Parallel()
 
 	for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
-		assert.LessOrEqual(t, canvas.Width(repeatGlyph(mode)), artwork.ModeIconWidth, mode.String())
+		assert.LessOrEqual(t, canvas.Width(repeatGlyph(mode)), artwork.ControlIconWidth, mode.String())
 	}
 }
 
@@ -88,9 +90,9 @@ func TestVolumeLabel(t *testing.T) {
 	assert.Equal(t, pal.Dim, paint)
 }
 
-// TestDrawEndVolume covers the volume after the controls of a 37 column player, whose repeat icon
-// ends at column 28. It needs a blank cell after the icon, so it drops the note first and then
-// shows nothing where space runs out.
+// TestDrawEndVolume covers the volume after the controls of a player centered on column 18, whose
+// favorite star ends at column 32. It needs a blank cell after the star, so it drops the note first
+// and then shows nothing where space runs out.
 func TestDrawEndVolume(t *testing.T) {
 	t.Parallel()
 
@@ -105,16 +107,16 @@ func TestDrawEndVolume(t *testing.T) {
 		shown string
 		end   int
 	}{
-		{name: "room for the note", end: 35, shown: " ♪ 100%"},
-		{name: "room for the percentage", end: 34, shown: "  100%"},
-		{name: "no room", end: 32, shown: "    "},
+		{name: "room for the note", end: 39, shown: " ♪ 100%"},
+		{name: "room for the percentage", end: 38, shown: "  100%"},
+		{name: "no room", end: 36, shown: "    "},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cv := canvas.New(37, 1, canvas.Style{})
+			cv := canvas.New(40, 1, canvas.Style{})
 			DrawEndVolume(cv, tr, tt.end, &playing, pal)
 
 			assert.Equal(t, tt.shown, string([]rune(cv.Plain())[tr.End():tt.end]))

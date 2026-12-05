@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/icon"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -84,6 +85,15 @@ func designState() playback.State {
 	}
 }
 
+// TestPlayingStar covers the star the player shows: filled while what plays carries the favorite
+// mark, and the outline otherwise.
+func TestPlayingStar(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, icon.Star, (&Playing{Mark: style.GlyphFavorite}).Star())
+	assert.Equal(t, icon.StarOutline, (&Playing{}).Star())
+}
+
 // TestCentered covers centering leaving the odd cell on the left and never starting before the
 // span.
 func TestCentered(t *testing.T) {
@@ -114,7 +124,7 @@ func TestDrawBlock(t *testing.T) {
 	assert.Equal(t, transport.Transport{Center: 37, Row: 1, Gap: transport.ModeGap, Boxed: true}, tr)
 
 	free := DrawBlock(cv, &area, tr, &Playing{State: &st, Mark: style.GlyphFavorite}, pal)
-	assert.Equal(t, [layout.BlockRows]int{43, 59, 43}, free)
+	assert.Equal(t, [layout.BlockRows]int{43, 63, 43}, free)
 
 	next, ok := st.Next()
 	require.True(t, ok)
@@ -124,7 +134,7 @@ func TestDrawBlock(t *testing.T) {
 
 	assert.Equal(t, []string{
 		"   Dissolved Girl *               ╭─────╮                       Man Next Door   ",
-		"   Massive Attack         ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻    ♪ 72%      Massive Attack   ",
+		"   Massive Attack         ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻   ★    ♪ 72%  Massive Attack   ",
 		"   Mezzanine · 1998               ╰─────╯                    Mezzanine · 1998   ",
 		"   2:07 ━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────── 6:05   ",
 	}, strings.Split(cv.Plain(), "\n")[:4])
@@ -137,7 +147,8 @@ func TestDrawBlock(t *testing.T) {
 	}{
 		{tag: transport.ControlZone{Key: "s"}, col: 26, row: 1},
 		{tag: transport.ControlZone{Key: "space"}, col: 37, row: 0},
-		{tag: transport.VolumeZone{}, col: 52, row: 1},
+		{tag: transport.FavoriteZone{}, col: 51, row: 1},
+		{tag: transport.VolumeZone{}, col: 56, row: 1},
 		{tag: SeekZone{}, col: 30, row: 3},
 		{tag: QueueViewZone{}, col: 70, row: 0},
 	} {
@@ -161,7 +172,7 @@ func TestDrawBlockIdle(t *testing.T) {
 
 	assert.Equal(t, []string{
 		"  Nothing playing          ╭─────╮                          ",
-		"  Pick something   ⇄   ▏◀  │  ▶  │  ▶▕  ↻                   ",
+		"  Pick something   ⇄   ▏◀  │  ▶  │  ▶▕  ↻   ☆               ",
 		"  from your library        ╰─────╯                          ",
 		"       ──────────────────────────────────────────────       ",
 	}, strings.Split(cv.Plain(), "\n")[:4])

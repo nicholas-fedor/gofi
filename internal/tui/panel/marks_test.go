@@ -384,6 +384,46 @@ func TestToggleFavoritePlaying(t *testing.T) {
 	})
 }
 
+// TestFavoritePlaying covers the player's favorite star and the favorite key of the mini player,
+// which mark what plays.
+//
+// A click on the star marks the station that plays, says so and fills the star. A double-click
+// unmarks it once. In the mini player, which shows no list, the favorite key marks it again.
+func TestFavoritePlaying(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newListsRig(t)
+
+		groove, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
+		require.NoError(t, err)
+
+		item := stations.Item(groove.Name, groove.URL, "MP3", "", 128)
+		r.Send(live.StateMsg(playback.State{
+			Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
+		}))
+
+		r.ClickAlone(r.Cell(style.GlyphStarOutline))
+
+		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastFavoredTitle, Body: "Groove Salad"})
+		assert.Contains(t, r.Frame(), style.GlyphStar, "the star fills")
+		assert.NotContains(t, r.Frame(), style.GlyphStarOutline)
+
+		r.DoubleClick(r.Cell(style.GlyphStar))
+		assert.Contains(t, r.Frame(), style.GlyphStarOutline, "a double-click unmarks it once")
+
+		// The mini player draws no toasts, so its star says what the key did.
+		r.Size(37, 8)
+		r.Press(keymap.Favorite)
+
+		assert.Contains(t, r.Frame(), style.GlyphStar, "the mini player's star fills")
+
+		page, err := r.favs.List(t.Context(), favorites.KindStation, catalog.ListQuery{Offset: 0, Limit: 0})
+		require.NoError(t, err)
+		assert.Len(t, page.Items, 1, "the station is a favorite")
+	})
+}
+
 // TestToggleFavoriteFails covers a favorite that cannot change and a TUI with no row under the
 // cursor.
 //

@@ -37,7 +37,7 @@ func TestParse(t *testing.T) {
 func TestParseOutlines(t *testing.T) {
 	t.Parallel()
 
-	for shape, want := range map[Shape]int{Shuffle: 3, Repeat: 2, RepeatOne: 3} {
+	for shape, want := range map[Shape]int{Shuffle: 3, Repeat: 2, RepeatOne: 3, Star: 1, StarOutline: 2} {
 		contours, err := parse(outlines[shape])
 		require.NoError(t, err)
 		assert.Len(t, contours, want, "shape %d", shape)

@@ -269,7 +269,7 @@ func (r *Regions) helpGroups() []keymap.Group {
 }
 
 // playing returns what the players show beside the playback state: the favorite mark after the
-// current item's title, the mode icons, the current track's cover, the up next cursor, and how the
+// current item's title, the control icons, the current track's cover, the up next cursor, and how the
 // current item's source is named.
 //
 // A source the sidebar does not list is named by its kind, with the connected mark for internet

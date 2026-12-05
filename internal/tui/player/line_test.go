@@ -16,6 +16,7 @@ import (
 
 // TestDrawShort covers the player of windows too low for the queue. From six rows it shows the
 // info line, the controls and the progress row. At five it shows the times beside the controls.
+// At 37 columns the favorite star, which a click turns on and off, leaves no room after it.
 func TestDrawShort(t *testing.T) {
 	t.Parallel()
 
@@ -28,7 +29,7 @@ func TestDrawShort(t *testing.T) {
 		"                                     ",
 		"   Dissolved Girl · Massive Attack   ",
 		"                                     ",
-		"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ♪ 72%  ",
+		"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆      ",
 		"                                     ",
 		"  2:07 ━━━━━━━━●────────────── 6:05  ",
 		"                                     ",
@@ -36,11 +37,11 @@ func TestDrawShort(t *testing.T) {
 
 	zone, found := cv.Zones().At(30, 3)
 	require.True(t, found)
-	assert.Equal(t, transport.VolumeZone{}, zone.Tag)
+	assert.Equal(t, transport.FavoriteZone{}, zone.Tag)
 
 	low := canvas.New(37, 5, pal.Base)
 	DrawShort(low, &Playing{State: &st}, pal)
-	assert.Equal(t, "  2:07   ⇄   ▏◀  ▐ ▌  ▶▕  ↻    6:05  ", strings.Split(low.Plain(), "\n")[3])
+	assert.Equal(t, "  2:07   ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆      ", strings.Split(low.Plain(), "\n")[3])
 }
 
 // TestDrawLine covers the one-line player below the divider: the info line, the boxed controls
@@ -59,7 +60,7 @@ func TestDrawLine(t *testing.T) {
 		"       Dissolved Girl · Massive Attack      ",
 		"                                            ",
 		"                   ╭─────╮                  ",
-		"           ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻    ♪ 72%  ",
+		"           ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻   ☆  72%  ",
 		"                   ╰─────╯                  ",
 		"  2:07 ━━━━━━━━━━●─────────────────── 6:05  ",
 	}, strings.Split(cv.Plain(), "\n")[2:])

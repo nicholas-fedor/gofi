@@ -25,7 +25,7 @@ The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`,
 - **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Playlists `4`, Queue `5` with the number of entries, and Radio `6`. Under **SOURCES** (`7`) are your sources, each with a [status mark](/tui/library/#choosing-the-source) and a [count that follows the open view](#sidebar-counts), then **+ Add source**, which opens the [add source menu](/sources/#adding-sources), and **⚙ Settings** at the bottom. The source the open view browses is marked. gofi's own playlists are no source here, so while the Playlists view shows them, no source is marked.
 - **The main panel** shows the open view.
 - **The Up next panel**, from 180 columns, lists the whole queue, with the played entries dimmed, the current one marked `▶`, and each length at the right.
-- **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, with the [shuffle and repeat icons](#shuffle-and-repeat) beside the skips, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
+- **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, with the [shuffle and repeat icons](#shuffle-repeat-and-favorite) beside the skips, the [favorite star](#shuffle-repeat-and-favorite) after repeat, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
 
 `tab` and `shift+tab` move the focus between the sidebar, the main panel and the Up next panel, and the panel with focus takes the list keys. [Panel focus](/tui/keys/#panel-focus) lists what each panel takes.
 
@@ -56,11 +56,13 @@ The mini player is for a small terminal split, such as a corner of a tiling wind
 
 From 60 columns the player uses the same block as the compact layout, and from 80 the divider reads Now playing.
 
-The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek and volume keys, `m`, `ctrl+r` and `q`. `↑` `↓`, `j` `k`, `g` `G` move in the queue above the player, and `enter` plays the entry under the cursor. The views, Search, the help overlay, toasts and dialogs need the compact or full layout. Shrinking the terminal to the mini player closes the menus, the help overlay, Now playing, Settings and Search.
+The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek and volume keys, `m`, `ctrl+r` and `q`. `*` marks what plays as a favorite, or unmarks it. `↑` `↓`, `j` `k`, `g` `G` move in the queue above the player, and `enter` plays the entry under the cursor. The views, Search, the help overlay, toasts and dialogs need the compact or full layout. Shrinking the terminal to the mini player closes the menus, the help overlay, Now playing, Settings and Search.
 
-## Shuffle and repeat
+## Shuffle, Repeat and Favorite
 
-Shuffle and repeat are icons two cells wide beside the skip controls, at every player size. Where the terminal draws pictures, as it does for [cover art](#cover-art), they are pictures the size of the skip controls. Elsewhere, and with the Terminal theme, they are the glyphs `⇄`, `↻` and `↻1` in the same cells. An icon takes the accent colour while its mode is on, is dim while it is off, and takes the border colour while nothing plays. Repeat one is the loop with a 1 in it, in the same two cells, so nothing after it moves. A click on either cell of an icon does what `s` or `r` does.
+Shuffle and repeat are icons two cells wide beside the skip controls, at every player size. The favorite star follows repeat, two cells after it. Where the terminal draws pictures, as it does for [cover art](#cover-art), they are pictures the size of the skip controls. Elsewhere, and with the Terminal theme, they are the glyphs `⇄`, `↻`, `↻1`, `☆` and `★` in the same cells. An icon takes the accent colour while its mode is on, is dim while it is off, and takes the border colour while nothing plays. Repeat one is the loop with a 1 in it, in the same two cells, so nothing after it moves. A click on either cell of an icon does what `s` or `r` does.
+
+The star is filled in the accent colour while what plays is a [favorite](/playback/favorites/), and an outline otherwise. A click on it marks what plays as a favorite, or unmarks it. Where the row has no room after the star, what follows it gives way: at 37 columns the volume, and in the five-row player the length or the LIVE badge.
 
 ## Cover art
 
@@ -76,7 +78,7 @@ gofi draws covers at the terminal's own resolution when the terminal can show pi
 - **VS Code:** turn on `terminal.integrated.enableImages`, then open a new terminal.
 - **Sixel** sends a cover again each time it moves on screen, such as when the albums grid scrolls, which is slower over a remote connection than kitty graphics.
 
-`ui.cover_art`, **Cover art** in **Settings › Advanced**, picks for the terminal: `auto` by default, or `kitty`, `sixel` or `blocks`. It picks how the player draws its [shuffle and repeat icons](#shuffle-and-repeat) too. A terminal that draws kitty graphics without Unicode placeholders, such as Konsole, WezTerm or VS Code, shows broken cells with `kitty`, so leave those on `auto` or `sixel`.
+`ui.cover_art`, **Cover art** in **Settings › Advanced**, picks for the terminal: `auto` by default, or `kitty`, `sixel` or `blocks`. It picks how the player draws its [shuffle, repeat and favorite icons](#shuffle-repeat-and-favorite) too. A terminal that draws kitty graphics without Unicode placeholders, such as Konsole, WezTerm or VS Code, shows broken cells with `kitty`, so leave those on `auto` or `sixel`.
 
 ## Views
 

@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/icon"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -24,13 +25,14 @@ import (
 type Playing struct {
 	// State is the playback state to show.
 	State *playback.State
-	// Icons are the pictures of the mode icons, or nil to keep the glyphs.
-	Icons *artwork.ModeIcons
+	// Icons are the pictures of the control icons, or nil to keep the glyphs.
+	Icons *artwork.ControlIcons
 	// Cover is the current track's cover, or nil while the placeholder shows.
 	Cover *artwork.Tile
 	// Source names the current item's source, with its status mark.
 	Source SourceName
-	// Mark follows the current item's title, such as the favorite mark, or is "".
+	// Mark is the favorite mark that follows the current item's title, or "" while it is no
+	// favorite.
 	Mark string
 	// Cursor is the entry under the mini player's up next cursor.
 	Cursor int
@@ -56,6 +58,19 @@ const (
 	// nextLabel names the next track at the right of the divider.
 	nextLabel = " Next "
 )
+
+// Star returns the favorite icon the player's star shows: the filled star while what plays is a
+// favorite, as its mark says, and the outline otherwise.
+//
+// Returns:
+//   - icon.Shape: [icon.Star] or [icon.StarOutline].
+func (p *Playing) Star() icon.Shape {
+	if p.Mark == "" {
+		return icon.StarOutline
+	}
+
+	return icon.Star
+}
 
 // drawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
 // space runs out.
@@ -99,7 +114,7 @@ func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 //   - area: the info area. The block starts at its left column on its first row, and the
 //     progress row spans its width on the row below the block.
 //   - tr: where the controls go, on the block's middle row.
-//   - playing: what the player shows: the state, the mark that follows the title, the mode icons
+//   - playing: what the player shows: the state, the mark that follows the title, the control icons
 //     and what the time at the end of the progress shows.
 //   - pal: the styles to draw with.
 //
@@ -111,7 +126,7 @@ func DrawBlock(
 ) [layout.BlockRows]int {
 	st := playing.State
 
-	transport.Draw(cv, tr, st, playing.Icons, pal)
+	transport.Draw(cv, tr, st, playing.Star(), playing.Icons, pal)
 
 	volumeEnd := tr.End()
 	if _, ok := st.NowPlaying(); ok {

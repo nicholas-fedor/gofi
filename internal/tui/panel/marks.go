@@ -74,6 +74,23 @@ func (p *Panel) LoadMarks(st *playback.State) tea.Cmd {
 	return tea.Batch(p.marks.Ask(p.lookup, p.marked(), p.run), p.marks.AskPlaying(p.lookup, st, p.run))
 }
 
+// FavoritePlaying marks what plays as a favorite, or unmarks it, as the favorite key does in the
+// Now playing view.
+//
+// Parameters:
+//   - st: the playback state, for what plays.
+//
+// Returns:
+//   - tea.Cmd: the change, or nil while nothing is current or gofi keeps no favorites.
+func (p *Panel) FavoritePlaying(st *playback.State) tea.Cmd {
+	row, ok := view.PlayingRow(st)
+	if !ok {
+		return nil
+	}
+
+	return p.favor([]view.Row{row})
+}
+
 // actionRows returns the rows of the view the main panel shows that the shared keys act on: the
 // rows the user picked, or else the row under the cursor, which is the current item while the Now
 // playing view shows it, a match of the Search view, or a row of the open tab.

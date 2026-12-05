@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
@@ -98,6 +99,23 @@ func ItemRow(item *queue.Item) Row {
 	row.Item = new(*item)
 
 	return row
+}
+
+// PlayingRow returns the row of what plays, which the keys that act on it take.
+//
+// Parameters:
+//   - st: the playback state.
+//
+// Returns:
+//   - Row: the current item's row.
+//   - bool: whether an item is current.
+func PlayingRow(st *playback.State) (Row, bool) {
+	item, _ := st.CurrentItem()
+	if item.Source == "" {
+		return Row{}, false
+	}
+
+	return ItemRow(&item), true
 }
 
 // CopyEntry returns the Copy entry of the row's context menu, which copies:

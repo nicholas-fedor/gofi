@@ -56,14 +56,14 @@ func TestNowPlaying(t *testing.T) {
 		{
 			name: "paused", st: &paused,
 			wants: map[int]string{
-				32: "│           Massive Attack                      ⇄   ▏◀  │  ▶  │  ▶▕  ↻       ♪ 72%                     Massive Attack  │",
+				32: "│           Massive Attack                      ⇄   ▏◀  │  ▶  │  ▶▕  ↻   ☆       ♪ 72%                 Massive Attack  │",
 			},
 		},
 		{
 			name: "idle", st: &playback.State{Volume: 1},
 			wants: map[int]string{
 				31: "│           Nothing playing                             ╭─────╮                                                        │",
-				32: "│    ♪                                          ⇄   ▏◀  │  ▶  │  ▶▕  ↻                                                 │",
+				32: "│    ♪                                          ⇄   ▏◀  │  ▶  │  ▶▕  ↻   ☆                                             │",
 				33: "│           Pick something from your library            ╰─────╯                                                        │",
 				34: "│                ───────────────────────────────────────────────────────────────────────────────────────────────       │",
 			},

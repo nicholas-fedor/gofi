@@ -24,20 +24,24 @@ type VolumeZone struct{}
 // and the time left.
 type EndZone struct{}
 
+// FavoriteZone is the favorite star of a player, which a click turns on and off for what plays.
+type FavoriteZone struct{}
+
 // controlPad is how far a control's zone reaches past its glyphs on either side, so a click next
 // to a narrow glyph still hits it.
 const controlPad = 1
 
-// markTransport marks the controls tr places. Shuffle and repeat are marked across their icons,
-// and each skip control with a cell either side. The play/pause button is marked across its box
+// markTransport marks the controls tr places. Shuffle, repeat and the star are marked across their
+// icons, and each skip control with a cell either side. The play/pause button is marked across its box
 // when it has one.
 //
 // Parameters:
 //   - cv: the canvas to mark.
 //   - tr: where the controls go.
 func markTransport(cv *canvas.Canvas, tr Transport) {
-	cv.Mark(tr.ShuffleCol(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Shuffle})
-	cv.Mark(tr.repeatStart(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Repeat})
+	cv.Mark(tr.ShuffleCol(), tr.Row, artwork.ControlIconWidth, 1, ControlZone{Key: keymap.Shuffle})
+	cv.Mark(tr.repeatStart(), tr.Row, artwork.ControlIconWidth, 1, ControlZone{Key: keymap.Repeat})
+	cv.Mark(tr.starStart(), tr.Row, artwork.ControlIconWidth, 1, FavoriteZone{})
 	padded(cv, tr, tr.prevCol(), skipWidth, ControlZone{Key: "p"})
 	padded(cv, tr, tr.nextCol(), skipWidth, ControlZone{Key: "n"})
 

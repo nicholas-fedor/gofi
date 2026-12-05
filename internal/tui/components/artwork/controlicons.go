@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// modeIconKey names one picture of a mode icon: its shape, and the colors of its shape and of
+// controlIconKey names one picture of a control icon: its shape, and the colors of its shape and of
 // the panel behind it.
-type modeIconKey struct {
+type controlIconKey struct {
 	// shape is the icon.
 	shape icon.Shape
 	// ink is the color of the shape.
@@ -27,9 +27,9 @@ type modeIconKey struct {
 	bg color.RGBA
 }
 
-// modeIconsFor is what a set of mode icon pictures was drawn for, so a change to any of it draws
+// controlIconsFor is what a set of control icon pictures was drawn for, so a change to any of it draws
 // them again.
-type modeIconsFor struct {
+type controlIconsFor struct {
 	// theme is the theme the colors come from.
 	theme *theme.Theme
 	// cell is the size of a terminal cell in pixels.
@@ -40,34 +40,34 @@ type modeIconsFor struct {
 	profile render.Profile
 }
 
-// ModeIcons holds the pictures of the shuffle and repeat icons, in every color the player draws
-// them in, for the screen's theme, cell size and graphics. A screen that draws no pictures has
+// ControlIcons holds the pictures of the shuffle, repeat and favorite icons, in every color the
+// player draws them in, for the screen's theme, cell size and graphics. A screen that draws no pictures has
 // none, and the player keeps the glyphs.
-type ModeIcons struct {
+type ControlIcons struct {
 	// tiles are the pictures, each two cells wide.
-	tiles map[modeIconKey]*Tile
+	tiles map[controlIconKey]*Tile
 	// made is what the pictures were drawn for.
-	made modeIconsFor
+	made controlIconsFor
 }
 
-// ModeIconWidth is the width of the shuffle and repeat icons in cells, the width of a skip
-// control.
-const ModeIconWidth = 2
+// ControlIconWidth is the width of the shuffle, repeat and favorite icons in cells, the width of a
+// skip control.
+const ControlIconWidth = 2
 
-// modeIconTile is the size of a mode icon picture: two cells side by side, as a skip control is.
-var modeIconTile = TileSize{Cols: ModeIconWidth, Rows: 1}
+// controlIconTile is the size of a control icon picture: two cells side by side, as a skip control is.
+var controlIconTile = TileSize{Cols: ControlIconWidth, Rows: 1}
 
-// The colors the player draws the mode icons in, and the panels it draws them on.
+// The colors the player draws the control icons in, and the panels it draws them on.
 var (
-	// modeIconInks are the colors of an icon that is on, off, and off while nothing is current.
-	modeIconInks = []theme.Token{theme.Accent, theme.TextDim, theme.Border}
-	// modeIconBacks are the panels a player sits on.
-	modeIconBacks = []theme.Token{theme.Background, theme.Surface, theme.SurfaceAlt}
-	// modeIconShapes are the icons.
-	modeIconShapes = []icon.Shape{icon.Shuffle, icon.Repeat, icon.RepeatOne}
+	// controlIconInks are the colors of an icon that is on, off, and off while nothing is current.
+	controlIconInks = []theme.Token{theme.Accent, theme.TextDim, theme.Border}
+	// controlIconBacks are the panels a player sits on.
+	controlIconBacks = []theme.Token{theme.Background, theme.Surface, theme.SurfaceAlt}
+	// controlIconShapes are the icons.
+	controlIconShapes = []icon.Shape{icon.Shuffle, icon.Repeat, icon.RepeatOne, icon.Star, icon.StarOutline}
 )
 
-// Tile returns the picture of a mode icon in the colors it is drawn in, for drawing. It changes
+// Tile returns the picture of a control icon in the colors it is drawn in, for drawing. It changes
 // nothing.
 //
 // Parameters:
@@ -77,7 +77,7 @@ var (
 //
 // Returns:
 //   - *Tile: the picture, or nil when there is none, so the glyph stays.
-func (i *ModeIcons) Tile(shape icon.Shape, ink, bg color.Color) *Tile {
+func (i *ControlIcons) Tile(shape icon.Shape, ink, bg color.Color) *Tile {
 	if i == nil || ink == nil || bg == nil {
 		return nil
 	}
@@ -89,10 +89,10 @@ func (i *ModeIcons) Tile(shape icon.Shape, ink, bg color.Color) *Tile {
 		return nil
 	}
 
-	return i.tiles[modeIconKey{shape: shape, ink: inkRGB, bg: bgRGB}]
+	return i.tiles[controlIconKey{shape: shape, ink: inkRGB, bg: bgRGB}]
 }
 
-// DrawModeIcons draws the mode icon pictures again when the theme, the cell size, the graphics
+// DrawControlIcons draws the control icon pictures again when the theme, the cell size, the graphics
 // or the color depth changed. It uploads the kitty graphics images among them. The images of
 // the pictures it replaces go back to the pool. Colors the terminal sets have no picture, since
 // their values are the terminal's own. The Terminal theme's colors are such colors.
@@ -102,12 +102,12 @@ func (i *ModeIcons) Tile(shape icon.Shape, ink, bg color.Color) *Tile {
 //
 // Returns:
 //   - tea.Cmd: the uploads and the deletes of the replaced images, or nil.
-func (a *Artwork) DrawModeIcons(th *theme.Theme) tea.Cmd {
+func (a *Artwork) DrawControlIcons(th *theme.Theme) tea.Cmd {
 	if a == nil || th == nil {
 		return nil
 	}
 
-	want := modeIconsFor{theme: th, cell: a.gfx.answers.Cell, protocol: a.gfx.protocol, profile: a.profile}
+	want := controlIconsFor{theme: th, cell: a.gfx.answers.Cell, protocol: a.gfx.protocol, profile: a.profile}
 	if want == a.icons.made && a.icons.tiles != nil {
 		return nil
 	}
@@ -118,7 +118,7 @@ func (a *Artwork) DrawModeIcons(th *theme.Theme) tea.Cmd {
 		}
 	}
 
-	a.icons = ModeIcons{tiles: map[modeIconKey]*Tile{}, made: want}
+	a.icons = ControlIcons{tiles: map[controlIconKey]*Tile{}, made: want}
 
 	uploads := a.drawIcons(&want)
 	if uploads == "" {
@@ -128,11 +128,11 @@ func (a *Artwork) DrawModeIcons(th *theme.Theme) tea.Cmd {
 	return tea.Batch(tea.Raw(uploads), a.release())
 }
 
-// Icons returns the pictures of the mode icons, for the players to draw.
+// Icons returns the pictures of the control icons, for the players to draw.
 //
 // Returns:
-//   - *ModeIcons: the pictures, or nil for a nil Artwork, which draws none.
-func (a *Artwork) Icons() *ModeIcons {
+//   - *ControlIcons: the pictures, or nil for a nil Artwork, which draws none.
+func (a *Artwork) Icons() *ControlIcons {
 	if a == nil {
 		return nil
 	}
@@ -140,7 +140,7 @@ func (a *Artwork) Icons() *ModeIcons {
 	return &a.icons
 }
 
-// drawIcons draws every mode icon picture the player may show into the icons, for a screen that
+// drawIcons draws every control icon picture the player may show into the icons, for a screen that
 // draws pictures. It draws each ink on each panel the theme gives a fixed color.
 //
 // Parameters:
@@ -148,7 +148,7 @@ func (a *Artwork) Icons() *ModeIcons {
 //
 // Returns:
 //   - string: the kitty graphics uploads, or "" for none.
-func (a *Artwork) drawIcons(made *modeIconsFor) string {
+func (a *Artwork) drawIcons(made *controlIconsFor) string {
 	if made.profile == 0 || (made.protocol != graphics.Kitty && made.protocol != graphics.Sixel) {
 		return ""
 	}
@@ -160,14 +160,14 @@ func (a *Artwork) drawIcons(made *modeIconsFor) string {
 
 	var uploads strings.Builder
 
-	for _, shape := range modeIconShapes {
+	for _, shape := range controlIconShapes {
 		uploads.WriteString(a.drawIconShape(shape, cell, made))
 	}
 
 	return uploads.String()
 }
 
-// drawIconShape draws the pictures of one mode icon in each ink on each panel the theme gives a
+// drawIconShape draws the pictures of one control icon in each ink on each panel the theme gives a
 // fixed color. It skips colors the theme repeats.
 //
 // Parameters:
@@ -177,21 +177,21 @@ func (a *Artwork) drawIcons(made *modeIconsFor) string {
 //
 // Returns:
 //   - string: the kitty graphics uploads, or "" for none.
-func (a *Artwork) drawIconShape(shape icon.Shape, cell graphics.Size, made *modeIconsFor) string {
+func (a *Artwork) drawIconShape(shape icon.Shape, cell graphics.Size, made *controlIconsFor) string {
 	var uploads strings.Builder
 
-	for _, inkTok := range modeIconInks {
+	for _, inkTok := range controlIconInks {
 		ink, fixedInk := made.theme.RGB(inkTok)
 
-		for _, bgTok := range modeIconBacks {
+		for _, bgTok := range controlIconBacks {
 			bg, fixedBg := made.theme.RGB(bgTok)
 
-			key := modeIconKey{shape: shape, ink: ink, bg: bg}
+			key := controlIconKey{shape: shape, ink: ink, bg: bg}
 			if !fixedInk || !fixedBg || a.icons.tiles[key] != nil {
 				continue
 			}
 
-			tile, upload := a.paintModeIcon(&key, cell, made)
+			tile, upload := a.paintControlIcon(&key, cell, made)
 			if tile != nil {
 				a.icons.tiles[key] = tile
 
@@ -203,7 +203,7 @@ func (a *Artwork) drawIconShape(shape icon.Shape, cell graphics.Size, made *mode
 	return uploads.String()
 }
 
-// paintModeIcon draws one mode icon picture: a kitty graphics image uploaded under an ID of its
+// paintControlIcon draws one control icon picture: a kitty graphics image uploaded under an ID of its
 // own, or a sixel image a whole number of sixel bands tall.
 //
 // Parameters:
@@ -214,8 +214,8 @@ func (a *Artwork) drawIconShape(shape icon.Shape, cell graphics.Size, made *mode
 // Returns:
 //   - *Tile: the picture, or nil when no ID is free or it cannot be encoded.
 //   - string: the kitty graphics upload, or "".
-func (a *Artwork) paintModeIcon(key *modeIconKey, cell graphics.Size, made *modeIconsFor) (*Tile, string) {
-	width, height := ModeIconWidth*cell.Width, cell.Height
+func (a *Artwork) paintControlIcon(key *controlIconKey, cell graphics.Size, made *controlIconsFor) (*Tile, string) {
+	width, height := ControlIconWidth*cell.Width, cell.Height
 
 	if made.protocol == graphics.Sixel {
 		picture := icon.Draw(key.shape, width, height-height%graphics.SixelBand, key.ink, key.bg)
@@ -225,7 +225,7 @@ func (a *Artwork) paintModeIcon(key *modeIconKey, cell graphics.Size, made *mode
 			return nil, ""
 		}
 
-		return &Tile{ink: nil, sixel: seq, cells: nil, size: modeIconTile, image: 0}, ""
+		return &Tile{ink: nil, sixel: seq, cells: nil, size: controlIconTile, image: 0}, ""
 	}
 
 	id := a.images.take(made.profile)
@@ -235,12 +235,12 @@ func (a *Artwork) paintModeIcon(key *modeIconKey, cell graphics.Size, made *mode
 
 	var picture image.Image = icon.Draw(key.shape, width, height, key.ink, key.bg)
 
-	upload, err := graphics.Upload(id, picture, modeIconTile.Cols, modeIconTile.Rows, a.gfx.term)
+	upload, err := graphics.Upload(id, picture, controlIconTile.Cols, controlIconTile.Rows, a.gfx.term)
 	if err != nil {
 		a.images.free(id)
 
 		return nil, ""
 	}
 
-	return &Tile{ink: inkOf(id, made.profile), sixel: "", cells: nil, size: modeIconTile, image: id}, upload
+	return &Tile{ink: inkOf(id, made.profile), sixel: "", cells: nil, size: controlIconTile, image: id}, upload
 }

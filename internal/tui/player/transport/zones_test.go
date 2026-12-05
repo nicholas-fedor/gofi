@@ -15,7 +15,7 @@ import (
 
 // TestMarkTransport covers the zones of the controls in the full layout's wide spacing, the
 // compact spacing and the plain button:
-//   - each mode icon's two cells.
+//   - each mode icon's and the star's two cells.
 //   - each skip control's glyphs and a cell either side.
 //   - the boxed button across its three rows.
 //   - no two zones sharing a cell.
@@ -31,7 +31,7 @@ func TestMarkTransport(t *testing.T) {
 		markTransport(cv, tr)
 
 		zones := cv.Zones()
-		require.Len(t, zones, 5)
+		require.Len(t, zones, 6)
 
 		for i := range zones {
 			for j := i + 1; j < len(zones); j++ {
@@ -47,6 +47,12 @@ func TestMarkTransport(t *testing.T) {
 			zone, ok := zones.At(col, tr.Row)
 			require.True(t, ok, "column %d", col)
 			assert.Equal(t, ControlZone{Key: key}, zone.Tag, "column %d", col)
+		}
+
+		for _, col := range []int{tr.starStart(), tr.starStart() + 1} {
+			zone, ok := zones.At(col, tr.Row)
+			require.True(t, ok, "column %d", col)
+			assert.Equal(t, FavoriteZone{}, zone.Tag, "column %d", col)
 		}
 
 		zone, ok := zones.At(tr.Center, tr.Row-1)

@@ -76,14 +76,16 @@ const (
 	compactTop = 2
 )
 
-// The columns and row of the 120x36 player's shuffle and repeat icons, from the boards.
+// The columns and row of the 120x36 player's shuffle, repeat and favorite icons, from the boards.
 const (
 	// shuffleIconCol is the shuffle icon's first column.
 	shuffleIconCol = 48
 	// repeatIconCol is the repeat icon's first column.
 	repeatIconCol = 69
-	// modeIconRow is the row of the controls.
-	modeIconRow = 32
+	// starIconCol is the favorite star's first column.
+	starIconCol = 73
+	// controlIconRow is the row of the controls.
+	controlIconRow = 32
 )
 
 // The cell the kitty graphics and sixel terminals of the tests answer the probe with, in pixels.
@@ -741,9 +743,9 @@ func TestReattachForgetsCovers(t *testing.T) {
 	})
 }
 
-// TestModeIconPictures covers the player drawing the placeholders of the shuffle and repeat
+// TestControlIconPictures covers the player drawing the placeholders of the shuffle and repeat
 // pictures in place of their glyphs, on a kitty graphics screen.
-func TestModeIconPictures(t *testing.T) {
+func TestControlIconPictures(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
@@ -752,27 +754,27 @@ func TestModeIconPictures(t *testing.T) {
 
 		rows := r.Rows()
 		for _, col := range []int{shuffleIconCol, repeatIconCol} {
-			assert.Equal(t, graphics.Placeholder(0, 0), designtest.CellText(t, rows[modeIconRow], col), "column %d", col)
-			assert.Equal(t, graphics.Placeholder(0, 1), designtest.CellText(t, rows[modeIconRow], col+1), "column %d", col+1)
+			assert.Equal(t, graphics.Placeholder(0, 0), designtest.CellText(t, rows[controlIconRow], col), "column %d", col)
+			assert.Equal(t, graphics.Placeholder(0, 1), designtest.CellText(t, rows[controlIconRow], col+1), "column %d", col+1)
 		}
 	})
 }
 
-// TestModeIconsWithoutPictures covers screens the icons keep their glyphs on.
+// TestControlIconsWithoutPictures covers screens the icons keep their glyphs on.
 //
 // One is drawn in half blocks. The other is in the Terminal theme, whose colors the terminal sets.
-func TestModeIconsWithoutPictures(t *testing.T) {
+func TestControlIconsWithoutPictures(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		blocks := artModel(t, 120, 36, nil, "gofi", coverstest.Source(t, coverstest.Albums(0)))
 		truecolor(t, blocks)
 		blocks.Send(live.StateMsg(coverstest.Playing(source.LocalKey, "")))
-		assert.Equal(t, style.GlyphShuffle, designtest.CellText(t, blocks.Rows()[modeIconRow], shuffleIconCol))
+		assert.Equal(t, style.GlyphShuffle, designtest.CellText(t, blocks.Rows()[controlIconRow], shuffleIconCol))
 
 		terminal := kittyModel(t, "terminal")
 		terminal.Send(live.StateMsg(coverstest.Playing(source.LocalKey, "")))
-		assert.Equal(t, style.GlyphShuffle, designtest.CellText(t, terminal.Rows()[modeIconRow], shuffleIconCol))
+		assert.Equal(t, style.GlyphShuffle, designtest.CellText(t, terminal.Rows()[controlIconRow], shuffleIconCol))
 	})
 }
 
@@ -912,8 +914,8 @@ func lastPaint(written string) []string {
 // TestSixelCovers covers a cover drawn as sixel through the TUI.
 //
 // The cases are these:
-//   - the player's tile reserves its cells and places the image, beside the player's shuffle and
-//     repeat icons.
+//   - the player's tile reserves its cells and places the image, beside the player's shuffle,
+//     repeat and favorite icons.
 //   - a paint draws it at the tile's cell after the frame.
 //   - the same frame again paints nothing.
 //   - a resize paints again, since the screen is redrawn whole.
@@ -927,13 +929,13 @@ func TestSixelCovers(t *testing.T) {
 
 		assert.Equal(t, "⠀", designtest.CellText(t, r.Rows()[playerArtRow], playerArtCol), "the blank a sixel image is drawn over")
 
-		icon := artwork.TileSize{Cols: artwork.ModeIconWidth, Rows: 1}
+		icon := artwork.TileSize{Cols: artwork.ControlIconWidth, Rows: 1}
 		shown := lastPaint(paint)
-		require.Len(t, shown, 3, "the cover, then the shuffle and repeat icons")
+		require.Len(t, shown, 4, "the cover, then the shuffle, repeat and favorite icons")
 		assert.Equal(t, sixelAt(playerArtCol, playerArtRow, full.PlayerTile()), shown[0])
 
-		for i, col := range []int{shuffleIconCol, repeatIconCol} {
-			assert.Equal(t, sixelAt(col, modeIconRow, icon), shown[1+i])
+		for i, col := range []int{shuffleIconCol, repeatIconCol, starIconCol} {
+			assert.Equal(t, sixelAt(col, controlIconRow, icon), shown[1+i])
 		}
 
 		at := ansi.SaveCursor + sixelAt(playerArtCol, playerArtRow, full.PlayerTile())
@@ -994,12 +996,14 @@ func TestSixelCovered(t *testing.T) {
 
 		// The mouse's zones are kept too, so a click on the shuffle icon reaches the controller.
 		r.Ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
-		r.Click(shuffleIconCol, modeIconRow)
+		r.Click(shuffleIconCol, controlIconRow)
 
-		icon := artwork.TileSize{Cols: artwork.ModeIconWidth, Rows: 1}
+		icon := artwork.TileSize{Cols: artwork.ControlIconWidth, Rows: 1}
 		open := lastPaint(r.Send(r.Key("?")))
-		assert.Equal(t, []string{sixelAt(shuffleIconCol, modeIconRow, icon), sixelAt(repeatIconCol, modeIconRow, icon)}, open,
-			"the paint leaves out the covers under the overlay")
+		assert.Equal(t, []string{
+			sixelAt(shuffleIconCol, controlIconRow, icon), sixelAt(repeatIconCol, controlIconRow, icon),
+			sixelAt(starIconCol, controlIconRow, icon),
+		}, open, "the paint leaves out the covers under the overlay")
 		assert.Less(t, len(open), shown)
 
 		assert.Len(t, lastPaint(r.Send(r.Key("?"))), shown)

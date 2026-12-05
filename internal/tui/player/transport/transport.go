@@ -12,20 +12,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/icon"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // Transport places the transport controls on one row, mirrored around the play/pause button:
-// shuffle, previous, play/pause, next and repeat. Shuffle and repeat are icons two cells wide, each
-// 2 cells from its skip control. They are images where the terminal draws them, and their glyphs
-// otherwise.
+// shuffle, previous, play/pause, next and repeat, and then the favorite star. Shuffle, repeat and
+// the star are icons two cells wide, each 2 cells from the control before or after it. They are
+// images where the terminal draws them, and their glyphs otherwise.
 type Transport struct {
 	// Center is the column the play/pause glyph is centered on.
 	Center int
 	// Row is the row of the controls.
 	Row int
-	// Gap is the empty cells between the repeat icon and what follows it on the row, such as the
+	// Gap is the empty cells between the favorite star and what follows it on the row, such as the
 	// volume.
 	Gap int
 	// Boxed draws the play/pause button in a bordered box that also takes the rows above and
@@ -43,7 +44,7 @@ const (
 	skipGap = 2
 	// skipWidth is the width of a skip control: its bar and its arrow.
 	skipWidth = 2
-	// ModeGap is the gap of the compact and mini players: the empty cells between the repeat icon
+	// ModeGap is the gap of the compact and mini players: the empty cells between the favorite star
 	// and the volume that follows it.
 	ModeGap = 3
 	// WideModeGap is the gap of the full layout's player, which keeps the volume further out.
@@ -78,17 +79,17 @@ func (tr Transport) ButtonStart() int {
 	return tr.Center - tr.half()
 }
 
-// End returns the column just right of the repeat icon, which is as wide as the widest repeat
-// glyph. So nothing drawn after the controls moves with the repeat mode.
+// End returns the column just right of the favorite star. The repeat icon before it is as wide as
+// the widest repeat glyph, so nothing drawn after the controls moves with the repeat mode.
 //
 // Returns:
 //   - int: the column after the controls.
 func (tr Transport) End() int {
-	return tr.repeatStart() + artwork.ModeIconWidth
+	return tr.starStart() + artwork.ControlIconWidth
 }
 
 // FollowCol returns the first column of what follows the controls on their row, such as the
-// volume: gap cells after the repeat icon.
+// volume: gap cells after the favorite star.
 //
 // Returns:
 //   - int: the column.
@@ -128,17 +129,19 @@ func (tr Transport) prevCol() int {
 //
 // Without a current track the skip controls are dim and the button is muted. A radio station dims
 // the previous control, since a live stream cannot go back. It dims the next control too while no
-// entry follows it. Shuffle and repeat take the accent while they are on. Their pictures cover their
-// glyphs when the screen draws pictures.
+// entry follows it. Shuffle and repeat take the accent while they are on, and the star while what
+// plays is a favorite. Their pictures cover their glyphs when the screen draws pictures.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - tr: where the controls go.
 //   - st: the playback state, for the status, shuffle and repeat.
-//   - icons: the pictures of the mode icons, or nil to keep the glyphs.
+//   - star: the favorite icon, [icon.Star] while what plays is a favorite.
+//   - icons: the pictures of the control icons, or nil to keep the glyphs.
 //   - pal: the styles to draw with.
 func Draw(
-	cv *canvas.Canvas, tr Transport, st *playback.State, icons *artwork.ModeIcons, pal *style.Palette,
+	cv *canvas.Canvas, tr Transport, st *playback.State, star icon.Shape, icons *artwork.ControlIcons,
+	pal *style.Palette,
 ) {
 	skips, button, frame := pal.Text, pal.Accent, pal.Accent
 
@@ -155,15 +158,16 @@ func Draw(
 		}
 	}
 
-	modes := modeStyles(st, pal)
+	styles := controlStyles(st, star, pal)
 
-	cv.Text(tr.ShuffleCol(), tr.Row, style.GlyphShuffle, modes.shuffle, 1)
+	cv.Text(tr.ShuffleCol(), tr.Row, style.GlyphShuffle, styles.shuffle, 1)
 	cv.Text(tr.prevCol(), tr.Row, style.GlyphPrevBar+style.GlyphPrev, prev, skipWidth)
 	cv.Text(tr.nextCol(), tr.Row, style.GlyphNext+style.GlyphNextBar, next, skipWidth)
 
-	cv.Text(tr.repeatStart(), tr.Row, repeatGlyph(st.Repeat), modes.repeat, -1)
+	cv.Text(tr.repeatStart(), tr.Row, repeatGlyph(st.Repeat), styles.repeat, -1)
+	cv.Text(tr.starStart(), tr.Row, starGlyph(star), styles.star, 1)
 	markTransport(cv, tr)
-	drawModeIcons(cv, tr, st.Repeat, icons, modes.shuffle.FG, modes.repeat.FG)
+	drawControlIcons(cv, tr, st.Repeat, star, icons, styles)
 
 	if tr.Boxed {
 		drawFrame(cv, tr.ButtonStart(), tr.ButtonEnd()-1, tr.Row, frame)
@@ -238,6 +242,21 @@ func repeatGlyph(mode queue.Repeat) string {
 	}
 
 	return style.GlyphRepeat
+}
+
+// starGlyph returns the glyph of the favorite star, which stands in for its picture.
+//
+// Parameters:
+//   - star: the favorite icon.
+//
+// Returns:
+//   - string: the filled star for [icon.Star], and its outline otherwise.
+func starGlyph(star icon.Shape) string {
+	if star == icon.Star {
+		return style.GlyphStar
+	}
+
+	return style.GlyphStarOutline
 }
 
 // repeatOn reports whether a repeat mode repeats anything.

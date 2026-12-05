@@ -106,12 +106,7 @@ func (s *State) Crumbs() []string {
 //   - view.Row: the current item's row.
 //   - bool: whether an item is current.
 func (s *State) Focused() (view.Row, bool) {
-	item, _ := s.rt.State().CurrentItem()
-	if item.Source == "" {
-		return view.Row{}, false
-	}
-
-	return view.ItemRow(&item), true
+	return view.PlayingRow(s.rt.State())
 }
 
 // Help returns a group with no entries, so the help overlay lists only the global groups over

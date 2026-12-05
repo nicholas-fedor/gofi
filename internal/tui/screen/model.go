@@ -327,7 +327,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	return m, tea.Batch(
 		cmd, warnings, m.regions.LoadArt(m.width, m.height, m.state, m.themes.Palette().Theme),
-		m.art.DrawModeIcons(m.themes.Palette().Theme), m.panel.LoadMarks(m.state),
+		m.art.DrawControlIcons(m.themes.Palette().Theme), m.panel.LoadMarks(m.state),
 		m.art.AskCellSizeFor(msg), m.art.PlanSixels(msg),
 		m.panel.FollowWarm(m.dialogs.Covers()),
 	)

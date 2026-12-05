@@ -36,6 +36,10 @@ const (
 	GlyphShuffle = "⇄"
 	// GlyphRepeat is the repeat control.
 	GlyphRepeat = "↻"
+	// GlyphStar is the favorite control while what plays is a favorite.
+	GlyphStar = "★"
+	// GlyphStarOutline is the favorite control while what plays is no favorite.
+	GlyphStarOutline = "☆"
 	// GlyphNote marks the track that plays.
 	GlyphNote = "♪"
 	// GlyphMuted takes the note's place before the volume while the output is muted.
