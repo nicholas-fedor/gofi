@@ -21,7 +21,7 @@ gofi playlist move NAME... FROM TO [flags]
 gofi playlist move Road Trip 7 1
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

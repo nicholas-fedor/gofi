@@ -13,7 +13,7 @@ Apply settings from a TOML file
 gofi config import FILE [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

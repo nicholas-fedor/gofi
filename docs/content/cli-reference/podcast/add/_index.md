@@ -29,7 +29,7 @@ gofi podcast add - --private
 | --- | --- | --- | --- |
 | `--private` | bool | | Keep the URL in the secrets store, for a feed whose token is in its path (with -) |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

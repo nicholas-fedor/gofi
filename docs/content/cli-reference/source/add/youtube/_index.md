@@ -33,7 +33,7 @@ gofi source add youtube --cookies-from-browser brave --google
 | `--cookies-from-browser` | string | | Have yt-dlp read your YouTube session from a browser, as BROWSER[:PROFILE], such as firefox or chrome:"Profile 1" |
 | `--google` | bool | | List your playlists through a Google account, with your own OAuth client of the TVs and Limited Input devices type, whose ID and secret are asked for. With --cookies-from-browser, Watch later, History, search and playback read the browser's session |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

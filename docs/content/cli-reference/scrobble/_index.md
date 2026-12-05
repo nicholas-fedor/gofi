@@ -22,7 +22,7 @@ gofi scrobble [command]
 | [gofi scrobble logout](/cli-reference/scrobble/logout/) | Unlink a service and drop the plays waiting for it |
 | [gofi scrobble status](/cli-reference/scrobble/status/) | Show which services are linked and how many plays wait for each |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

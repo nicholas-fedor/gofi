@@ -22,7 +22,7 @@ gofi play ~/Music/Mezzanine
 gofi play https://youtu.be/dQw4w9WgXcQ
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

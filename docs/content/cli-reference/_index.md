@@ -1,5 +1,5 @@
 ---
-title: "CLI reference"
+title: "CLI Reference"
 description: "Every gofi command and flag, generated from gofi itself"
 weight: 50
 type: docs
@@ -118,7 +118,7 @@ gofi [command]
 | [gofi version](/cli-reference/version/) | Print gofi's version |
 | [gofi volume](/cli-reference/volume/) | Set the volume in percent, or change it by an offset such as +5 |
 
-## Global flags
+## Global Flags
 
 These flags work with every command.
 

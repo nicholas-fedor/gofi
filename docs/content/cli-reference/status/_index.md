@@ -20,7 +20,7 @@ gofi status [flags]
 | `-f`, `--follow` | bool | | Keep printing the state as it changes, waiting for gofi when it is not running |
 | `--json` | bool | | Print the state as JSON |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

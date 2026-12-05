@@ -13,7 +13,7 @@ Show where credentials are stored and whether that store works
 gofi auth status [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

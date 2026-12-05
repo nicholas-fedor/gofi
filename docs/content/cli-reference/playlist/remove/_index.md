@@ -22,7 +22,7 @@ gofi playlist remove Road Trip 3 5
 gofi playlist remove "Top 40" 1
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

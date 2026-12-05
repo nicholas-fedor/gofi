@@ -28,7 +28,7 @@ gofi radio browse countries
 | --- | --- | --- | --- |
 | `--limit` | int | | Most entries to list, or 0 for every entry |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

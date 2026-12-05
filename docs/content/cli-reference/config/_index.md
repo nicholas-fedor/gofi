@@ -24,7 +24,7 @@ gofi config [command]
 | [gofi config reset](/cli-reference/config/reset/) | Restore a setting, or every setting, to its default |
 | [gofi config set](/cli-reference/config/set/) | Change a setting |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

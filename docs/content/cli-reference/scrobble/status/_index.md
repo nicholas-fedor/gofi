@@ -13,7 +13,7 @@ Show which services are linked and how many plays wait for each
 gofi scrobble status [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

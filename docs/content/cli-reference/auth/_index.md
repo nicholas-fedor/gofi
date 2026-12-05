@@ -20,7 +20,7 @@ gofi auth [command]
 | [gofi auth init](/cli-reference/auth/init/) | Choose the OS keyring or an encrypted file for credentials |
 | [gofi auth status](/cli-reference/auth/status/) | Show where credentials are stored and whether that store works |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

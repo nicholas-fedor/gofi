@@ -4,7 +4,7 @@ description: The Now playing view with the cover, the track's details, the scrob
 weight: 6
 ---
 
-`o` opens the Now playing view over the main panel, and `o` or `esc` closes it. A click on the player's cover or title opens and closes it too.
+`o` opens the Now playing view over the main panel, and `o` or `esc` closes it. `.` closes it too, and shows the playing track in its album or the queue. A click on the player's cover or title opens and closes it too.
 
 It shows the cover large, the title, the artist, and a line with the album, the year and the track number, such as `track 6 of 11`, or `disc 2 · track 3 of 9` on an album of several discs. Below them, as far as gofi knows them:
 

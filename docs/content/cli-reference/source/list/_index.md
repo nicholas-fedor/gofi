@@ -13,7 +13,7 @@ List the sources you added
 gofi source list [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

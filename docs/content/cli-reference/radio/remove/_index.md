@@ -13,7 +13,7 @@ Remove a station
 gofi radio remove NAME... [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

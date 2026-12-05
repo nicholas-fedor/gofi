@@ -13,7 +13,7 @@ Unlink a service and drop the plays waiting for it
 gofi scrobble logout listenbrainz|lastfm [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

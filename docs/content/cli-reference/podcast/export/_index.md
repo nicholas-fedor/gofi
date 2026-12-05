@@ -28,7 +28,7 @@ gofi podcast export podcasts.opml --with-credentials
 | --- | --- | --- | --- |
 | `--with-credentials` | bool | | Write the private feeds too, with their full URLs and credentials, in a file that is then yours to keep safe |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

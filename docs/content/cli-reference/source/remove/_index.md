@@ -13,7 +13,7 @@ Remove a source, its credentials and its songs in the queue
 gofi source remove NAME [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

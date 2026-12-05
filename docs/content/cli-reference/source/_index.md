@@ -24,7 +24,7 @@ gofi source [command]
 | [gofi source search](/cli-reference/source/search/) | Put a source, or local for the music folders, in search or leave it out |
 | [gofi source test](/cli-reference/source/test/) | Sign in to a source with its stored credentials |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

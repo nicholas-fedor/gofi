@@ -34,7 +34,7 @@ gofi radio add --from-browser 960e57c5 "Groove Salad"
 | `--genre` | string | | Genre of the station, such as "Ambient / downtempo" |
 | `--logo` | string | | Link to the station's logo, shown while its stream names no art |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

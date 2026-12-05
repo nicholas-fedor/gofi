@@ -13,7 +13,7 @@ Index the folders in local.paths, or the OS music folder
 gofi local scan [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

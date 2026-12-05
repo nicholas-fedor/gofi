@@ -50,7 +50,7 @@ gofi completion zsh [flags]
 | --- | --- | --- | --- |
 | `--no-descriptions` | bool | | disable completion descriptions |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

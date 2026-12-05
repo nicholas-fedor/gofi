@@ -13,7 +13,7 @@ Print a setting
 gofi config get KEY [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

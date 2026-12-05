@@ -13,7 +13,7 @@ Stop gofi serve, the background service
 gofi quit [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

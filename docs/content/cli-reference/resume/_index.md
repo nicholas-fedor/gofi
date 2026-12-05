@@ -13,7 +13,7 @@ Resume playback
 gofi resume [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

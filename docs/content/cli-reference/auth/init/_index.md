@@ -19,7 +19,7 @@ gofi auth init [flags]
 | --- | --- | --- | --- |
 | `--backend` | string | `keyring` | Where credentials are stored: keyring, or file for an encrypted file in the data directory |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

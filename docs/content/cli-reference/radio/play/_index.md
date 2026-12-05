@@ -13,7 +13,7 @@ Play a station in the running gofi
 gofi radio play NAME... [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -33,7 +33,15 @@ gofi creates its directories readable by you only (mode 0700), and its files wit
 
 ## The Database
 
-`gofi.db` is a SQLite database. It holds the library index of your music folders, the queue, settings, stations, the podcasts you follow with their episodes and how far you played each, the servers you added (their names, addresses and user names, never their credentials) and the scrobble queue.
+`gofi.db` is a SQLite database. It holds:
+
+- the library index of your music folders
+- the queue and the settings
+- your stations, your playlists and your favorites
+- the history of what you played, with each item's play count
+- the podcasts you follow, with their episodes and how far you played each
+- the sources you added: their names, addresses and user names, never their credentials
+- the plays waiting for ListenBrainz and Last.fm
 
 When a new gofi needs a newer database layout, it backs the database up first, as `gofi.db.v<old version>-<date and time>.bak` beside it, then upgrades it in place. gofi never deletes these backups, so remove old ones yourself once the new version works. An older gofi refuses a database that a newer one has upgraded, with `database was created by a newer gofi: schema 19, this gofi knows 18` or similar, rather than damage it.
 

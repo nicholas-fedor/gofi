@@ -15,7 +15,7 @@ Check the audio output at the audio.sample_rate setting, ffmpeg for the formats 
 gofi doctor [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

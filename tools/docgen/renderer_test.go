@@ -53,7 +53,7 @@ func TestRenderCommand(t *testing.T) {
 		"## Examples\n\n```bash\napp group leaf one\napp group leaf two    # a comment\n```\n",
 		"| `--count` | int | | how many \\| pipes |\n",
 		"| `-f`, `--force` | bool | | do it anyway |\n",
-		"## Global flags\n",
+		"## Global Flags\n",
 		"| `--level` | string | `info` | how much to log |\n",
 	} {
 		assert.Contains(t, page, want)
@@ -91,7 +91,7 @@ func TestRenderIndex(t *testing.T) {
 	index := &indexDoc{Root: root, Commands: flatten(root)}
 	page := renderPage(t, func(path string) error { return pages.renderIndex(index, path) })
 
-	assert.True(t, strings.HasPrefix(page, "---\ntitle: \"CLI reference\"\n"), "the page starts with its frontmatter")
+	assert.True(t, strings.HasPrefix(page, "---\ntitle: \"CLI Reference\"\n"), "the page starts with its frontmatter")
 
 	for _, want := range []string{
 		"---\n\nApp is a tool.\n",

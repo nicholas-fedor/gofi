@@ -13,7 +13,7 @@ Set the repeat mode
 gofi repeat off|all|one [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

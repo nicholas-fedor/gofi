@@ -26,7 +26,7 @@ gofi source add plex den --server "Living Room"
 | --- | --- | --- | --- |
 | `--server` | string | | Server to add when the Plex account has several |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

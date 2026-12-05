@@ -21,7 +21,7 @@ gofi volume +5
 gofi volume -- -10    # -- keeps -10 from reading as a flag
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

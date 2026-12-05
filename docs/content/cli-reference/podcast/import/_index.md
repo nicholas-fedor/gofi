@@ -15,7 +15,7 @@ Subscribe to every podcast of an OPML subscription list, such as another podcast
 gofi podcast import OPML [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

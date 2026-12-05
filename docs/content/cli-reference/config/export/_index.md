@@ -15,7 +15,7 @@ Write every setting as TOML to FILE. Without FILE, or with -, the TOML goes to s
 gofi config export [FILE] [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

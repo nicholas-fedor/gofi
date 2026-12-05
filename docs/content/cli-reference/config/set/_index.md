@@ -23,7 +23,7 @@ gofi config set local.paths ~/Music /mnt/music
 gofi config set audio.replaygain_preamp -- -3
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

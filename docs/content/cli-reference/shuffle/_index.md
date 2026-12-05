@@ -13,7 +13,7 @@ Turn shuffle on or off, or flip it
 gofi shuffle [on|off] [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

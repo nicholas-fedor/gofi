@@ -19,7 +19,7 @@ It runs until one of these stops it: gofi quit, Q in its TUI, Quit gofi in the t
 gofi serve [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -27,7 +27,7 @@ gofi source add jellyfin den https://jellyfin.example.com --quick-connect
 | `--quick-connect` | bool | | Sign in with a code you approve in Jellyfin's Quick Connect instead of a password |
 | `-u`, `--user` | string | | Account name on the server, for a password login |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

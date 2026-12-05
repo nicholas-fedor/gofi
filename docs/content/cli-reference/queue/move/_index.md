@@ -20,7 +20,7 @@ gofi queue move 12 2
 gofi queue move 12 -- -1    # -- keeps -1 from reading as a flag
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

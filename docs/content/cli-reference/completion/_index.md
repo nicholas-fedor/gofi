@@ -25,7 +25,7 @@ gofi completion [command]
 | [gofi completion powershell](/cli-reference/completion/powershell/) | Generate the autocompletion script for powershell |
 | [gofi completion zsh](/cli-reference/completion/zsh/) | Generate the autocompletion script for zsh |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

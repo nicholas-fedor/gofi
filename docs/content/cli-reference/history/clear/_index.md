@@ -28,7 +28,7 @@ gofi history clear --yes
 | --- | --- | --- | --- |
 | `-y`, `--yes` | bool | | Clear without asking |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

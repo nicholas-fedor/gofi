@@ -13,7 +13,7 @@ Play a queue entry by the ID gofi queue lists
 gofi queue jump ID [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -28,7 +28,7 @@ gofi playlist list --sort name
 | --- | --- | --- | --- |
 | `--sort` | string | `added` | Order of the playlists: added, name, changed or tracks |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

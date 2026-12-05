@@ -52,7 +52,7 @@ gofi source edit SoundCloud --sign-in
 | `--url` | string | | New server address, for Subsonic and Jellyfin servers |
 | `-u`, `--user` | string | | New account name on the server, for Subsonic and Jellyfin servers |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

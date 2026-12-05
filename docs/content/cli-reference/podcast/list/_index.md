@@ -13,7 +13,7 @@ List the podcasts
 gofi podcast list [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

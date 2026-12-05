@@ -22,7 +22,7 @@ gofi version [flags]
 | `--json` | bool | | Print the version details as JSON |
 | `-v`, `--verbose` | bool | | Print the version details one per line |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

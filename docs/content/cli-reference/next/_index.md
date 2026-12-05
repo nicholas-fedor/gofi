@@ -13,7 +13,7 @@ Skip to the next track
 gofi next [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -25,7 +25,7 @@ gofi queue [command]
 | [gofi queue remove](/cli-reference/queue/remove/) | Remove a queue entry by the ID gofi queue lists |
 | [gofi queue reshuffle](/cli-reference/queue/reshuffle/) | Shuffle the queue entries up next once |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

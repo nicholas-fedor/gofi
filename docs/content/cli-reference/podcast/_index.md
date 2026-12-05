@@ -28,7 +28,7 @@ gofi podcast [command]
 | [gofi podcast refresh](/cli-reference/podcast/refresh/) | Fetch the feed of a podcast, or of every podcast |
 | [gofi podcast remove](/cli-reference/podcast/remove/) | Unsubscribe from a podcast |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

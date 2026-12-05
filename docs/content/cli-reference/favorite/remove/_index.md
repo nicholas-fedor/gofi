@@ -32,7 +32,7 @@ gofi favorite remove --station "Groove Salad"
 | `-c`, `--current` | bool | | The track playing, or the one the queue stopped on |
 | `-s`, `--station` | string | | One of your radio stations, by its name |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

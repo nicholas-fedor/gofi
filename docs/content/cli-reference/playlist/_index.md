@@ -29,7 +29,7 @@ gofi playlist [command]
 | [gofi playlist rename](/cli-reference/playlist/rename/) | Rename a playlist |
 | [gofi playlist show](/cli-reference/playlist/show/) | List a playlist's entries, with their positions |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

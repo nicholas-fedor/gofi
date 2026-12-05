@@ -23,7 +23,7 @@ gofi favorite [command]
 | [gofi favorite list](/cli-reference/favorite/list/) | List the favorites, newest first |
 | [gofi favorite remove](/cli-reference/favorite/remove/) | Unmark the track playing, its album or artist, or a station |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

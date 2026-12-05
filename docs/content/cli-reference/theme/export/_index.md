@@ -20,7 +20,7 @@ gofi theme export catppuccin-mocha
 gofi theme export rose-pine-moon-2 ~/rose.toml
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -13,7 +13,7 @@ Restart the track or go back one
 gofi prev [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

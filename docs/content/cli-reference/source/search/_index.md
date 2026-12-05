@@ -20,7 +20,7 @@ gofi source search plex off
 gofi source search local on
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -28,7 +28,7 @@ gofi playlist play Road Trip --shuffle
 | --- | --- | --- | --- |
 | `-s`, `--shuffle` | bool | | Turn shuffle on and start at a random track |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

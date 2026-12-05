@@ -19,7 +19,7 @@ gofi playlist create NAME... [flags]
 gofi playlist create Road Trip
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

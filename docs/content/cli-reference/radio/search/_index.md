@@ -35,7 +35,7 @@ gofi radio search
 | `--order` | string | `votes` | Sort by votes or clicks, most first, or by name |
 | `--tag` | string | | Only stations with this tag, such as jazz |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

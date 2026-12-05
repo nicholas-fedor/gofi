@@ -13,7 +13,7 @@ Link ListenBrainz with the user token from listenbrainz.org/settings
 gofi scrobble listenbrainz login [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

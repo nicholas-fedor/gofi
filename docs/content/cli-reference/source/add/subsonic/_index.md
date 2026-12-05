@@ -26,7 +26,7 @@ gofi source add subsonic home https://music.example.com --user nick
 | `--api-key` | bool | | Sign in with an API key instead of a password |
 | `-u`, `--user` | string | | Account name on the server |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

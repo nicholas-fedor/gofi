@@ -13,7 +13,7 @@ Shuffle the queue entries up next once
 gofi queue reshuffle [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

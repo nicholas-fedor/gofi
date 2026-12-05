@@ -13,7 +13,7 @@ Pause playback
 gofi pause [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

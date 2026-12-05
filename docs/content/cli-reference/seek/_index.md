@@ -21,7 +21,7 @@ gofi seek +10s
 gofi seek -- -15s    # -- keeps a negative offset from reading as a flag
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

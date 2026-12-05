@@ -15,7 +15,7 @@ Sign in to a source with its stored credentials. It runs beside a running gofi, 
 gofi source test NAME [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

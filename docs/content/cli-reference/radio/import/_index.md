@@ -13,7 +13,7 @@ Add every station of an M3U or PLS playlist
 gofi radio import PLAYLIST [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -13,7 +13,7 @@ List every setting
 gofi config list [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

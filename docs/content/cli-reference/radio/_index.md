@@ -25,7 +25,7 @@ gofi radio [command]
 | [gofi radio remove](/cli-reference/radio/remove/) | Remove a station |
 | [gofi radio search](/cli-reference/radio/search/) | Find stations in radio-browser.info |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -28,7 +28,7 @@ gofi playlist delete Road Trip --yes
 | --- | --- | --- | --- |
 | `-y`, `--yes` | bool | | Delete without asking |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

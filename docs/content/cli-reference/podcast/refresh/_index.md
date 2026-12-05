@@ -13,7 +13,7 @@ Fetch the feed of a podcast, or of every podcast
 gofi podcast refresh [NAME...] [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

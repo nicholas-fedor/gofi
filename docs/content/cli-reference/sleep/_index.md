@@ -24,7 +24,7 @@ gofi sleep end
 gofi sleep off
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

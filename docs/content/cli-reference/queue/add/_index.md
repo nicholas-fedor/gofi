@@ -15,7 +15,7 @@ Add files and folders to the end of the queue. A folder stands for the audio fil
 gofi queue add PATH... [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

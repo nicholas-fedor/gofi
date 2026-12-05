@@ -13,7 +13,7 @@ List the stations
 gofi radio list [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

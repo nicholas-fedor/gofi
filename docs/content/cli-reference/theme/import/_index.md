@@ -26,7 +26,7 @@ gofi theme import tomorrow-night.yaml --keep-original
 | --- | --- | --- | --- |
 | `--keep-original` | bool | | Keep the file's colours as they are, without the changes for contrast |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

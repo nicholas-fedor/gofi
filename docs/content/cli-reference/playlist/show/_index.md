@@ -15,7 +15,7 @@ List a playlist's entries, with the positions playlist remove and move take, and
 gofi playlist show NAME... [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

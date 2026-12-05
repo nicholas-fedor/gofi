@@ -28,7 +28,7 @@ gofi podcast play Song Exploder --episode 3
 | --- | --- | --- | --- |
 | `-e`, `--episode` | string | | Episode to play, by its number in podcast episodes, 1 for the newest, or its title |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

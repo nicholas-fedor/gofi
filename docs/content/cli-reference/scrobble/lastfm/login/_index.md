@@ -13,7 +13,7 @@ Link Last.fm with your own API account from last.fm/api/account/create
 gofi scrobble lastfm login [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

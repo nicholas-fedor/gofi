@@ -21,7 +21,7 @@ gofi playlist rename NAME NEW [flags]
 gofi playlist rename "Road Trip" "Road Trip 2026"
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

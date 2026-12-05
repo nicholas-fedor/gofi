@@ -12,7 +12,7 @@ These commands control the running gofi, and need one to be running:
 
 | Command                                                                                                                 | Does                                                                                                              |
 |-------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
-| [`gofi play [PATH...]`](/cli-reference/play/)                                                                           | Plays files and folders, replacing the queue, or resumes with no paths                                            |
+| [`gofi play [PATH...\|LINK...]`](/cli-reference/play/) | Plays files and folders, or YouTube links, replacing the queue, or resumes with neither |
 | [`gofi pause`](/cli-reference/pause/), [`gofi resume`](/cli-reference/resume/), [`gofi toggle`](/cli-reference/toggle/) | Pauses, resumes, or flips between the two                                                                         |
 | [`gofi stop`](/cli-reference/stop/)                                                                                     | Stops playback and keeps the queue                                                                                |
 | [`gofi next`](/cli-reference/next/), [`gofi prev`](/cli-reference/prev/)                                                | Skips forward, or restarts the track or goes back one                                                             |

@@ -29,7 +29,7 @@ gofi playlist add Road Trip --queue
 | `-c`, `--current` | bool | | Add the track playing, or the one the queue stopped on |
 | `-q`, `--queue` | bool | | Add every track in the queue, in play order |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -13,7 +13,7 @@ Remove every queue entry except the current one
 gofi queue clear [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

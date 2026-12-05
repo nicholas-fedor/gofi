@@ -28,7 +28,7 @@ gofi favorite list --kind album
 | --- | --- | --- | --- |
 | `-k`, `--kind` | string | | List only one kind: track, album, artist or station |
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

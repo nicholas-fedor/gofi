@@ -13,7 +13,7 @@ Stop playback and keep the queue
 gofi stop [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

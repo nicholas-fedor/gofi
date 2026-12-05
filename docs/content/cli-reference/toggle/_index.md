@@ -13,7 +13,7 @@ Pause or resume playback
 gofi toggle [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

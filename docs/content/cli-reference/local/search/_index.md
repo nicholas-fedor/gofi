@@ -13,7 +13,7 @@ Search the local files by title, artist, album and genre
 gofi local search QUERY... [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

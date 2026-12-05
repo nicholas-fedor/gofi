@@ -13,7 +13,7 @@ Restore a setting, or every setting, to its default
 gofi config reset [KEY] [flags]
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |

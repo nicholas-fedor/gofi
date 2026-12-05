@@ -22,7 +22,7 @@ gofi source add soundcloud
 gofi source add soundcloud work
 ```
 
-## Global flags
+## Global Flags
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
