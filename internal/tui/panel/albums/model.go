@@ -69,6 +69,8 @@ type State struct {
 type order struct {
 	// offered are the orders the active source lists albums in, in menu order.
 	offered []catalog.AlbumSort
+	// reversible are the offered orders the active source also lists the other way.
+	reversible []catalog.AlbumSort
 	// all is the order chosen for every album of a source.
 	all catalog.AlbumSort
 	// artist is the order chosen for one artist's albums.
@@ -76,6 +78,10 @@ type order struct {
 	// favorites reports whether Favorites only is chosen for every album of a source, rather than
 	// every album in the order chosen.
 	favorites bool
+	// allReversed reports whether the order chosen for every album runs the other way.
+	allReversed bool
+	// artistReversed reports whether the order chosen for one artist's albums runs the other way.
+	artistReversed bool
 }
 
 // The Albums view is a tab's view.
@@ -158,7 +164,7 @@ func (s *State) Show() {
 	src, _ := s.rt.Lineup.Active()
 
 	s.source = src.Name
-	s.order.offer(src.Sorts)
+	s.order.offer(src.Sorts, src.Reversible)
 	s.albums.Reset(src.Key, 0, nil)
 
 	s.held = ""
@@ -267,16 +273,37 @@ func (o *order) inUse(filter listedArtist) catalog.AlbumSort {
 	return catalog.SupportedSort(o.offered, o.chosen(filter))
 }
 
-// offer takes the orders the active source lists albums in. A source that names none offers
-// recently added alone, which every source supports.
+// offer takes the orders the active source lists albums in, and those it also lists the other
+// way. A source that names none offers recently added alone, which every source supports.
 //
 // Parameters:
 //   - orders: the source's orders, in menu order, which offer copies.
-func (o *order) offer(orders []catalog.AlbumSort) {
+//   - reversible: the orders the source also lists the other way, which offer copies.
+func (o *order) offer(orders, reversible []catalog.AlbumSort) {
 	o.offered = slices.Clone(orders)
 	if len(o.offered) == 0 {
 		o.offered = []catalog.AlbumSort{catalog.SortAdded}
 	}
+
+	o.reversible = slices.Clone(reversible)
+}
+
+// reversed reports whether a listing runs its order the other way: the order chosen for it was
+// flipped, and the active source lists the order in use the other way.
+//
+// Parameters:
+//   - filter: the listing's artist filter, which picks the order chosen for one artist's albums
+//     while it is set.
+//
+// Returns:
+//   - bool: whether the listing runs the other way.
+func (o *order) reversed(filter listedArtist) bool {
+	flipped := o.allReversed
+	if filter.Ref != "" {
+		flipped = o.artistReversed
+	}
+
+	return flipped && slices.Contains(o.reversible, o.inUse(filter))
 }
 
 // newOrder returns the session's orders at their defaults, with no orders offered yet. The
@@ -285,5 +312,8 @@ func (o *order) offer(orders []catalog.AlbumSort) {
 // Returns:
 //   - order: the orders.
 func newOrder() order {
-	return order{offered: nil, all: catalog.SortAdded, artist: catalog.SortYear, favorites: false}
+	return order{
+		offered: nil, reversible: nil, all: catalog.SortAdded, artist: catalog.SortYear, favorites: false,
+		allReversed: false, artistReversed: false,
+	}
 }

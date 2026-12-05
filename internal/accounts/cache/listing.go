@@ -62,7 +62,7 @@ func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connectio
 func (b *browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
 	req := request{
 		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0,
-		kind: kindArtists,
+		kind: kindArtists, reversed: false,
 	}
 
 	held, gen, ok := b.lookup(req)
@@ -97,7 +97,7 @@ func (b *browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog
 func (b *browser) Tracks(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Track], error) {
 	req := request{
 		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0,
-		kind: kindTracks,
+		kind: kindTracks, reversed: false,
 	}
 
 	held, gen, ok := b.lookup(req)
@@ -134,7 +134,7 @@ func (b *browser) Playlists(
 ) (catalog.Page[catalog.Playlist], error) {
 	req := request{
 		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded,
-		lists: query.Sort, kind: kindPlaylists,
+		lists: query.Sort, kind: kindPlaylists, reversed: false,
 	}
 
 	held, gen, ok := b.lookup(req)

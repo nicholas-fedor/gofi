@@ -81,8 +81,8 @@ const matchAll = `""`
 //
 // Returns:
 //   - [url.Values]: the list type, with its genre or its years.
-//   - error: [catalog.ErrUnsupportedSort] for an order with no list, unless a genre or a decade
-//     is named.
+//   - error: [catalog.ErrUnsupportedSort] for an order with no list, or an order other than the
+//     year run the other way, unless a genre or a decade is named.
 func listParams(query *catalog.AlbumQuery) (url.Values, error) {
 	switch {
 	case query.Genre != "":
@@ -92,24 +92,53 @@ func listParams(query *catalog.AlbumQuery) (url.Values, error) {
 			typeParam: {listByYear}, "fromYear": {strconv.Itoa(query.Decade)},
 			"toYear": {strconv.Itoa(query.Decade + catalog.DecadeYears - 1)},
 		}, nil
+	default:
+		return orderParams(query)
 	}
+}
+
+// orderParams returns the list type of every album in a query's order. Only the year list runs
+// both ways: a fromYear past toYear lists the newest first.
+//
+// Parameters:
+//   - query: the listing, whose order and direction are read.
+//
+// Returns:
+//   - [url.Values]: the list type, with its years for the year order.
+//   - error: [catalog.ErrUnsupportedSort] for an order with no list, or an order other than the
+//     year run the other way.
+func orderParams(query *catalog.AlbumQuery) (url.Values, error) {
+	if query.Sort == catalog.SortYear {
+		from, to := firstYear, lastYear
+		if query.Reversed {
+			from, to = lastYear, firstYear
+		}
+
+		return url.Values{typeParam: {listByYear}, "fromYear": {from}, "toYear": {to}}, nil
+	}
+
+	if query.Reversed {
+		return nil, fmt.Errorf("getAlbumList2: %w: %s reversed", catalog.ErrUnsupportedSort, query.Sort)
+	}
+
+	var list string
 
 	switch query.Sort {
 	case catalog.SortAdded:
-		return url.Values{typeParam: {listNewest}}, nil
+		list = listNewest
 	case catalog.SortName:
-		return url.Values{typeParam: {listByName}}, nil
+		list = listByName
 	case catalog.SortArtist:
-		return url.Values{typeParam: {listByArtist}}, nil
-	case catalog.SortYear:
-		return url.Values{typeParam: {listByYear}, "fromYear": {firstYear}, "toYear": {lastYear}}, nil
+		list = listByArtist
 	case catalog.SortPlays:
-		return url.Values{typeParam: {listFrequent}}, nil
+		list = listFrequent
 	case catalog.SortRandom:
-		return url.Values{typeParam: {listRandom}}, nil
+		list = listRandom
 	default:
 		return nil, fmt.Errorf("getAlbumList2: %w: %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
+
+	return url.Values{typeParam: {list}}, nil
 }
 
 // Genres returns the server's genres through one getGenres call, which API 1.9.0 brought.

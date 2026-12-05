@@ -72,6 +72,9 @@ type request struct {
 	lists catalog.PlaylistSort
 	// kind is the method called.
 	kind kind
+	// reversed reports whether an Albums call runs its order the other way, and is false for the
+	// other methods.
+	reversed bool
 }
 
 // kind says which method of the browser behind a cache a request calls.
@@ -181,7 +184,7 @@ func (b *browser) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	req := request{
 		ref: query.Artist, genre: query.Genre, decade: query.Decade, offset: query.Offset, limit: query.Limit,
-		sort: query.Sort, lists: 0, kind: kindAlbums,
+		sort: query.Sort, lists: 0, kind: kindAlbums, reversed: query.Reversed,
 	}
 
 	held, gen, ok := b.lookup(req)
@@ -305,7 +308,10 @@ func (b *browser) refresh() {
 func (b *browser) trackList(
 	ctx context.Context, kind kind, ref string, fetch func(ctx context.Context, ref string) ([]catalog.Track, error),
 ) ([]catalog.Track, error) {
-	req := request{ref: ref, genre: "", decade: 0, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0, kind: kind}
+	req := request{
+		ref: ref, genre: "", decade: 0, offset: 0, limit: 0, sort: catalog.SortAdded, lists: 0, kind: kind,
+		reversed: false,
+	}
 
 	held, gen, ok := b.lookup(req)
 	if ok {

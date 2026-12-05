@@ -261,6 +261,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 				server.EXPECT().Describe(mock.Anything).Return("navidrome", tt.err).Once()
 				server.EXPECT().Source().Return(nil).Once()
 				server.EXPECT().Shelves().Return(source.Shelves{Genres: nil, Decades: nil}).Maybe()
+				server.EXPECT().Reversible().Return(nil).Maybe()
 
 				acct := accounts.Account{ID: 3, Name: boardServerName, Kind: accounts.KindSubsonic, InSearch: true}
 				conn := accountstest.Served(t, &acct, server, nil)

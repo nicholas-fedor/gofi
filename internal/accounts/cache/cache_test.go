@@ -132,8 +132,9 @@ func TestBrowserEvicts(t *testing.T) {
 	}
 }
 
-// TestBrowserKeysShelves covers one genre's and one decade's albums, which each keep an answer of
-// their own beside every album's, so a listing never takes the answer of another.
+// TestBrowserKeysShelves covers one genre's and one decade's albums, and every album in the order
+// run the other way, which each keep an answer of their own beside every album's, so a listing
+// never takes the answer of another.
 func TestBrowserKeysShelves(t *testing.T) {
 	t.Parallel()
 
@@ -141,14 +142,15 @@ func TestBrowserKeysShelves(t *testing.T) {
 	cached := newBrowser(next, time.Minute, 8)
 
 	every := albumsReq("", 0, 100)
-	genre, decade := every, every
-	genre.genre, decade.decade = "Trip hop", 1990
+	genre, decade, reversed := every, every, every
+	genre.genre, decade.decade, reversed.reversed = "Trip hop", 1990, true
 
-	for _, req := range []request{every, genre, decade, every, genre, decade} {
+	for _, req := range []request{every, genre, decade, reversed, every, genre, decade, reversed} {
 		askAll(t, browsing(cached), req)
 	}
 
 	assert.Equal(t, 1, next.count(every))
+	assert.Equal(t, 1, next.count(reversed), "the order run the other way is asked for once")
 	assert.Equal(t, 1, next.count(genre), "the genre's albums are asked for once")
 	assert.Equal(t, 1, next.count(decade), "the decade's albums are asked for once")
 }

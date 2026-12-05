@@ -35,6 +35,10 @@ type AlbumQuery struct {
 	// Sort is the order of the listing. The zero value, [SortAdded], lists the most recently
 	// added albums first.
 	Sort AlbumSort
+	// Reversed runs the order the other way: the oldest added first, names from Z to A, the
+	// newest year first, or the least played first. Albums missing what the order sorts by still
+	// come last. A random order never runs the other way.
+	Reversed bool
 }
 
 // PlaylistQuery selects one page of a source's playlists in an order.
@@ -187,7 +191,8 @@ func (s PlaylistSort) String() string {
 }
 
 // CheckAlbumQuery refuses an album page that starts before the first album or holds none. It
-// refuses an order outside [AlbumSorts] too. Neither then costs a request.
+// refuses an order outside [AlbumSorts] too, and a random order run the other way. None of these
+// then costs a request.
 //
 // Parameters:
 //   - query: the page.
@@ -199,7 +204,7 @@ func CheckAlbumQuery(query AlbumQuery) error {
 		return fmt.Errorf("%w: offset %d, limit %d", ErrBadAlbumQuery, query.Offset, query.Limit)
 	}
 
-	if !slices.Contains(AlbumSorts(), query.Sort) {
+	if !slices.Contains(AlbumSorts(), query.Sort) || query.Reversed && query.Sort == SortRandom {
 		return fmt.Errorf("%w: %s", ErrUnsupportedSort, query.Sort)
 	}
 

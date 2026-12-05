@@ -369,6 +369,31 @@ func TestAlbumListUnknownSort(t *testing.T) {
 	assert.Zero(t, calls.Load())
 }
 
+// TestAlbumListReversed covers the year list run the other way, which asks for the years from
+// 9999 down to 0 so the newest come first, and refusing any other order run the other way before
+// any request.
+func TestAlbumListReversed(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+
+		query := r.URL.Query()
+		assert.Equal(t, []string{"byYear", "9999", "0"}, []string{query.Get("type"), query.Get("fromYear"), query.Get("toYear")})
+		subsonictest.WriteJSON(w, pageOfOne)
+	})
+
+	client := newClient(t, server, subsonictest.ServerPassword)
+	_, _, err := client.AlbumList(t.Context(), &catalog.AlbumQuery{Sort: catalog.SortYear, Reversed: true}, 0, 5)
+	require.NoError(t, err)
+
+	_, _, err = client.AlbumList(t.Context(), &catalog.AlbumQuery{Sort: catalog.SortName, Reversed: true}, 0, 5)
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+	assert.Equal(t, int32(1), calls.Load(), "the refused order sends no request")
+}
+
 // TestAlbumPlayCount covers reading an album's play count from the list it arrives in, and an
 // album the server sends without one.
 func TestAlbumPlayCount(t *testing.T) {

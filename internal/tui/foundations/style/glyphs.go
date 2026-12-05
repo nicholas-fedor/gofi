@@ -45,6 +45,10 @@ const (
 	GlyphRecent = "↺"
 	// GlyphSleep marks the sleep timer in the title bar.
 	GlyphSleep = "☾"
+	// GlyphAscending marks the column a list is ordered by, lowest value first.
+	GlyphAscending = "↑"
+	// GlyphDescending marks the column a list is ordered by, highest value first.
+	GlyphDescending = "↓"
 	// GlyphNote marks the track that plays.
 	GlyphNote = "♪"
 	// GlyphMuted takes the note's place before the volume while the output is muted.

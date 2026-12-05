@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -236,6 +237,15 @@ func (s *server) Refresh(ctx context.Context) (*pms.MediaServer, error) {
 	s.server, s.refreshedAt, s.failure = transient, time.Now(), nil
 
 	return transient, nil
+}
+
+// Reversible returns no album orders: the listing walks every music library and merges their
+// pages in one direction only.
+//
+// Returns:
+//   - []catalog.AlbumSort: nil.
+func (s *server) Reversible() []catalog.AlbumSort {
+	return nil
 }
 
 // Source returns the playback source.

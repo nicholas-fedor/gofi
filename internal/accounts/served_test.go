@@ -62,6 +62,7 @@ func TestServe(t *testing.T) {
 
 		genres := func(context.Context) ([]string, error) { return []string{"Jazz"}, nil }
 		server.EXPECT().Shelves().Return(source.Shelves{Genres: genres, Decades: nil}).Once()
+		server.EXPECT().Reversible().Return([]catalog.AlbumSort{catalog.SortYear}).Once()
 
 		lists := []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName}
 		src := Served(&acct, "Subsonic", lists, server, nil)
@@ -71,6 +72,7 @@ func TestServe(t *testing.T) {
 		assert.Equal(t, "music.home.lan", src.Host)
 		assert.Equal(t, source.StatusUnchecked, src.Status)
 		assert.True(t, src.InSearch)
+		assert.Equal(t, []catalog.AlbumSort{catalog.SortYear}, src.Reversible, "the server's reversible orders")
 		query := catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: catalog.SortAdded}
 		server.EXPECT().Albums(mock.Anything, query).Return(catalog.Page[catalog.Album]{}, nil).Once()
 

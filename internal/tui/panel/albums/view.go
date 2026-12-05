@@ -159,7 +159,7 @@ func drawList(
 
 	spec := grid.Panel(headOf(look, false), state.albums, area.Width, pos.Offset, visible, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	columns := columnsOf(&inside)
+	columns := arrowed(columnsOf(&inside), state.order.inUse(state.artist), state.order.reversed(state.artist))
 
 	var now time.Time
 

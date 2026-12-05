@@ -56,40 +56,74 @@ func AfterSample() Page[Album] {
 }
 
 // albumCompare returns how an album order compares two albums, for the album orders gofi
-// applies itself. Names compare ignoring case, and then exactly. Each order ends with the
-// albums' refs, so a page cut from the sorted list stays the same from one call to the next.
+// applies itself. Names compare ignoring case, and then exactly. An album missing what the order
+// sorts by, such as a year, comes after every album that has it, whichever way the order runs.
+// Each order ends with the albums' titles and refs, so a page cut from the sorted list stays the
+// same from one call to the next.
 //
 // Parameters:
-//   - sort: the order, other than [SortRandom], which shuffles instead.
+//   - query: the order and whether it runs the other way, other than [SortRandom], which
+//     shuffles instead.
 //
 // Returns:
 //   - func(a, b *PlayedAlbum) int: the comparison, negative when a comes first.
 //   - error: [ErrUnsupportedSort] for the random order or a value that names no order.
-func albumCompare(sort AlbumSort) (func(a, b *PlayedAlbum) int, error) {
-	byTitle := func(a, b *PlayedAlbum) int {
-		return cmp.Or(compareNames(a.Album.Title, b.Album.Title), strings.Compare(a.Album.Ref, b.Album.Ref))
+func albumCompare(query AlbumQuery) (func(a, b *PlayedAlbum) int, error) {
+	key, missing, err := albumKey(query.Sort)
+	if err != nil {
+		return nil, err
 	}
 
+	return func(first, second *PlayedAlbum) int {
+		if lacksFirst, lacksSecond := missing(first), missing(second); lacksFirst != lacksSecond {
+			if lacksFirst {
+				return 1
+			}
+
+			return -1
+		}
+
+		order := key(first, second)
+		if query.Reversed {
+			order = -order
+		}
+
+		return cmp.Or(order, compareNames(first.Album.Title, second.Album.Title),
+			strings.Compare(first.Album.Ref, second.Album.Ref))
+	}, nil
+}
+
+// albumKey returns what an album order sorts by: how it compares two albums the way the order
+// runs first, and which albums lack the value it sorts by.
+//
+// Parameters:
+//   - sort: the order, other than [SortRandom].
+//
+// Returns:
+//   - func(a, b *PlayedAlbum) int: the comparison of the order's value, negative when a comes first.
+//   - func(a *PlayedAlbum) bool: whether an album lacks the value.
+//   - error: [ErrUnsupportedSort] for the random order or a value that names no order.
+func albumKey(sort AlbumSort) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum) bool, error) {
 	switch sort {
 	case SortAdded:
-		return func(a, b *PlayedAlbum) int { return cmp.Or(b.Album.Added.Compare(a.Album.Added), byTitle(a, b)) }, nil
+		return func(a, b *PlayedAlbum) int { return b.Album.Added.Compare(a.Album.Added) },
+			func(a *PlayedAlbum) bool { return a.Album.Added.IsZero() }, nil
 	case SortName:
 		return func(a, b *PlayedAlbum) int {
-			return cmp.Or(compareNames(a.Album.Title, b.Album.Title), compareNames(a.Album.Artist, b.Album.Artist),
-				strings.Compare(a.Album.Ref, b.Album.Ref))
-		}, nil
+				return cmp.Or(compareNames(a.Album.Title, b.Album.Title), compareNames(a.Album.Artist, b.Album.Artist))
+			},
+			func(a *PlayedAlbum) bool { return a.Album.Title == "" }, nil
 	case SortArtist:
-		return func(a, b *PlayedAlbum) int {
-			return cmp.Or(compareNames(a.Album.Artist, b.Album.Artist), byTitle(a, b))
-		}, nil
+		return func(a, b *PlayedAlbum) int { return compareNames(a.Album.Artist, b.Album.Artist) },
+			func(a *PlayedAlbum) bool { return a.Album.Artist == "" }, nil
 	case SortYear:
-		return func(a, b *PlayedAlbum) int {
-			return cmp.Or(cmp.Compare(a.Album.Year, b.Album.Year), byTitle(a, b))
-		}, nil
+		return func(a, b *PlayedAlbum) int { return cmp.Compare(a.Album.Year, b.Album.Year) },
+			func(a *PlayedAlbum) bool { return a.Album.Year == 0 }, nil
 	case SortPlays:
-		return func(a, b *PlayedAlbum) int { return cmp.Or(cmp.Compare(b.Plays, a.Plays), byTitle(a, b)) }, nil
+		return func(a, b *PlayedAlbum) int { return cmp.Compare(b.Plays, a.Plays) },
+			func(*PlayedAlbum) bool { return false }, nil
 	default:
-		return nil, fmt.Errorf("%w: %s", ErrUnsupportedSort, sort)
+		return nil, nil, fmt.Errorf("%w: %s", ErrUnsupportedSort, sort)
 	}
 }
 
@@ -194,7 +228,8 @@ func SortPlaylists(lists []DatedPlaylist, sort PlaylistSort) ([]Playlist, error)
 }
 
 // SortedPage returns the page query asks for of an album listing a server sends whole and in
-// its own order, such as an artist's albums. The page is in the order query.Sort names. It is a
+// its own order, such as an artist's albums. The page is in the order query.Sort names, the other
+// way when query.Reversed is set. It is a
 // window of the sorted listing with its full count. For [SortRandom] it is one shuffled sample
 // of up to query.Limit albums.
 //
@@ -219,7 +254,7 @@ func SortedPage(albums []PlayedAlbum, query AlbumQuery) (Page[Album], error) {
 		return Sample(albumsOf(PageItems(order, 0, query.Limit))), nil
 	}
 
-	compare, err := albumCompare(query.Sort)
+	compare, err := albumCompare(query)
 	if err != nil {
 		return Page[Album]{}, err
 	}

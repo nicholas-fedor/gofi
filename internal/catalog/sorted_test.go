@@ -49,8 +49,9 @@ func TestAlbumSorts(t *testing.T) {
 //   - newest first.
 //   - by name ignoring case.
 //   - by artist and then name.
-//   - by year oldest first, with albums without a year first.
+//   - by year oldest first, with albums without a year last.
 //   - by play count most first.
+//   - each of those the other way, with albums without a year still last.
 //
 // Albums that tie on everything else keep the order of their refs, so pages cut from the
 // listing stay stable. Each page counts the whole listing.
@@ -84,7 +85,7 @@ func TestSortedPage(t *testing.T) {
 		{
 			name:  "year",
 			query: AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: SortYear},
-			want:  []string{"a4", "a5", "a2", "a1", "a3"},
+			want:  []string{"a2", "a1", "a3", "a4", "a5"},
 		},
 		{
 			name:  "plays",
@@ -94,7 +95,32 @@ func TestSortedPage(t *testing.T) {
 		{
 			name:  "page",
 			query: AlbumQuery{Artist: "ar1", Offset: 1, Limit: 2, Sort: SortYear},
-			want:  []string{"a5", "a2"},
+			want:  []string{"a1", "a3"},
+		},
+		{
+			name:  "added reversed",
+			query: AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: SortAdded, Reversed: true},
+			want:  []string{"a2", "a1", "a4", "a5", "a3"},
+		},
+		{
+			name:  "name reversed",
+			query: AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: SortName, Reversed: true},
+			want:  []string{"a1", "a3", "a4", "a5", "a2"},
+		},
+		{
+			name:  "artist reversed",
+			query: AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: SortArtist, Reversed: true},
+			want:  []string{"a4", "a5", "a2", "a3", "a1"},
+		},
+		{
+			name:  "year reversed, still without a year last",
+			query: AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: SortYear, Reversed: true},
+			want:  []string{"a3", "a1", "a2", "a4", "a5"},
+		},
+		{
+			name:  "plays reversed",
+			query: AlbumQuery{Artist: "ar1", Offset: 0, Limit: 10, Sort: SortPlays, Reversed: true},
+			want:  []string{"a2", "a4", "a5", "a3", "a1"},
 		},
 		{
 			name:  "past the end",
@@ -149,7 +175,7 @@ func TestSortedPageUnknownSort(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnsupportedSort)
 	assert.Empty(t, page.Items)
 
-	_, err = albumCompare(SortRandom)
+	_, err = albumCompare(AlbumQuery{Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: SortRandom, Reversed: false})
 	require.ErrorIs(t, err, ErrUnsupportedSort, "the random order shuffles rather than compares")
 }
 

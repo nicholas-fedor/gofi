@@ -15,8 +15,9 @@ import (
 )
 
 // TestCheckAlbumQuery covers the album pages every server refuses before sending a request: a
-// page that starts before the first album or holds none, and an order outside [AlbumSorts].
-// Every order of [AlbumSorts] is accepted.
+// page that starts before the first album or holds none, an order outside [AlbumSorts], and a
+// random order run the other way. Every order of [AlbumSorts] is accepted, and any other order
+// run the other way.
 func TestCheckAlbumQuery(t *testing.T) {
 	t.Parallel()
 
@@ -57,7 +58,12 @@ func TestCheckAlbumQuery(t *testing.T) {
 
 	err := CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: AlbumSort(99)})
 	require.ErrorIs(t, err, ErrUnsupportedSort)
-	assert.ErrorContains(t, err, "AlbumSort(99)")
+	require.ErrorContains(t, err, "AlbumSort(99)")
+
+	require.NoError(t, CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: SortYear, Reversed: true}))
+
+	err = CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: SortRandom, Reversed: true})
+	require.ErrorIs(t, err, ErrUnsupportedSort, "a random order never runs the other way")
 }
 
 // TestPageItems covers cutting one page out of a whole listing, including pages that run past its

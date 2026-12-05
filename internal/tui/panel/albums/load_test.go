@@ -313,7 +313,7 @@ func TestPageCounts(t *testing.T) {
 	}{
 		{name: "an artist's albums", ready: func(s *State) { s.filter(listedArtist{Ref: "ar-1", Name: "Air"}) }},
 		{name: "a random sample", ready: func(s *State) {
-			s.order.offer(serverSorts())
+			s.order.offer(serverSorts(), nil)
 			s.order.all = catalog.SortRandom
 		}},
 		{name: "the favorites", ready: func(s *State) { s.order.favorites = true }},

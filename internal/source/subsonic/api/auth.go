@@ -182,7 +182,9 @@ func LogIn(ctx context.Context, rawURL string, auth Auth, client *http.Client) (
 
 	// A server that will not count its albums still accepted the login, so the count is only
 	// left unknown.
-	newest := catalog.AlbumQuery{Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: catalog.SortAdded}
+	newest := catalog.AlbumQuery{
+		Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: catalog.SortAdded, Reversed: false,
+	}
 
 	_, total, err := server.AlbumList(pingCtx, &newest, 0, 1)
 	if err != nil {

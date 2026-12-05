@@ -1,6 +1,6 @@
   gofi › Albums                                                                / Search artists, albums, tracks…                                                                                ? help  
 ╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ─────────────────────────────────────────────────────────── source Local ▾ · sort Recently added ▾ ─╮╭─ Up next 12 · 1 h 5 min ─────────────╮
-│  ♫ Artists         1 ││  Album                                       Artist                              Genre          ╭────────────────────╮gth      Added ││   Angel                         6:18 │
+│  ♫ Artists         1 ││  Album                                       Artist                              Genre          ╭────────────────────╮gth     ↓Added ││   Angel                         6:18 │
 │▎ ◉ Albums          2 ││─────────────────────────────────────────────────────────────────────────────────────────────────│ ● Local      1,046 │────────────── ││   Risingson                     4:58 │
 │  ♪ Tracks          3 ││▶ Mezzanine                                   Massive Attack                      Trip hop       │ ● Jellyfin         │:23    2 h ago ││   Teardrop                      5:29 │
 │  ◇ Playlists       4 ││  Dummy                                       Portishead                          Trip hop       │ ● Navidrome  2,104 │:16  yesterday ││   Inertia Creeps                5:56 │

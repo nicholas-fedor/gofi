@@ -1,0 +1,92 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package api
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+)
+
+// The directions of a SortOrder field.
+const (
+	// orderAscending lists the lowest value first.
+	orderAscending = "Ascending"
+	// orderDescending lists the highest value first.
+	orderDescending = "Descending"
+)
+
+// albumOrder returns the SortBy and SortOrder parameters that list albums in an order. Each
+// order but the random one ends with SortName. SortName breaks ties between albums that share a
+// date, an artist, a year or a play count. Adjacent pages then never repeat or skip an album.
+// Some server versions add no tiebreak of their own. PlayCount is the user's play count of the
+// album item itself.
+//
+// Reversed runs the order's first field the other way and keeps its tiebreak by name.
+//
+// Parameters:
+//   - page: the listing, whose order and direction are read.
+//
+// Returns:
+//   - sortBy: the SortBy parameter.
+//   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
+//   - err: [catalog.ErrUnsupportedSort] for a value that names no order, or the random order run
+//     the other way.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func albumOrder(page *catalog.AlbumQuery) (sortBy, sortOrder string, err error) {
+	sortBy, sortOrder, err = albumSortFields(page.Sort)
+	if err != nil || !page.Reversed {
+		return sortBy, sortOrder, err
+	}
+
+	if page.Sort == catalog.SortRandom {
+		return "", "", fmt.Errorf("albums: %w: %s reversed", catalog.ErrUnsupportedSort, page.Sort)
+	}
+
+	first, rest, _ := strings.Cut(sortOrder, ",")
+
+	flipped := orderAscending
+	if first == orderAscending {
+		flipped = orderDescending
+	}
+
+	if rest == "" {
+		return sortBy, flipped, nil
+	}
+
+	return sortBy, flipped + "," + rest, nil
+}
+
+// albumSortFields returns the fields an album order sorts by and the direction of each, the way the
+// order runs first.
+//
+// Parameters:
+//   - sort: the order.
+//
+// Returns:
+//   - sortBy: the SortBy parameter.
+//   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
+//   - err: [catalog.ErrUnsupportedSort] for a value that names no order.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func albumSortFields(sort catalog.AlbumSort) (sortBy, sortOrder string, err error) {
+	switch sort {
+	case catalog.SortAdded:
+		return "DateCreated,SortName", "Descending,Ascending", nil
+	case catalog.SortName:
+		return "SortName", "Ascending", nil
+	case catalog.SortArtist:
+		return "AlbumArtist,SortName", "Ascending,Ascending", nil
+	case catalog.SortYear:
+		return "ProductionYear,SortName", "Ascending,Ascending", nil
+	case catalog.SortPlays:
+		return "PlayCount,SortName", "Descending,Ascending", nil
+	case catalog.SortRandom:
+		return "Random", "Ascending", nil
+	default:
+		return "", "", fmt.Errorf("albums: %w: %s", catalog.ErrUnsupportedSort, sort)
+	}
+}

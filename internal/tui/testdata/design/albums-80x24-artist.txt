@@ -1,7 +1,7 @@
   gofi › Albums › Boards of Canada   / Search…                          ? help  
    1 Artists  2 Albums  3 Tracks  4 Playlists  5 Queue  6 Radio  7 Sources      
 ╭─ Albums 6 ──────  ≡ List  ▦ Grid  ──────────────────────── Local ▾ · Year ▾ ─╮
-│  Album                            Artist                        Year  Length │
+│  Album                            Artist                        Year↑ Length │
 │───────────────────────────────────────────────────────────────────────────── │
 │  Music Has the Right to Children  Boards of Canada              1998   70:44 │
 │  In a Beautiful Place Out in th…  Boards of Canada              2000   29:43 │

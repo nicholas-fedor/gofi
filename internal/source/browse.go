@@ -162,7 +162,7 @@ type Searcher interface {
 // contract. A server may also be an [ArtistBrowser], a [TrackBrowser] or a [PlaylistBrowser].
 // Its failures that signing in again fixes match [ErrSignIn].
 //
-//nolint:iface // Server is a plug-in contract. Its implementers and consumers live in other packages.
+//nolint:iface,interfacebloat // Server is a plug-in contract, the whole of what each server driver meets.
 type Server interface {
 	Browser
 	ArtistBrowser
@@ -191,6 +191,9 @@ type Server interface {
 	// Shelves returns how the server's albums can be browsed beside their orders: its genre and
 	// decade listings, each nil where the server cannot list its albums that way.
 	Shelves() Shelves
+	// Reversible returns the album orders the server also lists the other way, as
+	// [Connection.Reversible] holds them.
+	Reversible() []catalog.AlbumSort
 }
 
 // Shelves are a source's listings of what its albums can be browsed by, as
@@ -240,7 +243,7 @@ func ArtistAlbums(
 ) ([]catalog.Album, error) {
 	page := func(ctx context.Context, offset int) (catalog.Page[catalog.Album], error) {
 		return browser.Albums(ctx, catalog.AlbumQuery{
-			Artist: artist, Genre: "", Decade: 0, Offset: offset, Limit: albumPage, Sort: order,
+			Artist: artist, Genre: "", Decade: 0, Offset: offset, Limit: albumPage, Sort: order, Reversed: false,
 		})
 	}
 
@@ -266,7 +269,9 @@ func CountListings(ctx context.Context, conn *Connection) (Totals, error) {
 	totals := Totals{Albums: catalog.TotalUnknown, Artists: catalog.TotalUnknown, Tracks: catalog.TotalUnknown}
 
 	albums, err := conn.Browser.Albums(ctx,
-		catalog.AlbumQuery{Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: catalog.SortAdded})
+		catalog.AlbumQuery{
+			Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: catalog.SortAdded, Reversed: false,
+		})
 	if err != nil {
 		return Totals{}, fmt.Errorf("count albums: %w", err)
 	}

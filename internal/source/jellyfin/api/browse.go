@@ -80,10 +80,10 @@ const (
 // Returns:
 //   - []Item: the albums, fewer than page.Limit only at the end of the listing.
 //   - int: how many albums the whole listing holds.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, which sends no
-//     request. Otherwise the call failure.
+//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, or a random order
+//     run the other way, which sends no request. Otherwise the call failure.
 func (c *Client) Albums(ctx context.Context, userID string, page catalog.AlbumQuery) ([]Item, int, error) {
-	sortBy, sortOrder, err := albumOrder(page.Sort)
+	sortBy, sortOrder, err := albumOrder(&page)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -204,40 +204,6 @@ func (c *Client) AlbumTracks(ctx context.Context, userID, albumID string) ([]Ite
 	}
 
 	return result.Items, nil
-}
-
-// albumOrder returns the SortBy and SortOrder parameters that list albums in an order. Each
-// order but the random one ends with SortName. SortName breaks ties between albums that share a
-// date, an artist, a year or a play count. Adjacent pages then never repeat or skip an album.
-// Some server versions add no tiebreak of their own. PlayCount is the user's play count of the
-// album item itself.
-//
-// Parameters:
-//   - sort: the order.
-//
-// Returns:
-//   - sortBy: the SortBy parameter.
-//   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
-//   - err: [catalog.ErrUnsupportedSort] for a value that names no order.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func albumOrder(sort catalog.AlbumSort) (sortBy, sortOrder string, err error) {
-	switch sort {
-	case catalog.SortAdded:
-		return "DateCreated,SortName", "Descending,Ascending", nil
-	case catalog.SortName:
-		return "SortName", "Ascending", nil
-	case catalog.SortArtist:
-		return "AlbumArtist,SortName", "Ascending,Ascending", nil
-	case catalog.SortYear:
-		return "ProductionYear,SortName", "Ascending,Ascending", nil
-	case catalog.SortPlays:
-		return "PlayCount,SortName", "Descending,Ascending", nil
-	case catalog.SortRandom:
-		return "Random", "Ascending", nil
-	default:
-		return "", "", fmt.Errorf("albums: %w: %s", catalog.ErrUnsupportedSort, sort)
-	}
 }
 
 // listQuery returns the /Items parameters every listing shares. A listing covers everything

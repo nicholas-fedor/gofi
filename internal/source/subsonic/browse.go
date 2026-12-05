@@ -66,6 +66,14 @@ func (s *server) Shelves() source.Shelves {
 	return source.Shelves{Genres: s.genres, Decades: decades}
 }
 
+// Reversible returns the year order, the one getAlbumList2 lists the other way, newest first.
+//
+// Returns:
+//   - []catalog.AlbumSort: the order, in a new slice.
+func (s *server) Reversible() []catalog.AlbumSort {
+	return []catalog.AlbumSort{catalog.SortYear}
+}
+
 // albumList returns one page of the getAlbumList2 list in query.Sort's order, in as many calls
 // as the server's page limit takes.
 //
@@ -174,7 +182,9 @@ func (s *server) played(album *api.Album) catalog.PlayedAlbum {
 //   - catalog.Page[catalog.Album]: the sample, whose total is its size.
 //   - error: the call failure.
 func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Album], error) {
-	random := catalog.AlbumQuery{Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: catalog.SortRandom}
+	random := catalog.AlbumQuery{
+		Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: catalog.SortRandom, Reversed: false,
+	}
 
 	albums, _, err := s.client.AlbumList(ctx, &random, 0, min(limit, subsonicPage))
 	if err != nil {

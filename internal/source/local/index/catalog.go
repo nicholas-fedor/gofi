@@ -47,22 +47,6 @@ const (
 	albumTotals = "MAX(t.year), COUNT(*), SUM(t.duration_ms), MAX(t.genre), MAX(t.mtime)"
 )
 
-// The ORDER BY terms of the album orders, over the albums table. Each ends with the artist
-// order below, so every page of a listing is stable. Names compare ignoring ASCII case, and
-// then exactly. An album missing what an order sorts by comes after every album that has it.
-const (
-	// artistOrder lists the albums by artist and then title, the albums without an artist last.
-	artistOrder = "a.who = '', a.who COLLATE NOCASE, a.album COLLATE NOCASE, a.who, a.album"
-	// addedOrder lists the albums with the latest change to any of their files first.
-	addedOrder = "a.added DESC, " + artistOrder
-	// nameOrder lists the albums by title, the albums without a title last.
-	nameOrder = "a.album = '', a.album COLLATE NOCASE, a.album, " + artistOrder
-	// yearOrder lists the albums by the latest year of their tracks, which is the year an album
-	// carries. It lists the oldest first and then by title. Albums without a year have year 0,
-	// and come last.
-	yearOrder = "a.year = 0, a.year, " + nameOrder
-)
-
 // errBadAlbumRef is returned by [Catalog.AlbumTracks] for a ref that no listing returns.
 var errBadAlbumRef = errors.New("malformed album ref")
 
@@ -118,7 +102,7 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 }
 
 // Albums returns one page of the local albums, in the order query.Sort names: recently added,
-// name, artist or year. Recently added means the latest change to any of an album's files. When
+// name, artist or year, each either way. Recently added means the latest change to any of an album's files. When
 // query.Artist is set, the page holds only the albums of the artist it names. Tracks without an
 // album title belong to no album.
 //
@@ -136,7 +120,7 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 		return catalog.Page[catalog.Album]{}, err
 	}
 
-	order, err := albumOrderBy(query.Sort)
+	order, err := albumOrderBy(&query)
 	if err != nil {
 		return catalog.Page[catalog.Album]{}, err
 	}
@@ -346,38 +330,4 @@ func albumFilter(query *catalog.AlbumQuery) (string, []any) {
 	}
 
 	return filter, args
-}
-
-// albumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
-// added, name, artist and year. The index keeps no play counts, so [catalog.SortPlays] is not
-// among them. Neither is [catalog.SortRandom].
-//
-// Returns:
-//   - []catalog.AlbumSort: the orders, in a new slice.
-func albumSorts() []catalog.AlbumSort {
-	return []catalog.AlbumSort{catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear}
-}
-
-// albumOrderBy returns the ORDER BY terms that list albums in sort, grouped by the artist they
-// are filed under, aliased who, and their title.
-//
-// Parameters:
-//   - sort: the order.
-//
-// Returns:
-//   - string: the terms.
-//   - error: [catalog.ErrUnsupportedSort] for an order the catalog does not support.
-func albumOrderBy(sort catalog.AlbumSort) (string, error) {
-	switch sort {
-	case catalog.SortAdded:
-		return addedOrder, nil
-	case catalog.SortName:
-		return nameOrder, nil
-	case catalog.SortArtist:
-		return artistOrder, nil
-	case catalog.SortYear:
-		return yearOrder, nil
-	default:
-		return "", fmt.Errorf("%w: local files have no %s order", catalog.ErrUnsupportedSort, sort)
-	}
 }

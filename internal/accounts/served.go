@@ -72,8 +72,8 @@ func Served(
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
-		Genres: nil, Decades: nil,
-		Refresh: nil, Test: nil, Err: nil, Sorts: catalog.AlbumSorts(), PlaylistSorts: slices.Clone(lists),
+		Genres: nil, Decades: nil, Refresh: nil, Test: nil, Err: nil,
+		Sorts: catalog.AlbumSorts(), Reversible: nil, PlaylistSorts: slices.Clone(lists),
 		Key: acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind, Label: label, Host: serverHost(acct.URL),
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: false,
 	}
@@ -94,6 +94,7 @@ func Served(
 	conn.Browser, conn.Artists, conn.Tracks, conn.Lists = server, server, server, server
 	conn.Searcher, conn.Art = server, server
 	conn.Genres, conn.Decades = shelves.Genres, shelves.Decades
+	conn.Reversible = server.Reversible()
 	conn.Test = func(ctx context.Context) (source.Tested, error) {
 		_, err := server.Describe(ctx)
 

@@ -500,6 +500,38 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 			total: 7,
 		},
 		{
+			name:  "added reversed",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortAdded, Reversed: true},
+			want: []string{
+				"Demos", "Homogenic", "First Love", "THE BOOK", "Blue Lines", "Protection", "Mezzanine",
+			},
+			total: 7,
+		},
+		{
+			name:  "name reversed, without a title still last",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortName, Reversed: true},
+			want: []string{
+				"THE BOOK", "Protection", "Mezzanine", "Homogenic", "First Love", "Demos", "Blue Lines",
+			},
+			total: 7,
+		},
+		{
+			name:  "artist reversed, without an artist still last",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortArtist, Reversed: true},
+			want: []string{
+				"First Love", "THE BOOK", "Blue Lines", "Mezzanine", "Protection", "Homogenic", "Demos",
+			},
+			total: 7,
+		},
+		{
+			name:  "year reversed, without a year still last",
+			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortYear, Reversed: true},
+			want: []string{
+				"THE BOOK", "Mezzanine", "First Love", "Homogenic", "Protection", "Blue Lines", "Demos",
+			},
+			total: 7,
+		},
+		{
 			name:  "name page",
 			query: catalog.AlbumQuery{Artist: "", Offset: 2, Limit: 3, Sort: catalog.SortName},
 			want:  []string{"First Love", "Homogenic", "Mezzanine"},
@@ -581,20 +613,4 @@ func TestCatalogAlbumsUnsupportedSort(t *testing.T) {
 			})
 		}
 	}
-}
-
-// TestAlbumOrderBy covers each supported order ending with the stable album order, and the
-// refusal naming the order it cannot list in.
-func TestAlbumOrderBy(t *testing.T) {
-	t.Parallel()
-
-	for _, sort := range albumSorts() {
-		order, err := albumOrderBy(sort)
-		require.NoError(t, err, sort.String())
-		assert.Contains(t, order, artistOrder, sort.String())
-	}
-
-	_, err := albumOrderBy(catalog.SortPlays)
-	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
-	assert.ErrorContains(t, err, "plays")
 }

@@ -14,6 +14,7 @@ import (
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -169,6 +170,41 @@ func TestColumnOrder(t *testing.T) {
 
 	_, ok := columnOrder(3)
 	assert.False(t, ok, "the length names no order")
+}
+
+// TestArrowed covers the arrow on the title of the column the listing is ordered by: down on
+// Added while the newest come first, up on Year while the oldest do, and each the other way when
+// the order runs the other way. A title aligned right takes the arrow before it. An order no
+// column names marks none.
+func TestArrowed(t *testing.T) {
+	t.Parallel()
+
+	columns := []table.Column{
+		{Title: "Album", Col: 2, Width: 10, AlignRight: false},
+		{Title: "Artist", Col: 14, Width: 10, AlignRight: false},
+		{Title: "Year", Col: 26, Width: 4, AlignRight: false},
+		{Title: "Length", Col: 32, Width: 6, AlignRight: true},
+		{Title: "Trk", Col: 40, Width: 3, AlignRight: true},
+		{Title: "Genre", Col: 45, Width: 8, AlignRight: false},
+		{Title: "Added", Col: 55, Width: 8, AlignRight: true},
+	}
+
+	titles := func(cols []table.Column) []string {
+		out := make([]string, 0, len(cols))
+		for _, col := range cols {
+			out = append(out, col.Title)
+		}
+
+		return out
+	}
+
+	assert.Equal(t, "↓Added", titles(arrowed(columns, catalog.SortAdded, false))[cellAdded])
+	assert.Equal(t, "↑Added", titles(arrowed(columns, catalog.SortAdded, true))[cellAdded])
+	assert.Equal(t, "Year↑", titles(arrowed(columns, catalog.SortYear, false))[grid.CellYear])
+	assert.Equal(t, "Year↓", titles(arrowed(columns, catalog.SortYear, true))[grid.CellYear])
+	assert.Equal(t, "Album↑", titles(arrowed(columns, catalog.SortName, false))[grid.CellTitle])
+	assert.Equal(t, titles(columns), titles(arrowed(columns, catalog.SortPlays, false)), "no column names the order")
+	assert.Equal(t, "Year", columns[grid.CellYear].Title, "the columns given stay as they are")
 }
 
 // TestBackground covers a right click on the panel's background giving the Albums view's own menu:

@@ -184,7 +184,7 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 	browser := src.Browser
 	query := catalog.AlbumQuery{
 		Artist: s.artist.Ref, Genre: s.shelf.genre, Decade: s.shelf.decade, Offset: 0, Limit: 0,
-		Sort: s.order.inUse(s.artist),
+		Sort: s.order.inUse(s.artist), Reversed: s.order.reversed(s.artist),
 	}
 
 	if s.listsFavorites() {

@@ -26,6 +26,17 @@ func (s *server) Shelves() source.Shelves {
 	return source.Shelves{Genres: s.genres, Decades: s.decades}
 }
 
+// Reversible returns the album orders the server lists the other way: every order but the
+// random one, through SortOrder.
+//
+// Returns:
+//   - []catalog.AlbumSort: the orders, in a new slice.
+func (s *server) Reversible() []catalog.AlbumSort {
+	return []catalog.AlbumSort{
+		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
+	}
+}
+
 // Artists returns one page of the user's album artists, sorted by name. Each artist's Ref is
 // its item ID, which selects its albums through [catalog.AlbumQuery.Artist].
 //

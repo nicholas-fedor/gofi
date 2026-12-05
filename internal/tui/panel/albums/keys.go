@@ -92,7 +92,9 @@ func (s *State) listFavorites() tea.Cmd {
 
 // sortBy chooses the order of the listing the view shows: every album of the active source, or
 // the artist's albums while the artist filter is set. The choice stays for the session, and every
-// album of the source lists again in place of its favorites alone. When the order in use changes,
+// album of the source lists again in place of its favorites alone. Choosing the order in use
+// again runs it the other way, where the source lists it so, and another order runs its own way
+// first. When the order in use or its direction changes,
 // the active source is listed again from the top in a new generation, as a source switch does.
 // The new generation cancels the requests made in the order before it. The artist filter stays.
 //
@@ -103,15 +105,16 @@ func (s *State) listFavorites() tea.Cmd {
 //   - tea.Cmd: the commands for the first pages in the new order, or nil when the order in use
 //     stays the same.
 func (s *State) sortBy(chosen catalog.AlbumSort) tea.Cmd {
-	before, favored := s.order.inUse(s.artist), s.listsFavorites()
+	before, backward, favored := s.order.inUse(s.artist), s.order.reversed(s.artist), s.listsFavorites()
+	flip := chosen == before && !favored && slices.Contains(s.order.reversible, chosen)
 
 	if s.artist.Ref != "" {
-		s.order.artist = chosen
+		s.order.artist, s.order.artistReversed = chosen, flip && !backward
 	} else {
-		s.order.all, s.order.favorites = chosen, false
+		s.order.all, s.order.allReversed, s.order.favorites = chosen, flip && !backward, false
 	}
 
-	if s.order.inUse(s.artist) == before && !favored {
+	if s.order.inUse(s.artist) == before && s.order.reversed(s.artist) == backward && !favored {
 		return nil
 	}
 

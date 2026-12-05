@@ -477,7 +477,7 @@ func TestOrders(t *testing.T) {
 
 			o := newOrder()
 			o.all, o.artist = tt.all, tt.artist
-			o.offer(tt.offered)
+			o.offer(tt.offered, nil)
 
 			assert.Equal(t, tt.want, o.offered)
 			assert.Equal(t, tt.wantAll, o.inUse(every))

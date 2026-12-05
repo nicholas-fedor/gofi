@@ -99,6 +99,7 @@ func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]catalog.Tr
 func (f *fakeBrowser) Albums(_ context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	req := request{
 		ref: q.Artist, genre: q.Genre, decade: q.Decade, offset: q.Offset, limit: q.Limit, sort: q.Sort, kind: kindAlbums,
+		reversed: q.Reversed,
 	}
 
 	err := f.called(req)
@@ -303,6 +304,7 @@ func ask(ctx context.Context, conn source.Connection, req request) (answer, erro
 	case kindAlbums:
 		query := catalog.AlbumQuery{
 			Artist: req.ref, Genre: req.genre, Decade: req.decade, Offset: req.offset, Limit: req.limit, Sort: req.sort,
+			Reversed: req.reversed,
 		}
 		page, err := conn.Browser.Albums(ctx, query)
 

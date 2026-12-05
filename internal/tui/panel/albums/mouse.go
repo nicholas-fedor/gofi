@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -265,6 +266,44 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []c
 
 		cv.Mark(col.Col, row, col.Width, 1, columnZone{Order: named})
 	}
+}
+
+// arrowed returns the Albums table's columns with an arrow on the title of the column the listing
+// is ordered by: up while its lowest value comes first, down while its highest does. The arrow
+// follows a title aligned left and comes before one aligned right.
+//
+// Parameters:
+//   - columns: the table's columns, in the order of a row's cells.
+//   - inUse: the order in use.
+//   - reversed: whether the order runs the other way.
+//
+// Returns:
+//   - []table.Column: the columns, in a new slice.
+func arrowed(columns []table.Column, inUse catalog.AlbumSort, reversed bool) []table.Column {
+	marked := slices.Clone(columns)
+
+	// Recently added lists the newest first, and the other orders the lowest value first.
+	descending := (inUse == catalog.SortAdded) != reversed
+
+	arrow := style.GlyphAscending
+	if descending {
+		arrow = style.GlyphDescending
+	}
+
+	for i := range marked {
+		named, ok := columnOrder(i)
+		if !ok || named != inUse {
+			continue
+		}
+
+		if marked[i].AlignRight {
+			marked[i].Title = arrow + marked[i].Title
+		} else {
+			marked[i].Title += arrow
+		}
+	}
+
+	return marked
 }
 
 // columnOrder returns the order an Albums table column lists in.

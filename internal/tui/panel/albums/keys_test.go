@@ -258,6 +258,40 @@ func TestSortBy(t *testing.T) {
 	assert.Equal(t, catalog.SortPlays, s.order.all, "the order chosen for every album stays")
 }
 
+// TestSortByFlips covers choosing the order in use again, which runs it the other way where the
+// source lists it so, and back again. Another order runs its own way first. A source that lists
+// the order one way only keeps it as it is.
+func TestSortByFlips(t *testing.T) {
+	t.Parallel()
+
+	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
+	s, lineup := boardState(t)
+	lineupOf(s).list = []source.Connection{{
+		Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts(), Reversible: localSorts(),
+	}}
+	s.order.offer(localSorts(), localSorts())
+
+	settle(t, s, s.sortBy(catalog.SortYear))
+	assert.False(t, s.order.reversed(s.artist))
+
+	settle(t, s, s.sortBy(catalog.SortYear))
+	assert.True(t, s.order.reversed(s.artist), "the order in use runs the other way")
+	assert.True(t, files.Queries[len(files.Queries)-1].Reversed)
+	assert.Equal(t, uint64(3), lineup.gen)
+
+	settle(t, s, s.sortBy(catalog.SortYear))
+	assert.False(t, s.order.reversed(s.artist), "and back")
+
+	settle(t, s, s.sortBy(catalog.SortYear))
+	settle(t, s, s.sortBy(catalog.SortName))
+	assert.False(t, s.order.reversed(s.artist), "another order runs its own way first")
+
+	lineupOf(s).list[0].Reversible = nil
+	s.order.offer(localSorts(), nil)
+	assert.Nil(t, s.sortBy(catalog.SortName), "a source that lists the order one way keeps it")
+	assert.False(t, s.order.reversed(s.artist))
+}
+
 // TestListFavorites covers Favorites only:
 //   - it lists the favorites alone in a new generation.
 //   - it does nothing while it lists them already.
