@@ -163,3 +163,33 @@ func TestPlayCountOutlivesPlays(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, catalog.PlayCount{}, got, "a clear forgets the counts too")
 }
+
+// TestAlbumPlays covers a source's album totals: the counts of each album's tracks added together.
+// A track's later play that names no album keeps it under the album it had. A track of no album
+// and the albums of another source are left out.
+func TestAlbumPlays(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	plays := NewLog(newStore(t))
+
+	// track returns a local track of an album.
+	track := func(ref, album string) queue.Item {
+		return queue.Item{Source: "local", Ref: ref, Title: ref, AlbumRef: album}
+	}
+
+	record(t, plays, track("/m/angel", "mezzanine"), 0)
+	record(t, plays, track("/m/angel", ""), 1)
+	record(t, plays, track("/m/teardrop", "mezzanine"), 2)
+	record(t, plays, track("/m/roads", "dummy"), 3)
+	record(t, plays, track("/m/single", ""), 4)
+	record(t, plays, queue.Item{Source: "subsonic:3", Ref: "s1", Title: "s1", AlbumRef: "mezzanine"}, 5)
+
+	counts, err := plays.AlbumPlays(ctx, "local")
+	require.NoError(t, err)
+	assert.Equal(t, map[string]int{"mezzanine": 3, "dummy": 1}, counts)
+
+	counts, err = plays.AlbumPlays(ctx, "jellyfin:1")
+	require.NoError(t, err)
+	assert.Empty(t, counts)
+}

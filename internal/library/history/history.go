@@ -184,9 +184,13 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 		}
 
 		if ref != "" {
-			_, execErr = tx.ExecContext(ctx, `INSERT INTO play_counts (source, ref, plays, last) VALUES (?, ?, 1, ?)
-				ON CONFLICT (source, ref) DO UPDATE SET plays = plays + 1, last = max(last, excluded.last)`,
-				item.Source, []byte(ref), heard.Started.Unix())
+			// A play that names its album files the count under it, and one that names none keeps the
+			// album the count has.
+			_, execErr = tx.ExecContext(ctx, `INSERT INTO play_counts (source, ref, plays, last, album_ref)
+				VALUES (?, ?, 1, ?, ?)
+				ON CONFLICT (source, ref) DO UPDATE SET plays = plays + 1, last = max(last, excluded.last),
+					album_ref = CASE WHEN excluded.album_ref = '' THEN album_ref ELSE excluded.album_ref END`,
+				item.Source, []byte(ref), heard.Started.Unix(), safeRef(item.AlbumRef))
 			if execErr != nil {
 				return fmt.Errorf("count play: %w", execErr)
 			}

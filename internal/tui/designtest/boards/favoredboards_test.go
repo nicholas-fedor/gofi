@@ -232,9 +232,9 @@ func favoriteAlbumsBoard(t *testing.T, board string, width, height int) *rig.Rig
 	r := openBoard(t, board, width, height, cfg)
 	r.Send(live.StateMsg(st))
 	countServer(r)
-	// Favorites only follows the seven orders of the local files in the sort menu.
+	// Favorites only follows the eight orders of the local files in the sort menu.
 	r.Press(keymap.SortMenu)
-	r.Press(repeat(keymap.Down, 7)...)
+	r.Press(repeat(keymap.Down, 8)...)
 	r.Press(keymap.Enter)
 	r.Press(repeat(keymap.Down, 4)...)
 

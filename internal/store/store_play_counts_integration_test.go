@@ -75,3 +75,48 @@ func TestPlayCountsMigration(t *testing.T) {
 	require.NoError(t, db.Read().QueryRowContext(ctx, `SELECT count(*) FROM plays`).Scan(&plays))
 	assert.Equal(t, 7, plays, "the plays stay")
 }
+
+// TestPlayCountsAlbumMigration covers migrating a version 36 database. Each count takes the album of
+// the newest play the history kept of its item. A count whose plays are gone, or whose plays keep no
+// album, takes the empty album.
+func TestPlayCountsAlbumMigration(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	file := filepath.Join(t.TempDir(), "gofi.db")
+
+	old, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, 36)})
+	require.NoError(t, err)
+	exec(t, old, `INSERT INTO plays (source, ref, title, album_ref, started, heard_ms) VALUES
+		('local', CAST('/m/1' AS BLOB), 'One', 'old album', 100, 30000),
+		('local', CAST('/m/1' AS BLOB), 'One', 'new album', 300, 30000),
+		('local', CAST('/m/2' AS BLOB), 'Two', '', 200, 30000)`)
+	exec(t, old, `INSERT INTO play_counts (source, ref, plays, last) VALUES
+		('local', CAST('/m/1' AS BLOB), 2, 300),
+		('local', CAST('/m/2' AS BLOB), 1, 200),
+		('local', CAST('/m/3' AS BLOB), 4, 50)`)
+	require.NoError(t, old.Close())
+
+	db, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, 37)})
+	require.NoError(t, err)
+
+	defer db.Close()
+
+	rows, err := db.Read().QueryContext(ctx,
+		`SELECT CAST(ref AS TEXT), album_ref FROM play_counts ORDER BY ref`)
+	require.NoError(t, err)
+
+	defer rows.Close()
+
+	got := map[string]string{}
+
+	for rows.Next() {
+		var ref, album string
+		require.NoError(t, rows.Scan(&ref, &album))
+
+		got[ref] = album
+	}
+
+	require.NoError(t, rows.Err())
+	assert.Equal(t, map[string]string{"/m/1": "new album", "/m/2": "", "/m/3": ""}, got)
+}

@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
@@ -77,7 +79,9 @@ func registerSources(
 	registry, client := source.NewRegistry(), httpx.NewClient()
 	radioSource := radio.NewSource(client)
 
-	registry.Put(new(index.NewConnection(sess.Store)))
+	local := new(index.NewConnection(sess.Store))
+	library.CountPlays(local, history.NewLog(sess.Store))
+	registry.Put(local)
 	registry.Register(source.RadioKey, source.Player{Open: radioSource, Seek: nil, Warm: nil, Report: nil, Live: true})
 
 	path := sess.Dirs.SecretsFile()

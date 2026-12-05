@@ -98,6 +98,50 @@ func (l *Log) PlayCount(ctx context.Context, key Key) (catalog.PlayCount, error)
 	}
 }
 
+// AlbumPlays returns how many plays of each of a source's albums the history counted: the counts of
+// the album's tracks added together. It covers every play since the history was last cleared, and
+// leaves out the albums no counted play names.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - src: the source's key, such as local.
+//
+// Returns:
+//   - map[string]int: the plays by album ref.
+//   - error: the query failure.
+func (l *Log) AlbumPlays(ctx context.Context, src string) (map[string]int, error) {
+	rows, err := l.db.Read().QueryContext(ctx, `SELECT album_ref, sum(plays) FROM play_counts
+		WHERE source = ? AND album_ref != '' GROUP BY album_ref`, src)
+	if err != nil {
+		return nil, fmt.Errorf("read album plays: %w", err)
+	}
+
+	defer rows.Close()
+
+	counts := map[string]int{}
+
+	for rows.Next() {
+		var (
+			album string
+			plays int
+		)
+
+		err = rows.Scan(&album, &plays)
+		if err != nil {
+			return nil, fmt.Errorf("read album plays: %w", err)
+		}
+
+		counts[album] = plays
+	}
+
+	err = rows.Err()
+	if err != nil {
+		return nil, fmt.Errorf("read album plays: %w", err)
+	}
+
+	return counts, nil
+}
+
 // scanPlay reads one play row.
 //
 // Parameters:

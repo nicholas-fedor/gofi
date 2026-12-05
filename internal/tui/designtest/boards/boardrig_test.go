@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	gofilibrary "github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -219,6 +220,18 @@ func designSignIn(t *testing.T) *accountstest.Accounts {
 	}
 }
 
+// localSorts returns the album orders of the local files as gofi lists them: the index's own, and
+// Most played by the plays gofi counts.
+//
+// Returns:
+//   - []catalog.AlbumSort: the orders.
+func localSorts() []catalog.AlbumSort {
+	local := index.NewConnection(nil)
+	gofilibrary.CountPlays(&local, nil)
+
+	return local.Sorts
+}
+
 // designSources returns the sources the design boards list, as the source menu boards show them:
 //   - the local files, listing the albums of the Albums boards and counting 1,046.
 //   - Jellyfin, not checked yet.
@@ -234,7 +247,7 @@ func designSources() []source.Connection {
 	}
 
 	return []source.Connection{
-		designSource(local, source.LocalKey, localName, "", index.NewConnection(nil).Sorts, source.StatusConnected),
+		designSource(local, source.LocalKey, localName, "", localSorts(), source.StatusConnected),
 		designSource(&library.AlbumsBrowser{}, "jellyfin:1", "Jellyfin", "", catalog.AlbumSorts(), source.StatusUnchecked),
 		designSource(
 			rig.ListingBrowser(designtest.ServerKey, menuServerCount, menuServerCount), designtest.ServerKey,

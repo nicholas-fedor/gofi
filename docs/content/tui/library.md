@@ -71,19 +71,19 @@ The grid shows each album as its cover with the title, artist and year below. `�
 
 ### Sorting
 
-`ctrl+o` opens the sort menu. Every source offers **Recently added**, **Name**, **Artist** and **Year**. The servers also offer **Most played** and **Random**, and your music folders offer **Genre**, **Tracks** and **Length**:
+`ctrl+o` opens the sort menu. Your music folders and the music servers offer **Recently added**, **Name**, **Artist**, **Year** and **Most played**. The servers also offer **Random**, and your music folders offer **Genre**, **Tracks** and **Length**. SoundCloud lists albums by **Recently added** alone:
 
-| Order          | Lists                                                             |
-|----------------|-------------------------------------------------------------------|
-| Recently added | Newest first. The default                                         |
-| Name           | A to Z                                                            |
-| Artist         | By album artist, then title                                       |
-| Year           | Oldest first                                                      |
-| Most played    | By the server's play counts                                       |
-| Random         | One shuffled sample of up to 100 albums. `ctrl+r` draws a new one |
-| Genre          | By genre, A to Z, then by album artist and title                  |
-| Tracks         | The albums with the most tracks first                             |
-| Length         | The longest albums first                                          |
+| Order          | Lists                                                               |
+|----------------|---------------------------------------------------------------------|
+| Recently added | Newest first. The default                                           |
+| Name           | A to Z                                                              |
+| Artist         | By album artist, then title                                         |
+| Year           | Oldest first                                                        |
+| Most played    | By the server's play counts, or by gofi's own in your music folders |
+| Random         | One shuffled sample of up to 100 albums. `ctrl+r` draws a new one   |
+| Genre          | By genre, A to Z, then by album artist and title                    |
+| Tracks         | The albums with the most tracks first                               |
+| Length         | The longest albums first                                            |
 
 Choosing the order in use again runs it the other way: oldest first, Z to A, or the newest year first. A click on the title of the column the list is ordered by does the same, and a click on another column's title orders the list by it. That column's title carries an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Year↑` or `↓Added`. In your music folders, the **Genre**, **Trk** and **Length** columns order the list too. Your music folders, Jellyfin and Plex run every order but Random both ways, and Navidrome and other Subsonic servers run Year both ways. A Plex server runs each music library the other way and keeps the libraries in their order. Albums without a title, an artist, a year, a genre or a known length come last in the order that sorts by it, whichever way it runs, in your music folders and where a server keeps them last.
 

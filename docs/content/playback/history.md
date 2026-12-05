@@ -31,7 +31,7 @@ A station counts like a track, once each time it starts, however often its strea
 2026-10-13 09:00  Angel         Massive Attack        Mezzanine  6:19
 ```
 
-gofi keeps the newest 10000 plays, and the oldest go as new ones arrive.
+gofi keeps the newest 10000 plays, and the oldest go as new ones arrive. Each item's play count keeps every play since the history was last cleared. **Most played** in the [Albums view](/tui/library/#sorting) of your music folders adds up the counts of each album's tracks.
 
 ## Clearing the History
 

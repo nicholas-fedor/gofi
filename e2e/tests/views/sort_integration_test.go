@@ -80,7 +80,7 @@ func inOrder(texts ...string) func(screen []string) bool {
 }
 
 // TestLocalSortMenu covers the sort menu over the local files:
-//   - ctrl+o lists the seven orders the index supports.
+//   - ctrl+o lists the seven orders the index supports, and Most played by the plays gofi counts.
 //   - esc closes it.
 //   - choosing Name lists the albums again by title under the picker's new name.
 func TestLocalSortMenu(t *testing.T) {
@@ -91,8 +91,8 @@ func TestLocalSortMenu(t *testing.T) {
 
 	tui.Press("ctrl+o")
 	tui.WaitForFunc(t, "the local orders", func(screen []string) bool {
-		return suite.ContainsAll(sortAdded, sortName, sortArtist, sortYear, sortGenre, sortTracks, sortLength)(screen) &&
-			!terminal.Contains(screen, "Most played") && !terminal.Contains(screen, "Random")
+		return inOrder(sortAdded, sortName, sortArtist, sortYear, sortPlays, sortGenre, sortTracks, sortLength)(screen) &&
+			!terminal.Contains(screen, "Random")
 	}, suite.ScreenTimeout)
 
 	tui.Press("esc")
