@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // liveOpener opens live streams whose first connection ends at once and which redial with
@@ -273,4 +274,50 @@ func TestCollectClosesOffTheLoop(t *testing.T) {
 
 		return closed >= 1
 	}, time.Second, time.Millisecond, "the finished track's decoder closes")
+}
+
+// TestSleepAtTrackEnd covers a sleep timer set for the end of the track. No track opens ahead,
+// so the track plays to its end, and playback stops there with the queue kept and the entry that
+// follows current. Resume starts that entry. Turning the timer off opens the next track ahead
+// again. On the last entry the queue ends as it would without the timer, and the timer turns off.
+func TestSleepAtTrackEnd(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	h := newHarness(t, uniform(100, "a", "b"))
+	require.NoError(t, h.c.Play(ctx, items("a", "b"), 0))
+
+	st := h.settle(t)
+	require.NotZero(t, h.queuedNext(t), "b opens ahead")
+
+	trackEnd := sleep.Timer{At: time.Time{}, TrackEnd: true}
+
+	require.NoError(t, h.c.SetSleep(ctx, trackEnd))
+	assert.Zero(t, h.queuedNext(t), "nothing opens ahead")
+
+	require.NoError(t, h.c.SetSleep(ctx, sleep.Timer{}))
+	assert.Equal(t, st.Queue[1].ID, h.queuedNext(t), "turned off, b opens ahead again")
+
+	require.NoError(t, h.c.SetSleep(ctx, trackEnd))
+
+	st = h.play(t, 150)
+	assert.Equal(t, StatusStopped, st.Status, "a ended")
+	assert.Equal(t, "b", current(&st), "b waits")
+	assert.Zero(t, st.Position)
+	assert.False(t, st.Sleep.On(), "the timer turns off")
+	assert.Len(t, st.Queue, 2, "the queue is kept")
+
+	require.NoError(t, h.c.Resume(ctx))
+
+	st = h.settle(t)
+	assert.Equal(t, StatusPlaying, st.Status)
+	assert.Equal(t, "b", current(&st))
+	assert.Zero(t, st.Position)
+
+	require.NoError(t, h.c.SetSleep(ctx, trackEnd))
+
+	st = h.play(t, 150)
+	assert.Equal(t, StatusStopped, st.Status, "the queue ended")
+	assert.Empty(t, current(&st))
+	assert.False(t, st.Sleep.On())
 }

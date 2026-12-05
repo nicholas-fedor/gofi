@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // Transport is the transport part of the controller, as the commands and the desktop's media
@@ -202,6 +203,26 @@ func (c *Controller) Seek(ctx context.Context, pos time.Duration) error {
 func (c *Controller) SetRepeat(ctx context.Context, mode queue.Repeat) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		c.state.Repeat = mode
+		c.syncNext(ctx)
+
+		return nil
+	})
+}
+
+// SetSleep sets the sleep timer, or turns it off with the zero timer. A timer for a time pauses
+// playback once that time comes. A timer for the end of the track stops playback when the track
+// that plays ends, with the queue kept and the entry that follows current, and nothing opens ahead
+// meanwhile. Either timer then turns off.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - timer: the timer.
+//
+// Returns:
+//   - error: [ErrClosed] or the context's error when the controller cannot take the call.
+func (c *Controller) SetSleep(ctx context.Context, timer sleep.Timer) error {
+	return c.do(ctx, func(ctx context.Context) error {
+		c.state.Sleep = timer
 		c.syncNext(ctx)
 
 		return nil

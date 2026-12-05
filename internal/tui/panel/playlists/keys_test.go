@@ -22,7 +22,6 @@ import (
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 )
 
 // TestListKeys covers the keys of the list.
@@ -316,6 +315,6 @@ func assertDeleteAsk(t *testing.T, msgs []tea.Msg, playlist *catalog.Album) {
 	asked, ok := msgs[0].(ask.DeletePlaylistMsg)
 	require.True(t, ok)
 	assert.Equal(t, playlist.Title, asked.Title)
-	assert.Equal(t, format.Join(format.Tracks(playlist.Tracks), detail.LengthText(playlist.Duration)), asked.Details)
+	assert.Equal(t, format.Join(format.Tracks(playlist.Tracks), format.Minutes(playlist.Duration)), asked.Details)
 	assert.NotNil(t, asked.Delete)
 }

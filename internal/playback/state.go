@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // Status is the transport status.
@@ -28,6 +29,8 @@ type State struct {
 	// opened. A [*queue.PlayError] names each entry that failed. Err clears whenever the current entry
 	// changes, unless the change itself skipped a failure.
 	Err error
+	// Sleep is when playback pauses on its own, or the zero timer while it plays on.
+	Sleep sleep.Timer
 	// StreamTitle is what a live stream, such as a radio station, says is on air now, or "".
 	StreamTitle string
 	// StreamArt is the http or https link to the art a live stream names with what is on air,
@@ -357,6 +360,7 @@ func startState() State {
 		StreamTitle:  "",
 		StreamArt:    "",
 		Stream:       audio.Live{},
+		Sleep:        sleep.Timer{At: time.Time{}, TrackEnd: false},
 		Gain:         replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false},
 		Queue:        nil,
 		Version:      0,

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -40,6 +41,8 @@ type Player interface {
 	Remove(ctx context.Context, id uint64) error
 	// Jump plays a queue entry.
 	Jump(ctx context.Context, id uint64) error
+	// SetSleep sets the sleep timer, or turns it off with the zero timer.
+	SetSleep(ctx context.Context, timer sleep.Timer) error
 	// Quit stops gofi serve.
 	Quit(ctx context.Context) error
 }

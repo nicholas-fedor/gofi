@@ -98,6 +98,8 @@ var (
 	methodRepeat = ipc.Method[repeatParams, ipc.None]{Name: "repeat"}
 	// methodShuffle turns shuffle on or off.
 	methodShuffle = ipc.Method[shuffleParams, ipc.None]{Name: "shuffle"}
+	// methodSleep sets the sleep timer, or turns it off with the zero timer.
+	methodSleep = ipc.Method[Sleep, ipc.None]{Name: "sleep"}
 	// subscribeState turns the connection into a stream of state notifications.
 	subscribeState = ipc.Subscription[Status]{Name: "subscribe", Note: "state"}
 )

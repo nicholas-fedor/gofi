@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -330,17 +329,4 @@ func TestPlayIcon(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, []string{"◎", "♪"}, []string{playIcon(source.RadioKey), playIcon(source.LocalKey)})
-}
-
-// TestLengthText covers a playlist's length in hours and minutes: over an hour, under an hour, on
-// the hour, under a minute and unknown.
-func TestLengthText(t *testing.T) {
-	t.Parallel()
-
-	for length, want := range map[time.Duration]string{
-		playliststest.HMS(27, 48, 10): "27 h 48 min", designtest.MinSec(48, 20): "48 min",
-		playliststest.HMS(3, 0, 10): "3 h", 20 * time.Second: "1 min", 0: "",
-	} {
-		assert.Equal(t, want, LengthText(length), length.String())
-	}
 }

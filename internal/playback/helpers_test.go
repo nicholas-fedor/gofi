@@ -396,6 +396,19 @@ func (h *harness) settle(t *testing.T) State {
 	return st
 }
 
+// tick runs the controller's tick, as its ticker would, and returns the settled state.
+func (h *harness) tick(t *testing.T) State {
+	t.Helper()
+
+	require.NoError(t, h.c.do(t.Context(), func(ctx context.Context) error {
+		h.c.onTick(ctx)
+
+		return nil
+	}))
+
+	return h.settle(t)
+}
+
 // items returns queue items from the test source for the given refs.
 func items(refs ...string) []queue.Item {
 	out := make([]queue.Item, 0, len(refs))

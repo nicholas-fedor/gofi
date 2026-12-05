@@ -78,6 +78,19 @@ func TestClock(t *testing.T) {
 	}
 }
 
+// TestMinutes covers a length to the nearest minute, in hours and minutes: over an hour, under an
+// hour, on the hour, under a minute and unknown.
+func TestMinutes(t *testing.T) {
+	t.Parallel()
+
+	for length, want := range map[time.Duration]string{
+		27*time.Hour + 48*time.Minute + 10*time.Second: "27 h 48 min", 48*time.Minute + 20*time.Second: "48 min",
+		3*time.Hour + 10*time.Second: "3 h", 20 * time.Second: "1 min", 0: "",
+	} {
+		assert.Equal(t, want, Minutes(length), length.String())
+	}
+}
+
 // TestAlbumLength covers an album's length in total minutes, past an hour too, and seconds.
 func TestAlbumLength(t *testing.T) {
 	t.Parallel()

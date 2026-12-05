@@ -139,7 +139,7 @@ func (s *State) loadFrom(src *listedSource, ref string, act act) tea.Cmd {
 func (s *State) askDelete(playlist catalog.Album) tea.Cmd {
 	return ask.Ask(ask.DeletePlaylistMsg{
 		Delete: func() tea.Cmd { return s.delete(&playlist) }, Title: playlist.Title,
-		Details: format.Join(format.Tracks(playlist.Tracks), detail.LengthText(playlist.Duration)),
+		Details: format.Join(format.Tracks(playlist.Tracks), format.Minutes(playlist.Duration)),
 	})
 }
 

@@ -40,6 +40,7 @@ func Serve(srv *ipc.Server, deps Deps) {
 	ipc.Register(srv, methodVolume, deps.volume)
 	ipc.Register(srv, methodRepeat, deps.repeat)
 	ipc.Register(srv, methodShuffle, deps.shuffle)
+	ipc.Register(srv, methodSleep, deps.sleep)
 	ipc.Register(srv, methodPlay, deps.playPaths)
 	ipc.Register(srv, methodPlayLinks, deps.playLinks)
 	ipc.Register(srv, methodRadioPlay, deps.playStation)
@@ -283,6 +284,19 @@ func (d Deps) status(ctx context.Context, _ ipc.None) (Status, error) {
 //   - error: the controller failure.
 func (d Deps) volume(ctx context.Context, params volumeParams) (ipc.None, error) {
 	return ipc.None{}, failed("set volume", d.Ctrl.SetVolume(ctx, params.Volume))
+}
+
+// sleep sets the sleep timer.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the timer, or the zero timer to turn it off.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the controller failure.
+func (d Deps) sleep(ctx context.Context, params Sleep) (ipc.None, error) {
+	return ipc.None{}, failed("set the sleep timer", d.Ctrl.SetSleep(ctx, params.Timer()))
 }
 
 // failed wraps a controller failure with what was being done.

@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // Controller is the part of the playback controller the methods drive.
@@ -26,6 +27,8 @@ type Controller interface {
 	Remove(ctx context.Context, id uint64) error
 	// Jump plays a queue entry.
 	Jump(ctx context.Context, id uint64) error
+	// SetSleep sets the sleep timer, or turns it off with the zero timer.
+	SetSleep(ctx context.Context, timer sleep.Timer) error
 }
 
 // Editor rearranges the queue in place and leaves the current entry as it is. The playback

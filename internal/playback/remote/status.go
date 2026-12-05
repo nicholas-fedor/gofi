@@ -6,15 +6,19 @@ package remote
 import (
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // Status is the playback state as the protocol carries it.
 type Status struct {
 	// Entry is the entry being heard, or nil when none is. queue.list lists the rest.
 	Entry *Entry `json:"entry,omitempty"`
+	// Sleep is the sleep timer, or nil while it is off.
+	Sleep *Sleep `json:"sleep,omitempty"`
 	// Status is stopped, playing or paused. While the current entry opens, it is what the entry
 	// does once it opens.
 	Status string `json:"status"`
@@ -67,6 +71,15 @@ type Entry struct {
 	Year int `json:"year"`
 }
 
+// Sleep is the sleep timer on the wire: when it runs out, or that it waits for the end of the
+// track. The zero Sleep is off.
+type Sleep struct {
+	// AtMs is when the timer runs out, in milliseconds since the Unix epoch, or 0.
+	AtMs int64 `json:"atMs,omitempty"`
+	// TrackEnd reports whether playback stops at the end of the track that plays.
+	TrackEnd bool `json:"trackEnd,omitempty"`
+}
+
 // QueuePage is part of the queue, as queue.list returns it, or the whole queue, as
 // [Remote.Queue] returns it.
 type QueuePage struct {
@@ -99,6 +112,12 @@ func statusOf(st *playback.State) Status {
 
 	var current *Entry
 
+	var slept *Sleep
+
+	if st.Sleep.On() {
+		slept = new(sleepOf(st.Sleep))
+	}
+
 	if i := st.Index(); i >= 0 {
 		current = new(entryOf(&st.Queue[i]))
 	}
@@ -120,7 +139,38 @@ func statusOf(st *playback.State) Status {
 		Shuffle:      st.Shuffle,
 		Muted:        st.Muted,
 		Loading:      st.Loading,
+		Sleep:        slept,
 	}
+}
+
+// Timer returns the sleep timer the wire form carries.
+//
+// Returns:
+//   - sleep.Timer: the timer, the zero timer for the zero Sleep.
+func (s Sleep) Timer() sleep.Timer {
+	timer := sleep.Timer{At: time.Time{}, TrackEnd: s.TrackEnd}
+	if s.AtMs != 0 {
+		timer.At = time.UnixMilli(s.AtMs)
+	}
+
+	return timer
+}
+
+// sleepOf converts a sleep timer to its wire form.
+//
+// Parameters:
+//   - timer: the timer.
+//
+// Returns:
+//   - Sleep: the wire form.
+func sleepOf(timer sleep.Timer) Sleep {
+	var at int64
+
+	if !timer.At.IsZero() {
+		at = timer.At.UnixMilli()
+	}
+
+	return Sleep{AtMs: at, TrackEnd: timer.TrackEnd}
 }
 
 // queueOf converts queue entries to their wire form.

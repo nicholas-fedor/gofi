@@ -160,6 +160,6 @@ func TestRegisterCmds(t *testing.T) {
 		"auth", "config", "debug", "doctor", "favorite", "history", "local", "playlist", "podcast", "radio",
 		"scrobble", "serve", "source", "theme", "version",
 		"play", "pause", "resume", "toggle", "stop", "next", "prev", "seek", "volume", "repeat",
-		"shuffle", "status", "queue", "quit",
+		"shuffle", "sleep", "status", "queue", "quit",
 	}, names)
 }

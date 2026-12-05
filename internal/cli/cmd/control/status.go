@@ -45,7 +45,7 @@ func showStatus(ctx context.Context, player Player, out io.Writer) error {
 		return wrap("status", err)
 	}
 
-	return writeStatus(out, &st)
+	return writeStatus(out, &st, time.Now())
 }
 
 // showStatusJSON writes the playback state as JSON.
@@ -82,7 +82,7 @@ func followJSON(ctx context.Context, dataDir string, retry time.Duration, out io
 	offline := remote.Status{
 		Status: offlineStatus, Repeat: "", Error: "", StreamTitle: "", StreamArt: "", Entry: nil, Version: 0,
 		QueueVersion: 0, Current: 0, PositionMs: 0, DurationMs: 0, QueueLength: 0, Volume: 0, Shuffle: false,
-		Muted: false, Loading: false,
+		Muted: false, Loading: false, Sleep: nil,
 	}
 
 	return remote.Follow(ctx, dataDir, retry, //nolint:wrapcheck // The write and connect failures say what failed.
@@ -103,27 +103,29 @@ func followJSON(ctx context.Context, dataDir string, retry time.Duration, out io
 //   - error: nil when ctx was canceled, or the failure that ended the follow.
 func followText(ctx context.Context, dataDir string, retry time.Duration, out io.Writer) error {
 	return remote.Follow(ctx, dataDir, retry, //nolint:wrapcheck // The write and connect failures say what failed.
-		func(st *remote.Status) error { return writeStatus(out, st) },
+		func(st *remote.Status) error { return writeStatus(out, st, time.Now()) },
 		func() error { return output.Line(out, "%v\n", ipc.ErrNotRunning) })
 }
 
 // writeStatus writes the playback state as two lines: what is playing, then the position,
-// volume, repeat and shuffle. While the current entry opens, the status reads loading.
+// volume, repeat and shuffle, and the sleep timer while it is set. While the current entry opens,
+// the status reads loading.
 //
 // Parameters:
 //   - out: where the text goes.
 //   - st: the state.
+//   - now: the time the sleep timer counts from.
 //
 // Returns:
 //   - error: the write failure.
-func writeStatus(out io.Writer, st *remote.Status) error {
-	now := "nothing queued"
+func writeStatus(out io.Writer, st *remote.Status, now time.Time) error {
+	playing := "nothing queued"
 	if entry, ok := current(st); ok {
-		now = describe(&entry)
+		playing = describe(&entry)
 
 		// A radio station shows what is on air before the station's name.
 		if st.StreamTitle != "" {
-			now = st.StreamTitle + separator + entry.Title
+			playing = st.StreamTitle + separator + entry.Title
 		}
 	}
 
@@ -142,10 +144,15 @@ func writeStatus(out io.Writer, st *remote.Status) error {
 		status = loadingStatus
 	}
 
-	err := output.Line(out, "%s  %s\n%s / %s%svolume %s%srepeat %s%sshuffle %s\n",
-		status, now,
+	slept := ""
+	if st.Sleep != nil {
+		slept = separator + "sleep " + sleepText(st.Sleep.Timer(), now)
+	}
+
+	err := output.Line(out, "%s  %s\n%s / %s%svolume %s%srepeat %s%sshuffle %s%s\n",
+		status, playing,
 		format.Clock(msDuration(st.PositionMs)), format.Clock(msDuration(st.DurationMs)), separator,
-		volume, separator, st.Repeat, separator, shuffle)
+		volume, separator, st.Repeat, separator, shuffle, slept)
 	if err != nil {
 		return err
 	}

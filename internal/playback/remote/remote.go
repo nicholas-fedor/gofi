@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // Remote is the running gofi's playback and queue over the socket, as the commands drive them.
@@ -289,6 +290,20 @@ func (r Remote) SetRepeat(ctx context.Context, mode queue.Repeat) error {
 //   - error: the call failure.
 func (r Remote) SetShuffle(ctx context.Context, on bool) error {
 	_, err := ipc.Call(ctx, r.Client, methodShuffle, shuffleParams{On: on})
+
+	return err //nolint:wrapcheck // The call says what failed.
+}
+
+// SetSleep sets the sleep timer, or turns it off with the zero timer.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - timer: the timer.
+//
+// Returns:
+//   - error: the call failure.
+func (r Remote) SetSleep(ctx context.Context, timer sleep.Timer) error {
+	_, err := ipc.Call(ctx, r.Client, methodSleep, sleepOf(timer))
 
 	return err //nolint:wrapcheck // The call says what failed.
 }

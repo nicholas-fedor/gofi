@@ -37,6 +37,16 @@ const (
 // trackNoun counts tracks, as in 18 tracks.
 const trackNoun = "track"
 
+// Units of [Minutes].
+const (
+	// minutesPerHour is the minutes in an hour.
+	minutesPerHour = 60
+	// minutesUnit follows a count of minutes.
+	minutesUnit = " min"
+	// hoursUnit follows a count of hours.
+	hoursUnit = " h"
+)
+
 // Thousands formats n with commas between groups of three digits, such as 1,046.
 //
 // Parameters:
@@ -175,6 +185,32 @@ func ListLength(length time.Duration) string {
 	}
 
 	return Clock(length)
+}
+
+// Minutes formats a length to the nearest minute, in hours and minutes, such as a playlist's
+// length or the time a sleep timer has left. Under a minute reads as 1 min.
+//
+// Parameters:
+//   - length: the length, or 0 or less when unknown.
+//
+// Returns:
+//   - string: such as 27 h 48 min, 3 h or 48 min, or "" when the length is unknown.
+func Minutes(length time.Duration) string {
+	if length <= 0 {
+		return ""
+	}
+
+	total := max(int(length.Round(time.Minute)/time.Minute), 1)
+	hours, minutes := total/minutesPerHour, total%minutesPerHour
+
+	switch {
+	case hours == 0:
+		return strconv.Itoa(minutes) + minutesUnit
+	case minutes == 0:
+		return strconv.Itoa(hours) + hoursUnit
+	default:
+		return strconv.Itoa(hours) + hoursUnit + " " + strconv.Itoa(minutes) + minutesUnit
+	}
 }
 
 // AlbumLength formats an album's length as its total minutes and seconds, however many minutes

@@ -81,42 +81,51 @@ func TestShowStatus(t *testing.T) {
 //   - an empty queue.
 //   - an entry that is opening.
 //   - a muted output, whose volume is the level it returns to.
+//   - a set sleep timer, with the time it has left.
 func TestWriteStatus(t *testing.T) {
 	t.Parallel()
 
 	st := designStatus()
 
 	var out bytes.Buffer
-	require.NoError(t, writeStatus(&out, &st))
+	require.NoError(t, writeStatus(&out, &st, time.Now()))
 	assert.Equal(t, "paused  untitled\n1:01 / 1:02:05 · volume 70% · repeat all · shuffle on\n", out.String())
 
 	st = remote.Status{Status: "stopped", Repeat: "off", Error: "decode failed", Volume: 1}
 	out.Reset()
-	require.NoError(t, writeStatus(&out, &st))
+	require.NoError(t, writeStatus(&out, &st, time.Now()))
 	assert.Equal(t, "stopped  nothing queued\n0:00 / 0:00 · volume 100% · repeat off · shuffle off\n"+
 		"error  decode failed\n", out.String())
 
-	require.ErrorIs(t, writeStatus(failWriter{}, &st), errWrite)
+	require.ErrorIs(t, writeStatus(failWriter{}, &st, time.Now()), errWrite)
 
 	muted := designStatus()
 	muted.Muted = true
 	out.Reset()
-	require.NoError(t, writeStatus(&out, &muted))
+	require.NoError(t, writeStatus(&out, &muted, time.Now()))
 	assert.Contains(t, out.String(), " · volume 70% muted · ")
 
 	radio := designStatus()
 	radio.StreamTitle = "Air - La femme d'argent"
 
 	out.Reset()
-	require.NoError(t, writeStatus(&out, &radio))
+	require.NoError(t, writeStatus(&out, &radio, time.Now()))
 	assert.True(t, strings.HasPrefix(out.String(), "paused  Air - La femme d'argent · untitled\n"))
 
 	loading := designStatus()
 	loading.Status, loading.Loading = "playing", true
 
 	out.Reset()
-	require.NoError(t, writeStatus(&out, &loading))
+	require.NoError(t, writeStatus(&out, &loading, time.Now()))
 	assert.True(t, strings.HasPrefix(out.String(), "loading  untitled\n"), "an entry that opens reads loading")
+
+	now := time.UnixMilli(1_800_000_000_000)
+	slept := designStatus()
+	slept.Sleep = &remote.Sleep{AtMs: now.Add(24 * time.Minute).UnixMilli(), TrackEnd: false}
+
+	out.Reset()
+	require.NoError(t, writeStatus(&out, &slept, now))
+	assert.Contains(t, out.String(), " · shuffle on · sleep in 24 min\n", "a set sleep timer ends the line")
 }
 
 // TestWriteStatusJSON covers the state written as one JSON line.

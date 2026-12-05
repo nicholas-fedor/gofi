@@ -20,6 +20,7 @@ These commands control the running gofi, and need one to be running:
 | [`gofi volume LEVEL`](/cli-reference/volume/)                                                                           | Sets the volume in percent, or changes it by an offset such as `+5`                   |
 | [`gofi repeat off\|all\|one`](/cli-reference/repeat/)                                                                   | Sets the repeat mode                                                                  |
 | [`gofi shuffle [on\|off]`](/cli-reference/shuffle/)                                                                     | Turns shuffle on or off, or flips it                                                  |
+| [`gofi sleep [DURATION\|end\|off]`](/cli-reference/sleep/)                                                            | Pauses after a while, such as `30m`, or stops at the end of the track, or shows when  |
 | [`gofi status`](/cli-reference/status/)                                                                                 | Shows what is playing, once or as it changes                                          |
 | [`gofi queue`](/cli-reference/queue/)                                                                                   | Lists the queue, and `add`, `remove`, `jump`, `move`, `clear` and `reshuffle` edit it |
 | [`gofi radio play NAME`](/cli-reference/radio/play/)                                                                    | Plays a saved station                                                                 |
@@ -27,7 +28,7 @@ These commands control the running gofi, and need one to be running:
 | [`gofi playlist play NAME`](/cli-reference/playlist/play/)                                                              | Plays one of your [playlists](/playback/playlists/), with `--shuffle` to shuffle it   |
 | [`gofi quit`](/cli-reference/quit/)                                                                                     | Stops [`gofi serve`](/desktop/#background-service). A gofi that runs its own TUI refuses, since that TUI quits it|
 
-On success they print nothing, except `status` and `queue`, which print what they show, `podcast play`, which names the episode it plays, and `playlist play`, which names the playlist and counts its tracks. With no gofi running, each prints `gofi: gofi is not running` and exits with status 1. They never start gofi themselves.
+On success they print nothing, except `status`, `queue` and `sleep` with no argument, which print what they show, `podcast play`, which names the episode it plays, and `playlist play`, which names the playlist and counts its tracks. With no gofi running, each prints `gofi: gofi is not running` and exits with status 1. They never start gofi themselves.
 
 A negative offset needs `--` before it, so that it is not read as a flag:
 
@@ -47,7 +48,7 @@ playing  Angel · Massive Attack · Mezzanine
 0:30 / 6:19 · volume 50% · repeat off · shuffle off
 ```
 
-The first line is the status and the track, or `nothing queued`. The status reads `loading` while the track opens, as a YouTube video or a song on a slow server can take a few seconds to. A station shows the song it names and the station. An `error` line follows when a track failed to play.
+The first line is the status and the track, or `nothing queued`. The second line ends with `sleep in 24 min` or `sleep at the end of the track` while a [sleep timer](/playback/sleep-timer/) is set. The status reads `loading` while the track opens, as a YouTube video or a song on a slow server can take a few seconds to. A station shows the song it names and the station. An `error` line follows when a track failed to play.
 
 `--follow` keeps printing the state as it changes, and `--json` prints it as JSON, one object per line. Together they suit a status bar or a script:
 

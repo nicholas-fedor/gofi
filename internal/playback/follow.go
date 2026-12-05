@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // dropNext drops the track queued after the decoding one, if any.
@@ -133,6 +134,13 @@ func (c *Controller) syncNext(ctx context.Context) {
 		return
 	}
 
+	if c.state.Sleep.TrackEnd {
+		// Playback stops at the end of this track, so nothing follows it.
+		c.openAhead(ctx, 0, nil)
+
+		return
+	}
+
 	c.openAhead(ctx, c.queue.Following(from, c.state.Repeat, true), nil)
 }
 
@@ -191,7 +199,8 @@ func (c *Controller) follow(pos engine.Position) {
 //   - the decoding track's first frames may still be on their way to the device.
 //   - the entry to follow the last decoded track may still open, which makes it current and
 //     loading.
-//   - the queue ran out, which stops playback.
+//   - the queue ran out, which stops playback, or the sleep timer stops it at the end of this
+//     track.
 func (c *Controller) heardAll() {
 	cur, _ := c.engine.Tracks()
 
@@ -201,9 +210,18 @@ func (c *Controller) heardAll() {
 	case c.jobs.Ahead() != nil:
 		c.promote()
 	default:
-		// The queue ran out and its last audio has been heard. Resume starts over.
+		// The queue ran out, or the sleep timer stopped it at the end of this track, and its last
+		// audio has been heard. With the timer, the queue waits at the entry that follows.
+		// Otherwise Resume starts over.
+		var next uint64
+
+		if c.state.Sleep.TrackEnd {
+			next = c.queue.Following(c.state.Current, c.state.Repeat, true)
+			c.state.Sleep = sleep.Timer{At: time.Time{}, TrackEnd: false}
+		}
+
 		c.stopPlayback()
-		c.moved(c.state.Current, 0)
+		c.moved(c.state.Current, next)
 	}
 }
 

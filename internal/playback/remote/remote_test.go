@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // TestMain runs the tests away from the real home directory, where a follow finds the socket of
@@ -48,6 +49,13 @@ func TestClientDrivesTheController(t *testing.T) {
 	ctrl.EXPECT().SetVolume(mock.Anything, 0.5).Return(nil).Once()
 	ctrl.EXPECT().SetRepeat(mock.Anything, queue.RepeatOne).Return(nil).Once()
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
+
+	timed := sleep.Timer{At: time.UnixMilli(1_800_000_000_000), TrackEnd: false}
+	trackEnd := sleep.Timer{At: time.Time{}, TrackEnd: true}
+
+	ctrl.EXPECT().SetSleep(mock.Anything, timed).Return(nil).Once()
+	ctrl.EXPECT().SetSleep(mock.Anything, trackEnd).Return(nil).Once()
+	ctrl.EXPECT().SetSleep(mock.Anything, sleep.Timer{}).Return(nil).Once()
 	ctrl.EXPECT().Remove(mock.Anything, uint64(7)).Return(nil).Once()
 	r.stations.EXPECT().Station(mock.Anything, "Groove Salad").Return(station, nil).Once()
 	r.stations.EXPECT().Station(mock.Anything, "Nope").Return(queue.Item{}, errRefused).Once()
@@ -65,6 +73,9 @@ func TestClientDrivesTheController(t *testing.T) {
 	require.NoError(t, client.SetVolume(ctx, 0.5))
 	require.NoError(t, client.SetRepeat(ctx, queue.RepeatOne))
 	require.NoError(t, client.SetShuffle(ctx, true))
+	require.NoError(t, client.SetSleep(ctx, timed))
+	require.NoError(t, client.SetSleep(ctx, trackEnd))
+	require.NoError(t, client.SetSleep(ctx, sleep.Timer{}))
 	require.NoError(t, client.Remove(ctx, 7))
 	require.NoError(t, client.Jump(ctx, 8))
 	require.NoError(t, client.PlayStation(ctx, "Groove Salad"))

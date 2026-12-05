@@ -5,6 +5,7 @@ package control
 
 import (
 	"context"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -36,6 +37,7 @@ func NewCommands(rootFlags *root.Flags) []*cobra.Command {
 		volumeCommand(rootFlags),
 		repeatCommand(rootFlags),
 		shuffleCommand(rootFlags),
+		sleepCommand(rootFlags),
 		statusCommand(rootFlags),
 		queueCommand(rootFlags),
 		transportCommand(rootFlags, "quit", "Stop gofi serve, the background service", Player.Quit),
@@ -127,6 +129,29 @@ func shuffleCommand(rootFlags *root.Flags) *cobra.Command {
 		Args:      cobra.MaximumNArgs(1),
 		ValidArgs: []string{"on", "off"},
 		RunE:      withArgs(rootFlags, setShuffle),
+	}
+}
+
+// sleepCommand returns sleep.
+//
+// Parameters:
+//   - rootFlags: the root flags.
+//
+// Returns:
+//   - *cobra.Command: the command.
+func sleepCommand(rootFlags *root.Flags) *cobra.Command {
+	return &cobra.Command{
+		Use:   "sleep [DURATION|MINUTES|end|off]",
+		Short: "Pause playback after a while or at the end of the track, or show when",
+		Long: "Pause playback after a while or at the end of the track, or show when. A duration such as 30m or " +
+			"a number of minutes pauses once that time has passed. end stops at the end of the track that " +
+			"plays, with the queue kept at the next entry. off turns the timer off.",
+		Example:   "  gofi sleep 30m\n  gofi sleep 45\n  gofi sleep end\n  gofi sleep off",
+		Args:      cobra.MaximumNArgs(1),
+		ValidArgs: []string{sleepEnd, sleepOff},
+		RunE: withPlayer(rootFlags, func(cmd *cobra.Command, args []string, player Player) error {
+			return setSleep(cmd.Context(), player, args, cmd.OutOrStdout(), time.Now())
+		}),
 	}
 }
 

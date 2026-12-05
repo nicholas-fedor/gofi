@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -1041,6 +1042,63 @@ func (_c *MockPlayer_SetShuffle_Call) Return(err error) *MockPlayer_SetShuffle_C
 }
 
 func (_c *MockPlayer_SetShuffle_Call) RunAndReturn(run func(ctx context.Context, on bool) error) *MockPlayer_SetShuffle_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetSleep provides a mock function for the type MockPlayer
+func (_mock *MockPlayer) SetSleep(ctx context.Context, timer sleep.Timer) error {
+	ret := _mock.Called(ctx, timer)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetSleep")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, sleep.Timer) error); ok {
+		r0 = returnFunc(ctx, timer)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockPlayer_SetSleep_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetSleep'
+type MockPlayer_SetSleep_Call struct {
+	*mock.Call
+}
+
+// SetSleep is a helper method to define mock.On call
+//   - ctx context.Context
+//   - timer sleep.Timer
+func (_e *MockPlayer_Expecter) SetSleep(ctx any, timer any) *MockPlayer_SetSleep_Call {
+	return &MockPlayer_SetSleep_Call{Call: _e.mock.On("SetSleep", ctx, timer)}
+}
+
+func (_c *MockPlayer_SetSleep_Call) Run(run func(ctx context.Context, timer sleep.Timer)) *MockPlayer_SetSleep_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 sleep.Timer
+		if args[1] != nil {
+			arg1 = args[1].(sleep.Timer)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockPlayer_SetSleep_Call) Return(err error) *MockPlayer_SetSleep_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockPlayer_SetSleep_Call) RunAndReturn(run func(ctx context.Context, timer sleep.Timer) error) *MockPlayer_SetSleep_Call {
 	_c.Call.Return(run)
 	return _c
 }

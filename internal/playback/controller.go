@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // Opener opens queue items for decoding, as the controller's one port to the sources.
@@ -206,7 +207,7 @@ func (c *Controller) Run(ctx context.Context) error {
 			c.syncNext(ctx)
 			c.changed()
 		case <-ticker.C:
-			c.onTick()
+			c.onTick(ctx)
 		}
 	}
 }
@@ -302,11 +303,31 @@ func (c *Controller) interval() time.Duration {
 }
 
 // onTick takes the titles the live streams set and refreshes the position. It publishes a
-// snapshot when either changed.
-func (c *Controller) onTick() {
-	titled := c.streams.Take(c.tracks.All(), c.queue)
+// snapshot when either changed, and on every tick while the sleep timer is set for a time. Once
+// that time comes, it pauses playback and turns the timer off.
+//
+// Parameters:
+//   - ctx: bounds the pause, which reopens a live stream paused.
+func (c *Controller) onTick(ctx context.Context) {
+	if c.state.Sleep.Due(time.Now()) {
+		c.state.Sleep = sleep.Timer{At: time.Time{}, TrackEnd: false}
 
-	if c.refresh() || titled {
+		err := c.pausePlayback(ctx)
+		if err != nil {
+			c.state.Err = err
+		}
+
+		c.changed()
+
+		return
+	}
+
+	titled := c.streams.Take(c.tracks.All(), c.queue)
+	timed := !c.state.Sleep.At.IsZero()
+
+	// A timer for a time counts down while playback is paused too, so its subscribers hear of
+	// each tick.
+	if c.refresh() || titled || timed {
 		c.publish()
 	}
 }

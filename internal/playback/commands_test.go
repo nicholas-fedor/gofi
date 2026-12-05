@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
 // TestPlayAdvancesThroughQueue covers that Play starts the chosen entry and that playback moves
@@ -397,4 +398,33 @@ func TestRestoreVolume(t *testing.T) {
 			assert.InDelta(t, tt.want, h.sink.Volume(), 0)
 		})
 	}
+}
+
+// TestSleepAtTime covers a sleep timer set for a time. Playback plays on until the time comes,
+// then pauses, and the timer turns off. A timer that runs out while paused turns off and leaves
+// playback as it is.
+func TestSleepAtTime(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	h := newHarness(t, map[string]int{"a": 100000})
+	require.NoError(t, h.c.Play(ctx, items("a"), 0))
+	require.NoError(t, h.c.SetSleep(ctx, sleep.In(time.Now(), time.Hour)))
+
+	st := h.tick(t)
+	assert.Equal(t, StatusPlaying, st.Status, "the time has not come")
+	assert.True(t, st.Sleep.On())
+
+	require.NoError(t, h.c.SetSleep(ctx, sleep.In(time.Now(), -time.Second)))
+
+	st = h.tick(t)
+	assert.Equal(t, StatusPaused, st.Status, "the time has come")
+	assert.False(t, st.Sleep.On(), "the timer turns off")
+	assert.False(t, h.sink.Playing())
+
+	require.NoError(t, h.c.SetSleep(ctx, sleep.In(time.Now(), -time.Second)))
+
+	st = h.tick(t)
+	assert.Equal(t, StatusPaused, st.Status)
+	assert.False(t, st.Sleep.On(), "a timer that runs out while paused turns off")
 }

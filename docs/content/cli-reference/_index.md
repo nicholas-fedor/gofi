@@ -96,6 +96,7 @@ gofi [command]
 | [gofi seek](/cli-reference/seek/) | Seek to a position such as 1:30, or by an offset such as +10s |
 | [gofi serve](/cli-reference/serve/) | Run gofi in the background without the TUI |
 | [gofi shuffle](/cli-reference/shuffle/) | Turn shuffle on or off, or flip it |
+| [gofi sleep](/cli-reference/sleep/) | Pause playback after a while or at the end of the track, or show when |
 | [gofi source](/cli-reference/source/) | Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks |
 | [gofi source add](/cli-reference/source/add/) | Add a music server |
 | [gofi source add jellyfin](/cli-reference/source/add/jellyfin/) | Add a Jellyfin server, with a password or a Quick Connect code |

@@ -5,9 +5,7 @@ package detail
 
 import (
 	"slices"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/format"
@@ -56,8 +54,6 @@ const (
 	playsNoun = "play"
 	// noPlaysCopy is the one row of a history with no plays. No board shows it.
 	noPlaysCopy = "No plays yet"
-	// minutesPerHour is the minutes in an hour, which a playlist's length counts in.
-	minutesPerHour = 60
 )
 
 // heldBack reports whether the cursor of a playlist's detail is on a track its source lists but
@@ -138,7 +134,7 @@ func meta(open *Detail) string {
 	}
 
 	count, length := detail.Totals(&open.album, &open.list)
-	parts := []string{caption.PlaylistCount(open.album.Source, count, open.kinds), LengthText(length)}
+	parts := []string{caption.PlaylistCount(open.album.Source, count, open.kinds), format.Minutes(length)}
 
 	return strings.Join(
 		slices.DeleteFunc(parts, func(part string) bool { return part == "" }), detail.MetaSeparator,
@@ -341,33 +337,4 @@ func playIcon(key string) string {
 	}
 
 	return style.IconTracks
-}
-
-// LengthText formats a playlist's length in hours and minutes, as the playlist detail and the
-// delete dialog show it.
-//
-// It reads such as 27 h 48 min, or 48 min under an hour and 3 h on the hour. A length under a
-// minute counts as a minute.
-//
-// Parameters:
-//   - length: the length, or 0 or less when unknown.
-//
-// Returns:
-//   - string: the length, or "" when it is unknown.
-func LengthText(length time.Duration) string {
-	if length <= 0 {
-		return ""
-	}
-
-	total := max(int(length.Round(time.Minute)/time.Minute), 1)
-	hours, minutes := total/minutesPerHour, total%minutesPerHour
-
-	switch {
-	case hours == 0:
-		return strconv.Itoa(minutes) + " min"
-	case minutes == 0:
-		return strconv.Itoa(hours) + " h"
-	default:
-		return strconv.Itoa(hours) + " h " + strconv.Itoa(minutes) + " min"
-	}
 }
