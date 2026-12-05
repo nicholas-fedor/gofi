@@ -397,3 +397,26 @@ func TestSectionPageRefusals(t *testing.T) {
 		}
 	}
 }
+
+// TestAlbumOrderReversed covers each album order's sort parameter run the other way: the first
+// field takes the other direction and the tiebreaks stay. The random order is refused that way.
+func TestAlbumOrderReversed(t *testing.T) {
+	t.Parallel()
+
+	for sort, want := range map[catalog.AlbumSort]string{
+		catalog.SortAdded: "addedAt", catalog.SortName: "titleSort:desc",
+		catalog.SortArtist: "artist.titleSort:desc,album.titleSort,album.index,album.id,album.originallyAvailableAt",
+		catalog.SortYear:   "year:desc,titleSort", catalog.SortPlays: "viewCount",
+	} {
+		got, err := albumOrder(&catalog.AlbumQuery{
+			Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: sort, Reversed: true,
+		})
+		require.NoError(t, err, sort.String())
+		assert.Equal(t, want, got, sort.String())
+	}
+
+	_, err := albumOrder(&catalog.AlbumQuery{
+		Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: catalog.SortRandom, Reversed: true,
+	})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+}

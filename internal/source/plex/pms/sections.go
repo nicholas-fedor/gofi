@@ -36,6 +36,16 @@ const (
 	oldestFirst = "year,titleSort"
 	// mostPlayed sorts albums by how many times they were played, most first.
 	mostPlayed = "viewCount:desc"
+	// oldestAdded sorts a listing by when the server added each item, oldest first.
+	oldestAdded = "addedAt"
+	// byTitleBackward sorts a listing by each item's sort title, Z to A.
+	byTitleBackward = "titleSort:desc"
+	// byArtistBackward sorts albums by album artist from Z to A, each artist's albums by title.
+	byArtistBackward = "artist.titleSort:desc,album.titleSort,album.index,album.id,album.originallyAvailableAt"
+	// newestYearFirst sorts albums by year, newest first, and then by title.
+	newestYearFirst = "year:desc,titleSort"
+	// leastPlayed sorts albums by how many times they were played, least first.
+	leastPlayed = "viewCount"
 	// shuffled lists items in a random order, shuffled again on every request. Servers do not
 	// advertise it among their album sorts, but other Plex clients rely on it.
 	shuffled = "random"
@@ -71,7 +81,7 @@ const (
 func (s *MediaServer) Albums(
 	ctx context.Context, sectionKey string, query *catalog.AlbumQuery, start, size int,
 ) ([]Metadata, int, error) {
-	order, err := albumOrder(query.Sort)
+	order, err := albumOrder(query)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -140,31 +150,46 @@ func (s *MediaServer) Artists(ctx context.Context, sectionKey string, start, siz
 	return s.sectionPage(ctx, sectionKey, url.Values{typeParam: {artistType}, "sort": {byTitle}}, start, size)
 }
 
-// albumOrder returns the sort parameter that lists a music library's albums in an order.
+// albumOrder returns the sort parameter that lists a music library's albums in a query's order,
+// either way. Run the other way, an order's first field takes the other direction and its
+// tiebreaks stay as they are.
 //
 // Parameters:
-//   - sort: the order.
+//   - query: the listing, whose order and direction are read.
 //
 // Returns:
 //   - string: the sort parameter, such as addedAt:desc.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order.
-func albumOrder(sort catalog.AlbumSort) (string, error) {
-	switch sort {
+//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, or the random order run
+//     the other way.
+func albumOrder(query *catalog.AlbumQuery) (string, error) {
+	var forward, backward string
+
+	switch query.Sort {
 	case catalog.SortAdded:
-		return newestFirst, nil
+		forward, backward = newestFirst, oldestAdded
 	case catalog.SortName:
-		return byTitle, nil
+		forward, backward = byTitle, byTitleBackward
 	case catalog.SortArtist:
-		return byArtistAlbums, nil
+		forward, backward = byArtistAlbums, byArtistBackward
 	case catalog.SortYear:
-		return oldestFirst, nil
+		forward, backward = oldestFirst, newestYearFirst
 	case catalog.SortPlays:
-		return mostPlayed, nil
+		forward, backward = mostPlayed, leastPlayed
 	case catalog.SortRandom:
+		if query.Reversed {
+			return "", fmt.Errorf("list albums: %w: %s reversed", catalog.ErrUnsupportedSort, query.Sort)
+		}
+
 		return shuffled, nil
 	default:
-		return "", fmt.Errorf("list albums: %w: %s", catalog.ErrUnsupportedSort, sort)
+		return "", fmt.Errorf("list albums: %w: %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
+
+	if query.Reversed {
+		return backward, nil
+	}
+
+	return forward, nil
 }
 
 // sectionPage returns one page of a music library's items, through a single request. A page of

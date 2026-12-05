@@ -239,13 +239,16 @@ func (s *server) Refresh(ctx context.Context) (*pms.MediaServer, error) {
 	return transient, nil
 }
 
-// Reversible returns no album orders: the listing walks every music library and merges their
-// pages in one direction only.
+// Reversible returns the album orders the server lists the other way: every order but the
+// random one, through a sort field's :desc. Each library runs the order the other way, and the
+// libraries keep their own order.
 //
 // Returns:
-//   - []catalog.AlbumSort: nil.
+//   - []catalog.AlbumSort: the orders, in a new slice.
 func (s *server) Reversible() []catalog.AlbumSort {
-	return nil
+	return []catalog.AlbumSort{
+		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
+	}
 }
 
 // Source returns the playback source.
