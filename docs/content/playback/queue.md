@@ -24,15 +24,16 @@ With shuffle off, the queue keeps its order and the entries before the chosen tr
 
 A track that takes a moment to open, such as a YouTube video or a song on a slow server, shows `◐ loading` in place of the elapsed time until it plays. The keys keep working meanwhile, and skipping or playing something else drops the open.
 
-From the shell, `gofi play` replaces the queue with files and folders:
+From the shell, `gofi play` replaces the queue with files and folders, or with [YouTube links](/sources/youtube/#what-plays):
 
 ```bash
 gofi play ~/Music/Massive\ Attack/Mezzanine
 gofi play song.flac other.mp3
+gofi play https://youtu.be/dQw4w9WgXcQ
 gofi play
 ```
 
-A folder becomes every audio file under it, in name order, counting subfolders. A file you name is always taken. Files in your [music folders](/sources/local/) carry their tags and ReplayGain data, and any other file plays under its file name. With no paths, `gofi play` resumes, as `gofi resume` does.
+A folder becomes every audio file under it, in name order, counting subfolders. A file you name is always taken. Files in your [music folders](/sources/local/) carry their tags and ReplayGain data, and any other file plays under its file name. Links and files cannot be mixed in one command. With no paths or links, `gofi play` resumes, as `gofi resume` does.
 
 [`gofi radio play`](/cli-reference/radio/play/) replaces the queue with a station, and [`gofi podcast play`](/sources/podcasts/#playing-an-episode) with one podcast episode, which starts where it stopped.
 

@@ -185,7 +185,7 @@ func TestArtistsSourceMenu(t *testing.T) {
 }
 
 // TestBackground covers a right click on the panel's background giving the Artists view's own
-// menu: Source…, Find… and Refresh.
+// menu: Sort…, Source…, Find… and Refresh.
 func TestBackground(t *testing.T) {
 	t.Parallel()
 
@@ -194,7 +194,11 @@ func TestBackground(t *testing.T) {
 	own, cmd, ok := s.Context(view.BackgroundZone{})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, view.ContextMenu{Title: title, Entries: view.BrowseEntries(), Places: nil}, own)
+	assert.Equal(t, view.ContextMenu{
+		Title:   title,
+		Entries: append([]menu.ContextItem{view.SortEntry()}, view.BrowseEntries()...),
+		Places:  nil,
+	}, own)
 }
 
 // TestCursorZone covers the zone the menu key opens a menu at: the row under the cursor of the

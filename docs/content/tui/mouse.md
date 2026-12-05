@@ -251,9 +251,8 @@ A right click on the main panel where it holds no row, such as below a short lis
 
 | View | Entries |
 |------|---------|
-| Albums, Playlists | Show as grid or Show as list, Sort…, Source…, Find…, Refresh. gofi's own lists offer New playlist… in place of Find…. |
-| Tracks | Sort…, Source…, Find…, Refresh |
-| Artists | Source…, Find…, Refresh |
+| Albums, Playlists | Show as grid or Show as list, Sort…, Source…, Find…, Refresh. gofi's own lists offer New playlist… before Source…, and no Find…. |
+| Tracks, Artists | Sort…, Source…, Find…, Refresh |
 | Queue | Shuffle, Repeat with the mode it switches to, Clear |
 | Radio | Add station…, Import M3U/PLS…, Browse, Refresh |
 | Sources | Add source |

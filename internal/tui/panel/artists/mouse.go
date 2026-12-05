@@ -185,13 +185,15 @@ func (s *State) point(pane pane, index int) tea.Cmd {
 	}
 }
 
-// background returns the Artists view's own menu, for a right click where no row lies: Source…,
-// Find… and Refresh.
+// background returns the Artists view's own menu, for a right click where no row lies: Sort…,
+// Source…, Find… and Refresh.
 //
 // Returns:
 //   - view.ContextMenu: the menu.
 func (s *State) background() view.ContextMenu {
-	return view.ContextMenu{Title: title, Entries: view.BrowseEntries(), Places: nil}
+	entries := append([]menu.ContextItem{view.SortEntry()}, view.BrowseEntries()...)
+
+	return view.ContextMenu{Title: title, Entries: entries, Places: nil}
 }
 
 // markColumn marks the rows of a column of the Artists view. Notes, such as a loading line, get
