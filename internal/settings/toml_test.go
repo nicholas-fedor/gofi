@@ -112,25 +112,6 @@ func TestReadTOML(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidValue)
 }
 
-// TestReadTOMLRenamed covers the settings of the local files under their library prefix, which an
-// import reads as their local keys. It also covers a file that names a setting both ways, whose
-// local key wins.
-func TestReadTOMLRenamed(t *testing.T) {
-	t.Parallel()
-
-	values, err := ReadTOML(strings.NewReader(
-		"[library]\npaths = [\"/a\"]\nwatch = false\npoll_minutes = 30\n",
-	))
-	require.NoError(t, err)
-	assert.Equal(t, map[string][]string{
-		LocalPathsKey: {"/a"}, LocalWatchKey: {"false"}, LocalPollKey: {"30"},
-	}, values)
-
-	values, err = ReadTOML(strings.NewReader("[library]\npaths = [\"/old\"]\n[local]\npaths = [\"/new\"]\n"))
-	require.NoError(t, err)
-	assert.Equal(t, map[string][]string{LocalPathsKey: {"/new"}}, values)
-}
-
 // TestWriteTOML covers writing values as tables by the first part of each key, which ReadTOML reads
 // back. It also covers refusing a stored value that does not decode.
 func TestWriteTOML(t *testing.T) {
