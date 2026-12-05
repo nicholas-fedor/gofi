@@ -49,13 +49,13 @@ const (
 	header = "# Code generated from design/tokens.json by internal/gen. DO NOT EDIT.\n\n"
 	// fileMode is the mode of generated files.
 	fileMode = 0o644
-	// argCount is the number of command-line arguments.
+	// argCount is the number of command-line arguments without the style sheet.
 	argCount = 3
 )
 
 var (
 	// errUsage is returned when the command-line arguments are wrong.
-	errUsage = errors.New("usage: gen TOKENS_JSON OUT_DIR")
+	errUsage = errors.New("usage: gen TOKENS_JSON OUT_DIR [CSS_FILE]")
 	// errThemeKey is returned when a theme key in the token file is not a string.
 	errThemeKey = errors.New("theme key is not a string")
 )
@@ -70,9 +70,10 @@ func main() {
 	}
 }
 
-// run generates one TOML file per theme into the output directory, replacing old files.
+// run generates one TOML file per theme into the output directory, replacing old files. Given a
+// style sheet too, it writes the gofi themes' colors into it.
 func run(args []string) error {
-	if len(args) != argCount {
+	if len(args) != argCount && len(args) != argCount+1 {
 		return errUsage
 	}
 
@@ -107,7 +108,11 @@ func run(args []string) error {
 		}
 	}
 
-	return nil
+	if len(args) == argCount {
+		return nil
+	}
+
+	return writeCSS(args[argCount], &tokens)
 }
 
 // prepareOutput removes the old theme files from out and creates out if it is missing.

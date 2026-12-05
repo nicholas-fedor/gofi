@@ -51,7 +51,7 @@ Only solid colours from tokens are used. There is no opacity, gradient or shadow
   - `appearance` is `dark` or `light`.
   - `adjustments` lists every change made to the upstream palette to meet the contrast policy.
 
-Built-in themes are generated from this file into `internal/tui/foundations/theme/builtin/` by `task generate`. The Terminal (ANSI) theme exists only in code.
+Built-in themes are generated from this file into `internal/tui/foundations/theme/builtin/` by `task generate`, which also writes the gofi Light and gofi Dark colors into the docs site's style sheet. The Terminal (ANSI) theme exists only in code.
 
 | Token             | Used for                                                    |
 |-------------------|-------------------------------------------------------------|

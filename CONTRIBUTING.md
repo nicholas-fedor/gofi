@@ -69,19 +69,19 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 
 ## Other Tasks
 
-| Task                    | Does                                                                   |
-|-------------------------|------------------------------------------------------------------------|
-| `task build`            | Builds `./bin/gofi` without cgo, with the version stamped in           |
-| `task run -- ARGS`      | Builds and runs gofi                                                   |
-| `task install`          | Installs gofi to `$GOBIN`                                              |
-| `task docs`             | Regenerates the Hugo CLI reference in `docs/content/cli-reference/`    |
-| `task mocks`            | Regenerates the mockery mocks                                          |
-| `task generate`         | Regenerates the built-in themes from `design/tokens.json`              |
-| `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures |
-| `task bench`            | Runs the benchmarks                                                    |
-| `task fuzz`             | Runs each fuzz target for 30 seconds, or `FUZZTIME`                    |
-| `task release:snapshot` | Builds every release artifact locally, without signing or publishing   |
-| `task clean`            | Removes `bin/`, `dist/` and the coverage profile                       |
+| Task                    | Does                                                                                       |
+|-------------------------|--------------------------------------------------------------------------------------------|
+| `task build`            | Builds `./bin/gofi` without cgo, with the version stamped in                               |
+| `task run -- ARGS`      | Builds and runs gofi                                                                       |
+| `task install`          | Installs gofi to `$GOBIN`                                                                  |
+| `task docs`             | Regenerates the Hugo CLI reference in `docs/content/cli-reference/`                        |
+| `task mocks`            | Regenerates the mockery mocks                                                              |
+| `task generate`         | Regenerates the built-in themes and the docs site's theme colors from `design/tokens.json` |
+| `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures                     |
+| `task bench`            | Runs the benchmarks                                                                        |
+| `task fuzz`             | Runs each fuzz target for 30 seconds, or `FUZZTIME`                                        |
+| `task release:snapshot` | Builds every release artifact locally, without signing or publishing                       |
+| `task clean`            | Removes `bin/`, `dist/` and the coverage profile                                           |
 
 Run `task docs` after any change to a command's description, arguments, examples or flags, and commit the regenerated pages. `task test` fails while the committed pages differ from what the command tree generates. Run `task mocks` after changing an interface. Never edit the generated mocks, themes or CLI pages by hand.
 
@@ -140,7 +140,7 @@ A change to the layout, copy, keys or colours goes in this order:
 2. Re-export `design/`.
 3. Change the code to match, and run `task generate` if the tokens changed.
 
-`task generate` builds the built-in themes from `tokens.json`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
+`task generate` builds the built-in themes from `tokens.json`, and writes the gofi Light and gofi Dark colors into the docs site's `docs/assets/css/custom.css`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
 
 Code follows the design, never the other way round. [design/README.md](design/README.md) describes the cell grid, the breakpoints and the tokens.
 

@@ -47,6 +47,7 @@
 
 /* gofi Light, and Hextra's primary colour set to its accent. */
 :root {
+  /* The gofi-light colors, generated from design/tokens.json by task generate. */
   --gofi-bg: #fafbfc;
   --gofi-surface: #f0f3f5;
   --gofi-surface-alt: #d9e1e6;
@@ -66,6 +67,8 @@
   --gofi-error: #a12219;
   --gofi-progress-fill: #00606e;
   --gofi-progress-track: #c2ccd3;
+  --gofi-art-placeholder: #d9e1e6;
+  /* End of the gofi-light colors. */
 
   /* The brand ink: the cyan of the logo is too light for text on a light page. */
   --gofi-wordmark: #000000;
@@ -81,6 +84,7 @@
 
 /* gofi Dark. */
 .dark {
+  /* The gofi-dark colors, generated from design/tokens.json by task generate. */
   --gofi-bg: #0e1416;
   --gofi-surface: #141c1f;
   --gofi-surface-alt: #1e2a2f;
@@ -100,6 +104,8 @@
   --gofi-error: #f2868c;
   --gofi-progress-fill: #61e0ee;
   --gofi-progress-track: #33464d;
+  --gofi-art-placeholder: #1a2529;
+  /* End of the gofi-dark colors. */
 
   /* The brand cyan of the logo. */
   --gofi-wordmark: #61e0ee;

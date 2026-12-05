@@ -3,7 +3,7 @@
 
 package theme
 
-//go:generate go run ./internal/gen ../../../../design/tokens.json builtin
+//go:generate go run ./internal/gen ../../../../design/tokens.json builtin ../../../../docs/assets/css/custom.css
 
 import (
 	"errors"
