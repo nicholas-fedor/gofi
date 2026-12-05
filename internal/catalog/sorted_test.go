@@ -292,3 +292,12 @@ func TestSortPlaylistsUnknownSort(t *testing.T) {
 	_, err := SortPlaylists(sourcePlaylists(), PlaylistSort(0))
 	require.ErrorIs(t, err, ErrUnsupportedSort)
 }
+
+// TestSortGenres covers a genre menu's order: names ignoring case and then exactly, each once.
+func TestSortGenres(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, []string{"ambient", "Jazz", "jazz", "Trip hop"},
+		SortGenres([]string{"Trip hop", "jazz", "Jazz", "ambient", "Trip hop", "jazz"}))
+	assert.Empty(t, SortGenres(nil))
+}

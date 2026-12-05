@@ -6,8 +6,6 @@ package subsonic
 import (
 	"context"
 	"fmt"
-	"slices"
-	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -131,9 +129,7 @@ func (s *server) genres(ctx context.Context) ([]string, error) {
 		}
 	}
 
-	slices.SortFunc(names, func(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) })
-
-	return names, nil
+	return catalog.SortGenres(names), nil
 }
 
 // artistAlbums returns one page of an artist's albums, sorted by gofi in query.Sort's order. It
@@ -324,7 +320,7 @@ func (s *server) songs(ctx context.Context, query catalog.ListQuery) (catalog.Pa
 //   - []int: the decades.
 //   - error: always nil, as a Subsonic server is not asked.
 func decades(context.Context) ([]int, error) {
-	this := time.Now().Year() / catalog.DecadeYears * catalog.DecadeYears
+	this := catalog.DecadeOf(time.Now().Year())
 
 	listed := make([]int, 0, (this-oldestDecade)/catalog.DecadeYears+1)
 	for decade := this; decade >= oldestDecade; decade -= catalog.DecadeYears {

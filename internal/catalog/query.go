@@ -190,6 +190,18 @@ func (s PlaylistSort) String() string {
 	}
 }
 
+// DecadeOf returns the first year of the decade a year falls in, as [AlbumQuery.Decade] names it,
+// such as 1990 for 1998.
+//
+// Parameters:
+//   - year: the year.
+//
+// Returns:
+//   - int: the decade's first year.
+func DecadeOf(year int) int {
+	return year / DecadeYears * DecadeYears
+}
+
 // CheckAlbumQuery refuses an album page that starts before the first album or holds none. It
 // refuses an order outside [AlbumSorts] too, and a random order run the other way. None of these
 // then costs a request.

@@ -226,7 +226,7 @@ func (s *server) decades(ctx context.Context) ([]int, error) {
 
 	for _, year := range years {
 		if year > 0 {
-			decades = append(decades, year/catalog.DecadeYears*catalog.DecadeYears)
+			decades = append(decades, catalog.DecadeOf(year))
 		}
 	}
 

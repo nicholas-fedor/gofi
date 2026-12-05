@@ -161,6 +161,20 @@ func playlistCompare(sort PlaylistSort) (func(a, b *DatedPlaylist) int, error) {
 	}
 }
 
+// SortGenres returns genre names in the order a genre menu lists them: by name ignoring case,
+// and then exactly, each name once.
+//
+// Parameters:
+//   - names: the names, which SortGenres reorders.
+//
+// Returns:
+//   - []string: the names, sorted and without repeats.
+func SortGenres(names []string) []string {
+	slices.SortFunc(names, compareNames)
+
+	return slices.Compact(names)
+}
+
 // compareNames compares two names ignoring case and then exactly, so names that differ only
 // in case still have one order.
 //

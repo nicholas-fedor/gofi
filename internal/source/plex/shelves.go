@@ -4,12 +4,11 @@
 package plex
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
@@ -66,12 +65,7 @@ func (s *server) genres(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 
-	// Names sort ignoring case, and then exactly, so that equal names sit together and compact to one.
-	slices.SortFunc(genres, func(a, b string) int {
-		return cmp.Or(strings.Compare(strings.ToLower(a), strings.ToLower(b)), strings.Compare(a, b))
-	})
-
-	return slices.Compact(genres), nil
+	return catalog.SortGenres(genres), nil
 }
 
 // fromSections gathers the choices one filter of each music library's albums offers, renewing the

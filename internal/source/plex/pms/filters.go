@@ -65,7 +65,7 @@ func (s *MediaServer) AlbumDecades(ctx context.Context, sectionKey string) ([]in
 	for i := range choices {
 		year, convErr := strconv.Atoi(choices[i].value(decadeFilter))
 		if convErr == nil && year > 0 {
-			decades = append(decades, year/catalog.DecadeYears*catalog.DecadeYears)
+			decades = append(decades, catalog.DecadeOf(year))
 		}
 	}
 

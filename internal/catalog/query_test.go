@@ -148,3 +148,12 @@ func TestCheckPlaylistQuery(t *testing.T) {
 		})
 	}
 }
+
+// TestDecadeOf covers the decade a year falls in, from its first year to its last.
+func TestDecadeOf(t *testing.T) {
+	t.Parallel()
+
+	for year, want := range map[int]int{1990: 1990, 1998: 1990, 1999: 1990, 2000: 2000, 0: 0} {
+		assert.Equal(t, want, DecadeOf(year), "%+v", year)
+	}
+}
