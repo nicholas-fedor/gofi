@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -23,8 +24,14 @@ import (
 //
 // The dialog holds no lock, so only the update loop may use it.
 type detailsDialog struct {
+	// now returns the time a last play is told against.
+	now func() time.Time
 	// title is the track's title, in the top border.
 	title string
+	// ref is the track's Ref, which its play counts name.
+	ref string
+	// source is the name of the track's source, which its server's count names.
+	source string
 	// rows are the details, in display order.
 	rows []detailRow
 }
@@ -72,14 +79,15 @@ var (
 	_ dialog.OverPanel = (*detailsDialog)(nil)
 )
 
-// newDialog returns the dialog of a track's details.
+// newDialog returns the dialog of a track's details, with its play counts to come.
 //
 // Parameters:
 //   - asked: the track, its source's name and its file.
+//   - now: returns the time a last play is told against.
 //
 // Returns:
 //   - *detailsDialog: the dialog.
-func newDialog(asked *ask.DetailsMsg) *detailsDialog {
+func newDialog(asked *ask.DetailsMsg, now func() time.Time) *detailsDialog {
 	track := &asked.Track
 	year := ""
 
@@ -106,21 +114,36 @@ func newDialog(asked *ask.DetailsMsg) *detailsDialog {
 	}
 
 	return &detailsDialog{
-		title: track.Title,
-		rows:  slices.DeleteFunc(all, func(row detailRow) bool { return strings.TrimSpace(row.Value) == "" }),
+		now: now, title: track.Title, ref: track.Ref, source: asked.Source,
+		rows: slices.DeleteFunc(all, func(row detailRow) bool { return strings.TrimSpace(row.Value) == "" }),
 	}
 }
 
-// Land takes in no outcome, since the dialog makes no call of its own.
+// Land takes in the track's play counts, which add their row after its source, before its file.
+//
+// Parameters:
+//   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: nil.
-//   - bool: false.
-//   - bool: false.
+//   - cmd: nil.
+//   - closed: false.
+//   - ok: whether the message was the track's play counts.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *detailsDialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
-	return nil, false, false
+func (d *detailsDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+	counted, isCount := msg.(countedMsg)
+	if !isCount || counted.ref != d.ref {
+		return nil, false, false
+	}
+
+	at := len(d.rows)
+	if last := len(d.rows) - 1; last >= 0 && d.rows[last].Label == fileLabel {
+		at = last
+	}
+
+	d.rows = slices.Insert(d.rows, at, playRows(&counted, d.source, d.now())...)
+
+	return nil, false, true
 }
 
 // OverPanel marks the dialog as one that shows over the main panel, beside the row it tells of.

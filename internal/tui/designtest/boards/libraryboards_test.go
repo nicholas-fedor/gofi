@@ -6,6 +6,10 @@ package boards
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/library/history"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -167,7 +171,8 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 }
 
 // tracksDetailsBoard builds the Tracks board with the details of Dissolved Girl open, as its context
-// menu's Details… entry opens them.
+// menu's Details… entry opens them. gofi heard the track 12 times, the last time yesterday, so its
+// plays show.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -180,11 +185,35 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 func tracksDetailsBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	t.Helper()
 
-	r := tracksContextBoard(t, board, width, height)
+	r := tracksBuild(keepGirlPlays)(t, board, width, height)
+	r.RightClick(contextCol, contextRow)
 	r.Click(r.Cell("Details…"))
 
 	return r
 }
+
+// keepGirlPlays gives a Tracks board a history in which gofi heard Dissolved Girl 12 times, a day
+// apart, the last time a day before the boards' time.
+//
+// Parameters:
+//   - t: the test.
+//   - cfg: the board's config, whose history it sets.
+func keepGirlPlays(t *testing.T, cfg *rig.Config) {
+	t.Helper()
+
+	cfg.History = history.NewLog(cfg.Session.Store)
+	girl := queue.ItemOf(library.BoardTracks()[0])
+
+	for day := range boardPlays {
+		started := library.BoardNow().AddDate(0, 0, -boardPlays+day)
+		require.NoError(t, cfg.History.Record(t.Context(), &history.Heard{
+			Started: started, StreamTitle: "", Item: girl, Heard: girl.Duration,
+		}))
+	}
+}
+
+// boardPlays is how many times gofi heard Dissolved Girl on the details board.
+const boardPlays = 12
 
 // Where the context menu boards' right clicks land: on Dissolved Girl's title in the Tracks view, on
 // Moon Safari's in the Albums view, on Massive Attack's name in the Artists view, on Late Night's

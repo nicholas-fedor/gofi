@@ -96,7 +96,9 @@ Details… opens the track's details over the main panel, titled with the track.
 - The artist, album, year and genre.
 - Where the track sits on its album, and its length.
 - The format, and the ReplayGain the track's tags give.
-- The source, and for the local files the track's file.
+- The source.
+- How often you played it: gofi's own count, and the server's on Navidrome and other Subsonic servers, Jellyfin and Plex, which counts plays from every app. When it last played, the later of the two. A track never played takes no row. The counts come in a moment after the dialog opens.
+- For the local files, the track's file.
 
 ```text
 ╭─ Dissolved Girl ─────────────────────────────────────────────────────╮
@@ -110,6 +112,7 @@ Details… opens the track's details over the main panel, titled with the track.
 │  Format      FLAC · 16-bit · 44.1 kHz · 1,011 kbps                   │
 │  ReplayGain  track −8.2 dB · album −7.1 dB                           │
 │  Source      Local                                                   │
+│  Plays       12 · last played yesterday                              │
 │  File        /music/Massive Attack/Mezzanine/06 Dissolved Girl.flac  │
 │                                                                      │
 │                                                              Close   │

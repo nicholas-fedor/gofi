@@ -6,6 +6,7 @@ package details
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,7 +26,7 @@ func TestDraw(t *testing.T) {
 	t.Parallel()
 
 	asked := boardAsk()
-	d := newDialog(&asked)
+	d := newDialog(&asked, time.Now)
 	pal := designtest.Palette(t)
 	area := designtest.DialogArea()
 	cv := canvas.New(area.Width, area.Height, pal.Base)

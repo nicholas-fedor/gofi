@@ -5,6 +5,7 @@ package details
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -17,7 +18,7 @@ func TestKey(t *testing.T) {
 	t.Parallel()
 
 	asked := boardAsk()
-	d := newDialog(&asked)
+	d := newDialog(&asked, time.Now)
 
 	for _, key := range []string{keymap.Enter, keymap.Esc, keymap.Close} {
 		cmd, closed := d.Key(key, "")

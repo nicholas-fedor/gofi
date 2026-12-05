@@ -5,6 +5,7 @@ package details
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -14,7 +15,7 @@ func TestClick(t *testing.T) {
 	t.Parallel()
 
 	asked := boardAsk()
-	d := newDialog(&asked)
+	d := newDialog(&asked, time.Now)
 
 	cmd, closed := d.Click(closeControl)
 	assert.Nil(t, cmd)

@@ -10,21 +10,29 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// Spec returns the spec of the dialog of a track's details, which an [ask.DetailsMsg] opens.
+// Spec returns the spec of the dialog of a track's details, which an [ask.DetailsMsg] opens. The
+// dialog counts the track's plays as it opens, and counts that land once it closed are dropped.
+//
+// Parameters:
+//   - deps: what the dialog counts the plays with.
 //
 // Returns:
 //   - dialog.Spec: the spec.
-func Spec() dialog.Spec {
+func Spec(deps Deps) dialog.Spec {
 	return dialog.Spec{
-		Open: func(_ *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
+		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			asked, ok := msg.(ask.DetailsMsg)
 			if !ok {
 				return nil, nil, false
 			}
 
-			return newDialog(&asked), nil, true
+			return newDialog(&asked, rt.Now), count(rt.Run, deps, asked.Track), true
 		},
-		Land:  nil,
-		Stray: nil,
+		Land: nil,
+		Stray: func(msg tea.Msg, _ dialog.Dialog) bool {
+			_, counted := msg.(countedMsg)
+
+			return counted
+		},
 	}
 }

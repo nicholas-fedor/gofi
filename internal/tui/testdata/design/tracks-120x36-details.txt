@@ -16,12 +16,12 @@
 │  ▲ Plex      sign in ││  Jóga     │  Format      FLAC · 16-bit · 44.1 kHz · 1,011 kbps                   │      5:05 │
 │  + Add source        ││  Svefn-g-e│  ReplayGain  track −8.2 dB · album −7.1 dB                           │     10:04 │
 │                      ││  Rhymes Li│  Source      Local                                                   │      4:19 │
-│                      ││  Hidden Pl│  File        /music/Massive Attack/Mezzanine/06 Dissolved Girl.flac  │      5:28 │
-│                      ││  Dawn Chor│                                                                      │      3:53 │
-│                      ││  Running U│                                                              Close   │      5:03 │
-│                      ││  Only Shal│                                                                      │      4:17 │
-│                      ││  1/1      ╰──────────────────────────────────────────────────────────────────────╯p…   17:21 │
-│                      ││  Check the Rhime                 A Tribe Called Quest     The Low End Theory            3:36 │
+│                      ││  Hidden Pl│  Plays       12 · last played yesterday                              │      5:28 │
+│                      ││  Dawn Chor│  File        /music/Massive Attack/Mezzanine/06 Dissolved Girl.flac  │      3:53 │
+│                      ││  Running U│                                                                      │      5:03 │
+│                      ││  Only Shal│                                                              Close   │      4:17 │
+│                      ││  1/1      │                                                                      │p…   17:21 │
+│                      ││  Check the╰──────────────────────────────────────────────────────────────────────╯      3:36 │
 │                      ││  Archangel                       Burial                   Untrue                        3:58 │
 │                      ││  Digital Love                    Daft Punk                Discovery                     4:58 │
 │                      ││  Cherry-coloured Funk            Cocteau Twins            Heaven or Las Vegas           3:12 │

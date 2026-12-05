@@ -124,7 +124,8 @@ func (p *Parts) dialogSpecs() []dialog.Spec {
 		},
 		Themes: p.themes.List, ThemeFiles: opts.ThemeFiles, ReadTheme: opts.ReadTheme, Repaint: p.themes.Repaint,
 		Setup: opts.Library, Settings: opts.Settings, Apply: p.themes.Apply, KeepTheme: p.themes.KeepPick,
-		Kept: p.themes.Held, Folder: p.folder, Detected: p.themes.Detected(),
+		Kept: p.themes.Held, Folder: p.folder, Detected: p.themes.Detected(), History: opts.History,
+		Sources: p.follower,
 	})
 }
 

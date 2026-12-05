@@ -8,9 +8,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
+	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/importer"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -35,8 +37,6 @@ import (
 // Deps is what the dialogs open over: the libraries and stores they change, the accounts they sign
 // in to, the themes and what the first run previews and keeps with.
 type Deps struct {
-	// Playlists keeps gofi's own playlists, which the playlist dialogs name, or is nil.
-	Playlists *playlists.Library
 	// Stations keeps the stations the station dialogs add, edit and import, or is nil.
 	Stations interface {
 		stationdialog.Stations
@@ -44,12 +44,22 @@ type Deps struct {
 	}
 	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil.
 	Secrets keyringdialog.Keeper
-	// Refused reports whether a flow is refused, which the secrets store is then not asked for.
-	Refused func() bool
 	// Scrobble links ListenBrainz and Last.fm.
 	Scrobble link.Linker
 	// Accounts serves the add, sign-in and Edit dialogs.
 	Accounts call.Accounts
+	// ThemeFiles keeps the themes the Import theme dialog imports and the theme editor saves, or
+	// is nil.
+	ThemeFiles interface {
+		themeeditordialog.Keeper
+		themeimportdialog.Keeper
+	}
+	// Setup keeps, counts and scans the folders the first run picks, or is nil.
+	Setup welcomedialog.Setup
+	// Playlists keeps gofi's own playlists, which the playlist dialogs name, or is nil.
+	Playlists *playlists.Library
+	// Refused reports whether a flow is refused, which the secrets store is then not asked for.
+	Refused func() bool
 	// Logins returns the YouTube login of a source by key.
 	Logins func(key string) (youtubelogin.Login, bool)
 	// Tools checks yt-dlp and finds the browsers for the YouTube dialogs.
@@ -58,18 +68,10 @@ type Deps struct {
 	Listed func(key string) bool
 	// Themes returns the themes the TUI paints with, as they are when a dialog asks.
 	Themes func() []*theme.Theme
-	// ThemeFiles keeps the themes the Import theme dialog imports and the theme editor saves, or
-	// is nil.
-	ThemeFiles interface {
-		themeeditordialog.Keeper
-		themeimportdialog.Keeper
-	}
 	// ReadTheme reads the theme files the Import theme dialog names, or is nil.
 	ReadTheme func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Repaint repaints the screen, which paints in the theme editor's draft while it is open.
 	Repaint func()
-	// Setup keeps, counts and scans the folders the first run picks, or is nil.
-	Setup welcomedialog.Setup
 	// Settings keeps the first run's dismissal and theme, or is nil.
 	Settings *settings.Settings
 	// Apply previews a theme and appearance.
@@ -78,6 +80,10 @@ type Deps struct {
 	KeepTheme func(pick theme.Pick) tea.Cmd
 	// Kept returns the pick the settings hold.
 	Kept func() theme.Pick
+	// History counts the plays gofi heard, which the Details dialog shows, or is nil.
+	History *history.Log
+	// Sources finds a track's source, whose server counts its plays, or is nil.
+	Sources *sourcelist.Follower
 	// Folder is the music folder the first run offers.
 	Folder string
 	// Detected is the terminal appearance, which the first run resolves the auto appearance with.
@@ -110,6 +116,17 @@ func List(deps *Deps) []dialog.Spec {
 		kept, imports = deps.Stations, deps.Stations
 	}
 
+	// A nil history or source list must reach the Details dialog as none at all.
+	counts := detailsdialog.Deps{History: nil, Sources: nil}
+
+	if deps.History != nil {
+		counts.History = deps.History
+	}
+
+	if deps.Sources != nil {
+		counts.Sources = deps.Sources
+	}
+
 	gate := keyringdialog.Deps{Keeper: deps.Secrets, Refused: deps.Refused}
 
 	accounts := accountdialog.Deps{
@@ -124,7 +141,7 @@ func List(deps *Deps) []dialog.Spec {
 	}
 
 	return []dialog.Spec{
-		keyringdialog.Spec(gate), confirmdialog.Spec(), detailsdialog.Spec(),
+		keyringdialog.Spec(gate), confirmdialog.Spec(), detailsdialog.Spec(counts),
 		themeeditordialog.Spec(deps.ThemeFiles, deps.Repaint, deps.Themes),
 		themeimportdialog.Spec(deps.ThemeFiles, deps.ReadTheme, deps.Themes),
 		accountdialog.Spec(accounts), lastfmdialog.Spec(deps.Scrobble), listenbrainzdialog.Spec(deps.Scrobble),

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -54,26 +55,46 @@ func TestNew(t *testing.T) {
 		{Label: "ReplayGain", Value: "track −7.1 dB · album −6.8 dB"},
 		{Label: "Source", Value: "Local"},
 		{Label: "File", Value: "/music/Massive Attack/Mezzanine/06 Dissolved Girl.flac"},
-	}, newDialog(&asked).rows)
+	}, newDialog(&asked, time.Now).rows)
 
 	bare := ask.DetailsMsg{Source: "Navidrome · music.home.lan", File: "", Track: catalog.Track{Title: "Angel"}}
-	assert.Equal(t, []detailRow{{Label: "Source", Value: "Navidrome · music.home.lan"}}, newDialog(&bare).rows)
+	assert.Equal(t, []detailRow{{Label: "Source", Value: "Navidrome · music.home.lan"}}, newDialog(&bare, time.Now).rows)
 
 	album := ask.DetailsMsg{Track: catalog.Track{Gain: audio.Gain{AlbumGain: 1.5, AlbumGainKnown: true}}}
-	assert.Equal(t, []detailRow{{Label: "ReplayGain", Value: "album +1.5 dB"}}, newDialog(&album).rows)
+	assert.Equal(t, []detailRow{{Label: "ReplayGain", Value: "album +1.5 dB"}}, newDialog(&album, time.Now).rows)
 }
 
-// TestLand covers the dialog taking no outcome, since it makes no call.
+// TestRelease covers the dialog holding nothing to release.
+func TestRelease(t *testing.T) {
+	t.Parallel()
+
+	asked := boardAsk()
+	newDialog(&asked, time.Now).Release()
+}
+
+// TestLand covers the track's play counts adding their row after its source and before its file,
+// and counts of another track or another message changing nothing.
 func TestLand(t *testing.T) {
 	t.Parallel()
 
 	asked := boardAsk()
-	d := newDialog(&asked)
+	now := time.Date(2026, time.December, 4, 22, 0, 0, 0, time.UTC)
+	d := newDialog(&asked, func() time.Time { return now })
+	before := len(d.rows)
 
-	cmd, closed, ok := d.Land(nil)
-	assert.Nil(t, cmd)
+	_, closed, ok := d.Land(countedMsg{ref: "other", gofi: catalog.PlayCount{Last: now, Count: 2}})
+	assert.False(t, ok, "another track's counts")
 	assert.False(t, closed)
+	assert.Len(t, d.rows, before)
+
+	_, _, ok = d.Land("other")
 	assert.False(t, ok)
 
-	d.Release()
+	_, _, ok = d.Land(countedMsg{ref: asked.Track.Ref, gofi: catalog.PlayCount{Last: now.Add(-time.Hour), Count: 12}})
+	require.True(t, ok)
+	require.Len(t, d.rows, before+1)
+	assert.Equal(t, []string{"Source", "Plays", "File"}, []string{
+		d.rows[before-2].Label, d.rows[before-1].Label, d.rows[before].Label,
+	})
+	assert.Equal(t, "12 · last played 1 h ago", d.rows[before-1].Value)
 }
