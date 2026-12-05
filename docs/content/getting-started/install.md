@@ -59,7 +59,7 @@ sudo pacman -U gofi_linux_*.pkg.tar.zst
 {{< /tab >}}
 {{< /tabs >}}
 
-The `.deb` and `.rpm` packages suggest ffmpeg, which gofi uses for the formats it does not decode itself. Install it alongside if you want those. See [ffmpeg](/getting-started/requirements/#ffmpeg-optional).
+The `.deb` and `.rpm` packages suggest ffmpeg, and the Arch package lists it as an optional dependency. gofi uses it for the formats it does not decode itself. Install it alongside if you want those. See [ffmpeg](/getting-started/requirements/#ffmpeg-optional).
 
 ### Plasma Widget
 
