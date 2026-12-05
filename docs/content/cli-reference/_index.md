@@ -29,12 +29,12 @@ gofi [command]
 | [gofi completion powershell](/cli-reference/completion/powershell/) | Generate the autocompletion script for powershell |
 | [gofi completion zsh](/cli-reference/completion/zsh/) | Generate the autocompletion script for zsh |
 | [gofi config](/cli-reference/config/) | Read and change settings |
-| [gofi config export](/cli-reference/config/export/) | Write settings as TOML to FILE, or to standard output without one or for - |
+| [gofi config export](/cli-reference/config/export/) | Write the settings as TOML to FILE, or to standard output |
 | [gofi config get](/cli-reference/config/get/) | Print a setting |
 | [gofi config import](/cli-reference/config/import/) | Apply settings from a TOML file |
 | [gofi config list](/cli-reference/config/list/) | List every setting |
 | [gofi config reset](/cli-reference/config/reset/) | Restore a setting, or every setting, to its default |
-| [gofi config set](/cli-reference/config/set/) | Change a setting. Lists take one value per argument |
+| [gofi config set](/cli-reference/config/set/) | Change a setting |
 | [gofi doctor](/cli-reference/doctor/) | Check that gofi can run on this system |
 | [gofi favorite](/cli-reference/favorite/) | Mark tracks, albums, artists and stations as favorites |
 | [gofi favorite add](/cli-reference/favorite/add/) | Mark the track playing, its album or artist, or a station as a favorite |
@@ -47,7 +47,7 @@ gofi [command]
 | [gofi local search](/cli-reference/local/search/) | Search the local files by title, artist, album and genre |
 | [gofi next](/cli-reference/next/) | Skip to the next track |
 | [gofi pause](/cli-reference/pause/) | Pause playback |
-| [gofi play](/cli-reference/play/) | Play files and folders, or YouTube links, replacing the queue, or resume with neither |
+| [gofi play](/cli-reference/play/) | Play files, folders or YouTube links in place of the queue, or resume |
 | [gofi playlist](/cli-reference/playlist/) | Create, edit and play your own playlists |
 | [gofi playlist add](/cli-reference/playlist/add/) | Add the playing track, or the whole queue, to a playlist |
 | [gofi playlist create](/cli-reference/playlist/create/) | Create an empty playlist |
@@ -61,7 +61,7 @@ gofi [command]
 | [gofi podcast](/cli-reference/podcast/) | Add, list, refresh, play and remove podcasts |
 | [gofi podcast add](/cli-reference/podcast/add/) | Subscribe to a podcast by its feed URL |
 | [gofi podcast episodes](/cli-reference/podcast/episodes/) | List a podcast's episodes, newest first |
-| [gofi podcast export](/cli-reference/podcast/export/) | Write the podcasts as an OPML subscription list, or to standard output for - |
+| [gofi podcast export](/cli-reference/podcast/export/) | Write the podcasts to an OPML subscription list, or to standard output for - |
 | [gofi podcast import](/cli-reference/podcast/import/) | Subscribe to every podcast of an OPML subscription list |
 | [gofi podcast list](/cli-reference/podcast/list/) | List the podcasts |
 | [gofi podcast play](/cli-reference/podcast/play/) | Play an episode in the running gofi, where it stopped |
@@ -98,24 +98,24 @@ gofi [command]
 | [gofi shuffle](/cli-reference/shuffle/) | Turn shuffle on or off, or flip it |
 | [gofi sleep](/cli-reference/sleep/) | Pause playback after a while or at the end of the track, or show when |
 | [gofi source](/cli-reference/source/) | Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks |
-| [gofi source add](/cli-reference/source/add/) | Add a music server |
+| [gofi source add](/cli-reference/source/add/) | Add a music server, YouTube or SoundCloud |
 | [gofi source add jellyfin](/cli-reference/source/add/jellyfin/) | Add a Jellyfin server, with a password or a Quick Connect code |
 | [gofi source add plex](/cli-reference/source/add/plex/) | Add a Plex Media Server, approving gofi on plex.tv |
 | [gofi source add soundcloud](/cli-reference/source/add/soundcloud/) | Add your SoundCloud account, through your own SoundCloud app |
 | [gofi source add subsonic](/cli-reference/source/add/subsonic/) | Add a Navidrome or other Subsonic-compatible server |
 | [gofi source add youtube](/cli-reference/source/add/youtube/) | Turn on YouTube and YouTube Music, played through the yt-dlp you install |
 | [gofi source edit](/cli-reference/source/edit/) | Rename a source, or change its address or how it signs in |
-| [gofi source list](/cli-reference/source/list/) | List the music servers |
-| [gofi source remove](/cli-reference/source/remove/) | Remove a music server, its credentials and its songs in the queue |
-| [gofi source search](/cli-reference/source/search/) | Put a music server, or local for the music folders, in search or leave it out |
-| [gofi source test](/cli-reference/source/test/) | Log in to a source with its stored credentials |
+| [gofi source list](/cli-reference/source/list/) | List the sources you added |
+| [gofi source remove](/cli-reference/source/remove/) | Remove a source, its credentials and its songs in the queue |
+| [gofi source search](/cli-reference/source/search/) | Put a source, or local for the music folders, in search or leave it out |
+| [gofi source test](/cli-reference/source/test/) | Sign in to a source with its stored credentials |
 | [gofi status](/cli-reference/status/) | Show what is playing |
 | [gofi stop](/cli-reference/stop/) | Stop playback and keep the queue |
 | [gofi theme](/cli-reference/theme/) | Import and export themes |
 | [gofi theme export](/cli-reference/theme/export/) | Write a theme as gofi TOML, to PATH or to standard output |
 | [gofi theme import](/cli-reference/theme/import/) | Import a gofi, Ghostty, base16 or base24 theme |
 | [gofi toggle](/cli-reference/toggle/) | Pause or resume playback |
-| [gofi version](/cli-reference/version/) | Print application version |
+| [gofi version](/cli-reference/version/) | Print gofi's version |
 | [gofi volume](/cli-reference/volume/) | Set the volume in percent, or change it by an offset such as +5 |
 
 ## Global flags

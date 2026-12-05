@@ -17,12 +17,12 @@ gofi config [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi config export](/cli-reference/config/export/) | Write settings as TOML to FILE, or to standard output without one or for - |
+| [gofi config export](/cli-reference/config/export/) | Write the settings as TOML to FILE, or to standard output |
 | [gofi config get](/cli-reference/config/get/) | Print a setting |
 | [gofi config import](/cli-reference/config/import/) | Apply settings from a TOML file |
 | [gofi config list](/cli-reference/config/list/) | List every setting |
 | [gofi config reset](/cli-reference/config/reset/) | Restore a setting, or every setting, to its default |
-| [gofi config set](/cli-reference/config/set/) | Change a setting. Lists take one value per argument |
+| [gofi config set](/cli-reference/config/set/) | Change a setting |
 
 ## Global flags
 

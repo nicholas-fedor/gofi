@@ -33,7 +33,7 @@ gofi history --limit 10
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-n`, `--limit` | int | `50` | The most plays to list, newest first, or 0 for every play |
+| `-n`, `--limit` | int | `50` | Most plays to list, newest first, or 0 for every play |
 
 ## Global flags
 

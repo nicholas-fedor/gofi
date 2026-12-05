@@ -70,7 +70,7 @@ const plainWarning = "Warning: the address is plain http outside a private netwo
 func addCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add",
-		Short: "Add a music server",
+		Short: "Add a music server, YouTube or SoundCloud",
 		Args:  cobra.NoArgs,
 	}
 

@@ -54,9 +54,9 @@ func NewCommands(rootFlags *root.Flags) []*cobra.Command {
 func playCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "play [PATH...|LINK...]",
-		Short: "Play files and folders, or YouTube links, replacing the queue, or resume with neither",
-		Long: "Play files and folders, or YouTube links, replacing the queue, or resume with neither. A folder " +
-			"stands for the audio files a scan of the music folders would index in it, in name order.",
+		Short: "Play files, folders or YouTube links in place of the queue, or resume",
+		Long: "Play files, folders or YouTube links in place of the queue. Without any, resume playback. A " +
+			"folder stands for the audio files a scan of the music folders would index in it, in name order.",
 		Example: "  gofi play ~/Music/Mezzanine\n  gofi play https://youtu.be/dQw4w9WgXcQ",
 		RunE:    withArgs(rootFlags, play),
 	}

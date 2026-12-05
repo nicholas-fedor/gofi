@@ -1,11 +1,13 @@
 ---
 title: "gofi config export"
 linkTitle: "export"
-description: "Write settings as TOML to FILE, or to standard output without one or for -"
+description: "Write the settings as TOML to FILE, or to standard output"
 type: docs
 ---
 
-Write settings as TOML to FILE, or to standard output without one or for -
+Write the settings as TOML to FILE, or to standard output
+
+Write every setting as TOML to FILE. Without FILE, or with -, the TOML goes to standard output.
 
 ## Usage
 

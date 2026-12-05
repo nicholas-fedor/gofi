@@ -6,7 +6,7 @@ weight: 6
 
 gofi follows podcasts by their RSS or Atom feed. It keeps each podcast's episodes in its database with how far you played each one, refreshes the feeds while it runs, and reads and writes the OPML lists other podcast apps use. The `gofi podcast` commands do all of this from the shell.
 
-## Adding a podcast
+## Adding a Podcast
 
 ```console
 $ gofi podcast add https://feeds.example.com/song-exploder.xml
@@ -26,7 +26,7 @@ An episode is a feed item with audio: its first enclosure whose media type is `a
 
 A feed may be up to 32 MiB, and gofi gives each fetch a minute.
 
-## Private feeds
+## Private Feeds
 
 A private feed's URL carries its own credential: a token in the query string, as Patreon and Supercast feeds have, a user name and password before the host, or a token in the path, as Substack's private feeds have. gofi treats a URL with a user name or a query string as private, and `--private` marks one whose token is in its path:
 
@@ -63,7 +63,7 @@ gofi config set podcasts.refresh_hours 24
 
 The setting takes 1 to 168 hours and applies at once. A podcast that is due when gofi starts, such as one last refreshed the day before, refreshes straight away. A refresh that fails goes to the [log](/files/#logs), and gofi tries that podcast again after the same interval.
 
-## Naming a podcast
+## Naming a Podcast
 
 The commands that take a podcast's name match its title, ignoring case: the title itself, else the only title that holds the words, else the feed's address. So `gofi podcast episodes song` finds Song Exploder. `episodes`, `play`, `refresh` and `remove` join the words you give, so they need no quotes. When several titles hold the words, the command lists them, as in `more than one matches: Song Exploder, Songs of Praise`, and when none does it prints `no podcast matches:` and the words.
 
@@ -88,7 +88,7 @@ $ gofi podcast episodes song exploder
 
 A date or length the feed does not give shows as `-`. `--limit` lists that many episodes, 20 by default, or every one with `--limit 0`. The numbers are the ones `gofi podcast play` takes, 1 for the newest.
 
-## Playing an episode
+## Playing an Episode
 
 ```console
 $ gofi podcast play song exploder
@@ -99,9 +99,9 @@ Playing Portishead - Roads from Song Exploder.
 
 `gofi podcast play NAME...` replaces the queue with an episode in the running gofi and plays it from where it stopped. Every word is part of the podcast's name, as with the other podcast commands. `--episode` (`-e`) names the episode by its number in `gofi podcast episodes`, or by its title or part of it. Without it, gofi plays the newest episode you stopped partway through, else the newest one you have not finished, else the newest. With no gofi running, it prints `gofi: gofi is not running`.
 
-An episode starts where it stopped when it can open partway through: an MP3, a FLAC with a seek table or a WAV, from a host that answers byte range requests, as [server songs](/playback/seeking/#server-songs) do. Any other episode plays from its start, and so does an episode you finished.
+An episode starts where it stopped when it can open partway through: an MP3, a FLAC with a seek table, a WAV, a WebM or a fragmented MP4, from a host that answers byte range requests, as [server songs](/playback/seeking/#server-songs) do. Any other episode plays from its start, and so does an episode you finished.
 
-### How far you played
+### How Far You Played
 
 While an episode plays, gofi saves its position every 10 seconds, at once when you pause it, and when playback moves on from it. An episode heard to within 30 seconds of its end, or to its last tenth when it is under 5 minutes long, counts as played, as does one the queue ran out after.
 
@@ -109,7 +109,7 @@ An episode starts where it stopped however it starts: with `gofi podcast play`, 
 
 After gofi restarts, an episode that was current comes back at the queue's saved position, and `space` carries on from there. When gofi was closed with playback stopped, the queue's saved position is the episode's start, so `space` starts the episode where it stopped instead. An episode that cannot open partway through plays from its start, as a [station](/playback/queue/#what-a-restart-keeps) does.
 
-### Seeking and formats
+### Seeking and Formats
 
 An episode seeks as it resumes: MP3, FLAC with a seek table, WAV, WebM and fragmented MP4 episodes seek, from a host that answers byte range requests, and other formats, such as a plain M4A, do not. gofi tells an episode's format from the media type its host sends, then the type the feed gives, then the file's extension. Episodes in AAC, M4A or Opus need [ffmpeg](/playback/output/#formats-that-need-ffmpeg), and an episode whose format gofi cannot tell fails with `unsupported episode format`.
 
@@ -119,7 +119,7 @@ The library views and Search do not list podcasts, so play an episode with `gofi
 
 An episode is not a music play, so gofi [scrobbles](/scrobbling/) none of them, to any service.
 
-## OPML subscription lists
+## OPML Subscription Lists
 
 Most podcast apps export the podcasts you follow as an OPML file, and import one. gofi does both:
 
@@ -142,7 +142,7 @@ gofi podcast export -
 
 The list leaves out [private feeds](#private-feeds) and counts them, as in `Left out 2 private feeds. Export with --with-credentials to write them too.` `--with-credentials` writes them with their full URLs from the secrets store, so the file then holds their credentials, and keeping it safe is up to you. `gofi podcast import` keeps a private feed of a list in the secrets store, as `gofi podcast add -` does, and adds it only while gofi is closed.
 
-## Removing a podcast
+## Removing a Podcast
 
 ```console
 $ gofi podcast remove song exploder
@@ -151,7 +151,7 @@ Removed Song Exploder.
 
 Removing a podcast deletes its episodes and how far you played them. It leaves the queue as it is.
 
-## While gofi runs
+## While gofi Runs
 
 | Commands                                          | With gofi running                                                | With gofi closed                   |
 |---------------------------------------------------|------------------------------------------------------------------|------------------------------------|
@@ -159,4 +159,4 @@ Removing a podcast deletes its episodes and how far you played them. It leaves t
 | `gofi podcast list`, `episodes`, `export`         | Read the database alongside it                                   | Read the database                  |
 | `gofi podcast play`                               | Plays in the running gofi                                        | Prints `gofi: gofi is not running` |
 
-gofi fetches feeds and episodes straight from their hosts, and names itself `gofi` in each request. [`gofi podcast`](/cli-reference/podcast/) lists every command and flag.
+gofi fetches feeds and episodes straight from their hosts, and names itself and its version in each request, such as `gofi/0.1.0`. [`gofi podcast`](/cli-reference/podcast/) lists every command and flag.

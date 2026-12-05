@@ -6,7 +6,7 @@ weight: 7
 
 gofi keeps a history of what you played recently, from every source: tracks, podcast episodes and radio stations. It lives in gofi's database and never leaves your machine. [Scrobbling](/scrobbling/) is separate, with rules of its own.
 
-## What counts as a play
+## What Counts as a Play
 
 The running gofi follows the player and records a play when an entry has been heard:
 
@@ -22,7 +22,7 @@ A station counts like a track, once each time it starts, however often its strea
 
 [Recently played](/tui/library/#recently-played), the second of gofi's own lists in the Playlists view, lists the plays, newest first, with when each started, such as `2 min ago`, `yesterday` or `Sun`, a station's by what its stream said was on air. `enter` plays the tracks from the one under the cursor, or a station's play's station. A play that counts while the list shows joins it at once, and so does `gofi history clear`.
 
-## Listing the history
+## Listing the History
 
 [`gofi history`](/cli-reference/history/) lists the newest 50 plays, newest first, with when each started. `--limit N` lists up to N, and `--limit 0` every play.
 
@@ -33,14 +33,14 @@ A station counts like a track, once each time it starts, however often its strea
 
 gofi keeps the newest 10000 plays, and the oldest go as new ones arrive.
 
-## Clearing the history
+## Clearing the History
 
 [`gofi history clear`](/cli-reference/history/clear/) asks `Clear the history of 135 plays? [y/N]` on the terminal, and only `y` or `yes` clears it. `--yes` clears without asking. In a script, with no terminal to answer, `clear` refuses unless you pass `--yes`.
 
-## What a play keeps
+## What a Play Keeps
 
 Each play keeps the source it played from, the reference that source knows it by, the title, artist, album and length gofi showed, when it started and how long it had been heard when it counted. The reference is never an address and never holds a credential: a station's play keeps its number among your stations, never its stream's address, and a station you did not add keeps no reference at all. A [private podcast](/sources/podcasts/)'s episodes keep no part of the feed's address.
 
-## While gofi runs
+## While gofi Runs
 
 Only the running gofi records plays. While it runs, `gofi history clear` goes through it, so it clears the history as the one writer of its database. `gofi history` reads the database alongside it. With gofi closed, `clear` writes the database itself. See [Remote control](/remote-control/#commands-that-work-while-gofi-runs).

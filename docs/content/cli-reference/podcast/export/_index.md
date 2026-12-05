@@ -1,13 +1,13 @@
 ---
 title: "gofi podcast export"
 linkTitle: "export"
-description: "Write the podcasts as an OPML subscription list, or to standard output for -"
+description: "Write the podcasts to an OPML subscription list, or to standard output for -"
 type: docs
 ---
 
-Write the podcasts as an OPML subscription list, or to standard output for -
+Write the podcasts to an OPML subscription list, or to standard output for -
 
-Write the podcasts as an OPML subscription list, which other podcast apps import, readable by you only, or to standard output for -. The private feeds are left out and counted. With --with-credentials they are written too, with their full URLs from the secrets store, and the file then holds their credentials, yours to keep safe.
+Write the podcasts to an OPML subscription list, which other podcast apps import. Only you can read the file. With - in place of the file, the list goes to standard output. The private feeds are left out and counted. With --with-credentials they are written too, with their full URLs from the secrets store, and the file then holds their credentials, yours to keep safe.
 
 ## Usage
 

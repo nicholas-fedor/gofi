@@ -1,13 +1,13 @@
 ---
 title: "gofi play"
 linkTitle: "play"
-description: "Play files and folders, or YouTube links, replacing the queue, or resume with neither"
+description: "Play files, folders or YouTube links in place of the queue, or resume"
 type: docs
 ---
 
-Play files and folders, or YouTube links, replacing the queue, or resume with neither
+Play files, folders or YouTube links in place of the queue, or resume
 
-Play files and folders, or YouTube links, replacing the queue, or resume with neither. A folder stands for the audio files a scan of the music folders would index in it, in name order.
+Play files, folders or YouTube links in place of the queue. Without any, resume playback. A folder stands for the audio files a scan of the music folders would index in it, in name order.
 
 ## Usage
 

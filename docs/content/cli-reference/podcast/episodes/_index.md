@@ -25,7 +25,7 @@ gofi podcast episodes "Song Exploder" --limit 5
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `-n`, `--limit` | int | `20` | Most episodes to list, newest first, or 0 for all |
+| `-n`, `--limit` | int | `20` | Most episodes to list, newest first, or 0 for every episode |
 
 ## Global flags
 

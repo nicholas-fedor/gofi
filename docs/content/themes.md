@@ -6,7 +6,7 @@ weight: 7
 
 Every colour gofi draws comes from its theme's 20 semantic tokens, so a theme recolours every view at once. gofi ships 25 themes, including a Terminal theme that uses your terminal's own colours, imports Ghostty, base16, base24 and gofi themes, and has a theme editor for making your own.
 
-## Choosing a theme
+## Choosing a Theme
 
 In the TUI, press `,` for Settings, which opens on the Appearance section with the theme in use under the cursor:
 
@@ -36,7 +36,7 @@ gofi config set ui.appearance auto
 
 A running gofi follows both settings as they change, including changes made with `gofi config set` from another terminal. While Settings is open, such a change waits until you close it, and `enter` there keeps your own pick instead. If `ui.theme` names no theme, gofi uses the gofi family and writes a warning to its [log](/files/#logs).
 
-## Built-in themes
+## Built-In Themes
 
 | Family      | `ui.theme`    | Dark variant                | Light variant              |
 |-------------|---------------|-----------------------------|----------------------------|
@@ -58,7 +58,7 @@ The built-in themes are generated from the colour tokens of gofi's TUI design. W
 
 This site is drawn in the gofi family too: gofi Light in light mode and gofi Dark in dark mode.
 
-## The Terminal (ANSI) theme
+## The Terminal (ANSI) Theme
 
 `terminal` draws with your terminal's own default foreground and background and its 16 ANSI colours, so gofi looks like the rest of your terminal and follows its colour scheme:
 
@@ -121,7 +121,7 @@ art-placeholder = "bright-black"
 | `progress-track`  | Unplayed part of progress and volume bars                   |
 | `art-placeholder` | Cover art cell before the image loads or when there is none |
 
-## gofi theme files
+## gofi Theme Files
 
 A gofi theme is a TOML file with a name, an appearance, and a value for every token. `gofi theme export` writes any theme in this format, to a file or to standard output:
 
@@ -164,7 +164,7 @@ gofi theme export catppuccin-mocha
 gofi theme export rose-pine-moon ~/rose.toml
 ```
 
-## Making a theme
+## Making a Theme
 
 The theme editor makes a theme from a copy of another, or changes one you made. In Settings › Appearance, press `n` or click **New theme…** to copy the theme under the cursor, named after it with ` copy`, as in **gofi Dark copy**. Press `e` to edit the theme under the cursor: a theme you made or imported opens as **Edit theme**, and saving writes over its file. A built-in theme opens as a copy, since gofi never overwrites the built-in themes.
 
@@ -187,7 +187,7 @@ The editor checks the [contrast policy](#contrast-policy) as you go: **✓ Reada
 
 The editor takes every key but `ctrl+c` while it is open, so `space`, the number keys and `ctrl+s` never reach the player or the views. It needs a window of at least 120×28. In a smaller one, `n`, `e` and **New theme…** show a toast that says so, and when you shrink the window while the editor is open, it hides with your changes and comes back when the window grows again.
 
-## Importing a theme
+## Importing a Theme
 
 ```bash
 gofi theme import ~/.config/ghostty/themes/rose-pine-moon
@@ -234,7 +234,7 @@ The theme keeps the name the file gives it, or a name made from the file name, a
 
 Imported themes are saved as gofi TOML in `$XDG_CONFIG_HOME/gofi/themes/<id>.toml`, and an import never overwrites a file there. Settings lists them after the built-in themes, by file name, with the ones imported while gofi runs at the end. Switch to a new theme in Settings, or with `gofi config set ui.theme <id>`. A gofi TOML file copied into that directory by hand is listed too, as it is, without the contrast adjustments.
 
-## Contrast policy
+## Contrast Policy
 
 gofi measures contrast as the WCAG contrast ratio, and checks these pairs:
 

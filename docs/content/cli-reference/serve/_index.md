@@ -9,13 +9,9 @@ Run gofi in the background without the TUI
 
 Run gofi in the background without the TUI.
 
-Playback and scrobbling keep running, and the gofi commands control it. On Linux and macOS, gofi
-run in a terminal opens the TUI on it. On Linux it also shows in the desktop's media controls and
-system tray and shows notifications, and the gofi systemd user service runs it where systemd runs
-the session.
+Playback and scrobbling keep running, and the gofi commands control it. On Linux and macOS, gofi run in a terminal opens the TUI on it. On Linux it also shows in the desktop's media controls and system tray and shows notifications. The gofi systemd user service runs it where systemd runs the session.
 
-It runs until it is stopped: with gofi quit, Q in its TUI, Quit gofi in the tray, systemctl --user
-stop gofi, or ctrl+c in the terminal it runs in.
+It runs until one of these stops it: gofi quit, Q in its TUI, Quit gofi in the tray, systemctl --user stop gofi, or ctrl+c in the terminal it runs in.
 
 ## Usage
 

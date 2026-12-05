@@ -1,12 +1,12 @@
 ---
-title: Internet radio
+title: Internet Radio
 description: Save stations by their stream URL, find them on radio-browser.info, import playlists, play Icecast, Shoutcast and HLS stations, and how gofi reconnects a dropped stream
 weight: 5
 ---
 
 gofi plays internet radio stations that you save by their stream URL, or find in the radio-browser.info directory. It plays Icecast and Shoutcast streams and HLS stations alike, shows the song a station names in its stream, and reconnects when a stream drops.
 
-## Adding stations
+## Adding Stations
 
 ```bash
 gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
@@ -17,7 +17,7 @@ gofi radio add "Night Owl" https://radio.example.com/stream.mp3 --genre jazz --c
 
 These commands work whether gofi runs or not, and a running gofi's Radio view shows the change at once. In the TUI, the [Radio view](/tui/radio/) adds, edits, removes and imports stations, and **+ Radio** on the first run's Welcome screen adds one. To find a station's stream URL, [search radio-browser.info](#finding-stations-on-radio-browserinfo).
 
-### Importing a playlist
+### Importing a Playlist
 
 ```bash
 gofi radio import stations.m3u
@@ -26,7 +26,7 @@ gofi radio import somafm.pls
 
 `gofi radio import` adds every station of an M3U or PLS playlist file, and prints how many it added and how many it skipped because their names were already taken. A station takes its name from the playlist's `#EXTINF` or `TitleN` entry, or else from the end of its URL. gofi keeps only `http://` and `https://` entries, once each. In the TUI, [Import M3U/PLS](/tui/radio/#importing-a-playlist) reads the same playlists and lets you pick the stations.
 
-### Listing and removing
+### Listing and Removing
 
 ```console
 $ gofi radio list
@@ -35,7 +35,7 @@ Groove Salad          https://ice.somafm.com/groovesalad-128-mp3
 
 `gofi radio list` shows each station's name, genre, codec, bitrate, country and URL, by name. The genre, codec, bitrate and country of this new station are still blank. `gofi radio remove NAME` removes a station, and leaves the queue as it is. In the TUI, **Remove** in the [Edit station](/tui/radio/#editing-and-removing) dialog does the same.
 
-## Finding stations on radio-browser.info
+## Finding Stations on radio-browser.info
 
 [radio-browser.info](https://www.radio-browser.info) is a community directory of internet radio stations. `gofi radio search` finds stations in it, and `gofi radio add --from-browser` adds one with what the directory knows of it. In the TUI, [Browse](/tui/radio/#browse) in the Radio view does both.
 
@@ -64,7 +64,7 @@ The words match part of a station's name, and these flags narrow the search:
 
 A station whose codec reads `HLS`, such as `MP4 HLS`, streams [HLS](#hls-stations). gofi plays it when its segments are MP3, AAC or MPEG-TS, and refuses fragmented MP4 and encrypted segments, so when one does not play, pick another stream of it.
 
-### Browsing the directory
+### Browsing the Directory
 
 ```console
 $ gofi radio browse tags --limit 5
@@ -78,7 +78,7 @@ radio  2303
 
 `gofi radio browse tags`, `countries` or `languages` lists the directory's tags, countries or languages, with how many working stations each has, most first. `--limit` shows only the first ones. Countries come with their two-letter code. Pass what you find to `gofi radio search` with `--tag`, `--country` or `--language`.
 
-### Adding a station from the directory
+### Adding a Station From the Directory
 
 ```console
 $ gofi radio add --from-browser 960e57c5
@@ -87,11 +87,11 @@ $ gofi radio list
 SomaFM Groove Salad (128k MP3)  ambient / chillout  MP3  128 kbps  US  https://ice6.somafm.com/groovesalad-128-mp3
 ```
 
-`--from-browser` takes the ID a search showed, in place of the name and URL. The station keeps the directory's name, unless you give another after the ID, as in `gofi radio add --from-browser 960e57c5 "Groove Salad"`. It also takes the directory's country, codec, bitrate and homepage, and a genre made of its first two tags. `--genre` and `--country` set your own instead. Like any `gofi radio add`, it works whether gofi runs or not, and a running gofi's Radio view shows the station at once. `a` in Browse adds a station the same way.
+`--from-browser` takes the ID a search showed, in place of the name and URL. The station keeps the directory's name, unless you give another after the ID, as in `gofi radio add --from-browser 960e57c5 "Groove Salad"`. It also takes the directory's country, codec, bitrate, homepage and logo, and a genre made of its first two tags. `--genre` and `--country` set your own instead. Like any `gofi radio add`, it works whether gofi runs or not, and a running gofi's Radio view shows the station at once. `a` in Browse adds a station the same way.
 
 The ID column shows the first 8 characters of each station's ID, or more when two stations of the search share them. gofi keeps the full IDs of the last search that found stations in `$XDG_CACHE_HOME/gofi/radio-search.json`, readable by you only, so the short ID names a station of that search. The first 4 characters are enough when only one station of the search starts with them. A station's full ID works without a search. An ID that names no station of the last search gives `no station of the last search has that id: search again, or give the station's full id`, and one that starts several gives `several stations of the last search start with that id: give more of it`.
 
-### What radio-browser.info sees
+### What radio-browser.info Sees
 
 gofi finds the directory's servers through DNS, tries them in random order, and names itself and its version in each request, such as `gofi/0.1.0`. Each request comes from your address.
 
@@ -112,13 +112,13 @@ Stations you add by their URL or import from a playlist never contact the direct
 gofi config set radio.report_clicks false
 ```
 
-## The Radio view
+## The Radio View
 
 `6` opens the Radio view, which lists your stations, plays them, and adds, edits, removes, imports and browses for them. [Radio view](/tui/radio/) covers its keys, its dialogs and Browse.
 
 From the shell, `gofi radio play NAME` plays a saved station in the running gofi, replacing the queue.
 
-## Playing a station
+## Playing a Station
 
 A station is live, so the player shows `● LIVE` and how long you have listened, such as `1:12:04 listening`, in place of the progress bar, and the stream's format, such as `MP3 · 128 kbps · ICY`. The title is the song the station names in its stream, with the station's name below it. A station that names no songs shows its own name. When nothing follows the station in the queue, its description shows where the next track would be.
 
@@ -128,7 +128,7 @@ A station cannot seek, and **Previous** is dimmed. In the queue its length reads
 
 Pausing a station ends its connection, so a paused station uses no bandwidth. Resuming connects again and plays what is on air now, and the time you have listened starts over. A station queued after a track connects as that track ends.
 
-## HLS stations
+## HLS Stations
 
 A station's stream URL can be an HLS playlist, as many broadcasters and radio-browser.info list them, often ending in `.m3u8`. gofi follows it as a stream:
 

@@ -1,5 +1,5 @@
 ---
-title: Queue view
+title: Queue View
 description: The Queue view, its columns and its keys
 weight: 3
 ---

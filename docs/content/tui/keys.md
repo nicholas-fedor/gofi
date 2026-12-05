@@ -35,7 +35,7 @@ These work in every view of the compact and full layouts. The playback keys also
 > [!TIP]
 > `ctrl+c` quits from anywhere. `q` and `Q` work too, except while the help overlay, a dialog, the Welcome screen or the remove confirmation shows, and while you type a search query, a search in the Radio view's Browse or a setting's field. There they type into the field, or do nothing.
 
-### Closing and quitting
+### Closing and Quitting
 
 When gofi runs its own TUI, `q`, `Q` and `ctrl+c` all quit it. When the TUI is open on the [background service](/desktop/#background-service), `q` closes the TUI and the music plays on, and `Q` and `ctrl+c` quit gofi and stop the music. To make `q` quit gofi too, set **Close with q** to **Quit gofi** in Settings › Desktop, or `gofi config set ui.q quit`.
 
@@ -49,7 +49,7 @@ When gofi runs its own TUI, `q`, `Q` and `ctrl+c` all quit it. When the TUI is o
 | `pgup`, `pgdown` | Up or down a page |
 | `enter`          | Open or play      |
 
-## Panel focus
+## Panel Focus
 
 In the [full layout](/tui/#full), `tab` moves the focus from the sidebar to the main panel and then to the Up next panel, where it shows, and round again. `shift+tab` goes the other way. The panel with focus has its border in the focus colour. The compact layout has only the main panel, so there `tab` moves no focus.
 
@@ -60,29 +60,29 @@ In the [full layout](/tui/#full), `tab` moves the focus from the sidebar to the 
 
 The sidebar's cursor starts on the open view, and the Up next panel's on the current entry. The sidebar keeps the focus after `enter`, so `tab` then moves it to the view you opened. A click on the main panel gives it the focus, and a click on an entry of the Up next panel gives that panel the focus with its cursor on the entry. A click on the sidebar opens what its row opens and leaves the focus where it is. Every other key does what it does with the main panel in focus, and the playback keys keep working. Search, a menu or a dialog gives the focus back to the main panel.
 
-## Library views
+## Library Views
 
-| Key                  | View                                       | Does                                                                        |
-|----------------------|--------------------------------------------|-----------------------------------------------------------------------------|
-| `f`                  | Albums, detail, Artists, Tracks, Playlists | Find albums, artists, tracks or playlists in the source you browse          |
-| `ctrl+s`             | Albums, Artists, Tracks, Playlists         | Source menu                                                                 |
-| `[`, `]`             | Albums, Artists, Tracks, Playlists, detail | Previous or next source                                                     |
-| `ctrl+o`             | Albums, Tracks                             | Sort menu, with Favorites only while gofi keeps favorites                   |
-| `v`                  | Albums, Playlists                          | List or grid                                                                |
-| `a`                  | Albums, Artists, Tracks, Playlists, detail | Add what the cursor is on to the queue                                      |
-| `A`                  | Albums, Artists, Tracks, Playlists, detail | Add the album or playlist, or all the artist's albums                       |
-| `*`                  | Albums, Artists, Tracks, detail, Radio     | Mark the row under the cursor as a favorite, or unmark it                   |
-| `P`                  | Albums, Artists, Tracks, detail            | Add the track, or the album with all its tracks, to one of gofi's playlists |
-| `h`, `l`             | Albums and Playlists grids                 | Previous or next card, as `←` and `→` do in the grid                        |
-| `←`, `→`             | Artists                                    | Move between the Artists, Albums and Tracks columns                         |
-| `esc`                | Albums, detail, Artists                    | Back to the albums or playlists, the previous column, or the search results |
-| `t`                  | Tracks, detail                             | Select the track under the cursor, or take it out of the selection          |
-| `shift+↑`, `shift+↓` | Tracks, detail                             | Move and select every track from where the selection started                |
-| `esc`                | Tracks, detail                             | Clear the selection, before it goes back                                    |
+| Key                  | View                                                  | Does                                                                         |
+|----------------------|-------------------------------------------------------|------------------------------------------------------------------------------|
+| `f`                  | Albums, detail, Artists, Tracks, Playlists            | Find albums, artists, tracks or playlists in the source you browse           |
+| `ctrl+s`             | Albums, Artists, Tracks, Playlists                    | Source menu                                                                  |
+| `[`, `]`             | Albums, Artists, Tracks, Playlists, detail            | Previous or next source                                                      |
+| `ctrl+o`             | Albums, Tracks, Playlists                             | Sort menu. Albums and Tracks offer Favorites only while gofi keeps favorites |
+| `v`                  | Albums, Playlists                                     | List or grid                                                                 |
+| `a`                  | Albums, Artists, Tracks, Playlists, detail            | Add what the cursor is on to the queue                                       |
+| `A`                  | Albums, Artists, Tracks, Playlists, detail            | Add the album or playlist, or all the artist's albums                        |
+| `*`                  | Albums, Artists, Tracks, detail, Queue, Radio, Search | Mark the row under the cursor as a favorite, or unmark it                    |
+| `P`                  | Albums, Artists, Tracks, detail, Queue, Search        | Add the track, or the album with all its tracks, to one of gofi's playlists  |
+| `h`, `l`             | Albums and Playlists grids                            | Previous or next card, as `←` and `→` do in the grid                         |
+| `←`, `→`             | Artists                                               | Move between the Artists, Albums and Tracks columns                          |
+| `esc`                | Albums, detail, Artists                               | Back to the albums or playlists, the previous column, or the search results  |
+| `t`                  | Tracks, detail                                        | Select the track under the cursor, or take it out of the selection           |
+| `shift+↑`, `shift+↓` | Tracks, detail                                        | Move and select every track from where the selection started                 |
+| `esc`                | Tracks, detail                                        | Clear the selection, before it goes back                                     |
 
 `shift+F10`, or the Menu key where your terminal sends it, opens the [context menu](/tui/mouse/#context-menus) of the row under the cursor, at the row, as a right click on it does. In the Queue, the Radio and Sources views, the station finder, Settings › Appearance and Now playing it does the same for their rows, and while the Up next panel has focus it opens the menu of the entry under its cursor. Where the cursor is on no row, it opens the view's own menu.
 
-### Selecting several tracks
+### Selecting Several Tracks
 
 In the Tracks view, the album and playlist details and the [Queue view](#queue-view) you can select several tracks and act on them together. `t` selects the track under the cursor, and a second `t` takes it out again. `shift+↓` and `shift+↑` move the cursor and select every track from where the selection started, as in a desktop list. With the mouse, a click with `ctrl` held selects one more track, and a click with `shift` held selects the range. The panel's title counts the tracks, such as `Tracks 8,412 · 4 selected`, and each selected track shows `▎` and its text in the accent.
 
@@ -92,7 +92,7 @@ While tracks are selected, `enter` plays them, `a` adds them to the queue, `P` a
 
 In the [Now playing view](/tui/now-playing/), `*` and `P` act on what plays, and so does `*` in the [mini player](/tui/#mini). The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
 
-## Playlists view
+## Playlists View
 
 On gofi's own lists:
 
@@ -108,7 +108,7 @@ On gofi's own lists:
 
 On the list, `n` opens New playlist rather than skipping to the next track. Favorites and Recently played are neither renamed nor deleted.
 
-## Queue view
+## Queue View
 
 | Key                  | Does                                                           |
 |----------------------|----------------------------------------------------------------|
@@ -124,7 +124,7 @@ On the list, `n` opens New playlist rather than skipping to the next track. Favo
 
 The Queue view selects entries as the [track lists](#selecting-several-tracks) select tracks. The selection keeps to its entries as the queue moves or reshuffles. The menu of a selected entry holds Remove, then Add to playlist… and Favorite, which act on every selected entry. The Up next panel selects no entries.
 
-## Radio view
+## Radio View
 
 | Key      | Does                                              |
 |----------|---------------------------------------------------|
@@ -152,7 +152,7 @@ In Browse:
 
 The search field takes every key but `ctrl+c`, and `enter`, `esc`, `tab` or `↓` leave it. In a picker's menu, `←` and `→` move to the picker beside, `enter` chooses, and `esc`, `f` or `ctrl+o` close it. In Import M3U/PLS, `space` checks a station and `a` checks them all. [Radio view](/tui/radio/) has the details.
 
-## Sources view
+## Sources View
 
 | Key     | Does                                                                                                                |
 |---------|---------------------------------------------------------------------------------------------------------------------|
@@ -207,7 +207,7 @@ In a section:
 
 In the theme editor, `↑` `↓` move between the tokens, `←` `→` switch columns or nudge the focused stepper, `enter` edits the token's colour, `tab` and `shift+tab` move between the controls, `ctrl+s` saves and `esc` cancels. It takes every key but `ctrl+c`. [Making a theme](/themes/#making-a-theme) has the details.
 
-## Menus and dialogs
+## Menus and Dialogs
 
 In the source, sort, add source and Add to playlist menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q`, `Q` and `ctrl+c` close or quit from a menu as they do elsewhere. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste. A dialog that asks before it removes, deletes or unlinks something takes `y` to go ahead and `n` or `esc` to cancel.
 

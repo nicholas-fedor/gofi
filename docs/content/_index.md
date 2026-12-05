@@ -1,12 +1,12 @@
 ---
 title: gofi
-description: A terminal music player for local files, Navidrome, Jellyfin and Plex servers, internet radio, podcasts, YouTube and SoundCloud
+description: A terminal music player for local files, Navidrome, Jellyfin and Plex servers, internet radio, podcasts, YouTube, YouTube Music and SoundCloud
 type: docs
 cascade:
   type: docs
 ---
 
-**gofi** plays your local music, your Navidrome, Jellyfin and Plex servers, internet radio, podcasts, YouTube and SoundCloud from one terminal window. Local files are indexed into a small database. Servers are browsed live, and a search asks every source at once.
+**gofi** plays your local music, your Navidrome, Jellyfin and Plex servers, internet radio, podcasts, YouTube, YouTube Music and SoundCloud from one terminal window. Local files are indexed into a small database. Servers and streaming services are browsed live, and a search asks every source at once.
 
 ```bash
 gofi
@@ -14,28 +14,28 @@ gofi
 
 Run with no arguments, gofi opens its terminal interface. The first run offers your music folder, the servers to add and a theme. The commands in the [CLI reference](/cli-reference/) control the running gofi from another terminal, such as `gofi play`, `gofi status` and `gofi next`, and change sources, stations and settings.
 
-## Start here
+## Start Here
 
 {{< cards cols="2" >}}
-  {{< card link="/getting-started/" title="Getting started" icon="download" subtitle="Install gofi, check the requirements and take the first run." >}}
+  {{< card link="/getting-started/" title="Getting Started" icon="download" subtitle="Install gofi, check the requirements and take the first run." >}}
   {{< card link="/tui/" title="The TUI" icon="desktop-computer" subtitle="Layouts, views, keys and the mouse." >}}
   {{< card link="/sources/" title="Sources" icon="server" subtitle="Music folders, Navidrome, Jellyfin, Plex, radio, podcasts, YouTube, SoundCloud and search." >}}
   {{< card link="/playback/" title="Playback" icon="play" subtitle="The queue, seeking, gapless playback, ReplayGain and output." >}}
 {{< /cards >}}
 
-## Everything else
+## Everything Else
 
 {{< cards cols="3" >}}
   {{< card link="/settings/" title="Settings" icon="adjustments" >}}
   {{< card link="/themes/" title="Themes" icon="color-swatch" >}}
-  {{< card link="/remote-control/" title="Remote control" icon="terminal" >}}
-  {{< card link="/desktop/" title="Desktop integration" icon="bell" >}}
+  {{< card link="/remote-control/" title="Remote Control" icon="terminal" >}}
+  {{< card link="/desktop/" title="Desktop Integration" icon="bell" >}}
   {{< card link="/scrobbling/" title="Scrobbling" icon="chart-bar" >}}
-  {{< card link="/security/" title="Security and privacy" icon="lock-closed" >}}
-  {{< card link="/files/" title="Files and paths" icon="folder" >}}
+  {{< card link="/security/" title="Security and Privacy" icon="lock-closed" >}}
+  {{< card link="/files/" title="Files and Paths" icon="folder" >}}
   {{< card link="/troubleshooting/" title="Troubleshooting" icon="support" >}}
   {{< card link="/faq/" title="FAQ" icon="question-mark-circle" >}}
-  {{< card link="/cli-reference/" title="CLI reference" icon="code" >}}
+  {{< card link="/cli-reference/" title="CLI Reference" icon="code" >}}
 {{< /cards >}}
 
 ## License

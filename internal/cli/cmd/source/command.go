@@ -55,7 +55,7 @@ func editCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 		Long: "Rename a source, or change its address or how it signs in. The source keeps its songs in the " +
 			"queue and in playlists. Nothing is stored unless the server accepts the new details.\n\n" +
 			"A Subsonic server takes --url, --user and --password, which asks for the password on the terminal " +
-			"and keeps only a new salted token. Without --password, its stored token logs in at the new address. " +
+			"and keeps only a new salted token. Without --password, its stored token signs in at the new address. " +
 			"A Jellyfin server keeps its token for a new --url, and signs in again with --password or " +
 			"--quick-connect, which a new --user needs. A Plex server takes --name alone, and signs in again " +
 			"from gofi's Sources view.\n\n" +
@@ -118,7 +118,7 @@ func editCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 func listCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
-		Short: "List the music servers",
+		Short: "List the sources you added",
 		Args:  cobra.NoArgs,
 		RunE: owner.Reading(rootFlags, func(cmd *cobra.Command, _ []string, sess *session.Session) error {
 			return listSources(cmd.Context(), cmd.OutOrStdout(), sess)
@@ -137,8 +137,8 @@ func listCommand(rootFlags *root.Flags) *cobra.Command {
 func testCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	return &cobra.Command{
 		Use:   "test NAME",
-		Short: "Log in to a source with its stored credentials",
-		Long: "Log in to a source with its stored credentials. It runs beside a running gofi, apart from a " +
+		Short: "Sign in to a source with its stored credentials",
+		Long: "Sign in to a source with its stored credentials. It runs beside a running gofi, apart from a " +
 			"SoundCloud source, whose test renews its sign-in and so needs gofi to be quit first.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -160,7 +160,7 @@ func testCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 func removeCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
-		Short: "Remove a music server, its credentials and its songs in the queue",
+		Short: "Remove a source, its credentials and its songs in the queue",
 		Args:  cobra.ExactArgs(1),
 		RunE: owner.Locking(rootFlags, errRemoveWhileRunning,
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
@@ -180,7 +180,7 @@ func removeCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 func searchCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:     "search NAME on|off",
-		Short:   "Put a music server, or local for the music folders, in search or leave it out",
+		Short:   "Put a source, or local for the music folders, in search or leave it out",
 		Example: "  gofi source search plex off\n  gofi source search local on",
 		Args:    cobra.ExactArgs(searchArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -1,11 +1,11 @@
 ---
 title: "gofi source add"
 linkTitle: "add"
-description: "Add a music server"
+description: "Add a music server, YouTube or SoundCloud"
 type: docs
 ---
 
-Add a music server
+Add a music server, YouTube or SoundCloud
 
 ## Usage
 

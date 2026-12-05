@@ -55,7 +55,7 @@ func (sf *SearchFlags) Bind(flags *pflag.FlagSet) {
 	flags.StringVarP(&sf.Order, "order", "", defaultOrder,
 		"Sort by votes or clicks, most first, or by name")
 	// --limit: How many stations to show.
-	flags.IntVarP(&sf.Limit, "limit", "", defaultSearchLimit, "Most stations to show, from 1 to 1000")
+	flags.IntVarP(&sf.Limit, "limit", "", defaultSearchLimit, "Most stations to list, from 1 to 1000")
 }
 
 // Bind attaches the radio browse flags to the provided flag set.
@@ -64,5 +64,5 @@ func (sf *SearchFlags) Bind(flags *pflag.FlagSet) {
 //   - flags: the flag set of radio browse.
 func (bf *BrowseFlags) Bind(flags *pflag.FlagSet) {
 	// --limit: How many entries to show.
-	flags.IntVarP(&bf.Limit, "limit", "", 0, "Most entries to show, or 0 for every one")
+	flags.IntVarP(&bf.Limit, "limit", "", 0, "Most entries to list, or 0 for every entry")
 }

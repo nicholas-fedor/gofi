@@ -29,8 +29,8 @@ const defaultLimit = 50
 // Parameters:
 //   - flags: the flag set of history.
 func (f *Flags) Bind(flags *pflag.FlagSet) {
-	// --limit, -n: The most plays to list.
-	flags.IntVarP(&f.Limit, "limit", "n", defaultLimit, "The most plays to list, newest first, or 0 for every play")
+	// --limit, -n: Most plays to list.
+	flags.IntVarP(&f.Limit, "limit", "n", defaultLimit, "Most plays to list, newest first, or 0 for every play")
 }
 
 // Bind attaches the history clear flags to the provided flag set.

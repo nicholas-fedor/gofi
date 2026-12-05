@@ -1,17 +1,13 @@
 ---
 title: "gofi version"
 linkTitle: "version"
-description: "Print application version"
+description: "Print gofi's version"
 type: docs
 ---
 
-Print application version
+Print gofi's version
 
-Display the current version of gofi, including commit SHA and build details
-if available.
-
-The default output is a single line with name and version.
-Use --verbose for multi-line detailed output, or --json for structured data.
+Print gofi's name and version on one line. --verbose prints them with the commit, the build time, the Go version, the OS and the architecture, one per line. --json prints the same as JSON.
 
 ## Usage
 
@@ -23,8 +19,8 @@ gofi version [flags]
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--json` | bool | | Output version information in JSON format |
-| `-v`, `--verbose` | bool | | Output detailed version information |
+| `--json` | bool | | Print the version details as JSON |
+| `-v`, `--verbose` | bool | | Print the version details one per line |
 
 ## Global flags
 

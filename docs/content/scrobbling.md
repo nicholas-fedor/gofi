@@ -6,7 +6,7 @@ weight: 6
 
 gofi reports what you play to [ListenBrainz](https://listenbrainz.org), to [Last.fm](https://www.last.fm) and to the music servers your songs come from. Plays that cannot go out wait in a queue and are sent later.
 
-## When a play counts
+## When a Play Counts
 
 A play counts once it has played for 30 seconds, and for half the track or 4 minutes, whichever comes first. Paused time and the parts you seek past do not count. Tracks shorter than 30 seconds never count, and a track of unknown length counts after 4 minutes. Seeking back to the first 5 seconds after a play has counted starts a new play.
 
@@ -50,7 +50,7 @@ The API key, the shared secret and the session key go to your secrets store. The
 
 The fields show a bullet for each character, and gofi wipes them once the link takes what they hold. The credentials go only to your secrets store, never to the screen, the log or the database. When the secrets file is locked, or no keyring answers, gofi asks first, as it does before a server sign-in. With the encrypted secrets file, a service linked here while gofi did not unlock the file at start keeps its plays in the queue until gofi starts again.
 
-## Your music servers
+## Your Music Servers
 
 Songs from Navidrome and other Subsonic servers, Jellyfin and Plex are reported to the server they come from, as the servers' own players do, so the server's play counts and recently played lists stay current. This needs no sign-in beyond the server's own, and it is on from the start:
 
@@ -62,7 +62,7 @@ Songs from Navidrome and other Subsonic servers, Jellyfin and Plex are reported 
 
 Jellyfin and Plex also hear when playback stops.
 
-## Turning services off
+## Turning Services Off
 
 Each service has a setting, on by default. ListenBrainz and Last.fm report nothing until they are linked, whatever the setting says:
 
@@ -74,15 +74,15 @@ gofi config set scrobble.servers false
 
 The settings apply at once, also in a running gofi.
 
-## The offline queue
+## The Offline Queue
 
-A play that cannot be sent, because you are offline or a service is down, waits in the database and is retried after a minute, then after twice as long each time, up to once an hour. gofi sends the queued plays in batches of 50 and drops plays older than 14 days. A play a service refuses outright, such as one it calls invalid, is dropped rather than retried. When gofi quits, it queues the plays that counted but were not sent yet.
+A play that cannot be sent, because you are offline or a service is down, waits in the database and is retried after a minute, then after twice as long each time, up to once an hour. gofi sends the queued plays in batches, up to 1,000 at a time to ListenBrainz and 50 to Last.fm. A music server hears of each play in a call of its own. gofi drops plays older than 14 days. A play a service refuses outright, such as one it calls invalid, is dropped rather than retried. When gofi quits, it queues the plays that counted but were not sent yet.
 
 When a service refuses the sign-in, such as a ListenBrainz token you revoked, gofi stops calling it and keeps its plays queued. A warning toast says so, such as **ListenBrainz refused the sign-in** with **Open Settings › Scrobbling to sign in again**. Settings › Scrobbling then reads **▲ sign in again as \<user\>** with **Link…**, and `gofi scrobble status` reads `sign in again as <user>`. Link the service again, and gofi sends the waiting plays with the next track.
 
 While plays wait, the TUI shows a toast once per stretch of failures, such as **3 scrobbles queued** with **Sent when Last.fm is reachable**.
 
-## The Scrobble row
+## The Scrobble Row
 
 The [Now playing view](/tui/now-playing/) has a Scrobble row with a mark for each linked service:
 
@@ -107,7 +107,7 @@ servers       each server's own sign-in  on  0 queued
 
 A linked service reads `linked as <user>`.
 
-## Logging out
+## Logging Out
 
 ```bash
 gofi scrobble logout listenbrainz

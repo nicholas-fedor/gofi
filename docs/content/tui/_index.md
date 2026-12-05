@@ -29,7 +29,7 @@ The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`,
 
 `tab` and `shift+tab` move the focus between the sidebar, the main panel and the Up next panel, and the panel with focus takes the list keys. [Panel focus](/tui/keys/#panel-focus) lists what each panel takes.
 
-#### Sidebar counts
+#### Sidebar Counts
 
 Each source's count follows the open view: its artists in the Artists view, its albums in the Albums view and an album's detail, its tracks in the Tracks view, and its playlists in the Playlists view and a playlist's detail. The Queue, Radio and Sources views, Search, Now playing and Settings show the album counts.
 
@@ -64,7 +64,7 @@ Shuffle and repeat are icons two cells wide beside the skip controls, at every p
 
 The star is filled in the accent colour while what plays is a [favorite](/playback/favorites/), and an outline otherwise. A click on it marks what plays as a favorite, or unmarks it. Where the row has no room for the star and what follows it, the star gives way, so the volume, the length and the LIVE badge keep their place. In the mini player, `*` marks what plays at every width.
 
-## Cover art
+## Cover Art
 
 gofi draws covers at the terminal's own resolution when the terminal can show pictures, and as half-block pixels, two to a cell, when it cannot. It asks the terminal which it can do as it starts, and logs the answer to `gofi.log` as `cover art`.
 

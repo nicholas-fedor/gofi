@@ -27,7 +27,7 @@ gofi takes the mouse by default. A click selects, a double-click plays or opens,
 
 The progress bar seeks only in a track whose length gofi knows, and never in a station.
 
-## Sidebar and tabs
+## Sidebar and Tabs
 
 In the full layout, a click on a view in the sidebar or on **SOURCES** opens it, a click on **☆ Favorites** or **↺ Recently played** opens that list of gofi's own, a click on a source makes it the one you browse, as [Choosing the source](/tui/library/#choosing-the-source) says for the Playlists view and YouTube, **+ Add source** opens the Sources view with the add source menu, and **⚙ Settings** opens or closes Settings. In the compact layout, a click on a tab opens its view.
 
@@ -54,9 +54,9 @@ In the Tracks view, the album and playlist details and the Queue view, a click w
 The panels' borders hold more controls:
 
 - **Albums**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. A click on the **Album**, **Artist**, **Year** or **Added** column title sorts by Name, Artist, Year or Recently added, when the source offers that order.
-- **Playlists**: **≡ List** and **▦ Grid** switch the view, and the source picker opens the source menu. The sort picker opens no menu, and the column titles sort nothing.
+- **Playlists**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. The column titles sort nothing.
 - **Album and playlist detail**: **▶ Play**, **⇄ Shuffle** and **+ Add to queue**, and `esc back`.
-- **Tracks**: the source picker opens the source menu.
+- **Tracks**: the source picker opens the source menu. While gofi keeps favorites, the sort picker opens the sort menu.
 - **Queue**: **⇄ Shuffle** reshuffles what is up next, **↻ Repeat** cycles the repeat mode, and **Clear** clears the queue but the current entry.
 - **Radio**: **+ Add station**, **Import M3U/PLS** and **Browse ›** do what `n`, `i` and `b` do. In [Browse](/tui/radio/#browse), a click on the search field focuses it, a click on a filter or the sort picker opens its menu, and a click on `esc back` goes back to the list.
 - **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud** and **YouTube**. Each card has its **Sign in** or **Test** button, or both on a SoundCloud card or a YouTube card whose Google account is on, then **Edit** and **Remove**, as [The Sources view](/sources/#the-sources-view) lists. The Local card has **Edit** alone.
@@ -65,7 +65,7 @@ The panels' borders hold more controls:
 
 In the source, sort and add source menus and Browse's picker menus, a click chooses an entry, and a click outside closes the menu. In a dialog, a click on a field focuses it and a click on a button presses it. In Add YouTube and Edit YouTube, a click on the **Browser cookies** or **Google account** row checks or unchecks it, a click on a dimmed field checks its row, a click on the browser or profile picker opens its menu, and a click on an entry chooses it. In Import M3U/PLS, a click on a station checks or unchecks it. While a menu or dialog is open, clicks elsewhere do nothing else.
 
-## Context menus
+## Context Menus
 
 A right click on a track in the Tracks view, the album detail or the search's results puts the cursor on it and opens its menu below the pointer, titled with the track. The menu opens above the pointer near the panel's bottom, and to its left near the panel's right edge.
 
@@ -264,11 +264,11 @@ A right click on the main panel where it holds no row, such as below a short lis
 
 In every menu, `↑` `↓` or `k` `j` move, `enter` or a click chooses, and `esc` or a click outside closes the menu. A right click on another row opens that row's menu instead.
 
-## The mini player
+## The Mini Player
 
 In the mini player, the controls, the volume and the progress bar work as above, and in the queue above the player a click moves the cursor, a double-click plays, and the wheel moves.
 
-## Turning the mouse off
+## Turning the Mouse Off
 
 While gofi takes the mouse, the terminal's own text selection does not get the clicks. To leave the mouse to the terminal:
 

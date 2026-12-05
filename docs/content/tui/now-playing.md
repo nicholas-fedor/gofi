@@ -1,5 +1,5 @@
 ---
-title: Now playing
+title: Now Playing
 description: The Now playing view with the cover, the track's details, the scrobble row and what is up next
 weight: 6
 ---

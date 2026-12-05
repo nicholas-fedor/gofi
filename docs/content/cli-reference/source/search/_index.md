@@ -1,11 +1,11 @@
 ---
 title: "gofi source search"
 linkTitle: "search"
-description: "Put a music server, or local for the music folders, in search or leave it out"
+description: "Put a source, or local for the music folders, in search or leave it out"
 type: docs
 ---
 
-Put a music server, or local for the music folders, in search or leave it out
+Put a source, or local for the music folders, in search or leave it out
 
 ## Usage
 

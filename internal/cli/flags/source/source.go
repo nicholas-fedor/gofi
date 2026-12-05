@@ -59,7 +59,7 @@ func (af *AddFlags) BindPlex(flags *pflag.FlagSet) {
 //   - flags: the command's flag set.
 func (af *AddFlags) BindSubsonic(flags *pflag.FlagSet) {
 	flags.StringVarP(&af.User, "user", "u", "", "Account name on the server")
-	flags.BoolVarP(&af.APIKey, "api-key", "", false, "Log in with an API key instead of a password")
+	flags.BoolVarP(&af.APIKey, "api-key", "", false, "Sign in with an API key instead of a password")
 }
 
 // BindYouTube registers the flags of source add youtube: a browser's cookies, a Google account,

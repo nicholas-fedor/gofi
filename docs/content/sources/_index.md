@@ -6,20 +6,20 @@ weight: 3
 
 gofi plays from these sources:
 
-| Source                                       | How gofi uses it                                                                                           |
-|----------------------------------------------|------------------------------------------------------------------------------------------------------------|
-| [Local folders](/sources/local/)             | Indexed into gofi's database, then watched for changes                                                     |
-| [Navidrome and Subsonic](/sources/subsonic/) | Browsed live, signed in with a salted token or an API key                                                  |
-| [Jellyfin](/sources/jellyfin/)               | Browsed live, signed in with a password or Quick Connect                                                   |
-| [Plex](/sources/plex/)                       | Browsed live, linked to your account on plex.tv                                                            |
-| [YouTube](/sources/youtube/)                 | Searched and played through yt-dlp, with your playlists through browser cookies, a Google account or both  |
-| [SoundCloud](/sources/soundcloud/)           | Searched and played through SoundCloud's API with your own app, with your likes, reposts and playlists     |
-| [Internet radio](/sources/radio/)            | Stations you save by their stream URL or find on radio-browser.info, with the title the station sends      |
-| [Podcasts](/sources/podcasts/)               | Followed by their RSS or Atom feed, with how far you played each episode                                   |
+| Source                                         | How gofi uses it                                                                                          |
+|------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| [Local folders](/sources/local/)               | Indexed into gofi's database, then watched for changes                                                    |
+| [Navidrome and Subsonic](/sources/subsonic/)   | Browsed live, signed in with a salted token or an API key                                                 |
+| [Jellyfin](/sources/jellyfin/)                 | Browsed live, signed in with a password or Quick Connect                                                  |
+| [Plex](/sources/plex/)                         | Browsed live, linked to your account on plex.tv                                                           |
+| [YouTube and YouTube Music](/sources/youtube/) | Searched and played through yt-dlp, with your playlists through browser cookies, a Google account or both |
+| [SoundCloud](/sources/soundcloud/)             | Searched and played through SoundCloud's API with your own app, with your likes, reposts and playlists    |
+| [Internet radio](/sources/radio/)              | Stations you save by their stream URL or find on radio-browser.info, with the title the station sends     |
+| [Podcasts](/sources/podcasts/)                 | Followed by their RSS or Atom feed, with how far you played each episode                                  |
 
 Only your music folders and the podcasts you follow are kept in gofi's database. The servers are browsed live, one at a time, as you scroll, so a library of any size opens at once and nothing needs syncing. [Search](/sources/search/) asks every source at once.
 
-## Adding sources
+## Adding Sources
 
 | Source              | In the TUI                                                         | From the shell, with gofi closed                                                                                                                                                                                                   |
 |---------------------|--------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -65,7 +65,7 @@ The [Playlists view](/tui/library/#playlists), on `4`, lists the playlists of on
 
 A server's, YouTube's and SoundCloud's playlists are read live and read-only, as their albums are: change them on the server, on YouTube or on SoundCloud. Jellyfin and Plex name no owner, so their Owner column is blank. Your music folders keep no playlists. YouTube and SoundCloud keep playlists and no albums, so the Albums, Artists and Tracks views leave them out.
 
-## The Sources view
+## The Sources View
 
 `7` opens the Sources view, a card for your music folders and one for each server, YouTube and SoundCloud source, Local first, then the rest by name. The panel's border counts them, such as `3 configured`.
 
@@ -115,7 +115,7 @@ A click on a button presses it, and **Remove** asks first, as `x` does. The pane
 
 A double-click on a card presses **Test** or **Sign in**, as `enter` does. The Local card cannot be removed.
 
-### Removing a server
+### Removing a Server
 
 `x` or **Remove** on the card asks first. Removing a server deletes its credentials from the secrets store, then the server, then its songs from the queue. From the shell, with gofi closed:
 
@@ -125,9 +125,9 @@ gofi source remove home
 
 It prints `Removed home.` If the secrets store cannot be opened, nothing is removed.
 
-### Editing sources
+### Editing Sources
 
-`e` or **Edit** on a card opens its Edit dialog, titled `Edit` and the source's name, such as **Edit Navidrome**. It is the add dialog of the source's kind, with a **Name** field first, then **Cancel** and **Save**. Each kind's page covers its dialog: [Navidrome and Subsonic](/sources/subsonic/#editing-the-server), [Jellyfin](/sources/jellyfin/#editing-the-server), [Plex](/sources/plex/#editing-the-server) and [YouTube](/sources/youtube/#editing-the-source). `e` or **Edit** on the Local card opens Settings › Library, where your [music folders](/tui/settings/#library) live.
+`e` or **Edit** on a card opens its Edit dialog, titled `Edit` and the source's name, such as **Edit Navidrome**. It is the add dialog of the source's kind, with a **Name** field first, then **Cancel** and **Save**. Each kind's page covers its dialog: [Navidrome and Subsonic](/sources/subsonic/#editing-the-server), [Jellyfin](/sources/jellyfin/#editing-the-server), [Plex](/sources/plex/#editing-the-server) and [YouTube](/sources/youtube/#editing-the-source). SoundCloud's dialog [renames the source](/sources/soundcloud/#in-the-sources-view). `e` or **Edit** on the Local card opens Settings › Library, where your [music folders](/tui/settings/#library) live.
 
 Saving keeps the source's place in the queue and in playlists, and gofi uses the new details at once: the card tests the source and shows its new status. A renamed source moves to its place by name in the sidebar and the Sources view.
 
@@ -146,7 +146,7 @@ The add dialogs' failures show too, such as `× Wrong username or password`.
 
 From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) changes a source too.
 
-### Editing a source
+### Editing a Source
 
 `gofi source edit NAME` changes a source in place, with gofi closed. The source keeps its songs in the queue and in playlists, since they belong to its ID rather than its name. Nothing is stored unless the server accepts the new details, and an edit that changes nothing is refused.
 
@@ -156,18 +156,19 @@ gofi source edit den --url https://music.example.com
 gofi source edit den --user nick --password
 ```
 
-| Flag | Sources | What it does |
-|------|---------|--------------|
-| `--name NAME` | Every source | Renames it. The name follows the rules of an add, and no other source may have it in any case |
-| `--url URL` | Subsonic, Jellyfin | Moves it to a new address, which must start with `http://` or `https://`. The stored token signs in there first |
-| `--user USER` | Subsonic, Jellyfin | Changes the account name. Jellyfin needs `--password` or `--quick-connect` with it |
-| `--password` | Subsonic, Jellyfin | Asks for the password on the terminal, never as a flag value. Subsonic keeps a new salted token, Jellyfin a new access token |
-| `--quick-connect` | Jellyfin | Signs in again with a code you approve in Jellyfin |
-| `--cookies-from-browser`, `--google`, `--no-account` | YouTube | Switches how it reaches your account. See [Editing YouTube](/sources/youtube/#editing-the-source) |
+| Flag                                                                                                   | Sources             | What it does                                                                                                                 |
+|--------------------------------------------------------------------------------------------------------|---------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `--name NAME`                                                                                          | Every source        | Renames it. The name follows the rules of an add, and no other source may have it in any case                                |
+| `--url URL`                                                                                            | Subsonic, Jellyfin  | Moves it to a new address, which must start with `http://` or `https://`. The stored token signs in there first              |
+| `--user USER`                                                                                          | Subsonic, Jellyfin  | Changes the account name. Jellyfin needs `--password` or `--quick-connect` with it                                           |
+| `--password`                                                                                           | Subsonic, Jellyfin  | Asks for the password on the terminal, never as a flag value. Subsonic keeps a new salted token, Jellyfin a new access token |
+| `--quick-connect`                                                                                      | Jellyfin            | Signs in again with a code you approve in Jellyfin                                                                           |
+| `--cookies-from-browser`, `--google`, `--no-cookies`, `--no-google`, `--no-account`, `--forget-google` | YouTube             | Switches how it reaches your account. See [Editing YouTube](/sources/youtube/#editing-the-source)                            |
+| `--sign-in`                                                                                            | YouTube, SoundCloud | Signs in to Google again with the client a YouTube source keeps, or to SoundCloud with the app it keeps                      |
 
 A flag the source's kind does not take is refused, so a Plex server takes `--name` alone and links again from the Sources view. A new address at plain http outside a private network prints the warning an add prints. It prints `Renamed home to den.` for a new name, and `Updated den (nick at https://music.example.com).` for the rest. While gofi runs it prints `gofi: already running: edit sources from its Sources view, or quit it first`.
 
-## Signing in again
+## Signing In Again
 
 When a server refuses its stored credentials, such as after you change your password or revoke gofi's token, its card reads `▲ sign in` and a **needs sign in** toast appears. In the Sources view, move to the card and press `enter`:
 
@@ -175,10 +176,11 @@ When a server refuses its stored credentials, such as after you change your pass
 - **Jellyfin** starts Quick Connect, and offers the password instead.
 - **Plex** links again on plex.tv.
 - **YouTube** of a Google account shows a new Google code, as [The seven-day sign-in](/sources/youtube/#the-seven-day-sign-in) explains. Its card offers **Sign in** beside **Test** whenever the Google account is on.
+- **SoundCloud** opens the sign-in step, `Sign in to SoundCloud`, with the app gofi keeps, as [Signing in again](/sources/soundcloud/#signing-in-again) explains.
 
 The server keeps its place, its name and its songs in the queue. A server's [Edit dialog](#editing-sources) signs in again too: with a new password for Navidrome and Subsonic, with Quick Connect or a password for Jellyfin, and with **Link again** for Plex. From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) signs in again: `--password` for Navidrome and Subsonic, `--password` or `--quick-connect` for Jellyfin, and `--sign-in` for [YouTube](/sources/youtube/#the-seven-day-sign-in) and [SoundCloud](/sources/soundcloud/#signing-in-again). Plex links again from the Sources view alone.
 
-## Listing and testing from the shell
+## Listing and Testing From the Shell
 
 These read the database, so they work while gofi runs too:
 
@@ -187,4 +189,4 @@ $ gofi source list
 No sources yet. Add one with gofi source add.
 ```
 
-With servers, `gofi source list` prints a line for each: its name, kind, address and user name, and `not in search` when it sits out. `gofi source test NAME` signs in with the stored credentials, asking for the secrets file's passphrase if they live there, and prints `NAME works` with the server's software, or why it failed. It keeps nothing it reads, apart from a SoundCloud source's test, which renews its sign-in, stores the new refresh token, and so [needs gofi to be closed](/sources/soundcloud/#testing).
+With sources added, `gofi source list` prints a line for each: its name, kind, address and user name, and `not in search` when it sits out. `gofi source test NAME` signs in with the stored credentials, asking for the secrets file's passphrase if they live there, and prints `NAME works` with the server's software, or why it failed. It keeps nothing it reads, apart from a SoundCloud source's test, which renews its sign-in, stores the new refresh token, and so [needs gofi to be closed](/sources/soundcloud/#testing).

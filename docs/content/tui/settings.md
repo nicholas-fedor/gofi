@@ -1,5 +1,5 @@
 ---
-title: Settings view
+title: Settings View
 description: The Settings view's sections, their rows and keys, and the dialogs that add music folders and link ListenBrainz and Last.fm
 weight: 7
 ---
@@ -64,7 +64,7 @@ Below it, each music folder has a row, which shows how gofi keeps it current whi
 | Check every       | `local.poll_minutes`   | Steps of 1 min, from 1 to 1440 |
 | Include in search | `search.local`         | **On** or **Off**              |
 
-### Adding and removing folders
+### Adding and Removing Folders
 
 **Add folder** has one field, **Folder**. Type or paste a path, which can start with `~`, and press **Add** or `enter`. gofi adds it to `local.paths` once it finds a folder there, and the running gofi scans it. An empty field reads `Enter the folder`, and a path that names no folder reads `Folder not found`.
 

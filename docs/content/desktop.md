@@ -1,5 +1,5 @@
 ---
-title: Desktop integration
+title: Desktop Integration
 description: The background service, the tray icon, the Plasma widget, MPRIS media controls, playerctl and desktop notifications on Linux
 weight: 5
 ---
@@ -8,7 +8,7 @@ On Linux, the running gofi joins your desktop session: it is an MPRIS player, so
 
 Both run while gofi does, with the TUI or as the [background service](#background-service). `gofi doctor` checks them, as [Troubleshooting](/troubleshooting/#gofi-doctor) explains.
 
-## What works where
+## What Works Where
 
 Most of this page follows freedesktop standards, so it works on any Linux desktop. Starting the service, at login or from the desktop, goes through systemd, and the widget is KDE Plasma's alone.
 
@@ -24,7 +24,7 @@ Most of this page follows freedesktop standards, so it works on any Linux deskto
 
 On Linux without systemd, such as Alpine, Void or Artix, run `gofi serve` yourself, for example from your desktop's autostart, and the tray icon, media controls, notifications and widget work as on any other system.
 
-## Background service
+## Background Service
 
 `gofi serve` runs gofi without the TUI. Playback, the media controls, notifications, scrobbling and the [remote control commands](/remote-control/) keep working with no terminal open. On Linux with systemd, the gofi packages and `task install` also install a systemd user unit that runs it:
 
@@ -77,7 +77,7 @@ The terminal runs as a systemd user unit of its own, and where it can, its windo
 
 Only the terminal and the variables that say what it draws, such as `TERM`, `COLORTERM` and `KITTY_WINDOW_ID`, pass to the service. With `--data-dir` or `GOFI_DATA_DIR`, `gofi` opens the TUI of a service already running on that directory, and never starts one.
 
-## Tray icon
+## Tray Icon
 
 While the background service runs, gofi shows its icon in the system tray, as a StatusNotifierItem. KDE Plasma, Xfce, Cinnamon, MATE, LXQt, Budgie and waybar show it. GNOME shows it with the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/), which Ubuntu turns on.
 
@@ -90,7 +90,7 @@ A right click opens its menu: what plays, **Pause** or **Play**, **Previous**, *
 
 To hide the icon, turn off **Tray icon** in Settings › Desktop, or run `gofi config set desktop.tray false`. The icon is gofi's own, which `task install` puts in your icon theme. A gofi that runs its own TUI shows no tray icon.
 
-## Plasma widget
+## Plasma Widget
 
 On KDE Plasma 6, gofi has a widget for the panel and the desktop, which the `gofi-plasma-widget` package and `task install` install. Other desktops have no use for it. Add it as any other: right-click the panel or the desktop, choose **Add Widgets…**, and pick **gofi**.
 
@@ -116,7 +116,7 @@ The widget follows whichever gofi runs, with the TUI or as the background servic
 
 gofi talks to the widget on the session bus as `com.nickfedor.Gofi1`, and D-Bus starts the service when **Start gofi** asks for that name. A first install needs no restart, since the widget shows in **Add Widgets…** at once. After `task install` updates a widget already in your panel or on your desktop, run `task reload`, which restarts the Plasma shell so it loads the new widget. The desktop goes blank while the shell restarts, for up to 40 seconds when the old shell is slow to quit.
 
-## Media controls (MPRIS)
+## Media Controls (MPRIS)
 
 gofi registers on the session bus as `org.mpris.MediaPlayer2.gofi`. When that name is taken, such as by a second gofi with its own [data directory](/files/#another-data-directory), it registers as `org.mpris.MediaPlayer2.gofi.instance<PID>` instead.
 
@@ -162,6 +162,6 @@ To turn notifications off, also in a running gofi:
 gofi config set notifications.enabled false
 ```
 
-## Without a session bus
+## Without a Session Bus
 
 gofi finds the session bus through `DBUS_SESSION_BUS_ADDRESS`, or `$XDG_RUNTIME_DIR/bus`, and never starts one. Without it, as over a plain SSH login or on a console, media controls and notifications are off, gofi logs `integration is off`, and playback is unaffected. The [remote control commands](/remote-control/) work without a bus.

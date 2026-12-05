@@ -4,7 +4,7 @@ description: Seeking in local files, server songs, podcast episodes, YouTube and
 weight: 2
 ---
 
-## How to seek
+## How to Seek
 
 - `←` and `→` in the TUI seek back and forward 5 seconds, and `shift+←` and `shift+→` 30 seconds. A seek never goes before the start of the track.
 - With the mouse, click or drag along the progress bar.
@@ -20,11 +20,11 @@ gofi seek -- -0:15
 
 A position is whole seconds, `m:ss` or `h:mm:ss`, or a duration such as `1m30s` or `500ms`. A leading `+` or `-` moves from the current position. A negative offset needs `--` before it, so that it is not read as a flag. A seek past the end of the track stops at its end.
 
-## Local files
+## Local Files
 
 MP3, MP2, FLAC, Ogg Vorbis and WAV files seek at once, as long as gofi knows the track's length. An MP3 or MP2 file seeks to the exact sample, and the audio from there is what playing it from the start gives. The formats gofi plays through ffmpeg seek too, when ffmpeg reports the file's duration. gofi then restarts ffmpeg at the new position.
 
-## Server songs
+## Server Songs
 
 A song from a server arrives as a stream, so gofi seeks by opening the song again at the new position, in the background, while the progress bar already shows the target. When you seek several times in quick succession, only the last one is carried out. gofi swaps the new stream in at an audio frame boundary and drops the audio before the target, so the seek lands exactly.
 

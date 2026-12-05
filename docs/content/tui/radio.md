@@ -1,5 +1,5 @@
 ---
-title: Radio view
+title: Radio View
 description: The Radio view, its Add station, Edit station and Import dialogs, and Browse, which finds stations on radio-browser.info
 weight: 4
 ---
@@ -35,7 +35,7 @@ The list keys move the cursor, which stays on its station as `*` moves it. In th
 
 The panel's top border has the same actions as buttons: **+ Add station**, **Import M3U/PLS** and **Browse ›**. When the panel is too narrow for all three, the last ones drop out first.
 
-## Adding a station
+## Adding a Station
 
 `n`, or **+ Add station**, opens **Add station**, the dialog that **+ Radio** on the first run's Welcome screen opens too:
 
@@ -49,13 +49,13 @@ The panel's top border has the same actions as buttons: **+ Add station**, **Imp
 
 `enter` in the Name field moves on to the Stream URL, and `enter` in a later field, or **Add station**, adds the station. gofi saves it without contacting it, as [`gofi radio add`](/sources/radio/#adding-stations) does. The status line reads `Adding…`, then the dialog closes and the station shows in the list. A missing field reads `Enter the station name` or `Enter the stream URL`, and a value gofi refuses, such as a name another station has, leaves the dialog open with the reason in the status line.
 
-## Editing and removing
+## Editing and Removing
 
 `e` opens **Edit station** on the station under the cursor, with its fields filled in. **Save** keeps the changes. A station whose stream URL you change forgets what its old stream reported, its codec, bitrate and description, and the radio-browser.info ID it came with, so its plays no longer [count on radio-browser.info](/sources/radio/#what-radio-browserinfo-sees). Its homepage stays. The Logo URL sets the logo the player shows while the stream names no art, and emptying it clears the logo.
 
 **Remove**, at the left of the dialog's buttons, asks first: **Remove** and the station's name, with its stream URL. `y` or `enter` removes it, and `n` or `esc` keeps it. Removing a station leaves the queue as it is. The Radio view has no key of its own for removing.
 
-## Importing a playlist
+## Importing a Playlist
 
 `i`, or **Import M3U/PLS**, opens **Import M3U/PLS**, which adds stations from an M3U or PLS playlist file:
 
@@ -107,7 +107,7 @@ The list keys move the cursor, and the playback keys keep working, `n` and the a
 
 Browse keeps its search, its filters and its stations when you go back to the list, and shows them again the next time it opens.
 
-### The search field
+### The Search Field
 
 While the search field has focus, it takes every key except `ctrl+c`, so `q`, `?` and the digits type into it. The search starts 300 milliseconds after you stop typing. `enter` starts it at once and moves the focus back to the stations. `esc`, `tab` and `↓` move the focus back too, and leave the search to start after its pause. A second `esc` then leaves Browse.
 
@@ -136,6 +136,6 @@ The tag, country and language lists load the first time their picker opens, and 
 
 Browse asks the directory as it opens, as you search and as you scroll, and each station you play from it counts as a start there. [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees) has the details.
 
-## The mouse
+## The Mouse
 
 A click selects a station, a double-click plays it, and the wheel moves through the list, in the Radio list and in Browse alike. In Browse, a click on the search field focuses it, a click on a picker opens its menu, a click in the menu chooses, and a click on `esc back` goes back to the list. In the dialogs, a click on a field focuses it and a click on a button presses it.

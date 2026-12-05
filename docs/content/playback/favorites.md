@@ -12,7 +12,7 @@ gofi keeps your favorites in its database: tracks and podcast episodes, albums a
 
 [Favorites](/tui/library/#favorites), the first of gofi's own lists in the Playlists view, lists every favorite, newest first, with its kind's icon and its source. `enter` plays a track or a station, or opens an album or an artist on its source, and `x` removes the favorite under the cursor. A change `gofi favorite` makes while gofi runs shows at once.
 
-## Marking favorites
+## Marking Favorites
 
 [`gofi favorite`](/cli-reference/favorite/) marks and lists them from the shell:
 
@@ -48,7 +48,7 @@ track    Angel           Massive Attack  Mezzanine  6:19
 
 A playing track does not tell gofi its artist's reference on the server, so `--current --artist` keeps the artist by the name the track gives. For your music folders, that name is the artist's reference. A podcast episode is a favorite as a track only, and a station as a station.
 
-## Favorites whose source is gone
+## Favorites Whose Source Is Gone
 
 A favorite stays when its source goes, and `list` marks why it cannot play, as it does for [playlists](/playback/playlists/#entries-whose-source-is-gone):
 
@@ -59,10 +59,10 @@ A favorite stays when its source goes, and `list` marks why it cannot play, as i
 
 gofi tells from its own database and your files, without asking any server, so a server that is down for a moment still counts as there.
 
-## What a favorite keeps
+## What a Favorite Keeps
 
 Each favorite keeps its kind, the source it plays from, the reference that source knows it by, and the details gofi shows. The reference is never an address and never holds a credential: a file is its path, a server song its ID on the server, a podcast episode its number in gofi's database, and a station its number among your stations, never its stream's address. Renaming a station keeps it a favorite. Removing it and adding another that happens to get its number does not make the new one a favorite.
 
-## While gofi runs
+## While gofi Runs
 
 While gofi runs, `add` and `remove` go through it, so it makes the change as the one writer of its database, and `--current` takes the track it is playing. `list` reads the database alongside it. With gofi closed, `add` and `remove` write the database themselves. See [Remote control](/remote-control/#commands-that-work-while-gofi-runs).

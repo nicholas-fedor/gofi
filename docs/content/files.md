@@ -1,5 +1,5 @@
 ---
-title: Files and paths
+title: Files and Paths
 description: Where gofi keeps its database, themes, cover art, log and socket, and how to move the data directory
 weight: 11
 ---
@@ -31,7 +31,7 @@ On these systems the database, the lock, `secrets.age`, `themes/`, the log and t
 
 gofi creates its directories readable by you only (mode 0700), and its files with mode 0600: the database and its backups, the lock, `secrets.age`, the log, the socket, `radio-search.json`, and exported settings and themes. Directories that already exist keep their permissions. Commands that only read, such as `gofi config list` on a fresh system, create nothing.
 
-## The database
+## The Database
 
 `gofi.db` is a SQLite database. It holds the library index of your music folders, the queue, settings, stations, the podcasts you follow with their episodes and how far you played each, the servers you added (their names, addresses and user names, never their credentials) and the scrobble queue.
 
@@ -53,7 +53,7 @@ GOFI_LOG_LEVEL=debug gofi
 
 Some libraries gofi uses print warnings of their own, such as the FLAC decoder's for each frame of a track at 176.4 kHz or 24 kHz. The TUI writes each one to the log once. Commands such as `gofi local scan` drop them, and print them to stderr at the debug level.
 
-## Another data directory
+## Another Data Directory
 
 `--data-dir`, or the `GOFI_DATA_DIR` variable, points gofi at another data directory, with its own database, lock and secrets file:
 
@@ -64,7 +64,7 @@ GOFI_DATA_DIR=~/gofi-test gofi status
 
 The directory is used as it is, without a `gofi` folder added inside it. The flag wins over the variable. Each data directory has a remote control socket of its own, so pass the same `--data-dir` to the commands that talk to that gofi. Two gofis with different data directories can run at once. They share the log, the cover art cache and the imported themes.
 
-## Starting over
+## Starting Over
 
 To reset gofi completely, close it and remove its directories. On Linux:
 

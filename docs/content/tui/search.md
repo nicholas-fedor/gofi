@@ -6,15 +6,15 @@ weight: 5
 
 `/` opens Search, or a click on the search box in the header. gofi asks your music folders and every server at once, and shows the results grouped by source as they arrive. `f` opens a [find](#find) instead, in one source and for one kind.
 
-## Typing a query
+## Typing a Query
 
 The search starts 200 milliseconds after you stop typing. `backspace` deletes the last character, and a paste adds its text. While you type, every key goes into the query, including `q`, `space` and the digits. `esc` closes Search and clears the query.
 
 `↓`, `tab` or `enter` move from the query to the results, once there is a result to move to. `esc`, `/`, or `↑` on the first result move back to the query.
 
-## The results
+## The Results
 
-The panel's title counts the results and the sources that answered, such as `27 results · 3 of 3 sources`. Each source has a group, Local first, then the servers by name, with the artists, albums and tracks it found. The group's header shows the source's name, its number of matches, and then its status:
+The panel's title counts the results and the sources that answered, such as `27 results · 3 of 3 sources`. Each source has a group, Local first, then the servers by name, with the artists, albums, tracks and playlists it found. The group's header shows the source's name, its number of matches, and then its status:
 
 | Status                  | Means                                           |
 |-------------------------|-------------------------------------------------|
@@ -24,9 +24,9 @@ The panel's title counts the results and the sources that answered, such as `27 
 | `error:` and the reason | The source failed                               |
 | `not in search`         | The source sits out of searches of every source |
 
-A search of every source shows at most 3 artists, 5 albums and 10 tracks from each source, and `see all ›` beside a group that has matches. `No results` shows once every source has answered and none matched.
+A search of every source shows at most 3 artists, 5 albums, 10 tracks and 5 playlists from each source, and `see all ›` beside a group that has matches. `No results` shows once every source has answered and none matched.
 
-## Keys in the results
+## Keys in the Results
 
 | Key                      | Does                                                                                          |
 |--------------------------|-----------------------------------------------------------------------------------------------|
@@ -48,7 +48,7 @@ A YouTube or SoundCloud group names each track's channel or uploader in place of
 
 The playback keys keep working while the results have focus: `space`, `n`, `p`, `s`, `r`, `+`, `-`, `m` and `shift+←` `shift+→`. `?` opens the help.
 
-## One source
+## One Source
 
 `→` on a group, a click on its header, or `[` and `]` scope the search to one source, and the scope's name shows at the right of the search box. A scoped search asks for up to 50 artists, albums and tracks, and its results scroll. `←` goes back to every source. Search opens in the scope you used last.
 
@@ -56,6 +56,6 @@ An artist you open with `enter` shows their albums in the [Albums view](/tui/lib
 
 ## Find
 
-`f` in the Albums, Artists or Tracks view opens Search as a find: a search of the source you browse, for albums, artists or tracks alone, as the view lists them. The kind shows after the scope in the search box, such as `Local · albums ▾`, and `[` and `]` keep it as they change the scope. Closing Search ends the find. See [Finding in a list](/tui/library/#finding-in-a-list).
+`f` in the Albums, Artists, Tracks or Playlists view opens Search as a find: a search of the source you browse, for albums, artists, tracks or playlists alone, as the view lists them. The kind shows after the scope in the search box, such as `Local · albums ▾`, and `[` and `]` keep it as they change the scope. Closing Search ends the find. See [Finding in a list](/tui/library/#finding-in-a-list).
 
 [Search across sources](/sources/search/) explains which sources a search asks, how to leave one out, and how local files match.

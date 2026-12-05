@@ -6,7 +6,7 @@ weight: 1
 
 gofi is one binary, built without cgo, for Linux, macOS and Windows on amd64 and arm64. Pick whichever way of installing suits your system, then check the [requirements](/getting-started/requirements/).
 
-## Release archives
+## Release Archives
 
 Download the archive for your system from the [releases page](https://github.com/nicholas-fedor/gofi/releases/latest), extract it, and put `gofi` (or `gofi.exe` on Windows) on your `PATH`.
 
@@ -22,7 +22,7 @@ The macOS archive holds one universal binary that runs on both Intel and Apple s
 
 The Linux archives also carry, under `lib/` and `share/`, what a package installs beside the binary: the systemd user service, the D-Bus activation file, the app entry, the icons and the KDE Plasma widget, laid out as under `/usr`. They name `/usr/bin/gofi`, so copy them into `/usr` with the binary, or change that path in them for a binary elsewhere.
 
-## Linux packages
+## Linux Packages
 
 Each release attaches `.deb`, `.rpm`, `.apk` and Arch Linux packages for amd64 and arm64, named like the archives, such as `gofi_linux_amd64_<version>.deb`. Download the one for your distribution, then install it from the directory you saved it in.
 
@@ -61,11 +61,11 @@ sudo pacman -U gofi_linux_*.pkg.tar.zst
 
 The `.deb` and `.rpm` packages suggest ffmpeg, which gofi uses for the formats it does not decode itself. Install it alongside if you want those. See [ffmpeg](/getting-started/requirements/#ffmpeg-optional).
 
-### Plasma widget
+### Plasma Widget
 
 On KDE Plasma 6, the `gofi-plasma-widget` package adds the [Plasma widget](/desktop/#plasma-widget). It holds no binary, so one package fits every architecture, such as `gofi-plasma-widget_linux_all_<version>.deb`. It needs `gofi` and Plasma's `plasma-workspace` (the `.rpm` only recommends `plasma-workspace`, since openSUSE names it `plasma6-workspace`), so install it the same way, after gofi. Other desktops have no use for it.
 
-## Verify a download
+## Verify a Download
 
 Each release's `checksums.txt` is signed with Sigstore keyless signing, and every file it lists has a build provenance attestation. Check the signature of `checksums.txt` with [cosign](https://docs.sigstore.dev/cosign/), then the checksum of your download:
 
@@ -88,7 +88,7 @@ Each archive also has an SPDX software bill of materials, `<archive>.sbom.json`.
 
 ## With Go
 
-With Go 1.27.3 or later:
+With the Go version [`go.mod`](https://github.com/nicholas-fedor/gofi/blob/main/go.mod) names, or later:
 
 ```bash
 go install github.com/nicholas-fedor/gofi@latest
@@ -96,9 +96,9 @@ go install github.com/nicholas-fedor/gofi@latest
 
 This puts `gofi` in `$GOBIN`, or in `$(go env GOPATH)/bin` when `GOBIN` is not set. It installs the binary alone, without the background service, the app entry, the icon or the Plasma widget. On Linux, a package or `task install` adds those.
 
-## From source
+## From Source
 
-With Go 1.27.3 or later and [Task](https://taskfile.dev):
+With the Go version `go.mod` names, or later, and [Task](https://taskfile.dev):
 
 ```bash
 git clone https://github.com/nicholas-fedor/gofi
@@ -108,7 +108,7 @@ task install
 
 `task install` builds gofi without cgo, with its version stamped in, and installs it to `$GOBIN`. On Linux it also installs, for your user, the app entry, the icon and the D-Bus activation file, the systemd user service when systemd runs your session, and the Plasma widget when KDE Plasma 6 is installed. It skips what your system lacks, and says so. `task build` builds `./bin/gofi` instead, and `task uninstall` removes an installed copy. [CONTRIBUTING.md](https://github.com/nicholas-fedor/gofi/blob/main/CONTRIBUTING.md) covers the rest of the development setup.
 
-## Shell completion
+## Shell Completion
 
 `gofi completion` writes a completion script for bash, zsh, fish or PowerShell. For bash, in the current shell:
 
@@ -118,7 +118,7 @@ source <(gofi completion bash)
 
 The [completion reference](/cli-reference/completion/) shows how to load it in every new session for each shell.
 
-## Check the install
+## Check the Install
 
 ```bash
 gofi version

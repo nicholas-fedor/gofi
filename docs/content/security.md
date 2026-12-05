@@ -1,12 +1,12 @@
 ---
-title: Security and privacy
+title: Security and Privacy
 description: Where gofi keeps credentials, what it never stores, the encrypted file, plain http, and what radio-browser.info sees
 weight: 10
 ---
 
 gofi keeps every credential in your operating system's keyring, or in an encrypted file you choose, and nowhere else. [SECURITY.md](https://github.com/nicholas-fedor/gofi/blob/main/SECURITY.md) lists exactly what is stored for each service, and how to report a vulnerability.
 
-## Where credentials live
+## Where Credentials Live
 
 | Store                      | Where                                                                                                                       |
 |----------------------------|-----------------------------------------------------------------------------------------------------------------------------|
@@ -27,7 +27,7 @@ When the keyring cannot be reached, it prints the store and then the reason, suc
 
 gofi fails closed. When the chosen store does not answer, gofi refuses to save or read credentials, and the sources that need them stay disconnected. It never falls back to plaintext.
 
-## Using the encrypted file
+## Using the Encrypted File
 
 Choose the file with gofi closed:
 
@@ -47,7 +47,7 @@ A wrong passphrase gives `gofi: open secrets: wrong passphrase`. If the file is 
 
 Switching stores does not move the credentials already saved, so the servers and services added before a switch need signing in again.
 
-## Without a keyring
+## Without a Keyring
 
 On a Linux system with no Secret Service running, such as a server or a minimal window manager session, the keyring cannot be reached. When the TUI needs to save a credential and finds no keyring, it opens the **No keyring available** dialog:
 
@@ -57,17 +57,18 @@ On a Linux system with no Secret Service running, such as a server or a minimal 
 
 From the shell, `gofi auth init --backend file` does the same as the first choice.
 
-## What gofi never stores
+## What gofi Never Stores
 
 gofi keeps the least powerful credential each service offers, and never a password:
 
-| Service             | Stored                                            |
-|---------------------|---------------------------------------------------|
-| Navidrome, Subsonic | A salted token, or an API key                     |
-| Jellyfin            | An access token                                   |
-| Plex                | The account token and the server's access token   |
-| ListenBrainz        | Your user token                                   |
-| Last.fm             | Your API key and shared secret, and a session key |
+| Service             | Stored                                                                                                                                                           |
+|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Navidrome, Subsonic | A salted token, or an API key                                                                                                                                    |
+| Jellyfin            | An access token                                                                                                                                                  |
+| Plex                | The account token and the server's access token                                                                                                                  |
+| ListenBrainz        | Your user token                                                                                                                                                  |
+| Last.fm             | Your API key and shared secret, and a session key                                                                                                                |
+| SoundCloud          | Your app's client ID and secret, and a refresh token                                                                                                             |
 | YouTube             | Nothing with no account or with your browser's cookies, which yt-dlp reads itself. With a Google account, your OAuth client's ID and secret, and a refresh token |
 
 No credential is ever written to:
@@ -79,7 +80,7 @@ No credential is ever written to:
 - **Command lines or environment variables**. No flag takes a credential, and gofi prompts for passwords, tokens, keys and private feed URLs.
 - **Saved stream URLs**. Credentials are added to each request as it is made.
 
-## Private podcast feeds
+## Private Podcast Feeds
 
 A private podcast feed's URL is itself the credential: a token in its query string, as Patreon's and Supercast's feeds have, a user name and password before the host, or a token in its path, as Substack's private feeds have. gofi treats a feed as private when its URL has a user name or a query string, or when you add it with `--private`. Add one with gofi closed, and type its URL at the prompt, which does not echo it:
 
@@ -95,7 +96,7 @@ The full URL is one item in the secrets store, and the database keeps only the U
 
 One exception: `gofi scrobble lastfm login` prints the Last.fm approval link, which contains your API key, as Last.fm's sign-in requires. The shared secret is never printed.
 
-## Plain http
+## Plain HTTP
 
 Server URLs may use plain `http://`. gofi warns when you add a server at a plain `http://` address outside your private network, but does not stop you.
 
@@ -110,7 +111,7 @@ Every client that carries a credential, for Navidrome and Subsonic, Jellyfin, Pl
 
 While gofi waits for a Jellyfin Quick Connect approval, it sends the Quick Connect secret to the server in a query string, as Jellyfin's API asks. gofi strips query strings from the errors it logs or shows, but a proxy in front of the server, or the server itself, may log the secret.
 
-## Your files and your desktop
+## Your Files and Your Desktop
 
 - gofi creates its data, config, cache, state and runtime directories readable by you only (mode 0700). Directories that already exist keep their permissions.
 - The database and its backups, the log, the lock, `secrets.age`, the socket, exported settings, themes and podcast lists are readable by you only (mode 0600).

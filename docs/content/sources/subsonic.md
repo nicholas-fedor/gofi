@@ -6,7 +6,7 @@ weight: 2
 
 gofi works with [Navidrome](https://www.navidrome.org) and any other server that speaks the Subsonic API. It never stores your password: it turns it into a salted token at once.
 
-## Adding the server
+## Adding the Server
 
 In the TUI, choose **Navidrome / Subsonic** in the [add source menu](/sources/#adding-sources), which `n` in the [Sources view](/sources/#the-sources-view) and **+ Add source** open, or **+ Navidrome** on the first run's Welcome screen. Either opens **Add Navidrome / Subsonic**. Fill in the **Server URL**, **Username** and **Password**. **Test** checks them without saving anything, and shows the server and its albums, such as `Connected · Navidrome 0.58 · 2,104 albums`. **Add source** adds the server, and the Sources view tests it at once.
 
@@ -24,7 +24,7 @@ gofi source add subsonic home https://music.example.com --api-key
 
 gofi then asks for the key. In the TUI, **Use API key** beside **Test** switches the dialog to the key, and **Use password** switches it back. Editing a source opens on the way it signs in, and switching to the other way asks for that way's password or key.
 
-## What gofi stores
+## What gofi Stores
 
 | Sign-in  | Stored in the secrets store              |
 |----------|------------------------------------------|
@@ -39,7 +39,7 @@ Warning: the address is plain http outside a private network, so credentials tra
 
 The TUI's dialog shows `× Not encrypted · use https` under the address instead. Neither stops you.
 
-## Browsing and playing
+## Browsing and Playing
 
 - **Albums** come in pages, with every sort order: Recently added, Name, Artist, Year, Most played and Random.
 - **Artists** list the server's artists.
@@ -49,11 +49,11 @@ The TUI's dialog shows `× Not encrypted · use https` under the address instead
 - **ReplayGain** comes from the OpenSubsonic `replayGain` fields, when the server sends them.
 - **Plays** go to the server as now playing and as scrobbles, so its play counts stay current. See [Scrobbling](/scrobbling/#your-music-servers).
 
-## When the password changes
+## When the Password Changes
 
 When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Error 50 (not authorized for the operation) is different. The user lacks a permission, such as to stream, and a new sign-in does not change that. The card stays connected, and the call that failed shows the server's message. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in, or type the new password in its [Edit dialog](#editing-the-server), or run `gofi source edit NAME --password` with gofi closed. See [Signing in again](/sources/#signing-in-again).
 
-## Editing the server
+## Editing the Server
 
 `e` or **Edit** on the server's card in the Sources view opens **Edit** and the server's name, such as **Edit Navidrome**, with the server's details filled in:
 

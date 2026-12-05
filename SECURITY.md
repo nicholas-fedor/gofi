@@ -1,16 +1,16 @@
-# Security policy
+# Security Policy
 
-## Supported versions
+## Supported Versions
 
 Security fixes go into the latest release.
 
-## Reporting a vulnerability
+## Reporting a Vulnerability
 
 Report it privately through [GitHub Security Advisories](https://github.com/nicholas-fedor/gofi/security/advisories/new). Please do not open a public issue for a vulnerability.
 
 Include the output of `gofi version --verbose`, your operating system, and the steps that show the problem. Leave real credentials out of the report.
 
-## Where credentials live
+## Where Credentials Live
 
 gofi keeps credentials in one of two stores, and nowhere else:
 
@@ -21,22 +21,24 @@ gofi fails closed. When the chosen store does not answer, it refuses to save or 
 
 Switching stores does not move the credentials already saved, so the sources added before a switch need signing in again.
 
-## What gofi stores for each service
+## What gofi Stores for Each Service
 
 gofi keeps the least powerful credential each service offers, and never a password:
 
-| Service             | Stored                                              | How it is obtained                                                                                                           |
-|---------------------|-----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| Navidrome, Subsonic | A random salt and the salted token, or an API key   | The password is turned into the token at once and discarded. An API key comes only from `gofi source add subsonic --api-key` |
-| Jellyfin            | An access token                                     | Traded for your password or a Quick Connect approval                                                                         |
-| Plex                | The account token and the server's access token     | Approved on plex.tv, so gofi never sees a password                                                                           |
-| ListenBrainz        | Your user token                                     | Pasted from listenbrainz.org/settings into `gofi scrobble listenbrainz login`                                                |
-| Last.fm             | Your API key and shared secret, and the session key | From your own API account, typed into `gofi scrobble lastfm login`, then approved on last.fm                                 |
-| Private podcasts    | Each private feed's full URL, as one item           | Typed at the prompt of `gofi podcast add -`, or read from the OPML list `gofi podcast import` reads                          |
+| Service             | Stored                                                                                  | How it is obtained                                                                                                                           |
+|---------------------|-----------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| Navidrome, Subsonic | A random salt and the salted token, or an API key                                       | The password is turned into the token at once and discarded. An API key is typed into the add dialog or `gofi source add subsonic --api-key` |
+| Jellyfin            | An access token                                                                         | Traded for your password or a Quick Connect approval                                                                                         |
+| Plex                | The account token and the server's access token                                         | Approved on plex.tv, so gofi never sees a password                                                                                           |
+| YouTube             | Nothing, or with a Google account your OAuth client's ID and secret and a refresh token | Browser cookies stay in the browser, and yt-dlp reads them itself. A Google account is approved at google.com/device                         |
+| SoundCloud          | Your app's client ID and secret, and a refresh token                                    | Your own app, approved on soundcloud.com in your browser                                                                                     |
+| ListenBrainz        | Your user token                                                                         | Pasted from listenbrainz.org/settings into the Link ListenBrainz dialog or `gofi scrobble listenbrainz login`                                |
+| Last.fm             | Your API key and shared secret, and the session key                                     | From your own API account, typed into the Link Last.fm dialog or `gofi scrobble lastfm login`, then approved on last.fm                      |
+| Private podcasts    | Each private feed's full URL, as one item                                               | Typed at the prompt of `gofi podcast add -`, or read from the OPML list `gofi podcast import` reads                                          |
 
-A Subsonic salt and token let anyone who holds them sign in to that server as you, so gofi stores them like a password. API keys and tokens are entered only from the command line, at a prompt. The TUI signs in to Navidrome and Subsonic with a password, and has no scrobbling sign-in.
+A Subsonic salt and token let anyone who holds them sign in to that server as you, so gofi stores them like a password. Keys, secrets and tokens are typed into a dialog's masked field or at a terminal prompt, never given as a flag.
 
-## Private podcast feeds
+## Private Podcast Feeds
 
 A private podcast feed's URL is itself the credential: a token in its query string, as Patreon's and Supercast's feeds have, a user name and password before the host, or a token in its path, as Substack's private feeds have. gofi treats a feed as private when its URL has a user name or a query string, or when you add it with `gofi podcast add - --private`. The URL is the only credential such a feed offers, so gofi keeps it whole, a password before the host included.
 
@@ -51,7 +53,7 @@ A private podcast feed's URL is itself the credential: a token in its query stri
 
 Before gofi kept private feeds this way, the database held their full URLs and their episodes' audio URLs. When gofi starts, and when a podcast command that changes the podcasts runs without it, gofi moves each such URL to the secrets store, keeps only the address above, clears the episodes' audio URLs, rewrites those rows with SQLite's `secure_delete` on, and then rebuilds the database file and truncates its write-ahead log, so the old values leave the file. With no secrets store, the rows stay as they were and keep working, gofi logs or prints how many there are, without their URLs, and tries again the next time. The backups gofi takes before each migration, the `gofi.db.v<N>-<time>.bak` files beside the database, are copies of the database as it was, so the ones taken before the move still hold those URLs, including the one taken just before the migration that adds private feeds. gofi never deletes your backups. Delete the ones you no longer need yourself, and change the feed's token with its publisher if a backup has left your machine.
 
-## What never holds a credential
+## What Never Holds a Credential
 
 - **The database** (`gofi.db`) holds the library, the queue, settings, stations, the scrobble queue, the podcasts and their episodes with how far you played each, each source's name, URL and user name, and the user names of the linked scrobbling accounts. It also holds what a server told gofi that is not a credential: the server's software, a Jellyfin server's ID for your user and the device ID gofi signed in as, and a Plex server's machine ID and the client ID gofi linked as. A station added from radio-browser.info keeps the directory's ID for it and its homepage. For a credential the database holds only the field names, never the values. A Navidrome, Subsonic or Jellyfin URL is saved as you typed it, so do not put a user name, password or token in a server URL. A Plex server's URL is the address gofi chose. A public podcast feed's URL, and its episodes' audio URLs, are saved as the feed gives them, while a private feed's are not saved at all, as [Private podcast feeds](#private-podcast-feeds) describes.
 - **Settings and exports.** `gofi config export` writes settings only. `gofi podcast export` leaves the private feeds out unless you pass `--with-credentials`.
@@ -62,7 +64,7 @@ Before gofi kept private feeds this way, the database held their full URLs and t
 
 One exception: `gofi scrobble lastfm login` prints the Last.fm approval link, which contains your API key, as Last.fm's sign-in requires. The shared secret is never printed.
 
-## Local files
+## Local Files
 
 - gofi creates its data, config, cache, state and runtime directories readable by you only (mode 0700). Directories that already exist keep their permissions.
 - The log, the instance lock, `secrets.age`, the socket, exported settings, themes and podcast lists, imported themes and the radio-browser.info search cache `radio-search.json` are created with mode 0600. So are the database, the files SQLite keeps beside it, and the backups taken before a migration. Each time gofi opens the database to change it, it makes those files readable by you only, if they are not already.

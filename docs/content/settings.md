@@ -6,7 +6,7 @@ weight: 8
 
 gofi keeps its settings in its database, so there is no configuration file to edit. Change them with [`gofi config`](/cli-reference/config/), whether gofi runs or not, or in the TUI's Settings.
 
-## Every setting
+## Every Setting
 
 | Setting                                                               | Default   | Takes                                                                                                                                                                | Takes effect      |
 |-----------------------------------------------------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
@@ -39,7 +39,7 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 
 "At once" means a running gofi applies the change as soon as you make it, from `gofi config` in another terminal too.
 
-## From the shell
+## From the Shell
 
 ```bash
 gofi config list
@@ -97,7 +97,7 @@ gofi: config set: set setting: invalid value: audio.sample_rate must be one of a
 
 `gofi config reset KEY` restores one setting to its default, and `gofi config reset` with no key restores them all, printing each value it changed.
 
-### Export and import
+### Export and Import
 
 `gofi config export` writes every setting as TOML, to a file or to standard output, and `gofi config import` applies a file written that way:
 
@@ -114,6 +114,11 @@ replaygain_fallback = 0.0
 replaygain_preamp = 0.0
 sample_rate = 'auto'
 
+[desktop]
+autostart = false
+terminal = ''
+tray = true
+
 [local]
 paths = []
 poll_minutes = 15
@@ -124,6 +129,9 @@ enabled = true
 
 [podcasts]
 refresh_hours = 6
+
+[radio]
+report_clicks = true
 
 [scrobble]
 lastfm = true
@@ -138,8 +146,11 @@ backend = 'keyring'
 
 [ui]
 appearance = 'auto'
+cover_art = 'auto'
 first_run = true
 mouse = true
+q = 'close'
+resume = true
 theme = 'gofi'
 ```
 
@@ -171,7 +182,7 @@ Besides Settings, the TUI changes a few settings as you use it:
 | `search.local`              | `i` on the Local card in the Sources view                                      |
 | `secrets.backend`           | **Encrypted file** in the No keyring available dialog, which sets it to `file` |
 
-## Outside the database
+## Outside the Database
 
 Three options are not settings, because gofi needs them before it opens the database. They go on the command line, or in the environment:
 

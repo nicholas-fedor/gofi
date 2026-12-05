@@ -5,16 +5,16 @@ Thank you for helping with gofi. This guide covers the tools, the checks every c
 ## Contents
 
 - [Setup](#setup)
-- [The gate](#the-gate)
-- [Other tasks](#other-tasks)
-- [Architecture rules](#architecture-rules)
-- [Code style](#code-style)
+- [The Gate](#the-gate)
+- [Other Tasks](#other-tasks)
+- [Architecture Rules](#architecture-rules)
+- [Code Style](#code-style)
 - [Tests](#tests)
-- [Design changes](#design-changes)
-- [Commit messages](#commit-messages)
-- [Pull requests](#pull-requests)
+- [Design Changes](#design-changes)
+- [Commit Messages](#commit-messages)
+- [Pull Requests](#pull-requests)
 - [Releases](#releases)
-- [AI-assisted contributions](#ai-assisted-contributions)
+- [AI-Assisted Contributions](#ai-assisted-contributions)
 - [License](#license)
 
 ## Setup
@@ -40,7 +40,7 @@ task check
 
 `task` alone lists every task.
 
-## The gate
+## The Gate
 
 Every change passes both of these before it is committed:
 
@@ -67,7 +67,7 @@ The lint config enables every linter and sets `issues.fix`, so `task check` can 
 
 Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lint` to use a betteralign other than `$(go env GOPATH)/bin/betteralign`.
 
-## Other tasks
+## Other Tasks
 
 | Task                    | Does                                                                   |
 |-------------------------|------------------------------------------------------------------------|
@@ -87,7 +87,7 @@ Run `task docs` after any change to a command's description, arguments, examples
 
 The documentation site in `docs/` is a Hugo site with the Hextra theme, pulled in as a Hugo module, so building it needs Hugo and Go. `hugo server --source docs` previews it, and `hugo --source docs` builds it into `docs/public/`.
 
-## Architecture rules
+## Architecture Rules
 
 These are the rules a change most often runs into. [AGENTS.md](AGENTS.md) explains each one.
 
@@ -101,7 +101,7 @@ These are the rules a change most often runs into. [AGENTS.md](AGENTS.md) explai
 - **Context everywhere.** Anything that does I/O, waits or starts a goroutine takes a `context.Context` first, from the root context in `internal/app`.
 - **No `init()` functions and no globals.** Wiring happens in `internal/app`, the composition root, which only calls constructors and hands the results on. Any logic belongs in a domain package. Build metadata is the one exception.
 
-## Code style
+## Code Style
 
 gofi follows the Go house style that AGENTS.md describes, with three deliberate differences: settings live in SQLite, logging uses zerolog, and the package layout stays as it is. The essentials:
 
@@ -130,7 +130,7 @@ gofi follows the Go house style that AGENTS.md describes, with three deliberate 
 - The TUI tests compare rendered frames cell for cell with text exports of the design boards in `internal/tui/testdata/design/`, at 80×24, 120×36 and 200×50. The view and dialog packages read them through `internal/tui/designtest`.
 - A test that exposes a bug stays in the suite. Fix the bug rather than weaken the test.
 
-## Design changes
+## Design Changes
 
 The TUI implements a locked design in the Penpot file **tui**. `design/` is a read-only snapshot of it: PNG exports of every board, and the colour tokens in `tokens.json`.
 
@@ -144,7 +144,7 @@ A change to the layout, copy, keys or colours goes in this order:
 
 Code follows the design, never the other way round. [design/README.md](design/README.md) describes the cell grid, the breakpoints and the tokens.
 
-## Commit messages
+## Commit Messages
 
 gofi uses [Conventional Commits](https://www.conventionalcommits.org) with the Angular types:
 
@@ -170,7 +170,7 @@ fix(scrobble): retry a failed submission after the backoff
 - Drop plays older than 14 days
 ```
 
-## Pull requests
+## Pull Requests
 
 - Open pull requests against `main`. Keep each one to a single change of a few hundred lines at most.
 - The title uses the commit format, such as `feat(theme): import base24 schemes`.
@@ -202,7 +202,7 @@ Maintainers release by pushing a `vMAJOR.MINOR.PATCH` tag. The Release workflow 
 
 `task release:snapshot` builds the same artifacts into `dist/` locally, without signing or publishing. Running the Release workflow by hand with `DRY_RUN` builds and signs a snapshot in CI without publishing it.
 
-## AI-assisted contributions
+## AI-Assisted Contributions
 
 AI tools are welcome, on the same terms as any other code: you review and understand every line you submit, you can explain what it does and why, and it passes the gate and the review like any other change.
 

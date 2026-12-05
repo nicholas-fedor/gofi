@@ -18,12 +18,9 @@ func NewCommand() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "version",
-		Short: "Print application version",
-		Long: `Display the current version of gofi, including commit SHA and build details
-if available.
-
-The default output is a single line with name and version.
-Use --verbose for multi-line detailed output, or --json for structured data.`,
+		Short: "Print gofi's version",
+		Long: "Print gofi's name and version on one line. --verbose prints them with the commit, the build " +
+			"time, the Go version, the OS and the architecture, one per line. --json prints the same as JSON.",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return handleVersionOutput(cmd, vflags)

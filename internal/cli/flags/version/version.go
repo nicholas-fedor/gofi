@@ -20,14 +20,14 @@ type Flags struct {
 
 // Bind attaches version-specific flags to the provided flag set.
 func (vf *Flags) Bind(flags *pflag.FlagSet) {
-	// --json: Output version information as JSON
-	vf.Flags.Bind(flags, "Output version information in JSON format")
-	// --verbose, -v: Output detailed version information.
+	// --json: Print the version details as JSON.
+	vf.Flags.Bind(flags, "Print the version details as JSON")
+	// --verbose, -v: Print the version details one per line.
 	flags.BoolVarP(
 		&vf.Verbose,
 		"verbose",
 		"v",
 		false,
-		"Output detailed version information",
+		"Print the version details one per line",
 	)
 }

@@ -52,7 +52,7 @@ func (af *AddFlags) Bind(flags *pflag.FlagSet) {
 //   - flags: the flag set of podcast episodes.
 func (ef *EpisodesFlags) Bind(flags *pflag.FlagSet) {
 	// --limit: The most episodes listed.
-	flags.IntVarP(&ef.Limit, "limit", "n", defaultLimit, "Most episodes to list, newest first, or 0 for all")
+	flags.IntVarP(&ef.Limit, "limit", "n", defaultLimit, "Most episodes to list, newest first, or 0 for every episode")
 }
 
 // Bind attaches the podcast export flags to the provided flag set.

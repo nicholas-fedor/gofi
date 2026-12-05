@@ -1,10 +1,10 @@
 ---
-title: Audio output
+title: Audio Output
 description: Gapless playback, the output sample rate, volume and mute, the audio backends, and the formats that need ffmpeg
 weight: 4
 ---
 
-## Gapless playback
+## Gapless Playback
 
 gofi plays consecutive tracks without a gap, from every source and in every format. While a track plays, gofi already opens the next one in the queue, and the next track starts on the very next output sample. A server song is opened ahead with a read-ahead buffer, so the join does not wait for the network either. Repeat one loops a track the same way.
 
@@ -12,7 +12,7 @@ An MP3 file's encoder adds silence at its start and pads out its last frame. Whe
 
 At a fixed sample rate, tracks with different rates join without a gap too, because each track is resampled to the output rate on its own. With the rate on Auto, tracks at the same rate join without a gap, and a change of rate leaves a short gap while gofi reopens its audio stream. Skipping with `n`, `p` or a jump is not a gapless join: gofi stops the current track and starts the new one.
 
-## Sample rate
+## Sample Rate
 
 gofi plays in stereo at the rate `audio.sample_rate` sets. It is `auto` by default, which plays each track at its own rate, as most Linux players do. PipeWire or PulseAudio then switch the device to that rate, or resample where the device cannot switch, such as a Bluetooth headset. Auto needs PipeWire or PulseAudio. Elsewhere it plays at 44.1 kHz.
 
@@ -33,7 +33,7 @@ audio.sample_rate = 48000 (takes effect after a restart)
 
 Files with more than two channels play their front left and right channels.
 
-## Volume and mute
+## Volume and Mute
 
 | Key      | Command             | Does                                             |
 |----------|---------------------|--------------------------------------------------|
@@ -44,7 +44,7 @@ Files with more than two channels play their front left and right channels.
 
 The volume is gofi's own, from 0% to 100%, separate from your system's volume. gofi keeps it across restarts. `m` silences the output and keeps the volume, which the player then shows dimmed as `× 72%`, and a second `m` brings that level back. `+` or `-` during a mute ends it, stepping from the kept level. `gofi status` adds `muted` after the volume, and the media controls read the volume as 0% while it lasts. A restart starts unmuted. With the mouse, the wheel over the volume label changes it by 1% a notch, and a click on it mutes or unmutes, as `m` does.
 
-## Audio backends
+## Audio Backends
 
 | System  | Output                                                                                                                  |
 |---------|-------------------------------------------------------------------------------------------------------------------------|
@@ -58,7 +58,7 @@ gofi is built without cgo, so none of these is needed at build time. On Linux, g
 
 When gofi cannot open the audio device, the TUI does not start, and gofi prints the reason with a hint to run [`gofi doctor`](/troubleshooting/#gofi-doctor). A device that fails while music plays stops playback, with an **Audio device unavailable** toast.
 
-## Formats that need ffmpeg
+## Formats That Need ffmpeg
 
 gofi decodes MP3, MP2, FLAC, Ogg Vorbis and WAV itself. Its [MPEG audio decoder](https://github.com/nicholas-fedor/mp3-decoder) plays Layers I, II and III of MPEG-1, MPEG-2 and MPEG-2.5, free-format files among them. These play through [ffmpeg](https://ffmpeg.org), when it is installed:
 

@@ -14,7 +14,7 @@ These are gofi's playlists. The playlists a server or YouTube keeps for you are 
 
 The view edits them too. `n`, or `enter` on `+ New playlist`, creates one, `e` renames the playlist under the cursor, and `x` deletes it once you confirm. In a playlist's detail, `e` renames it, `x` removes the entry under the cursor, `J` and `K` move it down and up, and `X` deletes the playlist once you confirm. `P` on a track or an album anywhere in the library opens the [Add to playlist](/tui/library/#add-to-playlist) menu, which adds it to one of your playlists, or to a new one. While gofi runs, the view and an open detail list the playlists again as soon as a `gofi playlist` command changes them.
 
-## Managing playlists
+## Managing Playlists
 
 [`gofi playlist`](/cli-reference/playlist/) creates, edits and plays them from the shell:
 
@@ -64,13 +64,13 @@ Road Trip: 3 tracks, 15:32, 1 unavailable
 
 `gofi playlist delete` asks `Delete Road Trip and its 12 tracks? [y/N]` on the terminal, and only `y` or `yes` deletes it. `--yes` deletes without asking. In a script, with no terminal to answer, `delete` refuses unless you pass `--yes`. If the playlist gains or loses entries while the question waits, `delete` keeps it and says so.
 
-## Playing a playlist
+## Playing a Playlist
 
 `gofi playlist play NAME` replaces the running gofi's queue with the playlist and plays it from its first track, in the shuffle mode the player is in. `--shuffle` turns shuffle on and starts at a random track. Each entry plays through its own source, so a server song streams from its server and an episode resumes where you stopped it, as it does from the [podcasts](/sources/podcasts/). Like the other [playback commands](/remote-control/#playback-commands), `play` needs gofi to be running.
 
 The entries that cannot play are left out of the queue, and `play` counts them: `Playing Road Trip, 11 tracks, leaving out 1 unavailable.` A playlist with nothing that can play is refused, and the queue stays as it was. The TUI leaves them out the same way, and draws them dimmed in the playlist's detail.
 
-## Entries whose source is gone
+## Entries Whose Source Is Gone
 
 An entry stays in its playlist when its source goes, and `show` and the playlist's detail in the TUI mark why it cannot play:
 
@@ -83,10 +83,10 @@ gofi tells from its own database and your files, without asking any server, so a
 
 [`gofi source remove`](/cli-reference/source/remove/) leaves the playlists alone. It drops the server's songs from the queue, which is the player's working state, but a playlist is a list you made, and its entries still tell you what was on it. A file comes back when its drive is mounted again, or when you move it back. A removed server does not: adding it again gives it a new number, so its old entries stay `source removed`. Remove them with `gofi playlist remove` once you have found the tracks elsewhere.
 
-## What a playlist keeps
+## What a Playlist Keeps
 
 Each entry keeps the source it plays from, such as `local`, `podcast` or `subsonic:3`, the reference that source opens it by, and the details gofi shows and applies. The reference is never an address and never holds a credential: a file is its path, a server song its ID on the server, and a podcast episode its number in gofi's database. A [private podcast](/sources/podcasts/)'s episodes keep no part of the feed's address, which stays in the secrets store. Radio stations are not kept, because a station's reference is its stream's address.
 
-## While gofi runs
+## While gofi Runs
 
 While gofi runs, `create`, `rename`, `delete`, `add`, `remove`, `move` and `play` go through it, so it makes the change as the one writer of its database, and `add` takes the queue it is playing. `list` and `show` read the database alongside it. With gofi closed, the changes write the database themselves. See [Remote control](/remote-control/#commands-that-work-while-gofi-runs).

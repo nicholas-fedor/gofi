@@ -1,10 +1,10 @@
 ---
-title: Help and toasts
+title: Help and Toasts
 description: The help overlay and the toasts that report problems
 weight: 8
 ---
 
-## The help overlay
+## The Help Overlay
 
 `?` opens the help overlay over the screen, or a click on `? help` in the header. `?`, `esc` or a click anywhere closes it. While it shows, it takes every key except `ctrl+c`, so `q` does not quit.
 

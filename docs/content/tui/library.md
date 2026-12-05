@@ -1,12 +1,12 @@
 ---
-title: Library views
+title: Library Views
 description: Albums as a list or a grid, the album detail, Artists, Tracks, Playlists and the playlist detail, Favorites, Recently played, the Add to playlist menu, and the source and sort menus
 weight: 2
 ---
 
 The library views browse one source at a time: your music folders, one of your servers, YouTube, SoundCloud, or gofi's own playlists. Each shows the source it browses in its top border. The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own, so switching one leaves the other as it was.
 
-## Choosing the source
+## Choosing the Source
 
 | Key      | Does                                                    |
 |----------|---------------------------------------------------------|
@@ -28,7 +28,7 @@ Servers are browsed live: gofi asks the server for each page as you scroll, and 
 
 In the full layout, the sidebar lists the sources under **SOURCES** too, each with [a count that follows the open view](/tui/#sidebar-counts). A click on one, or `enter` on it once `tab` has moved the [focus](/tui/keys/#panel-focus) to the sidebar, browses it. A click on YouTube or SoundCloud opens the Playlists view on it. While the Playlists view shows, a click on a server lists its playlists, and a click on Local opens the Albums view.
 
-## Finding in a list
+## Finding in a List
 
 `f` opens a find: a [search](/tui/search/) of the source you browse alone, for the kind of thing the view lists. It works in these views:
 
@@ -49,7 +49,7 @@ In the results, `[` and `]` step the find through every source at once and then 
 
 `2` opens Albums, the view gofi starts in. The panel's title has the number of albums, such as `1,046`, or `500+` while more may follow, and its bottom border shows which rows are in view, such as `1–13 of 1,046`.
 
-### List and grid
+### List and Grid
 
 `v` switches between a list and a grid of covers, and the border's **List** and **Grid** buttons do the same. The cursor stays on the same album. The choice lasts until gofi quits.
 
@@ -88,7 +88,7 @@ An artist's albums, opened from a search, have their own order, **Year** by defa
 
 Below a rule, the menu offers **Favorites only**, which lists the source's favorite albums alone, newest first, each with its track count and length as the source gives its tracks. The sort picker then reads `sort Favorites only ▾`, and the panel's title and its bottom border count the favorites. An artist's albums offer no Favorites only.
 
-### Browsing by genre or decade
+### Browsing by Genre or Decade
 
 Below Favorites only, the menu offers **Genre…** and **Decade…** on a source that can list its albums that way: the local files, Navidrome and other Subsonic servers, Jellyfin, and Plex. YouTube and SoundCloud list their albums in their orders alone. Genre… asks the source for its genres and shows them in the sort menu's place, with **Any genre** first. Decade… does the same with the decades the source's albums come from, newest first, such as `1990s`. Choosing one lists the albums of that genre or decade in the order chosen, and the breadcrumb ends with it, such as `gofi › Albums › Trip hop`. `esc` lists every album again, and Any does the same from the menu.
 
@@ -103,7 +103,7 @@ One filter applies at a time: a genre, a decade or an artist's albums replaces t
 | `× load failed · ctrl+r`           | A page did not load. Press `ctrl+r` to try again |
 | `No albums yet`                    | The source has no albums                         |
 
-## Album detail
+## Album Detail
 
 `enter` on an album, or a double-click, opens its detail view, with the cover, the title, the artist, a line with the year, genre, number of tracks and length, and the format the tracks share, such as the codec, bit depth and sample rate. A click on the artist opens the artist's albums, where the source lists artists. Below are the **▶ Play**, **⇄ Shuffle** and **+ Add to queue** buttons, which work with the mouse, and the track list with its numbers, such as `2-6` for disc 2, track 6. On an album where a disc holds ten tracks or more, the numbers are padded to the same width, as in `1-01` to `1-12`, then `2-01`. An album of one disc keeps its numbers as they are.
 
@@ -196,7 +196,7 @@ The source menu, `ctrl+s` or a click on the source picker, lists gofi first, the
 
 A server's, YouTube's or SoundCloud's playlists are read live and read-only. gofi's own change in the view, and with [`gofi playlist`](/playback/playlists/#managing-playlists), and the view lists them again as each command, run while gofi runs, changes them. New playlist and Rename playlist ask for the name in one field, with Cancel and **Create** or **Save**, and say when another playlist has that name. Deleting asks first, with the playlist's track count and length, and `y` or **Delete** deletes it. Favorites and Recently played keep their names and are never deleted.
 
-## Playlist detail
+## Playlist Detail
 
 `enter` on a playlist opens its detail, with its cover, its name, its owner, its count and its length in hours and minutes, such as `412 videos  ·  27 h 48 min`, the **▶ Play**, **⇄ Shuffle** and **+ Add to queue** buttons, and its tracks with their artists, or a YouTube playlist's videos with their channels. The header reads `gofi › Playlists ›` and the playlist's name, and the bottom border the range in view, such as `1–15 of 412`.
 
@@ -234,10 +234,10 @@ Favorites, the first of gofi's own lists, holds every [favorite](/playback/favor
 
 **▶ Play**, **⇄ Shuffle** and **+ Add to queue** take the favorite tracks that can play.
 
-## Recently played
+## Recently Played
 
 Recently played, the second of gofi's own lists, holds the [history](/playback/history/), newest first. **↺ Recently played** in the full layout's sidebar opens it as **☆ Favorites** opens Favorites. It holds each play's title, artist and source, with a station's play by what its stream said was on air and the station in the artist's place. **Played** says when it started: `now`, `2 min ago`, `3 h ago`, `yesterday`, a weekday within the last week such as `Sun`, then `2 Oct`, and `14 Aug 2025` for another year. The meta row counts the plays, such as `1,204 plays`, and the newest play shows the `▶` while it is of what plays. `enter` plays the tracks that can play from the one under the cursor, or a station's play's station. A play that counts while the list shows joins it at once.
 
-## Add to playlist
+## Add to Playlist
 
 `P` opens the Add to playlist menu under the row under the cursor: a track, or an album with all its tracks. It lists gofi's own playlists, the newest first, and below a rule, `+ New playlist`. `enter` adds to the playlist under the cursor and says so, as in `Added to Late Night` over `Mezzanine · 11 tracks`, and on `+ New playlist` opens the New playlist dialog, which creates the playlist and adds to it. `esc` or `P` closes the menu. A station goes in no playlist: `P` on one says `Not added`.

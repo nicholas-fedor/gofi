@@ -21,7 +21,7 @@ gofi podcast [command]
 | --- | --- |
 | [gofi podcast add](/cli-reference/podcast/add/) | Subscribe to a podcast by its feed URL |
 | [gofi podcast episodes](/cli-reference/podcast/episodes/) | List a podcast's episodes, newest first |
-| [gofi podcast export](/cli-reference/podcast/export/) | Write the podcasts as an OPML subscription list, or to standard output for - |
+| [gofi podcast export](/cli-reference/podcast/export/) | Write the podcasts to an OPML subscription list, or to standard output for - |
 | [gofi podcast import](/cli-reference/podcast/import/) | Subscribe to every podcast of an OPML subscription list |
 | [gofi podcast list](/cli-reference/podcast/list/) | List the podcasts |
 | [gofi podcast play](/cli-reference/podcast/play/) | Play an episode in the running gofi, where it stopped |

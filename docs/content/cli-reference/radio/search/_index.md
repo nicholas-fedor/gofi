@@ -31,7 +31,7 @@ gofi radio search
 | `--codec` | string | | Only stations streaming this codec, such as MP3 or FLAC |
 | `--country` | string | | Only stations from this country: a two-letter code, such as FR, or part of its name |
 | `--language` | string | | Only stations in this language, such as french |
-| `--limit` | int | `20` | Most stations to show, from 1 to 1000 |
+| `--limit` | int | `20` | Most stations to list, from 1 to 1000 |
 | `--order` | string | `votes` | Sort by votes or clicks, most first, or by name |
 | `--tag` | string | | Only stations with this tag, such as jazz |
 

@@ -222,9 +222,10 @@ func exportCommand(rootFlags *root.Flags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "export OPML",
-		Short: "Write the podcasts as an OPML subscription list, or to standard output for -",
-		Long: "Write the podcasts as an OPML subscription list, which other podcast apps import, readable by " +
-			"you only, or to standard output for -. The private feeds are left out and counted. With " +
+		Short: "Write the podcasts to an OPML subscription list, or to standard output for -",
+		Long: "Write the podcasts to an OPML subscription list, which other podcast apps import. Only you can " +
+			"read the file. With - in place of the file, the list goes to standard output. The private feeds " +
+			"are left out and counted. With " +
 			"--with-credentials they are written too, with their full URLs from the secrets store, and the " +
 			"file then holds their credentials, yours to keep safe.",
 		Example: `  gofi podcast export podcasts.opml

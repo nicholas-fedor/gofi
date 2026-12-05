@@ -1,11 +1,11 @@
 ---
 title: "gofi source remove"
 linkTitle: "remove"
-description: "Remove a music server, its credentials and its songs in the queue"
+description: "Remove a source, its credentials and its songs in the queue"
 type: docs
 ---
 
-Remove a music server, its credentials and its songs in the queue
+Remove a source, its credentials and its songs in the queue
 
 ## Usage
 

@@ -6,7 +6,7 @@ weight: 7
 
 gofi plays [SoundCloud](https://soundcloud.com) through SoundCloud's official API, with an app you register yourself. It is off until you add it, and it needs [ffmpeg](/playback/output/#formats-that-need-ffmpeg), which decodes SoundCloud's AAC streams.
 
-## Registering an app
+## Registering an App
 
 SoundCloud lets each person register one app, and reviews it before it works:
 
@@ -17,7 +17,7 @@ SoundCloud lets each person register one app, and reviews it before it works:
 
 SoundCloud matches the redirect URI a sign-in sends against the one registered with the app exactly, port included, so gofi always signs in through `http://127.0.0.1:8765/callback`. SoundCloud's own sign-in tooling does the same with its fixed callback.
 
-## Adding your account
+## Adding Your Account
 
 ### In the TUI
 
@@ -76,7 +76,7 @@ The source is called SoundCloud, or `SoundCloud-2` and so on when a source has t
 
 An address that is not this sign-in's keeps the dialog waiting, so you can paste again. Any other failure goes back to the form with what you typed, to try again.
 
-### From the shell
+### From the Shell
 
 With gofi closed:
 
@@ -105,19 +105,19 @@ Open the link and let the app in. When the browser runs on the same machine, it 
 
 The source is called SoundCloud unless you name it, such as `gofi source add soundcloud work`. It shows in the sidebar, the Playlists view and search from gofi's next start.
 
-#### Signing in over SSH
+#### Signing In Over SSH
 
 When gofi runs on another machine than your browser, such as over SSH, the browser cannot reach gofi's listener, and its page fails to load after you let the app in. That is expected: copy the address from the browser's address bar, which starts with `http://127.0.0.1:8765/callback?code=`, paste it at gofi's `Address` prompt, and press enter. The terminal does not show what you paste. gofi checks that the address is its redirect URI and carries the sign-in's state, so an address from another sign-in is refused with a reason, and you can paste again.
 
 If another program holds port 8765, gofi says so and takes the pasted address alone. A code another program catches is useless to it, since only gofi holds the PKCE verifier that trades it.
 
-### What gofi keeps
+### What gofi Keeps
 
 The client ID, the client secret and the account's refresh token go to the [secrets store](/security/), one item each. The access token lives in memory alone. SoundCloud's refresh tokens work once: every renewal spends the one gofi holds and gives a new one, which gofi stores at once, before it uses the new access token. If the store cannot take it, such as a locked keyring, gofi keeps it in memory and plays on, writes it again on every later call, and `gofi source test` reports the failure until the store takes it.
 
 A crash in the moment between SoundCloud's answer and the write leaves the store with a spent token. SoundCloud then refuses the sign-in, and [signing in again](#signing-in-again) keeps the source, its name and its songs in the queue, with the app gofi still holds.
 
-## What plays
+## What Plays
 
 The [Playlists view](/tui/library/#playlists) lists **Likes**, **Reposts**, then your playlists, each read live in pages. Search finds tracks and playlists, and a search narrowed to tracks or playlists asks SoundCloud for that kind alone. Each track's artist is its uploader, and its cover is its artwork, or its uploader's picture when it has none.
 
@@ -132,11 +132,11 @@ gofi lists previews and blocked tracks with their availability, and refuses to p
 
 A track plays from the best stream SoundCloud gives it: AAC over HLS, at 160 kbit/s or else 96 kbit/s, which ffmpeg decodes. The stream's address comes from SoundCloud with your access token and leads to SoundCloud's CDN, which gofi asks without it, and the address is never stored, logged or shown. A seek opens the stream again at the segment that holds the new position.
 
-## The play limit
+## The Play Limit
 
 SoundCloud lets an app play 15,000 streams a day, across everyone who uses it, and limits how fast it may ask. gofi counts nothing. When SoundCloud refuses with its limit, gofi says `SoundCloud is limiting this app's requests or plays for now: try again later`, and the source works again once SoundCloud lets it.
 
-## In the Sources view
+## In the Sources View
 
 A SoundCloud source's card shows its host, the account's username, its playlists, Likes and Reposts among them, and whether it is in search, with the account and the count its last test read:
 
@@ -149,7 +149,7 @@ A SoundCloud source's card shows its host, the account's username, its playlists
 
 `t` or **Test** reads the account, as `gofi source test` does. `enter` or **Sign in** [signs in again](#signing-in-again), `e` or **Edit** renames the source, and `x` or **Remove** removes it after you confirm. The player names the source `SoundCloud`.
 
-## Signing in again
+## Signing In Again
 
 When SoundCloud no longer takes the account's sign-in, such as after you remove the app's access, the source asks to sign in again. In the TUI, **Sign in** on its card opens the dialog's sign-in step, titled `Sign in to SoundCloud`, with the app gofi keeps, and keeps the source, its name and its songs in the queue. With gofi closed:
 

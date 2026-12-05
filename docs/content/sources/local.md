@@ -1,5 +1,5 @@
 ---
-title: Local folders
+title: Local Folders
 description: Index your music folders, keep the library current with the watcher and timed checks, and handle network shares that are not mounted
 weight: 1
 ---
@@ -19,7 +19,7 @@ gofi reads the title, artist, album artist, album, genre, year, track and disc n
 
 A cover comes from the picture in the tags of the album's first track, or else from an image named `cover`, `folder` or `front` in that track's folder, as `.jpg`, `.jpeg`, `.png`, `.webp` or `.gif`.
 
-## Choosing the folders
+## Choosing the Folders
 
 The first run's Welcome screen offers your system's music folder, and **+ add folder** adds more. From the shell, set the list, which replaces the folders you had:
 
@@ -49,7 +49,7 @@ gofi local search massive angel
 
 It prints up to 50 tracks as `Artist - Title (Album)  6:19`, best matches first. Each word matches the start of a word in the title, artist, album, album artist or genre, ignoring case and accents, so `bjork` finds Björk. [Search](/tui/search/) in the TUI searches every source.
 
-## Keeping the library current
+## Keeping the Library Current
 
 While gofi runs, it rescans the folders in `local.paths` once it starts, then keeps them current. With the list empty, it does the same for your system's music folder, the one `gofi local scan` indexes then.
 
@@ -63,11 +63,11 @@ A network share raises no events for changes made on other machines, so gofi che
 
 When the system's limit on watches runs out, which on Linux is `fs.inotify.max_user_watches`, gofi checks the music folders on the timer too, and logs it once.
 
-### Shares that are not mounted
+### Shares That Are Not Mounted
 
 A music folder that is missing, or that is empty while gofi holds its tracks, as the mount point of a share that is not mounted is, keeps its tracks rather than losing them. The Local card reads `folder missing · tracks kept`, and gofi checks the folder on the timer. Once it holds files again, gofi watches or checks it as its file system allows, and rescans it. This needs `local.watch` on.
 
-### Turning the watcher off
+### Turning the Watcher Off
 
 ```bash
 gofi config set local.watch false

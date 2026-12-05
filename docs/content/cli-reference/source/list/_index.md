@@ -1,11 +1,11 @@
 ---
 title: "gofi source list"
 linkTitle: "list"
-description: "List the music servers"
+description: "List the sources you added"
 type: docs
 ---
 
-List the music servers
+List the sources you added
 
 ## Usage
 

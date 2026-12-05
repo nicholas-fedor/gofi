@@ -6,7 +6,7 @@ weight: 3
 
 ReplayGain evens out loudness between tracks, from gain values measured when the music was tagged. gofi applies it in its audio engine, so it works the same for local files and for server songs. It is off by default, so every track plays as it is until you turn it on.
 
-## Turning it on
+## Turning It On
 
 ```bash
 gofi config set audio.replaygain album
@@ -21,7 +21,7 @@ gofi config set audio.replaygain album
 
 `track` falls back to the album gain when a track has only that, and `album` falls back to the track gain. `auto` looks at the neighbours in the order the queue plays, so an album played whole, in order or shuffled, uses its album gain, and a playlist of mixed albums uses track gains.
 
-## Fine tuning
+## Fine Tuning
 
 | Setting                     | Default | Does                                                                                                      |
 |-----------------------------|---------|-----------------------------------------------------------------------------------------------------------|
@@ -37,7 +37,7 @@ gofi config set audio.replaygain_preamp -- -3.5
 
 Every ReplayGain setting applies at once, also in a running gofi. The track that is playing glides to its new gain over 50 milliseconds, and the next track starts with it. Each track's gain starts on the exact sample where the track starts, so [gapless](/playback/output/#gapless-playback) albums stay gapless.
 
-## Where the gain comes from
+## Where the Gain Comes From
 
 | Source              | Read from                                                                                                                                    |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
@@ -48,6 +48,6 @@ Every ReplayGain setting applies at once, also in a running gofi. The track that
 
 gofi reads the gain of local files when it [scans](/sources/local/) them, so files played by path from outside your music folders have no gain data and play at the fallback gain. [Podcast](/sources/podcasts/) episodes carry no gain data either. A value out of range, such as a gain beyond 50 dB or a peak of 0, counts as missing.
 
-## Checking the gain
+## Checking the Gain
 
 While ReplayGain is on, the [Now playing view](/tui/now-playing/) has a ReplayGain row with the gain gofi applies to the current track and where it comes from: `track`, `album` or `fallback`, the gain in dB, and the peak once known, such as `album  −7.1 dB  (peak 0.98)`. `· limited` follows a gain the clip limit lowered.
