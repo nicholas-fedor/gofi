@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ Off leaves the mouse to the terminal. Applies after a restart.            │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ Cover art                                  Auto   Kitty   Sixel   Blocks  │
-│                      ││  Desktop         │ Auto uses kitty graphics or sixel where the terminal has them.            │
-│  SOURCES           7 ││▎ Advanced        │                                                                           │
-│▎ ● Local       1,046 ││                  │ Secrets                                                        OS keyring │
-│  ● Jellyfin          ││                  │ Set with gofi auth init or the keyring dialog. Applies after a restart.   │
-│  ● Navidrome   2,104 ││                  │                                                                           │
-│  ▲ Plex      sign in ││                  │ Welcome                                           Show the welcome again  │
-│  + Add source        ││                  │ Music folders, servers and the theme.                                     │
-│                      ││                  │                                                                           │
-│                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│  ☆ Favorites         ││  Desktop         │ Auto uses kitty graphics or sixel where the terminal has them.            │
+│  ↺ Recently played   ││▎ Advanced        │                                                                           │
+│                      ││                  │ Secrets                                                        OS keyring │
+│  SOURCES           7 ││                  │ Set with gofi auth init or the keyring dialog. Applies after a restart.   │
+│▎ ● Local       1,046 ││                  │                                                                           │
+│  ● Jellyfin          ││                  │ Welcome                                           Show the welcome again  │
+│  ● Navidrome   2,104 ││                  │ Music folders, servers and the theme.                                     │
+│  ▲ Plex      sign in ││                  │                                                                           │
+│  + Add source        ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │                                                                           │
 │                      ││                  │ Data        ~/.local/share/gofi                                           │
 │                      ││                  │ Config      ~/.config/gofi                                                │

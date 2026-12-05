@@ -223,7 +223,7 @@ One of gofi's own playlists lists every entry with a **Source** column, such as 
 
 ## Favorites
 
-Favorites, the first of gofi's own lists, holds every [favorite](/playback/favorites/), newest first: tracks, albums, artists and stations, each with its kind's icon in the `#` column, `♪`, `◉`, `♫` or `◎`, its title, its artist, its source, `Internet radio` for a station, and its length. A favorite whose source is gone is dimmed, its source reading `source removed` or `missing`. The meta row counts each kind, such as `128 tracks  ·  12 albums  ·  5 artists  ·  3 stations`, and the key line reads `x remove · esc back`.
+Favorites, the first of gofi's own lists, holds every [favorite](/playback/favorites/), newest first. **☆ Favorites** in the full layout's sidebar opens it from any view, with gofi's own lists in the Playlists view, and stays selected while it shows. It holds tracks, albums, artists and stations, each with its kind's icon in the `#` column, `♪`, `◉`, `♫` or `◎`, its title, its artist, its source, `Internet radio` for a station, and its length. A favorite whose source is gone is dimmed, its source reading `source removed` or `missing`. The meta row counts each kind, such as `128 tracks  ·  12 albums  ·  5 artists  ·  3 stations`, and the key line reads `x remove · esc back`.
 
 | Key     | Does                                                                                                                 |
 |---------|----------------------------------------------------------------------------------------------------------------------|
@@ -236,7 +236,7 @@ Favorites, the first of gofi's own lists, holds every [favorite](/playback/favor
 
 ## Recently played
 
-Recently played, the second of gofi's own lists, holds the [history](/playback/history/), newest first: each play's title, artist and source, with a station's play by what its stream said was on air and the station in the artist's place. **Played** says when it started: `now`, `2 min ago`, `3 h ago`, `yesterday`, a weekday within the last week such as `Sun`, then `2 Oct`, and `14 Aug 2025` for another year. The meta row counts the plays, such as `1,204 plays`, and the newest play shows the `▶` while it is of what plays. `enter` plays the tracks that can play from the one under the cursor, or a station's play's station. A play that counts while the list shows joins it at once.
+Recently played, the second of gofi's own lists, holds the [history](/playback/history/), newest first. **↺ Recently played** in the full layout's sidebar opens it as **☆ Favorites** opens Favorites. It holds each play's title, artist and source, with a station's play by what its stream said was on air and the station in the artist's place. **Played** says when it started: `now`, `2 min ago`, `3 h ago`, `yesterday`, a weekday within the last week such as `Sun`, then `2 Oct`, and `14 Aug 2025` for another year. The meta row counts the plays, such as `1,204 plays`, and the newest play shows the `▶` while it is of what plays. `enter` plays the tracks that can play from the one under the cursor, or a station's play's station. A play that counts while the list shows joins it at once.
 
 ## Add to playlist
 

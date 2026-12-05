@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │╭─ Import M3U/PLS ─────────────────────────────────────────────────────╮  US    ✓ native       │
 │  ≡ Queue 18        5 ││                                                                      │  FR    ✓ native       │
 │▎ ◎ Radio           6 ││  File                                                                │  US    ▸ ffmpeg       │
-│                      ││   ~/Music/radio/stations.m3u                                         │  UK    ▸ ffmpeg       │
-│  SOURCES           7 ││                                                                      │  US    ✓ native       │
-│▎ ● Local       1,046 ││                                                                      │  US    ✓ native       │
-│  ● Jellyfin          ││  ■ SomaFM · Secret Agent        https://ice1.somafm.com/secretagen…  │  US    ✓ native       │
-│  ● Navidrome   2,104 ││  ■ SomaFM · Lush                https://ice1.somafm.com/lush-128-m…  │  US    ✓ native       │
-│  ▲ Plex      sign in ││  ■ Radio Paradise · Mellow Mix  https://stream.radioparadise.com/m…  │                       │
-│  + Add source        ││  ■ NTS Radio 2                  https://stream-relay-geo.ntslive.n…  │                       │
-│                      ││  □ SomaFM · Groove Salad        https://ice1.somafm.com/groovesala…  │                       │
-│                      ││  □ KEXP 90.3                    https://kexp.streamguys1.com/kexp1…  │                       │
+│  ☆ Favorites         ││   ~/Music/radio/stations.m3u                                         │  UK    ▸ ffmpeg       │
+│  ↺ Recently played   ││                                                                      │  US    ✓ native       │
+│                      ││                                                                      │  US    ✓ native       │
+│  SOURCES           7 ││  ■ SomaFM · Secret Agent        https://ice1.somafm.com/secretagen…  │  US    ✓ native       │
+│▎ ● Local       1,046 ││  ■ SomaFM · Lush                https://ice1.somafm.com/lush-128-m…  │  US    ✓ native       │
+│  ● Jellyfin          ││  ■ Radio Paradise · Mellow Mix  https://stream.radioparadise.com/m…  │                       │
+│  ● Navidrome   2,104 ││  ■ NTS Radio 2                  https://stream-relay-geo.ntslive.n…  │                       │
+│  ▲ Plex      sign in ││  □ SomaFM · Groove Salad        https://ice1.somafm.com/groovesala…  │                       │
+│  + Add source        ││  □ KEXP 90.3                    https://kexp.streamguys1.com/kexp1…  │                       │
 │                      ││                                                                      │                       │
 │                      ││  ✓ 6 stations · 2 already added                                      │                       │
 │                      ││                                                                      │                       │

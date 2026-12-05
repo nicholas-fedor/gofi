@@ -11,11 +11,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Values is what the full layout's sidebar lists: the views, the sources and Settings, and which
-// of them are selected or under the cursor.
+// Values is what the full layout's sidebar lists: the views, gofi's built-in lists, the sources and
+// Settings, and which of them are selected or under the cursor.
 type Values struct {
+	// OpenList is the Ref of the built-in list whose detail shows, which selects its row in place
+	// of the Playlists view's, or "".
+	OpenList string
 	// Views are the views, in the order of their numbers. The SOURCES header stands for one.
 	Views []View
+	// Lists are gofi's built-in lists, which follow the views above the SOURCES header, or nil
+	// while gofi keeps no playlists.
+	Lists []List
 	// Sources are the sources, local files first.
 	Sources []Source
 	// Cursor is the place of the row under the cursor among the rows [Values.Targets] returns,
@@ -66,8 +72,8 @@ const (
 )
 
 // Targets returns the rows of the sidebar its cursor stops on, from the top, as the zones a click
-// on each row hits: the views and the SOURCES header, the sources and the add source row as far
-// as the window's height leaves room above Settings, and Settings.
+// on each row hits: the views, the built-in lists and the SOURCES header, the sources and the add
+// source row as far as the window's height leaves room above Settings, and Settings.
 //
 // Parameters:
 //   - height: the window height.
@@ -77,9 +83,15 @@ const (
 func (s *Values) Targets(height int) []any {
 	room := s.room(layout.PanelHeight(height) - style.BorderCells)
 	shown := min(len(s.Sources), max(room, 0))
-	targets := make([]any, 0, len(s.Views)+shown+sidebarEnds)
+	targets := make([]any, 0, len(s.Views)+len(s.Lists)+shown+sidebarEnds)
 
 	for i := range s.Views {
+		if s.Views[i].Header {
+			for j := range s.Lists {
+				targets = append(targets, ListZone{Ref: s.Lists[j].Ref})
+			}
+		}
+
 		targets = append(targets, ViewZone{Number: s.Views[i].Number})
 	}
 
@@ -126,7 +138,9 @@ func (s *Values) look(zone, cursor any) rowLook {
 
 	switch row := zone.(type) {
 	case ViewZone:
-		selected = row.Number == s.Open
+		selected = row.Number == s.Open && s.OpenList == ""
+	case ListZone:
+		selected = row.Ref == s.OpenList
 	case SourceZone:
 		selected = row.Index == s.Active
 	case SettingsZone:
@@ -146,7 +160,8 @@ func (s *Values) look(zone, cursor any) rowLook {
 }
 
 // room returns how many rows of the sidebar the sources and the add source row may take: its rows
-// inside the border less the views, the gap above the SOURCES header and Settings.
+// inside the border less the views, the built-in lists, the gap above the SOURCES header and
+// Settings.
 //
 // Parameters:
 //   - inside: the sidebar's height inside its border.
@@ -154,18 +169,19 @@ func (s *Values) look(zone, cursor any) rowLook {
 // Returns:
 //   - int: the rows.
 func (s *Values) room(inside int) int {
-	return inside - len(s.Views) - sourcesGap - 1
+	return inside - len(s.Views) - len(s.Lists) - sourcesGap - 1
 }
 
 // Draw draws the sidebar below the header, as tall as the main panel.
 //
-// It draws the views with their icons and keys, then the sources with their status and their
-// count of what the open view counts, and Settings on the last row. The open view, the selected
-// source and Settings while its view shows are selected. Sources that do not fit above Settings
-// are left out. While the sidebar has focus, its border takes the focus colors. The row under its
-// cursor takes the selection colors without the marker, unless the row is selected. A click on a
-// view's row or the SOURCES header opens the view. A click on a source lists it on the Playlists
-// view or as the active source. A click on Settings opens the Settings view.
+// It draws the views with their icons and keys and gofi's built-in lists, then the sources with
+// their status and their count of what the open view counts, and Settings on the last row. The
+// open view or the built-in list whose detail shows, the selected source and Settings while its
+// view shows are selected. Sources that do not fit above Settings are left out. While the sidebar
+// has focus, its border takes the focus colors. The row under its cursor takes the selection
+// colors without the marker, unless the row is selected. A click on a view's row or the SOURCES
+// header opens the view. A click on a built-in list opens its detail. A click on a source lists it
+// on the Playlists view or as the active source. A click on Settings opens the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -186,7 +202,7 @@ func Draw(cv *canvas.Canvas, side *Values, pal *style.Palette) {
 	for i := range side.Views {
 		view := &side.Views[i]
 		if view.Header {
-			row += sourcesGap
+			row = drawLists(cv, &inside, row, side, cursor, pal) + sourcesGap
 		}
 
 		zone := ViewZone{Number: view.Number}
@@ -208,6 +224,34 @@ func Draw(cv *canvas.Canvas, side *Values, pal *style.Palette) {
 
 	drawRow(cv, &inside, settings, &gear, side.look(SettingsZone{}, cursor), pal)
 	cv.Mark(inside.Col, settings, inside.Width, 1, SettingsZone{})
+}
+
+// drawLists draws the built-in lists from a row down, each a row that a click opens the detail
+// of.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - inside: the inside of the sidebar.
+//   - row: the row of the first list.
+//   - side: what the sidebar lists.
+//   - cursor: the zone of the row under the sidebar's cursor, or nil.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - int: the row after the last list.
+func drawLists(cv *canvas.Canvas, inside *layout.Rect, row int, side *Values, cursor any, pal *style.Palette) int {
+	surface := style.On(pal.Theme, theme.Surface)
+
+	for i := range side.Lists {
+		zone := ListZone{Ref: side.Lists[i].Ref}
+
+		drawRow(cv, inside, row, side.Lists[i].item(&surface), side.look(zone, cursor), pal)
+		cv.Mark(inside.Col, row, inside.Width, 1, zone)
+
+		row++
+	}
+
+	return row
 }
 
 // drawSources draws the sources from the top of rows down, as far as rows reaches. The selected

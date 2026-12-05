@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ Q always quits gofi.                                                      │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ Reopen where you left off                                       On   Off  │
-│                      ││▎ Desktop         │ The TUI opens as you left it.                                             │
-│  SOURCES           7 ││  Advanced        │                                                                           │
+│  ☆ Favorites         ││▎ Desktop         │ The TUI opens as you left it.                                             │
+│  ↺ Recently played   ││  Advanced        │                                                                           │
+│                      ││                  │                                                                           │
+│  SOURCES           7 ││                  │                                                                           │
 │▎ ● Local       1,046 ││                  │                                                                           │
 │  ● Jellyfin          ││                  │                                                                           │
 │  ● Navidrome   2,104 ││                  │                                                                           │
 │  ▲ Plex      sign in ││                  │                                                                           │
 │  + Add source        ││                  │                                                                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │

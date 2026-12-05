@@ -6,6 +6,8 @@
 │  ◇ Playlists       4 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
 │  ≡ Queue 18        5 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │▎ ◎ Radio           6 ││  × radio-browser.info offline · ctrl+r                                                       │
+│  ☆ Favorites         ││                                                                                              │
+│  ↺ Recently played   ││                                                                                              │
 │                      ││                                                                                              │
 │  SOURCES           7 ││                                                                                              │
 │▎ ● Local       1,046 ││                                                                                              │
@@ -13,8 +15,6 @@
 │  ● Navidrome   2,104 ││                                                                                              │
 │  ▲ Plex      sign in ││                                                                                              │
 │  + Add source        ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        5 ││╰────╭─ Add Jellyfin ───────────────────────────────────────────╮───────────────────────────╯ │
 │  ◎ Radio           6 ││     │                                                          │                             │
-│                      ││╭─ Je│  Server URL                                              │───────────── ● connected ─╮ │
-│▎ SOURCES           7 │││ htt│   https://jellyfin.home.lan                              │                           │ │
-│▎ ● Local       1,046 │││ Cre│                                                          │   Test    Edit    Remove  │ │
-│  ● Jellyfin      498 ││╰────│                                                          │───────────────────────────╯ │
-│  ● Navidrome   2,104 ││     │  Quick Connect code                                      │                             │
-│  ▲ Plex      sign in ││╭─ Na│                    ╭───────────────╮                     │───────────── ● connected ─╮ │
-│  + Add source        │││ htt│                    │  4 8 2 1 9 3  │                     │                           │ │
-│                      │││ Cre│                    ╰───────────────╯                     │   Test    Edit    Remove  │ │
-│                      ││╰────│                                                          │───────────────────────────╯ │
+│  ☆ Favorites         ││╭─ Je│  Server URL                                              │───────────── ● connected ─╮ │
+│  ↺ Recently played   │││ htt│   https://jellyfin.home.lan                              │                           │ │
+│                      │││ Cre│                                                          │   Test    Edit    Remove  │ │
+│▎ SOURCES           7 ││╰────│                                                          │───────────────────────────╯ │
+│▎ ● Local       1,046 ││     │  Quick Connect code                                      │                             │
+│  ● Jellyfin      498 ││╭─ Na│                    ╭───────────────╮                     │───────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ htt│                    │  4 8 2 1 9 3  │                     │                           │ │
+│  ▲ Plex      sign in │││ Cre│                    ╰───────────────╯                     │   Test    Edit    Remove  │ │
+│  + Add source        ││╰────│                                                          │───────────────────────────╯ │
 │                      ││     │  ◐ Waiting for approval in Jellyfin                      │                             │
 │                      ││╭─ Pl│                                                          │──────────── ▲ not linked ─╮ │
 │                      │││ Not│                                                          │                           │ │

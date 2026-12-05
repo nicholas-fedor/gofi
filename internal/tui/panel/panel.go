@@ -70,6 +70,12 @@ type Lists interface {
 
 	// Choose lists the source with key, as its row in the sidebar or the source menu chooses it.
 	Choose(key string) tea.Cmd
+	// OpenBuiltin lists gofi's own playlists and opens the detail of the built-in list with ref.
+	OpenBuiltin(ref string) tea.Cmd
+	// BuiltinOpen returns the Ref of the built-in list whose detail shows, or "".
+	BuiltinOpen() string
+	// KeepsOwn reports whether the view lists gofi's own playlists among its sources.
+	KeepsOwn() bool
 }
 
 // SourcesView is the Sources view as the main panel opens its add source menu, and as the TUI
@@ -318,6 +324,14 @@ func (p *Panel) Listed() *active.Listed {
 //   - *marks.Marks: the marks.
 func (p *Panel) Marks() *marks.Marks {
 	return &p.marks
+}
+
+// PlaylistsView returns the Playlists view.
+//
+// Returns:
+//   - Lists: the view.
+func (p *Panel) PlaylistsView() Lists { //nolint:ireturn // The panel holds the view as its contract.
+	return p.lists
 }
 
 // SourcesView returns the Sources view.

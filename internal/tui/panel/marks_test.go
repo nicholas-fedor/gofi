@@ -403,14 +403,16 @@ func TestFavoritePlaying(t *testing.T) {
 			Queue: []queue.Entry{{Item: item, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 		}))
 
-		r.ClickAlone(r.Cell(style.GlyphStarOutline))
+		// The star sits four cells after the repeat icon, past the sidebar's Favorites with its own ☆.
+		col, row := r.Cell(style.GlyphRepeat)
+		r.ClickAlone(col+4, row)
 
 		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastFavoredTitle, Body: "Groove Salad"})
-		assert.Contains(t, r.Frame(), style.GlyphStar, "the star fills")
-		assert.NotContains(t, r.Frame(), style.GlyphStarOutline)
+		assert.Contains(t, r.Lines()[row], style.GlyphStar, "the star fills")
+		assert.NotContains(t, r.Lines()[row], style.GlyphStarOutline)
 
-		r.DoubleClick(r.Cell(style.GlyphStar))
-		assert.Contains(t, r.Frame(), style.GlyphStarOutline, "a double-click unmarks it once")
+		r.DoubleClick(col+4, row)
+		assert.Contains(t, r.Lines()[row], style.GlyphStarOutline, "a double-click unmarks it once")
 
 		// The mini player draws no toasts, so its star says what the key did.
 		r.Size(37, 8)

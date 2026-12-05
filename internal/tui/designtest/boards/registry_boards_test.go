@@ -66,7 +66,7 @@ func TestCountKind(t *testing.T) {
 			}
 
 			rows := strings.Split(drawn(t, counted, "albums-120x36-playing", 120, 36, nil).Plain(), "\n")
-			entry := string([]rune(rows[10])[:layout.SidebarWidth])
+			entry := string([]rune(rows[12])[:layout.SidebarWidth])
 
 			before, count, found := strings.Cut(strings.Trim(entry, "│ "), localName)
 			require.True(t, found, "%q is Local's row", entry)

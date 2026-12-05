@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │││ C╭─ Edit Navidrome ─────────────────────────────────────────────╮                   Edit  │ │
 │  ≡ Queue 18        5 ││╰──│                                                              │─────────────────────────╯ │
 │  ◎ Radio           6 ││   │  Name                                                        │                           │
-│                      ││╭─ │   Navidrome▏                                                 │─────────── ● connected ─╮ │
-│▎ SOURCES           7 │││ h│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                         │ │
-│▎ ● Local       1,046 │││ C│  Server URL                                                  │ Test    Edit    Remove  │ │
-│  ● Jellyfin      498 ││╰──│   https://music.home.lan                                     │─────────────────────────╯ │
-│  ● Navidrome   2,104 ││   │                                                              │                           │
-│  ▲ Plex      sign in ││╭─ │  API key                                                     │─────────── ● connected ─╮ │
-│  + Add source        │││ h│   unchanged                                                  │                         │ │
-│                      │││ C│                                                              │ Test    Edit    Remove  │ │
-│                      ││╰──│                                                              │─────────────────────────╯ │
+│  ☆ Favorites         ││╭─ │   Navidrome▏                                                 │─────────── ● connected ─╮ │
+│  ↺ Recently played   │││ h│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                         │ │
+│                      │││ C│  Server URL                                                  │ Test    Edit    Remove  │ │
+│▎ SOURCES           7 ││╰──│   https://music.home.lan                                     │─────────────────────────╯ │
+│▎ ● Local       1,046 ││   │                                                              │                           │
+│  ● Jellyfin      498 ││╭─ │  API key                                                     │─────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ h│   unchanged                                                  │                         │ │
+│  ▲ Plex      sign in │││ C│                                                              │ Test    Edit    Remove  │ │
+│  + Add source        ││╰──│                                                              │─────────────────────────╯ │
 │                      ││   │                                                              │                           │
 │                      ││╭─ │                                                              │────────── ▲ not linked ─╮ │
 │                      │││ N│                                                              │                         │ │

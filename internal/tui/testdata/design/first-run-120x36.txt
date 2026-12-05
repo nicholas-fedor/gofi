@@ -6,12 +6,12 @@
 │  ◇ Playlists       4╭─ Welcome to gofi ────────────────────────────────────────────────────────╮                     │
 │  ≡ Queue           5│                                                                          │                     │
 │  ◎ Radio           6│  Let’s find your music. You can change this later.                       │                     │
-│                     │                                                                          │                     │
-│  SOURCES           7│   1  Music folders                                                       │                     │
-│    none yet         │       ~/Music▏                                     + add folder          │                     │
-│  + Add source       │      ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔                        │                     │
-│                     │      8,412 audio files found                                             │                     │
-│                     │                                                                          │                     │
+│  ☆ Favorites        │                                                                          │                     │
+│  ↺ Recently played  │   1  Music folders                                                       │                     │
+│                     │       ~/Music▏                                     + add folder          │                     │
+│  SOURCES           7│      ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔                        │                     │
+│    none yet         │      8,412 audio files found                                             │                     │
+│  + Add source       │                                                                          │                     │
 │                     │   2  Servers (optional)                                                  │                     │
 │                     │       + Jellyfin   + Navidrome   + Plex   + Radio                        │                     │
 │                     │                                                                          │                     │

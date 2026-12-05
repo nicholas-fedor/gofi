@@ -237,7 +237,7 @@ func TestPlaylistSources(t *testing.T) {
 		assert.Contains(t, r.Lines()[fullTop], "source Navidrome ▾")
 
 		r.Press(panelview.TabAlbums.Key())
-		assert.True(t, strings.HasPrefix(r.Lines()[fullTop+9], "│▎ ● Local"), "the Albums tab's source stays")
+		assert.True(t, strings.HasPrefix(r.Lines()[fullTop+11], "│▎ ● Local"), "the Albums tab's source stays")
 	})
 }
 

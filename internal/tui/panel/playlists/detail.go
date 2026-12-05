@@ -9,9 +9,62 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 )
+
+// BuiltinOpen returns the Ref of the built-in list whose detail the view shows.
+//
+// Returns:
+//   - string: [library.FavoritesRef] or [library.RecentRef], or "" while no built-in list's detail
+//     shows.
+func (s *State) BuiltinOpen() string {
+	playlist, ok := s.opened()
+	if !ok || s.key != source.PlaylistsKey || !library.BuiltIn(playlist.Ref) {
+		return ""
+	}
+
+	return playlist.Ref
+}
+
+// KeepsOwn reports whether the view lists gofi's own playlists among its sources.
+//
+// Returns:
+//   - bool: whether it does.
+func (s *State) KeepsOwn() bool {
+	_, ok := s.sourceOf(source.PlaylistsKey)
+
+	return ok
+}
+
+// OpenBuiltin lists gofi's own playlists and opens the detail of one of its built-in lists, as the
+// sidebar's row for it does. While the listing loads, the detail opens once the list's row lands.
+//
+// Parameters:
+//   - ref: [library.FavoritesRef] or [library.RecentRef].
+//
+// Returns:
+//   - tea.Cmd: the commands for the listing's pages and the list's tracks, or nil while gofi keeps
+//     no playlists.
+func (s *State) OpenBuiltin(ref string) tea.Cmd {
+	src, ok := s.sourceOf(source.PlaylistsKey)
+	if !ok {
+		return nil
+	}
+
+	s.pickers.Close()
+
+	if s.key != source.PlaylistsKey {
+		s.show(&src)
+	}
+
+	s.detail, s.opening = nil, ref
+
+	return tea.Batch(s.openWaiting(), s.load())
+}
 
 // landDetail takes in the tracks the detail asked for.
 //
@@ -53,6 +106,32 @@ func (s *State) openDetail() tea.Cmd {
 	s.detail.Resize(s.height)
 
 	return s.askDetail((*detail.Detail).Reload)
+}
+
+// openWaiting opens the detail of the built-in list the view waits to open, once its row has
+// loaded. The built-in lists come first, so a listing whose first page lacks the row has none, and
+// the view stops waiting.
+//
+// Returns:
+//   - tea.Cmd: the command that loads the list's tracks, or nil while it waits or waits for none.
+func (s *State) openWaiting() tea.Cmd {
+	if s.opening == "" {
+		return nil
+	}
+
+	at, found := s.playlists.Find(func(row *catalog.Album) bool { return row.Ref == s.opening })
+	if !found {
+		if _, loaded := s.playlists.Row(0); loaded {
+			s.opening = ""
+		}
+
+		return nil
+	}
+
+	s.opening = ""
+	s.playlists.Point(at)
+
+	return s.openDetail()
 }
 
 // askDetail asks the view's source for the tracks of its open playlist detail, under the view's

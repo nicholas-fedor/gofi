@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        5 ││╰──╭─ Add Navidrome / Subsonic ───────────────────────────────────╮─────────────────────────╯ │
 │  ◎ Radio           6 ││   │                                                              │                           │
-│                      ││╭─ │  Server URL                                                  │─────────── ● connected ─╮ │
-│▎ SOURCES           7 │││ h│   https://music.home.lan                                     │                         │ │
-│▎ ● Local       1,046 │││ C│                                                              │ Test    Edit    Remove  │ │
-│  ● Jellyfin      498 ││╰──│  API key                                                     │─────────────────────────╯ │
-│  ● Navidrome   2,104 ││   │   ••••••••••••••••••••▏                                      │                           │
-│  ▲ Plex      sign in ││╭─ │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────── ● connected ─╮ │
-│  + Add source        │││ h│                                                              │                         │ │
+│  ☆ Favorites         ││╭─ │  Server URL                                                  │─────────── ● connected ─╮ │
+│  ↺ Recently played   │││ h│   https://music.home.lan                                     │                         │ │
 │                      │││ C│                                                              │ Test    Edit    Remove  │ │
-│                      ││╰──│                                                              │─────────────────────────╯ │
+│▎ SOURCES           7 ││╰──│  API key                                                     │─────────────────────────╯ │
+│▎ ● Local       1,046 ││   │   ••••••••••••••••••••▏                                      │                           │
+│  ● Jellyfin      498 ││╭─ │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ h│                                                              │                         │ │
+│  ▲ Plex      sign in │││ C│                                                              │ Test    Edit    Remove  │ │
+│  + Add source        ││╰──│                                                              │─────────────────────────╯ │
 │                      ││   │  ✓ Connected · Navidrome 0.58 · 2,104 albums                 │                           │
 │                      ││╭─ │                                                              │────────── ▲ not linked ─╮ │
 │                      │││ N│                                                              │                         │ │

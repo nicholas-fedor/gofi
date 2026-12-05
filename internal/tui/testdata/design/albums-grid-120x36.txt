@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││                                      │                │                                      │
 │  ≡ Queue 18        5 ││                                      │                │                                      │
 │  ◎ Radio           6 ││                                      │                │                                      │
+│  ☆ Favorites         ││                                      │                │                                      │
+│  ↺ Recently played   ││                                      │                │                                      │
 │                      ││                                      │                │                                      │
-│  SOURCES           7 ││                                      │                │                                      │
-│▎ ● Local       1,046 ││                                      │                │                                      │
-│  × Jellyfin  offline ││ ▶ Mezzanine        Dummy             │Moon Safari     │  Endtroducing...…   In Rainbows      │
-│  ● Navidrome   2,104 ││ Massive Attack     Portishead        │Air             │  DJ Shadow          Radiohead        │
-│  ▲ Plex      sign in ││ 1998               1994              │1998            │  1996               2007             │
-│  + Add source        ││                                      ╰────────────────╯                                      │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
+│  SOURCES           7 ││ ▶ Mezzanine        Dummy             │Moon Safari     │  Endtroducing...…   In Rainbows      │
+│▎ ● Local       1,046 ││ Massive Attack     Portishead        │Air             │  DJ Shadow          Radiohead        │
+│  × Jellyfin  offline ││ 1998               1994              │1998            │  1996               2007             │
+│  ● Navidrome   2,104 ││                                      ╰────────────────╯                                      │
+│  ▲ Plex      sign in ││                                                                                              │
+│  + Add source        ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

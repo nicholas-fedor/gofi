@@ -6,15 +6,15 @@
 │  ◇ Playl╭─ Keyboard shortcuts ─────────────────────────────────────────────────────────────────────────────╮ve       │
 │  ≡ Queue│                                                                                                  │ve       │
 │▎ ◎ Radio│  GLOBAL                  PLAYBACK                   LISTS                    RADIO               │eg       │
-│         │                                                                                                  │eg       │
-│  SOURCES│  ?       this help       space   play / pause       ↑↓ j k  move             n       add station │ve       │
-│▎ ● Local│  /       search          n  p    next / prev track  g G     top / bottom     e       edit        │ve       │
-│  ● Jelly│  f       find in list    ← →     seek ±5 s          enter   open / play      i       import      │ve       │
-│  ● Navid│  1–7     library views   ⇧← ⇧→   seek ±30 s         a       add to queue     b       browse      │ve       │
-│  ▲ Plex │  o       now playing     + −     volume             A       add album                            │         │
-│  + Add s│  ,       settings        s  r    shuffle / repeat   v       list / grid                          │         │
-│         │  tab     next panel      m       mute               esc     back                                 │         │
-│         │  q       close           .       show playing       [ ]     change source                        │         │
+│  ☆ Favor│                                                                                                  │eg       │
+│  ↺ Recen│  ?       this help       space   play / pause       ↑↓ j k  move             n       add station │ve       │
+│         │  /       search          n  p    next / prev track  g G     top / bottom     e       edit        │ve       │
+│  SOURCES│  f       find in list    ← →     seek ±5 s          enter   open / play      i       import      │ve       │
+│▎ ● Local│  1–7     library views   ⇧← ⇧→   seek ±30 s         a       add to queue     b       browse      │ve       │
+│  ● Jelly│  o       now playing     + −     volume             A       add album                            │         │
+│  ● Navid│  ,       settings        s  r    shuffle / repeat   v       list / grid                          │         │
+│  ▲ Plex │  tab     next panel      m       mute               esc     back                                 │         │
+│  + Add s│  q       close           .       show playing       [ ]     change source                        │         │
 │         │  Q       quit gofi                                  *       favorite                             │         │
 │         │  ctrl+r  refresh source                             P       add to playlist                      │         │
 │         │  ctrl+s  source menu                                ⇧F10    menu                                 │         │

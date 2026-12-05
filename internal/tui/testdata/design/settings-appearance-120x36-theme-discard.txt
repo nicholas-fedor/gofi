@@ -6,15 +6,15 @@
 │  ◇ Playlists    │  Name   gofi Dark copy                               Appearance   Dark   Light   │gofi themes.     │
 │  ≡ Queue 18     │                                                                                  │                 │
 │  ◎ Radio        │      bg                      #0E1416         accent-fg               #0E1416     │──────────────── │
-│                 │      surface                 #141C1F         selection-bg            #1F4A53     │                 │
-│  SOURCES        │      surface-alt             #1E2A2F         selection-fg            #D8FBFF     │                 │
-│▎ ● Local       1│      border                  #2A3A40         playing                 #D6C295     │                 │
-│  ● Jellyfin     │      border-focus   ╭─ Discard changes ────────────────────╮         #7BD88F     │                 │
-│  ● Navidrome   2│      text           │                                      │         #E5C07B     │                 │
-│  ▲ Plex      sig│      text-muted     │  gofi Dark copy · 1 colour changed   │         #F2868C     │                 │
-│  + Add source   │      text-dim       │                                      │         #61E0EE     │                 │
-│                 │      accent         │                  Cancel    Discard   │         #33464D     │                 │
-│                 │      accent-alt     │                                      │         #1A2529     │                 │
+│  ☆ Favorites    │      surface                 #141C1F         selection-bg            #1F4A53     │                 │
+│  ↺ Recently play│      surface-alt             #1E2A2F         selection-fg            #D8FBFF     │                 │
+│                 │      border                  #2A3A40         playing                 #D6C295     │                 │
+│  SOURCES        │      border-focus   ╭─ Discard changes ────────────────────╮         #7BD88F     │                 │
+│▎ ● Local       1│      text           │                                      │         #E5C07B     │                 │
+│  ● Jellyfin     │      text-muted     │  gofi Dark copy · 1 colour changed   │         #F2868C     │                 │
+│  ● Navidrome   2│      text-dim       │                                      │         #61E0EE     │                 │
+│  ▲ Plex      sig│      accent         │                  Cancel    Discard   │         #33464D     │                 │
+│  + Add source   │      accent-alt     │                                      │         #1A2529     │                 │
 │                 │                     ╰──────────────────────────────────────╯                     │──────────────── │
 │                 │  accent           #7BD88F▏                R  ‹ 123 ›   G  ‹ 216 ›   B  ‹ 143 ›   │                 │
 │                 │                  ▔▔▔▔▔▔▔▔▔▔                                                      │                 │

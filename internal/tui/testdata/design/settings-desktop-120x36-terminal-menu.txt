@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ A desktop notification shows when the track changes.                      │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ Tray icon                                                       On   Off  │
-│                      ││▎ Desktop         │ An icon in the system tray with the player’s controls.                    │
-│  SOURCES           7 ││  Advanced        │                                            ╭────────────────────────────╮ │
-│▎ ● Local       1,046 ││                  │ Start at login                             │ ✓ System default · Konsole │ │
-│  ● Jellyfin          ││                  │ gofi starts in the background when you log │   Alacritty                │ │
-│  ● Navidrome   2,104 ││                  │                                            │   Ghostty                  │ │
-│  ▲ Plex      sign in ││                  │ Close with q                               │   kitty                    │ │
-│  + Add source        ││                  │ Q always quits gofi.                       │   Konsole                  │ │
-│                      ││                  │                                            │   WezTerm                  │ │
-│                      ││                  │ Reopen where you left off                  │────────────────────────────│ │
+│  ☆ Favorites         ││▎ Desktop         │ An icon in the system tray with the player’s controls.                    │
+│  ↺ Recently played   ││  Advanced        │                                            ╭────────────────────────────╮ │
+│                      ││                  │ Start at login                             │ ✓ System default · Konsole │ │
+│  SOURCES           7 ││                  │ gofi starts in the background when you log │   Alacritty                │ │
+│▎ ● Local       1,046 ││                  │                                            │   Ghostty                  │ │
+│  ● Jellyfin          ││                  │ Close with q                               │   kitty                    │ │
+│  ● Navidrome   2,104 ││                  │ Q always quits gofi.                       │   Konsole                  │ │
+│  ▲ Plex      sign in ││                  │                                            │   WezTerm                  │ │
+│  + Add source        ││                  │ Reopen where you left off                  │────────────────────────────│ │
 │                      ││                  │ The TUI opens as you left it.              │   Custom command…          │ │
 │                      ││                  │                                            ╰────────────────────────────╯ │
 │                      ││                  │ Terminal                                      System default · Konsole ▾  │

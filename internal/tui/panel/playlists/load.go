@@ -298,7 +298,7 @@ func (s *State) landPage(msg *pageMsg) tea.Cmd {
 		s.rt.Lineup.Tallied(msg.Key, total)
 	}
 
-	return s.load()
+	return tea.Batch(s.openWaiting(), s.load())
 }
 
 // relist lists gofi's own playlists again after the playlists, the favorites or the plays changed.

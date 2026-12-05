@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Dummy                                   Portishead                        1994   11   49:16 │
 │  ≡ Queue 18        5 ││  Moon Safari                             Air                               1998   10   43:46 │
 │  ◎ Radio           6 ││  End╭─ Moon Safari ───────────╮          DJ Shadow                         1996   13   63:03 │
-│                      ││  In │ Open              enter │          Radiohead                         2007   10   42:39 │
-│  SOURCES           7 ││  Kid│ Play                    │          Radiohead                         2000   10   49:56 │
-│▎ ● Local       1,046 ││  Don│ Shuffle                 │          J Dilla                           2006   31   43:16 │
-│  ● Jellyfin          ││  Sin│ Add to queue          a │          The Avalanches                    2000   18   60:05 │
-│  ● Navidrome   2,104 ││  Sel│ Add to playlist…      P │          Aphex Twin                        1992   13   74:26 │
-│  ▲ Plex      sign in ││  Mus│ Favorite              * │n         Boards of Canada                  1998   18   70:44 │
-│  + Add source        ││  Blu│ Copy                    │          Massive Attack                    1991    9   45:01 │
-│                      ││  Hom│─────────────────────────│          Björk                             1997   10   43:35 │
-│                      ││  Ágæ│ Go to artist            │          Sigur Rós                         1999   10   71:50 │
+│  ☆ Favorites         ││  In │ Open              enter │          Radiohead                         2007   10   42:39 │
+│  ↺ Recently played   ││  Kid│ Play                    │          Radiohead                         2000   10   49:56 │
+│                      ││  Don│ Shuffle                 │          J Dilla                           2006   31   43:16 │
+│  SOURCES           7 ││  Sin│ Add to queue          a │          The Avalanches                    2000   18   60:05 │
+│▎ ● Local       1,046 ││  Sel│ Add to playlist…      P │          Aphex Twin                        1992   13   74:26 │
+│  ● Jellyfin          ││  Mus│ Favorite              * │n         Boards of Canada                  1998   18   70:44 │
+│  ● Navidrome   2,104 ││  Blu│ Copy                    │          Massive Attack                    1991    9   45:01 │
+│  ▲ Plex      sign in ││  Hom│─────────────────────────│          Björk                             1997   10   43:35 │
+│  + Add source        ││  Ágæ│ Go to artist            │          Sigur Rós                         1999   10   71:50 │
 │                      ││  Mm.╰─────────────────────────╯          MF DOOM                           2004   15   48:51 │
 │                      ││  Vespertine                              Björk                             2001   12   55:39 │
 │                      ││  Geogaddi                                Boards of Canada                  2002   23   66:07 │

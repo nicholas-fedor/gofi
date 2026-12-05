@@ -41,6 +41,14 @@ func boardSidebar() Values {
 	}
 }
 
+// boardLists returns gofi's built-in lists as the full layout boards list them.
+func boardLists() []List {
+	return []List{
+		{Icon: style.GlyphStarOutline, Title: "Favorites", Ref: "favorites"},
+		{Icon: style.GlyphRecent, Title: "Recently played", Ref: "recent"},
+	}
+}
+
 // sidebarRows draws a sidebar in a window of a height and returns its rows, as plain text or as
 // rendered.
 func sidebarRows(t *testing.T, height int, side *Values) (plain, rendered []string) {
@@ -98,6 +106,19 @@ func TestDrawSidebar(t *testing.T) {
 			name:   "Settings",
 			change: func(side *Values) { side.Settings = true },
 			wants:  map[int]string{28: "│▎ ⚙ Settings          │"},
+		},
+		{
+			name:   "gofi's built-in lists follow the views",
+			change: func(side *Values) { side.Lists = boardLists() },
+			wants: map[int]string{
+				7: "│  ◎ Radio           6 │", 8: "│  ☆ Favorites         │", 9: "│  ↺ Recently played   │",
+				11: "│  SOURCES           7 │", 12: "│▎ ● Local       1,046 │",
+			},
+		},
+		{
+			name:   "a built-in list's detail selects its row in the Playlists view's place",
+			change: func(side *Values) { side.Lists, side.Open, side.OpenList = boardLists(), 4, "recent" },
+			wants:  map[int]string{5: "│  ◇ Playlists       4 │", 8: "│  ☆ Favorites         │", 9: "│▎ ↺ Recently played   │"},
 		},
 		{
 			name:   "the first run lists none yet",
@@ -210,8 +231,8 @@ func TestSidebarCursor(t *testing.T) {
 		designtest.StyleAt(t, rows[1], "╭"))
 }
 
-// TestSidebarTargets covers the rows the sidebar's cursor stops on: every view, the sources and
-// the add source row as far as the window's height leaves room, and Settings.
+// TestSidebarTargets covers the rows the sidebar's cursor stops on: every view and built-in list,
+// the sources and the add source row as far as the window's height leaves room, and Settings.
 func TestSidebarTargets(t *testing.T) {
 	t.Parallel()
 
@@ -226,4 +247,13 @@ func TestSidebarTargets(t *testing.T) {
 	// A window 20 rows high leaves the sidebar room for two sources alone.
 	assert.Equal(t, []any{SourceZone{Index: 0}, SourceZone{Index: 1}, SettingsZone{}}, side.Targets(20)[views:])
 	assert.Len(t, side.Targets(16), views+1, "no room leaves the views and Settings")
+
+	// The built-in lists come between Radio and the SOURCES header, and take two rows from the
+	// sources.
+	side.Lists = boardLists()
+	listed := side.Targets(36)
+	assert.Equal(t, []any{ViewZone{Number: 6}, ListZone{Ref: "favorites"}, ListZone{Ref: "recent"}, ViewZone{Number: 7}},
+		listed[5:9])
+	assert.Equal(t, []any{SettingsZone{}}, side.Targets(20)[views+2:], "the lists take the two sources' rows")
+	assert.Equal(t, []any{SourceZone{Index: 0}, SourceZone{Index: 1}, SettingsZone{}}, side.Targets(22)[views+2:])
 }

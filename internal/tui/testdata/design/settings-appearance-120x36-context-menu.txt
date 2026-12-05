@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││▎ Appearance      │ Colours for every view. Import Ghostty, base16/base24 or gofi themes.     │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│                      ││  Desktop         │  ● gofi Dark            dark                                              │
-│  SOURCES           7 ││  Advanced        │    go╭─ gofi Dark ───────────╮                                            │
-│▎ ● Local       1,046 ││                  │    Te│ Use theme       enter │                                            │
-│  ● Jellyfin          ││                  │    Ca│ New from this…      n │                                            │
-│  ● Navidrome   2,104 ││                  │    Ca│ Edit…               e │                                            │
-│  ▲ Plex      sign in ││                  │    Ca│ Export…               │                                            │
-│  + Add source        ││                  │    Ca╰───────────────────────╯                                            │
-│                      ││                  │    Tokyo Night          dark                                              │
-│                      ││                  │    Tokyo Night Storm    dark                                              │
+│  ☆ Favorites         ││  Desktop         │  ● gofi Dark            dark                                              │
+│  ↺ Recently played   ││  Advanced        │    go╭─ gofi Dark ───────────╮                                            │
+│                      ││                  │    Te│ Use theme       enter │                                            │
+│  SOURCES           7 ││                  │    Ca│ New from this…      n │                                            │
+│▎ ● Local       1,046 ││                  │    Ca│ Edit…               e │                                            │
+│  ● Jellyfin          ││                  │    Ca│ Export…               │                                            │
+│  ● Navidrome   2,104 ││                  │    Ca╰───────────────────────╯                                            │
+│  ▲ Plex      sign in ││                  │    Tokyo Night          dark                                              │
+│  + Add source        ││                  │    Tokyo Night Storm    dark                                              │
 │                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │ Preview applies instantly · enter keep · esc revert                       │
 │                      ││                  │                                                                           │

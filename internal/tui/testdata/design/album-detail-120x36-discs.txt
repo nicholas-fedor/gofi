@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││                                                                                              │
 │  ≡ Queue 18        5 ││                    2017  ·  Art rock  ·  23 tracks  ·  92 min                                │
 │  ◎ Radio           6 ││                    FLAC · 16-bit · 44.1 kHz                                                  │
+│  ☆ Favorites         ││                                                                                              │
+│  ↺ Recently played   ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
 │                      ││                                                                                              │
-│  SOURCES           7 ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
-│▎ ● Local       1,046 ││                                                                                              │
-│  ● Jellyfin          ││                                                                                              │
-│  ● Navidrome   2,104 ││     #  Title                                                                          Length │
-│  ▲ Plex      sign in ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│  + Add source        ││  1-01  Airbag                                                                           4:44 │
-│                      ││  1-02  Paranoid Android                                                                 6:23 │
-│                      ││  1-03  Subterranean Homesick Alien                                                      4:27 │
+│  SOURCES           7 ││                                                                                              │
+│▎ ● Local       1,046 ││     #  Title                                                                          Length │
+│  ● Jellyfin          ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ● Navidrome   2,104 ││  1-01  Airbag                                                                           4:44 │
+│  ▲ Plex      sign in ││  1-02  Paranoid Android                                                                 6:23 │
+│  + Add source        ││  1-03  Subterranean Homesick Alien                                                      4:27 │
 │                      ││  1-04  Exit Music (For a Film)                                                          4:24 │
 │                      ││  1-05  Let Down                                                                         4:59 │
 │                      ││  1-06  Karma Police                                                                     4:21 │

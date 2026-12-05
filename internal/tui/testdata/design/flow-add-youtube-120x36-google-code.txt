@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        5 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │  ◎ Radio           6 ││                                                                                              │
-│                      ││╭─ Jell╭─ Add YouTube ────────────────────────────────────────╮─────────────── ● connected ─╮ │
-│▎ SOURCES           7 │││ https│                                                      │                             │ │
-│▎ ● Local       1,046 │││ Crede│  Go to www.google.com/device and enter:              │     Test    Edit    Remove  │ │
-│  ● Jellyfin      498 ││╰──────│                                                      │─────────────────────────────╯ │
-│  ● Navidrome   2,104 ││       │                ╭───────────────────╮                 │                               │
-│  ▲ Plex      sign in ││╭─ Navi│                │     GQVQ-JKEC     │                 │─────────────── ● connected ─╮ │
-│  + Add source        │││ https│                ╰───────────────────╯                 │                             │ │
-│                      │││ Crede│                                                      │     Test    Edit    Remove  │ │
-│                      ││╰──────│  ◐ Waiting for approval · expires in 29:41           │─────────────────────────────╯ │
+│  ☆ Favorites         ││╭─ Jell╭─ Add YouTube ────────────────────────────────────────╮─────────────── ● connected ─╮ │
+│  ↺ Recently played   │││ https│                                                      │                             │ │
+│                      │││ Crede│  Go to www.google.com/device and enter:              │     Test    Edit    Remove  │ │
+│▎ SOURCES           7 ││╰──────│                                                      │─────────────────────────────╯ │
+│▎ ● Local       1,046 ││       │                ╭───────────────────╮                 │                               │
+│  ● Jellyfin      498 ││╭─ Navi│                │     GQVQ-JKEC     │                 │─────────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ https│                ╰───────────────────╯                 │                             │ │
+│  ▲ Plex      sign in │││ Crede│                                                      │     Test    Edit    Remove  │ │
+│  + Add source        ││╰──────│  ◐ Waiting for approval · expires in 29:41           │─────────────────────────────╯ │
 │                      ││       │                                                      │                               │
 │                      ││╭─ Plex│                                                      │────────────── ▲ not linked ─╮ │
 │                      │││ Not l│   Copy link    Copy code                    Cancel   │                             │ │

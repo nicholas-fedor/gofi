@@ -135,13 +135,13 @@ func TestListsRows(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
 	assert.Equal(t, 3, page.Total)
-	assert.Equal(t, builtInList(FavoritesRef, favoritesTitle, 2, 8*time.Minute), page.Items[0])
-	assert.Equal(t, builtInList(RecentRef, recentTitle, 1, 4*time.Minute), page.Items[1])
+	assert.Equal(t, builtInList(FavoritesRef, FavoritesTitle, 2, 8*time.Minute), page.Items[0])
+	assert.Equal(t, builtInList(RecentRef, RecentTitle, 1, 4*time.Minute), page.Items[1])
 	assert.Equal(t, "Late Night", page.Items[2].Title)
 
 	page, err = lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 1, Limit: 1, Sort: playlists.DefaultSort})
 	require.NoError(t, err)
-	assert.Equal(t, []string{recentTitle}, []string{page.Items[0].Title})
+	assert.Equal(t, []string{RecentTitle}, []string{page.Items[0].Title})
 
 	tracks, err := lists.PlaylistTracks(ctx, FavoritesRef)
 	require.NoError(t, err)
@@ -214,7 +214,7 @@ func TestListsOrder(t *testing.T) {
 				titles = append(titles, page.Items[i].Title)
 			}
 
-			assert.Equal(t, append([]string{favoritesTitle, recentTitle}, tt.want...), titles)
+			assert.Equal(t, append([]string{FavoritesTitle, RecentTitle}, tt.want...), titles)
 		})
 	}
 }

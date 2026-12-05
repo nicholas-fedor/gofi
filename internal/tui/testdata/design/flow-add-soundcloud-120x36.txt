@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        5 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │  ◎ Radio           6 ││   ╭─ Add SoundCloud ─────────────────────────────────────────────╮                           │
-│                      ││╭─ │                                                              │─────────── ● connected ─╮ │
-│▎ SOURCES           7 │││ h│  Your own app from soundcloud.com/you/apps.                  │                         │ │
-│▎ ● Local       1,046 │││ C│  Redirect URI http://127.0.0.1:8765/callback                 │ Test    Edit    Remove  │ │
-│  ● Jellyfin      498 ││╰──│                                                              │─────────────────────────╯ │
-│  ● Navidrome   2,104 ││   │  Client ID                                                   │                           │
-│  ▲ Plex      sign in ││╭─ │   a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ                           │─────────── ● connected ─╮ │
-│  + Add source        │││ h│                                                              │                         │ │
-│                      │││ C│  Client secret                                               │ Test    Edit    Remove  │ │
-│                      ││╰──│   ••••••••••••••••••••••••••••••••▏                          │─────────────────────────╯ │
+│  ☆ Favorites         ││╭─ │                                                              │─────────── ● connected ─╮ │
+│  ↺ Recently played   │││ h│  Your own app from soundcloud.com/you/apps.                  │                         │ │
+│                      │││ C│  Redirect URI http://127.0.0.1:8765/callback                 │ Test    Edit    Remove  │ │
+│▎ SOURCES           7 ││╰──│                                                              │─────────────────────────╯ │
+│▎ ● Local       1,046 ││   │  Client ID                                                   │                           │
+│  ● Jellyfin      498 ││╭─ │   a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ                           │─────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ h│                                                              │                         │ │
+│  ▲ Plex      sign in │││ C│  Client secret                                               │ Test    Edit    Remove  │ │
+│  + Add source        ││╰──│   ••••••••••••••••••••••••••••••••▏                          │─────────────────────────╯ │
 │                      ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                           │
 │                      ││╭─ │                                                              │────────── ▲ not linked ─╮ │
 │                      │││ N│                                       Cancel    Add source   │                         │ │

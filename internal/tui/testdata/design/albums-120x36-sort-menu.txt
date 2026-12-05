@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Dummy                                   Portishead                      │ Artist         │6 │
 │  ≡ Queue 18        5 ││  Moon Safari                             Air                             │ Year           │6 │
 │  ◎ Radio           6 ││  Endtroducing.....                       DJ Shadow                       │ Most played    │3 │
-│                      ││  In Rainbows                             Radiohead                       │ Random         │9 │
-│  SOURCES           7 ││  Kid A                                   Radiohead                       │────────────────│6 │
-│  ● Local       1,046 ││  Donuts                                  J Dilla                         │ Favorites only │6 │
-│  ● Jellyfin          ││  Since I Left You                        The Avalanches                  ╰────────────────╯5 │
-│▎ ● Navidrome   2,104 ││  Selected Ambient Works 85–92            Aphex Twin                        1992   13   74:26 │
-│  ▲ Plex      sign in ││  Music Has the Right to Children         Boards of Canada                  1998   18   70:44 │
-│  + Add source        ││  Blue Lines                              Massive Attack                    1991    9   45:01 │
-│                      ││  Homogenic                               Björk                             1997   10   43:35 │
-│                      ││  Ágætis byrjun                           Sigur Rós                         1999   10   71:50 │
+│  ☆ Favorites         ││  In Rainbows                             Radiohead                       │ Random         │9 │
+│  ↺ Recently played   ││  Kid A                                   Radiohead                       │────────────────│6 │
+│                      ││  Donuts                                  J Dilla                         │ Favorites only │6 │
+│  SOURCES           7 ││  Since I Left You                        The Avalanches                  ╰────────────────╯5 │
+│  ● Local       1,046 ││  Selected Ambient Works 85–92            Aphex Twin                        1992   13   74:26 │
+│  ● Jellyfin          ││  Music Has the Right to Children         Boards of Canada                  1998   18   70:44 │
+│▎ ● Navidrome   2,104 ││  Blue Lines                              Massive Attack                    1991    9   45:01 │
+│  ▲ Plex      sign in ││  Homogenic                               Björk                             1997   10   43:35 │
+│  + Add source        ││  Ágætis byrjun                           Sigur Rós                         1999   10   71:50 │
 │                      ││  Mm..Food                                MF DOOM                           2004   15   48:51 │
 │                      ││  Vespertine                              Björk                             2001   12   55:39 │
 │                      ││  Geogaddi                                Boards of Canada                  2002   23   66:07 │

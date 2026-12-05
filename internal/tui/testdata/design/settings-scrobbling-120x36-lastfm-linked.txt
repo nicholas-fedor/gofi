@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
-│                      ││  Desktop         │                                                                           │
-│  SOURCES           7 ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
-│▎ ● Local       1,046 ││                  │                                                                           │
-│  ● Jellyfin          ││   ╭─ Link Last.fm ───────────────────────────────────────────────╮       not linked   Link…  │
-│  ● Navidrome   2,104 ││   │                                                              │                           │
-│  ▲ Plex      sign in ││   │  ✓ Linked as nick                                            │                           │
-│  + Add source        ││   │                                                              │                 On   Off  │
-│                      ││   │                                                       Done   │                           │
-│                      ││   │                                                              │────────────────────────── │
+│  ☆ Favorites         ││  Desktop         │                                                                           │
+│  ↺ Recently played   ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
+│                      ││                  │                                                                           │
+│  SOURCES           7 ││   ╭─ Link Last.fm ───────────────────────────────────────────────╮       not linked   Link…  │
+│▎ ● Local       1,046 ││   │                                                              │                           │
+│  ● Jellyfin          ││   │  ✓ Linked as nick                                            │                           │
+│  ● Navidrome   2,104 ││   │                                                              │                 On   Off  │
+│  ▲ Plex      sign in ││   │                                                       Done   │                           │
+│  + Add source        ││   │                                                              │────────────────────────── │
 │                      ││   ╰──────────────────────────────────────────────────────────────╯                           │
 │                      ││                  │ Music servers                                                   On   Off  │
 │                      ││                  │ Each server hears of the plays of its own tracks.                         │

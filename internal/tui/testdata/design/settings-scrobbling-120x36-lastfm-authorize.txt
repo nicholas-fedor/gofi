@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
-│                      ││  Desktop         │                                                                           │
-│  SOURCES           7 ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
-│▎ ● Local       1,046 ││   ╭─ Link Last.fm ───────────────────────────────────────────────╮                           │
-│  ● Jellyfin          ││   │                                                              │       not linked   Link…  │
-│  ● Navidrome   2,104 ││   │  Open last.fm/api/auth and allow gofi to scrobble.           │                           │
+│  ☆ Favorites         ││  Desktop         │                                                                           │
+│  ↺ Recently played   ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
+│                      ││   ╭─ Link Last.fm ───────────────────────────────────────────────╮                           │
+│  SOURCES           7 ││   │                                                              │       not linked   Link…  │
+│▎ ● Local       1,046 ││   │  Open last.fm/api/auth and allow gofi to scrobble.           │                           │
+│  ● Jellyfin          ││   │                                                              │                           │
+│  ● Navidrome   2,104 ││   │  ◐ Waiting for approval                                      │                 On   Off  │
 │  ▲ Plex      sign in ││   │                                                              │                           │
-│  + Add source        ││   │  ◐ Waiting for approval                                      │                 On   Off  │
-│                      ││   │                                                              │                           │
-│                      ││   │   Copy link                                         Cancel   │────────────────────────── │
+│  + Add source        ││   │   Copy link                                         Cancel   │────────────────────────── │
 │                      ││   │                                                              │                           │
 │                      ││   ╰──────────────────────────────────────────────────────────────╯                 On   Off  │
 │                      ││                  │ Each server hears of the plays of its own tracks.                         │

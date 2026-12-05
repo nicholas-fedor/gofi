@@ -137,9 +137,14 @@ func regionsOf(t *testing.T, art *artwork.Artwork, albums panelview.View) *Regio
 
 	stack := &toast.Stack{}
 	follower := sourcelist.NewFollower(nil)
+
+	// The regions' TUI keeps no playlists of its own, so the sidebar lists no built-in lists.
+	lists := panelmocks.NewMockLists(t)
+	lists.EXPECT().KeepsOwn().Return(false).Maybe()
+
 	main := panel.New(t.Context(), &panel.Deps{
 		Search: search, NowPlaying: nowPlaying, NewSettings: func() panelview.Settings { return nil },
-		Toasts: stack, AddTo: addTo, Lists: panelmocks.NewMockLists(t), Sources: active.NewSources(t.Context(), follower),
+		Toasts: stack, AddTo: addTo, Lists: lists, Sources: active.NewSources(t.Context(), follower),
 		Follower: follower, Beneath: func() bool { return false }, Entries: entries, Open: panelview.TabAlbums,
 	})
 

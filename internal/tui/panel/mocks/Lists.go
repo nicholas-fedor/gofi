@@ -49,6 +49,50 @@ func (_m *MockLists) EXPECT() *MockLists_Expecter {
 	return &MockLists_Expecter{mock: &_m.Mock}
 }
 
+// BuiltinOpen provides a mock function for the type MockLists
+func (_mock *MockLists) BuiltinOpen() string {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for BuiltinOpen")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func() string); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
+}
+
+// MockLists_BuiltinOpen_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'BuiltinOpen'
+type MockLists_BuiltinOpen_Call struct {
+	*mock.Call
+}
+
+// BuiltinOpen is a helper method to define mock.On call
+func (_e *MockLists_Expecter) BuiltinOpen() *MockLists_BuiltinOpen_Call {
+	return &MockLists_BuiltinOpen_Call{Call: _e.mock.On("BuiltinOpen")}
+}
+
+func (_c *MockLists_BuiltinOpen_Call) Run(run func()) *MockLists_BuiltinOpen_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockLists_BuiltinOpen_Call) Return(s string) *MockLists_BuiltinOpen_Call {
+	_c.Call.Return(s)
+	return _c
+}
+
+func (_c *MockLists_BuiltinOpen_Call) RunAndReturn(run func() string) *MockLists_BuiltinOpen_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Choose provides a mock function for the type MockLists
 func (_mock *MockLists) Choose(key string) tea.Cmd {
 	ret := _mock.Called(key)
@@ -98,6 +142,103 @@ func (_c *MockLists_Choose_Call) Return(cmd tea.Cmd) *MockLists_Choose_Call {
 }
 
 func (_c *MockLists_Choose_Call) RunAndReturn(run func(key string) tea.Cmd) *MockLists_Choose_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// KeepsOwn provides a mock function for the type MockLists
+func (_mock *MockLists) KeepsOwn() bool {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for KeepsOwn")
+	}
+
+	var r0 bool
+	if returnFunc, ok := ret.Get(0).(func() bool); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	return r0
+}
+
+// MockLists_KeepsOwn_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'KeepsOwn'
+type MockLists_KeepsOwn_Call struct {
+	*mock.Call
+}
+
+// KeepsOwn is a helper method to define mock.On call
+func (_e *MockLists_Expecter) KeepsOwn() *MockLists_KeepsOwn_Call {
+	return &MockLists_KeepsOwn_Call{Call: _e.mock.On("KeepsOwn")}
+}
+
+func (_c *MockLists_KeepsOwn_Call) Run(run func()) *MockLists_KeepsOwn_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockLists_KeepsOwn_Call) Return(b bool) *MockLists_KeepsOwn_Call {
+	_c.Call.Return(b)
+	return _c
+}
+
+func (_c *MockLists_KeepsOwn_Call) RunAndReturn(run func() bool) *MockLists_KeepsOwn_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OpenBuiltin provides a mock function for the type MockLists
+func (_mock *MockLists) OpenBuiltin(ref string) tea.Cmd {
+	ret := _mock.Called(ref)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OpenBuiltin")
+	}
+
+	var r0 tea.Cmd
+	if returnFunc, ok := ret.Get(0).(func(string) tea.Cmd); ok {
+		r0 = returnFunc(ref)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(tea.Cmd)
+		}
+	}
+	return r0
+}
+
+// MockLists_OpenBuiltin_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OpenBuiltin'
+type MockLists_OpenBuiltin_Call struct {
+	*mock.Call
+}
+
+// OpenBuiltin is a helper method to define mock.On call
+//   - ref string
+func (_e *MockLists_Expecter) OpenBuiltin(ref any) *MockLists_OpenBuiltin_Call {
+	return &MockLists_OpenBuiltin_Call{Call: _e.mock.On("OpenBuiltin", ref)}
+}
+
+func (_c *MockLists_OpenBuiltin_Call) Run(run func(ref string)) *MockLists_OpenBuiltin_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLists_OpenBuiltin_Call) Return(cmd tea.Cmd) *MockLists_OpenBuiltin_Call {
+	_c.Call.Return(cmd)
+	return _c
+}
+
+func (_c *MockLists_OpenBuiltin_Call) RunAndReturn(run func(ref string) tea.Cmd) *MockLists_OpenBuiltin_Call {
 	_c.Call.Return(run)
 	return _c
 }

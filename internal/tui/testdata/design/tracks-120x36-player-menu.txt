@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Glory Box                       Portishead               Dummy                         5:06 │
 │  ≡ Queue 18        5 ││  La femme d’argent               Air                      Moon Safari                   7:11 │
 │  ◎ Radio           6 ││  Midnight in a Perfect World     DJ Shadow                Endtroducing.....             5:02 │
-│                      ││  Reckoner                        Radiohead                In Rainbows                   4:50 │
-│  SOURCES           7 ││  Everything in Its Right Place   Radiohead                Kid A                         4:11 │
-│▎ ● Local       8,412 ││  Workinonit                      J Dilla                  Donuts                        2:57 │
-│  ● Jellyfin          ││  Since I Left You                The Avalanches           Since I Left You              4:21 │
-│  ● Navidrome  23,565 ││  Xtal                            Aphex Twin               Selected Ambient Works 85…    4:54 │
-│  ▲ Plex      sign in ││  Roygbiv                         Boards of Canada         Music Has the Right to Ch…    2:31 │
-│  + Add source        ││  Unfinished Sympathy             Massive Attack           Blue Lines                    5:08 │
-│                      ││  Jóga                            Björk                    Homogenic                     5:05 │
-│                      ││╭─ Dissolved Girl ────────╮       Sigur Rós                Ágætis byrjun                10:04 │
+│  ☆ Favorites         ││  Reckoner                        Radiohead                In Rainbows                   4:50 │
+│  ↺ Recently played   ││  Everything in Its Right Place   Radiohead                Kid A                         4:11 │
+│                      ││  Workinonit                      J Dilla                  Donuts                        2:57 │
+│  SOURCES           7 ││  Since I Left You                The Avalanches           Since I Left You              4:21 │
+│▎ ● Local       8,412 ││  Xtal                            Aphex Twin               Selected Ambient Works 85…    4:54 │
+│  ● Jellyfin          ││  Roygbiv                         Boards of Canada         Music Has the Right to Ch…    2:31 │
+│  ● Navidrome  23,565 ││  Unfinished Sympathy             Massive Attack           Blue Lines                    5:08 │
+│  ▲ Plex      sign in ││  Jóga                            Björk                    Homogenic                     5:05 │
+│  + Add source        ││╭─ Dissolved Girl ────────╮       Sigur Rós                Ágætis byrjun                10:04 │
 │                      │││ Pause             space │       MF DOOM                  Mm..Food                      4:19 │
 │                      │││ Stop                    │       Björk                    Vespertine                    5:28 │
 │                      │││ Next                  n │       Boards of Canada         Geogaddi                      3:53 │

@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││▶ Mezzanine                               Massive Attack                    1998   11   63:23 │
 │  ≡ Queue 18        5 ││* Selected Ambient Works 85–92            Aphex Twin                        1992   13   74:26 │
 │  ◎ Radio           6 ││* Music Has the Right to Children         Boards of Canada                  1998   18   70:44 │
-│                      ││* Blue Lines                              Massive Attack                    1991    9   45:01 │
-│  SOURCES           7 ││* Ágætis byrjun                           Sigur Rós                         1999   10   71:50 │
-│▎ ● Local       1,046 ││* Vespertine                              Björk                             2001   12   55:39 │
-│  ● Jellyfin          ││* Loveless                                My Bloody Valentine               1991   11   48:36 │
-│  ● Navidrome   2,104 ││* Kind of Blue                            Miles Davis                       1959    5   45:44 │
-│  ▲ Plex      sign in ││* Dummy                                   Portishead                        1994   11   49:16 │
-│  + Add source        ││* Moon Safari                             Air                               1998   10   43:46 │
-│                      ││* Untrue                                  Burial                            2007   13   50:42 │
-│                      ││                                                                                              │
+│  ☆ Favorites         ││* Blue Lines                              Massive Attack                    1991    9   45:01 │
+│  ↺ Recently played   ││* Ágætis byrjun                           Sigur Rós                         1999   10   71:50 │
+│                      ││* Vespertine                              Björk                             2001   12   55:39 │
+│  SOURCES           7 ││* Loveless                                My Bloody Valentine               1991   11   48:36 │
+│▎ ● Local       1,046 ││* Kind of Blue                            Miles Davis                       1959    5   45:44 │
+│  ● Jellyfin          ││* Dummy                                   Portishead                        1994   11   49:16 │
+│  ● Navidrome   2,104 ││* Moon Safari                             Air                               1998   10   43:46 │
+│  ▲ Plex      sign in ││* Untrue                                  Burial                            2007   13   50:42 │
+│  + Add source        ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

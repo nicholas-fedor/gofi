@@ -6,6 +6,8 @@
 │  ◇ Playlists       4 ││  Dummy                                   Portishead                        1994   11   49:16 │
 │  ≡ Queue 18        5 ││  Blue Lines                              Massive Attack                    1991    9   45:01 │
 │  ◎ Radio           6 ││  Maxinquaye                              Tricky                            1995   12   57:50 │
+│  ☆ Favorites         ││                                                                                              │
+│  ↺ Recently played   ││                                                                                              │
 │                      ││                                                                                              │
 │  SOURCES           7 ││                                                                                              │
 │  ● Local       1,046 ││                                                                                              │
@@ -13,8 +15,6 @@
 │▎ ● Navidrome   2,104 ││                                                                                              │
 │  ▲ Plex      sign in ││                                                                                              │
 │  + Add source        ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

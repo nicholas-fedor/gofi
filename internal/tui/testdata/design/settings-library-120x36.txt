@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ Folders gofi scans for music.                                             │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│                      ││  Desktop         │    ~/Music                         watching for changes                   │
-│  SOURCES           7 ││  Advanced        │    /mnt/nas/music                  checking every 15 min          Remove  │
-│▎ ● Local       1,046 ││                  │ ───────────────────────────────────────────────────────────────────────── │
-│  ● Jellyfin          ││                  │                                                                           │
-│  ● Navidrome   2,104 ││                  │ Watch for changes                                               On   Off  │
-│  ▲ Plex      sign in ││                  │ New and changed files show up without a rescan.                           │
-│  + Add source        ││                  │                                                                           │
-│                      ││                  │ Check every                                                   ‹ 15 min ›  │
-│                      ││                  │ Folders gofi cannot watch, such as shares, from 1 to 1440 min.            │
+│  ☆ Favorites         ││  Desktop         │    ~/Music                         watching for changes                   │
+│  ↺ Recently played   ││  Advanced        │    /mnt/nas/music                  checking every 15 min          Remove  │
+│                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│  SOURCES           7 ││                  │                                                                           │
+│▎ ● Local       1,046 ││                  │ Watch for changes                                               On   Off  │
+│  ● Jellyfin          ││                  │ New and changed files show up without a rescan.                           │
+│  ● Navidrome   2,104 ││                  │                                                                           │
+│  ▲ Plex      sign in ││                  │ Check every                                                   ‹ 15 min ›  │
+│  + Add source        ││                  │ Folders gofi cannot watch, such as shares, from 1 to 1440 min.            │
 │                      ││                  │                                                                           │
 │                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │                                                                           │

@@ -6,16 +6,16 @@
 │▎ ◇ Playlists       4 ││  Recently played                         gofi                               1,204   80:04:00 │
 │  ≡ Queue 18        5 ││  Late Night                              gofi                                  27    1:52:40 │
 │  ◎ Radio           6 ││  Roa╭─ Late Night ────────╮              gofi                                  88    5:56:02 │
-│                      ││  Sun│ Open          enter │              gofi                                  35    2:21:09 │
-│  SOURCES           7 ││  Bri│ Play                │              gofi                                  31    2:24:55 │
-│  ● Local             ││  + N│ Shuffle             │                                                                  │
-│  ● Jellyfin          ││     │ Add to queue      a │                                                                  │
-│  ● Navidrome      11 ││     │ Rename…           e │                                                                  │
-│  ▲ Plex      sign in ││     │ Delete…           x │                                                                  │
-│  ● YouTube        14 ││     ╰─────────────────────╯                                                                  │
+│  ☆ Favorites         ││  Sun│ Open          enter │              gofi                                  35    2:21:09 │
+│  ↺ Recently played   ││  Bri│ Play                │              gofi                                  31    2:24:55 │
+│                      ││  + N│ Shuffle             │                                                                  │
+│  SOURCES           7 ││     │ Add to queue      a │                                                                  │
+│  ● Local             ││     │ Rename…           e │                                                                  │
+│  ● Jellyfin          ││     │ Delete…           x │                                                                  │
+│  ● Navidrome      11 ││     ╰─────────────────────╯                                                                  │
+│  ▲ Plex      sign in ││                                                                                              │
+│  ● YouTube        14 ││                                                                                              │
 │  + Add source        ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
-│                      ││  Desktop         │                                                                           │
-│  SOURCES           7 ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
-│▎ ● Local       1,046 ││                  │                                                                           │
-│  ● Jellyfin          ││                  │ Last.fm                                               not linked   Link…  │
-│  ● Navidrome   2,104 ││                  │ Takes your own Last.fm API account.                                       │
-│  ▲ Plex      sign in ││                  │                                                                           │
-│  + Add source        ││                  │ Send plays                                                      On   Off  │
+│  ☆ Favorites         ││  Desktop         │                                                                           │
+│  ↺ Recently played   ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │                                                                           │
-│                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│  SOURCES           7 ││                  │ Last.fm                                               not linked   Link…  │
+│▎ ● Local       1,046 ││                  │ Takes your own Last.fm API account.                                       │
+│  ● Jellyfin          ││                  │                                                                           │
+│  ● Navidrome   2,104 ││                  │ Send plays                                                      On   Off  │
+│  ▲ Plex      sign in ││                  │                                                                           │
+│  + Add source        ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │                                                                           │
 │                      ││                  │ Music servers                                                   On   Off  │
 │                      ││                  │ Each server hears of the plays of its own tracks.                         │

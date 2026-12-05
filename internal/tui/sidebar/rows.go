@@ -28,6 +28,22 @@ type View struct {
 	Header bool
 }
 
+// List is one of gofi's built-in lists as the sidebar lists it, below the views.
+type List struct {
+	// Icon is the glyph before the title, such as ☆ for Favorites.
+	Icon string
+	// Title names the list.
+	Title string
+	// Ref is the list's Ref, which its row opens.
+	Ref string
+}
+
+// ListZone is a built-in list's row of the sidebar, which a click opens the detail of.
+type ListZone struct {
+	// Ref is the list's Ref.
+	Ref string
+}
+
 // Source is a source as the sidebar lists it.
 type Source struct {
 	// Name names the source.
@@ -111,6 +127,20 @@ func (v *View) item(pal *style.Palette) *item {
 	return &item{
 		icon: v.Icon, name: v.Title, note: v.Note, label: label, iconStyle: pal.Muted,
 		nameStyle: pal.Text, noteStyle: pal.Dim, labelStyle: pal.Dim,
+	}
+}
+
+// item returns how the list's row shows: its icon and its title, with no key at the right.
+//
+// Parameters:
+//   - pal: the styles on the sidebar's surface.
+//
+// Returns:
+//   - *item: the row.
+func (l *List) item(pal *style.Palette) *item {
+	return &item{
+		icon: l.Icon, name: l.Title, note: "", label: "", iconStyle: pal.Muted, nameStyle: pal.Text,
+		noteStyle: pal.Dim, labelStyle: pal.Dim,
 	}
 }
 

@@ -29,7 +29,7 @@ The progress bar seeks only in a track whose length gofi knows, and never in a s
 
 ## Sidebar and tabs
 
-In the full layout, a click on a view in the sidebar or on **SOURCES** opens it, a click on a source makes it the one you browse, as [Choosing the source](/tui/library/#choosing-the-source) says for the Playlists view and YouTube, **+ Add source** opens the Sources view with the add source menu, and **⚙ Settings** opens or closes Settings. In the compact layout, a click on a tab opens its view.
+In the full layout, a click on a view in the sidebar or on **SOURCES** opens it, a click on **☆ Favorites** or **↺ Recently played** opens that list of gofi's own, a click on a source makes it the one you browse, as [Choosing the source](/tui/library/#choosing-the-source) says for the Playlists view and YouTube, **+ Add source** opens the Sources view with the add source menu, and **⚙ Settings** opens or closes Settings. In the compact layout, a click on a tab opens its view.
 
 ## Views
 

@@ -6,15 +6,15 @@
 │  ◇ Playlists╭─ Keyboard shortcuts ─────────────────────────────────────────────────────────────────────╮  11   49:16 │
 │  ≡ Queue 18 │                                                                                          │  10   43:46 │
 │  ◎ Radio    │  GLOBAL                        PLAYBACK                      LISTS                       │  13   63:03 │
-│             │                                                                                          │  10   42:39 │
-│  SOURCES    │  ?         this help           space     play / pause        ↑↓ j k    move              │  10   49:56 │
-│▎ ● Local    │  /         search              n  p      next / prev track   g G       top / bottom      │  31   43:16 │
-│  ● Jellyfin │  f         find in list        ← →       seek ±5 s           enter     open / play       │  18   60:05 │
-│  ● Navidrome│  1–7       library views       ⇧← ⇧→     seek ±30 s          a         add to queue      │  13   74:26 │
-│  ▲ Plex     │  o         now playing         + −       volume              A         add album         │  18   70:44 │
-│  + Add sourc│  ,         settings            s  r      shuffle / repeat    v         list / grid       │   9   45:01 │
-│             │  tab       next panel          m         mute                esc       back              │  10   43:35 │
-│             │  q         close               .         show playing        [ ]       change source     │  10   71:50 │
+│  ☆ Favorites│                                                                                          │  10   42:39 │
+│  ↺ Recently │  ?         this help           space     play / pause        ↑↓ j k    move              │  10   49:56 │
+│             │  /         search              n  p      next / prev track   g G       top / bottom      │  31   43:16 │
+│  SOURCES    │  f         find in list        ← →       seek ±5 s           enter     open / play       │  18   60:05 │
+│▎ ● Local    │  1–7       library views       ⇧← ⇧→     seek ±30 s          a         add to queue      │  13   74:26 │
+│  ● Jellyfin │  o         now playing         + −       volume              A         add album         │  18   70:44 │
+│  ● Navidrome│  ,         settings            s  r      shuffle / repeat    v         list / grid       │   9   45:01 │
+│  ▲ Plex     │  tab       next panel          m         mute                esc       back              │  10   43:35 │
+│  + Add sourc│  q         close               .         show playing        [ ]       change source     │  10   71:50 │
 │             │  Q         quit gofi                                         *         favorite          │  15   48:51 │
 │             │  ctrl+r    refresh source                                    P         add to playlist   │  12   55:39 │
 │             │  ctrl+s    source menu                                       ⇧F10      menu              │  23   66:07 │

@@ -6,6 +6,7 @@ package boards
 import (
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 
@@ -46,9 +47,10 @@ func sidebarOf(t *testing.T, keys ...string) []string {
 }
 
 // TestSidebarSelection covers the sidebar selecting the open view and the active source. It covers
-// the Albums view and Local as the boards show, another view and another active source. The SOURCES
-// header stands for the Sources view. The Playlists view has no source for gofi's own playlists. No
-// view is selected while the Search view shows.
+// the Albums view and Local as the boards show, another view and another active source. gofi's
+// built-in lists follow the views. The SOURCES header stands for the Sources view. While the
+// Playlists view lists gofi's own playlists, no source is selected. No view is selected while the
+// Search view shows.
 func TestSidebarSelection(t *testing.T) {
 	t.Parallel()
 
@@ -68,11 +70,13 @@ func TestSidebarSelection(t *testing.T) {
 				3:  "│▎ ◉ Albums          2 │",
 				5:  "│  ◇ Playlists       4 │",
 				6:  "│  ≡ Queue 18        5 │",
-				9:  "│  SOURCES           7 │",
-				10: "│▎ ● Local       1,046 │",
-				11: "│  ● Jellyfin          │",
-				13: "│  ▲ Plex      sign in │",
-				14: "│  + Add source        │",
+				8:  "│  ☆ Favorites         │",
+				9:  "│  ↺ Recently played   │",
+				11: "│  SOURCES           7 │",
+				12: "│▎ ● Local       1,046 │",
+				13: "│  ● Jellyfin          │",
+				15: "│  ▲ Plex      sign in │",
+				16: "│  + Add source        │",
 				28: "│  ⚙ Settings          │",
 				29: "╰──────────────────────╯",
 			},
@@ -85,22 +89,22 @@ func TestSidebarSelection(t *testing.T) {
 		{
 			name:  "the Sources view selects the SOURCES header",
 			keys:  []string{panelview.TabSources.Key()},
-			wants: map[int]string{3: "│  ◉ Albums          2 │", 9: "│▎ SOURCES           7 │"},
+			wants: map[int]string{3: "│  ◉ Albums          2 │", 11: "│▎ SOURCES           7 │"},
 		},
 		{
 			name:  "the Playlists view",
 			keys:  []string{panelview.TabPlaylists.Key()},
-			wants: map[int]string{3: "│  ◉ Albums          2 │", 5: "│▎ ◇ Playlists       4 │", 10: "│  ● Local             │"},
+			wants: map[int]string{3: "│  ◉ Albums          2 │", 5: "│▎ ◇ Playlists       4 │", 12: "│  ● Local             │"},
 		},
 		{
 			name:  "the Search view selects no view",
 			keys:  []string{keymap.Search},
-			wants: map[int]string{3: "│  ◉ Albums          2 │", 10: "│▎ ● Local       1,046 │"},
+			wants: map[int]string{3: "│  ◉ Albums          2 │", 12: "│▎ ● Local       1,046 │"},
 		},
 		{
 			name:  "another active source",
 			keys:  []string{keymap.SourceMenu, keymap.Down, keymap.Down, keymap.Enter},
-			wants: map[int]string{10: "│  ● Local       1,046 │", 12: "│▎ ● Navidrome   2,104 │"},
+			wants: map[int]string{12: "│  ● Local       1,046 │", 14: "│▎ ● Navidrome   2,104 │"},
 		},
 	}
 
@@ -114,4 +118,39 @@ func TestSidebarSelection(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestSidebarLists covers gofi's built-in lists in the sidebar. A click on Favorites opens its
+// detail on the Playlists view and selects its row in the Playlists view's place. Esc goes back to
+// gofi's own playlists, and Playlists is selected again. The board keeps no plays, so gofi's own
+// playlists list no Recently played, and a click on its row shows them without a detail.
+func TestSidebarLists(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		board := "albums-120x36-playing"
+		r := buildOf(t, board)(t, board, 120, 36)
+
+		r.ClickAlone(r.Cell("☆ Favorites"))
+
+		rows := r.Lines()
+		assert.Contains(t, rows[0], "gofi › Playlists › Favorites", "the detail opens")
+		assert.True(t, strings.HasPrefix(rows[8], "│▎ ☆ Favorites"), "%q selects Favorites", rows[8])
+		assert.True(t, strings.HasPrefix(rows[5], "│  ◇ Playlists"), "%q leaves Playlists", rows[5])
+
+		r.Press(keymap.Esc)
+
+		rows = r.Lines()
+		assert.Contains(t, rows[0], "gofi › Playlists")
+		assert.NotContains(t, rows[0], "Favorites", "esc goes back to gofi's own playlists")
+		assert.True(t, strings.HasPrefix(rows[5], "│▎ ◇ Playlists"), "%q selects Playlists", rows[5])
+
+		r.Press(panelview.TabAlbums.Key())
+		r.ClickAlone(r.Cell("↺ Recently played"))
+
+		rows = r.Lines()
+		assert.Contains(t, rows[0], "gofi › Playlists")
+		assert.NotContains(t, rows[0], "Recently played", "no row of it lists, so no detail opens")
+		assert.True(t, strings.HasPrefix(rows[9], "│  ↺ Recently played"), "%q is not selected", rows[9])
+	})
 }

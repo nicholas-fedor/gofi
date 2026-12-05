@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││   2  Risingson                       Massive Attack          Mezzanine                  4:58 │
 │▎ ≡ Queue 18        5 ││   3  Teardrop                        Massive Attack          Mezzanine                  5:29 │
 │  ◎ Radio           6 ││   4 ╭─ Teardrop ──────────────╮      Massive Attack          Mezzanine                  5:56 │
-│                      ││   5 │ Play              enter │      Massive Attack          Mezzanine                  4:11 │
-│  SOURCES           7 ││▶  6 │ Move up               K │      Massive Attack          Mezzanine                  6:05 │
-│▎ ● Local       1,046 ││   7 │ Move down             J │      Massive Attack          Mezzanine                  5:55 │
-│  ● Jellyfin          ││*  8 │ Remove                x │      Massive Attack          Mezzanine                  6:20 │
-│  ● Navidrome   2,104 ││   9 │ Add to playlist…      P │      Massive Attack          Mezzanine                  5:54 │
-│  ▲ Plex      sign in ││  10 │ Favorite              * │      Massive Attack          Mezzanine                  8:13 │
-│  + Add source        ││  11 │ Copy                    │      Massive Attack          Mezzanine                  4:12 │
-│                      ││* 12 │ Details…                │      Portishead              Dummy                      5:06 │
-│                      ││  13 ╰─────────────────────────╯      Portishead              Dummy                      5:05 │
+│  ☆ Favorites         ││   5 │ Play              enter │      Massive Attack          Mezzanine                  4:11 │
+│  ↺ Recently played   ││▶  6 │ Move up               K │      Massive Attack          Mezzanine                  6:05 │
+│                      ││   7 │ Move down             J │      Massive Attack          Mezzanine                  5:55 │
+│  SOURCES           7 ││*  8 │ Remove                x │      Massive Attack          Mezzanine                  6:20 │
+│▎ ● Local       1,046 ││   9 │ Add to playlist…      P │      Massive Attack          Mezzanine                  5:54 │
+│  ● Jellyfin          ││  10 │ Favorite              * │      Massive Attack          Mezzanine                  8:13 │
+│  ● Navidrome   2,104 ││  11 │ Copy                    │      Massive Attack          Mezzanine                  4:12 │
+│  ▲ Plex      sign in ││* 12 │ Details…                │      Portishead              Dummy                      5:06 │
+│  + Add source        ││  13 ╰─────────────────────────╯      Portishead              Dummy                      5:05 │
 │                      ││  14  Sour Times                      Portishead              Dummy                      4:11 │
 │                      ││  15  La femme d’argent               Air                     Moon Safari                7:11 │
 │                      ││  16  Sexy Boy                        Air                     Moon Safari                4:58 │

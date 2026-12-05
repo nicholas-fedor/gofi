@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        5 ││╰──╭─ Add YouTube ────────────────────────────────────────────────╮─────────────────────────╯ │
 │  ◎ Radio           6 ││   │                                                              │                           │
-│                      ││╭─ │  ✓ yt-dlp 2026.08.19 · deno 2.9.7                            │─────────── ● connected ─╮ │
-│▎ SOURCES           7 │││ h│                                                              │                         │ │
-│▎ ● Local       1,046 │││ C│   ■ Browser cookies                                          │ Test    Edit    Remove  │ │
-│  ● Jellyfin      498 ││╰──│     Plays and lists Watch later and History.                 │─────────────────────────╯ │
-│  ● Navidrome   2,104 ││   │     Browser                      Profile                     │                           │
-│  ▲ Plex      sign in ││╭─ │      Brave                   ▾    Last used              ▾   │─────────── ● connected ─╮ │
-│  + Add source        │││ h│    ╭───────────╮                                             │                         │ │
-│                      │││ C│   □│ Brave     │nt                                           │ Test    Edit    Remove  │ │
-│                      ││╰──│    │ Zen       │laylists through the API.                    │─────────────────────────╯ │
+│  ☆ Favorites         ││╭─ │  ✓ yt-dlp 2026.08.19 · deno 2.9.7                            │─────────── ● connected ─╮ │
+│  ↺ Recently played   │││ h│                                                              │                         │ │
+│                      │││ C│   ■ Browser cookies                                          │ Test    Edit    Remove  │ │
+│▎ SOURCES           7 ││╰──│     Plays and lists Watch later and History.                 │─────────────────────────╯ │
+│▎ ● Local       1,046 ││   │     Browser                      Profile                     │                           │
+│  ● Jellyfin      498 ││╭─ │      Brave                   ▾    Last used              ▾   │─────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ h│    ╭───────────╮                                             │                         │ │
+│  ▲ Plex      sign in │││ C│   □│ Brave     │nt                                           │ Test    Edit    Remove  │ │
+│  + Add source        ││╰──│    │ Zen       │laylists through the API.                    │─────────────────────────╯ │
 │                      ││   │    │ Chrome    │                 Client secret               │                           │
 │                      ││╭─ │    │ Chromium  │                                             │────────── ▲ not linked ─╮ │
 │                      │││ N│    │ Edge      │                                             │                         │ │

@@ -6,16 +6,16 @@
 │▎ ◇ Play╭─ Keyboard shortcuts ──────────────────────────────────────────────────────────────────────────────╮80:04:00 │
 │  ≡ Queu│                                                                                                   │ 1:52:40 │
 │  ◎ Radi│  GLOBAL                  PLAYBACK                   LISTS                    PLAYLISTS            │ 5:56:02 │
-│        │                                                                                                   │ 2:21:09 │
-│  SOURCE│  ?       this help       space   play / pause       ↑↓ j k  move             n       new playlist │ 2:24:55 │
-│  ● Loca│  /       search          n  p    next / prev track  g G     top / bottom     e       rename       │         │
-│  ● Jell│  f       find in list    ← →     seek ±5 s          enter   open / play      x       delete       │         │
-│  ● Navi│  1–7     library views   ⇧← ⇧→   seek ±30 s         a       add to queue                          │         │
-│  ▲ Plex│  o       now playing     + −     volume             A       add album                             │         │
-│  ● YouT│  ,       settings        s  r    shuffle / repeat   v       list / grid                           │         │
-│  + Add │  tab     next panel      m       mute               esc     back                                  │         │
-│        │  q       close           .       show playing       [ ]     change source                         │         │
-│        │  Q       quit gofi                                  *       favorite                              │         │
+│  ☆ Favo│                                                                                                   │ 2:21:09 │
+│  ↺ Rece│  ?       this help       space   play / pause       ↑↓ j k  move             n       new playlist │ 2:24:55 │
+│        │  /       search          n  p    next / prev track  g G     top / bottom     e       rename       │         │
+│  SOURCE│  f       find in list    ← →     seek ±5 s          enter   open / play      x       delete       │         │
+│  ● Loca│  1–7     library views   ⇧← ⇧→   seek ±30 s         a       add to queue                          │         │
+│  ● Jell│  o       now playing     + −     volume             A       add album                             │         │
+│  ● Navi│  ,       settings        s  r    shuffle / repeat   v       list / grid                           │         │
+│  ▲ Plex│  tab     next panel      m       mute               esc     back                                  │         │
+│  ● YouT│  q       close           .       show playing       [ ]     change source                         │         │
+│  + Add │  Q       quit gofi                                  *       favorite                              │         │
 │        │  ctrl+r  refresh source                             P       add to playlist                       │         │
 │        │  ctrl+s  source menu                                ⇧F10    menu                                  │         │
 │        │  ctrl+o  sort menu                                  t ⇧↑↓   select                                │         │

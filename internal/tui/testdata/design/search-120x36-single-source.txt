@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││                                                                                              │
 │  ≡ Queue 18        5 ││ ALBUMS 9                                                                                     │
 │  ◎ Radio           6 ││ Music Has the Right to Children           Boards of Canada · 1998                            │
-│                      ││ Geogaddi                                  Boards of Canada · 2002                            │
-│  SOURCES           7 ││ Tomorrow’s Harvest                        Boards of Canada · 2013                            │
-│▎ ● Local       1,046 ││ The Campfire Headphase                    Boards of Canada · 2005                            │
-│  ● Jellyfin          ││ Trans Canada Highway                      Boards of Canada · 2006                            │
-│  ● Navidrome   2,104 ││ In a Beautiful Place Out in the Country   Boards of Canada · 2000                            │
-│  ▲ Plex      sign in ││ Twoism                                    Boards of Canada · 1995                            │
-│  + Add source        ││ Hi Scores                                 Boards of Canada · 1996                            │
-│                      ││ Peel Session                              Boards of Canada · 1999                            │
-│                      ││                                                                                              │
+│  ☆ Favorites         ││ Geogaddi                                  Boards of Canada · 2002                            │
+│  ↺ Recently played   ││ Tomorrow’s Harvest                        Boards of Canada · 2013                            │
+│                      ││ The Campfire Headphase                    Boards of Canada · 2005                            │
+│  SOURCES           7 ││ Trans Canada Highway                      Boards of Canada · 2006                            │
+│▎ ● Local       1,046 ││ In a Beautiful Place Out in the Country   Boards of Canada · 2000                            │
+│  ● Jellyfin          ││ Twoism                                    Boards of Canada · 1995                            │
+│  ● Navidrome   2,104 ││ Hi Scores                                 Boards of Canada · 1996                            │
+│  ▲ Plex      sign in ││ Peel Session                              Boards of Canada · 1999                            │
+│  + Add source        ││                                                                                              │
 │                      ││ TRACKS 50                                                                                    │
 │                      ││ Roygbiv                                   Music Has the Right to Childr…                2:31 │
 │                      ││ Dayvan Cowboy                             Trans Canada Highway                          5:00 │

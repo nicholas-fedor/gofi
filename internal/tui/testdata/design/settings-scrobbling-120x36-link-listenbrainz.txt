@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
-│                      ││  D╭─ Link ListenBrainz ──────────────────────────────────────────╮                           │
-│  SOURCES           7 ││  A│                                                              │────────────────────────── │
-│▎ ● Local       1,046 ││   │  Copy your user token from listenbrainz.org/settings         │                           │
-│  ● Jellyfin          ││   │                                                              │       not linked   Link…  │
-│  ● Navidrome   2,104 ││   │  User token                                                  │                           │
-│  ▲ Plex      sign in ││   │   ••••••••••••••••••••••••••••••••••••▏                      │                           │
-│  + Add source        ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                 On   Off  │
-│                      ││   │                                                              │                           │
-│                      ││   │                                                              │────────────────────────── │
+│  ☆ Favorites         ││  D╭─ Link ListenBrainz ──────────────────────────────────────────╮                           │
+│  ↺ Recently played   ││  A│                                                              │────────────────────────── │
+│                      ││   │  Copy your user token from listenbrainz.org/settings         │                           │
+│  SOURCES           7 ││   │                                                              │       not linked   Link…  │
+│▎ ● Local       1,046 ││   │  User token                                                  │                           │
+│  ● Jellyfin          ││   │   ••••••••••••••••••••••••••••••••••••▏                      │                           │
+│  ● Navidrome   2,104 ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                 On   Off  │
+│  ▲ Plex      sign in ││   │                                                              │                           │
+│  + Add source        ││   │                                                              │────────────────────────── │
 │                      ││   │                                                              │                           │
 │                      ││   │                                             Cancel    Link   │                 On   Off  │
 │                      ││   │                                                              │s.                         │

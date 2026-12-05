@@ -6,16 +6,16 @@
 │▎ ◇ Playlists       4 ││                                                                                              │
 │  ≡ Queue 18        5 ││                    412 videos  ·  27 h 48 min                                                │
 │  ◎ Radio           6 ││                                                                                              │
+│  ☆ Favorites         ││                                                                                              │
+│  ↺ Recently played   ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
 │                      ││                                                                                              │
-│  SOURCES           7 ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
-│  ● Local             ││                                                                                              │
-│  ● Jellyfin          ││                                                                                              │
-│  ● Navidrome      11 ││   #  Title                                        Channel                             Length │
-│  ▲ Plex      sign in ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│▎ ● YouTube        14 ││   1  Teardrop                                     Massive Attack                        5:29 │
-│  + Add source        ││   2  Glory Box                                    Portishead                            5:01 │
-│                      ││   3  Hyperballad                                  Björk                                 5:21 │
-│                      ││   4  Roads                                        Portishead                            5:05 │
+│  SOURCES           7 ││                                                                                              │
+│  ● Local             ││   #  Title                                        Channel                             Length │
+│  ● Jellyfin          ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ● Navidrome      11 ││   1  Teardrop                                     Massive Attack                        5:29 │
+│  ▲ Plex      sign in ││   2  Glory Box                                    Portishead                            5:01 │
+│▎ ● YouTube        14 ││   3  Hyperballad                                  Björk                                 5:21 │
+│  + Add source        ││   4  Roads                                        Portishead                            5:05 │
 │                      ││   5  Black Steel                                  Tricky                                5:39 │
 │                      ││▶  6  Dissolved Girl                               Massive Attack                        6:05 │
 │                      ││   7  Man Next Door                                Massive Attack                        5:55 │

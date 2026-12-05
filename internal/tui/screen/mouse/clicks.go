@@ -45,6 +45,7 @@ func (m *Mouse) ZoneClick(tag any) (tea.Cmd, bool) {
 
 // frameClick does what a click on the tab strip, the sidebar or the header does:
 //   - a view's row or tab opens the view, as its number key does.
+//   - a built-in list opens its detail on the Playlists view.
 //   - a source lists it on the Playlists view or as the active source.
 //   - Add source opens the add source menu over the Sources view.
 //   - Settings opens the Settings view, or closes it while it shows.
@@ -62,6 +63,8 @@ func (m *Mouse) frameClick(tag any) (tea.Cmd, bool) {
 		return m.panel.GoTo(view.TabNumber(zone.Number)), true
 	case sidebar.ViewZone:
 		return m.panel.GoTo(view.TabNumber(zone.Number)), true
+	case sidebar.ListZone:
+		return m.panel.OpenList(zone.Ref), true
 	case sidebar.SourceZone:
 		return m.panel.PickSource(zone.Index), true
 	case sidebar.AddSourceZone:

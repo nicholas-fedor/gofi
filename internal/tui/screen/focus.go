@@ -151,6 +151,7 @@ func (m *Model) keepFocus() {
 // sidebarKey handles a key press while the sidebar has focus. The list keys move its cursor. enter
 // acts on the row under it as a click on the row does:
 //   - it opens a view or Settings.
+//   - it opens a built-in list's detail.
 //   - it makes a source active.
 //   - it opens the add source menu.
 //

@@ -3,19 +3,19 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││                    Favorites                                             x remove · esc back │
 │  ♪ Tracks          3 ││                    gofi                                                                      │
-│▎ ◇ Playlists       4 ││                                                                                              │
+│  ◇ Playlists       4 ││                                                                                              │
 │  ≡ Queue 18        5 ││                    128 tracks  ·  12 albums  ·  5 artists  ·  3 stations                     │
 │  ◎ Radio           6 ││                                                                                              │
+│▎ ☆ Favorites         ││                                                                                              │
+│  ↺ Recently played   ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
 │                      ││                                                                                              │
-│  SOURCES           7 ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
-│  ● Local             ││                                                                                              │
-│  ● Jellyfin          ││                                                                                              │
-│  ● Navidrome      11 ││      Title                          Artist                            Source          Length │
-│  ▲ Plex      sign in ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│  ● YouTube        14 ││   ♪  Reckoner                       Radiohead                         Local             4:50 │
-│  + Add source        ││   ◉  In Rainbows                    Radiohead                         Local            42:39 │
-│                      ││▶  ♪  Dissolved Girl                 Massive Attack                    YouTube           6:05 │
-│                      ││   ◎  SomaFM · Groove Salad                                            Internet radio         │
+│  SOURCES           7 ││                                                                                              │
+│  ● Local             ││      Title                          Artist                            Source          Length │
+│  ● Jellyfin          ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ● Navidrome      11 ││   ♪  Reckoner                       Radiohead                         Local             4:50 │
+│  ▲ Plex      sign in ││   ◉  In Rainbows                    Radiohead                         Local            42:39 │
+│  ● YouTube        14 ││▶  ♪  Dissolved Girl                 Massive Attack                    YouTube           6:05 │
+│  + Add source        ││   ◎  SomaFM · Groove Salad                                            Internet radio         │
 │                      ││   ♫  Massive Attack                                                   Navidrome              │
 │                      ││   ♪  Teardrop                       Massive Attack                    source removed    5:29 │
 │                      ││   ◉  Mezzanine                      Massive Attack                    Navidrome        63:23 │

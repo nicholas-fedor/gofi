@@ -6,16 +6,16 @@
 │  ◇ Playlists       4 ││                                                                                              │
 │  ≡ Queue 18        5 ││ Jellyfin ──────────────────────────────────────────────────────────────────────── searching… │
 │  ◎ Radio           6 ││ Navidrome ──────────────────────────────────────────────────────────────────────── timed out │
-│                      ││ Plex ───────────────────────────────────────────────────────────────────────── not in search │
-│  SOURCES           7 ││                                                                                              │
-│  ● Local       1,046 ││ YouTube 20 ─────────────────────────────────────────────────────────────── see all › · 2.8 s │
-│  ● Jellyfin          ││ VIDEOS 10                                                                                    │
-│  ● Navidrome   2,104 ││ Massive Attack - Teardrop                 Massive Attack                                5:31 │
-│  ▲ Plex      sign in ││ Teardrop                                  Massive Attack - Topic                        5:30 │
-│▎ ● YouTube           ││ José González - Teardrop                  José González                                 3:21 │
-│  + Add source        ││ Newton Faulkner - Teardrop                Newton Faulkner                               4:12 │
-│                      ││ Teardrop (Scream Team Remix)              Massive Attack - Topic                        7:23 │
-│                      ││ Taylor Swift - Teardrops On My Guitar     Taylor Swift                                  3:35 │
+│  ☆ Favorites         ││ Plex ───────────────────────────────────────────────────────────────────────── not in search │
+│  ↺ Recently played   ││                                                                                              │
+│                      ││ YouTube 20 ─────────────────────────────────────────────────────────────── see all › · 2.8 s │
+│  SOURCES           7 ││ VIDEOS 10                                                                                    │
+│  ● Local       1,046 ││ Massive Attack - Teardrop                 Massive Attack                                5:31 │
+│  ● Jellyfin          ││ Teardrop                                  Massive Attack - Topic                        5:30 │
+│  ● Navidrome   2,104 ││ José González - Teardrop                  José González                                 3:21 │
+│  ▲ Plex      sign in ││ Newton Faulkner - Teardrop                Newton Faulkner                               4:12 │
+│▎ ● YouTube           ││ Teardrop (Scream Team Remix)              Massive Attack - Topic                        7:23 │
+│  + Add source        ││ Taylor Swift - Teardrops On My Guitar     Taylor Swift                                  3:35 │
 │                      ││ Womack & Womack - Teardrops               Womack & Womack                               4:46 │
 │                      ││ The Teardrop Explodes - Reward            The Teardrop Explodes                         2:42 │
 │                      ││ Massive Attack - Teardrop (Lyrics)        Lyrics Vault                                  5:30 │

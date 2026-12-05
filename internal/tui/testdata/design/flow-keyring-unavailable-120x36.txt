@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        5 ││╰─╭─ No keyring available ─────────────────────────────────────────╮────────────────────────╯ │
 │  ◎ Radio           6 ││  │                                                                │                          │
-│                      ││╭─│  × No Secret Service on this session.                          │────────── ● connected ─╮ │
-│▎ SOURCES           7 │││ │    Choose where to keep credentials:                           │                        │ │
-│▎ ● Local       1,046 │││ │                                                                │Test    Edit    Remove  │ │
-│  ● Jellyfin      498 ││╰─│   ● Encrypted file                                             │────────────────────────╯ │
-│  ● Navidrome   2,104 ││  │     Passphrase-protected (age) · asked once per session        │                          │
-│  ▲ Plex      sign in ││╭─│                                                                │────────── ● connected ─╮ │
-│  + Add source        │││ │   ○ Unlock a keyring, then retry                               │                        │ │
-│                      │││ │     gnome-keyring, KWallet or KeePassXC                        │Test    Edit    Remove  │ │
-│                      ││╰─│                                                                │────────────────────────╯ │
+│  ☆ Favorites         ││╭─│  × No Secret Service on this session.                          │────────── ● connected ─╮ │
+│  ↺ Recently played   │││ │    Choose where to keep credentials:                           │                        │ │
+│                      │││ │                                                                │Test    Edit    Remove  │ │
+│▎ SOURCES           7 ││╰─│   ● Encrypted file                                             │────────────────────────╯ │
+│▎ ● Local       1,046 ││  │     Passphrase-protected (age) · asked once per session        │                          │
+│  ● Jellyfin      498 ││╭─│                                                                │────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ │   ○ Unlock a keyring, then retry                               │                        │ │
+│  ▲ Plex      sign in │││ │     gnome-keyring, KWallet or KeePassXC                        │Test    Edit    Remove  │ │
+│  + Add source        ││╰─│                                                                │────────────────────────╯ │
 │                      ││  │   ○ Skip for now                                               │                          │
 │                      ││╭─│     Source stays disconnected                                  │───────── ▲ not linked ─╮ │
 │                      │││ │                                                                │                        │ │

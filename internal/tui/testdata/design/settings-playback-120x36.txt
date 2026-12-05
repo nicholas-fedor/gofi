@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ Auto plays each track at its own rate. Applies after a restart.           │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ Output                                                 44.1 kHz · float32 │
-│                      ││  Desktop         │ In use now.                                                               │
-│  SOURCES           7 ││  Advanced        │                                                                           │
-│▎ ● Local       1,046 ││                  │ ───────────────────────────────────────────────────────────────────────── │
-│  ● Jellyfin          ││                  │                                                                           │
-│  ● Navidrome   2,104 ││                  │ ReplayGain                                    Off   Track   Album   Auto  │
-│  ▲ Plex      sign in ││                  │ Auto uses album gain next to a track from the same album.                 │
-│  + Add source        ││                  │                                                                           │
-│                      ││                  │ Preamp                                                        ‹ 0.0 dB ›  │
-│                      ││                  │ Added to each track’s gain, from −15 to +15 dB.                           │
+│  ☆ Favorites         ││  Desktop         │ In use now.                                                               │
+│  ↺ Recently played   ││  Advanced        │                                                                           │
+│                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│  SOURCES           7 ││                  │                                                                           │
+│▎ ● Local       1,046 ││                  │ ReplayGain                                    Off   Track   Album   Auto  │
+│  ● Jellyfin          ││                  │ Auto uses album gain next to a track from the same album.                 │
+│  ● Navidrome   2,104 ││                  │                                                                           │
+│  ▲ Plex      sign in ││                  │ Preamp                                                        ‹ 0.0 dB ›  │
+│  + Add source        ││                  │ Added to each track’s gain, from −15 to +15 dB.                           │
 │                      ││                  │                                                                           │
 │                      ││                  │ Prevent clipping                                                On   Off  │
 │                      ││                  │ Lowers the gain where a peak would clip.                                  │

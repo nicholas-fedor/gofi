@@ -124,6 +124,18 @@ func (p *Panel) PickSource(index int) tea.Cmd {
 	}
 }
 
+// OpenList opens the detail of one of gofi's built-in lists on the Playlists view, as its row in
+// the sidebar does.
+//
+// Parameters:
+//   - ref: [library.FavoritesRef] or [library.RecentRef].
+//
+// Returns:
+//   - tea.Cmd: the commands for the listing's pages and the list's tracks, or nil.
+func (p *Panel) OpenList(ref string) tea.Cmd {
+	return tea.Batch(p.GoTo(view.TabPlaylists), p.lists.OpenBuiltin(ref))
+}
+
 // TakeListing lists the sources as the registry lists them now. A removed active source makes the
 // first one active, and the views list it.
 //

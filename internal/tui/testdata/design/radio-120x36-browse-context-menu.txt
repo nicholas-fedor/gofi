@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Station                            Codec  kbps  Ctry  Tags                            Votes │
 │  ≡ Queue 18        5 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │▎ ◎ Radio           6 ││  Radio Paradise Main Mix (EU) 320k… AAC     320  US    california, eclectic, fre…    319,146 │
-│                      ││  Radio Paradise Rock Mix 320k AAC   AAC     320  US    california, alternative…       15,441 │
-│  SOURCES           7 ││  Radio Paradise Mellow Mix 320k AAC AAC     320  US    california, alternative…        7,974 │
-│▎ ● Local       1,046 ││  Radio Paradise Main Mix 128 AAC    AAC     128  US    california, eclectic, fre…      6,626 │
-│  ● Jellyfin          ││  Ellinikos 93.2                     MP3     128  GR    ballads, eclectic, greek        6,203 │
-│  ● Navidrome   2,104 ││  BBC╭─ Ellinikos 93.2 ───────╮      HLS          GB    alternative, blues, dance…      3,361 │
-│  ▲ Plex      sign in ││  Rad│ Play             enter │      OGG    1441  US    california, alternative…        2,920 │
-│  + Add source        ││  Som│ Add to stations      a │P3)   MP3     128  US    avant-garde, eclectic, ja…      2,537 │
-│                      ││  Rad│ Favorite             * │C     OGG    1441  US    california, alternative…        2,376 │
-│                      ││  Rad│ Copy address           │64k…  AAC      64  US    california, eclectic, fre…      1,868 │
+│  ☆ Favorites         ││  Radio Paradise Rock Mix 320k AAC   AAC     320  US    california, alternative…       15,441 │
+│  ↺ Recently played   ││  Radio Paradise Mellow Mix 320k AAC AAC     320  US    california, alternative…        7,974 │
+│                      ││  Radio Paradise Main Mix 128 AAC    AAC     128  US    california, eclectic, fre…      6,626 │
+│  SOURCES           7 ││  Ellinikos 93.2                     MP3     128  GR    ballads, eclectic, greek        6,203 │
+│▎ ● Local       1,046 ││  BBC╭─ Ellinikos 93.2 ───────╮      HLS          GB    alternative, blues, dance…      3,361 │
+│  ● Jellyfin          ││  Rad│ Play             enter │      OGG    1441  US    california, alternative…        2,920 │
+│  ● Navidrome   2,104 ││  Som│ Add to stations      a │P3)   MP3     128  US    avant-garde, eclectic, ja…      2,537 │
+│  ▲ Plex      sign in ││  Rad│ Favorite             * │C     OGG    1441  US    california, alternative…        2,376 │
+│  + Add source        ││  Rad│ Copy address           │64k…  AAC      64  US    california, eclectic, fre…      1,868 │
 │                      ││* NTS╰────────────────────────╯      MP3     256  GB    community radio, dj sets…       1,850 │
 │                      ││  Radio Paradise Main Mix FLAC       OGG    1441  US    california, eclectic, fre…      1,737 │
 │                      ││  Radio Paradise World/Etc Mix 320k… AAC     320  US    california, eclectic, wor…      1,511 │

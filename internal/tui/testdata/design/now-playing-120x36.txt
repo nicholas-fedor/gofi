@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││                                      Massive Attack                                          │
 │  ≡ Queue 18        5 ││                                      Mezzanine · 1998 · track 6 of 11                        │
 │  ◎ Radio           6 ││                                                                                              │
-│                      ││                                      Format      FLAC · 16-bit · 44.1 kHz · 1,011 kbps       │
-│  SOURCES           7 ││                                      ReplayGain  album  −7.1 dB  (peak 0.98)                 │
-│▎ ● Local       1,046 ││                                      Source      Navidrome · music.home.lan                  │
-│  ● Jellyfin          ││                                      Output      ALSA default · 44.1 kHz · float32           │
-│  ● Navidrome   2,104 ││                                      Scrobble    ✓ Last.fm  ✓ ListenBrainz                   │
-│  ▲ Plex      sign in ││                                                                                              │
-│  + Add source        ││                                                                                              │
-│                      ││                                      UP NEXT                                                 │
-│                      ││                                      1  Man Next Door                                   5:55 │
+│  ☆ Favorites         ││                                      Format      FLAC · 16-bit · 44.1 kHz · 1,011 kbps       │
+│  ↺ Recently played   ││                                      ReplayGain  album  −7.1 dB  (peak 0.98)                 │
+│                      ││                                      Source      Navidrome · music.home.lan                  │
+│  SOURCES           7 ││                                      Output      ALSA default · 44.1 kHz · float32           │
+│▎ ● Local       1,046 ││                                      Scrobble    ✓ Last.fm  ✓ ListenBrainz                   │
+│  ● Jellyfin          ││                                                                                              │
+│  ● Navidrome   2,104 ││                                                                                              │
+│  ▲ Plex      sign in ││                                      UP NEXT                                                 │
+│  + Add source        ││                                      1  Man Next Door                                   5:55 │
 │                      ││                                      2  Black Milk                                      6:20 │
 │                      ││                                      3  Mezzanine                                       5:54 │
 │                      ││                                      4  Group Four                                      8:13 │

@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││▎ S╭─ Link Last.fm ───────────────────────────────────────────────╮                 On   Off  │
-│                      ││  D│                                                              │                           │
-│  SOURCES           7 ││  A│  Create an API account at last.fm/api/account/create         │────────────────────────── │
-│▎ ● Local       1,046 ││   │                                                              │                           │
-│  ● Jellyfin          ││   │  API key                                                     │       not linked   Link…  │
-│  ● Navidrome   2,104 ││   │   ••••••••••••••••••••••••••••••••                           │                           │
-│  ▲ Plex      sign in ││   │                                                              │                           │
-│  + Add source        ││   │  Shared secret                                               │                 On   Off  │
-│                      ││   │   ••••••••••••••••••••••••••••••••▏                          │                           │
-│                      ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │────────────────────────── │
+│  ☆ Favorites         ││  D│                                                              │                           │
+│  ↺ Recently played   ││  A│  Create an API account at last.fm/api/account/create         │────────────────────────── │
+│                      ││   │                                                              │                           │
+│  SOURCES           7 ││   │  API key                                                     │       not linked   Link…  │
+│▎ ● Local       1,046 ││   │   ••••••••••••••••••••••••••••••••                           │                           │
+│  ● Jellyfin          ││   │                                                              │                           │
+│  ● Navidrome   2,104 ││   │  Shared secret                                               │                 On   Off  │
+│  ▲ Plex      sign in ││   │   ••••••••••••••••••••••••••••••••▏                          │                           │
+│  + Add source        ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │────────────────────────── │
 │                      ││   │                                                              │                           │
 │                      ││   │                                                              │                 On   Off  │
 │                      ││   │                                                              │s.                         │

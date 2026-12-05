@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Glory Box                       Portishead               Dummy                         5:06 │
 │  ≡ Queue 18        5 ││  La femme d’argent               Air                      Moon Safari                   7:11 │
 │  ◎ Radio           6 ││  Midnight ╭─ Dissolved Girl ─────────────────────────────────────────────────────╮      5:02 │
-│                      ││  Reckoner │                                                                      │      4:50 │
-│  SOURCES           7 ││  Everythin│  Artist      Massive Attack                                          │      4:11 │
-│▎ ● Local       8,412 ││  Workinoni│  Album       Mezzanine                                               │      2:57 │
-│  ● Jellyfin          ││  Since I L│  Year        1998                                                    │      4:21 │
-│  ● Navidrome  23,565 ││  Xtal     │  Genre       Trip hop                                                │5…    4:54 │
-│  ▲ Plex      sign in ││  Roygbiv  │  Track       track 6                                                 │h…    2:31 │
-│  + Add source        ││  Unfinishe│  Length      6:05                                                    │      5:08 │
-│                      ││  Jóga     │  Format      FLAC · 16-bit · 44.1 kHz · 1,011 kbps                   │      5:05 │
-│                      ││  Svefn-g-e│  ReplayGain  track −8.2 dB · album −7.1 dB                           │     10:04 │
+│  ☆ Favorites         ││  Reckoner │                                                                      │      4:50 │
+│  ↺ Recently played   ││  Everythin│  Artist      Massive Attack                                          │      4:11 │
+│                      ││  Workinoni│  Album       Mezzanine                                               │      2:57 │
+│  SOURCES           7 ││  Since I L│  Year        1998                                                    │      4:21 │
+│▎ ● Local       8,412 ││  Xtal     │  Genre       Trip hop                                                │5…    4:54 │
+│  ● Jellyfin          ││  Roygbiv  │  Track       track 6                                                 │h…    2:31 │
+│  ● Navidrome  23,565 ││  Unfinishe│  Length      6:05                                                    │      5:08 │
+│  ▲ Plex      sign in ││  Jóga     │  Format      FLAC · 16-bit · 44.1 kHz · 1,011 kbps                   │      5:05 │
+│  + Add source        ││  Svefn-g-e│  ReplayGain  track −8.2 dB · album −7.1 dB                           │     10:04 │
 │                      ││  Rhymes Li│  Source      Local                                                   │      4:19 │
 │                      ││  Hidden Pl│  File        /music/Massive Attack/Mezzanine/06 Dissolved Girl.flac  │      5:28 │
 │                      ││  Dawn Chor│                                                                      │      3:53 │

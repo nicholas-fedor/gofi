@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││                                                                                              │
 │  ≡ Queue 18        5 ││                    1998  ·  Trip hop  ·  11 tracks  ·  63 min                                │
 │  ◎ Radio           6 ││                    FLAC · 16-bit · 44.1 kHz                                                  │
+│  ☆ Favorites         ││                                                                                              │
+│  ↺ Recently played   ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
 │                      ││                                                                                              │
-│  SOURCES           7 ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
-│▎ ● Local       1,046 ││                                                                                              │
-│  ● Jellyfin          ││                                                                                              │
-│  ● Navidrome   2,104 ││   #  Title                                                                            Length │
-│  ▲ Plex      sign in ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│  + Add source        ││*  1  Angel                                                                              6:18 │
-│                      ││   2  Risingson                                                                          4:58 │
-│                      ││*  3  Teardrop                                                                           5:29 │
+│  SOURCES           7 ││                                                                                              │
+│▎ ● Local       1,046 ││   #  Title                                                                            Length │
+│  ● Jellyfin          ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ● Navidrome   2,104 ││*  1  Angel                                                                              6:18 │
+│  ▲ Plex      sign in ││   2  Risingson                                                                          4:58 │
+│  + Add source        ││*  3  Teardrop                                                                           5:29 │
 │                      ││   4  Inertia Creeps                                                                     5:56 │
 │                      ││   5  Exchange                                                                           4:11 │
 │                      ││▶  6  Dissolved Girl                                                                     6:05 │

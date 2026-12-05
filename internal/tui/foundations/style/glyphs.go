@@ -38,8 +38,11 @@ const (
 	GlyphRepeat = "↻"
 	// GlyphStar is the favorite control while what plays is a favorite.
 	GlyphStar = "★"
-	// GlyphStarOutline is the favorite control while what plays is no favorite.
+	// GlyphStarOutline is the favorite control while what plays is no favorite, and the icon of
+	// the sidebar's Favorites.
 	GlyphStarOutline = "☆"
+	// GlyphRecent is the icon of the sidebar's Recently played.
+	GlyphRecent = "↺"
 	// GlyphNote marks the track that plays.
 	GlyphNote = "♪"
 	// GlyphMuted takes the note's place before the volume while the output is muted.

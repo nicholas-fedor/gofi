@@ -3,19 +3,19 @@
 │  ♫ Artists         1 ││                                                                                              │
 │  ◉ Albums          2 ││                    Recently played                                                  esc back │
 │  ♪ Tracks          3 ││                    gofi                                                                      │
-│▎ ◇ Playlists       4 ││                                                                                              │
+│  ◇ Playlists       4 ││                                                                                              │
 │  ≡ Queue 18        5 ││                    1,204 plays                                                               │
 │  ◎ Radio           6 ││                                                                                              │
+│  ☆ Favorites         ││                                                                                              │
+│▎ ↺ Recently played   ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
 │                      ││                                                                                              │
-│  SOURCES           7 ││                     ▶ Play    ⇄ Shuffle    + Add to queue                                    │
-│  ● Local             ││                                                                                              │
-│  ● Jellyfin          ││                                                                                              │
-│  ● Navidrome      11 ││      Title                       Artist                          Source               Played │
-│  ▲ Plex      sign in ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│  ● YouTube        14 ││▶  ♪  Dissolved Girl              Massive Attack                  YouTube           2 min ago │
-│  + Add source        ││   ♪  Teardrop                    Massive Attack                  YouTube           8 min ago │
-│                      ││   ◎  Bonobo - Kerala             SomaFM · Groove Salad           Internet radio      1 h ago │
-│                      ││   ◎  Tycho - Awake               SomaFM · Groove Salad           Internet radio      1 h ago │
+│  SOURCES           7 ││                                                                                              │
+│  ● Local             ││      Title                       Artist                          Source               Played │
+│  ● Jellyfin          ││───────────────────────────────────────────────────────────────────────────────────────────── │
+│  ● Navidrome      11 ││▶  ♪  Dissolved Girl              Massive Attack                  YouTube           2 min ago │
+│  ▲ Plex      sign in ││   ♪  Teardrop                    Massive Attack                  YouTube           8 min ago │
+│  ● YouTube        14 ││   ◎  Bonobo - Kerala             SomaFM · Groove Salad           Internet radio      1 h ago │
+│  + Add source        ││   ◎  Tycho - Awake               SomaFM · Groove Salad           Internet radio      1 h ago │
 │                      ││   ♪  Reckoner                    Radiohead                       Local               3 h ago │
 │                      ││   ♪  Glory Box                   Portishead                      Navidrome           3 h ago │
 │                      ││   ♪  Roygbiv                     Boards of Canada                Local             yesterday │

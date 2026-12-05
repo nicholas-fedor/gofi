@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        5 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │  ◎ Radio           6 ││                                                                                              │
-│                      ││╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
-│▎ SOURCES           7 │││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
-│▎ ● Local       1,046 │││ Credentials OS keyring                                            Test    Edit    Remove  │ │
-│  ● Jellyfin      498 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
-│  ● Navidrome   2,104 ││                                                                                              │
-│  ▲ Plex      sign in ││╭─ Navidrome ─ Subsonic ────────────────────────────────────────────────────── ● connected ─╮ │
-│  + Add source        │││ https://music.home.lan · nick · 2,104 albums · in search                                  │ │
+│  ☆ Favorites         ││╭─ Jellyfin ─ Jellyfin ─────────────────────────────────────────────────────── ● connected ─╮ │
+│  ↺ Recently played   │││ https://jellyfin.home.lan · nick · 498 albums · in search                                 │ │
 │                      │││ Credentials OS keyring                                            Test    Edit    Remove  │ │
-│                      ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│▎ SOURCES           7 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
+│▎ ● Local       1,046 ││                                                                                              │
+│  ● Jellyfin      498 ││╭─ Navidrome ─ Subsonic ────────────────────────────────────────────────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ https://music.home.lan · nick · 2,104 albums · in search                                  │ │
+│  ▲ Plex      sign in │││ Credentials OS keyring                                            Test    Edit    Remove  │ │
+│  + Add source        ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │                      ││                                                                                              │
 │                      ││╭─ Plex ─ Plex ────────────────────────────────────────────────────────────── ▲ not linked ─╮ │
 │                      │││ Not linked · not in search                                                                │ │

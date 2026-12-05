@@ -6,16 +6,16 @@
 │▎ ◇ Playlists       4 ││  Late Night                              nick                                  27    1:52:40 │
 │  ≡ Queue 18        5 ││  Sunday Morning                          sarah                                 35    2:21:09 │
 │  ◎ Radio           6 ││  Focus                                   nick                                  64    4:47:13 │
-│                      ││  Road Trip 2026                          sarah                                 88    5:56:02 │
-│  SOURCES           7 ││  Bristol Sound                           nick                                  31    2:24:55 │
-│  ● Local             ││  Kitchen Disco                           sarah                                 50    3:12:44 │
-│  ● Jellyfin          ││  Warp Classics                           nick                                  46    3:41:30 │
-│▎ ● Navidrome      11 ││  Rainy Day                               nick                                  23    1:38:16 │
-│  ▲ Plex      sign in ││  Running                                 sarah                                 40    2:31:58 │
-│  ● YouTube        14 ││  Starred Jazz                            nick                                  19    2:09:47 │
+│  ☆ Favorites         ││  Road Trip 2026                          sarah                                 88    5:56:02 │
+│  ↺ Recently played   ││  Bristol Sound                           nick                                  31    2:24:55 │
+│                      ││  Kitchen Disco                           sarah                                 50    3:12:44 │
+│  SOURCES           7 ││  Warp Classics                           nick                                  46    3:41:30 │
+│  ● Local             ││  Rainy Day                               nick                                  23    1:38:16 │
+│  ● Jellyfin          ││  Running                                 sarah                                 40    2:31:58 │
+│▎ ● Navidrome      11 ││  Starred Jazz                            nick                                  19    2:09:47 │
+│  ▲ Plex      sign in ││                                                                                              │
+│  ● YouTube        14 ││                                                                                              │
 │  + Add source        ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

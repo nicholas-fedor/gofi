@@ -6,15 +6,15 @@
 │  ◇ Playlists    │  Name   gofi Dark copy                               Appearance   Dark   Light   │gofi themes.     │
 │  ≡ Queue 18     │                                                                                  │                 │
 │  ◎ Radio        │      bg                      #0E1416         accent-fg               #0E1416 ×   │──────────────── │
-│                 │      surface                 #141C1F         selection-bg            #1F4A53     │                 │
-│  SOURCES        │      surface-alt             #1E2A2F         selection-fg            #D8FBFF     │                 │
-│▎ ● Local       1│      border                  #2A3A40         playing                 #D6C295     │                 │
-│  ● Jellyfin     │      border-focus            #61E0EE         success                 #7BD88F     │                 │
-│  ● Navidrome   2│      text                    #E6F3F5         warning                 #E5C07B     │                 │
-│  ▲ Plex      sig│      text-muted              #A9BFC4         error                   #F2868C     │                 │
-│  + Add source   │      text-dim                #7D949A         progress-fill           #61E0EE     │                 │
-│                 │      accent                  #33464D ×       progress-track          #33464D     │                 │
-│                 │      accent-alt              #D6C295         art-placeholder         #1A2529     │                 │
+│  ☆ Favorites    │      surface                 #141C1F         selection-bg            #1F4A53     │                 │
+│  ↺ Recently play│      surface-alt             #1E2A2F         selection-fg            #D8FBFF     │                 │
+│                 │      border                  #2A3A40         playing                 #D6C295     │                 │
+│  SOURCES        │      border-focus            #61E0EE         success                 #7BD88F     │                 │
+│▎ ● Local       1│      text                    #E6F3F5         warning                 #E5C07B     │                 │
+│  ● Jellyfin     │      text-muted              #A9BFC4         error                   #F2868C     │                 │
+│  ● Navidrome   2│      text-dim                #7D949A         progress-fill           #61E0EE     │                 │
+│  ▲ Plex      sig│      accent                  #33464D ×       progress-track          #33464D     │                 │
+│  + Add source   │      accent-alt              #D6C295         art-placeholder         #1A2529     │                 │
 │                 │                                                                                  │──────────────── │
 │                 │  accent           #33464D▏                R  ‹  51 ›   G  ‹  70 ›   B  ‹  77 ›   │                 │
 │                 │                  ▔▔▔▔▔▔▔▔▔▔                                                      │                 │

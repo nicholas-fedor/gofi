@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││▎ Appearance      │ Colours for every view. Import Ghostty, base16/base24 or gofi themes.     │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│                      ││  Desktop         │    Everforest Dark      dark                                              │
-│  SOURCES           7 ││  Advanced        │    Everforest Light     light                                             │
-│▎ ● Local       1,046 ││                  │    Kanagawa Wave        dark                                              │
-│  ● Jellyfin          ││                  │    Kanagawa Lotus       light                                             │
-│  ● Navidrome   2,104 ││                  │    Solarized Dark       dark                                              │
-│  ▲ Plex      sign in ││                  │    Solarized Light      light                                             │
-│  + Add source        ││                  │    One Dark             dark                                              │
-│                      ││                  │    One Light            light                                             │
-│                      ││                  │  ● gofi Dark copy       dark                                              │
+│  ☆ Favorites         ││  Desktop         │    Everforest Dark      dark                                              │
+│  ↺ Recently played   ││  Advanced        │    Everforest Light     light                                             │
+│                      ││                  │    Kanagawa Wave        dark                                              │
+│  SOURCES           7 ││                  │    Kanagawa Lotus       light                                             │
+│▎ ● Local       1,046 ││                  │    Solarized Dark       dark                                              │
+│  ● Jellyfin          ││                  │    Solarized Light      light                                             │
+│  ● Navidrome   2,104 ││                  │    One Dark             dark                                              │
+│  ▲ Plex      sign in ││                  │    One Light            light                                             │
+│  + Add source        ││                  │  ● gofi Dark copy       dark                                              │
 │                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │ Preview applies instantly · enter keep · esc revert                       │
 │                      ││                  │                                                                           │

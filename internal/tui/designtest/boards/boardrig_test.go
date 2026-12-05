@@ -14,7 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -141,8 +143,9 @@ func shownBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 // designConfig returns what the TUI of a design board is built over.
 //
-// The TUI lists the sources. It keeps its settings, its index and a favorites library that holds
-// none in one session, so every view offers Favorites only. The session's data directory starts as
+// The TUI lists the sources. It keeps its settings, its index, a favorites library that holds none
+// and an empty library of its own playlists in one session, so every view offers Favorites only and
+// the sidebar lists gofi's built-in lists. The session's data directory starts as
 // a copy of the template [TestMain] makes, whose store is already migrated. The TUI reads the
 // accounts of the Sources board and signs in through fakes of Subsonic, Jellyfin and Plex.
 //
@@ -164,7 +167,9 @@ func designConfig(t *testing.T, srcs []source.Connection) *rig.Config {
 
 	return &rig.Config{
 		Settings: nil, Options: nil, States: nil, Sources: srcs, Session: sess, Favorites: favorites.NewLibrary(sess.Store, queuetest.Empty, favorites.NewStoreChecker(sess.Store, os.Stat)),
-		Accounts: accountstest.BoardSourceAdmin(), SignIn: designSignIn(t), HoldTimers: false,
+		// gofi always keeps its own playlists, which the sidebar's built-in lists open.
+		Playlists: playlists.NewLibrary(sess.Store, queuetest.Empty, availability.New(sess.Store, os.Stat)),
+		Accounts:  accountstest.BoardSourceAdmin(), SignIn: designSignIn(t), HoldTimers: false,
 	}
 }
 

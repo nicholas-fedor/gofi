@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Appearance      │                                                                           │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │                                                                           │
-│                      ││▎ Desktop         │                                                                           │
-│  SOURCES           7 ││  Advanced        │                                                                           │
+│  ☆ Favorites         ││▎ Desktop         │                                                                           │
+│  ↺ Recently played   ││  Advanced        │                                                                           │
+│                      ││                  │                                                                           │
+│  SOURCES           7 ││                  │                                                                           │
 │▎ ● Local       1,046 ││                  │                                                                           │
 │  ● Jellyfin          ││                  │                                                                           │
 │  ● Navidrome   2,104 ││                  │                                                                           │
 │  ▲ Plex      sign in ││                  │                                                                           │
 │  + Add source        ││                  │                                                                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │

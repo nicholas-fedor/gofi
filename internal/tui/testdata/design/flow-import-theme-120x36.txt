@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │╭─ Import theme ───────────────────────────────────────────────────────╮24 or gofi themes.     │
 │  ≡ Queue 18        5 ││                                                                      │                       │
 │  ◎ Radio           6 ││  File                                                                │────────────────────── │
-│                      ││   ~/.config/ghostty/themes/rose-pine-moon▏                           │                       │
-│  SOURCES           7 ││  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                       │
-│▎ ● Local       1,046 ││                                                                      │                       │
-│  ● Jellyfin          ││  Format    Ghostty                                                   │                       │
-│  ● Navidrome   2,104 ││  Name      Rosé Pine Moon                                            │                       │
-│  ▲ Plex      sign in ││  Variant   dark                                                      │                       │
+│  ☆ Favorites         ││   ~/.config/ghostty/themes/rose-pine-moon▏                           │                       │
+│  ↺ Recently played   ││  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                       │
+│                      ││                                                                      │                       │
+│  SOURCES           7 ││  Format    Ghostty                                                   │                       │
+│▎ ● Local       1,046 ││  Name      Rosé Pine Moon                                            │                       │
+│  ● Jellyfin          ││  Variant   dark                                                      │                       │
+│  ● Navidrome   2,104 ││                                                                      │                       │
+│  ▲ Plex      sign in ││                                                                      │                       │
 │  + Add source        ││                                                                      │                       │
-│                      ││                                                                      │                       │
-│                      ││                                                                      │                       │
 │                      ││  ✓ Readable · 2 colours adjusted for contrast                        │────────────────────── │
 │                      ││    text-dim 3.8 → 4.6:1 · error 4.1 → 4.7:1                          │                       │
 │                      ││                                                                      │                       │

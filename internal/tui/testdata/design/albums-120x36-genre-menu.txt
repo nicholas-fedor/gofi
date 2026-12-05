@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││  Dummy                                   Portishead                  │ Ambient              ││
 │  ≡ Queue 18        5 ││  Moon Safari                             Air                         │ Art pop              ││
 │  ◎ Radio           6 ││  Endtroducing.....                       DJ Shadow                   │ Downtempo            ││
-│                      ││  In Rainbows                             Radiohead                   │ Electronic           ││
-│  SOURCES           7 ││  Kid A                                   Radiohead                   │ Folk                 ││
-│  ● Local       1,046 ││  Donuts                                  J Dilla                     │ Hip hop              ││
-│  ● Jellyfin          ││  Since I Left You                        The Avalanches              │ IDM                  ││
-│▎ ● Navidrome   2,104 ││  Selected Ambient Works 85–92            Aphex Twin                  │ Instrumental hip hop ││
-│  ▲ Plex      sign in ││  Music Has the Right to Children         Boards of Canada            │ Jazz                 ││
-│  + Add source        ││  Blue Lines                              Massive Attack              │ Post-rock            ││
-│                      ││  Homogenic                               Björk                       │ Shoegaze             ││
-│                      ││  Ágætis byrjun                           Sigur Rós                   │ Trip hop             ││
+│  ☆ Favorites         ││  In Rainbows                             Radiohead                   │ Electronic           ││
+│  ↺ Recently played   ││  Kid A                                   Radiohead                   │ Folk                 ││
+│                      ││  Donuts                                  J Dilla                     │ Hip hop              ││
+│  SOURCES           7 ││  Since I Left You                        The Avalanches              │ IDM                  ││
+│  ● Local       1,046 ││  Selected Ambient Works 85–92            Aphex Twin                  │ Instrumental hip hop ││
+│  ● Jellyfin          ││  Music Has the Right to Children         Boards of Canada            │ Jazz                 ││
+│▎ ● Navidrome   2,104 ││  Blue Lines                              Massive Attack              │ Post-rock            ││
+│  ▲ Plex      sign in ││  Homogenic                               Björk                       │ Shoegaze             ││
+│  + Add source        ││  Ágætis byrjun                           Sigur Rós                   │ Trip hop             ││
 │                      ││  Mm..Food                                MF DOOM                     ╰──────────────────────╯│
 │                      ││  Vespertine                              Björk                             2001   12   55:39 │
 │                      ││  Geogaddi                                Boards of Canada                  2002   23   66:07 │

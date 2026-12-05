@@ -6,16 +6,16 @@
 │  ◇ Playlists       4 ││                                                                                              │
 │  ≡ Queue 18        5 ││ Jellyfin ──────────────────────────────────────────────────────────────────────── searching… │
 │  ◎ Radio           6 ││ Navidrome ──────────────────────────────────────────────────────────────────────── timed out │
-│                      ││ Plex ───────────────────────────────────────────────────────────────────────── not in search │
-│  SOURCES           7 ││                                                                                              │
-│  ● Local       1,046 ││ SoundCloud 20 ──────────────────────────────────────────────────────────── see all › · 1.4 s │
-│  ● Jellyfin          ││ TRACKS 10                                                                                    │
-│  ● Navidrome   2,104 ││ Teardrop (Ambient Rework)                 Lowlight Records                              6:12 │
-│  ▲ Plex      sign in ││ Massive Attack - Teardrop                 Massive Attack                  preview only  5:29 │
-│▎ ● SoundCloud        ││ Teardrop (Live at Glastonbury)            Field Notes                                   5:48 │
-│  + Add source        ││ Teardrop Cover                            Nina Sato                                     4:03 │
-│                      ││*Teardrop (Dub Version)                    Dubwise Collective                            6:40 │
-│                      ││ Teardrop (Mad Professor Mix)              Mad Professor                    unavailable  7:02 │
+│  ☆ Favorites         ││ Plex ───────────────────────────────────────────────────────────────────────── not in search │
+│  ↺ Recently played   ││                                                                                              │
+│                      ││ SoundCloud 20 ──────────────────────────────────────────────────────────── see all › · 1.4 s │
+│  SOURCES           7 ││ TRACKS 10                                                                                    │
+│  ● Local       1,046 ││ Teardrop (Ambient Rework)                 Lowlight Records                              6:12 │
+│  ● Jellyfin          ││ Massive Attack - Teardrop                 Massive Attack                  preview only  5:29 │
+│  ● Navidrome   2,104 ││ Teardrop (Live at Glastonbury)            Field Notes                                   5:48 │
+│  ▲ Plex      sign in ││ Teardrop Cover                            Nina Sato                                     4:03 │
+│▎ ● SoundCloud        ││*Teardrop (Dub Version)                    Dubwise Collective                            6:40 │
+│  + Add source        ││ Teardrop (Mad Professor Mix)              Mad Professor                    unavailable  7:02 │
 │                      ││ Teardrops                                 Elsa Hart                                     3:37 │
 │                      ││ Teardrop - Piano Version                  Keys & Covers                                 4:58 │
 │                      ││ Teardrop x Angel Mashup                   DJ Halcyon                                    5:15 │

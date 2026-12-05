@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││ Aphex Twin               │ Protection              1994 │  2  Risingson                4:58  │
 │  ≡ Queue 18        5 ││ A Tribe Called Quest     │ Mezzanine               1998 │  3  Teardrop                 5:29  │
 │  ◎ Radio           6 ││ The Avalanches           │ 100th Window            2003 │  4  Inertia Creeps           5:56  │
-│                      ││ Björk                    │ Heligoland              2010 │  5  Exchange                 4:11  │
-│  SOURCES           7 ││ Boards of Canada         │                              │▶ 6  Dissolved Girl           6:05  │
-│▎ ● Local         336 ││ Brian Eno                │                              │  7  Man Next Door            5:55  │
-│  ● Jellyfin          ││ Burial                   │                              │  8  Black Milk               6:20  │
-│  ● Navidrome         ││ Cocteau Twins            │                              │  9  Mezzanine                5:54  │
-│  ▲ Plex      sign in ││ Daft Punk                │                              │ 10  Group Four               8:13  │
-│  + Add source        ││ DJ Shadow                │                              │ 11  (Exchange)               4:12  │
-│                      ││ Goldfrapp                │                              │                                    │
-│                      ││ J Dilla                  │                              │                                    │
+│  ☆ Favorites         ││ Björk                    │ Heligoland              2010 │  5  Exchange                 4:11  │
+│  ↺ Recently played   ││ Boards of Canada         │                              │▶ 6  Dissolved Girl           6:05  │
+│                      ││ Brian Eno                │                              │  7  Man Next Door            5:55  │
+│  SOURCES           7 ││ Burial                   │                              │  8  Black Milk               6:20  │
+│▎ ● Local         336 ││ Cocteau Twins            │                              │  9  Mezzanine                5:54  │
+│  ● Jellyfin          ││ Daft Punk                │                              │ 10  Group Four               8:13  │
+│  ● Navidrome         ││ DJ Shadow                │                              │ 11  (Exchange)               4:12  │
+│  ▲ Plex      sign in ││ Goldfrapp                │                              │                                    │
+│  + Add source        ││ J Dilla                  │                              │                                    │
 │                      ││ Kate Bush                │                              │                                    │
 │                      ││ Massive Attack           │                              │                                    │
 │                      ││ MF DOOM                  │                              │                                    │

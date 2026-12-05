@@ -39,10 +39,10 @@ const (
 	FavoritesRef = "favorites"
 	// RecentRef is the Ref of Recently played.
 	RecentRef = "recent"
-	// favoritesTitle names Favorites, from the gofi Playlists board.
-	favoritesTitle = "Favorites"
-	// recentTitle names Recently played, from the gofi Playlists board.
-	recentTitle = "Recently played"
+	// FavoritesTitle names Favorites, from the gofi Playlists board and the sidebar.
+	FavoritesTitle = "Favorites"
+	// RecentTitle names Recently played, from the gofi Playlists board and the sidebar.
+	RecentTitle = "Recently played"
 )
 
 // gofi's own lists are a source's playlists.
@@ -180,7 +180,7 @@ func (l *Lists) builtIns(ctx context.Context) ([]catalog.Playlist, error) {
 			length += page.Items[i].Duration
 		}
 
-		rows = append(rows, builtInList(FavoritesRef, favoritesTitle, page.Total, length))
+		rows = append(rows, builtInList(FavoritesRef, FavoritesTitle, page.Total, length))
 	}
 
 	if l.plays != nil {
@@ -194,7 +194,7 @@ func (l *Lists) builtIns(ctx context.Context) ([]catalog.Playlist, error) {
 			return nil, fmt.Errorf("add up plays: %w", err)
 		}
 
-		rows = append(rows, builtInList(RecentRef, recentTitle, page.Total, length))
+		rows = append(rows, builtInList(RecentRef, RecentTitle, page.Total, length))
 	}
 
 	return rows, nil

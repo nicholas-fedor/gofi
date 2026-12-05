@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 │││ Credentials none                                                                    Edit  │ │
 │  ≡ Queue 18        5 ││╰───────────────────────────────────────────────────────────────────────────────────────────╯ │
 │  ◎ Radio           6 ││                                                                                              │
-│                      ││╭─ ╭─ Add SoundCloud ─────────────────────────────────────────────╮─────────── ● connected ─╮ │
-│▎ SOURCES           7 │││ h│                                                              │                         │ │
-│▎ ● Local       1,046 │││ C│  Open secure.soundcloud.com/authorize and allow gofi.        │ Test    Edit    Remove  │ │
-│  ● Jellyfin      498 ││╰──│                                                              │─────────────────────────╯ │
-│  ● Navidrome   2,104 ││   │  ◐ Waiting for approval                                      │                           │
-│  ▲ Plex      sign in ││╭─ │                                                              │─────────── ● connected ─╮ │
-│  + Add source        │││ h│  Or paste the address your browser opened                    │                         │ │
-│                      │││ C│   ▏                                                          │ Test    Edit    Remove  │ │
-│                      ││╰──│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────────────────────╯ │
+│  ☆ Favorites         ││╭─ ╭─ Add SoundCloud ─────────────────────────────────────────────╮─────────── ● connected ─╮ │
+│  ↺ Recently played   │││ h│                                                              │                         │ │
+│                      │││ C│  Open secure.soundcloud.com/authorize and allow gofi.        │ Test    Edit    Remove  │ │
+│▎ SOURCES           7 ││╰──│                                                              │─────────────────────────╯ │
+│▎ ● Local       1,046 ││   │  ◐ Waiting for approval                                      │                           │
+│  ● Jellyfin      498 ││╭─ │                                                              │─────────── ● connected ─╮ │
+│  ● Navidrome   2,104 │││ h│  Or paste the address your browser opened                    │                         │ │
+│  ▲ Plex      sign in │││ C│   ▏                                                          │ Test    Edit    Remove  │ │
+│  + Add source        ││╰──│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────────────────────╯ │
 │                      ││   │                                                              │                           │
 │                      ││╭─ │   Copy link                                          Cancel  │────────── ▲ not linked ─╮ │
 │                      │││ N│                                                              │                         │ │

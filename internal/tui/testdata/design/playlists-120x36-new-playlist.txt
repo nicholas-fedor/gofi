@@ -6,16 +6,16 @@
 │▎ ◇ Playlists       4 ││  Recently played                         gofi                               1,204   80:04:00 │
 │  ≡ Queue 18        5 ││  Late Night                              gofi                                  27    1:52:40 │
 │  ◎ Radio           6 ││  Road Trip 2026                          gofi                                  88    5:56:02 │
-│                      ││  Sunday Morning                          gofi                                  35    2:21:09 │
-│  SOURCES           7 ││  Bristol Sound                           gofi                                  31    2:24:55 │
-│  ● Local             ││  + New playlis╭─ New playlist ───────────────────────────────────────────────╮               │
-│  ● Jellyfin          ││               │                                                              │               │
-│  ● Navidrome      11 ││               │  Name                                                        │               │
-│  ▲ Plex      sign in ││               │   Trip Hop▏                                                  │               │
-│  ● YouTube        14 ││               │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │               │
+│  ☆ Favorites         ││  Sunday Morning                          gofi                                  35    2:21:09 │
+│  ↺ Recently played   ││  Bristol Sound                           gofi                                  31    2:24:55 │
+│                      ││  + New playlis╭─ New playlist ───────────────────────────────────────────────╮               │
+│  SOURCES           7 ││               │                                                              │               │
+│  ● Local             ││               │  Name                                                        │               │
+│  ● Jellyfin          ││               │   Trip Hop▏                                                  │               │
+│  ● Navidrome      11 ││               │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │               │
+│  ▲ Plex      sign in ││               │                                                              │               │
+│  ● YouTube        14 ││               │                                                              │               │
 │  + Add source        ││               │                                                              │               │
-│                      ││               │                                                              │               │
-│                      ││               │                                                              │               │
 │                      ││               │                                           Cancel    Create   │               │
 │                      ││               │                                                              │               │
 │                      ││               ╰──────────────────────────────────────────────────────────────╯               │

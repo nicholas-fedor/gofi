@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
@@ -150,10 +151,11 @@ func (r *Regions) SetFocus(to Focus) {
 }
 
 // SidebarValues returns what the sidebar lists: the Library views with their icons, the length of
-// the queue for the Queue view and the Sources view as the SOURCES header, then the sources with
-// their status and their count of what the open view counts.
+// the queue for the Queue view, gofi's built-in lists and the Sources view as the SOURCES header,
+// then the sources with their status and their count of what the open view counts.
 //
-// The open view and the source it lists are selected. While the Playlists view is open, that source
+// The open view and the source it lists are selected. While the Playlists view shows the detail of
+// a built-in list, that list's row is selected in the view's place. While the Playlists view is open, that source
 // is the view's own, which is none for gofi's own playlists. Otherwise it is the active source. No
 // view is selected while the Search or the Now playing view shows in the open view's place.
 // Settings is selected while the Settings view shows. The cursor shows while the sidebar has focus.
@@ -167,8 +169,9 @@ func (r *Regions) SetFocus(to Focus) {
 func (r *Regions) SidebarValues(st *playback.State) sidebar.Values {
 	listed := r.panel.Listed().Choices()
 	side := sidebar.Values{
-		Views: make([]sidebar.View, 0, len(panelview.AllTabs())), Sources: make([]sidebar.Source, 0, len(listed)),
-		Cursor: -1, Open: int(r.panel.Tabs().Current()), Active: r.panel.Listed().Marked(),
+		Views: make([]sidebar.View, 0, len(panelview.AllTabs())), Lists: nil,
+		Sources: make([]sidebar.Source, 0, len(listed)),
+		Cursor:  -1, Open: int(r.panel.Tabs().Current()), OpenList: "", Active: r.panel.Listed().Marked(),
 		Settings: r.panel.Cover().Settings() != nil,
 		Empty:    r.dialogs.BeneathOpen() && len(listed) <= 1,
 	}
@@ -194,6 +197,8 @@ func (r *Regions) SidebarValues(st *playback.State) sidebar.Values {
 			Header: each == panelview.TabSources,
 		})
 	}
+
+	side.Lists, side.OpenList = r.builtinLists(side.Open)
 
 	for i := range listed {
 		look := sourcecard.Listed(listed[i].Status)
@@ -246,6 +251,32 @@ func (r *Regions) Values(st *playback.State, pal *style.Palette) *Values {
 	}
 
 	return vals
+}
+
+// builtinLists returns gofi's built-in lists as the sidebar lists them, Favorites then Recently
+// played, while the Playlists view lists gofi's own playlists.
+//
+// Parameters:
+//   - open: the number of the view that shows, or 0 while none is selected.
+//
+// Returns:
+//   - []sidebar.List: the lists, or nil while gofi keeps no playlists.
+//   - string: the Ref of the list whose detail the Playlists view shows, or "".
+func (r *Regions) builtinLists(open int) ([]sidebar.List, string) {
+	lists := r.panel.PlaylistsView()
+	if !lists.KeepsOwn() {
+		return nil, ""
+	}
+
+	shown := ""
+	if open == int(panelview.TabPlaylists) {
+		shown = lists.BuiltinOpen()
+	}
+
+	return []sidebar.List{
+		{Icon: style.GlyphStarOutline, Title: library.FavoritesTitle, Ref: library.FavoritesRef},
+		{Icon: style.GlyphRecent, Title: library.RecentTitle, Ref: library.RecentRef},
+	}, shown
 }
 
 // helpGroups returns the groups of keys the help overlay lists: the global table, with the tab

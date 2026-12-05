@@ -6,15 +6,15 @@
 │  ◇ Playlists       4 ││                                                                                              │
 │  ≡ Queue 18        5 ││ ALBUMS 6                                                                                     │
 │  ◎ Radio           6 ││*Music Has the Right to Children           Boards of Canada · 1998                            │
-│                      ││ Geogaddi                                  Boards of Canada · 2002                            │
-│  SOURCES           7 ││*Tomorrow’s Harvest                        Boards of Canada · 2013                            │
-│▎ ● Local       1,046 ││ The Campfire Headphase                    Boards of Canada · 2005                            │
-│  ● Jellyfin          ││ Trans Canada Highway                      Boards of Canada · 2006                            │
-│  ● Navidrome   2,104 ││                                                                                              │
-│  ▲ Plex      sign in ││ TRACKS 36                                                                                    │
-│  + Add source        ││*Roygbiv                                   Music Has the Right to Childr…                2:31 │
-│                      ││ Dayvan Cowboy                             Trans Canada Highway                          5:00 │
-│                      ││ Olson                                     Music Has the Right to Childr…                1:31 │
+│  ☆ Favorites         ││ Geogaddi                                  Boards of Canada · 2002                            │
+│  ↺ Recently played   ││*Tomorrow’s Harvest                        Boards of Canada · 2013                            │
+│                      ││ The Campfire Headphase                    Boards of Canada · 2005                            │
+│  SOURCES           7 ││ Trans Canada Highway                      Boards of Canada · 2006                            │
+│▎ ● Local       1,046 ││                                                                                              │
+│  ● Jellyfin          ││ TRACKS 36                                                                                    │
+│  ● Navidrome   2,104 ││*Roygbiv                                   Music Has the Right to Childr…                2:31 │
+│  ▲ Plex      sign in ││ Dayvan Cowboy                             Trans Canada Highway                          5:00 │
+│  + Add source        ││ Olson                                     Music Has the Right to Childr…                1:31 │
 │                      ││ Reach for the Dead                        Tomorrow’s Harvest                            4:48 │
 │                      ││ Kid for Today                             In a Beautiful Place Out in t…                6:44 │
 │                      ││ Telephasic Workshop                       Music Has the Right to Childr…                6:35 │
