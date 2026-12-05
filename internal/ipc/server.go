@@ -112,7 +112,8 @@ func NewServer(opts *ServerOptions) *Server {
 }
 
 // Serve accepts connections on ln until ctx is canceled. Then it closes ln and waits for every
-// connection to finish. A connection past 64 at once is closed as it comes.
+// connection to finish. A connection it accepts after ctx ends is closed unanswered, and so is a
+// connection past 64 at once.
 //
 // Parameters:
 //   - ctx: cancellation for the server and its connections.
@@ -139,6 +140,13 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 			}
 
 			return fmt.Errorf("accept: %w", err)
+		}
+
+		// The listener closes a moment after ctx ends, so a stopping server can still accept.
+		if ctx.Err() != nil {
+			_ = conn.Close()
+
+			return nil
 		}
 
 		select {
@@ -282,7 +290,7 @@ func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, c
 }
 
 // serveConn answers one client until it hangs up or breaks the protocol. Canceling ctx ends it
-// too.
+// too, and it answers no message that arrives after that.
 //
 // Parameters:
 //   - ctx: cancellation for the connection.
@@ -316,6 +324,11 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 		if err != nil {
 			s.log.Debug().Err(err).Msg("ipc connection ended")
 
+			return
+		}
+
+		// ctx closes the connection a moment after it ends, so a stopping server answers no more.
+		if ctx.Err() != nil {
 			return
 		}
 

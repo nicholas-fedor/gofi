@@ -231,6 +231,75 @@ func TestServeAcceptFailure(t *testing.T) {
 	require.ErrorIs(t, err, net.ErrClosed)
 }
 
+// stoppingListener is a listener whose Accept stops the server before it hands over a
+// connection, as a server stopping while a client connects does.
+type stoppingListener struct {
+	net.Listener
+
+	// stop cancels the server's context.
+	stop context.CancelFunc
+	// conn is the connection Accept hands over once.
+	conn net.Conn
+}
+
+// Accept stops the server, then hands over the connection the first time and fails after that.
+func (l *stoppingListener) Accept() (net.Conn, error) {
+	l.stop()
+
+	conn := l.conn
+	if conn == nil {
+		return nil, net.ErrClosed
+	}
+
+	l.conn = nil
+
+	return conn, nil
+}
+
+// Close does nothing, since the listener holds nothing.
+func (*stoppingListener) Close() error { return nil }
+
+// TestServeAfterStop covers a server that accepts a connection after its context ended. It closes
+// the connection unanswered and returns.
+func TestServeAfterStop(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	server, client := net.Pipe()
+	log := zerolog.Nop()
+	srv := NewServer(&ServerOptions{Takeover: nil, Quit: nil, Log: &log})
+
+	require.NoError(t, srv.Serve(ctx, &stoppingListener{Listener: nil, stop: cancel, conn: server}))
+
+	_, err := client.Write([]byte("{}\n"))
+	assert.ErrorIs(t, err, io.ErrClosedPipe, "the server closed the connection")
+}
+
+// TestServeConnAfterStop covers a connection whose context ended before its first message. The
+// server answers nothing, not even the hello.
+func TestServeConnAfterStop(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	server, client := net.Pipe()
+	log := zerolog.Nop()
+	srv := NewServer(&ServerOptions{Takeover: nil, Quit: nil, Log: &log})
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { srv.serveConn(ctx, server) })
+
+	// The write fails once the server has closed its end, which it may do before the hello lands.
+	_, _ = client.Write([]byte(`{"jsonrpc":"2.0","id":0,"method":"hello","params":{"version":1}}` + "\n"))
+
+	_, err := client.Read(make([]byte, 1))
+	require.Error(t, err, "no answer comes")
+
+	wg.Wait()
+}
+
 // TestServeConnectionLimit covers a client that opens more connections than the server serves at
 // once: the one past the limit is closed as it comes, and a connection is served again once
 // others close.
