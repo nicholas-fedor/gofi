@@ -1,6 +1,6 @@
   gofi › Artists › Massive Attack      / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Artists 336 ────────────────────────────────────── ◐ adding 1 of 5 albums · source Local ▾ ─╮
-│▎ ♫ Artists         1 ││ Artists              336 │ Albums                     5 │ Tracks                         11  │
+╭─ Library ────────────╮╭─ Artists 336 ──────────────────────── ◐ adding 1 of 5 albums · source Local ▾ · sort Name ▾ ─╮
+│▎ ♫ Artists         1 ││ Artists↑             336 │ Albums                     5 │ Tracks                         11  │
 │  ◉ Albums          2 ││──────────────────────────│──────────────────────────────│─────────────────────────────────── │
 │  ♪ Tracks          3 ││ Air                      │ Blue Lines              1991 │  1  Angel                    6:18  │
 │  ◇ Playlists       4 ││ Aphex Twin               │ Protection              1994 │  2  Risingson                4:58  │

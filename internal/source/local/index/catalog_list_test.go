@@ -6,6 +6,7 @@ package index
 import (
 	"cmp"
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -89,7 +90,7 @@ func TestCatalogArtists(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := lib.Artists(t.Context(), tt.query)
+			page, err := lib.Artists(t.Context(), catalog.ArtistQuery{Offset: tt.query.Offset, Limit: tt.query.Limit})
 			require.NoError(t, err)
 			assert.Equal(t, 6, page.Total)
 
@@ -104,6 +105,69 @@ func TestCatalogArtists(t *testing.T) {
 	}
 }
 
+// TestCatalogArtistOrders covers the artist listing in each order, either way: by name, A to Z
+// and exactly the other way; by album count, the most first, or the fewest; and by the latest
+// change to any file of an artist's albums, newest first, or oldest. Names break the ties.
+func TestCatalogArtistOrders(t *testing.T) {
+	t.Parallel()
+
+	lib := listCatalog(t)
+
+	// latest holds each artist's latest file change, an artist being the album artist of an album,
+	// or its track artist when it has none.
+	latest := map[string]int64{}
+	for _, row := range listRows() {
+		who := row.albumArtist
+		if who == "" {
+			who = row.artist
+		}
+
+		if row.album != "" && who != "" {
+			latest[who] = max(latest[who], row.mtime)
+		}
+	}
+
+	names := func(sort catalog.ArtistSort, reversed bool) []string {
+		page, err := lib.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 100, Sort: sort, Reversed: reversed})
+		require.NoError(t, err)
+
+		listed := make([]string, 0, len(page.Items))
+		for _, artist := range page.Items {
+			listed = append(listed, artist.Name)
+		}
+
+		return listed
+	}
+
+	byName := names(catalog.ArtistName, false)
+	require.Len(t, byName, len(latest))
+
+	backward := names(catalog.ArtistName, true)
+	slices.Reverse(backward)
+	assert.Equal(t, byName, backward, "Z to A is A to Z the other way")
+
+	byAlbums := names(catalog.ArtistAlbums, false)
+	assert.Equal(t, "Massive Attack", byAlbums[0], "the most albums first")
+	assert.Equal(t, []string{"AIR", "air"}, byName[:2], "ties by name")
+
+	fewest := names(catalog.ArtistAlbums, true)
+	assert.Equal(t, "Massive Attack", fewest[len(fewest)-1], "the fewest albums first")
+
+	for _, reversed := range []bool{false, true} {
+		byAdded := names(catalog.ArtistAdded, reversed)
+		require.Len(t, byAdded, len(latest))
+
+		for i := 1; i < len(byAdded); i++ {
+			before, after := latest[byAdded[i-1]], latest[byAdded[i]]
+			if reversed {
+				assert.LessOrEqual(t, before, after, "oldest first at %d", i)
+			} else {
+				assert.GreaterOrEqual(t, before, after, "newest first at %d", i)
+			}
+		}
+	}
+}
+
 // TestCatalogArtistsSelectAlbums covers every listed artist's ref selecting its albums through
 // [Catalog.Albums], as many as the artist's album count.
 func TestCatalogArtistsSelectAlbums(t *testing.T) {
@@ -111,7 +175,7 @@ func TestCatalogArtistsSelectAlbums(t *testing.T) {
 
 	lib := listCatalog(t)
 
-	page, err := lib.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 100})
+	page, err := lib.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 100})
 	require.NoError(t, err)
 	require.NotEmpty(t, page.Items)
 
@@ -270,7 +334,7 @@ func TestCatalogListEmpty(t *testing.T) {
 	for _, offset := range []int{0, 10} {
 		query := catalog.ListQuery{Offset: offset, Limit: 10}
 
-		artists, err := lib.Artists(t.Context(), query)
+		artists, err := lib.Artists(t.Context(), catalog.ArtistQuery{Offset: query.Offset, Limit: query.Limit})
 		require.NoError(t, err)
 		assert.Equal(t, catalog.Page[catalog.Artist]{Items: nil, Total: 0}, artists, "artists at %d", offset)
 
@@ -303,7 +367,7 @@ func TestCatalogListBadQuery(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			artists, err := lib.Artists(t.Context(), tt.query)
+			artists, err := lib.Artists(t.Context(), catalog.ArtistQuery{Offset: tt.query.Offset, Limit: tt.query.Limit})
 			require.ErrorIs(t, err, catalog.ErrBadListQuery)
 			assert.Empty(t, artists.Items)
 
@@ -333,7 +397,7 @@ func TestCatalogListClosedStore(t *testing.T) {
 		{
 			name: "artists",
 			call: func(ctx context.Context) error {
-				_, err := lib.Artists(ctx, catalog.ListQuery{Offset: 0, Limit: 10})
+				_, err := lib.Artists(ctx, catalog.ArtistQuery{Offset: 0, Limit: 10})
 
 				return err
 			},

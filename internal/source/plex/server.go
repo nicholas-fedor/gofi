@@ -190,8 +190,9 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 }
 
 // Orders returns the orders the server lists in beyond the album orders every server offers:
-// every album order but the random one the other way, and every track order either way, through
-// the sort media query. Each library runs the order, and the libraries keep their own order.
+// every album order but the random one the other way, artists by name or by when it added them,
+// and every track order, each either way, through the sort media query. Each library runs the
+// order, and the libraries keep their own order.
 //
 // Returns:
 //   - source.Orders: the orders.
@@ -200,7 +201,8 @@ func (s *server) Orders() source.Orders {
 		Reversible: []catalog.AlbumSort{
 			catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
 		},
-		Tracks: catalog.TrackSorts(),
+		Artists: []catalog.ArtistSort{catalog.ArtistName, catalog.ArtistAdded},
+		Tracks:  catalog.TrackSorts(),
 	}
 }
 

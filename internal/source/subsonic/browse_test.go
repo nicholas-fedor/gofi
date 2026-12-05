@@ -443,7 +443,7 @@ func TestServerArtists(t *testing.T) {
 
 			server, count := connected(t, subsonictest.Catalog{Albums: 5, Total: true, OpenSubsonic: true})
 
-			page, err := server.Artists(t.Context(), tt.query)
+			page, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: tt.query.Offset, Limit: tt.query.Limit})
 			assert.Equal(t, tt.calls, count.calls("/rest/getArtists"))
 			assert.Equal(t, tt.calls, count.total(), "an artist page sends getArtists alone")
 
@@ -467,7 +467,7 @@ func TestServerArtistsCarryKey(t *testing.T) {
 
 	server, _ := connected(t, subsonictest.Catalog{Albums: 5, Total: true, OpenSubsonic: false})
 
-	page, err := server.Artists(t.Context(), catalog.ListQuery{Offset: 1, Limit: 5})
+	page, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Artist{
 		{Source: serverKey, Ref: "ar1", Name: "Artist 1", Albums: 2},
@@ -579,6 +579,43 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 	}, page.Items[0])
 }
 
+// TestServerArtistOrders covers the artists in each order the server offers, either way: by name
+// in the server's order and that order turned around, and by album count with ties in the server's
+// order. The order by when each was added is refused before any request.
+func TestServerArtistOrders(t *testing.T) {
+	t.Parallel()
+
+	artists := []api.Artist{
+		{ID: "a", Name: "Air", AlbumCount: 2},
+		{ID: "b", Name: "The Beatles", AlbumCount: 5},
+		{ID: "c", Name: "Can", AlbumCount: 2},
+		{ID: "d", Name: "Dido", AlbumCount: 1},
+	}
+
+	ids := func(query catalog.ArtistQuery) []string {
+		listed := slices.Clone(artists)
+		sortArtists(listed, &query)
+
+		out := make([]string, 0, len(listed))
+		for _, artist := range listed {
+			out = append(out, artist.ID)
+		}
+
+		return out
+	}
+
+	assert.Equal(t, []string{"a", "b", "c", "d"}, ids(catalog.ArtistQuery{Sort: catalog.ArtistName}))
+	assert.Equal(t, []string{"d", "c", "b", "a"}, ids(catalog.ArtistQuery{Sort: catalog.ArtistName, Reversed: true}))
+	assert.Equal(t, []string{"b", "a", "c", "d"}, ids(catalog.ArtistQuery{Sort: catalog.ArtistAlbums}))
+	assert.Equal(t, []string{"d", "a", "c", "b"}, ids(catalog.ArtistQuery{Sort: catalog.ArtistAlbums, Reversed: true}))
+
+	server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true, OpenSubsonic: true})
+
+	_, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 5, Sort: catalog.ArtistAdded})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+	assert.Zero(t, count.calls("/rest/getArtists"), "a refused order asks for nothing")
+}
+
 // TestServerTrackOrders covers the one order search3 lists songs in: every other order, and that
 // order run the other way, are refused before any request, and the server offers no track order
 // to choose.
@@ -596,7 +633,10 @@ func TestServerTrackOrders(t *testing.T) {
 	}
 
 	assert.Zero(t, count.calls("/rest/search3"), "a refused order asks for nothing")
-	assert.Equal(t, source.Orders{Reversible: []catalog.AlbumSort{catalog.SortYear}, Tracks: nil}, server.Orders())
+	assert.Equal(t, source.Orders{
+		Reversible: []catalog.AlbumSort{catalog.SortYear}, Artists: []catalog.ArtistSort{catalog.ArtistName, catalog.ArtistAlbums},
+		Tracks: nil,
+	}, server.Orders())
 }
 
 // TestServerTracksNeedOpenSubsonic covers the ping that decides whether a server can list
@@ -670,7 +710,7 @@ func TestServerListingFailures(t *testing.T) {
 	require.ErrorContains(t, err, "connection refused")
 	assert.Equal(t, 1, count.calls("/rest/search3"))
 
-	_, err = server.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 2})
+	_, err = server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 2})
 	require.ErrorContains(t, err, "connection refused")
 	assert.Equal(t, 1, count.calls("/rest/getArtists"))
 }

@@ -44,7 +44,7 @@ func TestListing(t *testing.T) {
 	assert.False(t, s.listsFavorites())
 	assert.False(t, s.grid.On())
 
-	assert.Equal(t, localSorts(), s.order.offered)
+	assert.Equal(t, localSorts(), s.order.all.Menu())
 
 	s.filter(listedArtist{Ref: "ar-1", Name: "Air"})
 	assert.False(t, s.favoritesOffered(), "one artist's albums list in an order alone")

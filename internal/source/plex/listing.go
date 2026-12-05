@@ -13,16 +13,16 @@ import (
 )
 
 // sectionLister asks a server for one page of a music library's items of one kind, in the
-// order that kind lists in. The method expression (*pms.MediaServer).Artists does so for
-// artists, and the album and track listers of each order do for albums and tracks.
+// order that kind lists in.
 type sectionLister func(
 	server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
 ) ([]pms.Metadata, int, error)
 
 // Artists returns one page of the artists of every music library, and every page walks the
-// libraries afresh. Each library's artists come by name. The libraries come in the server's
-// order, so a second library's artists follow the first's. Each artist's Ref is its rating key,
-// which selects its albums through [catalog.AlbumQuery.Artist].
+// libraries afresh. Each library's artists come by name or by when the server added each, either
+// way. The libraries come in the server's order, so a second library's artists follow the
+// first's. Each artist's Ref is its rating key, which selects its albums through
+// [catalog.AlbumQuery.Artist].
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
@@ -31,14 +31,17 @@ type sectionLister func(
 // Returns:
 //   - catalog.Page[catalog.Artist]: the artists, with an album count of 0, and how many the
 //     libraries hold together.
-//   - error: [catalog.ErrBadListQuery], or the call failure.
-func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
-	err := catalog.CheckListQuery(query)
+//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for the album count order,
+//     or the call failure.
+func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
+	err := catalog.CheckArtistQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
 	}
 
-	listed, err := s.walk(ctx, "artists", (*pms.MediaServer).Artists, query)
+	page := catalog.ListQuery{Offset: query.Offset, Limit: query.Limit}
+
+	listed, err := s.walk(ctx, "artists", listerOf((*pms.MediaServer).Artists, query), page)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
 	}
@@ -66,13 +69,9 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 		return catalog.Page[catalog.Track]{}, err
 	}
 
-	tracks := func(
-		server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
-	) ([]pms.Metadata, int, error) {
-		return server.AllTracks(ctx, sectionKey, &query, start, size)
-	}
+	page := catalog.ListQuery{Offset: query.Offset, Limit: query.Limit}
 
-	listed, err := s.walk(ctx, "tracks", tracks, catalog.ListQuery{Offset: query.Offset, Limit: query.Limit})
+	listed, err := s.walk(ctx, "tracks", listerOf((*pms.MediaServer).AllTracks, query), page)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
 	}
@@ -188,4 +187,23 @@ func (s *server) walk(
 	}
 
 	return page, nil
+}
+
+// listerOf returns the lister of a music library's items through one of the server's listings, in
+// a query's order, for the walk across every music library and for one library's page.
+//
+// Parameters:
+//   - list: the server's listing, such as (*pms.MediaServer).Albums.
+//   - query: the listing's query, whose order and filters are read, and whose page is not.
+//
+// Returns:
+//   - sectionLister: the lister.
+func listerOf[Q catalog.AlbumQuery | catalog.ArtistQuery | catalog.TrackQuery](
+	list func(*pms.MediaServer, context.Context, string, *Q, int, int) ([]pms.Metadata, int, error), query Q,
+) sectionLister {
+	return func(
+		server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
+	) ([]pms.Metadata, int, error) {
+		return list(server, ctx, sectionKey, &query, start, size)
+	}
 }

@@ -239,28 +239,34 @@ func userQuery(userID string) url.Values {
 	}
 }
 
-// AlbumArtists returns one page of the user's album artists, sorted by name. The request asks
-// for no item counts, which the server would work out for every artist on the page. So
-// [Item.AlbumCount] is 0 unless the server sends it anyway.
+// AlbumArtists returns one page of the user's album artists in the page's order, by name or by
+// when the server added each, either way. The request asks for no item counts, which the server
+// would work out for every artist on the page. So [Item.AlbumCount] is 0 unless the server sends
+// it anyway.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - userID: the user whose library is listed.
-//   - offset: how many artists of the listing come before the page.
-//   - limit: the most artists the page holds.
+//   - page: the page and its order.
 //
 // Returns:
-//   - []Item: the artists, fewer than limit only at the end of the listing. An ID selects that
-//     artist's albums in [Client.Albums].
+//   - []Item: the artists, fewer than the page's limit only at the end of the listing. An ID
+//     selects that artist's albums in [Client.Albums].
 //   - int: how many artists the whole listing holds.
-//   - error: the call failure.
-func (c *Client) AlbumArtists(ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
+//   - error: [catalog.ErrUnsupportedSort] for an order the server cannot list in, or the call
+//     failure.
+func (c *Client) AlbumArtists(ctx context.Context, userID string, page *catalog.ArtistQuery) ([]Item, int, error) {
+	sortBy, sortOrder, err := artistOrder(page)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	// The artist listing takes no Recursive parameter, because it always covers the library.
 	query := userQuery(userID)
-	query.Set("SortBy", "SortName")
-	query.Set("SortOrder", "Ascending")
+	query.Set("SortBy", sortBy)
+	query.Set("SortOrder", sortOrder)
 
-	items, total, err := c.page(ctx, "/Artists/AlbumArtists", query, offset, limit)
+	items, total, err := c.page(ctx, "/Artists/AlbumArtists", query, page.Offset, page.Limit)
 	if err != nil {
 		return nil, 0, fmt.Errorf("album artists: %w", err)
 	}

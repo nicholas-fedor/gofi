@@ -93,3 +93,24 @@ func TrackSortName(order catalog.TrackSort) string {
 		return order.String()
 	}
 }
+
+// ArtistSortName returns the name the Artists panel's sort picker and sort menu give an artist
+// order.
+//
+// Parameters:
+//   - order: the order.
+//
+// Returns:
+//   - string: the name, such as Name or Recently added.
+func ArtistSortName(order catalog.ArtistSort) string {
+	switch order {
+	case catalog.ArtistName:
+		return SortName(catalog.SortName)
+	case catalog.ArtistAlbums:
+		return "Albums"
+	case catalog.ArtistAdded:
+		return SortName(catalog.SortAdded)
+	default:
+		return order.String()
+	}
+}

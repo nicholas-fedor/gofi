@@ -30,12 +30,12 @@ func TestArtistsAsk(t *testing.T) {
 
 	s, _, files := artistsBoardState(t)
 
-	artists, err := artistPager(files)(t.Context(), catalog.DefaultPageSize, catalog.DefaultPageSize)
+	artists, err := artistPager(files, catalog.ArtistName, false)(t.Context(), catalog.DefaultPageSize, catalog.DefaultPageSize)
 	require.NoError(t, err)
 	assert.Equal(t, "Artist 100", artists.Items[0].Name)
-	assert.Equal(t, catalog.ListQuery{Offset: catalog.DefaultPageSize, Limit: catalog.DefaultPageSize},
+	assert.Equal(t, catalog.ArtistQuery{Offset: catalog.DefaultPageSize, Limit: catalog.DefaultPageSize},
 		files.ArtistQueries[len(files.ArtistQueries)-1])
-	assert.Nil(t, artistPager(nil), "a source that cannot list its artists has no pager")
+	assert.Nil(t, artistPager(nil, catalog.ArtistName, false), "a source that cannot list its artists has no pager")
 
 	albums, err := view.AlbumPager(files, catalog.AlbumQuery{Artist: "artist-14", Sort: catalog.SortYear})(t.Context(), 0, catalog.DefaultPageSize)
 	require.NoError(t, err)
@@ -50,7 +50,7 @@ func TestArtistsAsk(t *testing.T) {
 
 	files.Err = errWindowLoad
 
-	_, err = artistPager(files)(t.Context(), 0, catalog.DefaultPageSize)
+	_, err = artistPager(files, catalog.ArtistName, false)(t.Context(), 0, catalog.DefaultPageSize)
 	require.ErrorIs(t, err, errWindowLoad)
 	require.ErrorContains(t, err, "load artists")
 
@@ -72,7 +72,7 @@ func TestArtistsAlbumOrder(t *testing.T) {
 
 	assert.Equal(t, catalog.SortYear, lastSort())
 
-	s.order = func() catalog.AlbumSort { return catalog.SortName }
+	s.albumOrder = func() catalog.AlbumSort { return catalog.SortName }
 
 	pressArtists(t, s, "left", "j")
 	assert.Equal(t, catalog.SortName, lastSort(), "the next pick asks in the order chosen")

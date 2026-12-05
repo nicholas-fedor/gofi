@@ -106,7 +106,7 @@ func TestKeyRefusals(t *testing.T) {
 			_, _, err := server.Albums(t.Context(), key, &catalog.AlbumQuery{Sort: catalog.SortAdded}, 0, 1)
 			require.ErrorIs(t, err, errBadKey)
 
-			_, _, err = server.Artists(t.Context(), key, 0, 1)
+			_, _, err = server.Artists(t.Context(), key, &catalog.ArtistQuery{}, 0, 1)
 			require.ErrorIs(t, err, errBadKey)
 
 			_, _, err = server.AllTracks(t.Context(), key, &catalog.TrackQuery{}, 0, 1)
@@ -144,7 +144,7 @@ func TestExpiredToken(t *testing.T) {
 			return err
 		}},
 		{name: "artists", call: func(ctx context.Context) error {
-			_, _, err := server.Artists(ctx, "3", 0, 1)
+			_, _, err := server.Artists(ctx, "3", &catalog.ArtistQuery{}, 0, 1)
 
 			return err
 		}},

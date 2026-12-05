@@ -70,7 +70,7 @@ func (*countedBrowser) AlbumTracks(context.Context, string) ([]catalog.Track, er
 // Returns:
 //   - catalog.Page[catalog.Artist]: the page's blank artists, with the count as the total.
 //   - error: err while the artists fail.
-func (b *countedBrowser) Artists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+func (b *countedBrowser) Artists(_ context.Context, q catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	return catalog.Page[catalog.Artist]{Items: blankRows[catalog.Artist](b.artists, q.Offset, q.Limit), Total: b.artists},
 		b.fails(sourcelist.CountArtists)
 }

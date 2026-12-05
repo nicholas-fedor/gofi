@@ -24,7 +24,7 @@ func TestArtistsBoard(t *testing.T) {
 
 	files := ArtistsBoard()
 
-	page, err := files.Artists(t.Context(), catalog.ListQuery{Offset: ArtistsArtistRow, Limit: 1})
+	page, err := files.Artists(t.Context(), catalog.ArtistQuery{Offset: ArtistsArtistRow, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, "Massive Attack", page.Items[0].Name)
 	assert.Equal(t, ArtistsCount, page.Total)
@@ -56,7 +56,7 @@ func TestArtistsBrowserFails(t *testing.T) {
 	files := ArtistsBoard()
 	files.Err = errBoard
 
-	_, err := files.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 1})
+	_, err := files.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, errBoard)
 	_, err = files.Albums(t.Context(), catalog.AlbumQuery{})
 	require.ErrorIs(t, err, errBoard)
@@ -66,7 +66,7 @@ func TestArtistsBrowserFails(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = files.Artists(ctx, catalog.ListQuery{Offset: 0, Limit: 1})
+	_, err = files.Artists(ctx, catalog.ArtistQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, context.Canceled)
 	_, err = files.Albums(ctx, catalog.AlbumQuery{})
 	require.ErrorIs(t, err, context.Canceled)

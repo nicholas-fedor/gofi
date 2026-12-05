@@ -296,8 +296,9 @@ func TestWrapCopies(t *testing.T) {
 // Returns:
 //   - catalog.Page[catalog.Artist]: the page.
 //   - error: the injected failure.
-func (f *fakeBrowser) Artists(_ context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+func (f *fakeBrowser) Artists(_ context.Context, q catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	req := artistsReq(q.Offset, q.Limit)
+	req.artists, req.reversed = q.Sort, q.Reversed
 
 	err := f.called(req)
 	if err != nil {

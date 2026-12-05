@@ -42,7 +42,7 @@ The TUI's dialog shows `× Not encrypted · use https` under the address instead
 ## Browsing and Playing
 
 - **Albums** come in pages, with every sort order: Recently added, Name, Artist, Year, Most played and Random.
-- **Artists** list the server's artists.
+- **Artists** list the server's artists, by name or by album count.
 - **Tracks** need a server with OpenSubsonic support, and come by artist alone. Other Subsonic servers show `no track listing on` and the server's name.
 - **Songs** stream as the original file, without transcoding. [Seeking](/playback/seeking/#server-songs) uses byte ranges, or the server's transcoding from a time offset for formats it cannot open partway through.
 - **Covers** come from the server.

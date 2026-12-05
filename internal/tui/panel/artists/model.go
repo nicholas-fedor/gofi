@@ -49,33 +49,37 @@ type pick struct {
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
-	// rt is how the view reaches the sources, the player and the TUI.
-	rt *view.Runtime
-	// order returns the order of one artist's albums as the Albums tab's sort menu keeps it. The
-	// Albums column lists in that order.
-	order func() catalog.AlbumSort
 	// browser is the browser of the listed source, or nil before the view first opens.
 	browser source.Browser
-	// add is the add of an artist's albums to the queue.
-	add *adding.State
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
-	// artists lists the artists of the listed source, sorted by name, under the lineup's
+	// rt is how the view reaches the sources, the player and the TUI.
+	rt *view.Runtime
+	// albumOrder returns the order of one artist's albums as the Albums tab's sort menu keeps it.
+	// The Albums column lists in that order.
+	albumOrder func() catalog.AlbumSort
+	// add is the add of an artist's albums to the queue.
+	add *adding.State
+	// artists lists the artists of the listed source, in the order chosen, under the lineup's
 	// generation. Its key and generation are the listed source's, or "" and 0 before the view
 	// first opens.
 	artists *list.List[catalog.Artist]
 	// albums lists the albums of the picked artist, under the artist pick, whose key it carries.
 	albums *list.List[catalog.Album]
+	// source is the display name of the listed source, such as "Local".
+	source string
 	// artist is the artist whose albums the Albums column lists.
 	artist pick
 	// album is the album whose tracks the Tracks column lists.
 	album pick
-	// pickers is the source picker in the panel's top border, with its menu.
+	// pickers is the source and sort pickers in the panel's top border, with the menu one of them
+	// shows.
 	pickers menu.Pickers
-	// source is the display name of the listed source, such as "Local".
-	source string
 	// tracks holds the tracks of the picked album, in disc and track order.
 	tracks []catalog.Track
+	// order is the order the artists list in, which stays for the session, and the orders the
+	// source offers.
+	order menu.Order[catalog.ArtistSort]
 	// trackList is the cursor and scroll position of the Tracks column.
 	trackList paging.Position
 	// rows is how many list rows each column shows.
@@ -109,15 +113,19 @@ var _ view.View = (*State)(nil)
 // Returns:
 //   - *State: the view, with the Artists column in focus.
 func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
-	return &State{
-		rt: rt, order: order, browser: nil, add: adding.New(rt.Lineup, rt.Player), tracksErr: nil,
+	state := &State{
+		rt: rt, albumOrder: order, browser: nil, add: adding.New(rt.Lineup, rt.Player), tracksErr: nil,
 		artists: list.New(func(page list.PageMsg[catalog.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
-		pickers: menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, nil),
-		source:  "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: paneArtists,
+		pickers: menu.Pickers{}, order: menu.NewOrder(catalog.ArtistName),
+		source: "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: paneArtists,
 		tracksDone: false,
 	}
+
+	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
+
+	return state
 }
 
 // Tab returns the Artists tab, which the TUI reads before it builds the view.
@@ -157,7 +165,7 @@ func (s *State) Help() keymap.Group {
 	return keymap.Group{Title: "", Entries: nil}
 }
 
-// Open lists the active source, with the source menu closed. A listing from another source or an
+// Open lists the active source, with the panel's menus closed. A listing from another source or an
 // older generation is dropped first, such as one from before a source switch or a refresh. The
 // cursors then go back to the top and the Artists column takes the focus. Otherwise the listing
 // stays as it is. No active source lists nothing.
@@ -234,7 +242,8 @@ func (s *State) live(gen uint64, key string) bool {
 func (s *State) reset(src *source.Connection, gen uint64) {
 	s.artist.drop()
 	s.album.drop()
-	s.artists.Reset(src.Key, gen, artistPager(src.Artists))
+	s.order.Offer(src.ArtistSorts, src.ArtistSorts)
+	s.artists.Reset(src.Key, gen, artistPager(src.Artists, s.order.InUse(), s.order.Reversed()))
 	s.albums.Reset(pickKey(src.Key, s.artist.seq), gen, nil)
 	s.clearTracks()
 

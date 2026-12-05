@@ -137,7 +137,7 @@ func BenchmarkCatalogArtists(b *testing.B) {
 	for _, bm := range benchmarks {
 		b.Run(bm.name, func(b *testing.B) {
 			for b.Loop() {
-				page, err := lib.Artists(b.Context(), bm.query)
+				page, err := lib.Artists(b.Context(), catalog.ArtistQuery{Offset: bm.query.Offset, Limit: bm.query.Limit})
 				require.NoError(b, err)
 				require.Positive(b, page.Total)
 			}

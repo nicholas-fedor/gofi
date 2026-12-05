@@ -46,7 +46,7 @@ func TestShelfMenus(t *testing.T) {
 
 	s, files, _ := shelfState(t)
 	menu := sorts{state: s}
-	offered := len(s.order.offered)
+	offered := len(s.order.all.Menu())
 
 	assert.Equal(t, []string{caption.FavoritesOnly, caption.GenreMenuLabel, caption.DecadeMenuLabel},
 		menu.Names()[offered:])
@@ -87,7 +87,7 @@ func TestShelfAnyAndArtist(t *testing.T) {
 
 	s, _, _ := shelfState(t)
 	menu := sorts{state: s}
-	offered := len(s.order.offered)
+	offered := len(s.order.all.Menu())
 
 	settle(t, s, menu.Sort(offered))
 	require.True(t, s.listsFavorites())

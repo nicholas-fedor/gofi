@@ -148,6 +148,27 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
+// artists answers a listing of album artists: those a search finds, or a page of every artist.
+// Every artist lists by name, whether by name or by when it was added is asked for.
+//
+// Parameters:
+//   - resp: the response.
+//   - query: the request parameters.
+func (c Catalog) artists(resp http.ResponseWriter, query url.Values) {
+	if query.Has(searchTerm) {
+		c.Reply(resp, query, c.matches(query, c.artistItems()), 0)
+
+		return
+	}
+
+	sortBy := sortByName
+	if query.Get("SortBy") == "DateCreated,SortName" {
+		sortBy = query.Get("SortBy")
+	}
+
+	c.Page(resp, query, sortBy, c.artistItems())
+}
+
 // items answers a listing of items of one kind: albums or tracks.
 //
 // Parameters:
@@ -197,10 +218,8 @@ func (c Catalog) listing(resp http.ResponseWriter, req *http.Request) {
 	query := req.URL.Query()
 
 	switch {
-	case req.URL.Path == "/Artists/AlbumArtists" && query.Has(searchTerm):
-		c.Reply(resp, query, c.matches(query, c.artistItems()), 0)
 	case req.URL.Path == "/Artists/AlbumArtists":
-		c.Page(resp, query, sortByName, c.artistItems())
+		c.artists(resp, query)
 	case req.URL.Path == itemsPath:
 		c.items(resp, req)
 	case strings.HasPrefix(req.URL.Path, "/UserPlayedItems/") && query.Get("datePlayed") != "":

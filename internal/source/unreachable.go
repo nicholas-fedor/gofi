@@ -49,7 +49,7 @@ func (u Unreachable) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[c
 // Returns:
 //   - catalog.Page[catalog.Artist]: an empty page.
 //   - error: the reason.
-func (u Unreachable) Artists(context.Context, catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+func (u Unreachable) Artists(context.Context, catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	return catalog.Page[catalog.Artist]{Items: nil, Total: 0}, u.Err
 }
 

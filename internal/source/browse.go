@@ -65,9 +65,9 @@ type AvailabilityChecker interface {
 // ArtistBrowser is a [Browser] that also lists every artist of the source, one page at a time.
 // The TUI's Artists view asks for it, and a source that cannot list its artists leaves it out.
 type ArtistBrowser interface {
-	// Artists returns one page of the source's album artists, sorted by name. A page shorter
-	// than q.Limit ends the listing, and an offset at or past the end returns an empty page.
-	// [Artist.Ref] selects the artist's albums through [AlbumQuery.Artist].
+	// Artists returns one page of the source's album artists in the query's order. A page
+	// shorter than q.Limit ends the listing, and an offset at or past the end returns an empty
+	// page. [Artist.Ref] selects the artist's albums through [AlbumQuery.Artist].
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.
@@ -76,7 +76,7 @@ type ArtistBrowser interface {
 	// Returns:
 	//   - Page[Artist]: the artists, with the full count of the listing or [TotalUnknown].
 	//   - error: the failure to list the artists.
-	Artists(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error)
+	Artists(ctx context.Context, q catalog.ArtistQuery) (catalog.Page[catalog.Artist], error)
 }
 
 // TrackBrowser is a [Browser] that also lists every track of the source, one page at a time.
@@ -219,10 +219,13 @@ type Server interface {
 }
 
 // Orders are the orders a server lists in beyond the album orders every server offers, as
-// [Connection.Reversible] and [Connection.TrackSorts] hold them.
+// [Connection.Reversible], [Connection.ArtistSorts] and [Connection.TrackSorts] hold them.
 type Orders struct {
 	// Reversible are the album orders the server also lists the other way.
 	Reversible []catalog.AlbumSort
+	// Artists are the artist orders the server lists its artists in, each either way, in menu
+	// order.
+	Artists []catalog.ArtistSort
 	// Tracks are the track orders the server lists its tracks in, each either way, in menu order.
 	Tracks []catalog.TrackSort
 }
@@ -309,10 +312,10 @@ func CountListings(ctx context.Context, conn *Connection) (Totals, error) {
 
 	totals.Albums = albums.Total
 
-	first := catalog.ListQuery{Offset: 0, Limit: 1}
-
 	if conn.Artists != nil {
-		artists, err := conn.Artists.Artists(ctx, first)
+		artists, err := conn.Artists.Artists(ctx, catalog.ArtistQuery{
+			Offset: 0, Limit: 1, Sort: catalog.ArtistName, Reversed: false,
+		})
 		if err != nil {
 			return Totals{}, fmt.Errorf("count artists: %w", err)
 		}

@@ -111,6 +111,35 @@ func albumOrder(query *catalog.AlbumQuery) (string, error) {
 	return forward, nil
 }
 
+// artistOrder returns the sort parameter that lists a music library's artists in a query's order,
+// either way: by sort title, or by when the server added each, newest first.
+//
+// Parameters:
+//   - query: the listing, whose order and direction are read.
+//
+// Returns:
+//   - string: the sort parameter, such as titleSort.
+//   - error: [catalog.ErrUnsupportedSort] for an order the server cannot list artists in, such as
+//     by their album counts.
+func artistOrder(query *catalog.ArtistQuery) (string, error) {
+	var forward, backward string
+
+	switch query.Sort {
+	case catalog.ArtistName:
+		forward, backward = byTitle, byTitleBackward
+	case catalog.ArtistAdded:
+		forward, backward = newestFirst, oldestAdded
+	default:
+		return "", fmt.Errorf("list artists: %w: %s", catalog.ErrUnsupportedSort, query.Sort)
+	}
+
+	if query.Reversed {
+		return backward, nil
+	}
+
+	return forward, nil
+}
+
 // trackOrder returns the sort parameter that lists a music library's tracks in a query's order,
 // either way. Run the other way, an order's first field takes the other direction and its
 // tiebreaks stay as they are.

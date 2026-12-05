@@ -133,7 +133,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 	server, _, _ := countedServer(t, [2]int{0, 1})
 	ctx := t.Context()
 
-	artists, err := server.Artists(ctx, catalog.ListQuery{Offset: 0, Limit: 5})
+	artists, err := server.Artists(ctx, catalog.ArtistQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Artist{{Source: plexKey, Ref: "410", Name: "Artist 4-0", Albums: 0}}, artists.Items)
 
@@ -180,6 +180,29 @@ func TestServerTrackOrders(t *testing.T) {
 	assert.Equal(t, catalog.TrackSorts(), server.Orders().Tracks, "the server offers every track order")
 }
 
+// TestServerArtistOrders covers the artists of a library listed by name the other way, and by when
+// the server added each, and the album count order refused.
+func TestServerArtistOrders(t *testing.T) {
+	t.Parallel()
+
+	server, _, _ := countedServer(t, [2]int{3, 0})
+	ctx := t.Context()
+
+	backward, err := server.Artists(ctx, catalog.ArtistQuery{Offset: 0, Limit: 10, Sort: catalog.ArtistName, Reversed: true})
+	require.NoError(t, err)
+	assert.True(t, slices.IsSortedFunc(backward.Items, func(a, b catalog.Artist) int {
+		return strings.Compare(b.Name, a.Name)
+	}), "Z to A")
+
+	added, err := server.Artists(ctx, catalog.ArtistQuery{Offset: 0, Limit: 10, Sort: catalog.ArtistAdded})
+	require.NoError(t, err)
+	assert.Len(t, added.Items, len(backward.Items))
+
+	_, err = server.Artists(ctx, catalog.ArtistQuery{Offset: 0, Limit: 10, Sort: catalog.ArtistAlbums})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+	assert.Equal(t, []catalog.ArtistSort{catalog.ArtistName, catalog.ArtistAdded}, server.Orders().Artists)
+}
+
 // TestServerListingFailures covers a library that cannot be listed failing the whole page, with
 // an error that says what was being listed.
 func TestServerListingFailures(t *testing.T) {
@@ -188,7 +211,7 @@ func TestServerListingFailures(t *testing.T) {
 	server, count, _ := countedServer(t, [2]int{3, 2})
 	count.refuse(plexSecond)
 
-	_, err := server.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
+	_, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 5})
 	require.ErrorContains(t, err, "list artists")
 
 	_, err = server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 5})
@@ -209,7 +232,7 @@ func TestServerListingFailures(t *testing.T) {
 func plexArtistRefs(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
 	t.Helper()
 
-	page, err := server.Artists(t.Context(), query)
+	page, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: query.Offset, Limit: query.Limit})
 
 	return artistRefs(page.Items), page.Total, err
 }

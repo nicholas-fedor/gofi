@@ -217,11 +217,11 @@ func (s *State) background() view.ContextMenu {
 //   - cv: the canvas to mark.
 //   - row: the row of the table's header.
 //   - columns: the table's columns, in the order of a row's cells.
-//   - offered: the orders the active source offers.
-func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []catalog.TrackSort) {
+//   - listed: the order of the listing, with the orders the active source offers.
+func markColumns(cv *canvas.Canvas, row int, columns []table.Column, listed *menu.Order[catalog.TrackSort]) {
 	for i, col := range columns {
 		named, ok := columnOrder(i)
-		if !ok || !slices.Contains(offered, named) {
+		if !ok || !listed.Offers(named) {
 			continue
 		}
 
@@ -239,18 +239,18 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []c
 //
 // Returns:
 //   - []table.Column: the columns, in a new slice.
-func arrowed(columns []table.Column, listed *order) []table.Column {
+func arrowed(columns []table.Column, listed *menu.Order[catalog.TrackSort]) []table.Column {
 	marked := slices.Clone(columns)
 
 	// Every order with a column lists the lowest value first.
 	arrow := style.GlyphAscending
-	if listed.flipped() {
+	if listed.Reversed() {
 		arrow = style.GlyphDescending
 	}
 
 	for i := range marked {
 		named, ok := columnOrder(i)
-		if !ok || named != listed.inUse() {
+		if !ok || named != listed.InUse() {
 			continue
 		}
 

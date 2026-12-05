@@ -21,7 +21,7 @@ import (
 // Returns:
 //   - catalog.AlbumSort: the order.
 func (s *State) ArtistOrder() catalog.AlbumSort {
-	return catalog.SupportedSort(s.order.offered, s.order.artist)
+	return s.order.artist.InUse()
 }
 
 // Focused returns the row under the cursor as the row the shared keys act on: the track under

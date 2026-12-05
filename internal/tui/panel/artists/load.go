@@ -254,7 +254,7 @@ func (s *State) pickArtist() tea.Cmd {
 
 	if ref != "" {
 		pager = view.AlbumPager(s.browser, catalog.AlbumQuery{
-			Artist: ref, Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: s.order(), Reversed: false,
+			Artist: ref, Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: s.albumOrder(), Reversed: false,
 		})
 	}
 
@@ -263,20 +263,24 @@ func (s *State) pickArtist() tea.Cmd {
 	return s.loadAlbums()
 }
 
-// artistPager returns what asks a source for a page of its artists.
+// artistPager returns what asks a source for a page of its artists in an order.
 //
 // Parameters:
 //   - lister: lists the source's artists, or nil for a source that cannot.
+//   - sort: the order.
+//   - reversed: whether the order runs the other way.
 //
 // Returns:
 //   - list.Pager[catalog.Artist]: the pager, or nil for a source that cannot list its artists.
-func artistPager(lister source.ArtistBrowser) list.Pager[catalog.Artist] {
+func artistPager(lister source.ArtistBrowser, sort catalog.ArtistSort, reversed bool) list.Pager[catalog.Artist] {
 	if lister == nil {
 		return nil
 	}
 
 	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Artist], error) {
-		page, err := lister.Artists(ctx, catalog.ListQuery{Offset: offset, Limit: limit})
+		page, err := lister.Artists(ctx, catalog.ArtistQuery{
+			Offset: offset, Limit: limit, Sort: sort, Reversed: reversed,
+		})
 		if err != nil {
 			return catalog.Page[catalog.Artist]{}, fmt.Errorf("load artists: %w", err)
 		}

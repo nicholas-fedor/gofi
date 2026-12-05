@@ -149,7 +149,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 
 	server, _ := connected(t, jellyfintest.Catalog{Albums: 1}, jellyfintest.CatalogToken)
 
-	artists, err := server.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 5})
+	artists, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, []catalog.Artist{{Source: serverKey, Ref: "r0", Name: "Artist 0", Albums: 0}}, artists.Items)
 
@@ -169,10 +169,15 @@ func TestServerTrackOrders(t *testing.T) {
 
 	server, count := connected(t, jellyfintest.Catalog{Albums: 1}, jellyfintest.CatalogToken)
 	assert.Equal(t, catalog.TrackSorts(), server.Orders().Tracks)
+	assert.Equal(t, []catalog.ArtistSort{catalog.ArtistName, catalog.ArtistAdded}, server.Orders().Artists)
+
+	artists, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 5, Sort: catalog.ArtistAdded})
+	require.NoError(t, err)
+	assert.NotEmpty(t, artists.Items, "artists by when the server added them")
 
 	before := count.total()
 
-	_, err := server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackSort(99)})
+	_, err = server.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackSort(99)})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 	assert.Equal(t, before, count.total(), "a refused order asks for nothing")
 
@@ -197,7 +202,7 @@ func TestServerTrackOrders(t *testing.T) {
 func listArtists(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error) {
 	t.Helper()
 
-	page, err := server.Artists(t.Context(), query)
+	page, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: query.Offset, Limit: query.Limit})
 
 	return artistRefs(page.Items), page.Total, err
 }

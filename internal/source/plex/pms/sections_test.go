@@ -32,7 +32,9 @@ func sectionCalls() map[string]sectionCall {
 		"albums": func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
 			return server.Albums(ctx, sectionKey, &catalog.AlbumQuery{Sort: catalog.SortAdded}, start, size)
 		},
-		"artists": (*MediaServer).Artists,
+		"artists": func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
+			return server.Artists(ctx, sectionKey, &catalog.ArtistQuery{Sort: catalog.ArtistName}, start, size)
+		},
 		"tracks": func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
 			return server.AllTracks(ctx, sectionKey, &catalog.TrackQuery{Sort: catalog.TrackArtist}, start, size)
 		},
@@ -310,7 +312,7 @@ func TestAlbumFields(t *testing.T) {
 func TestArtistFields(t *testing.T) {
 	t.Parallel()
 
-	artists, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0})).Artists(t.Context(), "3", 0, 1)
+	artists, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0})).Artists(t.Context(), "3", &catalog.ArtistQuery{}, 0, 1)
 	require.NoError(t, err)
 	require.Len(t, artists, 1)
 

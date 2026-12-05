@@ -98,7 +98,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 
 	table.Draw(cv, &inside, &tbl, pal)
 	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return rowZone{Index: index} })
-	markColumns(cv, inside.Row, cols, s.order.offered)
+	markColumns(cv, inside.Row, cols, &s.order)
 	s.pickers.Draw(cv, area, menus, pal)
 }
 

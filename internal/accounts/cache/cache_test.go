@@ -180,6 +180,30 @@ func TestBrowserKeysTrackOrders(t *testing.T) {
 	assert.Equal(t, 1, next.count(reversed), "the order run the other way is asked for once")
 }
 
+// TestBrowserKeysArtistOrders covers a page of artists in another order, and in the same order run
+// the other way, which each keep an answer of their own.
+func TestBrowserKeysArtistOrders(t *testing.T) {
+	t.Parallel()
+
+	next := newFakeBrowser()
+	cached := newBrowser(next, time.Minute, 8)
+	cached.artists = next
+	listed := source.Connection{Browser: cached, Artists: cached, Tracks: nil}
+
+	byName := artistsReq(0, 50)
+	byAlbums, reversed := byName, byName
+	byAlbums.artists, reversed.reversed = catalog.ArtistAlbums, true
+
+	for _, req := range []request{byName, byAlbums, reversed, byName, byAlbums, reversed} {
+		_, err := ask(t.Context(), listed, req)
+		require.NoError(t, err)
+	}
+
+	assert.Equal(t, 1, next.count(byName))
+	assert.Equal(t, 1, next.count(byAlbums), "another order is asked for once")
+	assert.Equal(t, 1, next.count(reversed), "the order run the other way is asked for once")
+}
+
 // TestBrowserDoesNotKeepFailures covers an error from next reaching the caller unchanged. It
 // also covers the answer to a canceled call reaching the caller as next gave it. Neither is
 // kept. The next ask goes to next again, and its answer is kept.

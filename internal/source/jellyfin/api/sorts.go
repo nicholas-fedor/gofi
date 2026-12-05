@@ -16,6 +16,10 @@ const (
 	orderAscending = "Ascending"
 	// orderDescending lists the highest value first.
 	orderDescending = "Descending"
+	// byDateCreated sorts by when the server added each item, ties by name.
+	byDateCreated = "DateCreated,SortName"
+	// newestThenName runs the first field newest first and the name A to Z.
+	newestThenName = "Descending,Ascending"
 )
 
 // albumOrder returns the SortBy and SortOrder parameters that list albums in an order. Each
@@ -49,6 +53,37 @@ func albumOrder(page *catalog.AlbumQuery) (sortBy, sortOrder string, err error) 
 	return sortBy, flipFirst(sortOrder), nil
 }
 
+// artistOrder returns the SortBy and SortOrder parameters that list album artists in an order:
+// by name, or by when the server added each, newest first, with ties by name. Reversed runs the
+// first field the other way.
+//
+// Parameters:
+//   - page: the listing, whose order and direction are read.
+//
+// Returns:
+//   - sortBy: the SortBy parameter.
+//   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
+//   - err: [catalog.ErrUnsupportedSort] for an order the server cannot list artists in, such as
+//     by their album counts.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func artistOrder(page *catalog.ArtistQuery) (sortBy, sortOrder string, err error) {
+	switch page.Sort {
+	case catalog.ArtistName:
+		sortBy, sortOrder = "SortName", orderAscending
+	case catalog.ArtistAdded:
+		sortBy, sortOrder = byDateCreated, newestThenName
+	default:
+		return "", "", fmt.Errorf("artists: %w: %s", catalog.ErrUnsupportedSort, page.Sort)
+	}
+
+	if page.Reversed {
+		sortOrder = flipFirst(sortOrder)
+	}
+
+	return sortBy, sortOrder, nil
+}
+
 // trackOrder returns the SortBy and SortOrder parameters that list tracks in an order. Each order
 // ends with SortName, which breaks ties between tracks that share an album, a date or a length.
 // Adjacent pages then never repeat or skip a track. Reversed runs the order's first field the
@@ -73,7 +108,7 @@ func trackOrder(page *catalog.TrackQuery) (sortBy, sortOrder string, err error) 
 	case catalog.TrackAlbum:
 		sortBy, sortOrder = "Album,ParentIndexNumber,IndexNumber,SortName", "Ascending,Ascending,Ascending,Ascending"
 	case catalog.TrackAdded:
-		sortBy, sortOrder = "DateCreated,SortName", "Descending,Ascending"
+		sortBy, sortOrder = byDateCreated, newestThenName
 	case catalog.TrackLength:
 		sortBy, sortOrder = "Runtime,SortName", "Ascending,Ascending"
 	default:
@@ -102,7 +137,7 @@ func trackOrder(page *catalog.TrackQuery) (sortBy, sortOrder string, err error) 
 func albumSortFields(sort catalog.AlbumSort) (sortBy, sortOrder string, err error) {
 	switch sort {
 	case catalog.SortAdded:
-		return "DateCreated,SortName", "Descending,Ascending", nil
+		return byDateCreated, newestThenName, nil
 	case catalog.SortName:
 		return "SortName", "Ascending", nil
 	case catalog.SortArtist:
@@ -110,7 +145,7 @@ func albumSortFields(sort catalog.AlbumSort) (sortBy, sortOrder string, err erro
 	case catalog.SortYear:
 		return "ProductionYear,SortName", "Ascending,Ascending", nil
 	case catalog.SortPlays:
-		return "PlayCount,SortName", "Descending,Ascending", nil
+		return "PlayCount,SortName", newestThenName, nil
 	case catalog.SortRandom:
 		return "Random", "Ascending", nil
 	default:

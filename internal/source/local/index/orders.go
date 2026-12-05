@@ -9,13 +9,31 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// orderTerms are the ORDER BY terms of an album order, run its own way and the other way.
+// orderTerms are the ORDER BY terms of an order, run its own way and the other way.
 type orderTerms struct {
-	// forward lists the albums the order's own way.
+	// forward lists the rows the order's own way.
 	forward string
-	// backward lists the albums the other way.
+	// backward lists the rows the other way.
 	backward string
 }
+
+// The ORDER BY terms of the artist orders, over the albums grouped by artist. Each ends with the
+// name ignoring ASCII case and then the exact name, so every page of a listing is stable.
+const (
+	// artistNameOrder sorts artists by name from A to Z.
+	artistNameOrder = "a.who COLLATE NOCASE, a.who"
+	// artistNameReversed sorts artists by name from Z to A.
+	artistNameReversed = "a.who COLLATE NOCASE DESC, a.who DESC"
+	// artistAlbumsOrder sorts the artists with the most albums first.
+	artistAlbumsOrder = "COUNT(*) DESC, " + artistNameOrder
+	// artistAlbumsReversed sorts the artists with the fewest albums first.
+	artistAlbumsReversed = "COUNT(*), " + artistNameOrder
+	// artistAddedOrder sorts artists by their latest album, newest first.
+	artistAddedOrder = "MAX(a.added) DESC, " + artistNameOrder
+	// artistAddedReversed sorts artists by their latest album, oldest first, the artists whose
+	// albums have no time last.
+	artistAddedReversed = "MAX(a.added) = 0, MAX(a.added), " + artistNameOrder
+)
 
 // The ORDER BY terms of the track orders, over the tracks table. Each ends with the path, so every
 // page of a listing is stable. Names compare ignoring ASCII case, and then exactly. A track missing
@@ -140,6 +158,32 @@ func trackOrderBy(query *catalog.TrackQuery) string {
 		terms = orderTerms{forward: trackLengthOrder, backward: trackLengthReversed}
 	default:
 		terms = orderTerms{forward: trackOrder, backward: trackArtistReversed}
+	}
+
+	if query.Reversed {
+		return terms.backward
+	}
+
+	return terms.forward
+}
+
+// artistOrderBy returns the ORDER BY terms that list artists in a query's order, either way.
+//
+// Parameters:
+//   - query: the listing, whose order and direction are read, already checked.
+//
+// Returns:
+//   - string: the terms.
+func artistOrderBy(query *catalog.ArtistQuery) string {
+	var terms orderTerms
+
+	switch query.Sort {
+	case catalog.ArtistAlbums:
+		terms = orderTerms{forward: artistAlbumsOrder, backward: artistAlbumsReversed}
+	case catalog.ArtistAdded:
+		terms = orderTerms{forward: artistAddedOrder, backward: artistAddedReversed}
+	default:
+		terms = orderTerms{forward: artistNameOrder, backward: artistNameReversed}
 	}
 
 	if query.Reversed {

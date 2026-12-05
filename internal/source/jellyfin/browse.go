@@ -27,8 +27,8 @@ func (s *server) Shelves() source.Shelves {
 }
 
 // Orders returns the orders the server lists in beyond the album orders every server offers:
-// every album order but the random one the other way, and every track order either way, through
-// SortBy and SortOrder.
+// every album order but the random one the other way, artists by name or by when it added them,
+// and every track order, each either way, through SortBy and SortOrder.
 //
 // Returns:
 //   - source.Orders: the orders.
@@ -37,12 +37,14 @@ func (s *server) Orders() source.Orders {
 		Reversible: []catalog.AlbumSort{
 			catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
 		},
-		Tracks: catalog.TrackSorts(),
+		Artists: []catalog.ArtistSort{catalog.ArtistName, catalog.ArtistAdded},
+		Tracks:  catalog.TrackSorts(),
 	}
 }
 
-// Artists returns one page of the user's album artists, sorted by name. Each artist's Ref is
-// its item ID, which selects its albums through [catalog.AlbumQuery.Artist].
+// Artists returns one page of the user's album artists by name or by when the server added each,
+// either way. Each artist's Ref is its item ID, which selects its albums through
+// [catalog.AlbumQuery.Artist].
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -50,9 +52,10 @@ func (s *server) Orders() source.Orders {
 //
 // Returns:
 //   - catalog.Page[catalog.Artist]: the artists, and how many the listing holds.
-//   - error: [catalog.ErrBadListQuery], or the call failure.
-func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
-	err := catalog.CheckListQuery(query)
+//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for the album count order,
+//     or the call failure.
+func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
+	err := catalog.CheckArtistQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
 	}
@@ -60,7 +63,7 @@ func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	items, total, err := s.client.AlbumArtists(ctx, s.userID, query.Offset, query.Limit)
+	items, total, err := s.client.AlbumArtists(ctx, s.userID, &query)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
 	}

@@ -447,7 +447,12 @@ type pagedCall struct {
 func listings() []pagedCall {
 	return []pagedCall{
 		{
-			call: (*Client).AlbumArtists, name: "album artists",
+			call: func(c *Client, ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
+				return c.AlbumArtists(ctx, userID, &catalog.ArtistQuery{
+					Offset: offset, Limit: limit, Sort: catalog.ArtistName, Reversed: false,
+				})
+			},
+			name:    "album artists",
 			library: []Item{{ID: "ar1"}, {ID: "ar2"}, {ID: "ar3"}, {ID: "ar4"}, {ID: "ar5"}},
 		},
 		{
@@ -519,7 +524,12 @@ func TestListingQuery(t *testing.T) {
 		path string
 	}{
 		{
-			want: url.Values{"SortBy": {"SortName"}, "SortOrder": {"Ascending"}}, call: (*Client).AlbumArtists,
+			want: url.Values{"SortBy": {"SortName"}, "SortOrder": {"Ascending"}},
+			call: func(c *Client, ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
+				return c.AlbumArtists(ctx, userID, &catalog.ArtistQuery{
+					Offset: offset, Limit: limit, Sort: catalog.ArtistName, Reversed: false,
+				})
+			},
 			name: "album artists", path: "/Artists/AlbumArtists",
 		},
 		{
@@ -659,7 +669,7 @@ func TestAlbumArtistsDecode(t *testing.T) {
 			],"TotalRecordCount":41,"StartIndex":0}`)
 	})
 
-	artists, total, err := newClient(t, server, jellyfintest.ServerToken).AlbumArtists(t.Context(), jellyfintest.CatalogUserID, 0, 3)
+	artists, total, err := newClient(t, server, jellyfintest.ServerToken).AlbumArtists(t.Context(), jellyfintest.CatalogUserID, &catalog.ArtistQuery{Offset: 0, Limit: 3})
 	require.NoError(t, err)
 	require.Len(t, artists, 3)
 	assert.Equal(t, 41, total)

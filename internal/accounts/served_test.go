@@ -141,7 +141,7 @@ func TestServe(t *testing.T) {
 		assert.Empty(t, tracks)
 
 		require.NotNil(t, src.Artists, "its Artists tab lists the reason")
-		artists, err := src.Artists.Artists(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
+		artists, err := src.Artists.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 10})
 		require.ErrorIs(t, err, refused)
 		assert.Empty(t, artists.Items)
 

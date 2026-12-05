@@ -20,10 +20,11 @@ const (
 	trackTotal = "SELECT COUNT(*) FROM tracks"
 )
 
-// Artists returns one page of the local album artists, by name ignoring ASCII case and then
-// by the exact name. An artist is the album artist of an album, or its track artist when it
-// has none, as [Catalog.Albums] files albums. Its ref is its name. Artists without an album
-// are left out, and so are albums without any artist.
+// Artists returns one page of the local album artists in the query's order, either way: by name,
+// by how many albums each has, or by its latest album. Names compare ignoring ASCII case, and
+// then exactly, which also breaks the ties of the other orders. An artist is the album artist of
+// an album, or its track artist when it has none, as [Catalog.Albums] files albums. Its ref is its
+// name. Artists without an album are left out, and so are albums without any artist.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -32,9 +33,9 @@ const (
 // Returns:
 //   - catalog.Page[catalog.Artist]: the artists, each with its album count, and how many the
 //     listing holds.
-//   - error: [catalog.ErrBadListQuery], or the query failure.
-func (c *Catalog) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
-	err := catalog.CheckListQuery(query)
+//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort], or the query failure.
+func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
+	err := catalog.CheckArtistQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
 	}
@@ -45,7 +46,7 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ListQuery) (catalog
 		FROM albums a
 		WHERE `+listedArtist+`
 		GROUP BY a.who
-		ORDER BY a.who COLLATE NOCASE, a.who
+		ORDER BY `+artistOrderBy(&query)+`
 		LIMIT ? OFFSET ?`, query.Limit, query.Offset)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, fmt.Errorf("list artists: %w", err)

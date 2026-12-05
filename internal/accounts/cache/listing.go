@@ -50,7 +50,7 @@ func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connectio
 
 // Artists returns one page of the artists behind the cache, which [Wrap] has only for a
 // connection that lists its artists. It answers from the cache when it holds a fresh answer to
-// the same query.
+// the same query in the same order.
 //
 // Parameters:
 //   - ctx: bounds the call to the listing behind the cache.
@@ -59,10 +59,10 @@ func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connectio
 // Returns:
 //   - catalog.Page[catalog.Artist]: the page, whose artists the caller may change.
 //   - error: the failure the listing behind the cache returned.
-func (b *browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+func (b *browser) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	req := request{
 		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0,
-		tracks: catalog.TrackArtist, kind: kindArtists, reversed: false,
+		tracks: catalog.TrackArtist, artists: query.Sort, kind: kindArtists, reversed: query.Reversed,
 	}
 
 	held, gen, ok := b.lookup(req)
@@ -97,7 +97,7 @@ func (b *browser) Artists(ctx context.Context, query catalog.ListQuery) (catalog
 func (b *browser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	req := request{
 		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded, lists: 0,
-		tracks: query.Sort, kind: kindTracks, reversed: query.Reversed,
+		tracks: query.Sort, artists: catalog.ArtistName, kind: kindTracks, reversed: query.Reversed,
 	}
 
 	held, gen, ok := b.lookup(req)
@@ -134,7 +134,8 @@ func (b *browser) Playlists(
 ) (catalog.Page[catalog.Playlist], error) {
 	req := request{
 		ref: "", genre: "", decade: 0, offset: query.Offset, limit: query.Limit, sort: catalog.SortAdded,
-		lists: query.Sort, tracks: catalog.TrackArtist, kind: kindPlaylists, reversed: false,
+		lists: query.Sort, tracks: catalog.TrackArtist, artists: catalog.ArtistName, kind: kindPlaylists,
+		reversed: false,
 	}
 
 	held, gen, ok := b.lookup(req)

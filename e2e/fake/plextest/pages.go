@@ -21,7 +21,7 @@ const (
 	albumType = "9"
 	// trackType is the item type of tracks in a library query.
 	trackType = "10"
-	// byTitle is the sort the fake lists artists in.
+	// byTitle is the sort that lists artists or albums by title.
 	byTitle = "titleSort"
 	// newestFirst is the sort that lists albums newest first, the order they were made in.
 	newestFirst = "addedAt:desc"
@@ -75,7 +75,16 @@ var trackSorts = map[string]func(a, b *entry) int{
 func (l *library) serveListing(resp http.ResponseWriter, req *http.Request, key string) {
 	switch req.URL.Query().Get("type") {
 	case artistType:
-		servePage(resp, req, l.artists[key], byTitle)
+		sort := req.URL.Query().Get("sort")
+
+		artists, ok := sortArtists(l.artists[key], sort)
+		if !ok {
+			http.Error(resp, "unknown artist sort", http.StatusBadRequest)
+
+			return
+		}
+
+		servePage(resp, req, artists, sort)
 	case albumType:
 		sort := req.URL.Query().Get("sort")
 
@@ -219,6 +228,35 @@ func sortTracks(tracks []*entry, sort string) ([]*entry, bool) {
 
 	sorted := slices.Clone(tracks)
 	slices.SortStableFunc(sorted, compare)
+
+	return sorted, true
+}
+
+// sortArtists returns a music library's artists in the order of an artist sort: by title or by
+// when the server added each, either way. Titles compare as their bytes do, and ties keep the
+// order the artists were made in.
+//
+// Parameters:
+//   - artists: the artists, by title.
+//   - sort: the sort parameter.
+//
+// Returns:
+//   - []*entry: the artists in the sort's order, in a new slice.
+//   - bool: whether the sort is one the fake lists artists in.
+func sortArtists(artists []*entry, sort string) ([]*entry, bool) {
+	sorted := slices.Clone(artists)
+
+	switch sort {
+	case byTitle:
+	case "titleSort:desc":
+		slices.SortStableFunc(sorted, func(a, b *entry) int { return strings.Compare(b.item.Title, a.item.Title) })
+	case newestFirst:
+		slices.SortStableFunc(sorted, func(a, b *entry) int { return cmp.Compare(b.item.AddedAt, a.item.AddedAt) })
+	case "addedAt":
+		slices.SortStableFunc(sorted, func(a, b *entry) int { return cmp.Compare(a.item.AddedAt, b.item.AddedAt) })
+	default:
+		return nil, false
+	}
 
 	return sorted, true
 }

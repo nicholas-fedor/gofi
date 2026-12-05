@@ -264,7 +264,7 @@ func listArtists(ctx context.Context, server source.Server, query catalog.ListQu
 		return catalog.Page[catalog.Artist]{}, errNotListed
 	}
 
-	return artists.Artists(ctx, query)
+	return artists.Artists(ctx, catalog.ArtistQuery{Offset: query.Offset, Limit: query.Limit})
 }
 
 // errNotListed is the failure of a listing call on a server that does not offer the listing.

@@ -307,7 +307,7 @@ func TestArtistsOpen(t *testing.T) {
 
 	s, _, files := artistsBoardState(t)
 
-	assert.Equal(t, []catalog.ListQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}, files.ArtistQueries)
+	assert.Equal(t, []catalog.ArtistQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}, files.ArtistQueries)
 
 	length, more := s.artists.Length()
 	assert.Equal(t, library.ArtistsCount, length)

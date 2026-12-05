@@ -6,6 +6,7 @@ package artists
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -14,6 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/column"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
+
+// nameZone is the Artists column's title while the source lists its artists by name. A click
+// lists them by name, or runs that order the other way while it is in use.
+type nameZone struct{}
 
 // rowZone is a row of a column of the Artists view. A click selects it and a double-click acts
 // on it as enter does. The wheel over it moves the cursor of its column.
@@ -26,8 +31,8 @@ type rowZone struct {
 
 // Click acts on a click of one of the Artists view's zones. A row moves the focus to its column
 // and selects it. That lists what the row holds in the next column, as moving the cursor there
-// does. A click on the source picker opens the source menu, which takes every click while it
-// shows.
+// does. A click on a picker opens its menu, which takes every click while it shows. A click on the
+// Artists column's title lists the artists by name, or runs that order the other way.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -40,12 +45,14 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	zone, ok := tag.(rowZone)
-	if !ok {
+	switch zone := tag.(type) {
+	case rowZone:
+		return s.point(zone.Pane, zone.Index), true
+	case nameZone:
+		return s.sortBy(catalog.ArtistName), true
+	default:
 		return nil, false
 	}
-
-	return s.point(zone.Pane, zone.Index), true
 }
 
 // Context acts on a right click of a row: it selects the row, as a click does, and gives the

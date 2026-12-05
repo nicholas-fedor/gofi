@@ -167,7 +167,7 @@ func (it *Item) PlaylistLength() time.Duration {
 func playlistOrder(sort catalog.PlaylistSort) (sortBy, sortOrder string, err error) {
 	switch sort {
 	case catalog.PlaylistAdded:
-		return "DateCreated,SortName", "Descending,Ascending", nil
+		return byDateCreated, newestThenName, nil
 	case catalog.PlaylistName:
 		return "SortName", "Ascending", nil
 	default:

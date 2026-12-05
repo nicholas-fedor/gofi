@@ -135,6 +135,18 @@ One filter applies at a time: a genre, a decade or an artist's albums replaces t
 
 Each column marks its favorites with a `*` at its left edge. A source that cannot list its artists shows `no artist list`.
 
+### Sorting Artists
+
+`ctrl+o`, or a click on the sort picker, opens the sort menu with the orders the source offers:
+
+| Order          | Lists                                    | Offered by                                               |
+|----------------|------------------------------------------|----------------------------------------------------------|
+| Name           | By name, A to Z                          | Every source                                             |
+| Albums         | The artists with the most albums first   | Your music folders, Navidrome and other Subsonic servers |
+| Recently added | The artists with the newest albums first | Your music folders, Jellyfin and Plex                    |
+
+Choosing the order in use again runs it the other way. While the artists list by name, the **Artists** column's title carries an arrow, `Artists↑` from A to Z and `Artists↓` from Z to A, and a click on it does the same. A source without the chosen order lists by name, and the choice lasts until gofi quits. A Subsonic server keeps its own name order, which skips a leading The, and runs it the other way.
+
 An artist's albums join the queue one at a time, each as soon as its tracks load, and the panel's top border reads `◐ adding 2 of 5 albums` meanwhile. Switching the source, refreshing it, or adding another artist stops the add and keeps the albums already added, and a toast says how many joined. So does an album that fails to load.
 
 ## Tracks

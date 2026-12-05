@@ -4,6 +4,7 @@
 package artists
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -79,7 +80,7 @@ func (s *State) columnOf(pane pane, area *layout.Rect, playing *queue.Item) colu
 
 	switch pane {
 	case paneArtists:
-		col.Title, col.Count, col.Loading = title, s.artists.Count(), loadingArtists
+		col.Title, col.Count, col.Loading = s.artistsTitle(), s.artists.Count(), loadingArtists
 		col.Cells = []column.CellPlace{{Col: inner, Width: end - inner, Kind: column.CellPrimary, AlignRight: false}}
 		col.Lines = s.artistLines(offset, visible)
 	case paneAlbums:
@@ -133,7 +134,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	var menus []style.Segment
 
 	if s.source != "" {
-		menus = s.pickers.Segments(s.source, "", area.Width, pal)
+		menus = s.pickers.Segments(s.source, caption.ArtistSortName(s.order.InUse()), area.Width, pal)
 	}
 
 	bare := panelOf(s, nil)
@@ -157,9 +158,29 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 
 		column.DrawColumn(cv, &col, pal)
 		markColumn(cv, which, &col)
+
+		if which == paneArtists && s.order.Offers(catalog.ArtistName) {
+			cv.Mark(box.Col+column.Inset, box.Row, canvas.Width(col.Title), 1, nameZone{})
+		}
 	}
 
 	s.pickers.Draw(cv, area, spec.Menus, pal)
+}
+
+// artistsTitle returns the Artists column's title, with an arrow while the artists list by name:
+// up while they run from A to Z, down while they run from Z to A.
+//
+// Returns:
+//   - string: the title.
+func (s *State) artistsTitle() string {
+	switch {
+	case s.order.InUse() != catalog.ArtistName:
+		return title
+	case s.order.Reversed():
+		return title + style.GlyphDescending
+	default:
+		return title + style.GlyphAscending
+	}
 }
 
 // panelOf describes the Artists panel borders: the title with the artist count, and the source

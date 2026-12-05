@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -189,6 +190,34 @@ func TestServeListingAlbumSorts(t *testing.T) {
 	})
 }
 
+// TestServeListingArtistAndTrackSorts covers the artist sorts, by title and by when the server
+// added each, either way, and every track sort the client asks for, each listing every item once
+// with the listing's total. Run the other way, a sort lists the items it lists the same as before
+// in the other order.
+func TestServeListingArtistAndTrackSorts(t *testing.T) {
+	t.Parallel()
+
+	fake := New(t, 0, [2]int{4, 0})
+
+	keys := func(kind, sort string) []string {
+		return keysOf(decode[listing](t, get(t, fake, listingTarget("3", kind, sort, 0, 50))).MediaContainer.Metadata)
+	}
+
+	byTitle := keys(artistType, "titleSort")
+	backward := keys(artistType, "titleSort:desc")
+	slices.Reverse(backward)
+	assert.Equal(t, byTitle, backward)
+
+	newest, oldest := keys(artistType, newestFirst), keys(artistType, "addedAt")
+	assert.ElementsMatch(t, byTitle, newest)
+	assert.ElementsMatch(t, newest, oldest)
+
+	every := keys(trackType, byAlbumArtist)
+	for sort := range trackSorts {
+		assert.ElementsMatch(t, every, keys(trackType, sort), sort)
+	}
+}
+
 // TestServeListingRefusals covers the listings the fake refuses: no sort, a sort other than the
 // ones gofi asks for, no page, and an item type it does not list.
 func TestServeListingRefusals(t *testing.T) {
@@ -206,7 +235,7 @@ func TestServeListingRefusals(t *testing.T) {
 		{name: "no sort", target: listingTarget("3", albumType, "", 0, 5)},
 		{name: "albums in the track sort", target: listingTarget("3", albumType, byAlbumArtist, 0, 5)},
 		{name: "albums newest last", target: listingTarget("3", albumType, "addedAt", 0, 5)},
-		{name: "artists newest first", target: listingTarget("3", artistType, newestFirst, 0, 5)},
+		{name: "artists by plays", target: listingTarget("3", artistType, mostPlayed, 0, 5)},
 		{name: "tracks by title", target: listingTarget("3", trackType, byTitle, 0, 5)},
 		{name: "a page of none", target: listingTarget("3", trackType, byAlbumArtist, 0, 0)},
 		{name: "no page", target: "/library/sections/3/all?type=9&sort=addedAt:desc"},

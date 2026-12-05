@@ -190,7 +190,7 @@ func drawList(
 	}
 
 	table.Draw(cv, &inside, &tbl, pal)
-	markColumns(cv, inside.Row, tbl.Columns, state.order.offered)
+	markColumns(cv, inside.Row, tbl.Columns, state.order.all.Menu())
 	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return rowZone{Index: index} })
 
 	return spec

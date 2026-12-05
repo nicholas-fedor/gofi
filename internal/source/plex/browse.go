@@ -49,7 +49,7 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 	case query.Sort == catalog.SortRandom:
 		return s.sample(ctx, query)
 	default:
-		listed, walkErr := s.walk(ctx, "albums", albumLister(query), catalog.ListQuery{
+		listed, walkErr := s.walk(ctx, "albums", listerOf((*pms.MediaServer).Albums, query), catalog.ListQuery{
 			Offset: query.Offset, Limit: query.Limit,
 		})
 		if walkErr != nil {
@@ -212,7 +212,9 @@ func (s *server) sample(ctx context.Context, query catalog.AlbumQuery) (catalog.
 	var drawn []pms.Metadata
 
 	for _, section := range sections {
-		listed, listErr := s.sectionPage(ctx, "albums", albumLister(query), section.Key, catalog.ListQuery{
+		list := listerOf((*pms.MediaServer).Albums, query)
+
+		listed, listErr := s.sectionPage(ctx, "albums", list, section.Key, catalog.ListQuery{
 			Offset: 0, Limit: query.Limit,
 		})
 		if listErr != nil {
@@ -298,24 +300,6 @@ func (s *server) track(track *pms.Metadata) (catalog.Track, bool) {
 		Format: plexFormat(track), Gain: plexGain(track), Year: track.ReleaseYear(), Disc: track.ParentIndex,
 		Number: track.Index, Duration: track.Length(),
 	}, ok && part.Key != "" && track.RatingKey != ""
-}
-
-// albumLister returns the lister of a music library's albums in query's order, for the walk
-// across every music library and for one library's page. Where query names a genre or a decade,
-// it lists that genre's or decade's albums, and none in a library whose albums do not carry the
-// genre.
-//
-// Parameters:
-//   - query: the listing, whose order, genre and decade are read.
-//
-// Returns:
-//   - sectionLister: the lister.
-func albumLister(query catalog.AlbumQuery) sectionLister {
-	return func(
-		server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
-	) ([]pms.Metadata, int, error) {
-		return server.Albums(ctx, sectionKey, &query, start, size)
-	}
 }
 
 // plexGain returns the gain data of a track's first file, from the server's loudness analysis

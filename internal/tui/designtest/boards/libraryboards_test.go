@@ -46,6 +46,8 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return artistsBoard, true
 	case "artists-120x36-context-menu":
 		return artistsContextBoard, true
+	case "artists-120x36-sort-menu":
+		return artistsSortMenuBoard, true
 	case "artists-120x36-adding":
 		return artistsAddingBoard, true
 	case "tracks-120x36":
@@ -363,6 +365,26 @@ func artistsBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	r.Press("1")
 	r.Press(repeat(keymap.Down, library.ArtistsArtistRow)...)
 	r.Press(keymap.Right, keymap.ListDown, keymap.ListDown)
+
+	return r
+}
+
+// artistsSortMenuBoard builds the Artists board with the sort menu open: the local files' artist
+// orders, Name in use.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func artistsSortMenuBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := artistsBoard(t, board, width, height)
+	r.Press(keymap.SortMenu)
 
 	return r
 }

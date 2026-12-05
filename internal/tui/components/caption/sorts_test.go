@@ -68,3 +68,17 @@ func TestTrackSortName(t *testing.T) {
 	assert.Equal(t, []string{"Artist", "Title", "Album", "Recently added", "Length"}, names)
 	assert.Equal(t, "TrackSort(99)", TrackSortName(catalog.TrackSort(99)))
 }
+
+// TestArtistSortName covers the name of each artist order as the Artists sort menu lists them, and
+// an order no menu names, which shows as the order names itself.
+func TestArtistSortName(t *testing.T) {
+	t.Parallel()
+
+	names := make([]string, 0, len(catalog.ArtistSorts()))
+	for _, order := range catalog.ArtistSorts() {
+		names = append(names, ArtistSortName(order))
+	}
+
+	assert.Equal(t, []string{"Name", "Albums", "Recently added"}, names)
+	assert.Equal(t, "ArtistSort(99)", ArtistSortName(catalog.ArtistSort(99)))
+}

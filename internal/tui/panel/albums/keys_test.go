@@ -255,7 +255,8 @@ func TestSortBy(t *testing.T) {
 
 	settle(t, s, s.sortBy(catalog.SortArtist))
 	assert.Equal(t, catalog.SortArtist, s.ArtistOrder())
-	assert.Equal(t, catalog.SortPlays, s.order.all, "the order chosen for every album stays")
+	s.order.offer(serverSorts(), nil)
+	assert.Equal(t, catalog.SortPlays, s.order.all.InUse(), "the order chosen for every album stays")
 }
 
 // TestSortByFlips covers choosing the order in use again, which runs it the other way where the
@@ -313,7 +314,7 @@ func TestListFavorites(t *testing.T) {
 	length, _ := s.albums.Length()
 	assert.Equal(t, 4, length)
 
-	s.order.all = catalog.SortYear
+	s.order.all.Set(catalog.SortYear)
 	assert.NotContains(t, listCanvas(t, s, 96, 20).Plain(), "↑", "the favorites list in no column's order")
 
 	settle(t, s, s.sortBy(catalog.SortYear))

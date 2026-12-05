@@ -105,16 +105,23 @@ func (s *State) listFavorites() tea.Cmd {
 //   - tea.Cmd: the commands for the first pages in the new order, or nil when the order in use
 //     stays the same.
 func (s *State) sortBy(chosen catalog.AlbumSort) tea.Cmd {
-	before, backward, favored := s.order.inUse(s.artist), s.order.reversed(s.artist), s.listsFavorites()
-	flip := chosen == before && !favored && slices.Contains(s.order.reversible, chosen)
+	listed := s.order.of(s.artist)
 
-	if s.artist.Ref != "" {
-		s.order.artist, s.order.artistReversed = chosen, flip && !backward
-	} else {
-		s.order.all, s.order.allReversed, s.order.favorites = chosen, flip && !backward, false
+	if s.listsFavorites() {
+		listed.Set(chosen)
+
+		s.order.favorites = false
+
+		return s.listAgain()
 	}
 
-	if s.order.inUse(s.artist) == before && s.order.reversed(s.artist) == backward && !favored {
+	changed := listed.Choose(chosen)
+
+	if s.artist.Ref == "" {
+		s.order.favorites = false
+	}
+
+	if !changed {
 		return nil
 	}
 
@@ -133,9 +140,9 @@ func (o sorts) InUse() int {
 	case state.shelf.menu != menuOrders:
 		return state.shelf.inUse()
 	case state.listsFavorites():
-		return len(state.order.offered)
+		return len(state.order.all.Menu())
 	default:
-		return max(slices.Index(state.order.offered, state.order.inUse(state.artist)), 0)
+		return max(slices.Index(state.order.all.Menu(), state.order.inUse(state.artist)), 0)
 	}
 }
 
@@ -157,8 +164,8 @@ func (o sorts) Names() []string {
 
 	extras := state.extras()
 
-	names := make([]string, 0, len(state.order.offered)+len(extras))
-	for _, order := range state.order.offered {
+	names := make([]string, 0, len(state.order.all.Menu())+len(extras))
+	for _, order := range state.order.all.Menu() {
 		names = append(names, caption.SortName(order))
 	}
 
@@ -188,7 +195,7 @@ func (o sorts) Rule() int {
 	case len(o.state.extras()) == 0:
 		return 0
 	default:
-		return len(o.state.order.offered)
+		return len(o.state.order.all.Menu())
 	}
 }
 
@@ -209,16 +216,16 @@ func (o sorts) Sort(at int) tea.Cmd {
 		return state.chooseShelf(at)
 	}
 
-	if at < len(state.order.offered) {
-		return state.sortBy(state.order.offered[at])
+	if at < len(state.order.all.Menu()) {
+		return state.sortBy(state.order.all.Menu()[at])
 	}
 
 	extras := state.extras()
-	if at-len(state.order.offered) >= len(extras) {
+	if at-len(state.order.all.Menu()) >= len(extras) {
 		return nil
 	}
 
-	switch extras[at-len(state.order.offered)] {
+	switch extras[at-len(state.order.all.Menu())] {
 	case extraFavorites:
 		return state.listFavorites()
 	case extraGenres:

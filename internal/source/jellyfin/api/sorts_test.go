@@ -93,3 +93,28 @@ func TestTrackOrder(t *testing.T) {
 	_, _, err := trackOrder(&catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackSort(99), Reversed: false})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 }
+
+// TestArtistOrder covers the artist orders the server lists in, by name and by when it added each,
+// either way, and the album count order it cannot list in.
+func TestArtistOrder(t *testing.T) {
+	t.Parallel()
+
+	sortBy, sortOrder, err := artistOrder(&catalog.ArtistQuery{Offset: 0, Limit: 1, Sort: catalog.ArtistName})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"SortName", "Ascending"}, []string{sortBy, sortOrder})
+
+	_, sortOrder, err = artistOrder(&catalog.ArtistQuery{Offset: 0, Limit: 1, Sort: catalog.ArtistName, Reversed: true})
+	require.NoError(t, err)
+	assert.Equal(t, "Descending", sortOrder)
+
+	sortBy, sortOrder, err = artistOrder(&catalog.ArtistQuery{Offset: 0, Limit: 1, Sort: catalog.ArtistAdded})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"DateCreated,SortName", "Descending,Ascending"}, []string{sortBy, sortOrder})
+
+	_, sortOrder, err = artistOrder(&catalog.ArtistQuery{Offset: 0, Limit: 1, Sort: catalog.ArtistAdded, Reversed: true})
+	require.NoError(t, err)
+	assert.Equal(t, "Ascending,Ascending", sortOrder)
+
+	_, _, err = artistOrder(&catalog.ArtistQuery{Offset: 0, Limit: 1, Sort: catalog.ArtistAlbums})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+}

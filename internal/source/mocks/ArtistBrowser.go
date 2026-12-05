@@ -51,7 +51,7 @@ func (_m *MockArtistBrowser) EXPECT() *MockArtistBrowser_Expecter {
 }
 
 // Artists provides a mock function for the type MockArtistBrowser
-func (_mock *MockArtistBrowser) Artists(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+func (_mock *MockArtistBrowser) Artists(ctx context.Context, q catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	ret := _mock.Called(ctx, q)
 
 	if len(ret) == 0 {
@@ -60,15 +60,15 @@ func (_mock *MockArtistBrowser) Artists(ctx context.Context, q catalog.ListQuery
 
 	var r0 catalog.Page[catalog.Artist]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) (catalog.Page[catalog.Artist], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ArtistQuery) (catalog.Page[catalog.Artist], error)); ok {
 		return returnFunc(ctx, q)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) catalog.Page[catalog.Artist]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ArtistQuery) catalog.Page[catalog.Artist]); ok {
 		r0 = returnFunc(ctx, q)
 	} else {
 		r0 = ret.Get(0).(catalog.Page[catalog.Artist])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.ListQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.ArtistQuery) error); ok {
 		r1 = returnFunc(ctx, q)
 	} else {
 		r1 = ret.Error(1)
@@ -83,20 +83,20 @@ type MockArtistBrowser_Artists_Call struct {
 
 // Artists is a helper method to define mock.On call
 //   - ctx context.Context
-//   - q catalog.ListQuery
+//   - q catalog.ArtistQuery
 func (_e *MockArtistBrowser_Expecter) Artists(ctx any, q any) *MockArtistBrowser_Artists_Call {
 	return &MockArtistBrowser_Artists_Call{Call: _e.mock.On("Artists", ctx, q)}
 }
 
-func (_c *MockArtistBrowser_Artists_Call) Run(run func(ctx context.Context, q catalog.ListQuery)) *MockArtistBrowser_Artists_Call {
+func (_c *MockArtistBrowser_Artists_Call) Run(run func(ctx context.Context, q catalog.ArtistQuery)) *MockArtistBrowser_Artists_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 catalog.ListQuery
+		var arg1 catalog.ArtistQuery
 		if args[1] != nil {
-			arg1 = args[1].(catalog.ListQuery)
+			arg1 = args[1].(catalog.ArtistQuery)
 		}
 		run(
 			arg0,
@@ -111,7 +111,7 @@ func (_c *MockArtistBrowser_Artists_Call) Return(page catalog.Page[catalog.Artis
 	return _c
 }
 
-func (_c *MockArtistBrowser_Artists_Call) RunAndReturn(run func(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.Artist], error)) *MockArtistBrowser_Artists_Call {
+func (_c *MockArtistBrowser_Artists_Call) RunAndReturn(run func(ctx context.Context, q catalog.ArtistQuery) (catalog.Page[catalog.Artist], error)) *MockArtistBrowser_Artists_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -267,11 +267,11 @@ func designSource(
 		Host: host, Sorts: sorts, Status: status, InSearch: true, PlaylistsOnly: false,
 	})
 
-	// The local files name a track's file by its Ref and list their tracks in every order, as the
-	// real local files do.
+	// The local files name a track's file by its Ref and list their artists and tracks in every
+	// order, as the real local files do.
 	if key == source.LocalKey {
 		conn.File = func(ref string) string { return ref }
-		conn.TrackSorts = catalog.TrackSorts()
+		conn.ArtistSorts, conn.TrackSorts = catalog.ArtistSorts(), catalog.TrackSorts()
 	}
 
 	return conn

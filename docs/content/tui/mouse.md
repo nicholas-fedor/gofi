@@ -55,6 +55,7 @@ The panels' borders hold more controls:
 
 - **Albums**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. A click on the **Album**, **Artist**, **Year** or **Added** column title sorts by Name, Artist, Year or Recently added, when the source offers that order.
 - **Playlists**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. The column titles sort nothing.
+- **Artists**: the source picker opens the source menu, and the sort picker the sort menu. A click on the **Artists** column title sorts by name, or runs that order the other way.
 - **Album and playlist detail**: **▶ Play**, **⇄ Shuffle** and **+ Add to queue**, and `esc back`.
 - **Tracks**: the source picker opens the source menu, and the sort picker the sort menu. A click on the **Title**, **Artist**, **Album** or **Length** column title sorts by it, when the source offers that order.
 - **Now playing**: **Details** and **Lyrics** show the view's [details or lyrics](/tui/now-playing/#lyrics). Over lyrics that are not synced, the wheel scrolls them.

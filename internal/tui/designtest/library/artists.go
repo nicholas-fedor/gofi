@@ -29,7 +29,7 @@ type ArtistsBrowser struct {
 	// ArtistList holds the artists, sorted by name.
 	ArtistList []catalog.Artist
 	// ArtistQueries records the artist queries, in order.
-	ArtistQueries []catalog.ListQuery
+	ArtistQueries []catalog.ArtistQuery
 	// AlbumQueries records the album queries, in order.
 	AlbumQueries []catalog.AlbumQuery
 	// TrackRefs records the album refs AlbumTracks was asked for, in order.
@@ -121,10 +121,11 @@ func (b *ArtistsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (
 // Returns:
 //   - catalog.Page[catalog.Artist]: the page.
 //   - error: the context's error, or Err.
-func (b *ArtistsBrowser) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
+func (b *ArtistsBrowser) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	b.ArtistQueries = append(b.ArtistQueries, query)
 
-	return pageOf(ctx, b.Err, b.ArtistList, query, b.Total, "list artists")
+	return pageOf(ctx, b.Err, b.ArtistList, catalog.ListQuery{Offset: query.Offset, Limit: query.Limit}, b.Total,
+		"list artists")
 }
 
 // ArtistsBoard returns the local files as the Artists board lists them: 24 named artists padded

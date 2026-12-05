@@ -390,7 +390,7 @@ func TestArtistsInModel(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		// firstPage is the one page of artists a listing from the top asks for.
-		firstPage := []catalog.ListQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}
+		firstPage := []catalog.ArtistQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}
 
 		files, server := library.ArtistsBoard(), library.ArtistsBoard()
 

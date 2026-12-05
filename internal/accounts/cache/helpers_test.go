@@ -318,7 +318,9 @@ func ask(ctx context.Context, conn source.Connection, req request) (answer, erro
 			return answer{}, errNoListing
 		}
 
-		page, err := conn.Artists.Artists(ctx, catalog.ListQuery{Offset: req.offset, Limit: req.limit})
+		page, err := conn.Artists.Artists(ctx, catalog.ArtistQuery{
+			Offset: req.offset, Limit: req.limit, Sort: req.artists, Reversed: req.reversed,
+		})
 
 		return answer{artists: page}, err
 	case kindTracks:

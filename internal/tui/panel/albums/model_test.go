@@ -315,8 +315,9 @@ func TestNew(t *testing.T) {
 
 	assert.Empty(t, s.source)
 	assert.Equal(t, listedArtist{Ref: "", Name: ""}, s.artist)
-	assert.Equal(t, catalog.SortYear, s.order.artist)
-	assert.Equal(t, catalog.SortAdded, s.order.all)
+	s.order.offer(localSorts(), nil)
+	assert.Equal(t, catalog.SortYear, s.order.artist.InUse())
+	assert.Equal(t, catalog.SortAdded, s.order.all.InUse())
 	assert.Equal(t, 1, s.grid.Visible())
 	assert.Nil(t, s.load(), "there is no source to list")
 }
@@ -346,7 +347,7 @@ func TestShow(t *testing.T) {
 	s.Show()
 
 	assert.Equal(t, "Local", s.source)
-	assert.Equal(t, localSorts(), s.order.offered)
+	assert.Equal(t, localSorts(), s.order.all.Menu())
 	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.albums.Visible(compactRows))
 	assert.Empty(t, s.held)
 
@@ -358,7 +359,7 @@ func TestShow(t *testing.T) {
 	s.Show()
 
 	assert.Empty(t, s.source)
-	assert.Equal(t, []catalog.AlbumSort{catalog.SortAdded}, s.order.offered)
+	assert.Equal(t, []catalog.AlbumSort{catalog.SortAdded}, s.order.all.Menu())
 }
 
 // TestRescan covers listing the local files again with the cursor kept. The album under it is
@@ -476,19 +477,20 @@ func TestOrders(t *testing.T) {
 			t.Parallel()
 
 			o := newOrder()
-			o.all, o.artist = tt.all, tt.artist
+			o.all.Set(tt.all)
+			o.artist.Set(tt.artist)
 			o.offer(tt.offered, nil)
 
-			assert.Equal(t, tt.want, o.offered)
+			assert.Equal(t, tt.want, o.all.Menu())
+			assert.Equal(t, tt.want, o.artist.Menu())
 			assert.Equal(t, tt.wantAll, o.inUse(every))
 			assert.Equal(t, tt.wantArtist, o.inUse(one))
-			assert.Equal(t, tt.wantArtist, catalog.SupportedSort(o.offered, o.artist))
 			assert.Equal(t, tt.samplesAll, o.inUse(every) == catalog.SortRandom)
 			assert.Equal(t, tt.sampleArt, o.inUse(one) == catalog.SortRandom)
 
 			if len(tt.offered) > 0 {
 				tt.offered[0] = catalog.SortRandom
-				assert.Equal(t, catalog.SortAdded, o.offered[0], "the orders are a copy")
+				assert.Equal(t, catalog.SortAdded, o.all.Menu()[0], "the orders are a copy")
 			}
 		})
 	}
@@ -505,5 +507,6 @@ func TestFavoritesOnlyOrder(t *testing.T) {
 	assert.True(t, o.favoritesOnly(listedArtist{Ref: "", Name: ""}, true))
 	assert.False(t, o.favoritesOnly(listedArtist{Ref: "", Name: ""}, false), "gofi keeps no favorites")
 	assert.False(t, o.favoritesOnly(listedArtist{Ref: "ar-1", Name: "Air"}, true), "one artist's albums list in an order alone")
-	assert.Equal(t, catalog.SortYear, o.chosen(listedArtist{Ref: "ar-1", Name: "Air"}))
+	o.offer(localSorts(), nil)
+	assert.Equal(t, catalog.SortYear, o.inUse(listedArtist{Ref: "ar-1", Name: "Air"}))
 }

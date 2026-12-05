@@ -7,6 +7,16 @@ import (
 	"context"
 )
 
+// Page is one page of a listing, such as a page of a source's albums.
+type Page[T any] struct {
+	// Items are the page's entries in listing order. A page holds fewer than its query asked for
+	// only at the end of the listing.
+	Items []T
+	// Total is how many entries the whole listing holds, or [TotalUnknown] when the source does
+	// not say.
+	Total int
+}
+
 // collectMost is the most entries [Collect] reads of one listing, as many as a playlist of gofi's
 // own holds.
 const collectMost = 100_000

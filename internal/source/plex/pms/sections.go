@@ -108,11 +108,13 @@ func (s *MediaServer) AllTracks(
 	return s.sectionPage(ctx, sectionKey, url.Values{typeParam: {trackType}, "sort": {order}}, start, size)
 }
 
-// Artists returns one page of a music library's artists, sorted by name.
+// Artists returns one page of a music library's artists by name or by when the server added each,
+// either way.
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - sectionKey: the library's key.
+//   - query: the listing's order and direction. Its offset and limit are not read.
 //   - start: how many artists to skip.
 //   - size: the most artists to return, at least 1.
 //
@@ -120,9 +122,17 @@ func (s *MediaServer) AllTracks(
 //   - []Metadata: the artists, none past the end.
 //   - int: the number of artists in the library.
 //   - error: an error before any request for a key that is not all digits or a page that starts
-//     before the first item or holds none, or the call failure.
-func (s *MediaServer) Artists(ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
-	return s.sectionPage(ctx, sectionKey, url.Values{typeParam: {artistType}, "sort": {byTitle}}, start, size)
+//     before the first item or holds none, [catalog.ErrUnsupportedSort] for an order the server
+//     cannot list artists in, or the call failure.
+func (s *MediaServer) Artists(
+	ctx context.Context, sectionKey string, query *catalog.ArtistQuery, start, size int,
+) ([]Metadata, int, error) {
+	order, err := artistOrder(query)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return s.sectionPage(ctx, sectionKey, url.Values{typeParam: {artistType}, "sort": {order}}, start, size)
 }
 
 // sectionPage returns one page of a music library's items, through a single request. A page of

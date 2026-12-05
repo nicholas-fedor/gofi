@@ -94,12 +94,12 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 // Returns:
 //   - int: the entry.
 func (o sorts) InUse() int {
-	orders := o.state.order.menu()
+	orders := o.state.order.Menu()
 	if o.state.favorites {
 		return len(orders)
 	}
 
-	return max(slices.Index(orders, o.state.order.inUse()), 0)
+	return max(slices.Index(orders, o.state.order.InUse()), 0)
 }
 
 // Names returns the sort menu's entries: the orders, then Favorites only while gofi keeps
@@ -108,7 +108,7 @@ func (o sorts) InUse() int {
 // Returns:
 //   - []string: the entries, or nil while the menu would offer the order in use alone.
 func (o sorts) Names() []string {
-	orders := o.state.order.menu()
+	orders := o.state.order.Menu()
 	names := make([]string, 0, len(orders)+1)
 
 	for _, order := range orders {
@@ -136,7 +136,7 @@ func (o sorts) Rule() int {
 		return 0
 	}
 
-	return len(o.state.order.menu())
+	return len(o.state.order.Menu())
 }
 
 // Sort lists every track in the order chosen, or the favorite tracks alone after the orders.
@@ -147,7 +147,7 @@ func (o sorts) Rule() int {
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil when the view lists them already.
 func (o sorts) Sort(at int) tea.Cmd {
-	orders := o.state.order.menu()
+	orders := o.state.order.Menu()
 	if at < len(orders) {
 		return o.state.sortBy(orders[at])
 	}
@@ -269,7 +269,7 @@ func (s *State) sortText() string {
 		return caption.FavoritesOnly
 	}
 
-	return caption.TrackSortName(s.order.inUse())
+	return caption.TrackSortName(s.order.InUse())
 }
 
 // sortBy chooses the order every track lists in, which stays for the session, and lists every
@@ -283,12 +283,15 @@ func (s *State) sortText() string {
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil when the listing stays the same.
 func (s *State) sortBy(chosen catalog.TrackSort) tea.Cmd {
-	before, backward, favored := s.order.inUse(), s.order.flipped(), s.favorites
-	flip := chosen == before && !favored && slices.Contains(s.order.offered, chosen)
+	if s.favorites {
+		s.order.Set(chosen)
 
-	s.order.chosen, s.order.reversed, s.favorites = chosen, flip && !backward, false
+		s.favorites = false
 
-	if s.order.inUse() == before && s.order.flipped() == backward && !favored {
+		return s.listAgain()
+	}
+
+	if !s.order.Choose(chosen) {
 		return nil
 	}
 

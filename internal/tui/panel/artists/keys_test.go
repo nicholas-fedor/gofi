@@ -210,7 +210,7 @@ func TestArtistsAdd(t *testing.T) {
 		t.Parallel()
 
 		s, _, files := artistsBoardState(t)
-		s.order = func() catalog.AlbumSort { return catalog.SortName }
+		s.albumOrder = func() catalog.AlbumSort { return catalog.SortName }
 		s.focus = paneArtists
 
 		listing, ok := s.Key("a", "")

@@ -67,7 +67,7 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 | `f`                  | Albums, detail, Artists, Tracks, Playlists            | Find albums, artists, tracks or playlists in the source you browse           |
 | `ctrl+s`             | Albums, Artists, Tracks, Playlists                    | Source menu                                                                  |
 | `[`, `]`             | Albums, Artists, Tracks, Playlists, detail            | Previous or next source                                                      |
-| `ctrl+o`             | Albums, Tracks, Playlists                             | Sort menu. Albums and Tracks offer Favorites only while gofi keeps favorites |
+| `ctrl+o`             | Albums, Artists, Tracks, Playlists                    | Sort menu. Albums and Tracks offer Favorites only while gofi keeps favorites |
 | `v`                  | Albums, Playlists                                     | List or grid                                                                 |
 | `v`                  | Now playing                                           | Details or lyrics                                                            |
 | `a`                  | Albums, Artists, Tracks, Playlists, detail            | Add what the cursor is on to the queue                                       |

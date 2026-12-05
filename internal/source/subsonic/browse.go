@@ -4,8 +4,10 @@
 package subsonic
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -65,13 +67,18 @@ func (s *server) Shelves() source.Shelves {
 }
 
 // Orders returns the orders the server lists in beyond the album orders every server offers: the
-// year order the other way, newest first, through getAlbumList2. It lists its songs in search3's
-// order alone.
+// year order the other way, newest first, through getAlbumList2, and artists by name or by their
+// album counts, either way, which gofi sorts from getArtists. It lists its songs in search3's order
+// alone.
 //
 // Returns:
 //   - source.Orders: the orders.
 func (s *server) Orders() source.Orders {
-	return source.Orders{Reversible: []catalog.AlbumSort{catalog.SortYear}, Tracks: nil}
+	return source.Orders{
+		Reversible: []catalog.AlbumSort{catalog.SortYear},
+		Artists:    []catalog.ArtistSort{catalog.ArtistName, catalog.ArtistAlbums},
+		Tracks:     nil,
+	}
 }
 
 // albumList returns one page of the getAlbumList2 list in query.Sort's order, in as many calls
@@ -193,8 +200,9 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 }
 
 // Artists returns one page of the server's artists, cut from the whole index one getArtists
-// call returns. The index keeps the server's order, which is by name with leading articles
-// such as The ignored. So the page is not sorted again.
+// call returns. By name the index keeps the server's order, which ignores leading articles such as
+// The, and run the other way it turns that order around. By album count the artists with the most
+// albums come first, or the fewest run the other way, with ties in the server's name order.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -203,11 +211,16 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 // Returns:
 //   - catalog.Page[catalog.Artist]: the artists, each with the album count the server sends,
 //     and how many the index holds.
-//   - error: [catalog.ErrBadListQuery], or the call failure.
-func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.Page[catalog.Artist], error) {
-	err := catalog.CheckListQuery(query)
+//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for the order by when each
+//     was added, which getArtists does not say, or the call failure.
+func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
+	err := catalog.CheckArtistQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
+	}
+
+	if query.Sort == catalog.ArtistAdded {
+		return catalog.Page[catalog.Artist]{}, fmt.Errorf("%w: artists by %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -217,6 +230,8 @@ func (s *server) Artists(ctx context.Context, query catalog.ListQuery) (catalog.
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, err
 	}
+
+	sortArtists(artists, &query)
 
 	return catalog.Page[catalog.Artist]{
 		Items: catalog.Convert(catalog.PageItems(artists, query.Offset, query.Limit), s.artist), Total: len(artists),
@@ -335,4 +350,23 @@ func decades(context.Context) ([]int, error) {
 	}
 
 	return listed, nil
+}
+
+// sortArtists puts the server's artists in a query's order, either way, in place. They arrive in
+// the server's name order. By album count the sort is stable, so ties keep that order.
+//
+// Parameters:
+//   - artists: the artists, in the server's name order.
+//   - query: the listing, whose order and direction are read, by name or by album count.
+func sortArtists(artists []api.Artist, query *catalog.ArtistQuery) {
+	switch {
+	case query.Sort == catalog.ArtistAlbums && query.Reversed:
+		slices.SortStableFunc(artists, func(a, b api.Artist) int { return cmp.Compare(a.AlbumCount, b.AlbumCount) })
+	case query.Sort == catalog.ArtistAlbums:
+		slices.SortStableFunc(artists, func(a, b api.Artist) int { return cmp.Compare(b.AlbumCount, a.AlbumCount) })
+	case query.Reversed:
+		slices.Reverse(artists)
+	default:
+		// By name the server's order stands.
+	}
 }
