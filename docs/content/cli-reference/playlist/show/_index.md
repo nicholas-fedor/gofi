@@ -7,7 +7,7 @@ type: docs
 
 List a playlist's entries, with their positions
 
-List a playlist's entries, with the positions playlist remove and move take, and why an entry cannot play when it cannot: source removed, or missing.
+List a playlist's entries with the positions playlist remove and move take. An entry that cannot play says why, as source removed or missing.
 
 ## Usage
 

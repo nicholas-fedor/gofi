@@ -7,7 +7,7 @@ type: docs
 
 List the favorites, newest first
 
-List the favorites, newest first, with their kind, or only those of one kind with --kind, and why one cannot play when it cannot: source removed, or missing.
+List the favorites with their kind, newest first. --kind lists only those of one kind. A favorite that cannot play says why, as source removed or missing.
 
 ## Usage
 

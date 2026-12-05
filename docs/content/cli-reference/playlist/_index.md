@@ -7,7 +7,7 @@ type: docs
 
 Create, edit and play your own playlists
 
-Keep playlists of your own in gofi, mixing tracks and podcast episodes from any source. A playlist's name joins the words you give it. Entries whose source is gone, such as a removed server or a moved file, stay in the playlist, are shown as unavailable, and are skipped when it plays.
+Keep playlists of your own in gofi, mixing tracks and podcast episodes from any source. A playlist's name joins the words you give it. An entry stays when its source is gone, such as a removed server or a moved file. It shows as unavailable, and the playlist passes over it when it plays.
 
 ## Usage
 

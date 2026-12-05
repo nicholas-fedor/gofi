@@ -7,7 +7,7 @@ type: docs
 
 Delete every play from the history
 
-Delete every play from the history, after asking on the terminal. --yes clears without asking, and without a terminal to ask on, clear needs it.
+Delete every play from the history, after asking on the terminal. --yes clears without asking. Without a terminal to ask on, clear needs it.
 
 ## Usage
 

@@ -7,7 +7,7 @@ type: docs
 
 List what you played recently, newest first
 
-List what you played recently, newest first, with when each play started. A track, a podcast episode or a station counts as played once you heard it for 30 seconds, or to its end when it is shorter, once each time it starts. A station's play shows the title its stream named then. gofi keeps the newest 10000 plays.
+List what you played recently, newest first, with when each play started. A track, a podcast episode or a station counts as played once each time it starts, after you heard 30 seconds of it. A shorter one counts once you heard it to its end. A station's play shows the title its stream named then. gofi keeps the newest 10000 plays.
 
 ## Usage
 

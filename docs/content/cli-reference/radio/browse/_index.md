@@ -7,7 +7,7 @@ type: docs
 
 List the tags, countries or languages of radio-browser.info's stations
 
-List the tags, the countries or the languages of radio-browser.info's working stations, with how many stations each has, most first. Pass one to gofi radio search with --tag, --country or --language.
+List the tags, the countries or the languages of radio-browser.info's working stations. Each shows how many stations have it, most first. Pass one to gofi radio search with --tag, --country or --language.
 
 ## Usage
 

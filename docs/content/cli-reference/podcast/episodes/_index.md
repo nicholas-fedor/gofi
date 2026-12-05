@@ -7,7 +7,7 @@ type: docs
 
 List a podcast's episodes, newest first
 
-List a podcast's episodes, newest first, with their numbers, which podcast play takes.
+List a podcast's episodes, newest first. Each has the number podcast play takes.
 
 ## Usage
 

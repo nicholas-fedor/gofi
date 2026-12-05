@@ -72,5 +72,5 @@ func (xf *ExportFlags) Bind(flags *pflag.FlagSet) {
 func (pf *PlayFlags) Bind(flags *pflag.FlagSet) {
 	// --episode: The episode to play.
 	flags.StringVarP(&pf.Episode, "episode", "e", "",
-		"Episode to play, by its number in podcast episodes, 1 for the newest, or its title")
+		"Episode to play, by its title or its number in podcast episodes (1 is the newest)")
 }

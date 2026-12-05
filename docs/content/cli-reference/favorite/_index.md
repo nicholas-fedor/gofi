@@ -7,7 +7,7 @@ type: docs
 
 Mark tracks, albums, artists and stations as favorites
 
-Keep favorites of your own in gofi: tracks and podcast episodes, albums and artists from any source, and your radio stations. A favorite whose source is gone, such as a removed server, a moved file or a removed station, stays and is shown as unavailable.
+Keep favorites of your own in gofi: tracks and podcast episodes, albums and artists from any source, and your radio stations. A favorite stays when its source is gone, such as a removed server or a moved file, and shows as unavailable.
 
 ## Usage
 

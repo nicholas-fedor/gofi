@@ -7,7 +7,7 @@ type: docs
 
 Subscribe to every podcast of an OPML subscription list
 
-Subscribe to every podcast of an OPML subscription list, such as another podcast app exports. A private feed in the list, whose URL has a user name or a query string, keeps its URL in the secrets store, and is added while gofi is closed.
+Subscribe to every podcast of an OPML subscription list, such as another podcast app exports. A feed whose URL has a user name or a query string is private. Its URL goes into the secrets store, and it is added while gofi is closed.
 
 ## Usage
 

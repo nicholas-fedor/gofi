@@ -30,8 +30,9 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Use:   "history",
 		Short: "List what you played recently, newest first",
 		Long: "List what you played recently, newest first, with when each play started. A track, a podcast " +
-			"episode or a station counts as played once you heard it for 30 seconds, or to its end when it is " +
-			"shorter, once each time it starts. A station's play shows the title its stream named then. gofi " +
+			"episode or a station counts as played once each time it starts, after you heard 30 seconds of it. " +
+			"A shorter one counts once you heard it to its end. A station's play shows the title its stream " +
+			"named then. gofi " +
 			"keeps the newest 10000 plays.",
 		Example: "  gofi history\n  gofi history --limit 10",
 		Args:    cobra.NoArgs,
@@ -59,8 +60,8 @@ func clearCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "clear",
 		Short: "Delete every play from the history",
-		Long: "Delete every play from the history, after asking on the terminal. --yes clears without asking, " +
-			"and without a terminal to ask on, clear needs it.",
+		Long: "Delete every play from the history, after asking on the terminal. --yes clears without asking. " +
+			"Without a terminal to ask on, clear needs it.",
 		Example: "  gofi history clear\n  gofi history clear --yes",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

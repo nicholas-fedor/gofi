@@ -30,8 +30,8 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Use:   "favorite",
 		Short: "Mark tracks, albums, artists and stations as favorites",
 		Long: "Keep favorites of your own in gofi: tracks and podcast episodes, albums and artists from any " +
-			"source, and your radio stations. A favorite whose source is gone, such as a removed server, a " +
-			"moved file or a removed station, stays and is shown as unavailable.",
+			"source, and your radio stations. A favorite stays when its source is gone, such as a removed " +
+			"server or a moved file, and shows as unavailable.",
 		Args: cobra.NoArgs,
 	}
 
@@ -65,8 +65,8 @@ func changeCommand(
 	cmd := &cobra.Command{
 		Use:   name + " --current [--album | --artist] | --station NAME",
 		Short: short,
-		Long: short + ". --current takes the track playing, or the one a stopped queue is on, and while a " +
-			"radio station plays, the station. While gofi is closed, it is the one in the queue gofi resumes. " +
+		Long: short + ". --current takes the track playing, or the one a stopped queue is on. While a radio " +
+			"station plays, it takes the station. While gofi is closed, it is the one in the queue gofi resumes. " +
 			"--album and --artist take that track's album or artist instead. --station takes one of your " +
 			"radio stations by its name.",
 		Example: "  gofi favorite " + name + " --current\n  gofi favorite " + name + " --current --album\n" +
@@ -107,8 +107,8 @@ func listCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List the favorites, newest first",
-		Long: "List the favorites, newest first, with their kind, or only those of one kind with --kind, and " +
-			"why one cannot play when it cannot: source removed, or missing.",
+		Long: "List the favorites with their kind, newest first. --kind lists only those of one kind. A " +
+			"favorite that cannot play says why, as source removed or missing.",
 		Example: "  gofi favorite list\n  gofi favorite list --kind album",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

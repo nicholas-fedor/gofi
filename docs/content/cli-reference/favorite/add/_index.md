@@ -7,7 +7,7 @@ type: docs
 
 Mark the track playing, its album or artist, or a station as a favorite
 
-Mark the track playing, its album or artist, or a station as a favorite. --current takes the track playing, or the one a stopped queue is on, and while a radio station plays, the station. While gofi is closed, it is the one in the queue gofi resumes. --album and --artist take that track's album or artist instead. --station takes one of your radio stations by its name.
+Mark the track playing, its album or artist, or a station as a favorite. --current takes the track playing, or the one a stopped queue is on. While a radio station plays, it takes the station. While gofi is closed, it is the one in the queue gofi resumes. --album and --artist take that track's album or artist instead. --station takes one of your radio stations by its name.
 
 ## Usage
 

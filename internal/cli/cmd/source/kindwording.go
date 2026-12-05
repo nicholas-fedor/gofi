@@ -172,10 +172,10 @@ func youTubeHelp(decl *accounts.Declaration) string {
 		"--cookies-from-browser has yt-dlp read your YouTube session from a browser for your playlists, " +
 		"searches and playback, and gofi keeps only the browser and profile names. --google lists your " +
 		"playlists through the YouTube Data API with your own Google Cloud OAuth client of the TVs and " +
-		"Limited Input devices type: gofi asks for its client ID and secret on the terminal, shows a code to " +
-		"enter at google.com/device, and keeps the client and the refresh token in the secrets store. " +
+		"Limited Input devices type. gofi asks for its client ID and secret on the terminal and shows a code " +
+		"to enter at google.com/device. It keeps the client and the refresh token in the secrets store. " +
 		"Search and playback stay anonymous with a Google account alone. With both, your playlists list " +
-		"through the API, and Watch later, History, search and playback read the browser's session."
+		"through the API. Watch later, History, search and playback then read the browser's session."
 }
 
 // soundCloudHelp returns the full help of source add soundcloud.
@@ -194,10 +194,11 @@ func soundCloudHelp(decl *accounts.Declaration) string {
 		redirect = app.Redirect
 	}
 
-	return "Add your SoundCloud account through SoundCloud's API, with your own app, which you register at " +
-		"soundcloud.com/you/apps and SoundCloud reviews. Register " + redirect + " as its " +
-		"redirect URI. gofi asks for the app's client ID and secret on the terminal, never as flags, prints a " +
-		"link to sign in, and keeps the client and the account's refresh token in the secrets store. When the " +
+	return "Add your SoundCloud account through SoundCloud's API with your own app. You register the app at " +
+		"soundcloud.com/you/apps, and SoundCloud reviews it. Register " + redirect + " as its " +
+		"redirect URI. gofi asks for the app's client ID and secret on the terminal, never as flags. It " +
+		"prints a link to sign in, then keeps the client and the account's refresh token in the secrets " +
+		"store. When the " +
 		"browser runs on this machine, gofi finishes the sign-in once it reaches " + redirect +
 		". When it runs on another machine, such as over SSH, paste the address it ended on. The source is " +
 		"called " + decl.DefaultName + " unless you name it, and shows in gofi from its next start."

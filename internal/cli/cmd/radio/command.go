@@ -62,10 +62,10 @@ func addCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add NAME URL | --from-browser ID [NAME]",
 		Short: "Add a station by its stream URL, or one radio-browser.info lists",
-		Long: "Add a station by its name and stream URL, or pick one radio-browser.info lists with " +
-			"--from-browser and the ID gofi radio search shows, or the station's full ID. A station picked " +
-			"from radio-browser keeps its name, unless NAME gives another, and its genre, country, codec, " +
-			"bitrate, homepage and logo, and each play of it tells radio-browser the station was started. " +
+		Long: "Add a station by its name and stream URL. Or pick one radio-browser.info lists with " +
+			"--from-browser and either the ID gofi radio search shows or the station's full ID. A station " +
+			"picked from radio-browser keeps its genre, country, codec, bitrate, homepage and logo. It keeps " +
+			"its name too, unless NAME gives another. Each play of it tells radio-browser the station was started. " +
 			"The logo shows in the cover's place while the station's stream names no art.",
 		Example: `  gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
   gofi radio add FIP https://icecast.radiofrance.fr/fip-midfi.mp3 --genre "Jazz / eclectic" --country FR
@@ -119,7 +119,7 @@ func searchCommand(rootFlags *root.Flags) *cobra.Command {
 		Long: "Find working stations in radio-browser.info, the community station directory, by a part of " +
 			"their name and the filters given. The table shows each station's name, codec, bitrate, country, " +
 			"first tags and an ID that gofi radio add --from-browser takes. With no query and no filter, it " +
-			"lists the stations with the most votes, or with --order clicks those started most in the last day.",
+			"lists the stations with the most votes. With --order clicks it lists those started most in the last day.",
 		Example: `  gofi radio search groove salad
   gofi radio search --tag jazz --country FR --order clicks
   gofi radio search --codec FLAC --limit 50
@@ -153,8 +153,8 @@ func browseCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "browse tags|countries|languages",
 		Short: "List the tags, countries or languages of radio-browser.info's stations",
-		Long: "List the tags, the countries or the languages of radio-browser.info's working stations, " +
-			"with how many stations each has, most first. Pass one to gofi radio search with --tag, " +
+		Long: "List the tags, the countries or the languages of radio-browser.info's working stations. " +
+			"Each shows how many stations have it, most first. Pass one to gofi radio search with --tag, " +
 			"--country or --language.",
 		Example: `  gofi radio browse tags --limit 30
   gofi radio browse countries`,

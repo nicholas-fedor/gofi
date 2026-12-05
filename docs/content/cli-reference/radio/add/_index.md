@@ -7,7 +7,7 @@ type: docs
 
 Add a station by its stream URL, or one radio-browser.info lists
 
-Add a station by its name and stream URL, or pick one radio-browser.info lists with --from-browser and the ID gofi radio search shows, or the station's full ID. A station picked from radio-browser keeps its name, unless NAME gives another, and its genre, country, codec, bitrate, homepage and logo, and each play of it tells radio-browser the station was started. The logo shows in the cover's place while the station's stream names no art.
+Add a station by its name and stream URL. Or pick one radio-browser.info lists with --from-browser and either the ID gofi radio search shows or the station's full ID. A station picked from radio-browser keeps its genre, country, codec, bitrate, homepage and logo. It keeps its name too, unless NAME gives another. Each play of it tells radio-browser the station was started. The logo shows in the cover's place while the station's stream names no art.
 
 ## Usage
 

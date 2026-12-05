@@ -40,8 +40,8 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		Use:   "playlist",
 		Short: "Create, edit and play your own playlists",
 		Long: "Keep playlists of your own in gofi, mixing tracks and podcast episodes from any source. A " +
-			"playlist's name joins the words you give it. Entries whose source is gone, such as a removed " +
-			"server or a moved file, stay in the playlist, are shown as unavailable, and are skipped when it plays.",
+			"playlist's name joins the words you give it. An entry stays when its source is gone, such as a " +
+			"removed server or a moved file. It shows as unavailable, and the playlist passes over it when it plays.",
 		Args: cobra.NoArgs,
 	}
 
@@ -95,8 +95,8 @@ func showCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "show NAME...",
 		Short: "List a playlist's entries, with their positions",
-		Long: "List a playlist's entries, with the positions playlist remove and move take, and why an " +
-			"entry cannot play when it cannot: source removed, or missing.",
+		Long: "List a playlist's entries with the positions playlist remove and move take. An entry that " +
+			"cannot play says why, as source removed or missing.",
 		Args: cobra.MinimumNArgs(1),
 		RunE: owner.Reading(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 			return showPlaylist(cmd.Context(), cmd.OutOrStdout(), sess, strings.Join(args, " "))
@@ -156,8 +156,8 @@ func deleteCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "delete NAME...",
 		Short: "Delete a playlist",
-		Long: "Delete a playlist with its entries, after asking on the terminal. --yes deletes without asking, " +
-			"and without a terminal to ask on, delete needs it. A playlist whose entries change while delete " +
+		Long: "Delete a playlist with its entries, after asking on the terminal. --yes deletes without asking. " +
+			"Without a terminal to ask on, delete needs it. A playlist whose entries change while delete " +
 			"asks is kept.",
 		Example: `  gofi playlist delete Road Trip
   gofi playlist delete Road Trip --yes`,

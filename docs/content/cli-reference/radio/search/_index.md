@@ -7,7 +7,7 @@ type: docs
 
 Find stations in radio-browser.info
 
-Find working stations in radio-browser.info, the community station directory, by a part of their name and the filters given. The table shows each station's name, codec, bitrate, country, first tags and an ID that gofi radio add --from-browser takes. With no query and no filter, it lists the stations with the most votes, or with --order clicks those started most in the last day.
+Find working stations in radio-browser.info, the community station directory, by a part of their name and the filters given. The table shows each station's name, codec, bitrate, country, first tags and an ID that gofi radio add --from-browser takes. With no query and no filter, it lists the stations with the most votes. With --order clicks it lists those started most in the last day.
 
 ## Usage
 

@@ -7,7 +7,7 @@ type: docs
 
 Delete a playlist
 
-Delete a playlist with its entries, after asking on the terminal. --yes deletes without asking, and without a terminal to ask on, delete needs it. A playlist whose entries change while delete asks is kept.
+Delete a playlist with its entries, after asking on the terminal. --yes deletes without asking. Without a terminal to ask on, delete needs it. A playlist whose entries change while delete asks is kept.
 
 ## Usage
 

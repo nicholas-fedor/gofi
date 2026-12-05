@@ -55,8 +55,9 @@ func addCommand(rootFlags *root.Flags) *cobra.Command {
 		Use:   "add URL | -",
 		Short: "Subscribe to a podcast by its feed URL",
 		Long: "Subscribe to a podcast by its feed URL. A private feed's URL carries a token or a password, " +
-			"so it stays off the command line: with - in place of the URL, gofi asks for it without showing " +
-			"it, and keeps it in the secrets store. A URL with a user name or a query string is private, and " +
+			"so it stays off the command line. With - in place of the URL, gofi asks for it without showing " +
+			"it. It keeps a private feed's URL in the secrets store. A URL with a user name or a query " +
+			"string is private, and " +
 			"so is one added with --private, for a feed whose token is in its path. gofi asks for the secrets " +
 			"file's passphrase when your credentials live there. A private feed is added while gofi is closed.",
 		Example: `  gofi podcast add https://feeds.example.com/song-exploder.xml
@@ -106,7 +107,7 @@ func episodesCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "episodes NAME...",
 		Short:   "List a podcast's episodes, newest first",
-		Long:    "List a podcast's episodes, newest first, with their numbers, which podcast play takes.",
+		Long:    "List a podcast's episodes, newest first. Each has the number podcast play takes.",
 		Example: `  gofi podcast episodes "Song Exploder" --limit 5`,
 		Args:    cobra.MinimumNArgs(1),
 		RunE: owner.Reading(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
@@ -173,7 +174,7 @@ func playCommand(rootFlags *root.Flags) *cobra.Command {
 		Use:   "play NAME...",
 		Short: "Play an episode in the running gofi, where it stopped",
 		Long: "Play an episode of a podcast in the running gofi, from where it stopped. --episode names it by " +
-			"its number in podcast episodes, 1 for the newest, or its title. Without it, the newest episode " +
+			"its title or its number in podcast episodes, where 1 is the newest. Without it, the newest episode " +
 			"stopped partway plays, else the newest one not finished.",
 		Example: `  gofi podcast play Song Exploder
   gofi podcast play Song Exploder --episode 3`,
@@ -201,8 +202,8 @@ func importCommand(rootFlags *root.Flags) *cobra.Command {
 		Use:   "import OPML",
 		Short: "Subscribe to every podcast of an OPML subscription list",
 		Long: "Subscribe to every podcast of an OPML subscription list, such as another podcast app exports. " +
-			"A private feed in the list, whose URL has a user name or a query string, keeps its URL in the " +
-			"secrets store, and is added while gofi is closed.",
+			"A feed whose URL has a user name or a query string is private. Its URL goes into the secrets " +
+			"store, and it is added while gofi is closed.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return importPodcasts(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, args[0], commandOptions(cmd))
@@ -226,8 +227,8 @@ func exportCommand(rootFlags *root.Flags) *cobra.Command {
 		Long: "Write the podcasts to an OPML subscription list, which other podcast apps import. Only you can " +
 			"read the file. With - in place of the file, the list goes to standard output. The private feeds " +
 			"are left out and counted. With " +
-			"--with-credentials they are written too, with their full URLs from the secrets store, and the " +
-			"file then holds their credentials, yours to keep safe.",
+			"--with-credentials they are written too, with their full URLs from the secrets store. The " +
+			"file then holds their credentials, so keep it safe.",
 		Example: `  gofi podcast export podcasts.opml
   gofi podcast export podcasts.opml --with-credentials`,
 		Args: cobra.ExactArgs(1),
