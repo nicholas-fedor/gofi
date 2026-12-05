@@ -23,7 +23,7 @@ const (
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - row: the info row.
-//   - tr: where the controls go, below the info row.
+//   - tr: where the controls go, below the info row, with the volume's edge.
 //   - playing: what the player shows: the state, the control icons and what the time at the end of
 //     the progress shows.
 //   - pal: the styles to draw with.
@@ -34,7 +34,7 @@ func DrawLine(cv *canvas.Canvas, row int, tr transport.Transport, playing *Playi
 
 	drawInfoLine(cv, inset, row, width-inset-inset, st, pal)
 	transport.Draw(cv, tr, st, playing.Star(), playing.Icons, pal)
-	transport.DrawEndVolume(cv, tr, width-inset, st, pal)
+	transport.DrawEndVolume(cv, tr, st, pal)
 	drawProgress(cv, inset, height-1, width-inset-inset, st, playing.End, pal)
 }
 
@@ -58,16 +58,21 @@ func DrawShort(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	drawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
 
 	tr := transport.Transport{
-		Center: width / layout.Halves, Row: shortControlsRow, Gap: transport.ModeGap, Boxed: false,
+		Center: width / layout.Halves, Row: shortControlsRow, Gap: transport.ModeGap, Edge: width - inset,
+		Follows: transport.FollowsVolume, Boxed: false,
 	}
+	if height == layout.MinHeight {
+		tr.Follows = transport.FollowsTimes
+	}
+
 	transport.Draw(cv, tr, st, playing.Star(), playing.Icons, pal)
 
-	if height == layout.MinHeight {
-		transport.DrawTimes(cv, tr, inset, width-inset, st, playing.End, pal)
+	if tr.Follows == transport.FollowsTimes {
+		transport.DrawTimes(cv, tr, inset, st, playing.End, pal)
 
 		return
 	}
 
-	transport.DrawEndVolume(cv, tr, width-inset, st, pal)
+	transport.DrawEndVolume(cv, tr, st, pal)
 	drawProgress(cv, inset, height-1-1, width-inset-inset, st, playing.End, pal)
 }

@@ -22,8 +22,8 @@ import (
 //   - the LIVE badge and the listening time in the progress row's place.
 //   - the description and the stream's format on the right, where the layout has a right block.
 //
-// The one-line minis keep only the info line, the controls and the live row. At 37 columns the
-// favorite star leaves no room after it for the volume, nor for the short badge in the lowest one.
+// The one-line minis keep only the info line, the controls and the live row. The lowest one shows
+// the short badge in the length's place.
 func TestLivePlayerSizes(t *testing.T) {
 	t.Parallel()
 
@@ -67,7 +67,7 @@ func TestLivePlayerSizes(t *testing.T) {
 				"   Bonobo - Kerala · SomaFM · Groove Salad  ",
 				"                                            ",
 				"                   ╭─────╮                  ",
-				"           ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻   ☆  72%  ",
+				"           ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻    ♪ 72%  ",
 				"                   ╰─────╯                  ",
 				"   ● LIVE  1:12:04 listening                ",
 			},
@@ -78,7 +78,7 @@ func TestLivePlayerSizes(t *testing.T) {
 				"                                     ",
 				"  Bonobo - Kerala · SomaFM · Groov…  ",
 				"                                     ",
-				"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆      ",
+				"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ♪ 72%  ",
 				"   ● LIVE  1:12:04 listening         ",
 			},
 		},
@@ -87,7 +87,7 @@ func TestLivePlayerSizes(t *testing.T) {
 				"                                     ",
 				"  Bonobo - Kerala · SomaFM · Groov…  ",
 				"                                     ",
-				"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆      ",
+				"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ♪ 72%  ",
 				"                                     ",
 				"   ● LIVE  1:12:04 listening         ",
 				"                                     ",
@@ -98,7 +98,7 @@ func TestLivePlayerSizes(t *testing.T) {
 				"                                     ",
 				"  Bonobo - Kerala · SomaFM · Groov…  ",
 				"                                     ",
-				"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆      ",
+				"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ♪ 72%  ",
 				"   ● LIVE  1:12:04 listening         ",
 				"                                     ",
 			},
@@ -108,7 +108,7 @@ func TestLivePlayerSizes(t *testing.T) {
 				"                                     ",
 				"  Bonobo - Kerala · SomaFM · Groov…  ",
 				"                                     ",
-				"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆      ",
+				"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   LIVE   ",
 				"                                     ",
 			},
 		},

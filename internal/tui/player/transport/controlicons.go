@@ -15,6 +15,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
+// controlIcon is a control that a picture covers: the picture, its color and its first column.
+type controlIcon struct {
+	// ink is the color of the picture.
+	ink color.Color
+	// shape is the picture.
+	shape icon.Shape
+	// col is the first column of the control.
+	col int
+}
+
 // controlStyle is the styles of the shuffle, repeat and favorite controls.
 type controlStyle struct {
 	// shuffle is the style of shuffle.
@@ -47,6 +57,34 @@ func (tr Transport) repeatStart() int {
 //   - int: the column.
 func (tr Transport) starStart() int {
 	return tr.repeatStart() + artwork.ControlIconWidth + skipGap
+}
+
+// controlIcons returns the controls that pictures cover: shuffle, repeat in its mode, and the
+// favorite star where it shows.
+//
+// Parameters:
+//   - st: the playback state, for the repeat mode and what follows the controls.
+//   - star: the favorite icon.
+//   - styles: the colors of the controls' glyphs.
+//
+// Returns:
+//   - []controlIcon: the controls, left to right.
+func (tr Transport) controlIcons(st *playback.State, star icon.Shape, styles controlStyle) []controlIcon {
+	repeat := icon.Repeat
+	if st.Repeat == queue.RepeatOne {
+		repeat = icon.RepeatOne
+	}
+
+	controls := []controlIcon{
+		{ink: styles.shuffle.FG, shape: icon.Shuffle, col: tr.ShuffleCol()},
+		{ink: styles.repeat.FG, shape: repeat, col: tr.repeatStart()},
+	}
+
+	if tr.starShown(st) {
+		controls = append(controls, controlIcon{ink: styles.star.FG, shape: star, col: tr.starStart()})
+	}
+
+	return controls
 }
 
 // controlStyles returns the styles of the shuffle, repeat and favorite controls. A mode takes the
@@ -84,36 +122,18 @@ func controlStyles(st *playback.State, star icon.Shape, pal *style.Palette) cont
 	return styles
 }
 
-// drawControlIcons covers the shuffle, repeat and favorite glyphs with their pictures, in the glyphs'
-// colors on the panel behind them. An icon with no picture keeps its glyph.
+// drawControlIcons covers the controls' glyphs with their pictures, in the glyphs' colors on the
+// panel behind them. A control with no picture keeps its glyph.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - tr: where the controls go.
-//   - mode: the repeat mode, which picks repeat or repeat one.
-//   - star: the favorite icon.
+//   - row: the controls' row.
+//   - controls: the controls to cover.
 //   - icons: the pictures, or nil.
-//   - styles: the colors of the glyphs.
-func drawControlIcons(
-	cv *canvas.Canvas, tr Transport, mode queue.Repeat, star icon.Shape, icons *artwork.ControlIcons,
-	styles controlStyle,
-) {
-	shape := icon.Repeat
-	if mode == queue.RepeatOne {
-		shape = icon.RepeatOne
-	}
+func drawControlIcons(cv *canvas.Canvas, row int, controls []controlIcon, icons *artwork.ControlIcons) {
+	for _, each := range controls {
+		area := layout.Rect{Col: each.col, Row: row, Width: artwork.ControlIconWidth, Height: 1}
 
-	for _, each := range []struct {
-		ink   color.Color
-		shape icon.Shape
-		col   int
-	}{
-		{ink: styles.shuffle.FG, shape: icon.Shuffle, col: tr.ShuffleCol()},
-		{ink: styles.repeat.FG, shape: shape, col: tr.repeatStart()},
-		{ink: styles.star.FG, shape: star, col: tr.starStart()},
-	} {
-		area := layout.Rect{Col: each.col, Row: tr.Row, Width: artwork.ControlIconWidth, Height: 1}
-
-		artwork.DrawTile(cv, &area, icons.Tile(each.shape, each.ink, cv.StyleAt(each.col, tr.Row).BG))
+		artwork.DrawTile(cv, &area, icons.Tile(each.shape, each.ink, cv.StyleAt(each.col, row).BG))
 	}
 }

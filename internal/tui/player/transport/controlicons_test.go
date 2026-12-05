@@ -38,23 +38,23 @@ func TestControlIconColumns(t *testing.T) {
 		shuffle, repeat, star, end, follow int
 	}{
 		{
-			name: "120x36", tr: Transport{Center: 59, Row: controlRow, Gap: WideModeGap, Boxed: true},
+			name: "120x36", tr: Transport{Center: 59, Row: controlRow, Gap: WideModeGap, Edge: 0, Follows: FollowsVolume, Boxed: true},
 			shuffle: 48, repeat: 69, star: 73, end: 75, follow: 81,
 		},
 		{
-			name: "200x50", tr: Transport{Center: 99, Row: controlRow, Gap: WideModeGap, Boxed: true},
+			name: "200x50", tr: Transport{Center: 99, Row: controlRow, Gap: WideModeGap, Edge: 0, Follows: FollowsVolume, Boxed: true},
 			shuffle: 88, repeat: 109, star: 113, end: 115, follow: 121,
 		},
 		{
-			name: "80x24", tr: Transport{Center: 37, Row: controlRow, Gap: ModeGap, Boxed: true},
+			name: "80x24", tr: Transport{Center: 37, Row: controlRow, Gap: ModeGap, Edge: 0, Follows: FollowsVolume, Boxed: true},
 			shuffle: 26, repeat: 47, star: 51, end: 53, follow: 56,
 		},
 		{
-			name: "mini 120x10", tr: Transport{Center: 60, Row: controlRow, Gap: ModeGap, Boxed: true},
+			name: "mini 120x10", tr: Transport{Center: 60, Row: controlRow, Gap: ModeGap, Edge: 0, Follows: FollowsVolume, Boxed: true},
 			shuffle: 49, repeat: 70, star: 74, end: 76, follow: 79,
 		},
 		{
-			name: "mini 44x30", tr: Transport{Center: 22, Row: controlRow, Gap: ModeGap, Boxed: true},
+			name: "mini 44x30", tr: Transport{Center: 22, Row: controlRow, Gap: ModeGap, Edge: 0, Follows: FollowsVolume, Boxed: true},
 			shuffle: 11, repeat: 32, star: 36, end: 38, follow: 41,
 		},
 	}
@@ -63,11 +63,12 @@ func TestControlIconColumns(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := []int{tt.tr.ShuffleCol(), tt.tr.repeatStart(), tt.tr.starStart(), tt.tr.End()}
+			st := designtest.State()
+			got := []int{tt.tr.ShuffleCol(), tt.tr.repeatStart(), tt.tr.starStart(), tt.tr.End(&st)}
 			assert.Equal(t, []int{tt.shuffle, tt.repeat, tt.star, tt.end}, got)
 			assert.Equal(t, tt.tr.prevCol()-skipGap, tt.shuffle+artwork.ControlIconWidth, "two cells part the icon from previous")
 			assert.Equal(t, tt.tr.nextCol()+skipWidth+skipGap, tt.repeat, "two cells part next from the icon")
-			assert.Equal(t, tt.follow, tt.tr.FollowCol())
+			assert.Equal(t, tt.follow, tt.tr.FollowCol(&st))
 		})
 	}
 }
@@ -83,7 +84,7 @@ func TestControlIconGlyphs(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	tr := Transport{Center: 59, Row: controlRow, Gap: WideModeGap, Boxed: true}
+	tr := Transport{Center: 59, Row: controlRow, Gap: WideModeGap, Edge: 0, Follows: FollowsVolume, Boxed: true}
 
 	playing := designtest.State()
 	idle := playback.State{Volume: 1}
@@ -163,12 +164,15 @@ func TestControlIconGlyphs(t *testing.T) {
 func TestControlZones(t *testing.T) {
 	t.Parallel()
 
+	pal := designtest.Palette(t)
+	st := designtest.State()
+
 	for _, tr := range []Transport{
-		{Center: 59, Row: controlRow, Gap: WideModeGap, Boxed: true},
-		{Center: 37, Row: controlRow, Gap: ModeGap, Boxed: true},
+		{Center: 59, Row: controlRow, Gap: WideModeGap, Edge: 0, Follows: FollowsVolume, Boxed: true},
+		{Center: 37, Row: controlRow, Gap: ModeGap, Edge: 0, Follows: FollowsVolume, Boxed: true},
 	} {
 		cv := canvas.New(120, 5, canvas.Style{})
-		markTransport(cv, tr)
+		Draw(cv, tr, &st, icon.StarOutline, nil, pal)
 
 		zones := cv.Zones()
 		require.Len(t, zones, 6)

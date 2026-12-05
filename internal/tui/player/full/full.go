@@ -77,7 +77,8 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 	end := width - nowPlayingEndInset
 	area := layout.Rect{Col: nowPlayingInfoCol, Row: row + 1, Width: end - nowPlayingInfoCol, Height: artRows}
 	tr := transport.Transport{
-		Center: width/layout.Halves - 1, Row: area.Row + 1, Gap: transport.WideModeGap, Boxed: true,
+		Center: width/layout.Halves - 1, Row: area.Row + 1, Gap: transport.WideModeGap, Edge: 0,
+		Follows: transport.FollowsVolume, Boxed: true,
 	}
 	free := player.DrawBlock(cv, &area, tr, playing, &surface)
 

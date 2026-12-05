@@ -128,9 +128,9 @@ func DrawBlock(
 
 	transport.Draw(cv, tr, st, playing.Star(), playing.Icons, pal)
 
-	volumeEnd := tr.End()
+	volumeEnd := tr.End(st)
 	if _, ok := st.NowPlaying(); ok {
-		col := tr.FollowCol()
+		col := tr.FollowCol(st)
 
 		label, paint := transport.VolumeLabel(st, pal)
 
@@ -176,7 +176,10 @@ func InsetBlock(width, row, center int) (layout.Rect, transport.Transport) {
 	inset := layout.PlayerInset(width)
 
 	return layout.Rect{Col: inset, Row: row, Width: width - inset - inset, Height: layout.BlockRows + 1},
-		transport.Transport{Center: center, Row: row + 1, Gap: transport.ModeGap, Boxed: true}
+		transport.Transport{
+			Center: center, Row: row + 1, Gap: transport.ModeGap, Edge: 0, Follows: transport.FollowsVolume,
+			Boxed: true,
+		}
 }
 
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end

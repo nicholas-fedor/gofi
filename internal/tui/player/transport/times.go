@@ -38,8 +38,8 @@ func (e EndTime) Toggled() EndTime {
 	return EndLeft
 }
 
-// DrawTimes draws the elapsed time left of the controls and the total time ending just before
-// column end, each only when it leaves a blank cell beside the controls.
+// DrawTimes draws the elapsed time left of the controls and the total time ending just before the
+// row's edge, each only when it leaves a blank cell beside the controls.
 //
 // A radio station shows the LIVE badge in the total time's place. While the track opens, the
 // loading mark takes the elapsed time's place, in the accent. Where the text does not fit, the
@@ -47,21 +47,20 @@ func (e EndTime) Toggled() EndTime {
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - tr: where the controls go.
+//   - tr: where the controls go, with the row's edge.
 //   - col: the first column of the elapsed time.
-//   - end: the column just right of the total time.
 //   - st: the playback state to show.
 //   - shown: what the time at the end shows.
 //   - pal: the styles to draw with.
 func DrawTimes(
-	cv *canvas.Canvas, tr Transport, col, end int, st *playback.State, shown EndTime, pal *style.Palette,
+	cv *canvas.Canvas, tr Transport, col int, st *playback.State, shown EndTime, pal *style.Palette,
 ) {
 	if _, ok := st.NowPlaying(); !ok {
 		return
 	}
 
 	if _, live := stations.Current(st); live {
-		drawLiveTimes(cv, tr, col, end, st, pal)
+		drawLiveTimes(cv, tr, col, st, pal)
 
 		return
 	}
@@ -71,9 +70,9 @@ func DrawTimes(
 		cv.Text(col, tr.Row, elapsed, paint, -1)
 	}
 
-	width := drawRightOf(cv, tr.End(), end, tr.Row, []string{EndText(st, shown)}, pal.Muted)
+	width := drawRightOf(cv, tr.End(st), tr.Edge, tr.Row, []string{EndText(st, shown)}, pal.Muted)
 	if width > 0 && st.Duration > 0 {
-		cv.Mark(end-width, tr.Row, width, 1, EndZone{})
+		cv.Mark(tr.Edge-width, tr.Row, width, 1, EndZone{})
 	}
 }
 

@@ -28,27 +28,32 @@ func TestDrawLiveTimes(t *testing.T) {
 	st := radio.ScreenPlayback()
 	st.Position = 4*time.Minute + 12*time.Second
 
-	// The controls span columns 21 to 43, with the favorite star last.
-	tr := Transport{Center: 30, Row: 0, Gap: ModeGap, Boxed: false}
-	controls := "  4:12" + strings.Repeat(" ", 15) + "⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆ "
+	// The controls span columns 21 to 43, with the favorite star last, which gives way where the
+	// short badge would not fit after it.
+	tr := Transport{Center: 30, Row: 0, Gap: ModeGap, Edge: 0, Follows: FollowsTimes, Boxed: false}
+	controls := "  4:12" + strings.Repeat(" ", 15) + "⇄   ▏◀  ▐ ▌  ▶▕  ↻ "
 
-	// tests lists where the badge must end, with what the row holds after the controls.
+	// tests lists where the badge must end, with what the row holds after the repeat icon.
 	tests := []struct {
 		after string
 		end   int
 	}{
-		{after: "  ● LIVE ", end: 53},
-		{after: "  LIVE ", end: 51},
-		{after: "", end: 50},
+		{after: "  ☆   ● LIVE ", end: 53},
+		{after: "  ☆   LIVE ", end: 51},
+		{after: "   ● LIVE ", end: 50},
+		{after: "", end: 46},
 	}
 
 	for _, tt := range tests {
 		t.Run(strconv.Itoa(tt.end), func(t *testing.T) {
 			t.Parallel()
 
+			edged := tr
+			edged.Edge = tt.end
+
 			cv := canvas.New(tt.end, 1, pal.Base)
-			Draw(cv, tr, &st, icon.StarOutline, nil, pal)
-			drawLiveTimes(cv, tr, layout.Margin, tt.end, &st, pal)
+			Draw(cv, edged, &st, icon.StarOutline, nil, pal)
+			drawLiveTimes(cv, edged, layout.Margin, &st, pal)
 
 			want := controls + tt.after
 
@@ -58,6 +63,8 @@ func TestDrawLiveTimes(t *testing.T) {
 
 	long := radio.ScreenPlayback()
 	cv := canvas.New(40, 1, pal.Base)
-	drawLiveTimes(cv, Transport{Center: 18, Row: 0, Gap: ModeGap, Boxed: false}, layout.Margin, 40, &long, pal)
+	drawLiveTimes(cv, Transport{
+		Center: 18, Row: 0, Gap: ModeGap, Edge: 40, Follows: FollowsTimes, Boxed: false,
+	}, layout.Margin, &long, pal)
 	assert.NotContains(t, cv.Plain(), "1:12:04", "a time that reaches the controls is left out")
 }

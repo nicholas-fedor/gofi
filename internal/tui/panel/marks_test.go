@@ -414,8 +414,9 @@ func TestFavoritePlaying(t *testing.T) {
 		r.DoubleClick(col+4, row)
 		assert.Contains(t, r.Lines()[row], style.GlyphStarOutline, "a double-click unmarks it once")
 
-		// The mini player draws no toasts, so its star says what the key did.
-		r.Size(37, 8)
+		// The mini player draws no toasts, so its star says what the key did. At 50 columns it has
+		// room for the star and the volume after it.
+		r.Size(50, 8)
 		r.Press(keymap.Favorite)
 
 		assert.Contains(t, r.Frame(), style.GlyphStar, "the mini player's star fills")

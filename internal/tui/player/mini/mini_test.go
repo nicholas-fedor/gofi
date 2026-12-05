@@ -43,7 +43,7 @@ func TestMiniLayouts(t *testing.T) {
 			width: 44, height: 10, divider: 2, queue: true,
 			wants: map[int]string{
 				6: "                   ╭─────╮                  ",
-				7: "           ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻   ☆  72%  ",
+				7: "           ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻    ♪ 72%  ",
 			},
 		},
 		{

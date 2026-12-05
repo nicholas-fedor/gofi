@@ -160,8 +160,10 @@ func TestLiveReconnecting(t *testing.T) {
 	assert.Equal(t, pal.Accent, cv.StyleAt(9, 0), "the mark is in the accent")
 
 	low := canvas.New(49, 1, pal.Base)
-	tr := transport.Transport{Center: 30, Row: 0, Gap: transport.ModeGap, Boxed: false}
-	transport.DrawTimes(low, tr, layout.Margin, 49, &st, transport.EndLength, pal)
+	tr := transport.Transport{
+		Center: 30, Row: 0, Gap: transport.ModeGap, Edge: 49, Follows: transport.FollowsTimes, Boxed: false,
+	}
+	transport.DrawTimes(low, tr, layout.Margin, &st, transport.EndLength, pal)
 	assert.True(t, strings.HasPrefix(low.Plain(), "  ◐ reconnecting"), low.Plain())
 }
 

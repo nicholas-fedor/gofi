@@ -20,7 +20,9 @@ import (
 // Transport places the transport controls on one row, mirrored around the play/pause button:
 // shuffle, previous, play/pause, next and repeat, and then the favorite star. Shuffle, repeat and
 // the star are icons two cells wide, each 2 cells from the control before or after it. They are
-// images where the terminal draws them, and their glyphs otherwise.
+// images where the terminal draws them, and their glyphs otherwise. The star gives way on a row
+// too narrow for it and what follows it, so the volume, the length or the LIVE badge keeps its
+// place.
 type Transport struct {
 	// Center is the column the play/pause glyph is centered on.
 	Center int
@@ -29,10 +31,26 @@ type Transport struct {
 	// Gap is the empty cells between the favorite star and what follows it on the row, such as the
 	// volume.
 	Gap int
+	// Edge is the column just right of what follows the controls, or 0 on a row with room for all
+	// of it, such as the block players'.
+	Edge int
+	// Follows is what follows the controls on the row.
+	Follows Follower
 	// Boxed draws the play/pause button in a bordered box that also takes the rows above and
 	// below Row.
 	Boxed bool
 }
+
+// Follower is what follows the controls on their row, which the favorite star gives way to.
+type Follower int
+
+// What follows the controls.
+const (
+	// FollowsVolume is the volume.
+	FollowsVolume Follower = iota + 1
+	// FollowsTimes is the length of what plays, or the LIVE badge of a station.
+	FollowsTimes
+)
 
 // Transport geometry, from the design's controls row.
 const (
@@ -79,22 +97,56 @@ func (tr Transport) ButtonStart() int {
 	return tr.Center - tr.half()
 }
 
-// End returns the column just right of the favorite star. The repeat icon before it is as wide as
-// the widest repeat glyph, so nothing drawn after the controls moves with the repeat mode.
+// End returns the column just right of the controls: of the favorite star, or of the repeat icon
+// where the star gives way. The repeat icon is as wide as the widest repeat glyph, so nothing
+// drawn after the controls moves with the repeat mode.
+//
+// Parameters:
+//   - st: the playback state, for what follows the controls.
 //
 // Returns:
 //   - int: the column after the controls.
-func (tr Transport) End() int {
-	return tr.starStart() + artwork.ControlIconWidth
+func (tr Transport) End(st *playback.State) int {
+	if tr.starShown(st) {
+		return tr.starStart() + artwork.ControlIconWidth
+	}
+
+	return tr.repeatStart() + artwork.ControlIconWidth
 }
 
 // FollowCol returns the first column of what follows the controls on their row, such as the
-// volume: gap cells after the favorite star.
+// volume: gap cells after the controls.
+//
+// Parameters:
+//   - st: the playback state, for what follows the controls.
 //
 // Returns:
 //   - int: the column.
-func (tr Transport) FollowCol() int {
-	return tr.End() + tr.Gap
+func (tr Transport) FollowCol(st *playback.State) int {
+	return tr.End(st) + tr.Gap
+}
+
+// followWidth returns the width of the narrowest text that follows the controls, at its widest:
+// the volume at 100%, the time left of what plays, or the short LIVE badge of a station. It holds
+// while the volume turns and the end time flips between the length and the time left, so the star
+// stays put.
+//
+// Parameters:
+//   - st: the playback state, for the length and whether a station plays.
+//
+// Returns:
+//   - int: the width in cells.
+func (tr Transport) followWidth(st *playback.State) int {
+	switch tr.Follows {
+	case FollowsTimes:
+		if _, live := stations.Current(st); live {
+			return canvas.Width(liveBadgeShort)
+		}
+
+		return canvas.Width(EndText(st, EndLeft))
+	default:
+		return canvas.Width(percentText(1))
+	}
 }
 
 // half returns how far the play/pause button reaches either side of its center.
@@ -123,6 +175,23 @@ func (tr Transport) nextCol() int {
 //   - int: the column.
 func (tr Transport) prevCol() int {
 	return tr.ButtonStart() - skipGap - skipWidth
+}
+
+// starShown reports whether the favorite star shows: on a row with room for all that follows it,
+// and otherwise while the narrowest text that follows the controls still fits after it with a
+// blank cell between.
+//
+// Parameters:
+//   - st: the playback state, for what follows the controls.
+//
+// Returns:
+//   - bool: whether the star shows.
+func (tr Transport) starShown(st *playback.State) bool {
+	if tr.Edge == 0 {
+		return true
+	}
+
+	return tr.Edge-tr.followWidth(st) > tr.starStart()+artwork.ControlIconWidth
 }
 
 // Draw draws the controls tr places, each of which a click works.
@@ -165,9 +234,14 @@ func Draw(
 	cv.Text(tr.nextCol(), tr.Row, style.GlyphNext+style.GlyphNextBar, next, skipWidth)
 
 	cv.Text(tr.repeatStart(), tr.Row, repeatGlyph(st.Repeat), styles.repeat, -1)
-	cv.Text(tr.starStart(), tr.Row, starGlyph(star), styles.star, 1)
 	markTransport(cv, tr)
-	drawControlIcons(cv, tr, st.Repeat, star, icons, styles)
+
+	if tr.starShown(st) {
+		cv.Text(tr.starStart(), tr.Row, starGlyph(star), styles.star, 1)
+		cv.Mark(tr.starStart(), tr.Row, artwork.ControlIconWidth, 1, FavoriteZone{})
+	}
+
+	drawControlIcons(cv, tr.Row, tr.controlIcons(st, star, styles), icons)
 
 	if tr.Boxed {
 		drawFrame(cv, tr.ButtonStart(), tr.ButtonEnd()-1, tr.Row, frame)
@@ -182,27 +256,26 @@ func Draw(
 	cv.Text(tr.Center, tr.Row, style.GlyphPlay, button, 1)
 }
 
-// DrawEndVolume draws the volume ending just before column end, when it leaves a blank cell
-// after the repeat icon.
+// DrawEndVolume draws the volume ending just before the row's edge, when it leaves a blank cell
+// after the controls.
 //
 // The wheel turns the volume there. It drops the note glyph first when space runs out. The icon
 // is as wide in every repeat mode, so the volume reads the same in all.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - tr: where the controls go.
-//   - end: the column just right of the volume.
+//   - tr: where the controls go, with the row's edge.
 //   - st: the playback state, for the volume.
 //   - pal: the styles to draw with.
-func DrawEndVolume(cv *canvas.Canvas, tr Transport, end int, st *playback.State, pal *style.Palette) {
+func DrawEndVolume(cv *canvas.Canvas, tr Transport, st *playback.State, pal *style.Palette) {
 	if _, ok := st.NowPlaying(); !ok {
 		return
 	}
 
 	label, paint := VolumeLabel(st, pal)
-	width := drawRightOf(cv, tr.End(), end, tr.Row, []string{label, percentText(st.Volume)}, paint)
+	width := drawRightOf(cv, tr.End(st), tr.Edge, tr.Row, []string{label, percentText(st.Volume)}, paint)
 
-	cv.Mark(end-width, tr.Row, width, 1, VolumeZone{})
+	cv.Mark(tr.Edge-width, tr.Row, width, 1, VolumeZone{})
 }
 
 // drawRightOf draws the first of texts that, ending just before column end, starts after a

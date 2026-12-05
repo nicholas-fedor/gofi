@@ -97,7 +97,8 @@ func drawLineMini(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette
 	// The controls sit just above the progress row on the last row.
 	boxed := width >= boxMinWidth && height >= boxMinHeight
 	tr := transport.Transport{
-		Center: width / layout.Halves, Row: height - 1 - 1, Gap: transport.ModeGap, Boxed: boxed,
+		Center: width / layout.Halves, Row: height - 1 - 1, Gap: transport.ModeGap,
+		Edge: width - layout.PlayerInset(width), Follows: transport.FollowsVolume, Boxed: boxed,
 	}
 	divider := height - lineRows
 

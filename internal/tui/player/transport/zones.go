@@ -31,8 +31,8 @@ type FavoriteZone struct{}
 // to a narrow glyph still hits it.
 const controlPad = 1
 
-// markTransport marks the controls tr places. Shuffle, repeat and the star are marked across their
-// icons, and each skip control with a cell either side. The play/pause button is marked across its box
+// markTransport marks the controls tr places but the favorite star. Shuffle and repeat are marked
+// across their icons, and each skip control with a cell either side. The play/pause button is marked across its box
 // when it has one.
 //
 // Parameters:
@@ -41,7 +41,6 @@ const controlPad = 1
 func markTransport(cv *canvas.Canvas, tr Transport) {
 	cv.Mark(tr.ShuffleCol(), tr.Row, artwork.ControlIconWidth, 1, ControlZone{Key: keymap.Shuffle})
 	cv.Mark(tr.repeatStart(), tr.Row, artwork.ControlIconWidth, 1, ControlZone{Key: keymap.Repeat})
-	cv.Mark(tr.starStart(), tr.Row, artwork.ControlIconWidth, 1, FavoriteZone{})
 	padded(cv, tr, tr.prevCol(), skipWidth, ControlZone{Key: "p"})
 	padded(cv, tr, tr.nextCol(), skipWidth, ControlZone{Key: "n"})
 

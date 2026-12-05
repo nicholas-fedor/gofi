@@ -57,8 +57,7 @@ func framesAt(t *testing.T, width, height int, states ...*playback.State) [][]st
 }
 
 // TestPlayerStates covers the 37x7 player for paused playback and for repeat one with shuffle and
-// full volume. The favorite star after repeat leaves no room for the volume at 37 columns. It also
-// covers the player with nothing playing.
+// full volume. It also covers the player with nothing playing.
 func TestPlayerStates(t *testing.T) {
 	t.Parallel()
 
@@ -81,19 +80,19 @@ func TestPlayerStates(t *testing.T) {
 		{
 			name:  "paused shows the play glyph on the center column",
 			st:    &paused,
-			wants: map[int]string{3: "         ⇄   ▏◀   ▶   ▶▕  ↻   ☆      "},
+			wants: map[int]string{3: "         ⇄   ▏◀   ▶   ▶▕  ↻   ♪ 72%  "},
 		},
 		{
-			name:  "repeat one keeps to the icon's two cells, so the star keeps its place",
+			name:  "repeat one keeps to the icon's two cells, leaving the volume whole",
 			st:    &modes,
-			wants: map[int]string{3: "         ⇄   ▏◀  ▐ ▌  ▶▕  ↻1  ☆      "},
+			wants: map[int]string{3: "         ⇄   ▏◀  ▐ ▌  ▶▕  ↻1 ♪ 100%  "},
 		},
 		{
 			name: "idle shows no volume or times and an empty bar",
 			st:   &idle,
 			wants: map[int]string{
 				1: "           Nothing playing           ",
-				3: "         ⇄   ▏◀   ▶   ▶▕  ↻   ☆      ",
+				3: "         ⇄   ▏◀   ▶   ▶▕  ↻          ",
 				5: "       ───────────────────────       ",
 			},
 		},
@@ -141,17 +140,17 @@ func TestNarrowControls(t *testing.T) {
 
 	st := designtest.State()
 
-	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆  ", framesAt(t, 30, 5, &st)[0][3], "30x5 has no room for the times")
-	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆  ", framesAt(t, 30, 6, &st)[0][3], "30x6 has no room for the volume")
+	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕  ↻      ", framesAt(t, 30, 5, &st)[0][3], "30x5 has no room for the times")
+	assert.Equal(t, "      ⇄   ▏◀  ▐ ▌  ▶▕  ↻      ", framesAt(t, 30, 6, &st)[0][3], "30x6 has no room for the volume")
 
 	long := designtest.State()
 	long.Position, long.Duration = designtest.MinSec(62, 3), designtest.MinSec(75, 0)
 	idle := playback.State{Volume: 1}
 
 	frames := framesAt(t, 37, 5, &long, &idle)
-	assert.Equal(t, "         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆      ", frames[0][3],
+	assert.Equal(t, "         ⇄   ▏◀  ▐ ▌  ▶▕  ↻          ", frames[0][3],
 		"times with hours do not fit beside the controls")
-	assert.Equal(t, "         ⇄   ▏◀   ▶   ▶▕  ↻   ☆      ", frames[1][3], "idle shows no times")
+	assert.Equal(t, "         ⇄   ▏◀   ▶   ▶▕  ↻          ", frames[1][3], "idle shows no times")
 }
 
 // TestVolumeKeepsItsPlace covers the volume after the controls keeping its column and its text
@@ -367,8 +366,8 @@ func TestLoadingPlayerSizes(t *testing.T) {
 		},
 		{
 			width: 37, height: 5,
-			track:   "  ◐      ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆      ",
-			station: "  ◐      ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ☆      ",
+			track:   "  ◐      ⇄   ▏◀  ▐ ▌  ▶▕  ↻    6:05  ",
+			station: "  ◐      ⇄   ▏◀  ▐ ▌  ▶▕  ↻   LIVE   ",
 		},
 	}
 

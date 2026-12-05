@@ -62,7 +62,7 @@ The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek
 
 Shuffle and repeat are icons two cells wide beside the skip controls, at every player size. The favorite star follows repeat, two cells after it. Where the terminal draws pictures, as it does for [cover art](#cover-art), they are pictures the size of the skip controls. Elsewhere, and with the Terminal theme, they are the glyphs `⇄`, `↻`, `↻1`, `☆` and `★` in the same cells. An icon takes the accent colour while its mode is on, is dim while it is off, and takes the border colour while nothing plays. Repeat one is the loop with a 1 in it, in the same two cells, so nothing after it moves. A click on either cell of an icon does what `s` or `r` does.
 
-The star is filled in the accent colour while what plays is a [favorite](/playback/favorites/), and an outline otherwise. A click on it marks what plays as a favorite, or unmarks it. Where the row has no room after the star, what follows it gives way: at 37 columns the volume, and in the five-row player the length or the LIVE badge.
+The star is filled in the accent colour while what plays is a [favorite](/playback/favorites/), and an outline otherwise. A click on it marks what plays as a favorite, or unmarks it. Where the row has no room for the star and what follows it, the star gives way, so the volume, the length and the LIVE badge keep their place. In the mini player, `*` marks what plays at every width.
 
 ## Cover art
 

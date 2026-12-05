@@ -35,12 +35,11 @@ const (
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - tr: where the controls go.
+//   - tr: where the controls go, with the row's edge.
 //   - col: the first column of the time.
-//   - end: the column just right of the badge.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
-func drawLiveTimes(cv *canvas.Canvas, tr Transport, col, end int, st *playback.State, pal *style.Palette) {
+func drawLiveTimes(cv *canvas.Canvas, tr Transport, col int, st *playback.State, pal *style.Palette) {
 	texts, paint := LiveTimes(st, pal, format.Clock(st.Position))
 
 	for _, text := range texts {
@@ -51,7 +50,7 @@ func drawLiveTimes(cv *canvas.Canvas, tr Transport, col, end int, st *playback.S
 		}
 	}
 
-	drawRightOf(cv, tr.End(), end, tr.Row, []string{LiveBadge, liveBadgeShort}, LiveBadgeStyle(pal))
+	drawRightOf(cv, tr.End(st), tr.Edge, tr.Row, []string{LiveBadge, liveBadgeShort}, LiveBadgeStyle(pal))
 }
 
 // LiveTimes returns the texts that show how long a live stream has played, longest first, with
