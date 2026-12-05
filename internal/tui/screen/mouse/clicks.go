@@ -346,38 +346,6 @@ func (m *Mouse) zoneOpen(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// zoneScroll does what a step of the wheel over a zone of the chrome or of the Add to playlist
-// menu does:
-//   - the volume turns up 1% for a step up and down 1% for a step down.
-//   - the progress bar seeks 5 seconds on for a step up and back for a step down.
-//   - the mini player's up next list moves its cursor, as the arrow keys do.
-//   - the Up next panel moves its entries one row.
-//   - the menu moves its cursor, as the arrow keys do.
-//
-// Parameters:
-//   - tag: the tag of the zone under the pointer, or nil.
-//   - key: keymap.Up for a step up, or keymap.Down for a step down.
-//
-// Returns:
-//   - tea.Cmd: the command the step starts, or nil.
-//   - bool: whether the zone is one of them.
-func (m *Mouse) zoneScroll(tag any, key string) (tea.Cmd, bool) {
-	switch zone := tag.(type) {
-	case transport.VolumeZone:
-		return m.keys.Wheel(key, m.state()), true
-	case player.SeekZone:
-		return m.keys.WheelSeek(key, m.state()), true
-	case upnext.RowZone:
-		return m.upNext.MiniKey(key, m.state()), true
-	case upnext.PanelZone:
-		m.upNext.Wheel(zone.Rows, key, m.state())
-
-		return nil, true
-	default:
-		return m.panel.AddToScroll(tag, key)
-	}
-}
-
 // onPlayer reports whether a zone belongs to a player: its title, artist, album, progress bar or a
 // control of its button row.
 //

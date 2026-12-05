@@ -155,6 +155,27 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return s.move(key), true
 }
 
+// ScrollSideways moves the focus a column for a sideways step of the wheel over a row, from the
+// column under the pointer, as the left and right keys do.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer.
+//   - key: keymap.Left or keymap.Right.
+//
+// Returns:
+//   - tea.Cmd: nil.
+//   - bool: whether the zone is a row of a column.
+func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
+	zone, ok := tag.(rowZone)
+	if !ok || s.pickers.Menu() {
+		return nil, false
+	}
+
+	s.focus = zone.Pane
+
+	return s.Key(key, "")
+}
+
 // point moves the focus to a column and puts its cursor on a row that a click picked. Then it
 // asks for the pages the column may now show and picks the row, as move does.
 //

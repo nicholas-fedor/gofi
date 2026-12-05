@@ -119,6 +119,27 @@ func TestScroll(t *testing.T) {
 	assert.False(t, ok)
 }
 
+// TestScrollSideways covers a sideways step of the wheel over a row. It moves the focus a column
+// from the column under the pointer, as the left and right keys do. Elsewhere it does nothing.
+func TestScrollSideways(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+
+	_, ok := s.ScrollSideways(rowZone{Pane: paneArtists, Index: 0}, keymap.Right)
+	require.True(t, ok)
+	assert.Equal(t, paneAlbums, s.focus)
+
+	s.ScrollSideways(rowZone{Pane: paneAlbums, Index: 0}, keymap.Right)
+	assert.Equal(t, paneTracks, s.focus)
+
+	s.ScrollSideways(rowZone{Pane: paneAlbums, Index: 0}, keymap.Left)
+	assert.Equal(t, paneArtists, s.focus, "the step starts from the column under the pointer")
+
+	_, ok = s.ScrollSideways(view.BackgroundZone{}, keymap.Right)
+	assert.False(t, ok)
+}
+
 // TestMarkColumn covers each loaded row of a column taking its zone, and the note of a column
 // still loading taking none.
 func TestMarkColumn(t *testing.T) {

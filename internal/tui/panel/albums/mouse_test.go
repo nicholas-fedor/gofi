@@ -155,6 +155,28 @@ func TestScroll(t *testing.T) {
 	assert.False(t, ok)
 }
 
+// TestScrollSideways covers a sideways step of the wheel over a card, which moves the cursor a
+// card, as the left and right keys do. Over a row of the list it does nothing.
+func TestScrollSideways(t *testing.T) {
+	t.Parallel()
+
+	s, _ := boardState(t)
+
+	_, ok := s.ScrollSideways(rowZone{Index: 0}, keymap.Right)
+	assert.False(t, ok, "the list has no sideways")
+
+	showGrid(s, fullWidth, fullHeight)
+
+	cmd, ok := s.ScrollSideways(cardZone{Index: 0}, keymap.Right)
+	require.True(t, ok)
+	settle(t, s, cmd)
+	assert.Equal(t, library.AlbumsCursor+1, s.albums.Cursor())
+
+	cmd, _ = s.ScrollSideways(cardZone{Index: 0}, keymap.Left)
+	settle(t, s, cmd)
+	assert.Equal(t, library.AlbumsCursor, s.albums.Cursor())
+}
+
 // TestColumnOrder covers the columns that name an order and the ones that name none.
 func TestColumnOrder(t *testing.T) {
 	t.Parallel()

@@ -246,6 +246,26 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 }
 
+// ScrollSideways moves the cursor a card for a sideways step of the wheel over the grid, as the
+// left and right keys do.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer.
+//   - key: keymap.Left or keymap.Right.
+//
+// Returns:
+//   - tea.Cmd: the commands for the playlists the grid may now show, or nil.
+//   - bool: whether the zone is a card of the grid.
+func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
+	if _, card := tag.(cardZone); !card || s.pickers.Menu() {
+		return nil, false
+	}
+
+	cmd, _ := s.gridKey(key)
+
+	return cmd, true
+}
+
 // play loads the tracks of the playlist under the cursor that can play and plays them from the
 // first, in place of the queue, outside the update loop, as the detail's Play and Shuffle buttons
 // do.

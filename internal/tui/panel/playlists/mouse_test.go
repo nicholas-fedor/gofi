@@ -23,7 +23,7 @@ import (
 )
 
 // TestListZones covers the rows and the cards of the Playlists view. A click selects a playlist
-// and the wheel moves the cursor. A double-click opens its detail, and the toggle shows the list
+// and the wheel moves the cursor, a card at a time sideways over the grid. A double-click opens its detail, and the toggle shows the list
 // or the grid. Other zones are not the view's.
 func TestListZones(t *testing.T) {
 	t.Parallel()
@@ -61,6 +61,16 @@ func TestListZones(t *testing.T) {
 	require.True(t, ok)
 	settle(t, r.s, cmd)
 	assert.Equal(t, 0, r.s.playlists.Cursor(), "the three playlists fill one card row")
+
+	cmd, ok = r.s.ScrollSideways(cardZone{Index: 0}, keymap.Right)
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	assert.Equal(t, 1, r.s.playlists.Cursor(), "a sideways step moves a card")
+
+	cmd, _ = r.s.ScrollSideways(cardZone{Index: 0}, keymap.Left)
+	settle(t, r.s, cmd)
+	assert.Equal(t, 0, r.s.playlists.Cursor())
+	assert.False(t, second(r.s.ScrollSideways(rowZone{Index: 0}, keymap.Right)), "a row has no sideways")
 
 	cmd, ok = r.s.DoubleClick(cardZone{Index: 0})
 	require.True(t, ok)

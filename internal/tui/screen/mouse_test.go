@@ -115,7 +115,7 @@ func TestDoubleClick(t *testing.T) {
 }
 
 // TestOtherButtons covers the mouse moves that do not click. A release or motion with no drag does
-// nothing, and the wheel turned sideways does nothing too.
+// nothing, and the wheel turned sideways over a row of the list does nothing too.
 func TestOtherButtons(t *testing.T) {
 	t.Parallel()
 

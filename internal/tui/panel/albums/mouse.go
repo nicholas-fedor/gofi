@@ -218,6 +218,26 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 }
 
+// ScrollSideways moves the cursor a card for a sideways step of the wheel over the grid, as the
+// left and right keys do.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer.
+//   - key: keymap.Left or keymap.Right.
+//
+// Returns:
+//   - tea.Cmd: the commands for the albums the grid may now show, or nil.
+//   - bool: whether the zone is a card of the grid.
+func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
+	if _, card := tag.(cardZone); !card || s.detail.Showing() || s.pickers.Menu() {
+		return nil, false
+	}
+
+	s.grid.Key(key, s.albums)
+
+	return s.load(), true
+}
+
 // pointRow puts the cursor on a row that a click picked and asks for the albums the list may now
 // show.
 //

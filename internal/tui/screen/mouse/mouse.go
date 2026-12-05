@@ -10,7 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
@@ -314,66 +313,4 @@ func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
 	default:
 		return nil
 	}
-}
-
-// mouseWheel handles a step of the wheel over the zone under the pointer. An open menu takes the
-// wheel over it and drops it elsewhere. While a dialog holds the pointer, the wheel moves through
-// its list when it has one, and does nothing else.
-//
-// Parameters:
-//   - at: where the wheel turned and which way.
-//
-// Returns:
-//   - tea.Cmd: the command the step starts, or nil.
-func (m *Mouse) mouseWheel(at tea.Mouse) tea.Cmd {
-	var key string
-
-	switch at.Button {
-	case tea.MouseWheelUp:
-		key = keymap.Up
-	case tea.MouseWheelDown:
-		key = keymap.Down
-	default:
-		return nil
-	}
-
-	zone, _ := m.zones.At(at.X, at.Y)
-	width, height := m.size()
-	dialogHolds := m.dialogs.Holds(width, height)
-
-	if cmd, ok := m.panel.MenuScroll(zone.Tag, key); ok {
-		return cmd
-	}
-
-	if dialogHolds {
-		return m.dialogs.Scroll(key, width, height)
-	}
-
-	if cmd, ok := m.zoneScroll(zone.Tag, key); ok {
-		return cmd
-	}
-
-	cmd, _ := m.viewScroll(zone.Tag, key)
-
-	return cmd
-}
-
-// viewScroll hands a step of the wheel to the view whose zone it turned over, among the views
-// that own their zones.
-//
-// Parameters:
-//   - tag: the tag of the zone under the pointer.
-//   - key: keymap.Up for a step up, or keymap.Down for a step down.
-//
-// Returns:
-//   - tea.Cmd: the command the step starts, or nil.
-//   - bool: whether the zone is one a view scrolls.
-func (m *Mouse) viewScroll(tag any, key string) (tea.Cmd, bool) {
-	for _, part := range m.panel.Pointers() {
-		if cmd, ok := part.Scroll(tag, key); ok {
-			return cmd, true
-		}
-	}
-
-	return nil, false
 }
