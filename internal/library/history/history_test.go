@@ -141,6 +141,9 @@ func TestLogFails(t *testing.T) {
 
 	_, err = plays.List(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
 	require.Error(t, err)
+
+	_, err = plays.PlayCount(ctx, Key{Source: "local", Ref: "/music/Angel.flac"})
+	require.Error(t, err)
 }
 
 // TestOnChange covers telling of the changes to the plays. A recorded play and a clear each tell of

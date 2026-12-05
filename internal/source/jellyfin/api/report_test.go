@@ -129,3 +129,62 @@ func TestMarkPlayed(t *testing.T) {
 	assert.Equal(t, "datePlayed=2026-10-10T18%3A30%3A05Z&userId="+jellyfintest.CatalogUserID, got[0].query)
 	assert.Nil(t, got[0].body)
 }
+
+// TestUserData covers reading the user's data of an item: its play count and the date it was last
+// played, which Jellyfin sends as null for an item never played. An item the server does not have
+// is not found.
+func TestUserData(t *testing.T) {
+	t.Parallel()
+
+	// tests lists what the server answers for the item and what UserData makes of it.
+	tests := []struct {
+		// wantErr is the error UserData returns, or nil.
+		wantErr error
+		// wantLast is the last play LastPlayed reads from the answer.
+		wantLast time.Time
+		// name names the case.
+		name string
+		// item is the item asked for.
+		item string
+		// body is the server's answer.
+		body string
+		// want is the data UserData returns.
+		want UserData
+	}{
+		{
+			name: "played", item: "item-1",
+			body:     `{"PlayCount":8,"LastPlayedDate":"2026-10-10T12:00:00.0000000Z","Played":true,"Key":"item-1"}`,
+			want:     UserData{LastPlayedDate: "2026-10-10T12:00:00.0000000Z", PlayCount: 8},
+			wantLast: time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC),
+		},
+		{
+			name: "never played", item: "item-1", body: `{"PlayCount":0,"LastPlayedDate":null,"Played":false}`,
+			want: UserData{LastPlayedDate: "", PlayCount: 0},
+		},
+		{name: "missing", item: "missing", wantErr: ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/UserItems/item-1/UserData" || r.URL.Query().Get("userId") != jellyfintest.CatalogUserID {
+					http.NotFound(w, r)
+
+					return
+				}
+
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(tt.body))
+			})
+
+			data, err := newClient(t, server, jellyfintest.ServerToken).UserData(
+				t.Context(), jellyfintest.CatalogUserID, tt.item,
+			)
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, data)
+			assert.True(t, tt.wantLast.Equal(data.LastPlayed()))
+		})
+	}
+}

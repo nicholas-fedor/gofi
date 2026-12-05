@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
@@ -30,6 +31,28 @@ func (s *server) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 	img, err := s.client.PrimaryImage(ctx, album, source.ArtSize)
 
 	return source.Cover(img, err, api.ErrNotFound)
+}
+
+// PlayCount returns the user's play count and last play of the item, as the server keeps them in
+// the user's data of the item.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - track: the track, whose Ref is the item ID.
+//
+// Returns:
+//   - catalog.PlayCount: the server's count.
+//   - error: [source.ErrUnknownTrack], or the call failure.
+func (s *server) PlayCount(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	data, err := s.client.UserData(ctx, s.userID, track.Ref)
+	if err != nil {
+		return catalog.PlayCount{}, source.UnknownTrack(err, api.ErrNotFound)
+	}
+
+	return catalog.PlayCount{Last: data.LastPlayed(), Count: data.PlayCount}, nil
 }
 
 // ReportPlaying shows the item as playing now on the server, through a progress report at the

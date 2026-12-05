@@ -184,6 +184,30 @@ func (c *Client) Artist(ctx context.Context, id string) ([]Album, error) {
 	return resp.Artist.Album, nil
 }
 
+// Song returns one song through getSong, with its play count and, from OpenSubsonic servers, when
+// it was last played.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - id: the song ID.
+//
+// Returns:
+//   - Song: the song.
+//   - error: [ErrNotFound] for a song the server does not have, an error for an answer without the
+//     song, or the call failure.
+func (c *Client) Song(ctx context.Context, id string) (Song, error) {
+	resp, err := c.call(ctx, "getSong", url.Values{"id": {id}})
+	if err != nil {
+		return Song{}, err
+	}
+
+	if resp.Song == nil {
+		return Song{}, fmt.Errorf("getSong: %w", errBadResponse)
+	}
+
+	return *resp.Song, nil
+}
+
 // head returns at most limit items from the front of items, so a server that sends more than
 // it was asked for cannot overfill a page.
 //

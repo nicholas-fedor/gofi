@@ -31,6 +31,9 @@ type Catalog struct {
 const (
 	// CatalogKey is the API key the catalog's server accepts.
 	CatalogKey = "key-123"
+	// CatalogPlayed is when an OpenSubsonic catalog says the user last played each song played at
+	// least once, in ISO 8601.
+	CatalogPlayed = "2026-10-10T12:00:00Z"
 	// catalogPage is the most albums the catalog sends in one call, as real servers do.
 	catalogPage = 500
 	// catalogArtSize is the only cover size the catalog serves, the one gofi asks for.
@@ -77,6 +80,7 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 		"/rest/getAlbumList2": c.albumList,
 		"/rest/getAlbum":      c.album,
 		"/rest/getArtist":     c.artist,
+		"/rest/getSong":       c.song,
 		"/rest/getCoverArt":   c.coverArt,
 		"/rest/search3":       c.search,
 		"/rest/scrobble":      c.scrobble,
@@ -98,7 +102,7 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 //   - resp: the response.
 //   - query: the request parameters.
 func (c Catalog) album(resp http.ResponseWriter, query url.Values) {
-	number, ok := c.number(query.Get("id"), albumIDPrefix, c.Albums)
+	number, ok := c.number(query.Get("id"))
 	if !ok {
 		catalogError(resp, codeNotFound, "Album not found")
 
@@ -155,7 +159,7 @@ func (c Catalog) coverArt(resp http.ResponseWriter, query url.Values) {
 		return
 	}
 
-	if _, ok := c.number(id, albumIDPrefix, c.Albums); !ok || query.Get("size") != strconv.Itoa(catalogArtSize) {
+	if _, ok := c.number(id); !ok || query.Get("size") != strconv.Itoa(catalogArtSize) {
 		catalogError(resp, codeNotFound, "Cover art not found")
 
 		return
@@ -240,21 +244,19 @@ func (c Catalog) matches(text string, counts map[string]int) catalogResult {
 	return result
 }
 
-// number reads the number in an ID such as al3.
+// number reads the number in an album ID such as al3.
 //
 // Parameters:
 //   - id: the ID.
-//   - prefix: the ID's prefix.
-//   - count: how many items of the kind there are.
 //
 // Returns:
 //   - int: the number.
-//   - bool: whether the ID names an item the server holds.
-func (c Catalog) number(id, prefix string, count int) (int, bool) {
-	digits, ok := strings.CutPrefix(id, prefix)
+//   - bool: whether the ID names a numbered album the server holds.
+func (c Catalog) number(id string) (int, bool) {
+	digits, ok := strings.CutPrefix(id, albumIDPrefix)
 	number, err := strconv.Atoi(digits)
 
-	return number, ok && err == nil && number >= 0 && number < count
+	return number, ok && err == nil && number >= 0 && number < c.Albums
 }
 
 // ping answers a ping, reporting the OpenSubsonic extensions when the catalog says so.
@@ -286,7 +288,7 @@ func (c Catalog) scrobble(resp http.ResponseWriter, query url.Values) {
 	id, isSong := strings.CutPrefix(query.Get("id"), songIDPrefix)
 	album, _, _ := strings.Cut(id, "-")
 
-	if _, ok := c.number(albumIDPrefix+album, albumIDPrefix, c.Albums); !ok || !isSong {
+	if _, ok := c.number(albumIDPrefix + album); !ok || !isSong {
 		catalogError(resp, codeNotFound, "Song not found")
 
 		return

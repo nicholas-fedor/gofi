@@ -24,6 +24,7 @@ var owners = map[string][]string{
 	"albums":           {"source/local/index", "source/local/scan/scanner"},
 	"episodes":         {"library/podcasts", "library/podcasts/private"},
 	"favorites":        {"library/favorites"},
+	"play_counts":      {"library/history"},
 	"player_state":     {"playback/resume"},
 	"playlist_entries": {"library/playlists"},
 	"playlists":        {"library/playlists"},

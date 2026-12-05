@@ -47,9 +47,9 @@ func TestServerHost(t *testing.T) {
 // TestServe covers a connected server, which browses through a cache in front of it and searches
 // and fetches covers on it directly. It covers a server that could not be connected, which fails
 // every call with its connect error, its artist and track listings among them, and fetches no
-// covers. Both are in search as their account says. Both offer every server's album orders and the
-// playlist orders their kind declares, and name the host of their address. A source named after
-// its kind shows the label its kind declares.
+// covers. Only the connected server counts plays. Both are in search as their account says. Both
+// offer every server's album orders and the playlist orders their kind declares, and name the host
+// of their address. A source named after its kind shows the label its kind declares.
 func TestServe(t *testing.T) {
 	t.Parallel()
 
@@ -87,6 +87,14 @@ func TestServe(t *testing.T) {
 		assert.Same(t, server, src.Searcher)
 		assert.Same(t, server, src.Art, "the server fetches its covers, past the cache")
 		assert.Same(t, server, src.Report, "the server hears of its plays")
+
+		track := &catalog.Track{Source: "subsonic:3", Ref: "s1", Title: "Teardrop"}
+		server.EXPECT().PlayCount(mock.Anything, track).Return(catalog.PlayCount{Count: 4}, nil).Once()
+		require.NotNil(t, src.PlayCount, "the server counts its plays")
+
+		count, err := src.PlayCount(t.Context(), track)
+		require.NoError(t, err)
+		assert.Equal(t, catalog.PlayCount{Count: 4}, count)
 		assert.Equal(t, catalog.AlbumSorts(), src.Sorts)
 		assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName}, src.PlaylistSorts)
 
@@ -107,6 +115,7 @@ func TestServe(t *testing.T) {
 		assert.False(t, src.InSearch)
 		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
 		assert.Nil(t, src.Open, "it registers no player")
+		assert.Nil(t, src.PlayCount, "it asks for no play counts")
 		require.ErrorContains(t, src.Err, "connect parlor")
 		assert.Equal(t, catalog.AlbumSorts(), src.Sorts)
 		assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistName}, src.PlaylistSorts)

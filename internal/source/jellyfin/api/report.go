@@ -25,6 +25,17 @@ type playState struct {
 	CanSeek bool `json:"CanSeek"`
 }
 
+// UserData is what the server keeps of one user's plays of an item.
+//
+//nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
+type UserData struct {
+	// LastPlayedDate is when the user last played the item in ISO 8601, or "" when the server
+	// keeps none.
+	LastPlayedDate string `json:"LastPlayedDate"`
+	// PlayCount is how many times the user played the item.
+	PlayCount int `json:"PlayCount"`
+}
+
 // Play reporting.
 const (
 	// playMethod says gofi streams the files the server sends without asking it to remux them.
@@ -88,6 +99,42 @@ func (c *Client) MarkPlayed(ctx context.Context, userID, itemID string, at time.
 	_ = resp.Body.Close()
 
 	return nil
+}
+
+// UserData returns what the server keeps of the user's plays of the item with itemID.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - userID: the user.
+//   - itemID: the item ID.
+//
+// Returns:
+//   - UserData: the user's play count and last play of the item.
+//   - error: a refusal of the credentials, [ErrNotFound], a failure for an answer that is not
+//     Jellyfin's, or the redacted transport failure.
+func (c *Client) UserData(ctx context.Context, userID, itemID string) (UserData, error) {
+	var data UserData
+
+	err := c.getJSON(ctx, "/UserItems/"+url.PathEscape(itemID)+"/UserData", url.Values{"userId": {userID}}, &data)
+	if err != nil {
+		return UserData{}, err
+	}
+
+	return data, nil
+}
+
+// LastPlayed returns when the user last played the item.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time when the server keeps none or sends a date that is
+//     not RFC 3339.
+func (d UserData) LastPlayed() time.Time {
+	played, err := time.Parse(time.RFC3339Nano, d.LastPlayedDate)
+	if err != nil {
+		return time.Time{}
+	}
+
+	return played
 }
 
 // report sends a progress or stop report.

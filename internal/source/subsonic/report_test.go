@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
@@ -94,4 +95,70 @@ func TestReportsSignIn(t *testing.T) {
 	require.ErrorIs(t, err, source.ErrUnknownTrack)
 	require.NotErrorIs(t, err, source.ErrSignIn, "an unknown track needs no new sign-in")
 	require.NoError(t, working.ReportPlayed(ctx, play))
+}
+
+// TestServerPlayCount covers a song's play count through getSong. An OpenSubsonic server also
+// says when the song was last played, and sends no date for a song never played. A plain Subsonic
+// server says nothing of the last play. A song the server does not have is unknown.
+func TestServerPlayCount(t *testing.T) {
+	t.Parallel()
+
+	played, err := time.Parse(time.RFC3339, subsonictest.CatalogPlayed)
+	require.NoError(t, err)
+
+	// tests lists the songs asked for, of a server with or without the OpenSubsonic extensions,
+	// and what PlayCount returns for each.
+	tests := []struct {
+		// wantErr is the error PlayCount returns, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// ref is the song's ID.
+		ref string
+		// want is the count PlayCount returns.
+		want catalog.PlayCount
+		// open reports whether the server speaks OpenSubsonic.
+		open bool
+	}{
+		{name: "open subsonic", ref: "s2-1", open: true, want: catalog.PlayCount{Last: played, Count: 2}},
+		{name: "open subsonic never played", ref: "s0-2", open: true, want: catalog.PlayCount{}},
+		{name: "plain subsonic", ref: "s2-2", want: catalog.PlayCount{Count: 2}},
+		{name: "unknown song", ref: "s9-1", wantErr: source.ErrUnknownTrack},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count := connected(t, subsonictest.Catalog{Albums: 3, OpenSubsonic: tt.open})
+
+			got, err := server.PlayCount(t.Context(), &catalog.Track{Source: serverKey, Ref: tt.ref, Title: "Song"})
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, []string{"id=" + tt.ref}, idsOf(t, count.sent("/rest/getSong")))
+		})
+	}
+}
+
+// idsOf returns the song ID each of the sent queries names, as id=<ID>.
+//
+// Parameters:
+//   - t: the test.
+//   - sent: the sent queries.
+//
+// Returns:
+//   - []string: the IDs, in order.
+func idsOf(t *testing.T, sent []string) []string {
+	t.Helper()
+
+	ids := make([]string, 0, len(sent))
+
+	for _, raw := range sent {
+		query, err := url.ParseQuery(raw)
+		require.NoError(t, err)
+
+		ids = append(ids, "id="+query.Get("id"))
+	}
+
+	return ids
 }

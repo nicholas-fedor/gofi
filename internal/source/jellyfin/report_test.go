@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
@@ -57,4 +58,44 @@ func TestServerReports(t *testing.T) {
 	require.ErrorIs(t, server.ReportPlayed(ctx, missing), source.ErrUnknownTrack)
 	require.ErrorIs(t, server.ReportPlaying(ctx, missing), source.ErrUnknownTrack)
 	require.ErrorIs(t, server.ReportStopped(ctx, missing), source.ErrUnknownTrack)
+}
+
+// TestServerPlayCount covers a track's play count and last play from the user's data of the item,
+// which the server keeps for the signed-in user. A track never played has no last play, and an
+// item the server does not have is unknown.
+func TestServerPlayCount(t *testing.T) {
+	t.Parallel()
+
+	played, err := time.Parse(time.RFC3339Nano, jellyfintest.CatalogPlayed)
+	require.NoError(t, err)
+
+	// tests lists the items asked for and what PlayCount returns for each.
+	tests := []struct {
+		// wantErr is the error PlayCount returns, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// ref is the item's ID.
+		ref string
+		// want is the count PlayCount returns.
+		want catalog.PlayCount
+	}{
+		{name: "played", ref: "t2-1", want: catalog.PlayCount{Last: played, Count: 2}},
+		{name: "never played", ref: "t0-2", want: catalog.PlayCount{}},
+		{name: "unknown item", ref: "t5-1", wantErr: source.ErrUnknownTrack},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count := connected(t, jellyfintest.Catalog{Albums: 3}, jellyfintest.CatalogToken)
+
+			got, err := server.PlayCount(t.Context(), &catalog.Track{Source: serverKey, Ref: tt.ref, Title: "Song"})
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, []string{"userId=" + jellyfintest.CatalogUserID},
+				count.sent("/UserItems/"+tt.ref+"/UserData"))
+		})
+	}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
@@ -61,6 +62,56 @@ func TestServerReportsUnknown(t *testing.T) {
 
 	assert.Zero(t, count.calls("/:/timeline"))
 	assert.Zero(t, count.calls("/:/scrobble"))
+}
+
+// TestServerPlayCount covers a track's play count and last play from its own metadata. A track
+// never played has neither, as Plex leaves both out. A Ref saved as a file's part key is found by
+// a search for its title. A track the server does not have is unknown, by rating key or by part
+// key.
+func TestServerPlayCount(t *testing.T) {
+	t.Parallel()
+
+	viewed := time.Unix(plextest.LastViewed, 0)
+
+	// tests lists the tracks asked for and what PlayCount returns for each.
+	tests := []struct {
+		// wantErr is the error PlayCount returns, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// ref and title are the track's.
+		ref, title string
+		// want is the count PlayCount returns.
+		want catalog.PlayCount
+		// searches is how many searches PlayCount sends.
+		searches int
+	}{
+		{name: "played twice", ref: "334", title: "Track 3-2-1", want: catalog.PlayCount{Last: viewed, Count: 2}},
+		{name: "played once", ref: "332", title: "Track 3-1-1", want: catalog.PlayCount{Last: viewed, Count: 1}},
+		{name: "never played", ref: "330", title: "Track 3-0-1", want: catalog.PlayCount{}},
+		{
+			name: "part key", ref: "/library/parts/333/1/file.flac", title: "Track 3-1-2",
+			want: catalog.PlayCount{Last: viewed, Count: 1}, searches: 1,
+		},
+		{name: "unknown rating key", ref: "3999", title: "Gone", wantErr: source.ErrUnknownTrack},
+		{
+			name: "unknown part key", ref: "/library/parts/999/1/file.flac", title: "Track 3-0-1",
+			wantErr: source.ErrUnknownTrack, searches: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, count, _ := countedServer(t, [2]int{3, 0})
+
+			got, err := server.PlayCount(t.Context(), &catalog.Track{Source: plexKey, Ref: tt.ref, Title: tt.title})
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, got)
+			assert.Equal(t, tt.searches, count.calls("/hubs/search"))
+		})
+	}
 }
 
 // TestServerArt covers an album's thumbnail, a track without one as no cover art, and a ref that

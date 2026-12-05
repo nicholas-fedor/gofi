@@ -191,6 +191,44 @@ func (c Catalog) artist(resp http.ResponseWriter, query url.Values) {
 	WriteReply(resp, "artist", map[string]any{"id": id, "name": albums[0].Artist, fieldAlbum: albums})
 }
 
+// song answers getSong with a numbered album's song and its play count, which is the album's
+// number. An OpenSubsonic catalog also sends when the song was last played: [CatalogPlayed] for a
+// song played at least once, or "" for one never played. It answers error 70 for any other song.
+//
+// Parameters:
+//   - resp: the response.
+//   - query: the request parameters.
+func (c Catalog) song(resp http.ResponseWriter, query url.Values) {
+	id, isSong := strings.CutPrefix(query.Get("id"), songIDPrefix)
+	album, track, _ := strings.Cut(id, "-")
+	number, known := c.number(albumIDPrefix + album)
+	index, err := strconv.Atoi(track)
+
+	if !isSong || !known || err != nil || index < 1 || index > songsPerAlbum {
+		catalogError(resp, codeNotFound, "Song not found")
+
+		return
+	}
+
+	song := struct {
+		Song
+
+		Played    *string `json:"played,omitempty"`
+		PlayCount int     `json:"playCount"`
+	}{Song: CatalogSongs(number)[index-1], Played: nil, PlayCount: number}
+
+	if c.OpenSubsonic {
+		played := ""
+		if number > 0 {
+			played = CatalogPlayed
+		}
+
+		song.Played = &played
+	}
+
+	WriteReply(resp, "song", song)
+}
+
 // sortedList returns the whole list a getAlbumList2 call asks for, in its order.
 //
 // Parameters:

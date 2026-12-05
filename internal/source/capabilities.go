@@ -142,8 +142,8 @@ var ErrNoArt = errors.New("no cover art")
 // errNoLinks is returned for links while no listed source reads them.
 var errNoLinks = errors.New("no source plays links: turn YouTube on with gofi source add youtube")
 
-// ErrUnknownTrack is returned by a server's play report when the server does not have the
-// track the report names, so no report for it can succeed.
+// ErrUnknownTrack is returned by a server's play report or play count when the server does not
+// have the track it names, so no report for it can succeed.
 var ErrUnknownTrack = errors.New("the server does not have the track")
 
 // Cover turns a server's cover art download into the cover an [ArtFetcher] returns, telling an
@@ -187,8 +187,8 @@ func NoAlbums(query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
 }
 
-// UnknownTrack marks a play report that a server refused because it does not have the track, so
-// the report is not tried again.
+// UnknownTrack marks a play report or a play count that a server refused because it does not have
+// the track, so the report is not tried again.
 //
 // Parameters:
 //   - err: the report's failure, or nil.

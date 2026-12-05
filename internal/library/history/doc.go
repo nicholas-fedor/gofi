@@ -5,5 +5,7 @@
 // queue entry was heard long enough to count, as [Follow] decides from the controller's snapshots.
 // Each play keeps a snapshot of what gofi showed of it. A play keeps no address and no credential:
 // a station's play keeps the station's ID and name and the title its stream named, never its
-// stream's address. The newest 10000 plays are kept, and older ones go as new ones arrive.
+// stream's address. The newest 10000 plays are kept, and older ones go as new ones arrive. Each
+// item also keeps a play count, which every play it keeps adds to, so the count outlives the plays
+// that go.
 package history

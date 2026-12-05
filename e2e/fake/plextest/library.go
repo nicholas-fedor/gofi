@@ -71,9 +71,12 @@ type item struct {
 	Duration int `json:"duration,omitempty"`
 	// AddedAt is when the server added the item, in epoch seconds.
 	AddedAt int `json:"addedAt,omitempty"`
-	// ViewCount is how many times an album was played. Like a real server, the fake leaves it
-	// out for an album never played.
+	// ViewCount is how many times an album or a track was played. Like a real server, the fake
+	// leaves it out for an item never played.
 	ViewCount int `json:"viewCount,omitempty"`
+	// LastViewedAt is when a track was last played, in epoch seconds. Like a real server, the fake
+	// leaves it out for an item never played.
+	LastViewedAt int `json:"lastViewedAt,omitempty"`
 }
 
 // fakeTag is one tag of an item, such as a genre.
@@ -118,8 +121,9 @@ const (
 	artistAlbums = 2
 	// albumTracks is how many tracks an album has.
 	albumTracks = 2
-	// playCycle sets an album's play count: its number in its music library, modulo playCycle.
-	// Album 0 was never played, album 1 was played once and album 2 twice, and so on.
+	// playCycle sets the play count of an album and of each of its tracks: the album's number in
+	// its music library, modulo playCycle. Album 0 was never played, album 1 was played once and
+	// album 2 twice, and so on. A track played at least once was last played at [LastViewed].
 	playCycle = 3
 	// artistDigit marks an artist's rating key.
 	artistDigit = "1"
@@ -181,12 +185,17 @@ func (l *library) add(it *item) *entry {
 // Returns:
 //   - *entry: the album's entry.
 func (l *library) addAlbum(section string, number int, artist *item) *entry {
+	plays, viewed := number%playCycle, 0
+	if plays > 0 {
+		viewed = LastViewed
+	}
+
 	album := l.add(&item{
 		RatingKey: section + albumDigit + strconv.Itoa(number), Type: "album", Title: label("Album", section, number),
 		ParentRatingKey: artist.RatingKey, ParentTitle: artist.Title, GrandparentRatingKey: "", GrandparentTitle: "",
 		Media: nil, Genre: sectionTags(section),
 		LeafCount: albumTracks, Index: 0, ParentIndex: 0, Year: sectionYears[section], ParentYear: 0,
-		Duration: albumTracks * trackLength, AddedAt: trackAdded - number, ViewCount: number % playCycle,
+		Duration: albumTracks * trackLength, AddedAt: trackAdded - number, ViewCount: plays, LastViewedAt: 0,
 	})
 
 	l.albums[section] = append(l.albums[section], album)
@@ -200,7 +209,7 @@ func (l *library) addAlbum(section string, number int, artist *item) *entry {
 			GrandparentRatingKey: artist.RatingKey,
 			Media:                fileMedia(key), Genre: nil, LeafCount: 0, Index: track + 1,
 			ParentIndex: 1, Year: 0, ParentYear: album.item.Year, Duration: trackLength, AddedAt: album.item.AddedAt,
-			ViewCount: 0,
+			ViewCount: plays, LastViewedAt: viewed,
 		}))
 	}
 
@@ -222,6 +231,7 @@ func (l *library) addArtist(section string, first, end int) {
 		Title: label("Artist", section, number), ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "",
 		GrandparentRatingKey: "", Media: nil, Genre: nil, LeafCount: (end - first) * albumTracks, Index: 0,
 		ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0, AddedAt: trackAdded - first, ViewCount: 0,
+		LastViewedAt: 0,
 	})
 
 	l.artists[section] = append(l.artists[section], artist)

@@ -98,7 +98,7 @@ func NewLog(db *store.Store) *Log {
 	return &Log{db: db, changed: func() {}, keep: keepPlays}
 }
 
-// Clear deletes every play.
+// Clear deletes every play and every item's play count, in one transaction.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -115,6 +115,11 @@ func (l *Log) Clear(ctx context.Context) (int, error) {
 		cleared, execErr = store.Affected(ctx, tx, `DELETE FROM plays`)
 		if execErr != nil {
 			return fmt.Errorf("delete plays: %w", execErr)
+		}
+
+		_, execErr = tx.ExecContext(ctx, `DELETE FROM play_counts`)
+		if execErr != nil {
+			return fmt.Errorf("delete play counts: %w", execErr)
 		}
 
 		return nil
@@ -139,10 +144,11 @@ func (l *Log) OnChange(changed func()) {
 	l.changed = changed
 }
 
-// Record keeps a play and deletes the oldest past the most kept, in one transaction. A station's
-// play keeps the ID and name of the station the user added with its stream's address. The play of a
-// station the user did not add keeps no ref. Neither keeps the address. Any other ref that is an
-// address is kept as "".
+// Record keeps a play, adds it to its item's play count and deletes the oldest plays past the most
+// kept, in one transaction. A station's play keeps the ID and name of the station the user added
+// with its stream's address. The play of a station the user did not add keeps no ref. Neither keeps
+// the address. Any other ref that is an address is kept as "". A play that keeps no ref adds to no
+// play count.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the write.
@@ -175,6 +181,15 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 			item.Duration.Milliseconds(), heard.StreamTitle, heard.Started.Unix(), heard.Heard.Milliseconds())
 		if execErr != nil {
 			return fmt.Errorf("insert play: %w", execErr)
+		}
+
+		if ref != "" {
+			_, execErr = tx.ExecContext(ctx, `INSERT INTO play_counts (source, ref, plays, last) VALUES (?, ?, 1, ?)
+				ON CONFLICT (source, ref) DO UPDATE SET plays = plays + 1, last = max(last, excluded.last)`,
+				item.Source, []byte(ref), heard.Started.Unix())
+			if execErr != nil {
+				return fmt.Errorf("count play: %w", execErr)
+			}
 		}
 
 		// The newest plays stay: every play at or below the first one past the most kept goes.

@@ -114,7 +114,7 @@ func (l *library) playlists() []fakePlaylist {
 				RatingKey: section + playlistDigit + fileless, Type: "track", Title: "Missing " + section,
 				ParentRatingKey: "", ParentTitle: "", GrandparentTitle: "", GrandparentRatingKey: "", Media: nil,
 				Genre: nil, LeafCount: 0, Index: 0, ParentIndex: 0, Year: 0, ParentYear: 0, Duration: 0, AddedAt: 0,
-				ViewCount: 0,
+				ViewCount: 0, LastViewedAt: 0,
 			})
 		}
 

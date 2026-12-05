@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
@@ -15,6 +16,40 @@ import (
 
 // plexLookup is the most tracks a search by title looks through for the one a report names.
 const plexLookup = 100
+
+// PlayCount returns the user's play count and last play of the track, from the track's own
+// metadata.
+//
+// Parameters:
+//   - ctx: bounds the calls, each within the API timeout.
+//   - track: the track, whose Ref is its rating key, or its file's part key.
+//
+// Returns:
+//   - catalog.PlayCount: the server's count.
+//   - error: [source.ErrUnknownTrack] for a track the server does not have or a part key's track
+//     that does not turn up by its title, or the call failure.
+func (s *server) PlayCount(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error) {
+	key, err := s.trackKey(ctx, track.Ref, track.Title)
+	if err != nil {
+		return catalog.PlayCount{}, err
+	}
+
+	items, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
+		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+		defer cancel()
+
+		return server.Metadata(callCtx, []string{key})
+	})
+	if err != nil {
+		return catalog.PlayCount{}, err
+	}
+
+	if len(items) == 0 {
+		return catalog.PlayCount{}, fmt.Errorf("%w: %s", source.ErrUnknownTrack, track.Title)
+	}
+
+	return catalog.PlayCount{Last: items[0].LastViewed(), Count: items[0].ViewCount}, nil
+}
 
 // ReportPlaying shows the track as playing now on the server, through a timeline report.
 //
@@ -40,7 +75,7 @@ func (s *server) ReportPlaying(ctx context.Context, play *source.Play) error {
 //   - error: [source.ErrUnknownTrack] when a part key's track does not turn up by its title, or the
 //     call failure.
 func (s *server) ReportPlayed(ctx context.Context, play *source.Play) error {
-	key, err := s.trackKey(ctx, play)
+	key, err := s.trackKey(ctx, play.Ref, play.Title)
 	if err != nil {
 		return err
 	}
@@ -78,7 +113,7 @@ func (s *server) ReportStopped(ctx context.Context, play *source.Play) error {
 // Returns:
 //   - error: [source.ErrUnknownTrack], or the call failure.
 func (s *server) timeline(ctx context.Context, play *source.Play, state string) error {
-	key, err := s.trackKey(ctx, play)
+	key, err := s.trackKey(ctx, play.Ref, play.Title)
 	if err != nil {
 		return err
 	}
@@ -93,26 +128,27 @@ func (s *server) timeline(ctx context.Context, play *source.Play, state string) 
 	return source.UnknownTrack(err, pms.ErrNotFound)
 }
 
-// trackKey returns the rating key of the play's track. A track's Ref is its rating key, as Plex
-// tracks are listed. A Ref saved as the file's part key, as they were listed before, names no
-// track Plex can look up. So that track is found by its file among the tracks a search for its
-// title turns up, and its key is kept for the rest of the run.
+// trackKey returns the rating key of a track. A track's Ref is its rating key, as Plex tracks are
+// listed. A Ref saved as the file's part key, as they were listed before, names no track Plex can
+// look up. So that track is found by its file among the tracks a search for its title turns up,
+// and its key is kept for the rest of the run.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
-//   - play: the play.
+//   - ref: the track's Ref.
+//   - title: the track's title, which a part key's track is searched for by.
 //
 // Returns:
 //   - string: the rating key.
 //   - error: [source.ErrUnknownTrack] when no track turns up with the file, or the search failure.
-func (s *server) trackKey(ctx context.Context, play *source.Play) (string, error) {
-	if !isPartKey(play.Ref) {
-		return play.Ref, nil
+func (s *server) trackKey(ctx context.Context, ref, title string) (string, error) {
+	if !isPartKey(ref) {
+		return ref, nil
 	}
 
 	s.mu.Lock()
 
-	key, ok := s.ratingKeys[play.Ref]
+	key, ok := s.ratingKeys[ref]
 	s.mu.Unlock()
 
 	if ok {
@@ -123,7 +159,7 @@ func (s *server) trackKey(ctx context.Context, play *source.Play) (string, error
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
-		return server.Search(callCtx, play.Title, plexLookup)
+		return server.Search(callCtx, title, plexLookup)
 	})
 	if err != nil {
 		return "", err
@@ -144,19 +180,19 @@ func (s *server) trackKey(ctx context.Context, play *source.Play) (string, error
 
 	for i := range tracks {
 		file, found := tracks[i].File()
-		if !found || file.Key != play.Ref {
+		if !found || file.Key != ref {
 			continue
 		}
 
 		s.mu.Lock()
 
-		s.ratingKeys[play.Ref] = string(tracks[i].RatingKey)
+		s.ratingKeys[ref] = string(tracks[i].RatingKey)
 		s.mu.Unlock()
 
 		return string(tracks[i].RatingKey), nil
 	}
 
-	return "", fmt.Errorf("%w: %s", source.ErrUnknownTrack, play.Title)
+	return "", fmt.Errorf("%w: %s", source.ErrUnknownTrack, title)
 }
 
 // Art returns an album's thumbnail or a playlist's poster or composite, as the server stores

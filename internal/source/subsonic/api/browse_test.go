@@ -296,6 +296,53 @@ func TestArtist(t *testing.T) {
 	}
 }
 
+// TestSong covers one song through getSong, with its play count and the date an OpenSubsonic
+// server says it was last played, and an answer without the song.
+func TestSong(t *testing.T) {
+	t.Parallel()
+
+	// tests lists what the server answers for song s1 and what Song makes of it.
+	tests := []struct {
+		// wantErr is the error Song returns, or nil.
+		wantErr error
+		// name names the case.
+		name string
+		// body is the server's answer.
+		body string
+		// want is the song Song returns.
+		want Song
+	}{
+		{
+			name: "open subsonic",
+			body: `{"subsonic-response":{"status":"ok","song":{"id":"s1","title":"Teardrop","playCount":8,
+				"played":"2023-03-26T22:27:46Z"}}}`,
+			want: Song{ID: "s1", Title: "Teardrop", PlayCount: 8, Played: "2023-03-26T22:27:46Z"},
+		},
+		{
+			name: "plain subsonic",
+			body: `{"subsonic-response":{"status":"ok","song":{"id":"s1","title":"Teardrop","playCount":3}}}`,
+			want: Song{ID: "s1", Title: "Teardrop", PlayCount: 3},
+		},
+		{name: "no song", body: `{"subsonic-response":{"status":"ok"}}`, wantErr: errBadResponse},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, "/rest/getSong", r.URL.Path)
+				assert.Equal(t, "s1", r.URL.Query().Get("id"))
+				subsonictest.WriteJSON(w, tt.body)
+			})
+
+			song, err := newClient(t, server, subsonictest.ServerPassword).Song(t.Context(), "s1")
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, song)
+		})
+	}
+}
+
 // TestBrowseErrors covers each browse call passing on the Subsonic error envelope, a refused
 // login, an HTTP failure and a body that is not Subsonic JSON. Each call returns empty results
 // beside the error.
@@ -318,6 +365,11 @@ func TestBrowseErrors(t *testing.T) {
 			albums, err := client.Artist(ctx, "ar1")
 
 			return albums == nil, err
+		},
+		"Song": func(ctx context.Context, client *Client) (bool, error) {
+			song, err := client.Song(ctx, "s1")
+
+			return song.ID == "" && song.PlayCount == 0, err
 		},
 	}
 

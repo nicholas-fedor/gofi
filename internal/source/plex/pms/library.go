@@ -53,6 +53,9 @@ type Metadata struct {
 	Duration int64 `json:"duration"`
 	// AddedAt is when the server added the item, in epoch seconds.
 	AddedAt int64 `json:"addedAt"`
+	// LastViewedAt is when the user last played the item, in epoch seconds, or 0 when the server
+	// does not say. The server does not say for an item never played.
+	LastViewedAt int64 `json:"lastViewedAt"`
 	// LeafCount is the number of tracks of an album or an artist, or of items of a playlist.
 	//
 	// The API's mediaContainerWithPlaylistMetadata schema documents a playlist's leafCount as "The
@@ -229,6 +232,18 @@ func (m *Metadata) Genre() string {
 	}
 
 	return m.Genres[0].Tag
+}
+
+// LastViewed returns when the user last played the item.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time when the server did not say.
+func (m *Metadata) LastViewed() time.Time {
+	if m.LastViewedAt == 0 {
+		return time.Time{}
+	}
+
+	return time.Unix(m.LastViewedAt, 0)
 }
 
 // Length returns the item's length.

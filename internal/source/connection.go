@@ -52,6 +52,11 @@ type Connection struct {
 	// File names the file a track of the source plays from, whose Ref is ref, for the track
 	// details the frontends show. It is nil for a source whose tracks are no files of the user's.
 	File func(ref string) string
+	// PlayCount asks the source's server how many times it counts its user played a track of the
+	// source and when the last play was, for the track details the frontends show. It is nil for
+	// a source whose server counts no plays. gofi's history counts the plays of every source
+	// apart from it.
+	PlayCount func(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error)
 	// Genres lists the genres the source's albums carry, in name order, for a source that lists
 	// the albums of one genre when [catalog.AlbumQuery] names it. It is nil for a source that
 	// cannot.

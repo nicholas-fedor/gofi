@@ -49,6 +49,8 @@ type response struct {
 	Playlists *playlistList `json:"playlists"`
 	// Playlist holds a getPlaylist result.
 	Playlist *playlistWithSongs `json:"playlist"`
+	// Song holds a getSong result.
+	Song *Song `json:"song"`
 	// header holds the HTTP response headers, which the client adds to the decoded answer because
 	// they are not part of the JSON body. Navidrome sends a list's total in one.
 	header http.Header
@@ -91,6 +93,8 @@ type Song struct {
 	Suffix string `json:"suffix"`
 	// ContentType is the file's media type.
 	ContentType string `json:"contentType"`
+	// Played is when the user last played the song in ISO 8601, from OpenSubsonic servers, or "".
+	Played string `json:"played"`
 	// AlbumArtists are the song's album artists, from OpenSubsonic servers, of which only the IDs
 	// and names are read.
 	AlbumArtists []Artist `json:"albumArtists"`
@@ -110,6 +114,8 @@ type Song struct {
 	SamplingRate int `json:"samplingRate"`
 	// BitRate is the file's bitrate in kilobits per second, or 0.
 	BitRate int `json:"bitRate"`
+	// PlayCount is how many times the user played the song, or 0 when the server does not say.
+	PlayCount int `json:"playCount"`
 }
 
 // ReplayGain is a song's loudness data, as OpenSubsonic servers send it. Each value is nil when
@@ -172,6 +178,15 @@ func (s *Song) Codec() string {
 	}
 
 	return strings.ToUpper(subtype)
+}
+
+// LastPlayed returns when the user last played the song.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time when the server does not say, as a plain Subsonic
+//     server does not, or sends a date that is not RFC 3339.
+func (s *Song) LastPlayed() time.Time {
+	return parseDate(s.Played)
 }
 
 // Length returns the song's length.

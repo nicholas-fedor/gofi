@@ -6,6 +6,7 @@ package history
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 	"time"
@@ -68,6 +69,33 @@ func (l *Log) Length(ctx context.Context) (time.Duration, error) {
 	}
 
 	return time.Duration(total) * time.Millisecond, nil
+}
+
+// PlayCount returns how many of an item's plays counted and when the last of them started. The
+// count covers every play since the history was last cleared, the plays past the newest 10000 the
+// history keeps among them.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - key: the item, as its plays keep it: a station by its ID, never by an address.
+//
+// Returns:
+//   - catalog.PlayCount: the count, or the zero count for an item with no play kept.
+//   - error: the query failure.
+func (l *Log) PlayCount(ctx context.Context, key Key) (catalog.PlayCount, error) {
+	var plays, last int64
+
+	err := l.db.Read().QueryRowContext(ctx, `SELECT plays, last FROM play_counts WHERE source = ? AND ref = ?`,
+		key.Source, []byte(key.Ref)).Scan(&plays, &last)
+
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return catalog.PlayCount{Last: time.Time{}, Count: 0}, nil
+	case err != nil:
+		return catalog.PlayCount{}, fmt.Errorf("read play count: %w", err)
+	default:
+		return catalog.PlayCount{Last: time.Unix(last, 0), Count: int(plays)}, nil
+	}
 }
 
 // scanPlay reads one play row.

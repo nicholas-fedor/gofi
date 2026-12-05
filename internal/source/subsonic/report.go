@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
@@ -32,6 +33,28 @@ func (s *server) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 	img, err := s.client.CoverArt(ctx, s.coverID(album), source.ArtSize)
 
 	return source.Cover(img, err, api.ErrNotFound)
+}
+
+// PlayCount returns the song's play count through getSong. Only an OpenSubsonic server says when
+// the song was last played.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - track: the track, whose Ref is the song ID.
+//
+// Returns:
+//   - catalog.PlayCount: the server's count, without a last play from a plain Subsonic server.
+//   - error: [source.ErrUnknownTrack], or the call failure.
+func (s *server) PlayCount(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	song, err := s.client.Song(ctx, track.Ref)
+	if err != nil {
+		return catalog.PlayCount{}, source.UnknownTrack(err, api.ErrNotFound)
+	}
+
+	return catalog.PlayCount{Last: song.LastPlayed(), Count: song.PlayCount}, nil
 }
 
 // ReportPlaying shows the song as playing now on the server, through scrobble with

@@ -386,6 +386,72 @@ func (_c *MockServer_Describe_Call) RunAndReturn(run func(ctx context.Context) (
 	return _c
 }
 
+// PlayCount provides a mock function for the type MockServer
+func (_mock *MockServer) PlayCount(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error) {
+	ret := _mock.Called(ctx, track)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PlayCount")
+	}
+
+	var r0 catalog.PlayCount
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *catalog.Track) (catalog.PlayCount, error)); ok {
+		return returnFunc(ctx, track)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *catalog.Track) catalog.PlayCount); ok {
+		r0 = returnFunc(ctx, track)
+	} else {
+		r0 = ret.Get(0).(catalog.PlayCount)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *catalog.Track) error); ok {
+		r1 = returnFunc(ctx, track)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_PlayCount_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PlayCount'
+type MockServer_PlayCount_Call struct {
+	*mock.Call
+}
+
+// PlayCount is a helper method to define mock.On call
+//   - ctx context.Context
+//   - track *catalog.Track
+func (_e *MockServer_Expecter) PlayCount(ctx any, track any) *MockServer_PlayCount_Call {
+	return &MockServer_PlayCount_Call{Call: _e.mock.On("PlayCount", ctx, track)}
+}
+
+func (_c *MockServer_PlayCount_Call) Run(run func(ctx context.Context, track *catalog.Track)) *MockServer_PlayCount_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *catalog.Track
+		if args[1] != nil {
+			arg1 = args[1].(*catalog.Track)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_PlayCount_Call) Return(playCount catalog.PlayCount, err error) *MockServer_PlayCount_Call {
+	_c.Call.Return(playCount, err)
+	return _c
+}
+
+func (_c *MockServer_PlayCount_Call) RunAndReturn(run func(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error)) *MockServer_PlayCount_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PlaylistTracks provides a mock function for the type MockServer
 func (_mock *MockServer) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
 	ret := _mock.Called(ctx, playlist)

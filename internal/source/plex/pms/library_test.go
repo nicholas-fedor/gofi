@@ -305,6 +305,15 @@ func TestMetadataArtist(t *testing.T) {
 	}
 }
 
+// TestMetadataLastViewed covers when an item was last played, in epoch seconds, and an item the
+// server says nothing of, as for one never played.
+func TestMetadataLastViewed(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, time.Unix(1791633600, 0), (&Metadata{LastViewedAt: 1791633600}).LastViewed())
+	assert.True(t, (&Metadata{}).LastViewed().IsZero())
+}
+
 // TestMetadataLength covers an item's length in milliseconds, and the lengths that read as
 // unknown: none, a negative one, and one too long for a duration, which would otherwise wrap.
 func TestMetadataLength(t *testing.T) {

@@ -157,10 +157,11 @@ type Searcher interface {
 
 // Server is a library server gofi browses, searches and plays from live. It may be of any kind,
 // such as a Navidrome, Jellyfin or Plex server. Every artist, album, playlist and track it lists
-// carries the key of the server's account as its Source. Every kind of server keeps cover art
-// and hears of the plays of its own tracks, so fetching art and reporting plays are part of the
-// contract. A server may also be an [ArtistBrowser], a [TrackBrowser] or a [PlaylistBrowser].
-// Its failures that signing in again fixes match [ErrSignIn].
+// carries the key of the server's account as its Source. Every kind of server keeps cover art,
+// hears of the plays of its own tracks and counts them, so fetching art, reporting plays and
+// reading play counts are part of the contract. A server may also be an [ArtistBrowser], a
+// [TrackBrowser] or a [PlaylistBrowser]. Its failures that signing in again fixes match
+// [ErrSignIn].
 //
 //nolint:iface,interfacebloat // Server is a plug-in contract, the whole of what each server driver meets.
 type Server interface {
@@ -173,6 +174,17 @@ type Server interface {
 
 	// Describe checks the server and returns the software it runs, such as navidrome, or "".
 	Describe(ctx context.Context) (string, error)
+	// PlayCount returns how many times the server counts its user played a track and when the
+	// last play was, as [Connection.PlayCount] does.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//   - track: the track, one the server listed.
+	//
+	// Returns:
+	//   - catalog.PlayCount: the server's count.
+	//   - error: [ErrUnknownTrack] for a track the server does not have, or the failure to ask.
+	PlayCount(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error)
 	// Search finds the artists, albums and tracks that match query, in the server's order of
 	// relevance, as [Searcher] does. A blank query or a limit below 1 finds nothing.
 	//

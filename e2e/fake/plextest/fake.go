@@ -65,6 +65,8 @@ const (
 	trackLength = 60000
 	// trackAdded is when every generated track was added, in epoch seconds.
 	trackAdded = 1700000000
+	// LastViewed is when the user last played each track played at least once, in epoch seconds.
+	LastViewed = 1791633600
 	// trackSize is every generated file's size.
 	trackSize = 42
 )

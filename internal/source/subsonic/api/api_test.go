@@ -95,6 +95,34 @@ func TestSongLength(t *testing.T) {
 	assert.Zero(t, (&Song{Duration: math.MaxInt}).Length())
 }
 
+// TestSongLastPlayed covers the date an OpenSubsonic server says a song was last played, and the
+// dates that read as unknown: none, as a plain Subsonic server sends, and one that is not RFC 3339.
+func TestSongLastPlayed(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the dates a server sends and what LastPlayed makes of each.
+	tests := []struct {
+		// want is the time LastPlayed returns.
+		want time.Time
+		// name names the case.
+		name string
+		// played is the date the server sent.
+		played string
+	}{
+		{name: "date", played: "2023-03-26T22:27:46Z", want: time.Date(2023, time.March, 26, 22, 27, 46, 0, time.UTC)},
+		{name: "none", played: "", want: time.Time{}},
+		{name: "not RFC 3339", played: "26 March 2023", want: time.Time{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.True(t, tt.want.Equal((&Song{Played: tt.played}).LastPlayed()))
+		})
+	}
+}
+
 // TestSongReplayGain covers decoding an OpenSubsonic song's replay gain. It covers every value
 // the server sends and the values it leaves out. The base and fallback gains are not read. It
 // also covers a song from a server without the extension.

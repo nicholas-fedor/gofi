@@ -185,6 +185,7 @@ func (b *AlbumsBrowser) From(
 ) (catalog.Page[favorites.Favorite], error) {
 	page, err := b.Albums(ctx, catalog.AlbumQuery{
 		Artist: "", Genre: "", Decade: 0, Offset: query.Offset, Limit: query.Limit, Sort: catalog.SortAdded,
+		Reversed: false,
 	})
 	if err != nil {
 		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0}, err

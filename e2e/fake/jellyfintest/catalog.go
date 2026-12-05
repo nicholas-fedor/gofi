@@ -25,6 +25,9 @@ const (
 	CatalogUserID = "user-1"
 	// CatalogToken is the access token the catalog's server accepts.
 	CatalogToken = "tok-1"
+	// CatalogPlayed is when the user last played each track played at least once, in ISO 8601 with
+	// the seven decimal places Jellyfin sends.
+	CatalogPlayed = "2026-10-10T12:00:00.0000000Z"
 	// catalogArtSize is the only cover size the catalog serves, the one gofi asks for.
 	catalogArtSize = 600
 	// albumsPerArtist is how many albums each album artist has.
@@ -172,11 +175,7 @@ func (c Catalog) items(resp http.ResponseWriter, req *http.Request) {
 //   - resp: the response.
 //   - id: the item ID.
 func (c Catalog) known(resp http.ResponseWriter, id string) {
-	track, isTrack := strings.CutPrefix(id, trackIDPrefix)
-	album, _, _ := strings.Cut(track, "-")
-
-	number, err := strconv.Atoi(album)
-	if err != nil || !isTrack || number < 0 || number >= c.Albums {
+	if _, ok := c.trackAlbum(id); !ok {
 		resp.WriteHeader(http.StatusNotFound)
 
 		return
@@ -185,8 +184,8 @@ func (c Catalog) known(resp http.ResponseWriter, id string) {
 	resp.WriteHeader(http.StatusNoContent)
 }
 
-// listing answers a request of the user's own: their album artists, albums and tracks, and the
-// report that marks a track played.
+// listing answers a request of the user's own: their album artists, albums and tracks, the
+// report that marks a track played, and the user's data of a track.
 //
 // Parameters:
 //   - resp: the response.
@@ -203,6 +202,8 @@ func (c Catalog) listing(resp http.ResponseWriter, req *http.Request) {
 		c.items(resp, req)
 	case strings.HasPrefix(req.URL.Path, "/UserPlayedItems/") && query.Get("datePlayed") != "":
 		c.known(resp, strings.TrimPrefix(req.URL.Path, "/UserPlayedItems/"))
+	case strings.HasPrefix(req.URL.Path, "/UserItems/") && strings.HasSuffix(req.URL.Path, "/UserData"):
+		c.userData(resp, strings.TrimSuffix(strings.TrimPrefix(req.URL.Path, "/UserItems/"), "/UserData"))
 	default:
 		http.NotFound(resp, req)
 	}
@@ -276,6 +277,22 @@ func (c Catalog) primaryImage(resp http.ResponseWriter, req *http.Request) {
 	_, _ = resp.Write(CatalogCover(id)) //nolint:errcheck,gosec // A test server's image, for a client that may hang up.
 }
 
+// trackAlbum returns the number of the album that holds the track with id.
+//
+// Parameters:
+//   - id: the item ID.
+//
+// Returns:
+//   - int: the album's number.
+//   - bool: whether id names a track of one of the numbered albums.
+func (c Catalog) trackAlbum(id string) (int, bool) {
+	track, isTrack := strings.CutPrefix(id, trackIDPrefix)
+	album, _, _ := strings.Cut(track, "-")
+	number, err := strconv.Atoi(album)
+
+	return number, isTrack && err == nil && number >= 0 && number < c.Albums
+}
+
 // tracks answers a listing of tracks: those a search finds, one album's, or every track.
 //
 // Parameters:
@@ -299,4 +316,27 @@ func (c Catalog) tracks(resp http.ResponseWriter, req *http.Request) {
 	default:
 		c.Page(resp, query, "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName", c.TrackItems(-1))
 	}
+}
+
+// userData answers the user's data of a numbered album's track, or 404 for any other item. The
+// track's play count is its album's number. A track played at least once was last played at
+// [CatalogPlayed], and the date of one never played is null.
+//
+// Parameters:
+//   - resp: the response.
+//   - id: the item ID.
+func (c Catalog) userData(resp http.ResponseWriter, id string) {
+	number, ok := c.trackAlbum(id)
+	if !ok {
+		resp.WriteHeader(http.StatusNotFound)
+
+		return
+	}
+
+	data := map[string]any{"PlayCount": number, "LastPlayedDate": nil, "Played": number > 0, "Key": id}
+	if number > 0 {
+		data["LastPlayedDate"] = CatalogPlayed
+	}
+
+	writeJSON(resp, data)
 }

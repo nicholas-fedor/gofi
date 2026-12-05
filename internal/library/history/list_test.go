@@ -4,6 +4,7 @@
 package history
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -11,6 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
 // TestRecordList covers keeping plays and listing them newest first, a page at a time:
@@ -67,4 +70,96 @@ func TestLength(t *testing.T) {
 	length, err = plays.Length(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 11*time.Minute, length)
+}
+
+// TestPlayCount covers reading one item's play count. It counts the item's plays and keeps the
+// start of the newest as its last. The same ref in another source is another item. A station the
+// user added counts by its ID. A station the user did not add and a track whose ref is an address
+// keep no ref, so they count for no item. An item never played has the zero count.
+func TestPlayCount(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	plays := NewLog(db)
+
+	salad, err := stations.NewLibrary(db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
+	require.NoError(t, err)
+
+	angel, teardrop := entry(1, "Angel", 0).Item, entry(2, "Teardrop", 0).Item
+	record(t, plays, angel, 0)
+	record(t, plays, teardrop, 2)
+	record(t, plays, angel, 5)
+	record(t, plays, queue.Item{Source: "radio", Ref: "https://ice.somafm.com/groovesalad", Title: "Groove Salad"}, 6)
+	record(t, plays, queue.Item{Source: "radio", Ref: "https://radio.example/live", Title: "Live"}, 7)
+	record(t, plays, queue.Item{Source: "youtube:2", Ref: "https://youtu.be/x", Title: "Video"}, 8)
+
+	// tests lists the items asked for and the count each has.
+	tests := []struct {
+		// want is the item's count.
+		want catalog.PlayCount
+		// name names the case.
+		name string
+		// key is the item.
+		key Key
+	}{
+		{
+			name: "played twice", key: Key{Source: "local", Ref: angel.Ref},
+			want: catalog.PlayCount{Last: testStart.Add(5 * time.Minute), Count: 2},
+		},
+		{
+			name: "played once", key: Key{Source: "local", Ref: teardrop.Ref},
+			want: catalog.PlayCount{Last: testStart.Add(2 * time.Minute), Count: 1},
+		},
+		{name: "same ref in another source", key: Key{Source: "subsonic:3", Ref: angel.Ref}},
+		{
+			name: "station by its ID", key: Key{Source: "radio", Ref: strconv.FormatInt(salad.ID, 10)},
+			want: catalog.PlayCount{Last: testStart.Add(6 * time.Minute), Count: 1},
+		},
+		{name: "station not added", key: Key{Source: "radio", Ref: ""}},
+		{name: "address", key: Key{Source: "youtube:2", Ref: ""}},
+		{name: "never played", key: Key{Source: "local", Ref: "/music/Unfinished Sympathy.flac"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := plays.PlayCount(t.Context(), tt.key)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want.Count, got.Count)
+			assert.True(t, tt.want.Last.Equal(got.Last), "last played %v, want %v", got.Last, tt.want.Last)
+		})
+	}
+}
+
+// TestPlayCountOutlivesPlays covers a play count past the plays the history keeps: the oldest plays
+// go, and the count keeps every play since the history was last cleared. A clear empties it.
+func TestPlayCountOutlivesPlays(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	plays := NewLog(newStore(t))
+	plays.keep = 3
+	angel := entry(1, "Angel", 0).Item
+
+	for i := range 5 {
+		record(t, plays, angel, i)
+	}
+
+	all, err := plays.List(ctx, catalog.ListQuery{Offset: 0, Limit: 0})
+	require.NoError(t, err)
+	assert.Equal(t, 3, all.Total, "the history keeps its newest plays")
+
+	got, err := plays.PlayCount(ctx, Key{Source: angel.Source, Ref: angel.Ref})
+	require.NoError(t, err)
+	assert.Equal(t, 5, got.Count, "the count keeps every play")
+	assert.True(t, testStart.Add(4*time.Minute).Equal(got.Last))
+
+	_, err = plays.Clear(ctx)
+	require.NoError(t, err)
+
+	got, err = plays.PlayCount(ctx, Key{Source: angel.Source, Ref: angel.Ref})
+	require.NoError(t, err)
+	assert.Equal(t, catalog.PlayCount{}, got, "a clear forgets the counts too")
 }
