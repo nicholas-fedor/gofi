@@ -27,15 +27,16 @@ import (
 )
 
 // TestServerShelves covers the server's genre and decade listings: its albums' genres as the server
-// names them, and the decades of their years, newest first, each once, leaving out an album with
-// no year.
+// names them, by name ignoring case and each once, and the decades of their years, newest first,
+// each once, leaving out an album with no year.
 func TestServerShelves(t *testing.T) {
 	t.Parallel()
 
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/Genres":
-			_, _ = w.Write([]byte(`{"Items":[{"Id":"g1","Name":"Ambient"}]}`))
+			_, _ = w.Write([]byte(`{"Items":[{"Id":"g2","Name":"trip hop"},{"Id":"g1","Name":"Ambient"},` +
+				`{"Id":"g3","Name":"Ambient"}]}`))
 		default:
 			_, _ = w.Write([]byte(`{"Years":[1998,0,1991,2007,1995]}`))
 		}
@@ -53,7 +54,7 @@ func TestServerShelves(t *testing.T) {
 
 	genres, err := shelves.Genres(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, []string{"Ambient"}, genres)
+	assert.Equal(t, []string{"Ambient", "trip hop"}, genres)
 
 	decades, err := shelves.Decades(t.Context())
 	require.NoError(t, err)

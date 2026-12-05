@@ -243,7 +243,8 @@ func (s *server) decades(ctx context.Context) ([]int, error) {
 	return slices.Compact(decades), nil
 }
 
-// genres lists the genres the user's albums carry, in name order.
+// genres lists the genres the user's albums carry, in the order every genre menu lists them: by
+// name ignoring case, and then exactly, each name once.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -255,5 +256,10 @@ func (s *server) genres(ctx context.Context) ([]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return s.client.AlbumGenres(ctx, s.userID)
+	genres, err := s.client.AlbumGenres(ctx, s.userID)
+	if err != nil {
+		return nil, err
+	}
+
+	return catalog.SortGenres(genres), nil
 }
