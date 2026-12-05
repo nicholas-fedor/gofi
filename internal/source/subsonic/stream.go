@@ -5,11 +5,8 @@ package subsonic
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
-	"slices"
-	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -25,16 +22,6 @@ type songFile struct {
 	client *api.Client
 	// id is the song ID.
 	id string
-}
-
-// offsetSupport records whether the server starts a transcode partway through, once asked.
-type offsetSupport struct {
-	// mu guards known and ok.
-	mu sync.Mutex
-	// known reports whether the server was asked.
-	known bool
-	// ok reports whether the server starts a transcode partway through.
-	ok bool
 }
 
 // transcodeOffset names the OpenSubsonic extension of a stream call that starts a transcode at
@@ -81,46 +68,6 @@ func (f songFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 	return f.client.FileRange(ctx, f.id, first, last)
 }
 
-// startsTranscodes reports whether the server starts a transcode partway through, asking it
-// once.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//
-// Returns:
-//   - bool: whether it does.
-//   - error: the call failure, other than a server that has no extensions to list.
-func (s *player) startsTranscodes(ctx context.Context) (bool, error) {
-	s.offsets.mu.Lock()
-
-	known, ok := s.offsets.known, s.offsets.ok
-	s.offsets.mu.Unlock()
-
-	if known {
-		return ok, nil
-	}
-
-	names, err := s.client.Extensions(ctx)
-
-	var apiErr *api.APIError
-
-	switch {
-	case errors.As(err, &apiErr):
-		// A server that is not OpenSubsonic has no such extension.
-	case err != nil:
-		return false, err
-	default:
-		ok = slices.Contains(names, transcodeOffset)
-	}
-
-	s.offsets.mu.Lock()
-
-	s.offsets.known, s.offsets.ok = true, ok
-	s.offsets.mu.Unlock()
-
-	return ok, nil
-}
-
 // transcodeAt opens a song that is not an MP3 transcoded from the whole second at or before
 // offset. The caller drops what lies before the offset. A connection that drops or sends
 // nothing for 20 seconds asks for the rest of the transcode from the byte it reached. A server
@@ -136,7 +83,7 @@ func (s *player) startsTranscodes(ctx context.Context) (bool, error) {
 //   - error: an error wrapping [audio.ErrNotSeekable] for a server that cannot, or the request
 //     failure. A stream whose media type gofi cannot decode fails with an error of its own.
 func (s *player) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*audio.Stream, error) {
-	ok, err := s.startsTranscodes(ctx)
+	ok, err := s.extensions.has(ctx, transcodeOffset)
 	if err != nil {
 		return nil, err
 	}

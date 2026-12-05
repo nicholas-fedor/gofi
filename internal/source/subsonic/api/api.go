@@ -51,6 +51,10 @@ type response struct {
 	Playlist *playlistWithSongs `json:"playlist"`
 	// Song holds a getSong result.
 	Song *Song `json:"song"`
+	// LyricsList holds a getLyricsBySongId result.
+	LyricsList *lyricsList `json:"lyricsList"`
+	// Lyrics holds a getLyrics result.
+	Lyrics *plainLyrics `json:"lyrics"`
 	// header holds the HTTP response headers, which the client adds to the decoded answer because
 	// they are not part of the JSON body. Navidrome sends a list's total in one.
 	header http.Header

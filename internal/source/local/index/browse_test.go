@@ -83,7 +83,7 @@ func TestCatalogFileTracks(t *testing.T) {
 //   - browsing, searching and fetching covers from the index through one catalog.
 //   - being listed under the local key, in search.
 //   - offering the orders the catalog lists albums in.
-//   - opening the files.
+//   - opening the files and reading their lyrics.
 func TestNewConnection(t *testing.T) {
 	t.Parallel()
 
@@ -106,6 +106,10 @@ func TestNewConnection(t *testing.T) {
 	assert.Equal(t, albumSorts(), src.Sorts)
 	assert.Empty(t, src.Host, "the local files have no host")
 	assert.IsType(t, &local.Source{}, src.Open, "the files open from their paths")
+	require.NotNil(t, src.Lyrics, "the files keep lyrics")
+
+	_, err = src.Lyrics(t.Context(), &catalog.Track{Source: source.LocalKey, Ref: "relative.flac"})
+	require.Error(t, err, "the lyrics come from the file the Ref names")
 
 	page, err := src.Browser.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 	require.NoError(t, err, "the catalog reads the store it was given")

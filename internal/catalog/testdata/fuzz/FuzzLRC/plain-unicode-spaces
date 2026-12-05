@@ -1,0 +1,2 @@
+go test fuzz v1
+string("\n\u0085[ar:x]\n\t\n[Verse 1]\n\u00a0words\u3000\n\n")

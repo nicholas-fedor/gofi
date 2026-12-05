@@ -84,6 +84,10 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 		"/rest/getCoverArt":   c.coverArt,
 		"/rest/search3":       c.search,
 		"/rest/scrobble":      c.scrobble,
+
+		"/rest/getOpenSubsonicExtensions": c.extensions,
+		"/rest/getLyricsBySongId":         c.lyricsByID,
+		"/rest/getLyrics":                 c.plainLyrics,
 	}
 
 	handler, ok := handlers[req.URL.Path]

@@ -68,7 +68,7 @@ func ownSource(lists source.PlaylistBrowser, sorts []catalog.PlaylistSort) *sour
 	return &source.Connection{
 		Browser: nil, Lists: lists, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil,
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Avail: nil, File: nil,
-		PlayCount: nil, Genres: nil, Decades: nil, Refresh: nil,
+		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil,
 		Test: nil, Err: nil, Key: source.PlaylistsKey, Name: ownName, Kind: source.PlaylistsKey, Label: "", Host: "",
 		Sorts: nil, Reversible: nil, TrackSorts: nil, PlaylistSorts: slices.Clone(sorts),
 		Status: source.StatusConnected, InSearch: false, PlaylistsOnly: true,

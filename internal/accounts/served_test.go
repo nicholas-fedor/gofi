@@ -98,6 +98,14 @@ func TestServe(t *testing.T) {
 		count, err := src.PlayCount(t.Context(), track)
 		require.NoError(t, err)
 		assert.Equal(t, catalog.PlayCount{Count: 4}, count)
+
+		words := catalog.Lyrics{Lines: []catalog.LyricLine{{Text: "Love, love is a verb", Start: 0}}, Synced: false}
+		server.EXPECT().Lyrics(mock.Anything, track).Return(words, nil).Once()
+		require.NotNil(t, src.Lyrics, "the server keeps lyrics")
+
+		lyrics, err := src.Lyrics(t.Context(), track)
+		require.NoError(t, err)
+		assert.Equal(t, words, lyrics)
 		assert.Equal(t, catalog.AlbumSorts(), src.Sorts)
 		assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName}, src.PlaylistSorts)
 
@@ -119,6 +127,7 @@ func TestServe(t *testing.T) {
 		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
 		assert.Nil(t, src.Open, "it registers no player")
 		assert.Nil(t, src.PlayCount, "it asks for no play counts")
+		assert.Nil(t, src.Lyrics, "it asks for no lyrics")
 		require.ErrorContains(t, src.Err, "connect parlor")
 		assert.Equal(t, catalog.AlbumSorts(), src.Sorts)
 		assert.Equal(t, []catalog.PlaylistSort{catalog.PlaylistName}, src.PlaylistSorts)

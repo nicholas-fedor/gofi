@@ -158,11 +158,11 @@ type Searcher interface {
 
 // Server is a library server gofi browses, searches and plays from live. It may be of any kind,
 // such as a Navidrome, Jellyfin or Plex server. Every artist, album, playlist and track it lists
-// carries the key of the server's account as its Source. Every kind of server keeps cover art,
-// hears of the plays of its own tracks and counts them, so fetching art, reporting plays and
-// reading play counts are part of the contract. A server may also be an [ArtistBrowser], a
-// [TrackBrowser] or a [PlaylistBrowser]. Its failures that signing in again fixes match
-// [ErrSignIn].
+// carries the key of the server's account as its Source. Every kind of server keeps cover art and
+// lyrics, hears of the plays of its own tracks and counts them, so fetching art and lyrics,
+// reporting plays and reading play counts are part of the contract. A server may also be an
+// [ArtistBrowser], a [TrackBrowser] or a [PlaylistBrowser]. Its failures that signing in again
+// fixes match [ErrSignIn].
 //
 //nolint:iface,interfacebloat // Server is a plug-in contract, the whole of what each server driver meets.
 type Server interface {
@@ -186,6 +186,16 @@ type Server interface {
 	//   - catalog.PlayCount: the server's count.
 	//   - error: [ErrUnknownTrack] for a track the server does not have, or the failure to ask.
 	PlayCount(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error)
+	// Lyrics returns a track's lyrics as the server keeps them, as [Connection.Lyrics] does.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//   - track: the track, one the server listed.
+	//
+	// Returns:
+	//   - catalog.Lyrics: the lyrics, or the zero Lyrics for a track without them.
+	//   - error: [ErrUnknownTrack] for a track the server does not have, or the failure to ask.
+	Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error)
 	// Search finds the artists, albums and tracks that match query, in the server's order of
 	// relevance, as [Searcher] does. A blank query or a limit below 1 finds nothing.
 	//

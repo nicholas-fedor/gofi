@@ -66,8 +66,10 @@ type Part struct {
 type Stream struct {
 	// Codec is the stream's codec, such as flac, or "".
 	Codec string `json:"codec"`
-	// StreamType is the kind of stream, where 2 is audio.
+	// StreamType is the kind of stream, where 2 is audio and 4 is lyrics.
 	StreamType int `json:"streamType"`
+	// ID identifies the stream on the server.
+	ID int `json:"id"`
 	// BitDepth is the number of bits per sample, or 0.
 	BitDepth int `json:"bitDepth"`
 	// SamplingRate is the number of samples per second, or 0.
@@ -109,8 +111,13 @@ type mediaContainer struct {
 // musicSection is the section type of music libraries, named for the artists at their top.
 const musicSection = ItemArtist
 
-// streamAudio is the [Stream.StreamType] of audio streams.
-const streamAudio = 2
+// The kinds of streams, as [Stream.StreamType] names them.
+const (
+	// streamAudio is the kind of audio streams.
+	streamAudio = 2
+	// streamLyrics is the kind of lyrics streams.
+	streamLyrics = 4
+)
 
 // NewMediaServer returns a client for a server at one of its connections.
 //

@@ -386,6 +386,72 @@ func (_c *MockServer_Describe_Call) RunAndReturn(run func(ctx context.Context) (
 	return _c
 }
 
+// Lyrics provides a mock function for the type MockServer
+func (_mock *MockServer) Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error) {
+	ret := _mock.Called(ctx, track)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Lyrics")
+	}
+
+	var r0 catalog.Lyrics
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *catalog.Track) (catalog.Lyrics, error)); ok {
+		return returnFunc(ctx, track)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *catalog.Track) catalog.Lyrics); ok {
+		r0 = returnFunc(ctx, track)
+	} else {
+		r0 = ret.Get(0).(catalog.Lyrics)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *catalog.Track) error); ok {
+		r1 = returnFunc(ctx, track)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_Lyrics_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Lyrics'
+type MockServer_Lyrics_Call struct {
+	*mock.Call
+}
+
+// Lyrics is a helper method to define mock.On call
+//   - ctx context.Context
+//   - track *catalog.Track
+func (_e *MockServer_Expecter) Lyrics(ctx any, track any) *MockServer_Lyrics_Call {
+	return &MockServer_Lyrics_Call{Call: _e.mock.On("Lyrics", ctx, track)}
+}
+
+func (_c *MockServer_Lyrics_Call) Run(run func(ctx context.Context, track *catalog.Track)) *MockServer_Lyrics_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *catalog.Track
+		if args[1] != nil {
+			arg1 = args[1].(*catalog.Track)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_Lyrics_Call) Return(lyrics catalog.Lyrics, err error) *MockServer_Lyrics_Call {
+	_c.Call.Return(lyrics, err)
+	return _c
+}
+
+func (_c *MockServer_Lyrics_Call) RunAndReturn(run func(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error)) *MockServer_Lyrics_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Orders provides a mock function for the type MockServer
 func (_mock *MockServer) Orders() source.Orders {
 	ret := _mock.Called()

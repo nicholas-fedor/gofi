@@ -138,6 +138,9 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 	case strings.HasPrefix(req.URL.Path, "/Sessions/Playing/"):
 		// Play reports name the item in the body, and the session is the token's.
 		c.playReport(resp, req)
+	case strings.HasPrefix(req.URL.Path, "/Audio/") && strings.HasSuffix(req.URL.Path, "/Lyrics"):
+		// Lyrics are the token's user's, so the request names none.
+		c.lyrics(resp, req)
 	case req.URL.Query().Get("userId") != CatalogUserID:
 		http.Error(resp, "unknown user", http.StatusBadRequest)
 	default:

@@ -26,14 +26,18 @@ import (
 type player struct {
 	// client calls the server.
 	client *api.Client
-	// offsets records whether the server starts a transcode partway through.
-	offsets offsetSupport
+	// extensions records the server's OpenSubsonic extensions, such as whether it starts a
+	// transcode partway through.
+	extensions *extensions
 }
 
 // server is a Subsonic-compatible server, such as Navidrome.
 type server struct {
 	// client calls the server.
 	client *api.Client
+	// extensions records the OpenSubsonic extensions the server supports, which its player
+	// shares.
+	extensions *extensions
 	// openSubsonic records whether the last successful ping reported the OpenSubsonic
 	// extensions, or holds nil before any ping succeeded.
 	openSubsonic atomic.Pointer[bool]
@@ -70,11 +74,12 @@ var (
 //
 // Parameters:
 //   - client: the server's client.
+//   - supported: the record of the server's extensions.
 //
 // Returns:
 //   - *player: the source's player.
-func newPlayer(client *api.Client) *player {
-	return &player{client: client, offsets: offsetSupport{mu: sync.Mutex{}, known: false, ok: false}}
+func newPlayer(client *api.Client, supported *extensions) *player {
+	return &player{client: client, extensions: supported}
 }
 
 // Open streams a song.
@@ -132,8 +137,8 @@ func newServer(
 	}
 
 	return &server{
-		client: sub, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: acct.Key(),
-		mu: sync.Mutex{},
+		client: sub, extensions: newExtensions(sub), openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{},
+		key: acct.Key(), mu: sync.Mutex{},
 	}, nil
 }
 
@@ -206,7 +211,7 @@ func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, li
 // Returns:
 //   - source.Seekable: the source.
 func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
-	return newPlayer(s.client)
+	return newPlayer(s.client, s.extensions)
 }
 
 // album turns an album into a listed album.

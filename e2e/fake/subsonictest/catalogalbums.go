@@ -199,12 +199,8 @@ func (c Catalog) artist(resp http.ResponseWriter, query url.Values) {
 //   - resp: the response.
 //   - query: the request parameters.
 func (c Catalog) song(resp http.ResponseWriter, query url.Values) {
-	id, isSong := strings.CutPrefix(query.Get("id"), songIDPrefix)
-	album, track, _ := strings.Cut(id, "-")
-	number, known := c.number(albumIDPrefix + album)
-	index, err := strconv.Atoi(track)
-
-	if !isSong || !known || err != nil || index < 1 || index > songsPerAlbum {
+	number, index, ok := c.songNumbers(query.Get("id"))
+	if !ok {
 		catalogError(resp, codeNotFound, "Song not found")
 
 		return

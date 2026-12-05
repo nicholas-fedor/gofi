@@ -307,6 +307,8 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 		http.NotFound(resp, req)
 	case strings.HasPrefix(path, "/library/parts/"):
 		f.servePart(resp, req)
+	case strings.HasPrefix(path, streamsPath):
+		f.serveStream(resp, req)
 	default:
 		f.serveRest(resp, req)
 	}

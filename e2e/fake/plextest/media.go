@@ -52,6 +52,9 @@ type fakeStream struct {
 	BitDepth int `json:"bitDepth"`
 	// SamplingRate is the number of samples per second.
 	SamplingRate int `json:"samplingRate"`
+	// ID identifies a lyrics stream, or is 0 for an audio stream, which the server lists without
+	// one here.
+	ID int `json:"id,omitempty"`
 }
 
 // Parts that tests read by byte ranges, which the server lists for no track.
@@ -162,6 +165,7 @@ func withStreams(media []fakeMedia, number int) []fakeMedia {
 			part.Stream = []fakeStream{{
 				Codec: streamCodec, StreamType: streamAudio, BitDepth: streamBitDepth, SamplingRate: streamSamplingRate,
 				Gain: trackGain(number), AlbumGain: streamAlbumGain, Peak: streamPeak, AlbumPeak: streamAlbumPeak,
+				ID: 0,
 			}}
 			parts = append(parts, part)
 		}

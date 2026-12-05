@@ -104,7 +104,7 @@ func sourceOf(t *testing.T, server *httptest.Server) *player {
 	client, err := api.New(server.URL+"/", auth, httpx.NewClient())
 	require.NoError(t, err)
 
-	return newPlayer(client)
+	return newPlayer(client, newExtensions(client))
 }
 
 // counter is an HTTP transport that counts requests by path before sending them on, so tests

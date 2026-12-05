@@ -29,26 +29,12 @@ const plexLookup = 100
 //   - error: [source.ErrUnknownTrack] for a track the server does not have or a part key's track
 //     that does not turn up by its title, or the call failure.
 func (s *server) PlayCount(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error) {
-	key, err := s.trackKey(ctx, track.Ref, track.Title)
+	item, err := s.trackMetadata(ctx, track)
 	if err != nil {
 		return catalog.PlayCount{}, err
 	}
 
-	items, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
-		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-		defer cancel()
-
-		return server.Metadata(callCtx, []string{key})
-	})
-	if err != nil {
-		return catalog.PlayCount{}, err
-	}
-
-	if len(items) == 0 {
-		return catalog.PlayCount{}, fmt.Errorf("%w: %s", source.ErrUnknownTrack, track.Title)
-	}
-
-	return catalog.PlayCount{Last: items[0].LastViewed(), Count: items[0].ViewCount}, nil
+	return catalog.PlayCount{Last: item.LastViewed(), Count: item.ViewCount}, nil
 }
 
 // ReportPlaying shows the track as playing now on the server, through a timeline report.
@@ -126,6 +112,39 @@ func (s *server) timeline(ctx context.Context, play *source.Play, state string) 
 	})
 
 	return source.UnknownTrack(err, pms.ErrNotFound)
+}
+
+// trackMetadata returns a track's own metadata, which lists the streams of its files.
+//
+// Parameters:
+//   - ctx: bounds the calls, each within the API timeout.
+//   - track: the track, whose Ref is its rating key, or its file's part key.
+//
+// Returns:
+//   - pms.Metadata: the track's metadata.
+//   - error: [source.ErrUnknownTrack] for a track the server does not have or a part key's track
+//     that does not turn up by its title, or the call failure.
+func (s *server) trackMetadata(ctx context.Context, track *catalog.Track) (pms.Metadata, error) {
+	key, err := s.trackKey(ctx, track.Ref, track.Title)
+	if err != nil {
+		return pms.Metadata{}, err
+	}
+
+	items, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Metadata, error) {
+		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+		defer cancel()
+
+		return server.Metadata(callCtx, []string{key})
+	})
+	if err != nil {
+		return pms.Metadata{}, err
+	}
+
+	if len(items) == 0 {
+		return pms.Metadata{}, fmt.Errorf("%w: %s", source.ErrUnknownTrack, track.Title)
+	}
+
+	return items[0], nil
 }
 
 // trackKey returns the rating key of a track. A track's Ref is its rating key, as Plex tracks are

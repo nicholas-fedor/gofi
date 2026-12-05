@@ -57,6 +57,12 @@ type Connection struct {
 	// a source whose server counts no plays. gofi's history counts the plays of every source
 	// apart from it.
 	PlayCount func(ctx context.Context, track *catalog.Track) (catalog.PlayCount, error)
+	// Lyrics fetches the lyrics of a track of the source, synced where the source knows when each
+	// line is sung, for the lyrics the frontends show. It returns the zero [catalog.Lyrics] for a
+	// track without lyrics, and fails with [ErrUnknownTrack] for a track a server does not have.
+	// It reads files or asks a server, so callers fetch them off the audio thread. It is nil for a
+	// source that keeps no lyrics, such as internet radio or YouTube.
+	Lyrics func(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error)
 	// Genres lists the genres the source's albums carry, in name order, for a source that lists
 	// the albums of one genre when [catalog.AlbumQuery] names it. It is nil for a source that
 	// cannot.
