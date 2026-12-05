@@ -20,16 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
-// TestServerShelves covers a Plex server listing no genres or decades, so its albums list in their
-// orders alone.
-func TestServerShelves(t *testing.T) {
-	t.Parallel()
-
-	shelves := (&server{}).Shelves()
-	assert.Nil(t, shelves.Genres)
-	assert.Nil(t, shelves.Decades)
-}
-
 // TestServerAlbums covers the walk across two music libraries:
 //   - Pages that start in either, cross from one to the next or run past the end.
 //   - Each library asked once per page, with its place in the page carried over from the counts

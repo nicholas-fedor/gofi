@@ -101,7 +101,7 @@ func TestServeChildren(t *testing.T) {
 	assert.Equal(t, []string{"330", "331"}, keysOf(album.Metadata))
 	assert.Equal(t, "Album 3-0", album.ParentTitle)
 	assert.Equal(t, "Artist 3-0", album.GrandparentTitle)
-	assert.Equal(t, albumYear, album.ParentYear)
+	assert.Equal(t, sectionYears["3"], album.ParentYear)
 	assert.Empty(t, album.Metadata[0].ParentTitle, "hoisted fields leave the tracks")
 	assert.NotEmpty(t, album.Metadata[0].Media, "tracks come with their files")
 

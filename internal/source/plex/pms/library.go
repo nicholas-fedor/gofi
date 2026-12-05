@@ -306,6 +306,23 @@ func checkKey(key string) error {
 	return nil
 }
 
+// checkPage refuses a page that starts before the first item or holds none. Some servers read a
+// page of none as no limit, which is slow on a large listing.
+//
+// Parameters:
+//   - start: how many items to skip.
+//   - size: the most items to return.
+//
+// Returns:
+//   - error: an error for a page that starts before the first item or holds none, or nil.
+func checkPage(start, size int) error {
+	if start < 0 || size < 1 {
+		return fmt.Errorf("%d items from %d: %w", size, start, errBadPage)
+	}
+
+	return nil
+}
+
 // withKeys returns the items of lists that have a rating key. An item without one cannot be
 // opened, so it is left out.
 //

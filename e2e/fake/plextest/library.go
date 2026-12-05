@@ -118,10 +118,6 @@ const (
 	artistAlbums = 2
 	// albumTracks is how many tracks an album has.
 	albumTracks = 2
-	// albumYear is every album's year.
-	albumYear = 1998
-	// albumGenre is every album's genre.
-	albumGenre = "Trip Hop"
 	// playCycle sets an album's play count: its number in its music library, modulo playCycle.
 	// Album 0 was never played, album 1 was played once and album 2 twice, and so on.
 	playCycle = 3
@@ -188,8 +184,8 @@ func (l *library) addAlbum(section string, number int, artist *item) *entry {
 	album := l.add(&item{
 		RatingKey: section + albumDigit + strconv.Itoa(number), Type: "album", Title: label("Album", section, number),
 		ParentRatingKey: artist.RatingKey, ParentTitle: artist.Title, GrandparentRatingKey: "", GrandparentTitle: "",
-		Media: nil, Genre: []fakeTag{{Tag: albumGenre}},
-		LeafCount: albumTracks, Index: 0, ParentIndex: 0, Year: albumYear, ParentYear: 0,
+		Media: nil, Genre: sectionTags(section),
+		LeafCount: albumTracks, Index: 0, ParentIndex: 0, Year: sectionYears[section], ParentYear: 0,
 		Duration: albumTracks * trackLength, AddedAt: trackAdded - number, ViewCount: number % playCycle,
 	})
 
@@ -203,7 +199,7 @@ func (l *library) addAlbum(section string, number int, artist *item) *entry {
 			ParentRatingKey: album.item.RatingKey, ParentTitle: album.item.Title, GrandparentTitle: artist.Title,
 			GrandparentRatingKey: artist.RatingKey,
 			Media:                fileMedia(key), Genre: nil, LeafCount: 0, Index: track + 1,
-			ParentIndex: 1, Year: 0, ParentYear: albumYear, Duration: trackLength, AddedAt: album.item.AddedAt,
+			ParentIndex: 1, Year: 0, ParentYear: album.item.Year, Duration: trackLength, AddedAt: album.item.AddedAt,
 			ViewCount: 0,
 		}))
 	}

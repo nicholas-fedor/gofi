@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
@@ -20,13 +19,15 @@ import (
 // names, one of [AlbumSorts]. Each library's albums come in that order. The libraries come in
 // the server's order, and every page walks them afresh. So the order holds within each library
 // but not across them. When query.Artist is set, the page holds that artist's albums. One call
-// returns them whole and in the server's own order, so gofi sorts them itself. A random listing
-// holds one sample drawn from every library. Each library gives up to a page of random albums,
-// and a page of them is kept after they are shuffled together.
+// returns them whole and in the server's own order, so gofi sorts them itself. Otherwise a genre
+// or a decade keeps the listing to its albums, in the same order. A random listing holds one
+// sample drawn from every library. Each library gives up to a page of random albums, and a page
+// of them is kept after they are shuffled together.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
-//   - query: the page, whose Artist is an artist's rating key, or "" for every album.
+//   - query: the page, whose Artist is an artist's rating key, or "" for every album. Its Genre
+//     names a genre as the server's genre listing names it.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many the libraries hold together, how
@@ -46,9 +47,9 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 	case query.Artist != "":
 		return s.artistAlbums(ctx, query)
 	case query.Sort == catalog.SortRandom:
-		return s.sample(ctx, query.Limit)
+		return s.sample(ctx, query)
 	default:
-		listed, walkErr := s.walk(ctx, "albums", albumLister(query.Sort), catalog.ListQuery{
+		listed, walkErr := s.walk(ctx, "albums", albumLister(query), catalog.ListQuery{
 			Offset: query.Offset, Limit: query.Limit,
 		})
 		if walkErr != nil {
@@ -155,15 +156,6 @@ func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, li
 	return results, nil
 }
 
-// Shelves returns no genre or decade listings: gofi lists a Plex server's albums in their orders
-// alone. Its genres are tags of each music library, so one name has a key of its own in each.
-//
-// Returns:
-//   - source.Shelves: no listings.
-func (s *server) Shelves() source.Shelves {
-	return source.Shelves{Genres: nil, Decades: nil}
-}
-
 // artistAlbums returns one page of an artist's albums from the whole list one call returns.
 // gofi sorts them in query.Sort's order.
 //
@@ -198,19 +190,20 @@ func (s *server) played(album *pms.Metadata) catalog.PlayedAlbum {
 	return catalog.PlayedAlbum{Album: s.album(album), Plays: album.ViewCount}
 }
 
-// sample returns a random sample of the albums of every music library. It asks each library
-// for up to limit random albums. It shuffles them together and keeps limit of them, so a sample
-// can hold albums of every library rather than only of the first. A small library's albums
-// make up more of a sample than their share of every album.
+// sample returns a random sample of the albums of every music library, or of a genre's or a
+// decade's albums. It asks each library for up to query.Limit random albums. It shuffles them
+// together and keeps query.Limit of them, so a sample can hold albums of every library rather
+// than only of the first. A small library's albums make up more of a sample than their share of
+// every album.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
-//   - limit: the most albums the sample holds.
+//   - query: the listing, already checked, whose order is random.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the sample, whose total is its size.
 //   - error: the call failure.
-func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Album], error) {
+func (s *server) sample(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	sections, err := s.musicSections(ctx)
 	if err != nil {
 		return catalog.Page[catalog.Album]{}, err
@@ -219,8 +212,8 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 	var drawn []pms.Metadata
 
 	for _, section := range sections {
-		listed, listErr := s.sectionPage(ctx, "albums", albumLister(catalog.SortRandom), section.Key, catalog.ListQuery{
-			Offset: 0, Limit: limit,
+		listed, listErr := s.sectionPage(ctx, "albums", albumLister(query), section.Key, catalog.ListQuery{
+			Offset: 0, Limit: query.Limit,
 		})
 		if listErr != nil {
 			return catalog.Page[catalog.Album]{}, listErr
@@ -232,7 +225,7 @@ func (s *server) sample(ctx context.Context, limit int) (catalog.Page[catalog.Al
 	//nolint:gosec // A random album order needs no cryptographic randomness.
 	rand.Shuffle(len(drawn), func(i, j int) { drawn[i], drawn[j] = drawn[j], drawn[i] })
 
-	return catalog.Sample(catalog.Convert(catalog.PageItems(drawn, 0, limit), s.album)), nil
+	return catalog.Sample(catalog.Convert(catalog.PageItems(drawn, 0, query.Limit), s.album)), nil
 }
 
 // album turns an album into a listed album.
@@ -307,19 +300,21 @@ func (s *server) track(track *pms.Metadata) (catalog.Track, bool) {
 	}, ok && part.Key != "" && track.RatingKey != ""
 }
 
-// albumLister returns the lister of a music library's albums in an order, for the walk across
-// every music library and for one library's page.
+// albumLister returns the lister of a music library's albums in query's order, for the walk
+// across every music library and for one library's page. Where query names a genre or a decade,
+// it lists that genre's or decade's albums, and none in a library whose albums do not carry the
+// genre.
 //
 // Parameters:
-//   - sort: the order.
+//   - query: the listing, whose order, genre and decade are read.
 //
 // Returns:
 //   - sectionLister: the lister.
-func albumLister(sort catalog.AlbumSort) sectionLister {
+func albumLister(query catalog.AlbumQuery) sectionLister {
 	return func(
 		server *pms.MediaServer, ctx context.Context, sectionKey string, start, size int,
 	) ([]pms.Metadata, int, error) {
-		return server.Albums(ctx, sectionKey, sort, start, size)
+		return server.Albums(ctx, sectionKey, &query, start, size)
 	}
 }
 

@@ -30,7 +30,7 @@ type sectionCall = func(server *MediaServer, ctx context.Context, sectionKey str
 func sectionCalls() map[string]sectionCall {
 	return map[string]sectionCall{
 		"albums": func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
-			return server.Albums(ctx, sectionKey, catalog.SortAdded, start, size)
+			return server.Albums(ctx, sectionKey, &catalog.AlbumQuery{Sort: catalog.SortAdded}, start, size)
 		},
 		"artists": (*MediaServer).Artists, "tracks": (*MediaServer).AllTracks,
 	}
@@ -66,7 +66,7 @@ func TestAlbumSorts(t *testing.T) {
 
 			server, asked := recordingServer(t)
 
-			_, _, err := server.Albums(t.Context(), "12", tt.sort, 40, 20)
+			_, _, err := server.Albums(t.Context(), "12", &catalog.AlbumQuery{Sort: tt.sort}, 40, 20)
 			require.NoError(t, err)
 
 			target := <-asked
@@ -81,7 +81,7 @@ func TestAlbumSorts(t *testing.T) {
 	t.Run("unknown order", func(t *testing.T) {
 		t.Parallel()
 
-		albums, total, err := refusingServer(t).Albums(t.Context(), "12", catalog.AlbumSort(99), 0, 20)
+		albums, total, err := refusingServer(t).Albums(t.Context(), "12", &catalog.AlbumQuery{Sort: catalog.AlbumSort(99)}, 0, 20)
 		require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 		assert.Nil(t, albums)
 		assert.Zero(t, total)
@@ -96,15 +96,94 @@ func TestAlbumSortsFake(t *testing.T) {
 
 	server := newFakeServer(t, plextest.New(t, 0, [2]int{4, 0}))
 
-	played, _, err := server.Albums(t.Context(), "3", catalog.SortPlays, 0, 10)
+	played, _, err := server.Albums(t.Context(), "3", &catalog.AlbumQuery{Sort: catalog.SortPlays}, 0, 10)
 	require.NoError(t, err)
 	require.Equal(t, []string{"322", "321", "320", "323"}, keysOf(played))
 	assert.Equal(t, []int{2, 1, 0}, []int{played[0].ViewCount, played[1].ViewCount, played[2].ViewCount})
 
-	shuffled, total, err := server.Albums(t.Context(), "3", catalog.SortRandom, 0, 10)
+	shuffled, total, err := server.Albums(t.Context(), "3", &catalog.AlbumQuery{Sort: catalog.SortRandom}, 0, 10)
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{"320", "321", "322", "323"}, keysOf(shuffled))
 	assert.Equal(t, 4, total)
+}
+
+// TestAlbumShelves covers a genre's and a decade's albums of one library. A genre is asked for by
+// the tag ID the library keys it with, so the fake's two libraries list their own Trip Hop
+// albums. A genre the library does not carry lists none without a listing, and a decade is asked
+// for by its first year without a lookup.
+func TestAlbumShelves(t *testing.T) {
+	t.Parallel()
+
+	server := newFakeServer(t, plextest.New(t, 0, [2]int{2, 1}))
+
+	// tests lists each listing of a library and what it should list.
+	tests := []struct {
+		// name names the case.
+		name string
+		// section is the library's key.
+		section string
+		// want are the rating keys listed.
+		want []string
+		// query is the listing.
+		query catalog.AlbumQuery
+		// total is how many albums the listing holds.
+		total int
+	}{
+		{
+			name: "genre", section: "3", query: catalog.AlbumQuery{Genre: "Trip Hop", Sort: catalog.SortName},
+			want: []string{"320", "321"}, total: 2,
+		},
+		{name: "same genre", section: "4", query: catalog.AlbumQuery{Genre: "Trip Hop"}, want: []string{"420"}, total: 1},
+		{name: "genre of another library", section: "3", query: catalog.AlbumQuery{Genre: "Downtempo"}, want: []string{}},
+		{name: "decade", section: "4", query: catalog.AlbumQuery{Decade: 2000}, want: []string{"420"}, total: 1},
+		{name: "decade of another library", section: "3", query: catalog.AlbumQuery{Decade: 2000}, want: []string{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			albums, total, err := server.Albums(t.Context(), tt.section, &tt.query, 0, 10)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, keysOf(albums))
+			assert.Equal(t, tt.total, total)
+		})
+	}
+
+	t.Run("decade request", func(t *testing.T) {
+		t.Parallel()
+
+		recording, asked := recordingServer(t)
+
+		_, _, err := recording.Albums(t.Context(), "12", &catalog.AlbumQuery{Decade: 1990}, 0, 5)
+		require.NoError(t, err)
+
+		target := <-asked
+		assert.Equal(t, "/library/sections/12/all", target.Path)
+		assert.Equal(t, "1990", target.Query().Get("decade"))
+		assert.False(t, target.Query().Has("genre"))
+	})
+
+	t.Run("unknown genre", func(t *testing.T) {
+		t.Parallel()
+
+		recording, asked := recordingServer(t)
+
+		albums, total, err := recording.Albums(t.Context(), "12", &catalog.AlbumQuery{Genre: "Jazz"}, 0, 5)
+		require.NoError(t, err)
+		assert.Empty(t, albums)
+		assert.Zero(t, total)
+
+		target := <-asked
+		assert.Equal(t, "/library/sections/12/genre", target.Path, "the lookup is the one request")
+	})
+
+	t.Run("bad page", func(t *testing.T) {
+		t.Parallel()
+
+		_, _, err := refusingServer(t).Albums(t.Context(), "12", &catalog.AlbumQuery{Genre: "Jazz"}, 0, 0)
+		require.ErrorIs(t, err, errBadPage)
+	})
 }
 
 // TestSectionPages covers paging through a music library's albums, artists and tracks: a full
@@ -210,7 +289,7 @@ func TestSectionPageQuery(t *testing.T) {
 func TestAlbumFields(t *testing.T) {
 	t.Parallel()
 
-	albums, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0})).Albums(t.Context(), "3", catalog.SortAdded, 0, 1)
+	albums, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0})).Albums(t.Context(), "3", &catalog.AlbumQuery{Sort: catalog.SortAdded}, 0, 1)
 	require.NoError(t, err)
 	require.Len(t, albums, 1)
 

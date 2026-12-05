@@ -86,7 +86,10 @@ const (
 // refuses a page of none. Artists and tracks list in the order they were made. That is title
 // order while a library has at most ten artists, so Artist 3-10 lists after Artist 3-9. Albums
 // sorted by title or artist compare the bytes of their names, so Album 3-10 lists before
-// Album 3-2. Every album shares one year, and an album's play count is its number modulo 3.
+// Album 3-2. An album's play count is its number modulo 3. Every album of library 3 is from 1998
+// with the genre Trip Hop. Every album of library 4 is from 2004 with the genres Trip Hop and
+// Downtempo. Each library keys a genre with a tag ID of its own, lists the genres and decades of
+// its albums, and lists one genre's or one decade's albums in any of those sorts.
 // Each music library also has an audio playlist, which [Playlist] describes.
 //
 // Parameters:
@@ -251,21 +254,31 @@ func (f *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// serveSection answers a page of a music library's artists, albums or tracks, or 404 for a
-// library the server does not have. The caller holds mu.
+// serveSection answers a page of a music library's artists, albums or tracks, or the choices of
+// one filter of its albums. It answers 404 for a library the server does not have or another
+// path. The caller holds mu.
 //
 // Parameters:
 //   - resp: the response.
 //   - req: the request.
-//   - key: the library's key.
-func (f *Fake) serveSection(resp http.ResponseWriter, req *http.Request, key string) {
+//   - rest: the path after /library/sections/, such as 3/all or 3/genre.
+func (f *Fake) serveSection(resp http.ResponseWriter, req *http.Request, rest string) {
+	key, endpoint, _ := strings.Cut(rest, "/")
+
 	if _, ok := f.sections[key]; !ok {
 		http.NotFound(resp, req)
 
 		return
 	}
 
-	f.library.serveListing(resp, req, key)
+	switch endpoint {
+	case "all":
+		f.library.serveListing(resp, req, key)
+	case genreFilter, decadeFilter:
+		f.library.serveFilter(resp, req, key, endpoint)
+	default:
+		http.NotFound(resp, req)
+	}
 }
 
 // serveServer answers Plex Media Server requests. The caller holds mu.
@@ -286,8 +299,8 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 			{"key":"3","title":"Music","type":"artist"},
 			{"key":"2","title":"Films","type":"movie"},
 			{"key":"4","title":"More Music","type":"artist"}]}}`)
-	case strings.HasPrefix(path, "/library/sections/") && strings.HasSuffix(path, "/all"):
-		f.serveSection(resp, req, strings.TrimSuffix(strings.TrimPrefix(path, "/library/sections/"), "/all"))
+	case strings.HasPrefix(path, "/library/sections/"):
+		f.serveSection(resp, req, strings.TrimPrefix(path, "/library/sections/"))
 	case f.gone[path]:
 		http.NotFound(resp, req)
 	case strings.HasPrefix(path, "/library/parts/"):

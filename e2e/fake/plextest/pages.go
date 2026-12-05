@@ -41,8 +41,8 @@ const (
 
 // serveListing answers one page of a music library's artists, albums or tracks with the
 // listing's total. It answers 400 for another item type. Albums list in any of the album sorts gofi
-// asks for. Tracks come with their files and carry their own album, artist and year, because a
-// page of them spans albums.
+// asks for, and keep to one genre or one decade where the query names it. Tracks come with their
+// files and carry their own album, artist and year, because a page of them spans albums.
 //
 // Parameters:
 //   - resp: the response.
@@ -58,6 +58,13 @@ func (l *library) serveListing(resp http.ResponseWriter, req *http.Request, key 
 		albums, ok := sortAlbums(l.albums[key], sort)
 		if !ok {
 			http.Error(resp, "unknown album sort", http.StatusBadRequest)
+
+			return
+		}
+
+		albums, ok = shelved(albums, key, req.URL.Query())
+		if !ok {
+			http.Error(resp, "decade not a year", http.StatusBadRequest)
 
 			return
 		}

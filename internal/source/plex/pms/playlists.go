@@ -162,8 +162,9 @@ func (s *MediaServer) Scrobble(ctx context.Context, ratingKey string) error {
 func (s *MediaServer) pageAt(
 	ctx context.Context, target *url.URL, query url.Values, start, size int,
 ) ([]Metadata, int, error) {
-	if start < 0 || size < 1 {
-		return nil, 0, fmt.Errorf("%d items from %d: %w", size, start, errBadPage)
+	err := checkPage(start, size)
+	if err != nil {
+		return nil, 0, err
 	}
 
 	query.Set("X-Plex-Container-Start", strconv.Itoa(start))
@@ -173,7 +174,7 @@ func (s *MediaServer) pageAt(
 
 	var result listResponse
 
-	err := GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
+	err = GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 	if err != nil {
 		return nil, 0, err
 	}

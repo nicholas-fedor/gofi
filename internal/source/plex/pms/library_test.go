@@ -103,7 +103,7 @@ func TestKeyRefusals(t *testing.T) {
 		t.Run(strconv.Quote(key), func(t *testing.T) {
 			t.Parallel()
 
-			_, _, err := server.Albums(t.Context(), key, catalog.SortAdded, 0, 1)
+			_, _, err := server.Albums(t.Context(), key, &catalog.AlbumQuery{Sort: catalog.SortAdded}, 0, 1)
 			require.ErrorIs(t, err, errBadKey)
 
 			_, _, err = server.Artists(t.Context(), key, 0, 1)
@@ -139,7 +139,7 @@ func TestExpiredToken(t *testing.T) {
 		name string
 	}{
 		{name: "albums", call: func(ctx context.Context) error {
-			_, _, err := server.Albums(ctx, "3", catalog.SortAdded, 0, 1)
+			_, _, err := server.Albums(ctx, "3", &catalog.AlbumQuery{Sort: catalog.SortAdded}, 0, 1)
 
 			return err
 		}},
@@ -190,7 +190,7 @@ func TestLibraryWithTransientToken(t *testing.T) {
 	transient, err := newFakeServer(t, fake).Transient(ctx)
 	require.NoError(t, err)
 
-	_, total, err := transient.Albums(ctx, "3", catalog.SortAdded, 0, 1)
+	_, total, err := transient.Albums(ctx, "3", &catalog.AlbumQuery{Sort: catalog.SortAdded}, 0, 1)
 	require.NoError(t, err)
 	assert.Equal(t, 1, total)
 

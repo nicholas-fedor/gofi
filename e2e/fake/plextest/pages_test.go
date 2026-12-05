@@ -108,7 +108,7 @@ func TestServeListingTracks(t *testing.T) {
 		track := listed.Metadata[i]
 		assert.Equal(t, want.album, track.ParentTitle)
 		assert.Equal(t, "Artist 3-0", track.GrandparentTitle)
-		assert.Equal(t, albumYear, track.ParentYear)
+		assert.Equal(t, sectionYears["3"], track.ParentYear)
 		require.Len(t, track.Media, 1)
 		assert.Equal(t, "/library/parts/"+want.key+"/1/file.flac", track.Media[0].Part[0].Key)
 	}
