@@ -124,7 +124,8 @@ func (l *Lists) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.
 // Playlists returns one page of gofi's own lists.
 //
 // Favorites comes first and counts the favorite tracks and their length. Recently played comes next
-// and counts the plays. The user's playlists come after them, in the order the query names.
+// and counts the plays. The user's playlists come after them, in the order the query names, either
+// way.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -141,7 +142,9 @@ func (l *Lists) Playlists(ctx context.Context, query catalog.PlaylistQuery) (cat
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	mine, err := l.lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: query.Sort})
+	mine, err := l.lists.Playlists(ctx, catalog.PlaylistQuery{
+		Offset: 0, Limit: 0, Sort: query.Sort, Reversed: query.Reversed,
+	})
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("list playlists: %w", err)
 	}

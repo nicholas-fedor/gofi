@@ -62,80 +62,16 @@ func TestKindKeep(t *testing.T) {
 	}
 }
 
-// TestSupportedSort covers an order the source offers being kept, and any other order, or any
-// order of a source that offers none, falling back to recently added for albums and by artist for
-// tracks.
-func TestSupportedSort(t *testing.T) {
-	t.Parallel()
-
-	offered := []AlbumSort{SortAdded, SortName, SortYear}
-
-	// tests lists each chosen order with the order listed.
-	tests := []struct {
-		// name names the case.
-		name string
-		// offered is the orders the source offers.
-		offered []AlbumSort
-		// chosen is the order asked for.
-		chosen AlbumSort
-		// want is the order listed.
-		want AlbumSort
-	}{
-		{name: "offered", offered: offered, chosen: SortYear, want: SortYear},
-		{name: "not offered", offered: offered, chosen: SortPlays, want: SortAdded},
-		{name: "none offered", offered: nil, chosen: SortName, want: SortAdded},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, SupportedSort(tt.offered, tt.chosen))
-		})
-	}
-
-	tracks := []TrackSort{TrackArtist, TrackTitle}
-	assert.Equal(t, TrackTitle, SupportedSort(tracks, TrackTitle))
-	assert.Equal(t, TrackArtist, SupportedSort(tracks, TrackLength))
-	assert.Equal(t, TrackArtist, SupportedSort(nil, TrackAlbum))
-}
-
-// TestSupportedPlaylistSort covers a playlist order the source offers being kept, any other
-// order falling back to the source's default, its first, and a source that offers none listing
-// in its own order.
-func TestSupportedPlaylistSort(t *testing.T) {
+// TestReversiblePlaylistSorts covers the playlist orders a source also lists the other way: every
+// order it offers but its own, in a new slice.
+func TestReversiblePlaylistSorts(t *testing.T) {
 	t.Parallel()
 
 	offered := []PlaylistSort{PlaylistSourceOrder, PlaylistName, PlaylistTracks}
 
-	// tests lists each chosen order with the order listed.
-	tests := []struct {
-		// name names the case.
-		name string
-		// offered is the orders the source offers.
-		offered []PlaylistSort
-		// chosen is the order asked for.
-		chosen PlaylistSort
-		// want is the order listed.
-		want PlaylistSort
-	}{
-		{name: "offered", offered: offered, chosen: PlaylistTracks, want: PlaylistTracks},
-		{name: "not offered", offered: offered, chosen: PlaylistAdded, want: PlaylistSourceOrder},
-		{
-			name: "default", offered: []PlaylistSort{PlaylistAdded, PlaylistName}, chosen: PlaylistChanged,
-			want: PlaylistAdded,
-		},
-		{name: "none chosen", offered: []PlaylistSort{PlaylistName}, chosen: 0, want: PlaylistName},
-		{name: "none offered", offered: nil, chosen: PlaylistName, want: PlaylistSourceOrder},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, SupportedPlaylistSort(tt.offered, tt.chosen))
-		})
-	}
+	assert.Equal(t, []PlaylistSort{PlaylistName, PlaylistTracks}, ReversiblePlaylistSorts(offered))
+	assert.Equal(t, []PlaylistSort{PlaylistSourceOrder, PlaylistName, PlaylistTracks}, offered, "the offered orders stay")
+	assert.Empty(t, ReversiblePlaylistSorts(OfferedPlaylistSorts(nil)), "a source's own order alone")
 }
 
 // TestOfferedPlaylistSorts covers the orders a source offers: those it declares, in their order

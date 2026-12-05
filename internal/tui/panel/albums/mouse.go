@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -280,30 +279,16 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []c
 // Returns:
 //   - []table.Column: the columns, in a new slice.
 func arrowed(columns []table.Column, inUse catalog.AlbumSort, reversed bool) []table.Column {
-	marked := slices.Clone(columns)
+	at := -1
+
+	for i := range columns {
+		if named, ok := columnOrder(i); ok && named == inUse {
+			at = i
+		}
+	}
 
 	// Recently added lists the newest first, and the other orders the lowest value first.
-	descending := (inUse == catalog.SortAdded) != reversed
-
-	arrow := style.GlyphAscending
-	if descending {
-		arrow = style.GlyphDescending
-	}
-
-	for i := range marked {
-		named, ok := columnOrder(i)
-		if !ok || named != inUse {
-			continue
-		}
-
-		if marked[i].AlignRight {
-			marked[i].Title = arrow + marked[i].Title
-		} else {
-			marked[i].Title += arrow
-		}
-	}
-
-	return marked
+	return table.Arrowed(columns, at, (inUse == catalog.SortAdded) != reversed)
 }
 
 // columnOrder returns the order an Albums table column lists in.

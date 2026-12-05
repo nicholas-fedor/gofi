@@ -101,26 +101,24 @@ type State struct {
 	// playlists lists the source's playlists, which its rows hold as albums, under the view's
 	// own generation.
 	playlists *list.List[catalog.Album]
-	// opening is the Ref of the built-in list whose detail opens once its row loads, or "".
-	opening string
 	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
 	// while the listing shows.
 	detail *detail.Detail
+	// opening is the Ref of the built-in list whose detail opens once its row loads, or "".
+	opening string
 	// key is the key of the source the view lists, or "" until the view first opens.
 	key string
 	// source is the display name of the source the view lists, such as "Navidrome".
 	source string
 	// pickers is the source and sort pickers in the listing's top border, with their menus.
 	pickers menu.Pickers
+	// order is the order chosen last in the sort menu, which stays for the session, with the
+	// orders the listed source offers. Before any is chosen, each source lists in its default.
+	order menu.Order[catalog.PlaylistSort]
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid grid.State
 	// gen counts the generations, starting at 1.
 	gen uint64
-	// chosen is the order chosen last in the sort menu, which stays for the session, or 0 before
-	// any.
-	//
-	// A source that does not offer it lists in its default.
-	chosen catalog.PlaylistSort
 	// height is the height of the main panel, including its border, which the detail fits.
 	height int
 	// creates reports whether the list ends with a row that creates a playlist, as the list of
@@ -161,7 +159,8 @@ func New(rt *view.Runtime, deps Deps) *State {
 	state := &State{
 		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil, opening: "",
 		playlists: list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
-		source:    "", grid: grid.New(), pickers: menu.Pickers{}, height: 0, creates: false, chosen: 0,
+		source:    "", grid: grid.New(), pickers: menu.Pickers{}, height: 0, creates: false,
+		order: menu.NewOrder(catalog.PlaylistSort(0)),
 	}
 
 	state.pickers = menu.NewPickers(sources{state: state}, sorts{state: state})
@@ -355,7 +354,7 @@ func (s *State) show(src *listedSource) {
 	s.detail = nil
 	s.grid.Rewind()
 	s.bump()
-	s.playlists.Reset(src.Key, s.gen, playlistPager(src.Lists, s.orderOf(src)))
+	s.playlists.Reset(src.Key, s.gen, s.pagerOf(src))
 }
 
 // sourceOf returns the source the view lists under key, as the sources read now give it.

@@ -28,7 +28,7 @@ func TestPlaylists(t *testing.T) {
 	server := newFakeServer(t, plextest.New(t, 0, [2]int{2, 0}))
 	key, composite := plextest.Playlist("3")
 
-	lists, total, err := server.Playlists(t.Context(), catalog.PlaylistName, 0, 1)
+	lists, total, err := server.Playlists(t.Context(), &catalog.PlaylistQuery{Sort: catalog.PlaylistName}, 0, 1)
 	require.NoError(t, err)
 	assert.Equal(t, 2, total)
 	require.Len(t, lists, 1)
@@ -37,7 +37,7 @@ func TestPlaylists(t *testing.T) {
 	assert.Equal(t, 5, lists[0].LeafCount)
 	assert.Equal(t, composite, lists[0].Art())
 
-	lists, total, err = server.Playlists(t.Context(), catalog.PlaylistName, 5, 1)
+	lists, total, err = server.Playlists(t.Context(), &catalog.PlaylistQuery{Sort: catalog.PlaylistName}, 5, 1)
 	require.NoError(t, err)
 	assert.Equal(t, 2, total)
 	assert.Empty(t, lists)
@@ -67,7 +67,7 @@ func TestPlaylistsSorted(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		lists, total, err := server.Playlists(t.Context(), tt.order, 0, 5)
+		lists, total, err := server.Playlists(t.Context(), &catalog.PlaylistQuery{Sort: tt.order}, 0, 5)
 		require.NoError(t, err)
 		assert.Equal(t, 2, total)
 		assert.Equal(t, tt.want, keysOf(lists), tt.order.String())
@@ -115,11 +115,11 @@ func TestPlaylistFailures(t *testing.T) {
 	_, _, err = refusingServer(t).PlaylistItems(t.Context(), "93", 0, 0)
 	require.ErrorIs(t, err, errBadPage)
 
-	_, _, err = refusingServer(t).Playlists(t.Context(), catalog.PlaylistName, -1, 1)
+	_, _, err = refusingServer(t).Playlists(t.Context(), &catalog.PlaylistQuery{Sort: catalog.PlaylistName}, -1, 1)
 	require.ErrorIs(t, err, errBadPage)
 
 	for _, order := range []catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistTracks} {
-		_, _, err = refusingServer(t).Playlists(t.Context(), order, 0, 1)
+		_, _, err = refusingServer(t).Playlists(t.Context(), &catalog.PlaylistQuery{Sort: order}, 0, 1)
 		require.ErrorIs(t, err, catalog.ErrUnsupportedSort, order.String())
 	}
 

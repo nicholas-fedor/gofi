@@ -168,7 +168,7 @@ func (s *State) changed() tea.Cmd {
 	s.playlists.Window.Reset()
 	s.grid.Rewind()
 	s.bump()
-	s.playlists.Follow(src.Key, s.gen, playlistPager(src.Lists, s.orderOf(&src)))
+	s.playlists.Follow(src.Key, s.gen, s.pagerOf(&src))
 
 	return tea.Batch(s.load(), s.askDetail((*detail.Detail).Refresh))
 }

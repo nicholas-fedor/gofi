@@ -4,8 +4,6 @@
 package tracks
 
 import (
-	"slices"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -14,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -240,28 +237,16 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, listed *men
 // Returns:
 //   - []table.Column: the columns, in a new slice.
 func arrowed(columns []table.Column, listed *menu.Order[catalog.TrackSort]) []table.Column {
-	marked := slices.Clone(columns)
+	at := -1
+
+	for i := range columns {
+		if named, ok := columnOrder(i); ok && named == listed.InUse() {
+			at = i
+		}
+	}
 
 	// Every order with a column lists the lowest value first.
-	arrow := style.GlyphAscending
-	if listed.Reversed() {
-		arrow = style.GlyphDescending
-	}
-
-	for i := range marked {
-		named, ok := columnOrder(i)
-		if !ok || named != listed.InUse() {
-			continue
-		}
-
-		if marked[i].AlignRight {
-			marked[i].Title = arrow + marked[i].Title
-		} else {
-			marked[i].Title += arrow
-		}
-	}
-
-	return marked
+	return table.Arrowed(columns, at, listed.Reversed())
 }
 
 // columnOrder returns the order a Tracks table column lists in.

@@ -129,7 +129,7 @@ func (s *server) Playlists(
 		return s.playlistsByCount(ctx, query)
 	}
 
-	items, total, err := s.client.Playlists(ctx, s.userID, query.Sort, query.Offset, query.Limit)
+	items, total, err := s.client.Playlists(ctx, s.userID, &query)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
@@ -176,7 +176,7 @@ func (s *server) playlistsByCount(
 		return catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: s.playlist(item)}
 	})
 
-	sorted, err := catalog.SortPlaylists(dated, catalog.PlaylistTracks)
+	sorted, err := catalog.SortPlaylists(dated, query)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}

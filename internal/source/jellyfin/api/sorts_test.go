@@ -118,3 +118,20 @@ func TestArtistOrder(t *testing.T) {
 	_, _, err = artistOrder(&catalog.ArtistQuery{Offset: 0, Limit: 1, Sort: catalog.ArtistAlbums})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 }
+
+// TestPlaylistOrder covers the playlist orders the server sorts, the newest first and by name,
+// either way, and the orders it cannot sort playlists in.
+func TestPlaylistOrder(t *testing.T) {
+	t.Parallel()
+
+	sortBy, sortOrder, err := playlistOrder(&catalog.PlaylistQuery{Sort: catalog.PlaylistAdded, Reversed: true})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"DateCreated,SortName", "Ascending,Ascending"}, []string{sortBy, sortOrder})
+
+	_, sortOrder, err = playlistOrder(&catalog.PlaylistQuery{Sort: catalog.PlaylistName, Reversed: true})
+	require.NoError(t, err)
+	assert.Equal(t, "Descending", sortOrder)
+
+	_, _, err = playlistOrder(&catalog.PlaylistQuery{Sort: catalog.PlaylistTracks})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+}

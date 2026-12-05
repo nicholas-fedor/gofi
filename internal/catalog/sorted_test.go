@@ -272,7 +272,7 @@ func TestSortPlaylists(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			sorted, err := SortPlaylists(sourcePlaylists(), tt.sort)
+			sorted, err := SortPlaylists(sourcePlaylists(), PlaylistQuery{Sort: tt.sort})
 			require.NoError(t, err)
 
 			got := make([]string, 0, len(sorted))
@@ -285,11 +285,42 @@ func TestSortPlaylists(t *testing.T) {
 	}
 }
 
+// TestSortPlaylistsReversed covers each order gofi applies run the other way: the oldest first,
+// names Z to A, the least recently changed first and the fewest tracks first. Ties still fall to
+// the names and refs as before, and an undated playlist comes last either way.
+func TestSortPlaylistsReversed(t *testing.T) {
+	t.Parallel()
+
+	refs := func(lists []DatedPlaylist, sort PlaylistSort) []string {
+		sorted, err := SortPlaylists(lists, PlaylistQuery{Sort: sort, Reversed: true})
+		require.NoError(t, err)
+
+		got := make([]string, 0, len(sorted))
+		for i := range sorted {
+			got = append(got, sorted[i].Ref)
+		}
+
+		return got
+	}
+
+	assert.Equal(t, []string{"p4", "p5", "p1", "p2", "p3"}, refs(sourcePlaylists(), PlaylistAdded))
+	assert.Equal(t, []string{"p1", "p3", "p2", "p4", "p5"}, refs(sourcePlaylists(), PlaylistName))
+	assert.Equal(t, []string{"p4", "p5", "p2", "p3", "p1"}, refs(sourcePlaylists(), PlaylistChanged))
+	assert.Equal(t, []string{"p4", "p5", "p3", "p2", "p1"}, refs(sourcePlaylists(), PlaylistTracks))
+
+	undated := append(sourcePlaylists(), DatedPlaylist{Playlist: Playlist{Ref: "p6", Title: "Zero"}})
+	assert.Equal(t, "p6", refs(undated, PlaylistAdded)[5], "an undated playlist comes last the other way")
+
+	forward, err := SortPlaylists(undated, PlaylistQuery{Sort: PlaylistAdded})
+	require.NoError(t, err)
+	assert.Equal(t, "p6", forward[5].Ref, "and its own way")
+}
+
 // TestSortPlaylistsUnknownSort covers a value that names no playlist order being refused.
 func TestSortPlaylistsUnknownSort(t *testing.T) {
 	t.Parallel()
 
-	_, err := SortPlaylists(sourcePlaylists(), PlaylistSort(0))
+	_, err := SortPlaylists(sourcePlaylists(), PlaylistQuery{Sort: PlaylistSort(0)})
 	require.ErrorIs(t, err, ErrUnsupportedSort)
 }
 

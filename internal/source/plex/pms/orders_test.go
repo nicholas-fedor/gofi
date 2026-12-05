@@ -104,3 +104,29 @@ func TestArtistOrder(t *testing.T) {
 	_, err := artistOrder(&catalog.ArtistQuery{Sort: catalog.ArtistAlbums})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 }
+
+// TestPlaylistOrder covers the playlist orders the server sorts, by when it added each, by title
+// and by its latest change, either way, and the count order it cannot sort playlists in.
+func TestPlaylistOrder(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		// want is the sort parameter.
+		want string
+		// query is the order asked for.
+		query catalog.PlaylistQuery
+	}{
+		{want: "addedAt:desc", query: catalog.PlaylistQuery{Sort: catalog.PlaylistAdded}},
+		{want: "addedAt", query: catalog.PlaylistQuery{Sort: catalog.PlaylistAdded, Reversed: true}},
+		{want: "titleSort:desc", query: catalog.PlaylistQuery{Sort: catalog.PlaylistName, Reversed: true}},
+		{want: "updatedAt:desc", query: catalog.PlaylistQuery{Sort: catalog.PlaylistChanged}},
+		{want: "updatedAt", query: catalog.PlaylistQuery{Sort: catalog.PlaylistChanged, Reversed: true}},
+	} {
+		got, err := playlistOrder(&tt.query)
+		require.NoError(t, err)
+		assert.Equal(t, tt.want, got)
+	}
+
+	_, err := playlistOrder(&catalog.PlaylistQuery{Sort: catalog.PlaylistTracks})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+}

@@ -6,10 +6,13 @@ package playlists
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -34,11 +37,19 @@ type toggleZone struct {
 	Grid bool
 }
 
+// columnZone is the title of a column of the playlists table that names an order the listed
+// source offers. A click lists in that order, or runs it the other way when it is in use.
+type columnZone struct {
+	// Order is the order the column names.
+	Order catalog.PlaylistSort
+}
+
 // Click acts on a click of one of the view's zones.
 //
 // A click on the source or the sort picker opens its menu, which takes every click while it shows.
 // A row or a card selects its playlist. A button shows the list or the grid, as the view toggle key
-// does when the other one shows. While the detail shows, a click on its zones acts on it. A row
+// does when the other one shows. A column's title lists in its order, or runs the order in use the
+// other way. While the detail shows, a click on its zones acts on it. A row
 // selects its track. Play and Shuffle play the playlist from its first track that can play, and
 // Shuffle turns shuffle on first. Add to queue adds the playlist, as A does. The back hint closes
 // the detail, as esc does.
@@ -67,6 +78,8 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case rowZone:
 		return s.pointRow(zone.Index), true
+	case columnZone:
+		return s.sortBy(zone.Order), true
 	case cardZone:
 		s.grid.Point(s.playlists, zone.Index)
 
@@ -289,4 +302,63 @@ func (s *State) background() view.ContextMenu {
 	)
 
 	return view.ContextMenu{Title: title, Entries: entries, Places: nil}
+}
+
+// arrowed returns the playlists table's columns with an arrow on the title of the column the
+// listing is ordered by: the playlist's name, A to Z, or its count, the most first.
+//
+// Parameters:
+//   - columns: the table's columns, in the order of a row's cells.
+//
+// Returns:
+//   - []table.Column: the columns, in a new slice.
+func (s *State) arrowed(columns []table.Column) []table.Column {
+	inUse, at := s.order.InUse(), -1
+
+	for i := range columns {
+		if named, ok := columnOrder(i); ok && named == inUse {
+			at = i
+		}
+	}
+
+	// The count lists the most first, and the name the lowest value first.
+	return table.Arrowed(columns, at, (inUse == catalog.PlaylistTracks) != s.order.Reversed())
+}
+
+// markColumns marks the titles of the playlists table's columns that name an order the listed
+// source offers, so a click lists in it.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - row: the row of the table's header.
+//   - columns: the table's columns, in the order of a row's cells.
+//   - listed: the order of the listing, with the orders the source offers.
+func markColumns(cv *canvas.Canvas, row int, columns []table.Column, listed *menu.Order[catalog.PlaylistSort]) {
+	for i, col := range columns {
+		named, ok := columnOrder(i)
+		if !ok || !listed.Offers(named) {
+			continue
+		}
+
+		cv.Mark(col.Col, row, col.Width, 1, columnZone{Order: named})
+	}
+}
+
+// columnOrder returns the order a playlists table column lists in.
+//
+// Parameters:
+//   - column: the column's place in a row's cells.
+//
+// Returns:
+//   - catalog.PlaylistSort: the order.
+//   - bool: whether the column names an order.
+func columnOrder(column int) (catalog.PlaylistSort, bool) {
+	switch column {
+	case cellName:
+		return catalog.PlaylistName, true
+	case cellCount:
+		return catalog.PlaylistTracks, true
+	default:
+		return 0, false
+	}
 }

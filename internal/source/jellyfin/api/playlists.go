@@ -40,20 +40,18 @@ const (
 // Parameters:
 //   - ctx: bounds the call.
 //   - userID: the user whose playlists are listed.
-//   - sort: the order, the newest first or by name.
-//   - offset: how many playlists of the listing come before the page.
-//   - limit: the most playlists the page holds.
+//   - page: the page and its order, the newest first or by name, either way.
 //
 // Returns:
-//   - []Item: the playlists, fewer than limit only at the end of the listing. An ID selects the
+//   - []Item: the playlists, fewer than the page's limit only at the end of the listing. An ID selects the
 //     playlist's tracks in [Client.PlaylistTracks] and its image in [Client.PrimaryImage].
 //   - int: how many playlists the whole listing holds.
 //   - error: [catalog.ErrUnsupportedSort] for another order, before any request, or the call
 //     failure.
 func (c *Client) Playlists(
-	ctx context.Context, userID string, sort catalog.PlaylistSort, offset, limit int,
+	ctx context.Context, userID string, page *catalog.PlaylistQuery,
 ) ([]Item, int, error) {
-	sortBy, sortOrder, err := playlistOrder(sort)
+	sortBy, sortOrder, err := playlistOrder(page)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -62,7 +60,7 @@ func (c *Client) Playlists(
 	query.Set("SortBy", sortBy)
 	query.Set("SortOrder", sortOrder)
 
-	items, total, err := c.page(ctx, "/Items", query, offset, limit)
+	items, total, err := c.page(ctx, "/Items", query, page.Offset, page.Limit)
 	if err != nil {
 		return nil, 0, fmt.Errorf("playlists: %w", err)
 	}
@@ -153,10 +151,10 @@ func (it *Item) PlaylistLength() time.Duration {
 // order the server sorts them in.
 //
 // The newest first falls to the name among playlists of one date, since some server versions add
-// no tiebreak of their own.
+// no tiebreak of their own. Reversed runs the first field the other way.
 //
 // Parameters:
-//   - sort: the order.
+//   - page: the listing, whose order and direction are read.
 //
 // Returns:
 //   - sortBy: the SortBy parameter.
@@ -164,15 +162,21 @@ func (it *Item) PlaylistLength() time.Duration {
 //   - err: [catalog.ErrUnsupportedSort] for an order the server does not sort playlists in.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func playlistOrder(sort catalog.PlaylistSort) (sortBy, sortOrder string, err error) {
-	switch sort {
+func playlistOrder(page *catalog.PlaylistQuery) (sortBy, sortOrder string, err error) {
+	switch page.Sort {
 	case catalog.PlaylistAdded:
-		return byDateCreated, newestThenName, nil
+		sortBy, sortOrder = byDateCreated, newestThenName
 	case catalog.PlaylistName:
-		return "SortName", "Ascending", nil
+		sortBy, sortOrder = "SortName", orderAscending
 	default:
-		return "", "", fmt.Errorf("playlists: %w: %s", catalog.ErrUnsupportedSort, sort)
+		return "", "", fmt.Errorf("playlists: %w: %s", catalog.ErrUnsupportedSort, page.Sort)
 	}
+
+	if page.Reversed {
+		sortOrder = flipFirst(sortOrder)
+	}
+
+	return sortBy, sortOrder, nil
 }
 
 // playlistQuery returns the /Items parameters of a listing of the user's playlists, which asks for

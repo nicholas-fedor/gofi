@@ -90,6 +90,14 @@ func TestCheckPlaylistQuery(t *testing.T) {
 			want: ErrUnsupportedSort,
 		},
 		{
+			name: "reversed", offered: offered, query: PlaylistQuery{Offset: 0, Limit: 1, Sort: PlaylistName, Reversed: true},
+			want: nil,
+		},
+		{
+			name: "source order reversed", offered: nil,
+			query: PlaylistQuery{Offset: 0, Limit: 1, Sort: PlaylistSourceOrder, Reversed: true}, want: ErrUnsupportedSort,
+		},
+		{
 			name: "none offered", offered: nil, query: PlaylistQuery{Offset: 0, Limit: 1, Sort: PlaylistSourceOrder},
 			want: nil,
 		},

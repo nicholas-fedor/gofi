@@ -58,6 +58,14 @@ const (
 	noPlaylistsCopy = "No playlists yet"
 )
 
+// The places of the playlists table's cells in a row.
+const (
+	// cellName is the playlist's name.
+	cellName = 0
+	// cellCount is the playlist's track or video count, after its owner.
+	cellCount = 2
+)
+
 // Draw draws the panel of the Playlists view.
 //
 // It draws the playlist detail while it is open. Otherwise it draws the grid while it is on, or the
@@ -75,7 +83,7 @@ const (
 //   - pal: the styles to draw with.
 func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
 	bg := pal.Theme.Color(theme.Background)
-	order := caption.PlaylistSortName(s.inUse(), countTitle(s.key, s.deps.Kinds))
+	order := caption.PlaylistSortName(s.order.InUse(), countTitle(s.key, s.deps.Kinds))
 	drawn := look{
 		cover: func(album *catalog.Album) *artwork.Tile {
 			return frame.Covers.Cover(album.Source, album.Ref, grid.CardTile(), bg)
@@ -152,7 +160,7 @@ func drawList(
 	build := func(playlist *catalog.Album) table.Row { return playlistRow(playlist, playing) }
 
 	tbl := table.Table{
-		Columns:   columnsOf(&inside, countTitle(state.key, state.deps.Kinds)),
+		Columns:   state.arrowed(columnsOf(&inside, countTitle(state.key, state.deps.Kinds))),
 		Rows:      grid.Rows(state.playlists, pos.Offset, visible, build, ends(state), pal),
 		MarkerCol: inside.Col,
 		Cursor:    pos.Cursor - pos.Offset,
@@ -161,6 +169,7 @@ func drawList(
 
 	table.Draw(cv, &inside, &tbl, pal)
 	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return rowZone{Index: index} })
+	markColumns(cv, inside.Row, tbl.Columns, &state.order)
 
 	return spec
 }

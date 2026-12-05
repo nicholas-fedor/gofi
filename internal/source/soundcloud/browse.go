@@ -116,7 +116,7 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 		return list.Playlist
 	})
 
-	own, err := catalog.SortPlaylists(listed[keptLists:], query.Sort)
+	own, err := catalog.SortPlaylists(listed[keptLists:], query)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}

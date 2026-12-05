@@ -74,6 +74,9 @@ func TestServePlaylistsSorted(t *testing.T) {
 		{sort: "titleSort", want: []string{"93", "94"}},
 		{sort: "addedAt:desc", want: []string{"94", "93"}},
 		{sort: "updatedAt:desc", want: []string{"93", "94"}},
+		{sort: "titleSort:desc", want: []string{"94", "93"}},
+		{sort: "addedAt", want: []string{"93", "94"}},
+		{sort: "updatedAt", want: []string{"94", "93"}},
 	}
 
 	for _, tt := range tests {

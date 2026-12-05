@@ -50,7 +50,7 @@ func (s *server) Playlists(
 		return s.playlistsByCount(ctx, query)
 	}
 
-	listed, err := s.playlistPage(ctx, query.Sort, query.Offset, query.Limit)
+	listed, err := s.playlistPage(ctx, &query, query.Offset, query.Limit)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
@@ -168,7 +168,7 @@ func (s *server) playlistEntries(
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
-//   - sort: the order, one the server sorts playlists in.
+//   - query: the order, one the server sorts playlists in, either way. Its page is not read.
 //   - start: how many playlists come before the page.
 //   - size: the most playlists the page holds.
 //
@@ -176,13 +176,13 @@ func (s *server) playlistEntries(
 //   - catalog.Page[pms.Metadata]: the playlists, and how many the listing holds.
 //   - error: the call failure.
 func (s *server) playlistPage(
-	ctx context.Context, sort catalog.PlaylistSort, start, size int,
+	ctx context.Context, query *catalog.PlaylistQuery, start, size int,
 ) (catalog.Page[pms.Metadata], error) {
 	listed, err := withRefresh(ctx, s, func(server *pms.MediaServer) (catalog.Page[pms.Metadata], error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
-		items, total, listErr := server.Playlists(callCtx, sort, start, size)
+		items, total, listErr := server.Playlists(callCtx, query, start, size)
 		if listErr != nil {
 			return catalog.Page[pms.Metadata]{}, fmt.Errorf("list playlists: %w", listErr)
 		}
@@ -214,7 +214,9 @@ func (s *server) playlistsByCount(
 ) (catalog.Page[catalog.Playlist], error) {
 	all, err := catalog.Collect(ctx, plexPage,
 		func(ctx context.Context, start int) (catalog.Page[pms.Metadata], error) {
-			return s.playlistPage(ctx, catalog.PlaylistName, start, plexPage)
+			byName := catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: catalog.PlaylistName, Reversed: false}
+
+			return s.playlistPage(ctx, &byName, start, plexPage)
 		})
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
@@ -226,7 +228,7 @@ func (s *server) playlistsByCount(
 		return catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: s.playlist(list)}
 	})
 
-	sorted, err := catalog.SortPlaylists(dated, catalog.PlaylistTracks)
+	sorted, err := catalog.SortPlaylists(dated, query)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}

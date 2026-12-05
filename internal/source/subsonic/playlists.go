@@ -49,7 +49,7 @@ func (s *server) Playlists(
 
 	s.keepCovers(lists)
 
-	sorted, err := catalog.SortPlaylists(catalog.Convert(lists, s.datedPlaylist), query.Sort)
+	sorted, err := catalog.SortPlaylists(catalog.Convert(lists, s.datedPlaylist), query)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}

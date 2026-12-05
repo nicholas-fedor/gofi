@@ -74,7 +74,28 @@ func albumCompare(query AlbumQuery) (func(a, b *PlayedAlbum) int, error) {
 		return nil, err
 	}
 
-	return func(first, second *PlayedAlbum) int {
+	if query.Reversed {
+		key = turned(key)
+	}
+
+	return ordered(key, missing, func(first, second *PlayedAlbum) int {
+		return cmp.Or(compareNames(first.Album.Title, second.Album.Title),
+			strings.Compare(first.Album.Ref, second.Album.Ref))
+	}), nil
+}
+
+// ordered returns a comparison by an order's key that keeps the entries missing its value last,
+// whichever way the key runs, and breaks ties the same way both ways.
+//
+// Parameters:
+//   - key: compares two entries by the order's value, in the direction the listing runs.
+//   - missing: reports whether an entry lacks the order's value.
+//   - tie: breaks the ties of key.
+//
+// Returns:
+//   - func(a, b T) int: the comparison, negative when a comes first.
+func ordered[T any](key func(a, b T) int, missing func(T) bool, tie func(a, b T) int) func(a, b T) int {
+	return func(first, second T) int {
 		if lacksFirst, lacksSecond := missing(first), missing(second); lacksFirst != lacksSecond {
 			if lacksFirst {
 				return 1
@@ -83,14 +104,19 @@ func albumCompare(query AlbumQuery) (func(a, b *PlayedAlbum) int, error) {
 			return -1
 		}
 
-		order := key(first, second)
-		if query.Reversed {
-			order = -order
-		}
+		return cmp.Or(key(first, second), tie(first, second))
+	}
+}
 
-		return cmp.Or(order, compareNames(first.Album.Title, second.Album.Title),
-			strings.Compare(first.Album.Ref, second.Album.Ref))
-	}, nil
+// turned returns a comparison that runs the other way.
+//
+// Parameters:
+//   - key: the comparison.
+//
+// Returns:
+//   - func(a, b T) int: the comparison with its arguments swapped.
+func turned[T any](key func(a, b T) int) func(a, b T) int {
+	return func(first, second T) int { return key(second, first) }
 }
 
 // albumKey returns what an album order sorts by: how it compares two albums the way the order
@@ -128,37 +154,49 @@ func albumKey(sort AlbumSort) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum)
 }
 
 // playlistCompare returns how a playlist order compares two playlists, for the orders gofi
-// applies itself.
+// applies itself, either way.
 //
-// The dated and counted orders put the most recent or the largest first. Each order ends with the
-// playlists' names and then their refs, so a page cut from the sorted list stays the same from
-// one call to the next.
+// The dated and counted orders put the most recent or the largest first, run their own way. A
+// playlist whose source gives no date comes after every dated one, whichever way the order runs.
+// Each order ends with the playlists' names and then their refs, so a page cut from the sorted
+// list stays the same from one call to the next.
 //
 // Parameters:
-//   - sort: the order, other than [PlaylistSourceOrder], which keeps the source's own.
+//   - query: the order and whether it runs the other way, other than [PlaylistSourceOrder], which
+//     keeps the source's own.
 //
 // Returns:
 //   - func(a, b *DatedPlaylist) int: the comparison, negative when a comes first.
 //   - error: [ErrUnsupportedSort] for a value that names no order.
-func playlistCompare(sort PlaylistSort) (func(a, b *DatedPlaylist) int, error) {
-	byName := func(a, b *DatedPlaylist) int {
-		return cmp.Or(compareNames(a.Playlist.Title, b.Playlist.Title), strings.Compare(a.Playlist.Ref, b.Playlist.Ref))
+func playlistCompare(query *PlaylistQuery) (func(a, b *DatedPlaylist) int, error) {
+	byName := func(a, b *DatedPlaylist) int { return compareNames(a.Playlist.Title, b.Playlist.Title) }
+	byRef := func(a, b *DatedPlaylist) int { return strings.Compare(a.Playlist.Ref, b.Playlist.Ref) }
+	dated := func(when func(*DatedPlaylist) time.Time) (func(a, b *DatedPlaylist) int, func(*DatedPlaylist) bool) {
+		return func(a, b *DatedPlaylist) int { return when(b).Compare(when(a)) },
+			func(list *DatedPlaylist) bool { return when(list).IsZero() }
 	}
 
-	switch sort {
+	key, missing := byName, func(*DatedPlaylist) bool { return false }
+	tie := func(a, b *DatedPlaylist) int { return cmp.Or(byName(a, b), byRef(a, b)) }
+
+	switch query.Sort {
 	case PlaylistAdded:
-		return func(a, b *DatedPlaylist) int { return cmp.Or(b.Created.Compare(a.Created), byName(a, b)) }, nil
+		key, missing = dated(func(list *DatedPlaylist) time.Time { return list.Created })
 	case PlaylistName:
-		return byName, nil
+		tie = byRef
 	case PlaylistChanged:
-		return func(a, b *DatedPlaylist) int { return cmp.Or(b.Changed.Compare(a.Changed), byName(a, b)) }, nil
+		key, missing = dated(func(list *DatedPlaylist) time.Time { return list.Changed })
 	case PlaylistTracks:
-		return func(a, b *DatedPlaylist) int {
-			return cmp.Or(cmp.Compare(b.Playlist.Count, a.Playlist.Count), byName(a, b))
-		}, nil
+		key = func(a, b *DatedPlaylist) int { return cmp.Compare(b.Playlist.Count, a.Playlist.Count) }
 	default:
-		return nil, fmt.Errorf("%w: %s", ErrUnsupportedSort, sort)
+		return nil, fmt.Errorf("%w: %s", ErrUnsupportedSort, query.Sort)
 	}
+
+	if query.Reversed {
+		key = turned(key)
+	}
+
+	return ordered(key, missing, tie), nil
 }
 
 // SortGenres returns genre names in the order a genre menu lists them: by name ignoring case,
@@ -211,26 +249,27 @@ func Sample(albums []Album) Page[Album] {
 	return Page[Album]{Items: albums, Total: len(albums)}
 }
 
-// SortPlaylists returns the playlists of a listing a source sends whole, in the order sort names.
+// SortPlaylists returns the playlists of a listing a source sends whole, in a query's order,
+// either way.
 //
 // [PlaylistSourceOrder] keeps the order the source sent them in.
 //
 // Parameters:
 //   - lists: the whole listing, in the source's order.
-//   - sort: the order.
+//   - query: the order and whether it runs the other way. Its page is not read.
 //
 // Returns:
 //   - []Playlist: the playlists, in a new slice.
 //   - error: [ErrUnsupportedSort] for a value that names no order.
-func SortPlaylists(lists []DatedPlaylist, sort PlaylistSort) ([]Playlist, error) {
+func SortPlaylists(lists []DatedPlaylist, query PlaylistQuery) ([]Playlist, error) {
 	order := make([]*DatedPlaylist, 0, len(lists))
 
 	for i := range lists {
 		order = append(order, &lists[i])
 	}
 
-	if sort != PlaylistSourceOrder {
-		compare, err := playlistCompare(sort)
+	if query.Sort != PlaylistSourceOrder {
+		compare, err := playlistCompare(&query)
 		if err != nil {
 			return nil, err
 		}

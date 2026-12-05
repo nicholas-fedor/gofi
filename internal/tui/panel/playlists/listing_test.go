@@ -5,6 +5,7 @@ package playlists
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -174,7 +175,7 @@ func TestPlaylistPager(t *testing.T) {
 	t.Parallel()
 
 	lister := youtubeLister()
-	pager := playlistPager(lister, catalog.PlaylistName)
+	pager := playlistPager(lister, catalog.PlaylistName, false)
 
 	page, err := pager(t.Context(), 10, 10)
 	require.NoError(t, err)
@@ -188,7 +189,7 @@ func TestPlaylistPager(t *testing.T) {
 	_, err = pager(t.Context(), 0, 10)
 	require.ErrorIs(t, err, errRefused)
 	require.ErrorContains(t, err, "load playlists")
-	assert.Nil(t, playlistPager(nil, catalog.PlaylistName))
+	assert.Nil(t, playlistPager(nil, catalog.PlaylistName, false))
 }
 
 // TestKeepRow covers the open detail taking its playlist's row as a new listing gives it, and
@@ -228,7 +229,8 @@ func lastSort(t *testing.T, lister *playlists.PlaylistLister) catalog.PlaylistSo
 //   - the menu offers the orders the listed source offers, each by its name. The count's entry
 //     takes the count column's title, Tracks or Videos.
 //   - a choice lists the source again from the top in the order chosen, in a new generation that
-//     drops the pages of the order before. The order in use lists nothing again.
+//     drops the pages of the order before. Choosing the order in use again runs it the other way
+//     and back, and the source's own order never turns around.
 //   - a source that does not offer the order chosen lists in its default. One that offers it
 //     lists in it, and the choice stays for the session.
 //   - the menu offers nothing while the playlist detail shows, which leaves ctrl+o to the TUI.
@@ -271,13 +273,18 @@ func TestSortMenu(t *testing.T) {
 
 	length, _ := r.s.playlists.Length()
 	assert.Equal(t, listed, length, "a page of the order before is dropped")
-	assert.Nil(t, menu.Sort(2), "the order in use lists nothing again")
+	settle(t, r.s, menu.Sort(2))
+	assert.True(t, own.Pages[len(own.Pages)-1].Reversed, "the order in use runs the other way")
+
+	settle(t, r.s, menu.Sort(2))
+	assert.False(t, own.Pages[len(own.Pages)-1].Reversed, "and back")
 	assert.Nil(t, menu.Sort(9), "no such entry")
 
 	settle(t, r.s, r.s.Choose(accounts.YouTubeKey))
 	assert.Equal(t, []string{"Source order", "Name", "Videos"}, menu.Names())
 	assert.Equal(t, catalog.PlaylistSourceOrder, lastSort(t, tube), "YouTube lists in its default")
 	assert.Equal(t, 0, menu.InUse())
+	assert.Nil(t, menu.Sort(0), "the source's own order never turns around")
 
 	settle(t, r.s, menu.Sort(1))
 	assert.Equal(t, catalog.PlaylistName, lastSort(t, tube))
@@ -292,4 +299,37 @@ func TestSortMenu(t *testing.T) {
 	_, took := r.s.Key(keymap.SortMenu, "")
 	assert.False(t, took, "the detail leaves ctrl+o to the TUI")
 	assert.False(t, r.s.Menu())
+}
+
+// TestColumnOrders covers the playlists table's titles that name an order: Playlist, by name, and
+// the count, the most first. The title the listing is ordered by carries an arrow, and a click on a
+// title lists in its order, or runs the order in use the other way.
+func TestColumnOrders(t *testing.T) {
+	t.Parallel()
+
+	own := ownLister()
+	ownSrc := ownSource(own)
+	ownSrc.Sorts = []catalog.PlaylistSort{
+		catalog.PlaylistAdded, catalog.PlaylistName, catalog.PlaylistChanged, catalog.PlaylistTracks,
+	}
+
+	r := newRig(t, ownLibrary(), ownSrc)
+	r.open(t)
+
+	header := func() string { return strings.Split(drawnDetail(t, r), "\n")[1] }
+	assert.NotContains(t, header(), "↑", "no column names the order by when each was added")
+
+	settle(t, r.s, r.s.sortBy(catalog.PlaylistName))
+	assert.Contains(t, header(), "Playlist↑")
+
+	cmd, took := r.s.Click(columnZone{Order: catalog.PlaylistTracks})
+	require.True(t, took)
+	settle(t, r.s, cmd)
+	assert.Equal(t, catalog.PlaylistTracks, lastSort(t, own))
+	assert.Contains(t, header(), "↓Tracks", "the most first")
+
+	cmd, _ = r.s.Click(columnZone{Order: catalog.PlaylistTracks})
+	settle(t, r.s, cmd)
+	assert.True(t, own.Pages[len(own.Pages)-1].Reversed)
+	assert.Contains(t, header(), "↑Tracks", "the fewest first")
 }

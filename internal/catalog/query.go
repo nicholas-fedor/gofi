@@ -77,6 +77,10 @@ type PlaylistQuery struct {
 	Limit int
 	// Sort is the order of the listing, one of those the source offers.
 	Sort PlaylistSort
+	// Reversed runs the order the other way: the oldest added first, names from Z to A, the least
+	// recently changed first, or the fewest tracks first. Playlists missing what the order sorts
+	// by still come last. The source's own order never runs the other way.
+	Reversed bool
 }
 
 // DecadeYears is how many years the decade [AlbumQuery.Decade] names spans.
@@ -192,7 +196,8 @@ func CheckListQuery(query ListQuery) error {
 
 // CheckPlaylistQuery refuses a playlist page that starts before the first playlist or holds none.
 //
-// It refuses an order the source does not offer too. Neither then costs a request.
+// It refuses an order the source does not offer too, and the source's own order run the other way.
+// None of them then costs a request.
 //
 // Parameters:
 //   - query: the page.
@@ -208,6 +213,10 @@ func CheckPlaylistQuery(query PlaylistQuery, offered []PlaylistSort) error {
 
 	if !slices.Contains(OfferedPlaylistSorts(offered), query.Sort) {
 		return fmt.Errorf("%w: %s", ErrUnsupportedSort, query.Sort)
+	}
+
+	if query.Reversed && query.Sort == PlaylistSourceOrder {
+		return fmt.Errorf("%w: %s reversed", ErrUnsupportedSort, query.Sort)
 	}
 
 	return nil

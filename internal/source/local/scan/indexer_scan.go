@@ -238,7 +238,7 @@ func (ix *Indexer) scanPaths(ctx context.Context, root string, paths []string) (
 }
 
 // scanOnce indexes roots unless a scan runs already, so the first run's scan and the one gofi
-// library scan asks for never index the same folders at once.
+// local scan asks for never index the same folders at once.
 //
 // Parameters:
 //   - ctx: stops the count and the scan.

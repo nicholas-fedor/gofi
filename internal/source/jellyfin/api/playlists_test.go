@@ -73,7 +73,7 @@ func TestPlaylists(t *testing.T) {
 			})
 			client := newClient(t, server, jellyfintest.ServerToken)
 
-			items, total, err := client.Playlists(t.Context(), jellyfintest.CatalogUserID, tt.order, 0, 1)
+			items, total, err := client.Playlists(t.Context(), jellyfintest.CatalogUserID, &catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: tt.order})
 			require.NoError(t, err)
 			assert.Equal(t, 2, total)
 			require.Len(t, items, 1)
@@ -81,7 +81,7 @@ func TestPlaylists(t *testing.T) {
 			assert.Equal(t, 3, items[0].ChildCount)
 			assert.Equal(t, 30*time.Minute, items[0].PlaylistLength())
 
-			items, total, err = client.Playlists(t.Context(), jellyfintest.CatalogUserID, tt.order, 5, 1)
+			items, total, err = client.Playlists(t.Context(), jellyfintest.CatalogUserID, &catalog.PlaylistQuery{Offset: 5, Limit: 1, Sort: tt.order})
 			require.NoError(t, err)
 			assert.Equal(t, 2, total)
 			assert.Empty(t, items)
@@ -93,7 +93,7 @@ func TestPlaylists(t *testing.T) {
 	server := jellyfintest.NewServer(t, func(http.ResponseWriter, *http.Request) { requests.Add(1) })
 
 	_, _, err := newClient(t, server, jellyfintest.ServerToken).Playlists(
-		t.Context(), jellyfintest.CatalogUserID, catalog.PlaylistTracks, 0, 1,
+		t.Context(), jellyfintest.CatalogUserID, &catalog.PlaylistQuery{Offset: 0, Limit: 1, Sort: catalog.PlaylistTracks},
 	)
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 	assert.Zero(t, requests.Load(), "the refusal sends no request")

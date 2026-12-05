@@ -4,6 +4,8 @@
 package table
 
 import (
+	"slices"
+
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -160,6 +162,39 @@ func MarkRows(cv *canvas.Canvas, area *layout.Rect, tbl *Table, first int, tag f
 			cv.Mark(area.Col, area.Row+HeaderRows+i, area.Width-1, 1, tag(first+i))
 		}
 	}
+}
+
+// Arrowed returns a table's columns with an arrow on the title of the column a list is ordered
+// by: up while its lowest value comes first, down while its highest does. The arrow follows a
+// title aligned left and comes before one aligned right.
+//
+// Parameters:
+//   - columns: the table's columns, in the order of a row's cells.
+//   - at: the place of the column the list is ordered by, or -1 for none.
+//   - descending: whether the highest value comes first.
+//
+// Returns:
+//   - []Column: the columns, in a new slice.
+//
+//nolint:revive // The direction picks the arrow's glyph, not a way through the code.
+func Arrowed(columns []Column, at int, descending bool) []Column {
+	marked := slices.Clone(columns)
+	if at < 0 || at >= len(marked) {
+		return marked
+	}
+
+	arrow := style.GlyphAscending
+	if descending {
+		arrow = style.GlyphDescending
+	}
+
+	if marked[at].AlignRight {
+		marked[at].Title = arrow + marked[at].Title
+	} else {
+		marked[at].Title += arrow
+	}
+
+	return marked
 }
 
 // MarkCursor marks where the row under the cursor shows its title with a CursorZone, for a menu

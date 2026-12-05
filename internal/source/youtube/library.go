@@ -76,7 +76,7 @@ func (s *service) Playlists(ctx context.Context, query catalog.PlaylistQuery) (c
 		return catalog.Page[catalog.Playlist]{}, err
 	}
 
-	all, err := ordered(kept, query.Sort)
+	all, err := ordered(kept, &query)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, err
 	}
@@ -358,16 +358,17 @@ func newLibrary() *library {
 // ordered returns a listing of the account's playlists in an order.
 //
 // The playlists YouTube keeps for every account, Liked Music, Liked Videos, Watch later and
-// History, stay first in YouTube's order. The rest follow in the order.
+// History, stay first in YouTube's order, whichever way the order runs. The rest follow in the
+// order.
 //
 // Parameters:
 //   - listing: the listing, in YouTube's order, which ordered does not change.
-//   - sort: the order.
+//   - query: the order and whether it runs the other way. Its page is not read.
 //
 // Returns:
 //   - []catalog.Playlist: the playlists, in a new slice.
 //   - error: [catalog.ErrUnsupportedSort] for a value that names no order.
-func ordered(listing []catalog.Playlist, sort catalog.PlaylistSort) ([]catalog.Playlist, error) {
+func ordered(listing []catalog.Playlist, query *catalog.PlaylistQuery) ([]catalog.Playlist, error) {
 	pinned := make([]catalog.Playlist, 0, len(listing))
 	rest := make([]catalog.DatedPlaylist, 0, len(listing))
 
@@ -382,7 +383,7 @@ func ordered(listing []catalog.Playlist, sort catalog.PlaylistSort) ([]catalog.P
 		rest = append(rest, catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: listing[i]})
 	}
 
-	sorted, err := catalog.SortPlaylists(rest, sort)
+	sorted, err := catalog.SortPlaylists(rest, *query)
 	if err != nil {
 		return nil, err
 	}

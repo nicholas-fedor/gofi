@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Indexer keeps the index of the music folders, as gofi config set local.paths and gofi
-// library scan do. It records the music folders and counts their audio files. It scans them one
+// Indexer keeps the index of the music folders, as gofi config set local.paths and gofi local
+// scan do. It records the music folders and counts their audio files. It scans them one
 // scan at a time. The scans the user asks for are refused while one runs, and the rescans a
 // watch of the folders asks for wait for their turn.
 type Indexer struct {

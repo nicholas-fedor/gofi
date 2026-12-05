@@ -26,8 +26,13 @@ const (
 // libraryIdentifier names the library a scrobble marks an item played in.
 const libraryIdentifier = "com.plexapp.plugins.library"
 
-// latestChange sorts the most recently changed playlists first, which no album sort does.
-const latestChange = "updatedAt:desc"
+// The playlist sorts no album sort shares.
+const (
+	// latestChange sorts the most recently changed playlists first.
+	latestChange = "updatedAt:desc"
+	// earliestChange sorts the least recently changed playlists first.
+	earliestChange = "updatedAt"
+)
 
 // Playlists returns one page of the server's audio playlists in an order the server sorts them in.
 //
@@ -40,7 +45,8 @@ const latestChange = "updatedAt:desc"
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - sort: the order, the newest first, by title or the latest change first.
+//   - query: the order, the newest first, by title or the latest change first, either way. Its
+//     page is not read.
 //   - start: how many playlists to skip.
 //   - size: the most playlists to return, at least 1.
 //
@@ -52,16 +58,16 @@ const latestChange = "updatedAt:desc"
 //     [catalog.ErrUnsupportedSort], both before any request, or the call failure. The server sorts
 //     no playlists by their entries.
 func (s *MediaServer) Playlists(
-	ctx context.Context, sort catalog.PlaylistSort, start, size int,
+	ctx context.Context, query *catalog.PlaylistQuery, start, size int,
 ) ([]Metadata, int, error) {
-	order, err := playlistOrder(sort)
+	order, err := playlistOrder(query)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	query := url.Values{"playlistType": {"audio"}, "sort": {order}}
+	params := url.Values{"playlistType": {"audio"}, "sort": {order}}
 
-	return s.pageAt(ctx, s.base.JoinPath("playlists"), query, start, size)
+	return s.pageAt(ctx, s.base.JoinPath("playlists"), params, start, size)
 }
 
 // PlaylistItems returns one page of a playlist's entries in playlist order, through a single
@@ -185,25 +191,34 @@ func (s *MediaServer) pageAt(
 	return items[:min(len(items), size)], result.MediaContainer.TotalSize, nil
 }
 
-// playlistOrder returns the sort media query that lists the audio playlists in an order.
+// playlistOrder returns the sort media query that lists the audio playlists in an order, either
+// way.
 //
 // Parameters:
-//   - sort: the order.
+//   - query: the order and whether it runs the other way.
 //
 // Returns:
 //   - string: the sort parameter, such as addedAt:desc.
 //   - error: [catalog.ErrUnsupportedSort] for an order the server does not sort playlists in.
-func playlistOrder(sort catalog.PlaylistSort) (string, error) {
-	switch sort {
+func playlistOrder(query *catalog.PlaylistQuery) (string, error) {
+	var forward, backward string
+
+	switch query.Sort {
 	case catalog.PlaylistAdded:
-		return newestFirst, nil
+		forward, backward = newestFirst, oldestAdded
 	case catalog.PlaylistName:
-		return byTitle, nil
+		forward, backward = byTitle, byTitleBackward
 	case catalog.PlaylistChanged:
-		return latestChange, nil
+		forward, backward = latestChange, earliestChange
 	default:
-		return "", fmt.Errorf("list playlists: %w: %s", catalog.ErrUnsupportedSort, sort)
+		return "", fmt.Errorf("list playlists: %w: %s", catalog.ErrUnsupportedSort, query.Sort)
 	}
+
+	if query.Reversed {
+		return backward, nil
+	}
+
+	return forward, nil
 }
 
 // call sends one request whose answer has nothing to read.

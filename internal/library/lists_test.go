@@ -172,7 +172,7 @@ func TestListsRows(t *testing.T) {
 }
 
 // TestListsOrder covers gofi's own lists in each order gofi offers. Favorites and Recently
-// played stay first, and the user's playlists follow in the order asked for.
+// played stay first, and the user's playlists follow in the order asked for, either way.
 func TestListsOrder(t *testing.T) {
 	t.Parallel()
 
@@ -197,16 +197,19 @@ func TestListsOrder(t *testing.T) {
 		want []string
 		// order is the order.
 		order catalog.PlaylistSort
+		// reversed reports whether the order runs the other way.
+		reversed bool
 	}{
 		{name: "name", order: catalog.PlaylistName, want: []string{"Bristol Sound", "Late Night"}},
 		{name: "tracks", order: catalog.PlaylistTracks, want: []string{"Late Night", "Bristol Sound"}},
+		{name: "name reversed", order: catalog.PlaylistName, reversed: true, want: []string{"Late Night", "Bristol Sound"}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: tt.order})
+			page, err := lists.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 0, Sort: tt.order, Reversed: tt.reversed})
 			require.NoError(t, err)
 
 			titles := make([]string, 0, len(page.Items))

@@ -10,11 +10,11 @@ import (
 )
 
 // Order is the order a listing runs in, as a sort menu chooses it, with the orders its source
-// offers. The order chosen stays while the source changes. A source without it lists in the zero
-// order, which every source offers, and the chosen order comes back on a source that offers it.
+// offers. The order chosen stays while the source changes. A source without it lists in its first
+// order, its default, and the chosen order comes back on a source that offers it.
 //
 // It holds no lock, so only the update loop may use it.
-type Order[S catalog.AlbumSort | catalog.ArtistSort | catalog.TrackSort] struct {
+type Order[S catalog.AlbumSort | catalog.ArtistSort | catalog.PlaylistSort | catalog.TrackSort] struct {
 	// offered are the orders the source lists in, in menu order.
 	offered []S
 	// reversible are the offered orders the source also lists the other way.
@@ -33,7 +33,7 @@ type Order[S catalog.AlbumSort | catalog.ArtistSort | catalog.TrackSort] struct 
 //
 // Returns:
 //   - Order[S]: the order.
-func NewOrder[S catalog.AlbumSort | catalog.ArtistSort | catalog.TrackSort](chosen S) Order[S] {
+func NewOrder[S catalog.AlbumSort | catalog.ArtistSort | catalog.PlaylistSort | catalog.TrackSort](chosen S) Order[S] {
 	return Order[S]{offered: nil, reversible: nil, chosen: chosen, reversed: false}
 }
 
@@ -54,14 +54,18 @@ func (o *Order[S]) Choose(chosen S) bool {
 }
 
 // InUse returns the order the listing runs in: the order chosen, where the source offers it, or
-// the zero order.
+// the first order the menu offers.
 //
 // Returns:
 //   - S: the order.
 //
 //nolint:ireturn // S is a concrete order type, not an interface.
 func (o *Order[S]) InUse() S {
-	return catalog.SupportedSort(o.offered, o.chosen)
+	if slices.Contains(o.offered, o.chosen) {
+		return o.chosen
+	}
+
+	return o.Menu()[0]
 }
 
 // Menu returns the orders the sort menu offers: those the source offers, or the zero order alone.

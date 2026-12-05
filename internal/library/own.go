@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -70,7 +71,7 @@ func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]c
 	return tracks, nil
 }
 
-// Playlists returns one page of the playlists, in the order the query names.
+// Playlists returns one page of the playlists, in the order the query names, either way.
 //
 // Each is owned by gofi, with its count and length from its entries.
 //
@@ -86,10 +87,17 @@ func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]c
 func (s *ownPlaylists) Playlists(
 	ctx context.Context, query catalog.PlaylistQuery,
 ) (catalog.Page[catalog.Playlist], error) {
-	all, err := s.lib.List(ctx, query.Sort)
+	listed, err := s.lib.List(ctx, query.Sort)
 	if err != nil {
 		return catalog.Page[catalog.Playlist]{}, fmt.Errorf("list playlists: %w", err)
 	}
+
+	// The library's order run the other way is its listing turned around, ties included.
+	if query.Reversed {
+		slices.Reverse(listed)
+	}
+
+	all := catalog.Convert(listed, playlistOf)
 
 	start := min(max(query.Offset, 0), len(all))
 	end := len(all)
@@ -98,12 +106,7 @@ func (s *ownPlaylists) Playlists(
 		end = min(start+query.Limit, end)
 	}
 
-	page := make([]catalog.Playlist, 0, end-start)
-	for i := start; i < end; i++ {
-		page = append(page, playlistOf(&all[i]))
-	}
-
-	return catalog.Page[catalog.Playlist]{Items: page, Total: len(all)}, nil
+	return catalog.Page[catalog.Playlist]{Items: all[start:end], Total: len(all)}, nil
 }
 
 // ParseRef reads the ID in a playlist's ref.

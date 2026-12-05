@@ -201,7 +201,7 @@ func (s *State) keepRow() {
 // Returns:
 //   - int: the entry.
 func (o sorts) InUse() int {
-	return max(slices.Index(o.state.orders(), o.state.inUse()), 0)
+	return max(slices.Index(o.state.order.Menu(), o.state.order.InUse()), 0)
 }
 
 // Names returns the sort menu's entries: each order the listed source offers, by its name.
@@ -216,7 +216,7 @@ func (o sorts) Names() []string {
 		return nil
 	}
 
-	offered := state.orders()
+	offered := state.order.Menu()
 	names := make([]string, 0, len(offered))
 
 	for _, order := range offered {
@@ -234,10 +234,12 @@ func (o sorts) Rule() int {
 	return 0
 }
 
-// Sort chooses the order of an entry, which stays for the session.
+// Sort chooses the order of an entry, which stays for the session. Choosing the order in use
+// again runs it the other way, where the source lists it so, and another order runs its own way
+// first.
 //
-// When the order in use changes, the view lists its source again from the top in a new
-// generation, as a source switch does.
+// When the order in use or its direction changes, the view lists its source again from the top in
+// a new generation, as a source switch does.
 //
 // Parameters:
 //   - at: the entry chosen.
@@ -246,56 +248,47 @@ func (o sorts) Rule() int {
 //   - tea.Cmd: the commands for the first pages in the new order, or nil when the order in use
 //     stays the same or no entry is at at.
 func (o sorts) Sort(at int) tea.Cmd {
-	state, offered := o.state, o.state.orders()
+	offered := o.state.order.Menu()
 	if at >= len(offered) {
 		return nil
 	}
 
-	src, ok := state.sourceOf(state.key)
-	before := state.orderOf(&src)
+	return o.state.sortBy(offered[at])
+}
 
-	state.chosen = offered[at]
-
-	if !ok || state.orderOf(&src) == before {
+// sortBy chooses the order the view lists its source's playlists in, as the sort menu and a click
+// on a column's title do.
+//
+// Parameters:
+//   - chosen: the order chosen.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages in the new order, or nil when the listing stays
+//     the same.
+func (s *State) sortBy(chosen catalog.PlaylistSort) tea.Cmd {
+	src, ok := s.sourceOf(s.key)
+	if !s.order.Choose(chosen) || !ok {
 		return nil
 	}
 
-	state.show(&src)
+	s.show(&src)
 
-	return state.load()
+	return s.load()
 }
 
-// inUse returns the order the view lists its source's playlists in.
-//
-// Returns:
-//   - catalog.PlaylistSort: the order chosen when the source listed offers it, and its default
-//     otherwise.
-func (s *State) inUse() catalog.PlaylistSort {
-	src, _ := s.sourceOf(s.key)
-
-	return s.orderOf(&src)
-}
-
-// orderOf returns the order a source lists its playlists in: the order chosen when the source
-// offers it, and its default otherwise.
+// pagerOf returns what asks a source for a page of its playlists in the order the view chose,
+// and takes the orders the source offers.
 //
 // Parameters:
 //   - src: the source.
 //
 // Returns:
-//   - catalog.PlaylistSort: the order.
-func (s *State) orderOf(src *listedSource) catalog.PlaylistSort {
-	return catalog.SupportedPlaylistSort(src.Sorts, s.chosen)
-}
+//   - list.Pager[catalog.Album]: the pager, or nil for a source that lists none.
+func (s *State) pagerOf(src *listedSource) list.Pager[catalog.Album] {
+	offered := catalog.OfferedPlaylistSorts(src.Sorts)
+	s.order.Offer(offered, catalog.ReversiblePlaylistSorts(offered))
 
-// orders returns the orders the listed source offers, in menu order.
-//
-// Returns:
-//   - []catalog.PlaylistSort: the orders, in a new slice.
-func (s *State) orders() []catalog.PlaylistSort {
-	src, _ := s.sourceOf(s.key)
-
-	return catalog.OfferedPlaylistSorts(src.Sorts)
+	return playlistPager(src.Lists, s.order.InUse(), s.order.Reversed())
 }
 
 // albumOf returns the row the Playlists view and the playlist detail show a playlist as: its
@@ -319,16 +312,17 @@ func albumOf(playlist *catalog.Playlist) catalog.Album {
 // Parameters:
 //   - lister: the source's playlists, or nil for a source that lists none.
 //   - order: the order, one the source offers.
+//   - reversed: whether the order runs the other way.
 //
 // Returns:
 //   - list.Pager[catalog.Album]: the pager, or nil for a source that lists none.
-func playlistPager(lister source.PlaylistBrowser, order catalog.PlaylistSort) list.Pager[catalog.Album] {
+func playlistPager(lister source.PlaylistBrowser, order catalog.PlaylistSort, reversed bool) list.Pager[catalog.Album] {
 	if lister == nil {
 		return nil
 	}
 
 	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Album], error) {
-		query := catalog.PlaylistQuery{Offset: offset, Limit: limit, Sort: order}
+		query := catalog.PlaylistQuery{Offset: offset, Limit: limit, Sort: order, Reversed: reversed}
 
 		page, err := lister.Playlists(ctx, query)
 		if err != nil {

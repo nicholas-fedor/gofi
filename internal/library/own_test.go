@@ -130,6 +130,14 @@ func TestPlaylists(t *testing.T) {
 
 	_, err = src.Playlists(ctx, catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistSourceOrder})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
+
+	backward, err := src.Playlists(ctx, catalog.PlaylistQuery{
+		Offset: 0, Limit: 0, Sort: catalog.PlaylistName, Reversed: true,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Road Trip", "Gym", "chill"}, []string{
+		backward.Items[0].Title, backward.Items[1].Title, backward.Items[2].Title,
+	}, "the order run the other way")
 }
 
 // TestPlaylistTracks covers a playlist's tracks:

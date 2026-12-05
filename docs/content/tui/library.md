@@ -200,6 +200,8 @@ Recently added and Recently changed list the newest first, and Tracks and Videos
 - YouTube: Liked Music, Liked Videos, Watch later and History
 - SoundCloud: Likes and Reposts
 
+Choosing the order in use again runs it the other way: the oldest first, Z to A, the least recently changed first, or the fewest tracks first. Source order runs one way only. While the playlists list by name, the **Playlist** column's title carries an arrow, `Playlist↑` from A to Z, and while they list by count, the **Tracks** or **Videos** title does, `↓Tracks` for the most first. A click on either title sorts by it, or runs that order the other way. The lists above stay first whichever way an order runs, and playlists a source gives no date for come last in Recently added and Recently changed.
+
 The choice lasts until gofi quits. When you switch to a source without the chosen order, the list falls back to that source's first order, and the order comes back on a source that has it.
 
 The source menu, `ctrl+s` or a click on the source picker, lists gofi first, then your servers by name, then YouTube and SoundCloud by name, each with its playlist count once listed. A SoundCloud account lists Likes, Reposts, then its playlists, and Reposts leaves its count and length blank, since SoundCloud does not say how many tracks it holds. Local keeps no playlists and is left out. `[` and `]` step through the same list.

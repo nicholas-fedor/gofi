@@ -54,7 +54,7 @@ In the Tracks view, the album and playlist details and the Queue view, a click w
 The panels' borders hold more controls:
 
 - **Albums**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. A click on the **Album**, **Artist**, **Year** or **Added** column title sorts by Name, Artist, Year or Recently added, when the source offers that order.
-- **Playlists**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. The column titles sort nothing.
+- **Playlists**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. A click on the **Playlist** or the **Tracks** (or **Videos**) column title sorts by name or by count, or runs that order the other way.
 - **Artists**: the source picker opens the source menu, and the sort picker the sort menu. A click on the **Artists** column title sorts by name, or runs that order the other way.
 - **Album and playlist detail**: **▶ Play**, **⇄ Shuffle** and **+ Add to queue**, and `esc back`.
 - **Tracks**: the source picker opens the source menu, and the sort picker the sort menu. A click on the **Title**, **Artist**, **Album** or **Length** column title sorts by it, when the source offers that order.

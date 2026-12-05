@@ -58,3 +58,18 @@ func TestOrder(t *testing.T) {
 	assert.Equal(t, catalog.TrackLength, order.InUse())
 	assert.False(t, order.Reversed(), "Set runs the order its own way")
 }
+
+// TestOrderFallsToFirst covers a source without the order chosen listing in the first order it
+// offers, its default, as a playlist source does, and the source's own order never turning around
+// when it is no reversible order.
+func TestOrderFallsToFirst(t *testing.T) {
+	t.Parallel()
+
+	order := NewOrder(catalog.PlaylistSort(0))
+	order.Offer([]catalog.PlaylistSort{catalog.PlaylistSourceOrder, catalog.PlaylistName}, []catalog.PlaylistSort{catalog.PlaylistName})
+	assert.Equal(t, catalog.PlaylistSourceOrder, order.InUse(), "nothing chosen yet")
+	assert.False(t, order.Choose(catalog.PlaylistSourceOrder), "the source's own order stays its own way")
+	assert.True(t, order.Choose(catalog.PlaylistName))
+	assert.True(t, order.Choose(catalog.PlaylistName))
+	assert.True(t, order.Reversed())
+}

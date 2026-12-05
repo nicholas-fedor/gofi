@@ -217,8 +217,8 @@ func servePlaylistPage(resp http.ResponseWriter, req *http.Request, lists []fake
 
 // sortPlaylists orders the playlists by a sort media query gofi asks for.
 //
-// The sorts are by title, the most recently added first and the most recently changed first.
-// Without one the playlists keep the libraries' order.
+// The sorts are by title, the most recently added first and the most recently changed first, each
+// either way. Without one the playlists keep the libraries' order.
 //
 // Parameters:
 //   - lists: the playlists, which sortPlaylists reorders.
@@ -230,7 +230,9 @@ func sortPlaylists(lists []fakePlaylist, sort string) bool {
 	// by holds the field each sort compares, the larger first for the descending ones.
 	by := map[string]func(list *fakePlaylist) int64{
 		"addedAt:desc":   func(list *fakePlaylist) int64 { return -list.AddedAt },
+		"addedAt":        func(list *fakePlaylist) int64 { return list.AddedAt },
 		"updatedAt:desc": func(list *fakePlaylist) int64 { return -list.UpdatedAt },
+		"updatedAt":      func(list *fakePlaylist) int64 { return list.UpdatedAt },
 	}
 
 	switch key, ok := by[sort]; {
@@ -238,6 +240,10 @@ func sortPlaylists(lists []fakePlaylist, sort string) bool {
 		return true
 	case sort == "titleSort":
 		slices.SortStableFunc(lists, func(a, b fakePlaylist) int { return strings.Compare(a.Title, b.Title) })
+
+		return true
+	case sort == "titleSort:desc":
+		slices.SortStableFunc(lists, func(a, b fakePlaylist) int { return strings.Compare(b.Title, a.Title) })
 
 		return true
 	case ok:
