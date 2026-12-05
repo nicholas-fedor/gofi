@@ -71,7 +71,7 @@ func DrawTimes(
 		cv.Text(col, tr.Row, elapsed, paint, -1)
 	}
 
-	width := drawRightOf(cv, tr.End(st.Repeat), end, tr.Row, []string{EndText(st, shown)}, pal.Muted)
+	width := drawRightOf(cv, tr.End(), end, tr.Row, []string{EndText(st, shown)}, pal.Muted)
 	if width > 0 && st.Duration > 0 {
 		cv.Mark(end-width, tr.Row, width, 1, EndZone{})
 	}

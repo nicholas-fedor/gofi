@@ -24,7 +24,7 @@ import (
 func TestMarkInfoBlock(t *testing.T) {
 	t.Parallel()
 
-	tr := transport.Transport{Center: 37, Row: 1, Gap: transport.ModeGap, Boxed: true, Icons: true}
+	tr := transport.Transport{Center: 37, Row: 1, Gap: transport.ModeGap, Boxed: true}
 	linked := queue.Item{
 		Source: "subsonic:3", Ref: "s-1", Title: "Angel", Artist: "Massive Attack", ArtistRef: "ar-9",
 		Album: "Mezzanine", AlbumRef: "al-7",

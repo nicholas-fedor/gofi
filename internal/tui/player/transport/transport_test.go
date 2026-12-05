@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -27,12 +28,12 @@ func TestTransportColumns(t *testing.T) {
 		shuffle, prev, start, stop, next, again int
 	}{
 		{
-			name: "plain glyph", tr: Transport{Center: 18, Row: 0, Gap: ModeGap, Boxed: false, Icons: false},
-			shuffle: 9, prev: 13, start: 17, stop: 20, next: 22, again: 27,
+			name: "plain glyph", tr: Transport{Center: 18, Row: 0, Gap: ModeGap, Boxed: false},
+			shuffle: 9, prev: 13, start: 17, stop: 20, next: 22, again: 26,
 		},
 		{
-			name: "bordered box", tr: Transport{Center: 22, Row: 0, Gap: ModeGap, Boxed: true, Icons: false},
-			shuffle: 11, prev: 15, start: 19, stop: 26, next: 28, again: 33,
+			name: "bordered box", tr: Transport{Center: 22, Row: 0, Gap: ModeGap, Boxed: true},
+			shuffle: 11, prev: 15, start: 19, stop: 26, next: 28, again: 32,
 		},
 	}
 
@@ -45,24 +46,21 @@ func TestTransportColumns(t *testing.T) {
 				tt.tr.ButtonEnd(), tt.tr.nextCol(), tt.tr.repeatStart(),
 			}
 			assert.Equal(t, []int{tt.shuffle, tt.prev, tt.start, tt.stop, tt.next, tt.again}, got)
-			assert.Equal(t, tt.again+1, tt.tr.End(queue.RepeatAll))
-			assert.Equal(t, tt.again+2, tt.tr.End(queue.RepeatOne), "repeat one is two cells wide")
-			assert.Equal(t, tt.again+2, tt.tr.slotEnd(), "the slot fits repeat one in every mode")
-			assert.Equal(t, tt.again+1+ModeGap, tt.tr.FollowCol(), "what follows sits a gap after the plain glyph")
+			assert.Equal(t, tt.again+artwork.ModeIconWidth, tt.tr.End())
+			assert.Equal(t, tt.again+artwork.ModeIconWidth+ModeGap, tt.tr.FollowCol(), "what follows sits a gap after the icon")
 		})
 	}
 }
 
-// TestRepeatSlotFitsEveryGlyph covers the repeat glyph's slot fitting the glyph of every mode,
-// so the slot is all that decides where the text after the controls goes.
-func TestRepeatSlotFitsEveryGlyph(t *testing.T) {
+// TestRepeatGlyphsFitTheIcon covers the repeat icon's cells holding the glyph of every mode, which
+// stands in for the icon without graphics. So the icon is all that decides where the text after
+// the controls goes.
+func TestRepeatGlyphsFitTheIcon(t *testing.T) {
 	t.Parallel()
 
 	for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
-		assert.LessOrEqual(t, canvas.Width(repeatGlyph(mode)), repeatSlot, mode.String())
+		assert.LessOrEqual(t, canvas.Width(repeatGlyph(mode)), artwork.ModeIconWidth, mode.String())
 	}
-
-	assert.Equal(t, repeatSlot, canvas.Width(style.GlyphRepeatOne), "the slot is no wider than it must be")
 }
 
 // TestRepeatGlyph covers an unknown repeat mode drawing as repeat off does.
@@ -88,6 +86,40 @@ func TestVolumeLabel(t *testing.T) {
 	label, paint = VolumeLabel(&playback.State{Volume: 0.72, Muted: true}, pal)
 	assert.Equal(t, "× 72%", label)
 	assert.Equal(t, pal.Dim, paint)
+}
+
+// TestDrawEndVolume covers the volume after the controls of a 37 column player, whose repeat icon
+// ends at column 28. It needs a blank cell after the icon, so it drops the note first and then
+// shows nothing where space runs out.
+func TestDrawEndVolume(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	tr := Transport{Center: 18, Row: 0, Gap: ModeGap, Boxed: false}
+	playing := designtest.State()
+	playing.Volume = 1
+
+	// tests lists where the volume ends and what shows between the icon's end and there.
+	tests := []struct {
+		name  string
+		shown string
+		end   int
+	}{
+		{name: "room for the note", end: 35, shown: " ♪ 100%"},
+		{name: "room for the percentage", end: 34, shown: "  100%"},
+		{name: "no room", end: 32, shown: "    "},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cv := canvas.New(37, 1, canvas.Style{})
+			DrawEndVolume(cv, tr, tt.end, &playing, pal)
+
+			assert.Equal(t, tt.shown, string([]rune(cv.Plain())[tr.End():tt.end]))
+		})
+	}
 }
 
 // TestPercentText covers the volume rounding to a whole percentage.

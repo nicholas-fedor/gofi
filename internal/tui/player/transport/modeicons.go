@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/icon"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
@@ -24,40 +23,20 @@ type modeStyle struct {
 	repeat canvas.Style
 }
 
-// ModeIconMinWidth is the narrowest block player whose shuffle and repeat are icons, from the
-// design's player boards. The block mini players below it keep the plain glyphs.
-const ModeIconMinWidth = 80
-
-// ShuffleCol returns the first column of the shuffle control.
+// ShuffleCol returns the first column of the shuffle icon.
 //
 // Returns:
-//   - int: the column of the shuffle icon, or of the plain glyph.
+//   - int: the column.
 func (tr Transport) ShuffleCol() int {
-	if tr.Icons {
-		return tr.prevCol() - skipGap - artwork.ModeIconWidth
-	}
-
-	return tr.prevCol() - tr.Gap - 1
+	return tr.prevCol() - skipGap - artwork.ModeIconWidth
 }
 
-// repeatStart returns the first column of the repeat control.
+// repeatStart returns the first column of the repeat icon.
 //
 // Returns:
-//   - int: the column of the repeat icon, or of the plain glyph.
+//   - int: the column.
 func (tr Transport) repeatStart() int {
-	if tr.Icons {
-		return tr.nextCol() + skipWidth + skipGap
-	}
-
-	return tr.nextCol() + skipWidth + tr.Gap
-}
-
-// iconsEnd returns the column just right of the repeat icon.
-//
-// Returns:
-//   - int: the column after the icon.
-func (tr Transport) iconsEnd() int {
-	return tr.repeatStart() + artwork.ModeIconWidth
+	return tr.nextCol() + skipWidth + skipGap
 }
 
 // modeStyles returns the styles of the shuffle and repeat controls. A mode takes the accent while
@@ -65,15 +44,14 @@ func (tr Transport) iconsEnd() int {
 // color, as the idle play/pause box is drawn.
 //
 // Parameters:
-//   - tr: where the controls go.
 //   - st: the playback state, for the modes.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - modeStyle: the styles.
-func modeStyles(tr Transport, st *playback.State, pal *style.Palette) modeStyle {
+func modeStyles(st *playback.State, pal *style.Palette) modeStyle {
 	off := pal.Dim
-	if _, ok := st.NowPlaying(); !ok && tr.Icons {
+	if _, ok := st.NowPlaying(); !ok {
 		off = pal.Border
 	}
 
@@ -120,35 +98,4 @@ func drawModeIcons(
 
 		artwork.DrawTile(cv, &area, icons.Tile(each.shape, each.ink, cv.StyleAt(each.col, tr.Row).BG))
 	}
-}
-
-// markModes marks the shuffle and repeat controls: each whole icon when tr has them, or else
-// each glyph with a cell either side.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - tr: where the controls go.
-//   - repeat: the repeat glyph, whose width the plain repeat control takes.
-func markModes(cv *canvas.Canvas, tr Transport, repeat string) {
-	if tr.Icons {
-		cv.Mark(tr.ShuffleCol(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Shuffle})
-		cv.Mark(tr.repeatStart(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Repeat})
-
-		return
-	}
-
-	padded(cv, tr, tr.ShuffleCol(), 1, ControlZone{Key: keymap.Shuffle})
-	padded(cv, tr, tr.repeatStart(), canvas.Width(repeat), ControlZone{Key: keymap.Repeat})
-}
-
-// padded marks a control on the controls' row: its glyphs and a cell either side.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - tr: where the controls go.
-//   - col: the first column of the control's glyphs.
-//   - width: the width of its glyphs.
-//   - tag: the zone of the control.
-func padded(cv *canvas.Canvas, tr Transport, col, width int, tag any) {
-	cv.Mark(col-controlPad, tr.Row, width+controlPad+controlPad, 1, tag)
 }

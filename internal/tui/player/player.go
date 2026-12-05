@@ -113,7 +113,7 @@ func DrawBlock(
 
 	transport.Draw(cv, tr, st, playing.Icons, pal)
 
-	volumeEnd := tr.End(st.Repeat)
+	volumeEnd := tr.End()
 	if _, ok := st.NowPlaying(); ok {
 		col := tr.FollowCol()
 
@@ -147,8 +147,7 @@ func infoEnds(tr transport.Transport) [layout.BlockRows]int {
 }
 
 // InsetBlock returns the info area and the boxed controls of a block player that keeps inset
-// cells free at each side of the window, as the compact and mini layouts do. From 80 columns,
-// shuffle and repeat are icons.
+// cells free at each side of the window, as the compact and mini layouts do.
 //
 // Parameters:
 //   - width: the window width.
@@ -161,10 +160,8 @@ func infoEnds(tr transport.Transport) [layout.BlockRows]int {
 func InsetBlock(width, row, center int) (layout.Rect, transport.Transport) {
 	inset := layout.PlayerInset(width)
 
-	icons := width >= transport.ModeIconMinWidth
-
 	return layout.Rect{Col: inset, Row: row, Width: width - inset - inset, Height: layout.BlockRows + 1},
-		transport.Transport{Center: center, Row: row + 1, Gap: transport.ModeGap, Boxed: true, Icons: icons}
+		transport.Transport{Center: center, Row: row + 1, Gap: transport.ModeGap, Boxed: true}
 }
 
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end

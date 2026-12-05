@@ -111,7 +111,7 @@ func TestDrawBlock(t *testing.T) {
 	area, tr := InsetBlock(80, 0, 37)
 
 	assert.Equal(t, layout.Rect{Col: 3, Row: 0, Width: 74, Height: 4}, area)
-	assert.Equal(t, transport.Transport{Center: 37, Row: 1, Gap: transport.ModeGap, Boxed: true, Icons: true}, tr)
+	assert.Equal(t, transport.Transport{Center: 37, Row: 1, Gap: transport.ModeGap, Boxed: true}, tr)
 
 	free := DrawBlock(cv, &area, tr, &Playing{State: &st, Mark: style.GlyphFavorite}, pal)
 	assert.Equal(t, [layout.BlockRows]int{43, 59, 43}, free)
@@ -161,7 +161,7 @@ func TestDrawBlockIdle(t *testing.T) {
 
 	assert.Equal(t, []string{
 		"  Nothing playing          ╭─────╮                          ",
-		"  Pick something   ⇄   ▏◀  │  ▶  │  ▶▕   ↻                  ",
+		"  Pick something   ⇄   ▏◀  │  ▶  │  ▶▕  ↻                   ",
 		"  from your library        ╰─────╯                          ",
 		"       ──────────────────────────────────────────────       ",
 	}, strings.Split(cv.Plain(), "\n")[:4])
@@ -246,23 +246,23 @@ func TestInfoEnds(t *testing.T) {
 		info, artist int
 	}{
 		{
-			name: "120x36", tr: transport.Transport{Center: 59, Row: 2, Gap: transport.WideModeGap, Boxed: true, Icons: true},
+			name: "120x36", tr: transport.Transport{Center: 59, Row: 2, Gap: transport.WideModeGap, Boxed: true},
 			info: 54, artist: 46,
 		},
 		{
-			name: "200x50", tr: transport.Transport{Center: 99, Row: 2, Gap: transport.WideModeGap, Boxed: true, Icons: true},
+			name: "200x50", tr: transport.Transport{Center: 99, Row: 2, Gap: transport.WideModeGap, Boxed: true},
 			info: 94, artist: 86,
 		},
 		{
-			name: "80x24", tr: transport.Transport{Center: 37, Row: 2, Gap: transport.ModeGap, Boxed: true, Icons: true},
+			name: "80x24", tr: transport.Transport{Center: 37, Row: 2, Gap: transport.ModeGap, Boxed: true},
 			info: 32, artist: 24,
 		},
 		{
-			name: "mini 120x10", tr: transport.Transport{Center: 60, Row: 2, Gap: transport.ModeGap, Boxed: true, Icons: true},
+			name: "mini 120x10", tr: transport.Transport{Center: 60, Row: 2, Gap: transport.ModeGap, Boxed: true},
 			info: 55, artist: 47,
 		},
 		{
-			name: "mini 44x30", tr: transport.Transport{Center: 22, Row: 2, Gap: transport.ModeGap, Boxed: true, Icons: true},
+			name: "mini 44x30", tr: transport.Transport{Center: 22, Row: 2, Gap: transport.ModeGap, Boxed: true},
 			info: 17, artist: 9,
 		},
 	}
@@ -292,7 +292,7 @@ func TestLoadingMarkStyle(t *testing.T) {
 	assert.Equal(t, pal.Accent, row.StyleAt(0, 0), "the mark is in the accent")
 
 	low := canvas.New(49, 1, pal.Base)
-	tr := transport.Transport{Center: 30, Row: 0, Gap: transport.ModeGap, Boxed: false, Icons: false}
+	tr := transport.Transport{Center: 30, Row: 0, Gap: transport.ModeGap, Boxed: false}
 	transport.DrawTimes(low, tr, layout.Margin, 49, &st, transport.EndLength, pal)
 	require.True(t, strings.HasPrefix(low.Plain(), "  ◐ loading"), low.Plain())
 	assert.Equal(t, pal.Accent, low.StyleAt(layout.Margin, 0))

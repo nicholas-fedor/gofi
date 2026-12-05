@@ -4,6 +4,7 @@
 package transport
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -27,16 +28,16 @@ type EndZone struct{}
 // to a narrow glyph still hits it.
 const controlPad = 1
 
-// markTransport marks the controls tr places, each with a cell either side. Shuffle and repeat
-// are marked across their boxes where tr has them. The play/pause button is marked across its
-// box when it has one.
+// markTransport marks the controls tr places. Shuffle and repeat are marked across their icons,
+// and each skip control with a cell either side. The play/pause button is marked across its box
+// when it has one.
 //
 // Parameters:
 //   - cv: the canvas to mark.
 //   - tr: where the controls go.
-//   - repeat: the repeat glyph, whose width the plain repeat control takes.
-func markTransport(cv *canvas.Canvas, tr Transport, repeat string) {
-	markModes(cv, tr, repeat)
+func markTransport(cv *canvas.Canvas, tr Transport) {
+	cv.Mark(tr.ShuffleCol(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Shuffle})
+	cv.Mark(tr.repeatStart(), tr.Row, artwork.ModeIconWidth, 1, ControlZone{Key: keymap.Repeat})
 	padded(cv, tr, tr.prevCol(), skipWidth, ControlZone{Key: "p"})
 	padded(cv, tr, tr.nextCol(), skipWidth, ControlZone{Key: "n"})
 
@@ -48,4 +49,16 @@ func markTransport(cv *canvas.Canvas, tr Transport, repeat string) {
 	}
 
 	cv.Mark(tr.ButtonStart(), tr.Row, tr.ButtonEnd()-tr.ButtonStart(), 1, ControlZone{Key: keymap.Space})
+}
+
+// padded marks a control on the controls' row: its glyphs and a cell either side.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - tr: where the controls go.
+//   - col: the first column of the control's glyphs.
+//   - width: the width of its glyphs.
+//   - tag: the zone of the control.
+func padded(cv *canvas.Canvas, tr Transport, col, width int, tag any) {
+	cv.Mark(col-controlPad, tr.Row, width+controlPad+controlPad, 1, tag)
 }

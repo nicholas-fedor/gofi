@@ -17,22 +17,20 @@ import (
 )
 
 // Transport places the transport controls on one row, mirrored around the play/pause button:
-// shuffle, previous, play/pause, next and repeat.
+// shuffle, previous, play/pause, next and repeat. Shuffle and repeat are icons two cells wide, each
+// 2 cells from its skip control. They are images where the terminal draws them, and their glyphs
+// otherwise.
 type Transport struct {
 	// Center is the column the play/pause glyph is centered on.
 	Center int
 	// Row is the row of the controls.
 	Row int
-	// Gap is the empty cells between a skip control and shuffle or repeat, and between repeat and
-	// the volume after it.
+	// Gap is the empty cells between the repeat icon and what follows it on the row, such as the
+	// volume.
 	Gap int
 	// Boxed draws the play/pause button in a bordered box that also takes the rows above and
 	// below Row.
 	Boxed bool
-	// Icons draws shuffle and repeat as icons two cells wide, each 2 cells from its skip control.
-	// They are images where the terminal draws them, and their glyphs otherwise. It goes with
-	// Boxed.
-	Icons bool
 }
 
 // Transport geometry, from the design's controls row.
@@ -45,16 +43,13 @@ const (
 	skipGap = 2
 	// skipWidth is the width of a skip control: its bar and its arrow.
 	skipWidth = 2
-	// ModeGap is the gap of the compact and mini players: the empty cells between a skip control
-	// and shuffle or repeat, and between repeat and the volume that follows it.
+	// ModeGap is the gap of the compact and mini players: the empty cells between the repeat icon
+	// and the volume that follows it.
 	ModeGap = 3
-	// WideModeGap is the gap of the full layout's player, which spreads the controls wider.
+	// WideModeGap is the gap of the full layout's player, which keeps the volume further out.
 	WideModeGap = 6
 	// Gutter is the empty cells kept between track text and the controls beside it.
 	Gutter = 2
-	// repeatSlot is the width of the repeat glyph's place. It fits the widest repeat glyph, the
-	// two cells of repeat one. So nothing drawn after the controls moves with the mode.
-	repeatSlot = 2
 	// percent converts a 0 to 1 volume to a percentage.
 	percent = 100
 )
@@ -83,33 +78,22 @@ func (tr Transport) ButtonStart() int {
 	return tr.Center - tr.half()
 }
 
-// End returns the column just right of the repeat glyph a mode draws, or of the repeat icon.
-//
-// Parameters:
-//   - mode: the repeat mode, whose glyph may be wider than one cell.
+// End returns the column just right of the repeat icon, which is as wide as the widest repeat
+// glyph. So nothing drawn after the controls moves with the repeat mode.
 //
 // Returns:
 //   - int: the column after the controls.
-func (tr Transport) End(mode queue.Repeat) int {
-	if tr.Icons {
-		return tr.iconsEnd()
-	}
-
-	return tr.repeatStart() + canvas.Width(repeatGlyph(mode))
+func (tr Transport) End() int {
+	return tr.repeatStart() + artwork.ModeIconWidth
 }
 
 // FollowCol returns the first column of what follows the controls on their row, such as the
-// volume: gap cells after the plain repeat glyph, or after the repeat icon. The plain repeat one
-// glyph takes the first cell of that gap, so what follows keeps its column in every repeat mode.
+// volume: gap cells after the repeat icon.
 //
 // Returns:
 //   - int: the column.
 func (tr Transport) FollowCol() int {
-	if tr.Icons {
-		return tr.iconsEnd() + tr.Gap
-	}
-
-	return tr.repeatStart() + canvas.Width(style.GlyphRepeat) + tr.Gap
+	return tr.End() + tr.Gap
 }
 
 // half returns how far the play/pause button reaches either side of its center.
@@ -140,21 +124,12 @@ func (tr Transport) prevCol() int {
 	return tr.ButtonStart() - skipGap - skipWidth
 }
 
-// slotEnd returns the column just right of the repeat glyph's slot, or of the repeat icon, which
-// is as wide. The column is the same in every repeat mode.
-//
-// Returns:
-//   - int: the column after the slot.
-func (tr Transport) slotEnd() int {
-	return tr.repeatStart() + repeatSlot
-}
-
 // Draw draws the controls tr places, each of which a click works.
 //
 // Without a current track the skip controls are dim and the button is muted. A radio station dims
 // the previous control, since a live stream cannot go back. It dims the next control too while no
-// entry follows it. Shuffle and repeat take the accent while they are on. Where tr has icons, their
-// pictures cover their glyphs when the screen draws pictures.
+// entry follows it. Shuffle and repeat take the accent while they are on. Their pictures cover their
+// glyphs when the screen draws pictures.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -180,18 +155,15 @@ func Draw(
 		}
 	}
 
-	modes := modeStyles(tr, st, pal)
+	modes := modeStyles(st, pal)
 
 	cv.Text(tr.ShuffleCol(), tr.Row, style.GlyphShuffle, modes.shuffle, 1)
 	cv.Text(tr.prevCol(), tr.Row, style.GlyphPrevBar+style.GlyphPrev, prev, skipWidth)
 	cv.Text(tr.nextCol(), tr.Row, style.GlyphNext+style.GlyphNextBar, next, skipWidth)
 
 	cv.Text(tr.repeatStart(), tr.Row, repeatGlyph(st.Repeat), modes.repeat, -1)
-	markTransport(cv, tr, repeatGlyph(st.Repeat))
-
-	if tr.Icons {
-		drawModeIcons(cv, tr, st.Repeat, icons, modes.shuffle.FG, modes.repeat.FG)
-	}
+	markTransport(cv, tr)
+	drawModeIcons(cv, tr, st.Repeat, icons, modes.shuffle.FG, modes.repeat.FG)
 
 	if tr.Boxed {
 		drawFrame(cv, tr.ButtonStart(), tr.ButtonEnd()-1, tr.Row, frame)
@@ -207,9 +179,9 @@ func Draw(
 }
 
 // DrawEndVolume draws the volume ending just before column end, when it leaves a blank cell
-// after the repeat glyph's slot or the repeat icon.
+// after the repeat icon.
 //
-// The wheel turns the volume there. It drops the note glyph first when space runs out. The slot
+// The wheel turns the volume there. It drops the note glyph first when space runs out. The icon
 // is as wide in every repeat mode, so the volume reads the same in all.
 //
 // Parameters:
@@ -224,7 +196,7 @@ func DrawEndVolume(cv *canvas.Canvas, tr Transport, end int, st *playback.State,
 	}
 
 	label, paint := VolumeLabel(st, pal)
-	width := drawRightOf(cv, tr.slotEnd(), end, tr.Row, []string{label, percentText(st.Volume)}, paint)
+	width := drawRightOf(cv, tr.End(), end, tr.Row, []string{label, percentText(st.Volume)}, paint)
 
 	cv.Mark(end-width, tr.Row, width, 1, VolumeZone{})
 }

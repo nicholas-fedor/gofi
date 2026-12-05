@@ -51,7 +51,7 @@ func drawLiveTimes(cv *canvas.Canvas, tr Transport, col, end int, st *playback.S
 		}
 	}
 
-	drawRightOf(cv, tr.End(st.Repeat), end, tr.Row, []string{LiveBadge, liveBadgeShort}, LiveBadgeStyle(pal))
+	drawRightOf(cv, tr.End(), end, tr.Row, []string{LiveBadge, liveBadgeShort}, LiveBadgeStyle(pal))
 }
 
 // LiveTimes returns the texts that show how long a live stream has played, longest first, with

@@ -37,23 +37,23 @@ func TestModeIconColumns(t *testing.T) {
 		shuffle, repeat, end, follow int
 	}{
 		{
-			name: "120x36", tr: Transport{Center: 59, Row: modeRow, Gap: WideModeGap, Boxed: true, Icons: true},
+			name: "120x36", tr: Transport{Center: 59, Row: modeRow, Gap: WideModeGap, Boxed: true},
 			shuffle: 48, repeat: 69, end: 71, follow: 77,
 		},
 		{
-			name: "200x50", tr: Transport{Center: 99, Row: modeRow, Gap: WideModeGap, Boxed: true, Icons: true},
+			name: "200x50", tr: Transport{Center: 99, Row: modeRow, Gap: WideModeGap, Boxed: true},
 			shuffle: 88, repeat: 109, end: 111, follow: 117,
 		},
 		{
-			name: "80x24", tr: Transport{Center: 37, Row: modeRow, Gap: ModeGap, Boxed: true, Icons: true},
+			name: "80x24", tr: Transport{Center: 37, Row: modeRow, Gap: ModeGap, Boxed: true},
 			shuffle: 26, repeat: 47, end: 49, follow: 52,
 		},
 		{
-			name: "mini 120x10", tr: Transport{Center: 60, Row: modeRow, Gap: ModeGap, Boxed: true, Icons: true},
+			name: "mini 120x10", tr: Transport{Center: 60, Row: modeRow, Gap: ModeGap, Boxed: true},
 			shuffle: 49, repeat: 70, end: 72, follow: 75,
 		},
 		{
-			name: "mini 44x30", tr: Transport{Center: 22, Row: modeRow, Gap: ModeGap, Boxed: true, Icons: true},
+			name: "mini 44x30", tr: Transport{Center: 22, Row: modeRow, Gap: ModeGap, Boxed: true},
 			shuffle: 11, repeat: 32, end: 34, follow: 37,
 		},
 	}
@@ -62,17 +62,11 @@ func TestModeIconColumns(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := []int{tt.tr.ShuffleCol(), tt.tr.repeatStart(), tt.tr.iconsEnd()}
+			got := []int{tt.tr.ShuffleCol(), tt.tr.repeatStart(), tt.tr.End()}
 			assert.Equal(t, []int{tt.shuffle, tt.repeat, tt.end}, got)
 			assert.Equal(t, tt.tr.prevCol()-skipGap, tt.shuffle+artwork.ModeIconWidth, "two cells part the icon from previous")
 			assert.Equal(t, tt.tr.nextCol()+skipWidth+skipGap, tt.repeat, "two cells part next from the icon")
 			assert.Equal(t, tt.follow, tt.tr.FollowCol())
-
-			for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
-				assert.Equal(t, tt.end, tt.tr.End(mode), "every repeat mode shares one icon width")
-			}
-
-			assert.Equal(t, tt.end, tt.tr.slotEnd())
 		})
 	}
 }
@@ -87,7 +81,7 @@ func TestModeIconGlyphs(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	tr := Transport{Center: 59, Row: modeRow, Gap: WideModeGap, Boxed: true, Icons: true}
+	tr := Transport{Center: 59, Row: modeRow, Gap: WideModeGap, Boxed: true}
 
 	playing := designtest.State()
 	idle := playback.State{Volume: 1}
@@ -153,11 +147,11 @@ func TestModeZones(t *testing.T) {
 	t.Parallel()
 
 	for _, tr := range []Transport{
-		{Center: 59, Row: modeRow, Gap: WideModeGap, Boxed: true, Icons: true},
-		{Center: 37, Row: modeRow, Gap: ModeGap, Boxed: true, Icons: true},
+		{Center: 59, Row: modeRow, Gap: WideModeGap, Boxed: true},
+		{Center: 37, Row: modeRow, Gap: ModeGap, Boxed: true},
 	} {
 		cv := canvas.New(120, 5, canvas.Style{})
-		markTransport(cv, tr, style.GlyphRepeatOne)
+		markTransport(cv, tr)
 
 		zones := cv.Zones()
 		require.Len(t, zones, 5)

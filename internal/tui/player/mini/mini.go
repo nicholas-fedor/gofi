@@ -82,8 +82,7 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) (int, 
 
 // drawLineMini draws the one-line player below the queue.
 //
-// From 44 columns, when the window is high enough for them, it draws the bordered box and the
-// shuffle and repeat icons.
+// From 44 columns, when the window is high enough for it, it draws the bordered box.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -98,7 +97,7 @@ func drawLineMini(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette
 	// The controls sit just above the progress row on the last row.
 	boxed := width >= boxMinWidth && height >= boxMinHeight
 	tr := transport.Transport{
-		Center: width / layout.Halves, Row: height - 1 - 1, Gap: transport.ModeGap, Boxed: boxed, Icons: boxed,
+		Center: width / layout.Halves, Row: height - 1 - 1, Gap: transport.ModeGap, Boxed: boxed,
 	}
 	divider := height - lineRows
 

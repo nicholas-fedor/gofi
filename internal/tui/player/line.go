@@ -44,7 +44,8 @@ func DrawLine(cv *canvas.Canvas, row int, tr transport.Transport, playing *Playi
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - playing: what the player shows: the state and what the time at the end shows.
+//   - playing: what the player shows: the state, the mode icons and what the time at the end
+//     shows.
 //   - pal: the styles to draw with.
 func DrawShort(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
@@ -57,9 +58,9 @@ func DrawShort(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	drawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
 
 	tr := transport.Transport{
-		Center: width / layout.Halves, Row: shortControlsRow, Gap: transport.ModeGap, Boxed: false, Icons: false,
+		Center: width / layout.Halves, Row: shortControlsRow, Gap: transport.ModeGap, Boxed: false,
 	}
-	transport.Draw(cv, tr, st, nil, pal)
+	transport.Draw(cv, tr, st, playing.Icons, pal)
 
 	if height == layout.MinHeight {
 		transport.DrawTimes(cv, tr, inset, width-inset, st, playing.End, pal)

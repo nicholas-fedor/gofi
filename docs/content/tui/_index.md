@@ -60,7 +60,7 @@ The playback keys work in the mini player: `space`, `n`, `p`, `s`, `r`, the seek
 
 ## Shuffle and repeat
 
-Shuffle and repeat are icons two cells wide beside the skip controls wherever play or pause has its box, but in the mini player from 60 to 79 columns: in the full and compact layouts, and in the mini player from 44 columns and 10 rows. Where the terminal draws pictures, as it does for [cover art](#cover-art), they are pictures the size of the skip controls. Elsewhere, and with the Terminal theme, they are the glyphs `⇄`, `↻` and `↻1`. An icon takes the accent colour while its mode is on, is dim while it is off, and takes the border colour while nothing plays. Repeat one is the loop with a 1 in it, in the same two cells, so nothing after it moves. The other mini players, such as one 37 columns wide, one from 60 to 79 columns or one under 8 rows, show the plain glyphs, coloured the same way. A click on either cell of an icon does what `s` or `r` does.
+Shuffle and repeat are icons two cells wide beside the skip controls, at every player size. Where the terminal draws pictures, as it does for [cover art](#cover-art), they are pictures the size of the skip controls. Elsewhere, and with the Terminal theme, they are the glyphs `⇄`, `↻` and `↻1` in the same cells. An icon takes the accent colour while its mode is on, is dim while it is off, and takes the border colour while nothing plays. Repeat one is the loop with a 1 in it, in the same two cells, so nothing after it moves. A click on either cell of an icon does what `s` or `r` does.
 
 ## Cover art
 

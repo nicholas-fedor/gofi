@@ -28,7 +28,7 @@ func TestDrawShort(t *testing.T) {
 		"                                     ",
 		"   Dissolved Girl · Massive Attack   ",
 		"                                     ",
-		"         ⇄   ▏◀  ▐ ▌  ▶▕   ↻  ♪ 72%  ",
+		"         ⇄   ▏◀  ▐ ▌  ▶▕  ↻   ♪ 72%  ",
 		"                                     ",
 		"  2:07 ━━━━━━━━●────────────── 6:05  ",
 		"                                     ",
@@ -40,7 +40,7 @@ func TestDrawShort(t *testing.T) {
 
 	low := canvas.New(37, 5, pal.Base)
 	DrawShort(low, &Playing{State: &st}, pal)
-	assert.Equal(t, "  2:07   ⇄   ▏◀  ▐ ▌  ▶▕   ↻   6:05  ", strings.Split(low.Plain(), "\n")[3])
+	assert.Equal(t, "  2:07   ⇄   ▏◀  ▐ ▌  ▶▕  ↻    6:05  ", strings.Split(low.Plain(), "\n")[3])
 }
 
 // TestDrawLine covers the one-line player below the divider: the info line, the boxed controls
@@ -52,7 +52,7 @@ func TestDrawLine(t *testing.T) {
 	st := designState()
 	cv := canvas.New(44, 8, pal.Base)
 
-	tr := transport.Transport{Center: 22, Row: 5, Gap: transport.ModeGap, Boxed: true, Icons: true}
+	tr := transport.Transport{Center: 22, Row: 5, Gap: transport.ModeGap, Boxed: true}
 	DrawLine(cv, 2, tr, &Playing{State: &st}, pal)
 
 	assert.Equal(t, []string{

@@ -11,24 +11,24 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // TestMarkTransport covers the zones of the controls in the full layout's wide spacing, the
 // compact spacing and the plain button:
-//   - each control's glyphs and a cell either side.
+//   - each mode icon's two cells.
+//   - each skip control's glyphs and a cell either side.
 //   - the boxed button across its three rows.
 //   - no two zones sharing a cell.
 func TestMarkTransport(t *testing.T) {
 	t.Parallel()
 
 	for _, tr := range []Transport{
-		{Center: 59, Row: 2, Gap: WideModeGap, Boxed: true, Icons: false},
-		{Center: 37, Row: 2, Gap: ModeGap, Boxed: true, Icons: false},
-		{Center: 18, Row: 2, Gap: ModeGap, Boxed: false, Icons: false},
+		{Center: 59, Row: 2, Gap: WideModeGap, Boxed: true},
+		{Center: 37, Row: 2, Gap: ModeGap, Boxed: true},
+		{Center: 18, Row: 2, Gap: ModeGap, Boxed: false},
 	} {
 		cv := canvas.New(120, 5, canvas.Style{})
-		markTransport(cv, tr, style.GlyphRepeatOne)
+		markTransport(cv, tr)
 
 		zones := cv.Zones()
 		require.Len(t, zones, 5)
@@ -40,8 +40,8 @@ func TestMarkTransport(t *testing.T) {
 		}
 
 		for col, key := range map[int]string{
-			tr.ShuffleCol() - 1: "s", tr.ShuffleCol() + 1: "s", tr.prevCol(): "p", tr.prevCol() + skipWidth: "p",
-			tr.nextCol() - 1: "n", tr.nextCol() + 1: "n", tr.repeatStart(): "r", tr.repeatStart() + 2: "r",
+			tr.ShuffleCol(): "s", tr.ShuffleCol() + 1: "s", tr.prevCol() - 1: "p", tr.prevCol() + skipWidth: "p",
+			tr.nextCol() - 1: "n", tr.nextCol() + skipWidth: "n", tr.repeatStart(): "r", tr.repeatStart() + 1: "r",
 			tr.Center: keymap.Space,
 		} {
 			zone, ok := zones.At(col, tr.Row)

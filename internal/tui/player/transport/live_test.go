@@ -28,8 +28,8 @@ func TestDrawLiveTimes(t *testing.T) {
 	st.Position = 4*time.Minute + 12*time.Second
 
 	// The controls span columns 21 to 39, with repeat last.
-	tr := Transport{Center: 30, Row: 0, Gap: ModeGap, Boxed: false, Icons: false}
-	controls := "  4:12" + strings.Repeat(" ", 15) + "⇄   ▏◀  ▐ ▌  ▶▕   ↻"
+	tr := Transport{Center: 30, Row: 0, Gap: ModeGap, Boxed: false}
+	controls := "  4:12" + strings.Repeat(" ", 15) + "⇄   ▏◀  ▐ ▌  ▶▕  ↻ "
 
 	// tests lists where the badge must end, with what the row holds after the controls.
 	tests := []struct {
@@ -57,6 +57,6 @@ func TestDrawLiveTimes(t *testing.T) {
 
 	long := radio.ScreenPlayback()
 	cv := canvas.New(40, 1, pal.Base)
-	drawLiveTimes(cv, Transport{Center: 18, Row: 0, Gap: ModeGap, Boxed: false, Icons: false}, layout.Margin, 40, &long, pal)
+	drawLiveTimes(cv, Transport{Center: 18, Row: 0, Gap: ModeGap, Boxed: false}, layout.Margin, 40, &long, pal)
 	assert.NotContains(t, cv.Plain(), "1:12:04", "a time that reaches the controls is left out")
 }
