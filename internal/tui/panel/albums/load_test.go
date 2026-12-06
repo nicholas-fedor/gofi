@@ -187,7 +187,7 @@ func TestLoad(t *testing.T) {
 		offsets = append(offsets, query.Offset)
 	}
 
-	assert.Equal(t, []int{100, 200}, offsets, "the cards in view and the rows around them reach two pages")
+	assert.Empty(t, offsets, "the background fill has loaded the pages the cards in view reach")
 
 	lineupOf(s).list = nil
 	assert.Nil(t, s.load())

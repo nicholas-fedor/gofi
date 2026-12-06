@@ -29,7 +29,7 @@ var _ assembly.ThemeStorer = (*settingstest.ThemeFiles)(nil)
 func ListingBrowser(key string, length, total int) *library.AlbumsBrowser {
 	return &library.AlbumsBrowser{
 		Err: nil, ByArtist: nil, Listing: library.AlbumListing(key, length), Tracks: nil, Queries: nil,
-		AlbumCtxErrs: nil, Refs: nil, TrackCtxErrs: nil, Total: total, FailFrom: 0, Counted: false,
+		AlbumCtxErrs: nil, Refs: nil, TrackCtxErrs: nil, Total: total, FailFrom: 0, Slow: 0, Counted: false,
 	}
 }
 

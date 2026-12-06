@@ -4,12 +4,25 @@
 package library
 
 import (
+	"strconv"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
+
+// listedAlbum is an album as a design board lists it.
+type listedAlbum struct {
+	// title is the album name.
+	title string
+	// artist is the album artist.
+	artist string
+	// length is the album length.
+	length time.Duration
+	// year is the release year.
+	year int
+}
 
 // designAlbum is an album the Albums boards name, with the columns the 120x36 and 200x50 boards
 // add.
@@ -32,6 +45,29 @@ type designAlbum struct {
 
 // day is a day, for the ages of the design albums.
 const day = 24 * time.Hour
+
+// Listings the Albums boards show.
+const (
+	// AlbumsCount is the number of albums the design boards report for the local files.
+	AlbumsCount = 1046
+	// AlbumsCursor is the album the Albums boards highlight. It is the third, Moon Safari.
+	AlbumsCursor = 2
+	// RowsLoadingTotal is the album count of the board whose second page is still loading.
+	RowsLoadingTotal = 2104
+	// PageFailedLoaded is how many albums have loaded on the board whose sixth page failed.
+	PageFailedLoaded = 500
+	// AlbumsArtist is the artist the artist albums board lists, whose name is also its local Ref.
+	// It is Boards of Canada, as the search boards name it.
+	AlbumsArtist = SearchArtist
+	// BoardRadiohead is Radiohead, an artist of the Albums boards.
+	BoardRadiohead = "Radiohead"
+	// BoardBjork is Björk, an artist of the Albums boards.
+	BoardBjork = "Björk"
+	// boardNickDrake is Nick Drake, an artist of the Albums boards.
+	boardNickDrake = "Nick Drake"
+	// boardDummy is Portishead's Dummy, an album of the Albums boards.
+	boardDummy = "Dummy"
+)
 
 // BoardAlbums returns the local albums the design boards list, with the track counts, genres and
 // added times the 120x36 and 200x50 boards show. Untitled albums pad the list up to the total the
@@ -127,4 +163,126 @@ func BoardNow() time.Time {
 //   - [time.Duration]: the age.
 func daysAgo(n int) time.Duration {
 	return time.Duration(n)*day + 5*time.Hour
+}
+
+// AlbumListing returns length untitled albums of the source with key, as the filler rows of a
+// board's listing. Each album has its row as its Ref.
+//
+// Parameters:
+//   - key: the key of the source, which every album carries.
+//   - length: how many albums the listing holds.
+//
+// Returns:
+//   - []catalog.Album: the listing.
+func AlbumListing(key string, length int) []catalog.Album {
+	return listing(key, length, 0, nil)
+}
+
+// ArtistAlbums returns the local albums of AlbumsArtist as the artist albums board lists them.
+//
+// Returns:
+//   - []catalog.Album: the albums.
+//
+//nolint:mnd // The lengths and the years are the board's data.
+func ArtistAlbums() []catalog.Album {
+	named := []listedAlbum{
+		{"Music Has the Right to Children", AlbumsArtist, designtest.MinSec(70, 44), 1998},
+		{"In a Beautiful Place Out in the Country", AlbumsArtist, designtest.MinSec(29, 43), 2000},
+		{"Geogaddi", AlbumsArtist, designtest.MinSec(66, 7), 2002},
+		{"The Campfire Headphase", AlbumsArtist, designtest.MinSec(62, 12), 2005},
+		{"Trans Canada Highway", AlbumsArtist, designtest.MinSec(28, 4), 2006},
+		{"Tomorrow’s Harvest", AlbumsArtist, designtest.MinSec(62, 0), 2013},
+	}
+
+	return listing(source.LocalKey, len(named), 0, named)
+}
+
+// PageFailedAlbums returns the server's first five pages on the board whose sixth page failed.
+// The board shows their last twelve albums.
+//
+// Returns:
+//   - []catalog.Album: the albums.
+//
+//nolint:mnd // The lengths and the years are the board's data.
+func PageFailedAlbums() []catalog.Album {
+	return listing(designtest.ServerKey, PageFailedLoaded, 488, []listedAlbum{
+		{"Unknown Pleasures", "Joy Division", designtest.MinSec(39, 24), 1979},
+		{"Loveless", "My Bloody Valentine", designtest.MinSec(48, 36), 1991},
+		{"Disintegration", "The Cure", designtest.MinSec(71, 47), 1989},
+		{"Spiderland", "Slint", designtest.MinSec(39, 36), 1991},
+		{"Doolittle", "Pixies", designtest.MinSec(38, 38), 1989},
+		{"Hunky Dory", "David Bowie", designtest.MinSec(41, 50), 1971},
+		{"Low", "David Bowie", designtest.MinSec(38, 26), 1977},
+		{"Pink Moon", boardNickDrake, designtest.MinSec(28, 22), 1972},
+		{"Blue", "Joni Mitchell", designtest.MinSec(36, 15), 1971},
+		{"A Love Supreme", "John Coltrane", designtest.MinSec(33, 2), 1965},
+		{"Maggot Brain", "Funkadelic", designtest.MinSec(36, 52), 1971},
+		{"Horses", "Patti Smith", designtest.MinSec(43, 10), 1975},
+	})
+}
+
+// RowsLoadingAlbums returns the server's first page on the board whose second page is still
+// loading. The board shows its last six albums.
+//
+// Returns:
+//   - []catalog.Album: the albums.
+//
+//nolint:mnd // The lengths and the years are the board's data.
+func RowsLoadingAlbums() []catalog.Album {
+	return listing(designtest.ServerKey, catalog.DefaultPageSize, 94, []listedAlbum{
+		{"Protection", designtest.BoardArtist, designtest.MinSec(50, 13), 1994},
+		{"Third", designtest.BoardPortishead, designtest.MinSec(49, 18), 2008},
+		{"Tomorrow’s Harvest", AlbumsArtist, designtest.MinSec(62, 0), 2013},
+		{"Talkie Walkie", designtest.BoardAir, designtest.MinSec(37, 36), 2004},
+		{"The Private Press", "DJ Shadow", designtest.MinSec(59, 47), 2002},
+		{"Amnesiac", BoardRadiohead, designtest.MinSec(43, 57), 2001},
+	})
+}
+
+// listing returns a source's listing of albums, with the named albums from row at on and filler
+// albums in every other row. Each album's ref is its row, and its artist's ref is the artist's name, as
+// the local files' index files it.
+//
+// Parameters:
+//   - key: the key of the source, which every album carries.
+//   - length: how many albums the listing holds.
+//   - at: the row of the first named album.
+//   - named: the albums the board names, in order.
+//
+// Returns:
+//   - []catalog.Album: the listing.
+func listing(key string, length, at int, named []listedAlbum) []catalog.Album {
+	albums := make([]catalog.Album, 0, length)
+
+	for i := range length {
+		album := fillerAlbum(key, i)
+		if i >= at && i-at < len(named) {
+			named := named[i-at]
+
+			album.Title, album.Artist, album.ArtistRef = named.title, named.artist, named.artist
+			album.Year, album.Duration = named.year, named.length
+		}
+
+		albums = append(albums, album)
+	}
+
+	return albums
+}
+
+// fillerAlbum returns the filler album at a row of a source's listing. Its ref is its row, and its
+// artist's ref is the artist's name, as the local files' index files it.
+//
+// Parameters:
+//   - key: the key of the source.
+//   - index: the row.
+//
+// Returns:
+//   - catalog.Album: the album.
+//
+//nolint:mnd // The filler's length and year are the boards' data.
+func fillerAlbum(key string, index int) catalog.Album {
+	return catalog.Album{
+		Added: time.Time{}, Source: key, Ref: strconv.Itoa(index), Title: "Album", Artist: "Artist",
+		ArtistRef: "Artist", Genre: "", Year: 2000, Tracks: 0, Duration: time.Hour,
+	}
 }

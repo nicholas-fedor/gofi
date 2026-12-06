@@ -141,7 +141,7 @@ func Source(tb testing.TB, albums []catalog.Album) source.Connection {
 
 	browser := &library.AlbumsBrowser{
 		Err: nil, ByArtist: nil, Listing: albums, Tracks: nil, Queries: nil, AlbumCtxErrs: nil, Refs: nil,
-		TrackCtxErrs: nil, Total: len(albums), FailFrom: 0, Counted: false,
+		TrackCtxErrs: nil, Total: len(albums), FailFrom: 0, Slow: 0, Counted: false,
 	}
 
 	return source.Connection{

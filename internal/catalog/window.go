@@ -13,9 +13,9 @@ import (
 // Window holds a listing a frontend loads lazily, one page at a time, such as the albums of a
 // source.
 //
-// It is pure data. The caller fetches the pages Missing names and reports each one back through
-// Store or Fail. It drops the arrivals of an older generation itself. Pages go in flight only
-// through Missing, and Store and Fail drop any other arrival.
+// It is pure data. The caller fetches the pages Missing and Next name and reports each one back
+// through Store or Fail. It drops the arrivals of an older generation itself. Pages go in flight
+// only through Missing and Next, and Store and Fail drop any other arrival.
 type Window[T any] struct {
 	// pages holds the loaded pages by index. Page i holds the rows from i*size up to i*size+size.
 	pages map[int][]T
@@ -180,6 +180,45 @@ func (w *Window[T]) Find(match func(row *T) bool) (int, bool) {
 //   - bool: whether every page asked for has landed or failed.
 func (w *Window[T]) Idle() bool {
 	return len(w.loading) == 0
+}
+
+// Next returns the page nearest to a row that has not loaded, and marks it in flight. A frontend
+// that fills the whole listing in the background asks for it after each page lands.
+//
+// It names a page only while no page is in flight, so the fill asks for one page at a time and
+// waits while the pages Missing named load. It names none while the total is unknown, after a
+// failure, or once every page has loaded.
+//
+// Parameters:
+//   - row: the row to fill outwards from, such as the first visible row.
+//
+// Returns:
+//   - int: the index of the page to fetch.
+//   - bool: whether a page is to be fetched.
+func (w *Window[T]) Next(row int) (int, bool) {
+	if w.err != nil || w.total == TotalUnknown || len(w.loading) > 0 {
+		return 0, false
+	}
+
+	count := (w.total + w.size - 1) / w.size
+	at := min(max(row, 0)/w.size, count-1)
+
+	// The pages after the row come first at each distance, as a list is read downwards.
+	for distance := range count {
+		for _, index := range [2]int{at + distance, at - distance} {
+			if index < 0 || index >= count {
+				continue
+			}
+
+			if _, loaded := w.pages[index]; !loaded {
+				w.loading[index] = struct{}{}
+
+				return index, true
+			}
+		}
+	}
+
+	return 0, false
 }
 
 // Row returns one row of the listing.

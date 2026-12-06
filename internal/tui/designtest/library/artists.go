@@ -124,8 +124,14 @@ func (b *ArtistsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (
 func (b *ArtistsBrowser) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	b.ArtistQueries = append(b.ArtistQueries, query)
 
+	filler := func(index int) catalog.Artist {
+		name := strconv.Itoa(index)
+
+		return catalog.Artist{Source: "", Ref: "artist:" + name, Name: "Artist " + name, Albums: 1}
+	}
+
 	return pageOf(ctx, b.Err, b.ArtistList, catalog.ListQuery{Offset: query.Offset, Limit: query.Limit}, b.Total,
-		"list artists")
+		filler, "list artists")
 }
 
 // ArtistsBoard returns the local files as the Artists board lists them: 24 named artists padded

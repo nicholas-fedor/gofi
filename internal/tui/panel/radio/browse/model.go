@@ -120,7 +120,7 @@ func New(rt *view.Runtime, deps *Deps) *Browser {
 	return &Browser{
 		rt: rt, dir: deps.Directory, noter: deps.Noter, adder: deps.Adder, ctx: nil, cancel: nil,
 		filters: filters.New(deps.Directory, rt.Run),
-		results: list.New(func(page list.PageMsg[directory.Station]) tea.Msg { return pageMsg{PageMsg: page} }),
+		results: list.NewOnDemand(func(page list.PageMsg[directory.Station]) tea.Msg { return pageMsg{PageMsg: page} }),
 		asked:   "", query: form.NewInput(""),
 		gen: 0, typed: 0, typing: false, shown: false,
 	}

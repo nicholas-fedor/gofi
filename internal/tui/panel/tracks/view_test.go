@@ -52,7 +52,8 @@ var tracksBoardArea = layout.Rect{
 }
 
 // boardTrackView returns the Tracks view the 120x36 board shows: the local files, with the
-// board's first page landed, the total of 8,412 tracks and the cursor on Reckoner.
+// board's first page landed and the rest on its way, the total of 8,412 tracks and the cursor on
+// Reckoner.
 func boardTrackView(t *testing.T) *State {
 	t.Helper()
 
@@ -63,7 +64,7 @@ func boardTrackView(t *testing.T) *State {
 	state, _, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser))
 
 	require.NotNil(t, openActive(state))
-	require.Nil(t, state.land(&pageMsg{Err: nil, Key: source.LocalKey, Page: catalog.Page[catalog.Track]{Items: library.BoardTracks(), Total: library.TracksTotal}, Index: 0, Gen: 1}), "the rows around the cursor have loaded")
+	require.NotNil(t, state.land(&pageMsg{Err: nil, Key: source.LocalKey, Page: catalog.Page[catalog.Track]{Items: library.BoardTracks(), Total: library.TracksTotal}, Index: 0, Gen: 1}), "the rest loads in the background")
 
 	state.list.Point(library.TracksCursor)
 

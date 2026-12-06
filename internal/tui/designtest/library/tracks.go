@@ -119,11 +119,20 @@ func (b *TracksBrowser) Offsets() []int {
 func (b *TracksBrowser) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	b.Queries = append(b.Queries, query)
 
+	key := ""
+	if len(b.Listing) > 0 {
+		key = b.Listing[0].Source
+	}
+
+	filler := func(index int) catalog.Track { return fillerTrack(key, index) }
+
 	return pageOf(ctx, b.Err, b.Listing, catalog.ListQuery{Offset: query.Offset, Limit: query.Limit}, b.Total,
-		"list tracks")
+		filler, "list tracks")
 }
 
 // pageOf answers a fake's call for a page of a listing, as a source that lists from memory does.
+// Rows past the listing, up to a total that counts more, are filler rows, so the total holds once
+// every page has loaded.
 //
 // Parameters:
 //   - ctx: the call's context, which fails the call once it ends.
@@ -131,13 +140,15 @@ func (b *TracksBrowser) Tracks(ctx context.Context, query catalog.TrackQuery) (c
 //   - items: the listing.
 //   - query: the page.
 //   - total: the total the page reports.
+//   - filler: returns the filler row at an index past the listing.
 //   - what: names the call in the error of an ended context, such as list tracks.
 //
 // Returns:
 //   - catalog.Page[T]: the page of items, with total as its total.
 //   - error: the context's error, or err.
 func pageOf[T any](
-	ctx context.Context, err error, items []T, query catalog.ListQuery, total int, what string,
+	ctx context.Context, err error, items []T, query catalog.ListQuery, total int, filler func(index int) T,
+	what string,
 ) (catalog.Page[T], error) {
 	if ctx.Err() != nil {
 		return catalog.Page[T]{Items: nil, Total: 0}, fmt.Errorf("%s: %w", what, ctx.Err())
@@ -147,10 +158,35 @@ func pageOf[T any](
 		return catalog.Page[T]{Items: nil, Total: 0}, err
 	}
 
-	first := min(query.Offset, len(items))
-	last := min(first+query.Limit, len(items))
+	return catalog.Page[T]{Items: padded(items, query, total, filler), Total: total}, nil
+}
 
-	return catalog.Page[T]{Items: items[first:last], Total: total}, nil
+// padded returns the rows of a page of a listing, with filler rows past the listing up to a total
+// that counts more.
+//
+// Parameters:
+//   - items: the listing.
+//   - query: the page.
+//   - total: the total the listing reports, or [catalog.TotalUnknown].
+//   - filler: returns the filler row at an index past the listing.
+//
+// Returns:
+//   - []T: the rows, a new slice.
+func padded[T any](items []T, query catalog.ListQuery, total int, filler func(index int) T) []T {
+	end := max(len(items), total)
+	first := min(query.Offset, end)
+	last := min(first+query.Limit, end)
+
+	rows := make([]T, 0, last-first)
+	for i := first; i < last; i++ {
+		if i < len(items) {
+			rows = append(rows, items[i])
+		} else {
+			rows = append(rows, filler(i))
+		}
+	}
+
+	return rows
 }
 
 // BoardTracks returns the tracks the Tracks board lists from the local files. Untitled tracks pad
@@ -242,19 +278,31 @@ func LocalTrack(title string) catalog.Track {
 //
 // Returns:
 //   - []catalog.Track: the tracks, three minutes each.
-//
-//nolint:mnd // The length is the listing's data.
 func TrackListing(key string, n int) []catalog.Track {
 	tracks := make([]catalog.Track, 0, n)
 	for i := range n {
-		tracks = append(tracks, catalog.Track{
-			Source: key, Ref: "track:" + strconv.Itoa(i), Title: "Track " + strconv.Itoa(i), Artist: "Artist",
-			ArtistRef: "", Album: "Album", AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{},
-			Year: 0, Disc: 0, Number: 0, Duration: designtest.MinSec(3, 0),
-		})
+		tracks = append(tracks, fillerTrack(key, i))
 	}
 
 	return tracks
+}
+
+// fillerTrack returns the filler track at a row of a source's listing, named for its row.
+//
+// Parameters:
+//   - key: the key of the source.
+//   - index: the row.
+//
+// Returns:
+//   - catalog.Track: the track.
+//
+//nolint:mnd // The filler's length is the boards' data.
+func fillerTrack(key string, index int) catalog.Track {
+	return catalog.Track{
+		Source: key, Ref: "track:" + strconv.Itoa(index), Title: "Track " + strconv.Itoa(index), Artist: "Artist",
+		ArtistRef: "", Album: "Album", AlbumRef: "", Genre: "", Format: audio.Format{}, Gain: audio.Gain{},
+		Year: 0, Disc: 0, Number: 0, Duration: designtest.MinSec(3, 0),
+	}
 }
 
 // TracksPlayback returns the playback state of the Tracks board. It is the full layout boards'

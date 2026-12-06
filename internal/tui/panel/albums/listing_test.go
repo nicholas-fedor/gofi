@@ -25,7 +25,7 @@ func TestListing(t *testing.T) {
 
 	s, _ := boardState(t)
 
-	assert.Len(t, slices.Collect(s.albums.All()), 100, "the first page loaded")
+	assert.Len(t, slices.Collect(s.albums.All()), library.AlbumsCount, "the background fill loaded every album")
 
 	row, ok := s.Focused()
 	require.True(t, ok)

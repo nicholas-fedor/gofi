@@ -106,6 +106,8 @@ One filter applies at a time: a genre, a decade or an artist's albums replaces t
 | `× load failed · ctrl+r`           | A page did not load. Press `ctrl+r` to try again |
 | `No albums yet`                    | The source has no albums                         |
 
+Once the first page is in and the source has said how many albums it holds, gofi loads the rest in the background, one page at a time, starting from the rows on screen. A page the screen needs goes first. gofi keeps what it loaded until you switch sources, refresh or change the order, so a list you have scrolled through once shows at once from then on. The Artists, Tracks and Playlists views load the same way.
+
 ## Album Detail
 
 `enter` on an album, or a double-click, opens its detail view, with the cover, the title, the artist, a line with the year, genre, number of tracks and length, and the format the tracks share, such as the codec, bit depth and sample rate. A click on the artist opens the artist's albums, where the source lists artists. Below are the **▶ Play**, **⇄ Shuffle** and **+ Add to queue** buttons, which work with the mouse, and the track list with its numbers, such as `2-6` for disc 2, track 6. On an album where a disc holds ten tracks or more, the numbers are padded to the same width, as in `1-01` to `1-12`, then `2-01`. An album of one disc keeps its numbers as they are.

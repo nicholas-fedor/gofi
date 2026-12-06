@@ -5,6 +5,7 @@ package boards
 
 import (
 	"testing"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -229,8 +230,9 @@ func firstPageBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 // rowsLoadingBoard builds the board of Navidrome's second page loading.
 //
-// The cursor goes to row 107, past the first page. It then goes back to Tomorrow’s Harvest, the
-// third row shown, while the second page is still on its way.
+// The server's pages after the first take a minute to arrive, and the TUI holds the commands that
+// wait on a timer once it has started, so the second page is still on its way. The cursor goes to row 107, past the
+// first page. It then goes back to Tomorrow’s Harvest, the third row shown.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -243,8 +245,9 @@ func firstPageBoard(t *testing.T, board string, width, height int) *rig.Rig {
 func rowsLoadingBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	t.Helper()
 
-	files := &library.AlbumsBrowser{Listing: library.RowsLoadingAlbums(), Total: library.RowsLoadingTotal}
+	files := &library.AlbumsBrowser{Listing: library.RowsLoadingAlbums(), Total: library.RowsLoadingTotal, Slow: time.Minute}
 	r := openBoard(t, board, width, height, designConfig(t, withServer(files)))
+	r.HoldTimers()
 	showServer(r)
 	inFlight(r, repeat(keymap.Down, 106)...)
 	inFlight(r, repeat(keymap.Up, 10)...)

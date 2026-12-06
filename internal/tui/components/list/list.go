@@ -71,9 +71,14 @@ type List[T any] struct {
 	trail int
 	// gen is the generation the listing belongs to, or 0 before any source is listed.
 	gen uint64
+	// fills reports whether the list loads the rest of the listing in the background, one page at
+	// a time, once its total is known.
+	fills bool
 }
 
-// New returns a list that lists nothing until it is reset to a source.
+// New returns a list that lists nothing until it is reset to a source. Once a listing's total is
+// known, the list loads the rest of it in the background, one page at a time, so every row shows
+// at once wherever the list scrolls.
 //
 // Parameters:
 //   - wrap: makes the view's own message of a page, which the view's Update recognizes.
@@ -81,6 +86,22 @@ type List[T any] struct {
 // Returns:
 //   - *List[T]: the list.
 func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
+	l := NewOnDemand(wrap)
+
+	l.fills = true
+
+	return l
+}
+
+// NewOnDemand returns a list that lists nothing until it is reset to a source, and loads only the
+// pages around the rows it shows, such as the results of a search of a public directory.
+//
+// Parameters:
+//   - wrap: makes the view's own message of a page, which the view's Update recognizes.
+//
+// Returns:
+//   - *List[T]: the list.
+func NewOnDemand[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 	return &List[T]{
 		Window:    catalog.NewWindow[T](catalog.DefaultPageSize),
 		pager:     nil,
@@ -91,6 +112,7 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 		rows:      0,
 		trail:     0,
 		gen:       0,
+		fills:     false,
 	}
 }
 
@@ -193,21 +215,34 @@ func (l *List[T]) Load(ctx context.Context, gen uint64) tea.Cmd {
 }
 
 // LoadAround asks for the pages missing around the cursor for a view that shows visible rows,
-// such as a grid of cards, under the generation's context.
+// such as a grid of cards, under the generation's context. While a scrollbar or the wheel has moved
+// the window away from the cursor, it asks for the pages around the window instead. A list that
+// fills its listing also asks for the next page of the fill, while no other page is loading.
 //
 // Parameters:
 //   - ctx: the current generation's context, which bounds the requests.
 //   - gen: the current generation of the source set.
-//   - visible: how many rows the view shows around the cursor.
+//   - visible: how many rows the view shows at once.
 //
 // Returns:
-//   - tea.Cmd: one command per missing page, as [List.Load] gives them, or nil.
+//   - tea.Cmd: one command per page asked for, as [List.Load] gives them, or nil.
 func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.Cmd {
 	if l.pager == nil || gen != l.gen {
 		return nil
 	}
 
-	pages := l.Missing(l.pos.Cursor, visible)
+	around := l.pos.Cursor
+	if l.pos.Free {
+		around = l.pos.Offset
+	}
+
+	pages := l.Missing(around, visible)
+
+	if l.fills {
+		if index, ok := l.Next(around); ok {
+			pages = append(pages, index)
+		}
+	}
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {

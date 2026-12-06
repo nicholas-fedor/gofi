@@ -308,15 +308,13 @@ func TestUpdate(t *testing.T) {
 
 	_ = r.s.load()
 
-	_, ok := r.s.Update(pageMsg{
+	cmd, ok := r.s.Update(pageMsg{
 		Err: nil, Key: accounts.YouTubeKey, Page: page, Index: 0, Gen: gen,
 	})
 	assert.True(t, ok)
+	assert.NotNil(t, cmd, "the listing asks for the pages still missing")
 
-	r.s.playlists.Point(90)
-	assert.NotNil(t, r.s.load(), "the listing asks for the pages still missing")
-
-	cmd, ok := r.s.Update(detail.TracksMsg{Key: accounts.YouTubeKey, Ref: playlists.LikedRef, Gen: gen})
+	cmd, ok = r.s.Update(detail.TracksMsg{Key: accounts.YouTubeKey, Ref: playlists.LikedRef, Gen: gen})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 

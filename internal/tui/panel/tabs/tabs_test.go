@@ -154,7 +154,7 @@ func TestTracksInModel(t *testing.T) {
 
 		r.Press("3")
 		require.Contains(t, r.Frame(), "╭─ Tracks")
-		assert.Equal(t, []int{0}, files.Offsets())
+		assert.Equal(t, []int{0, 100}, files.Offsets(), "the first page, then the rest in the background")
 		assert.Contains(t, r.Frame(), "╭─ Tracks 150")
 
 		r.Press("G")
@@ -391,8 +391,14 @@ func TestArtistsInModel(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		// firstPage is the one page of artists a listing from the top asks for.
-		firstPage := []catalog.ArtistQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}
+		// listing is the queries of a whole listing of the board's 336 artists: the first page, then
+		// the rest in the background.
+		listing := []catalog.ArtistQuery{
+			{Offset: 0, Limit: catalog.DefaultPageSize},
+			{Offset: 100, Limit: catalog.DefaultPageSize},
+			{Offset: 200, Limit: catalog.DefaultPageSize},
+			{Offset: 300, Limit: catalog.DefaultPageSize},
+		}
 
 		files, server := library.ArtistsBoard(), library.ArtistsBoard()
 
@@ -402,7 +408,7 @@ func TestArtistsInModel(t *testing.T) {
 		r.Press("1")
 		require.Contains(t, r.Frame(), "╭─ Artists")
 
-		assert.Equal(t, firstPage, files.ArtistQueries, "the view holds the first page of artists")
+		assert.Equal(t, listing, files.ArtistQueries, "the view holds every artist")
 		assert.Contains(t, r.Frame(), "╭─ Artists 336")
 
 		// The mock expects no seek, so an arrow that seeks fails the test.
@@ -438,7 +444,7 @@ func TestArtistsInModel(t *testing.T) {
 
 			r.Press(step.keys...)
 
-			assert.Equal(t, firstPage, step.browser.ArtistQueries[asked:],
+			assert.Equal(t, listing, step.browser.ArtistQueries[asked:],
 				"the key starts a new generation, which the view lists from its first page")
 			assert.Contains(t, r.Frame(), "source "+step.name+" ▾")
 			assert.Equal(t, []string{designtest.BoardAir}, r.CursorTexts("Artists"),

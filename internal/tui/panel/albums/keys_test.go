@@ -141,8 +141,8 @@ func TestKeyAdds(t *testing.T) {
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errRefused, "the tracks did not load")
 
-	s.albums.Point(library.AlbumsCount - 1)
-	assert.Nil(t, s.add(), "the last page has not loaded")
+	s.albums.Window.Reset()
+	assert.Nil(t, s.add(), "the album's page has not loaded")
 
 	lineupOf(s).list = nil
 	assert.Nil(t, s.add())
@@ -235,14 +235,15 @@ func TestSortBy(t *testing.T) {
 	s, lineup := boardState(t)
 	lineupOf(s).list = []source.Connection{{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}}
 
+	before := len(files.Queries)
 	settle(t, s, s.sortBy(catalog.SortName))
 
 	assert.Equal(t, uint64(2), lineup.gen, "a new order starts a new generation")
 	assert.Equal(t, 0, s.albums.Cursor())
 	assert.Equal(t, catalog.SortName, s.order.inUse(s.artist))
-	require.NotEmpty(t, files.Queries)
+	require.Greater(t, len(files.Queries), before)
 	assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortName},
-		files.Queries[len(files.Queries)-1])
+		files.Queries[before], "the new order lists from the top")
 
 	assert.Nil(t, s.sortBy(catalog.SortName), "the order in use lists nothing again")
 

@@ -113,8 +113,9 @@ func TestNew(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestLoad covers asking for the pages around the cursor in the view's own message, and asking
-// for nothing in a generation other than the listing's.
+// TestLoad covers asking for the pages around the cursor in the view's own message, then for the
+// rest of the listing in the background, and asking for nothing in a generation other than the
+// listing's.
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
@@ -125,13 +126,57 @@ func TestLoad(t *testing.T) {
 	assert.Nil(t, l.Load(t.Context(), 2), "a newer generation than the listing's asks for nothing")
 
 	landAll(t, l, 1, l.Load(t.Context(), 1))
-	assert.Equal(t, []int{0}, asked, "the first page holds the rows around the cursor")
+	assert.Equal(t, []int{0, 100, 200}, asked, "the first page holds the rows around the cursor")
 	assert.Equal(t, "250", l.Count())
-	assert.Len(t, slices.Collect(l.All()), 100, "only the first page loaded")
+	assert.Len(t, slices.Collect(l.All()), 250, "the fill loaded every row")
 
 	first, ok := l.Focused()
 	require.True(t, ok)
 	assert.Zero(t, first)
+}
+
+// TestLoadFreeWindow covers the pages a list that loads on demand asks for while a scrollbar or the
+// wheel has moved its window away from the cursor: the pages around the window, so the rows that
+// show load.
+func TestLoadFreeWindow(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	l := NewOnDemand(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
+	l.Reset("a", 1, numbers(1000, &asked))
+	l.Resize(10)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	require.Equal(t, []int{0}, asked)
+
+	l.ScrollTo(700, 10)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	assert.Equal(t, []int{0, 600, 700}, asked, "the pages around rows 700 to 709")
+
+	row, ok := l.Row(705)
+	require.True(t, ok, "a row of the window loaded")
+	assert.Equal(t, 705, row)
+	assert.Zero(t, l.Cursor(), "the cursor stays on its row")
+}
+
+// TestFill covers the background fill of a list whose window a scrollbar moved before the fill
+// got far. The pages around the window load first, then the rest outwards from it, one page at a
+// time, the page after before the page before.
+func TestFill(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	l := newList(1000, 10, &asked)
+
+	msg, ok := l.Load(t.Context(), 1)().(testMsg)
+	require.True(t, ok, "the first page alone")
+	require.True(t, l.Land(&msg.PageMsg, 1))
+
+	l.ScrollTo(700, 10)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	assert.Equal(t, []int{0, 600, 700, 800, 900, 500, 400, 300, 200, 100}, asked)
+	assert.Len(t, slices.Collect(l.All()), 1000)
 }
 
 // TestLand covers a page landing:

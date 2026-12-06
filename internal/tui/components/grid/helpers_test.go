@@ -65,7 +65,8 @@ func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalo
 }
 
 // listOf returns a list of albums of the local files in generation 1 that asks pager for its pages,
-// with nothing asked for yet.
+// with nothing asked for yet. It loads only the pages around what shows, so the pages a test sees
+// asked for are the grid's alone.
 //
 // Parameters:
 //   - pager: the pager.
@@ -73,7 +74,7 @@ func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalo
 // Returns:
 //   - *list.List[catalog.Album]: the list.
 func listOf(pager list.Pager[catalog.Album]) *list.List[catalog.Album] {
-	l := list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} })
+	l := list.NewOnDemand(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} })
 	l.Reset(source.LocalKey, testGen, pager)
 
 	return l
