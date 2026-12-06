@@ -48,8 +48,8 @@ func New(rt *view.Runtime) *Detail {
 	return &Detail{
 		rt: rt, album: catalog.Album{}, focus: "", height: 0, shown: false,
 		list: detail.List{
-			Err: nil, Selection: paging.Selection[int]{}, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0},
-			Rows: 0, Gen: 0, Loaded: false,
+			Err: nil, Selection: paging.Selection[int]{}, Tracks: nil,
+			Pos: paging.Position{Cursor: 0, Offset: 0, Free: false}, Rows: 0, Gen: 0, Loaded: false,
 		},
 	}
 }
@@ -122,8 +122,8 @@ func (d *Detail) Marked(keys []favorites.Key) []favorites.Key {
 func (d *Detail) Open(album *catalog.Album, track string) tea.Cmd {
 	d.album, d.focus, d.shown = *album, track, true
 	d.list = detail.List{
-		Err: nil, Selection: paging.Selection[int]{}, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0,
-		Gen: 0, Loaded: false,
+		Err: nil, Selection: paging.Selection[int]{}, Tracks: nil,
+		Pos: paging.Position{Cursor: 0, Offset: 0, Free: false}, Rows: 0, Gen: 0, Loaded: false,
 	}
 
 	d.list.Resize(d.height)

@@ -185,7 +185,7 @@ func New(rt *view.Runtime, deps *Deps) *State {
 		rt: rt, deps: *deps, err: nil, since: time.Time{}, seen: time.Time{},
 		browse: browse.New(rt, &browse.Deps{Directory: deps.Directory, Noter: deps.Noter, Adder: deps.Adder}),
 		title:  streamKey{title: "", entry: 0}, stream: audio.Live{}, stations: nil, failed: map[string]bool{},
-		pos: paging.Position{Cursor: 0, Offset: 0}, rows: 0, loaded: false, streaming: false,
+		pos: paging.Position{Cursor: 0, Offset: 0, Free: false}, rows: 0, loaded: false, streaming: false,
 	}
 }
 

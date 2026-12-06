@@ -88,7 +88,7 @@ func (l *List) Move(key string) bool {
 	}
 
 	l.Pos.Cursor = paging.Moved(l.Pos.Cursor, len(l.Tracks), l.Rows, key)
-	l.Pos.Offset = paging.Scrolled(l.Pos.Offset, l.Pos.Cursor, l.Rows, len(l.Tracks))
+	l.Pos.Show(l.Rows, len(l.Tracks))
 
 	return true
 }
@@ -107,11 +107,11 @@ func (l *List) Point(index int) {
 //   - height: the panel height in rows, including its border.
 func (l *List) Resize(height int) {
 	l.Rows = TrackRows(height)
-	l.Pos.Offset = paging.Scrolled(l.Pos.Offset, l.Pos.Cursor, l.Rows, len(l.Tracks))
+	l.Pos.Fit(l.Rows, len(l.Tracks))
 }
 
 // ScrollTo shows the window of tracks that a press or a drag on the detail's scrollbar asks for.
-// The cursor moves with it, so it keeps its row on the screen.
+// The cursor stays on its track, which may then lie outside the window.
 //
 // Parameters:
 //   - to: the window.
@@ -137,8 +137,16 @@ func (l *List) ScrollTo(to scrollbar.To) bool {
 func (l *List) Start(gen uint64) {
 	l.Gen = gen
 	l.Err, l.Tracks, l.Loaded = nil, nil, false
-	l.Pos = paging.Position{Cursor: 0, Offset: 0}
+	l.Pos = paging.Position{Cursor: 0, Offset: 0, Free: false}
 	l.Selection.Clear()
+}
+
+// Wheel scrolls the tracks 3 rows for a step of the wheel, and leaves the cursor on its track.
+//
+// Parameters:
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+func (l *List) Wheel(key string) {
+	l.Pos.Wheel(key, l.Rows, len(l.Tracks))
 }
 
 // TrackRows returns how many tracks fit in a detail panel.

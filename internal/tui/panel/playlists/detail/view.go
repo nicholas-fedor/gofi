@@ -278,7 +278,7 @@ func detailOrigin(open *Detail, at int) string {
 //   - string: the range, or "" while no track has loaded.
 func footer(open *Detail, visible int) string {
 	count := len(open.list.Tracks)
-	offset := paging.Scrolled(open.list.Pos.Offset, open.list.Pos.Cursor, visible, count)
+	offset := open.list.Pos.Shown(visible, count)
 
 	return paging.RangeText(offset, visible, count, format.Thousands(count))
 }

@@ -179,7 +179,7 @@ func TestDetailKeyMovesCursor(t *testing.T) {
 
 		require.True(t, ok, step.key.String())
 		assert.Nil(t, cmd)
-		assert.Equal(t, paging.Position{Cursor: step.cursor, Offset: step.offset}, s.list.Pos, step.key.String())
+		assert.Equal(t, paging.Position{Cursor: step.cursor, Offset: step.offset, Free: false}, s.list.Pos, step.key.String())
 	}
 }
 
@@ -205,5 +205,5 @@ func TestDetailKeyPassesOtherKeys(t *testing.T) {
 		assert.Nil(t, cmd, key.String())
 	}
 
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.list.Pos)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0, Free: false}, s.list.Pos)
 }

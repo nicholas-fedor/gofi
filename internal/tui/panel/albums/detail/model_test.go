@@ -58,7 +58,7 @@ func TestDetailNew(t *testing.T) {
 	assert.Equal(t, library.DetailAlbum(), s.album)
 	assert.Empty(t, s.list.Tracks)
 	assert.False(t, s.list.Loaded)
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.list.Pos)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0, Free: false}, s.list.Pos)
 
 	_, ok := s.Focused()
 	assert.False(t, ok, "no track has loaded")
@@ -89,10 +89,10 @@ func TestDetailResize(t *testing.T) {
 	s.Resize(17)
 
 	assert.Equal(t, 3, s.list.Rows)
-	assert.Equal(t, paging.Position{Cursor: 10, Offset: 8}, s.list.Pos)
+	assert.Equal(t, paging.Position{Cursor: 10, Offset: 8, Free: false}, s.list.Pos)
 
 	s.Resize(29)
 
 	assert.Equal(t, 15, s.list.Rows)
-	assert.Equal(t, paging.Position{Cursor: 10, Offset: 0}, s.list.Pos, "a panel that fits every track shows them all")
+	assert.Equal(t, paging.Position{Cursor: 10, Offset: 0, Free: false}, s.list.Pos, "a panel that fits every track shows them all")
 }

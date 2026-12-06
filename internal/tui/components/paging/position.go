@@ -17,6 +17,22 @@ type Position struct {
 	Cursor int
 	// Offset is the first visible row.
 	Offset int
+	// Free reports whether a scrollbar or the wheel moved the window away from the cursor, so the
+	// window need not show it. The next move of the cursor brings the cursor back into view.
+	Free bool
+}
+
+// wheelRows is how many rows a step of the wheel scrolls a list.
+const wheelRows = 3
+
+// Fit keeps the window within the rows a panel of visible rows shows, as after a resize. A free
+// window stays where it is, and any other window shows the cursor.
+//
+// Parameters:
+//   - visible: how many rows show.
+//   - count: how many rows there are.
+func (p *Position) Fit(visible, count int) {
+	p.Offset = p.Shown(visible, count)
 }
 
 // Point puts the cursor on a row that a click picked, keeping the rows that show where they are.
@@ -26,13 +42,13 @@ type Position struct {
 //   - rows: how many rows show.
 //   - count: how many rows there are.
 func (p *Position) Point(index, rows, count int) {
-	p.Offset = Scrolled(p.Offset, p.Cursor, rows, count)
+	p.Offset = p.Shown(rows, count)
 	p.Cursor = index
-	p.Offset = Scrolled(p.Offset, index, rows, count)
+	p.Show(rows, count)
 }
 
-// ScrollTo shows the window that starts at first, as a scrollbar asks. The cursor moves with it,
-// so it keeps its row on the screen.
+// ScrollTo shows the window that starts at first, as a scrollbar asks. The cursor stays on its
+// row, which may then lie outside the window.
 //
 // Parameters:
 //   - first: the first row to show, which is kept within the rows the list holds.
@@ -43,10 +59,64 @@ func (p *Position) ScrollTo(first, visible, count int) {
 		return
 	}
 
-	row := min(max(p.Cursor-p.Offset, 0), visible-1)
-
 	p.Offset = max(min(first, count-visible), 0)
-	p.Cursor = max(min(p.Offset+row, count-1), 0)
+	p.Free = true
+}
+
+// Show scrolls the window to show the cursor, after a key or a click moved it.
+//
+// Parameters:
+//   - visible: how many rows show.
+//   - count: how many rows there are.
+func (p *Position) Show(visible, count int) {
+	p.Free = false
+	p.Offset = Scrolled(p.Offset, p.Cursor, visible, count)
+}
+
+// Shown returns the first row a panel of visible rows shows. A free window stays where it is,
+// within the rows there are, and any other window scrolls to show the cursor.
+//
+// Parameters:
+//   - visible: how many rows show.
+//   - count: how many rows there are.
+//
+// Returns:
+//   - int: the first visible row.
+func (p *Position) Shown(visible, count int) int {
+	if !p.Free {
+		return Scrolled(p.Offset, p.Cursor, visible, count)
+	}
+
+	return max(min(p.Offset, count-visible), 0)
+}
+
+// Wheel scrolls the window 3 rows for a step of the wheel, and leaves the cursor on its row.
+//
+// Parameters:
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+//   - visible: how many rows show.
+//   - count: how many rows there are.
+func (p *Position) Wheel(key string, visible, count int) {
+	p.ScrollTo(p.Shown(visible, count)+WheelStep(key), visible, count)
+}
+
+// WheelStep returns how many rows a step of the wheel scrolls a list: 3 down for a step down and 3
+// up for a step up.
+//
+// Parameters:
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+//
+// Returns:
+//   - int: the rows, negative for up, or 0 for another key.
+func WheelStep(key string) int {
+	switch key {
+	case keymap.Up:
+		return -wheelRows
+	case keymap.Down:
+		return wheelRows
+	default:
+		return 0
+	}
 }
 
 // Scrolled returns the first visible row that keeps cursor in view. It leaves no blank rows

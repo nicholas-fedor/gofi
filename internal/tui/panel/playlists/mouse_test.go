@@ -23,8 +23,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestListZones covers the rows and the cards of the Playlists view. A click selects a playlist
-// and the wheel moves the cursor, a card at a time sideways over the grid. A double-click opens its detail, and the toggle shows the list
+// TestListZones covers the rows and the cards of the Playlists view. A click selects a playlist,
+// the wheel over a row leaves the cursor on it, and the wheel moves the cursor a card at a time
+// sideways over the grid. A double-click opens its detail, and the toggle shows the list
 // or the grid. Other zones are not the view's.
 func TestListZones(t *testing.T) {
 	t.Parallel()
@@ -47,7 +48,7 @@ func TestListZones(t *testing.T) {
 	cmd, ok := r.s.Scroll(rowZone{Index: 1}, keymap.Down)
 	require.True(t, ok)
 	settle(t, r.s, cmd)
-	assert.Equal(t, 2, r.s.playlists.Cursor())
+	assert.Equal(t, 1, r.s.playlists.Cursor(), "every playlist fits, so the list stays")
 
 	click(toggleZone{Grid: true})
 	require.True(t, r.s.grid.On())
@@ -99,7 +100,7 @@ func TestListZones(t *testing.T) {
 }
 
 // TestScrollTo covers a press or a drag on the list's scrollbar, which shows the window it asks
-// for with the cursor kept on its row. The window of another bar is not the view's, and while a
+// for with the cursor left on its playlist. The window of another bar is not the view's, and while a
 // detail shows, a window of the list's bar goes to the detail, which does not take it.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
@@ -112,7 +113,7 @@ func TestScrollTo(t *testing.T) {
 	require.True(t, ok)
 	settle(t, r.s, cmd)
 	assert.Equal(t, 4, r.s.playlists.Visible(5).Offset)
-	assert.Equal(t, 5, r.s.playlists.Cursor())
+	assert.Equal(t, 1, r.s.playlists.Cursor())
 
 	_, ok = r.s.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: 5})
 	assert.False(t, ok)
@@ -161,8 +162,8 @@ func TestContext(t *testing.T) {
 	assert.Equal(t, lister.Tracks[1].Title, own.Title, "the detail's menu of its row")
 }
 
-// TestDetailZones covers the zones of the detail. A click selects a video and the wheel moves the
-// cursor. A double-click plays from a video. Play and Shuffle play the playlist from its first
+// TestDetailZones covers the zones of the detail. A click selects a video and the wheel leaves
+// the cursor on it. A double-click plays from a video. Play and Shuffle play the playlist from its first
 // video, and Shuffle turns shuffle on. Add to queue adds the playlist, and the back hint asks to
 // go back. The list's zones and the buttons' double-clicks are not the detail's.
 func TestDetailZones(t *testing.T) {
@@ -187,7 +188,7 @@ func TestDetailZones(t *testing.T) {
 	cmd, ok = r.s.Scroll(widget.RowZone{Index: 2}, keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, items[3].Title, focusedTitle(r))
+	assert.Equal(t, items[2].Title, focusedTitle(r), "the wheel leaves the cursor on its track")
 
 	cmd, ok = r.s.DoubleClick(widget.RowZone{Index: 1})
 	require.True(t, ok)

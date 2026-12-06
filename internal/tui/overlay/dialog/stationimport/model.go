@@ -128,7 +128,7 @@ func newDialog(deps importDeps, listed []stations.Entry) *importDialog {
 
 	return &importDialog{
 		deps: deps, known: known, status: form.Status{Text: "", Tone: form.ToneNone},
-		path: form.NewInput(""), entries: nil, pos: paging.Position{Cursor: 0, Offset: 0},
+		path: form.NewInput(""), entries: nil, pos: paging.Position{Cursor: 0, Offset: 0, Free: false},
 		focus: form.Focus{At: fileControl, Count: controls}, gen: 0, busy: false,
 	}
 }

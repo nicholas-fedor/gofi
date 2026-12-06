@@ -137,7 +137,8 @@ func (d *Detail) Pick(tag any, pick view.Pick) bool {
 	return true
 }
 
-// Scroll acts on a step of the wheel over a track, which moves the cursor as the arrow keys do.
+// Scroll acts on a step of the wheel over a track: it scrolls the tracks 3 rows and leaves the
+// cursor on its track.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -150,7 +151,7 @@ func (d *Detail) Scroll(tag any, key string) bool {
 		return false
 	}
 
-	d.list.Move(key)
+	d.list.Wheel(key)
 
 	return true
 }

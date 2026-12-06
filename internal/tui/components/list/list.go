@@ -86,7 +86,7 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 		pager:     nil,
 		wrap:      wrap,
 		key:       "",
-		pos:       paging.Position{Cursor: 0, Offset: 0},
+		pos:       paging.Position{Cursor: 0, Offset: 0, Free: false},
 		Selection: paging.Selection[int]{},
 		rows:      0,
 		trail:     0,
@@ -226,7 +226,7 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 //   - pager: asks the source for a page, or nil for a source that lists none.
 func (l *List[T]) Reset(key string, gen uint64, pager Pager[T]) {
 	l.key, l.gen, l.pager = key, gen, pager
-	l.pos = paging.Position{Cursor: 0, Offset: 0}
+	l.pos = paging.Position{Cursor: 0, Offset: 0, Free: false}
 
 	l.Selection.Clear()
 	l.Window.Reset()

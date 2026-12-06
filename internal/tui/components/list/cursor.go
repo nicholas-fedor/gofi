@@ -22,10 +22,10 @@ func (l *List[T]) Cursor() int {
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
 func (l *List[T]) Move(key string) {
-	count, _ := l.reach()
+	count, bound := l.reach()
 
 	l.pos.Cursor = paging.Moved(l.pos.Cursor, count, l.rows, key)
-	l.keepCursor()
+	l.pos.Show(l.rows, bound)
 }
 
 // Point puts the cursor on a row a click picked, keeping the rows that show where they are.
@@ -37,7 +37,8 @@ func (l *List[T]) Point(index int) {
 	l.keepCursor()
 }
 
-// Resize takes how many rows show at once, and keeps the cursor in view.
+// Resize takes how many rows show at once. A window a scrollbar or the wheel moved stays where it
+// is, and any other window keeps the cursor in view.
 //
 // Parameters:
 //   - rows: how many rows fit.
@@ -56,23 +57,20 @@ func (l *List[T]) Trail(rows int) {
 	l.trail = max(rows, 0)
 }
 
-// ScrollTo shows the window that starts at first, as a scrollbar asks. The cursor moves with it,
-// so it keeps its row on the screen, and stays within the rows that have loaded.
+// ScrollTo shows the window that starts at first, as a scrollbar asks. The cursor stays on its
+// row, which may then lie outside the window.
 //
 // Parameters:
 //   - first: the first row to show.
 //   - visible: how many rows the panel shows.
 func (l *List[T]) ScrollTo(first, visible int) {
-	count, bound := l.reach()
-
-	l.pos.ScrollTo(first, visible, bound)
-
-	l.pos.Cursor = max(min(l.pos.Cursor, count-1), 0)
+	l.pos.ScrollTo(first, visible, l.scrollRows())
 }
 
 // Visible returns where the cursor and the first visible row are for a panel that shows visible
-// rows, scrolled to show the cursor. It changes nothing: the update loop keeps the position. The
-// rows that follow the listing's last row count, as the cursor reaches them.
+// rows. The window shows the cursor unless a scrollbar or the wheel moved it away. It changes
+// nothing: the update loop keeps the position. The rows that follow the listing's last row count,
+// as the cursor reaches them.
 //
 // Parameters:
 //   - visible: how many rows the panel shows.
@@ -80,12 +78,15 @@ func (l *List[T]) ScrollTo(first, visible int) {
 // Returns:
 //   - paging.Position: the cursor and the first visible row.
 func (l *List[T]) Visible(visible int) paging.Position {
-	_, bound := l.reach()
+	return paging.Position{Cursor: l.pos.Cursor, Offset: l.pos.Shown(visible, l.scrollRows()), Free: l.pos.Free}
+}
 
-	return paging.Position{
-		Cursor: l.pos.Cursor,
-		Offset: paging.Scrolled(l.pos.Offset, l.pos.Cursor, visible, bound),
-	}
+// Wheel scrolls the list 3 rows for a step of the wheel, and leaves the cursor on its row.
+//
+// Parameters:
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+func (l *List[T]) Wheel(key string) {
+	l.pos.Wheel(key, l.rows, l.scrollRows())
 }
 
 // Extent returns how many rows a scrollbar counts: the rows that have loaded and the rows that
@@ -102,12 +103,25 @@ func (l *List[T]) Extent() int {
 	return length + l.trail
 }
 
-// keepCursor keeps the cursor within the rows it reaches and scrolls the list to show it.
+// scrollRows returns the rows the list scrolls through, or [math.MaxInt] for no bound while more
+// may follow.
+//
+// Returns:
+//   - int: the rows.
+func (l *List[T]) scrollRows() int {
+	_, bound := l.reach()
+
+	return bound
+}
+
+// keepCursor keeps the cursor within the rows it reaches, and the window within the rows the list
+// scrolls through. A window a scrollbar or the wheel moved stays where it is, and any other window
+// shows the cursor.
 func (l *List[T]) keepCursor() {
 	count, bound := l.reach()
 
 	l.pos.Cursor = max(min(l.pos.Cursor, count-1), 0)
-	l.pos.Offset = paging.Scrolled(l.pos.Offset, l.pos.Cursor, l.rows, bound)
+	l.pos.Fit(l.rows, bound)
 }
 
 // reach returns how far the cursor reaches and how far the list scrolls.

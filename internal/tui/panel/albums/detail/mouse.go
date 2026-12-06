@@ -151,22 +151,22 @@ func (d *Detail) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// Scroll acts on a step of the wheel over a track row: it moves the cursor, as the arrow
-// keys do.
+// Scroll acts on a step of the wheel over a track row: it scrolls the tracks 3 rows and leaves
+// the cursor on its track.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
 //
 // Returns:
-//   - tea.Cmd: nil, since moving the cursor starts nothing.
+//   - tea.Cmd: nil, since scrolling starts nothing.
 //   - bool: whether the zone is one the album detail scrolls.
 func (d *Detail) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if _, ok := tag.(detail.RowZone); !ok {
 		return nil, false
 	}
 
-	d.list.Move(key)
+	d.list.Wheel(key)
 
 	return nil, true
 }

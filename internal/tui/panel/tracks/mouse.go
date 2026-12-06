@@ -161,9 +161,9 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	return s.load(), true
 }
 
-// Scroll acts on a step of the wheel, as the arrow keys do: over a row it moves the list's
-// cursor, and over the open menu it moves the menu's cursor. While a menu shows, the wheel
-// elsewhere does nothing.
+// Scroll acts on a step of the wheel. Over a row it scrolls the list 3 rows and leaves the cursor
+// on its track. Over the open menu it moves the menu's cursor, as the arrow keys do. While a menu
+// shows, the wheel elsewhere does nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer, or nil for no zone.
@@ -181,9 +181,9 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	cmd, _ := s.Key(key, "")
+	s.list.Wheel(key)
 
-	return cmd, true
+	return s.load(), true
 }
 
 // ScrollTo shows the window of tracks a press or a drag on the view's scrollbar asks for. The

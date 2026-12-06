@@ -6,9 +6,9 @@ package mouse
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // barScroller is a view with a list that a scrollbar scrolls, such as the Albums view.
@@ -17,9 +17,6 @@ type barScroller interface {
 	// scrollbar is the view's.
 	ScrollTo(to scrollbar.To) (tea.Cmd, bool)
 }
-
-// wheelRows is how many rows a step of the wheel over a scrollbar scrolls its list.
-const wheelRows = 3
 
 // barPress starts a drag with a press on a scrollbar. A press on the thumb grabs it, and a press
 // elsewhere on the track jumps there.
@@ -55,12 +52,7 @@ func (m *Mouse) barWheel(tag any, key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	step := wheelRows
-	if key == keymap.Up {
-		step = -wheelRows
-	}
-
-	return m.scrollTo(scrollbar.To{ID: bar.ID, First: bar.First + step, Visible: bar.Visible}), true
+	return m.scrollTo(scrollbar.To{ID: bar.ID, First: bar.First + paging.WheelStep(key), Visible: bar.Visible}), true
 }
 
 // scrollTo hands the window a scrollbar asks for to the view whose list it scrolls.

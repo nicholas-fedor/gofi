@@ -542,7 +542,7 @@ func TestShow(t *testing.T) {
 
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
 	assert.Equal(t, "Navidrome", r.s.source)
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0},
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0, Free: false},
 		r.s.playlists.Visible(fullHeight-style.BorderCells-table.HeaderRows))
 	assert.False(t, r.s.detailed())
 	assert.Zero(t, length)

@@ -234,7 +234,8 @@ func TestTracksAddAlbum(t *testing.T) {
 
 // TestTrackRowZones covers the mouse on the rows of the Tracks view.
 //
-// A click selects a track, and the wheel moves the cursor. A double-click plays from the track.
+// A click selects a track, and the wheel leaves the cursor on it, here at the list's top where
+// there is nothing above to scroll to. A double-click plays from the track.
 func TestTrackRowZones(t *testing.T) {
 	t.Parallel()
 
@@ -251,7 +252,7 @@ func TestTrackRowZones(t *testing.T) {
 
 		col, row := r.Cell("Reckoner")
 		r.Wheel(col, row, tea.MouseWheelUp)
-		assert.Equal(t, []string{tracks[3].Title}, r.CursorTexts("Tracks"))
+		assert.Equal(t, []string{tracks[4].Title}, r.CursorTexts("Tracks"))
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 			return len(items) > 0 && items[0].Title == "Glory Box"

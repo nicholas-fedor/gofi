@@ -75,7 +75,7 @@ func TestDetailKeys(t *testing.T) {
 	cmd, ok := open.Key(keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, paging.Position{Cursor: 1, Offset: 0}, open.list.Pos)
+	assert.Equal(t, paging.Position{Cursor: 1, Offset: 0, Free: false}, open.list.Pos)
 
 	for _, key := range []string{keymap.Enter, keymap.Add, keymap.AddAlbum} {
 		cmd, ok = open.Key(key)

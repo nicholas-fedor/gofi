@@ -4,6 +4,7 @@
 package screen_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -164,10 +165,11 @@ func commonZones(player int) []boardZone {
 		{name: "row double-click", text: "Dummy", how: double, check: func(_ *testing.T, r *mouseRig) bool {
 			return crumb(r.Rig) == "Albums › Dummy"
 		}},
-		{name: "row wheel", text: "Dummy", how: wheelDown, check: func(t *testing.T, r *mouseRig) bool {
-			t.Helper()
-
-			return selected(t, r.Rig, "Dummy")
+		{name: "row wheel", text: "Dummy", how: wheelDown, check: func(_ *testing.T, r *mouseRig) bool {
+			// The list scrolls 3 rows, so the footer's range starts at the fourth album.
+			return slices.ContainsFunc(r.Lines(), func(line string) bool {
+				return strings.Contains(line, " 4–") && strings.Contains(line, " of 1,046")
+			})
 		}},
 		{name: "now playing view", text: "Dissolved Girl", from: player, check: func(_ *testing.T, r *mouseRig) bool {
 			return crumb(r.Rig) == "Now playing"

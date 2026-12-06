@@ -151,8 +151,8 @@ type Detail struct {
 func New(playlist *catalog.Album, rt *view.Runtime, deps *Deps) *Detail {
 	return &Detail{
 		list: detail.List{
-			Err: nil, Selection: paging.Selection[int]{}, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0},
-			Rows: 0, Gen: 0, Loaded: false,
+			Err: nil, Selection: paging.Selection[int]{}, Tracks: nil,
+			Pos: paging.Position{Cursor: 0, Offset: 0, Free: false}, Rows: 0, Gen: 0, Loaded: false,
 		},
 		lib:        deps.Library,
 		stations:   deps.Stations,

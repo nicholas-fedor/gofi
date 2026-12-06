@@ -125,7 +125,7 @@ func New(rt *view.Runtime, deps *Deps) *State {
 		rt: rt, exporter: deps.Exporter, keepPick: deps.KeepPick, apply: deps.Apply,
 		kept: deps.Kept, pick: deps.Kept, chosen: deps.Kept.Mode, choices: choices,
 		resolver: theme.Resolver{Themes: slices.Clone(deps.Themes), Detected: deps.Detected},
-		list:     paging.Position{Cursor: 0, Offset: 0}, rows: len(choices), focus: focusThemes,
+		list:     paging.Position{Cursor: 0, Offset: 0, Free: false}, rows: len(choices), focus: focusThemes,
 	}
 
 	state.follow()

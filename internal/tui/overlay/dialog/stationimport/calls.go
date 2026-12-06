@@ -144,7 +144,7 @@ func (d *importDialog) read(found []stations.Entry) {
 	}
 
 	d.status = form.Status{Text: text, Tone: form.ToneDone}
-	d.pos = paging.Position{Cursor: 0, Offset: 0}
+	d.pos = paging.Position{Cursor: 0, Offset: 0, Free: false}
 	d.focus.At = listControl
 }
 

@@ -132,17 +132,20 @@ func TestDoubleClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestScroll covers the wheel over a row moving the cursor as the arrow keys do. Over a card it
-// moves the cursor a card row. Elsewhere it does nothing.
+// TestScroll covers the wheel over a row, which scrolls the list 3 rows and leaves the cursor on
+// its album. Over a card it moves the cursor a card row. Elsewhere it does nothing.
 func TestScroll(t *testing.T) {
 	t.Parallel()
 
 	s, _ := boardState(t)
 
+	offset := s.albums.Visible(25).Offset
+
 	cmd, ok := s.Scroll(rowZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settle(t, s, cmd)
-	assert.Equal(t, library.AlbumsCursor+1, s.albums.Cursor())
+	assert.Equal(t, library.AlbumsCursor, s.albums.Cursor())
+	assert.Equal(t, offset+3, s.albums.Visible(25).Offset)
 
 	showGrid(s, fullWidth, fullHeight)
 
@@ -150,26 +153,26 @@ func TestScroll(t *testing.T) {
 	require.True(t, ok)
 	settle(t, s, cmd)
 	cols, _ := gridShape(t, s, fullWidth, fullHeight)
-	assert.Equal(t, library.AlbumsCursor+1+cols, s.albums.Cursor())
+	assert.Equal(t, library.AlbumsCursor+cols, s.albums.Cursor())
 
 	_, ok = s.Scroll(columnZone{Order: catalog.SortName}, keymap.Down)
 	assert.False(t, ok)
 }
 
 // TestScrollTo covers a press or a drag on the list's scrollbar, which shows the window it asks for
-// with the cursor kept on its row. The window of another bar is not the view's. While the album
+// with the cursor left on its album. The window of another bar is not the view's. While the album
 // detail shows, its scrollbar's window goes to it.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
 
 	s, _ := boardState(t)
-	row := s.albums.Cursor() - s.albums.Visible(25).Offset
+	cursor := s.albums.Cursor()
 
 	cmd, ok := s.ScrollTo(scrollbar.To{ID: listBar{}, First: 400, Visible: 25})
 	require.True(t, ok)
 	settle(t, s, cmd)
 	assert.Equal(t, 400, s.albums.Visible(25).Offset)
-	assert.Equal(t, 400+row, s.albums.Cursor())
+	assert.Equal(t, cursor, s.albums.Cursor())
 
 	_, ok = s.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: 25})
 	assert.False(t, ok)

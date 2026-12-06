@@ -43,9 +43,9 @@ const (
 
 // TestPlaylistDetailZones covers the clicks on the playlist detail's zones on the Playlists view.
 //
-// A click selects a video, and the wheel moves the cursor. A double-click plays from a video, and
-// the back hint closes the detail. A button plays nothing on a double-click and does not move the
-// cursor under the wheel.
+// A click selects a video, and the wheel scrolls past it and back with the cursor left on it. A
+// double-click plays from a video, and the back hint closes the detail. A button plays nothing on a
+// double-click and does not move the cursor under the wheel.
 func TestPlaylistDetailZones(t *testing.T) {
 	t.Parallel()
 
@@ -67,7 +67,10 @@ func TestPlaylistDetailZones(t *testing.T) {
 
 		col, row := r.Cell(videos[2].Title)
 		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
-		assert.Equal(t, []string{videos[3].Title}, selected(t, r, titles...))
+		assert.Empty(t, selected(t, r, titles...), "the list scrolled 3 rows, past the selected video")
+
+		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelUp, Mod: 0})
+		assert.Equal(t, []string{videos[2].Title}, selected(t, r, titles...), "the cursor stayed on its video")
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 1).Return(nil).Once()
 
@@ -140,8 +143,8 @@ func TestPlaylistDetailPlayNext(t *testing.T) {
 // TestPlaylistZones covers the rows, the cards and the toggle of the Playlists view through the
 // TUI's mouse routing.
 //
-// A click selects a playlist, and the wheel moves the cursor. A double-click opens its detail. The
-// toggle shows the list or the grid, and a click on the one that shows changes nothing.
+// A click selects a playlist, and the wheel leaves the cursor on it. A double-click opens its
+// detail. The toggle shows the list or the grid, and a click on the one that shows changes nothing.
 func TestPlaylistZones(t *testing.T) {
 	t.Parallel()
 
@@ -156,7 +159,7 @@ func TestPlaylistZones(t *testing.T) {
 		assert.Equal(t, []string{titles[1]}, selected(t, r, titles...))
 
 		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
-		assert.Equal(t, []string{titles[2]}, selected(t, r, titles...))
+		assert.Equal(t, []string{titles[1]}, selected(t, r, titles...))
 
 		listed := r.Frame()
 		r.Click(r.Cell(listLabel))

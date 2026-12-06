@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // TestPositionPoint covers moving a cursor to a clicked row: the rows that show stay where they are,
@@ -17,15 +18,15 @@ import (
 func TestPositionPoint(t *testing.T) {
 	t.Parallel()
 
-	pos := Position{Cursor: 12, Offset: 0}
+	pos := Position{Cursor: 12, Offset: 0, Free: false}
 	pos.Point(5, 10, 30)
-	assert.Equal(t, Position{Cursor: 5, Offset: 3}, pos, "the rows the cursor kept in view stay")
+	assert.Equal(t, Position{Cursor: 5, Offset: 3, Free: false}, pos, "the rows the cursor kept in view stay")
 
 	pos.Point(20, 10, 30)
-	assert.Equal(t, Position{Cursor: 20, Offset: 11}, pos)
+	assert.Equal(t, Position{Cursor: 20, Offset: 11, Free: false}, pos)
 
 	pos.Point(20, 25, 30)
-	assert.Equal(t, Position{Cursor: 20, Offset: 5}, pos, "no blank rows show below the last row")
+	assert.Equal(t, Position{Cursor: 20, Offset: 5, Free: false}, pos, "no blank rows show below the last row")
 }
 
 // TestScrolled covers the first visible row. It keeps the cursor in view. It never leaves blank
@@ -174,27 +175,66 @@ func TestRangeText(t *testing.T) {
 	assert.Empty(t, RangeText(0, 13, 0, ""), "an empty list has no range")
 }
 
-// TestPositionScrollTo covers the window a scrollbar asks for. The cursor moves with it and keeps
-// its row on the screen. The window stays within the rows, and a panel that shows no rows keeps
-// the position as it is.
+// TestPositionScrollTo covers the window a scrollbar asks for. The cursor stays on its row, even
+// out of view, and the window is free of it. The window stays within the rows, and a panel that
+// shows no rows keeps the position as it is.
 func TestPositionScrollTo(t *testing.T) {
 	t.Parallel()
 
-	pos := Position{Cursor: 12, Offset: 10}
+	pos := Position{Cursor: 12, Offset: 10, Free: false}
 
 	pos.ScrollTo(30, 5, 100)
-	assert.Equal(t, Position{Cursor: 32, Offset: 30}, pos)
+	assert.Equal(t, Position{Cursor: 12, Offset: 30, Free: true}, pos)
 
 	pos.ScrollTo(99, 5, 100)
-	assert.Equal(t, Position{Cursor: 97, Offset: 95}, pos, "the last window")
+	assert.Equal(t, Position{Cursor: 12, Offset: 95, Free: true}, pos, "the last window")
 
 	pos.ScrollTo(-4, 5, 100)
-	assert.Equal(t, Position{Cursor: 2, Offset: 0}, pos)
+	assert.Equal(t, Position{Cursor: 12, Offset: 0, Free: true}, pos)
 
 	pos.ScrollTo(50, 0, 100)
-	assert.Equal(t, Position{Cursor: 2, Offset: 0}, pos, "no rows show")
+	assert.Equal(t, Position{Cursor: 12, Offset: 0, Free: true}, pos, "no rows show")
+}
 
-	off := Position{Cursor: 40, Offset: 0}
-	off.ScrollTo(10, 5, 100)
-	assert.Equal(t, Position{Cursor: 14, Offset: 10}, off, "a cursor out of view lands on the window's last row")
+// TestPositionFree covers a window a scrollbar or the wheel moved away from the cursor:
+//   - it shows the rows it moved to, kept within the rows there are, and a resize keeps it there.
+//   - the wheel scrolls it 3 rows a step.
+//   - a key's move of the cursor brings the cursor back into view.
+//   - a click picks a row of the window as it shows.
+func TestPositionFree(t *testing.T) {
+	t.Parallel()
+
+	pos := Position{Cursor: 2, Offset: 0, Free: false}
+	pos.ScrollTo(50, 10, 100)
+	assert.Equal(t, 50, pos.Shown(10, 100), "the cursor stays out of view")
+	assert.Equal(t, 40, pos.Shown(10, 50), "the window stays within the rows")
+
+	pos.Fit(20, 60)
+	assert.Equal(t, Position{Cursor: 2, Offset: 40, Free: true}, pos, "a resize keeps the window")
+
+	pos.Wheel(keymap.Down, 20, 60)
+	assert.Equal(t, Position{Cursor: 2, Offset: 40, Free: true}, pos, "the last window")
+
+	pos.Wheel(keymap.Up, 20, 60)
+	assert.Equal(t, Position{Cursor: 2, Offset: 37, Free: true}, pos, "3 rows up")
+
+	pos.Cursor = 3
+	pos.Show(20, 60)
+	assert.Equal(t, Position{Cursor: 3, Offset: 3, Free: false}, pos, "the cursor shows again")
+
+	pos.ScrollTo(30, 20, 60)
+	pos.Point(35, 20, 60)
+	assert.Equal(t, Position{Cursor: 35, Offset: 30, Free: false}, pos, "the window stays where it shows")
+
+	fixed := Position{Cursor: 30, Offset: 0, Free: false}
+	assert.Equal(t, 21, fixed.Shown(10, 100), "a window not moved away shows the cursor")
+}
+
+// TestWheelStep covers the rows a step of the wheel scrolls: 3 down, 3 up, and none for another key.
+func TestWheelStep(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, 3, WheelStep(keymap.Down))
+	assert.Equal(t, -3, WheelStep(keymap.Up))
+	assert.Zero(t, WheelStep(keymap.Left))
 }

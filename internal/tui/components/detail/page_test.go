@@ -150,7 +150,7 @@ func tracksPage(tracks []catalog.Track) Page {
 	}
 
 	return Page{
-		Cover: nil, List: &List{Tracks: tracks, Pos: paging.Position{Cursor: 1, Offset: 0}, Loaded: true},
+		Cover: nil, List: &List{Tracks: tracks, Pos: paging.Position{Cursor: 1, Offset: 0, Free: false}, Loaded: true},
 		Columns: func(part *layout.Rect) table.Table { return TrackTable(part, numbers) },
 		Row:     func(at int) table.Row { return TrackRow(numbers[at], &tracks[at], at == 0) },
 		Title:   "Mezzanine", Footer: "", Artist: "Massive Attack", Meta: "", Encoding: "", Hint: BackHint,

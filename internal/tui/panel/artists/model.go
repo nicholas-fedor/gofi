@@ -119,8 +119,8 @@ func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
 		pickers: menu.Pickers{}, order: menu.NewOrder(catalog.ArtistName),
-		source: "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: paneArtists,
-		tracksDone: false,
+		source: "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0, Free: false}, rows: 0,
+		focus: paneArtists, tracksDone: false,
 	}
 
 	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
@@ -213,7 +213,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 // clearTracks empties the Tracks column for a new album pick.
 func (s *State) clearTracks() {
 	s.tracks, s.tracksErr, s.tracksDone = nil, nil, false
-	s.trackList = paging.Position{Cursor: 0, Offset: 0}
+	s.trackList = paging.Position{Cursor: 0, Offset: 0, Free: false}
 }
 
 // live reports whether an answer belongs to the listing the view shows, which must still be
@@ -277,7 +277,8 @@ func (s *State) visible(pane pane, visible int) paging.Position {
 	default:
 		return paging.Position{
 			Cursor: s.trackList.Cursor,
-			Offset: paging.Scrolled(s.trackList.Offset, s.trackList.Cursor, visible, len(s.tracks)),
+			Offset: s.trackList.Shown(visible, len(s.tracks)),
+			Free:   s.trackList.Free,
 		}
 	}
 }

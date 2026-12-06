@@ -348,7 +348,7 @@ func TestShow(t *testing.T) {
 
 	assert.Equal(t, "Local", s.source)
 	assert.Equal(t, localSorts(), s.order.all.Menu())
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.albums.Visible(compactRows))
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0, Free: false}, s.albums.Visible(compactRows))
 	assert.Empty(t, s.held)
 
 	length, more := s.albums.Length()

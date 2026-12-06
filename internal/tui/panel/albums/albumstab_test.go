@@ -91,7 +91,12 @@ func TestAlbumsPointer(t *testing.T) {
 		assert.Equal(t, 3, listCursor(t, r))
 
 		r.Wheel(col, row, tea.MouseWheelDown)
-		assert.Equal(t, 4, listCursor(t, r))
+		assert.Equal(t, 3, listCursor(t, r), "the wheel leaves the cursor on its album")
+
+		_, top := albumRow(t, r, 0)
+		assert.True(t, selected(t, r.Rows()[top], col), "the list scrolled 3 rows, to the cursor's album")
+
+		r.Wheel(col, top, tea.MouseWheelUp)
 
 		col, row = albumRow(t, r, 1)
 		r.DoubleClick(col, row)
@@ -566,8 +571,8 @@ func TestDetailButtonsBeforeTracks(t *testing.T) {
 
 // TestDetailRowZones covers the tracks of the album detail.
 //
-// A click selects a track, and the wheel moves the cursor. A double-click plays the album from the
-// track.
+// A click selects a track, and the wheel leaves the cursor on it, as every track fits. A
+// double-click plays the album from the track.
 func TestDetailRowZones(t *testing.T) {
 	t.Parallel()
 
@@ -583,7 +588,7 @@ func TestDetailRowZones(t *testing.T) {
 
 		col, row = r.Cell("Teardrop")
 		r.Wheel(col, row, tea.MouseWheelDown)
-		assert.Equal(t, library.DetailTracks()[3].Title, trackCursor(t, r))
+		assert.Equal(t, "Teardrop", trackCursor(t, r))
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]queue.Item"), 1).Return(nil).Once()
 

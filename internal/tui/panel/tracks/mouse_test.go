@@ -138,8 +138,8 @@ func TestDoubleClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestScroll covers the wheel over a row moving the cursor, as the arrow keys do. The wheel over
-// a zone that is not the view's is left to the caller.
+// TestScroll covers the wheel over a row, which scrolls the list 3 rows and leaves the cursor on
+// its track. The wheel over a zone that is not the view's is left to the caller.
 func TestScroll(t *testing.T) {
 	t.Parallel()
 
@@ -148,15 +148,16 @@ func TestScroll(t *testing.T) {
 	cmd, ok := state.Scroll(rowZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	landTrackPages(t, state, cmd)
-	assert.Equal(t, 1, state.list.Cursor())
+	assert.Equal(t, 0, state.list.Cursor())
+	assert.Equal(t, 3, state.list.Visible(13).Offset)
 
 	_, ok = state.Scroll(struct{}{}, keymap.Up)
 	assert.False(t, ok)
-	assert.Equal(t, 1, state.list.Cursor())
+	assert.Equal(t, 3, state.list.Visible(13).Offset)
 }
 
 // TestScrollTo covers a press or a drag on the view's scrollbar, which shows the window it asks for
-// with the cursor kept on its row, and the window of another bar, which the view does not take.
+// with the cursor left on its track, and the window of another bar, which the view does not take.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
 
@@ -166,11 +167,11 @@ func TestScrollTo(t *testing.T) {
 	require.True(t, ok)
 	landTrackPages(t, state, cmd)
 	assert.Equal(t, 100, state.list.Visible(13).Offset)
-	assert.Equal(t, 100, state.list.Cursor())
+	assert.Equal(t, 0, state.list.Cursor())
 
 	_, ok = state.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: 13})
 	assert.False(t, ok)
-	assert.Equal(t, 100, state.list.Cursor())
+	assert.Equal(t, 100, state.list.Visible(13).Offset)
 }
 
 // runCommands runs cmd and the commands of every batch it delivers, and returns the messages

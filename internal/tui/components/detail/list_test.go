@@ -24,7 +24,7 @@ func TestListLand(t *testing.T) {
 	t.Parallel()
 
 	tracks := library.DetailTracks()
-	list := List{Pos: paging.Position{Cursor: 20, Offset: 0}}
+	list := List{Pos: paging.Position{Cursor: 20, Offset: 0, Free: false}}
 
 	list.Land(tracks, nil)
 
@@ -45,7 +45,7 @@ func TestListLand(t *testing.T) {
 func TestListStart(t *testing.T) {
 	t.Parallel()
 
-	list := List{Err: errDetailGone, Tracks: library.DetailTracks(), Pos: paging.Position{Cursor: 4, Offset: 2}, Gen: 1}
+	list := List{Err: errDetailGone, Tracks: library.DetailTracks(), Pos: paging.Position{Cursor: 4, Offset: 2, Free: false}, Gen: 1}
 
 	list.Start(3)
 
@@ -64,7 +64,7 @@ func TestListMoveAndPoint(t *testing.T) {
 	assert.Equal(t, 1, list.Pos.Cursor)
 
 	list.Point(9)
-	assert.Equal(t, paging.Position{Cursor: 9, Offset: 6}, list.Pos)
+	assert.Equal(t, paging.Position{Cursor: 9, Offset: 6, Free: false}, list.Pos)
 }
 
 // TestListDoubleClick covers a double-click on a track row, which points at the track and plays
@@ -106,7 +106,7 @@ func TestTrackRows(t *testing.T) {
 func TestListResize(t *testing.T) {
 	t.Parallel()
 
-	list := List{Tracks: make([]catalog.Track, 30), Pos: paging.Position{Cursor: 20, Offset: 0}}
+	list := List{Tracks: make([]catalog.Track, 30), Pos: paging.Position{Cursor: 20, Offset: 0, Free: false}}
 	list.Resize(29)
 
 	assert.Equal(t, TrackRows(29), list.Rows)
@@ -117,8 +117,8 @@ func TestListResize(t *testing.T) {
 var errDetailGone = errors.New("detail gone")
 
 // TestListScrollTo covers a press or a drag on the detail's scrollbar, which shows the window it
-// asks for with the cursor kept on its row, and the window of another bar, which the list does not
-// take.
+// asks for with the cursor left on its track, and the window of another bar, which the list does
+// not take. The wheel scrolls the window 3 rows, and a key's move brings the cursor back into view.
 func TestListScrollTo(t *testing.T) {
 	t.Parallel()
 
@@ -126,8 +126,14 @@ func TestListScrollTo(t *testing.T) {
 	list.Point(1)
 
 	assert.True(t, list.ScrollTo(scrollbar.To{ID: barID{}, First: 5, Visible: 4}))
-	assert.Equal(t, paging.Position{Cursor: 6, Offset: 5}, list.Pos)
+	assert.Equal(t, paging.Position{Cursor: 1, Offset: 5, Free: true}, list.Pos)
 
 	assert.False(t, list.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: 4}))
-	assert.Equal(t, paging.Position{Cursor: 6, Offset: 5}, list.Pos)
+	assert.Equal(t, paging.Position{Cursor: 1, Offset: 5, Free: true}, list.Pos)
+
+	list.Wheel(keymap.Up)
+	assert.Equal(t, paging.Position{Cursor: 1, Offset: 2, Free: true}, list.Pos, "3 rows up")
+
+	list.Move(keymap.Down)
+	assert.Equal(t, paging.Position{Cursor: 2, Offset: 2, Free: false}, list.Pos, "the cursor shows again")
 }

@@ -6,7 +6,6 @@ package detail
 import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -155,7 +154,7 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 
 	list := page.List
 	visible := area.Height - table.HeaderRows
-	offset := paging.Scrolled(list.Pos.Offset, list.Pos.Cursor, visible, len(list.Tracks))
+	offset := list.Pos.Shown(visible, len(list.Tracks))
 
 	for i := range visible {
 		at := offset + i

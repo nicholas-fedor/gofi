@@ -48,7 +48,7 @@ func footer(t *testing.T, r *mouseRig) string {
 //   - a drag of the thumb keeps it under the pointer and moves the window with it.
 //   - a step of the wheel over the bar scrolls 3 rows.
 //
-// The cursor keeps its row on the screen through each.
+// The cursor stays on Moon Safari, which a click picked first, through each, out of view and back.
 func TestScrollbarMouse(t *testing.T) {
 	t.Parallel()
 
@@ -56,6 +56,9 @@ func TestScrollbarMouse(t *testing.T) {
 		r := newMouseRig(t, 120, 36)
 		require.Equal(t, "1–25 of 1,046", footer(t, r))
 		require.Equal(t, "▐", string([]rune(r.Lines()[barTop])[barCol]), "the bar shows")
+		r.Click(r.Cell("Moon Safari"))
+		synctest.Wait()
+		require.True(t, selected(t, r.Rig, "Moon Safari"))
 
 		r.Send(tea.MouseClickMsg{X: barCol, Y: barBottom, Button: tea.MouseLeft, Mod: 0})
 		r.Send(tea.MouseReleaseMsg{X: barCol, Y: barBottom, Button: tea.MouseLeft, Mod: 0})
@@ -67,6 +70,7 @@ func TestScrollbarMouse(t *testing.T) {
 		r.Send(tea.MouseReleaseMsg{X: barCol, Y: barTop + 1, Button: tea.MouseLeft, Mod: 0})
 		synctest.Wait()
 		assert.Equal(t, "1–25 of 1,046", footer(t, r), "the thumb dragged back to the top")
+		assert.True(t, selected(t, r.Rig, "Moon Safari"), "the cursor stayed on its album")
 
 		r.Wheel(barCol, barTop+10, tea.MouseWheelDown)
 		synctest.Wait()

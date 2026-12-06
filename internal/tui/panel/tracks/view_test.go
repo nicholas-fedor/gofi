@@ -337,7 +337,7 @@ func TestTracksNotes(t *testing.T) {
 			name:    "rows loading",
 			browser: emptyTracks,
 			land:    &pageMsg{Err: nil, Key: designtest.ServerKey, Page: page, Index: 0, Gen: 1},
-			pos:     paging.Position{Cursor: 99, Offset: 90},
+			pos:     paging.Position{Cursor: 99, Offset: 90, Free: false},
 			want: map[int]string{
 				0:  "╭─ Tracks 100+ ─────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
 				12: "│  Track 99                 Artist              Album                     3:00▐│",

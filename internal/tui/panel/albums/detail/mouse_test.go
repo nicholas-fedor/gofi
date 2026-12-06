@@ -161,7 +161,8 @@ func TestDetailDoubleClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestDetailScroll covers the wheel over a track moving the cursor, and the wheel elsewhere.
+// TestDetailScroll covers the wheel over a track, which scrolls the tracks 3 rows and leaves the
+// cursor on its track, and the wheel elsewhere.
 func TestDetailScroll(t *testing.T) {
 	t.Parallel()
 
@@ -170,14 +171,15 @@ func TestDetailScroll(t *testing.T) {
 	cmd, ok := s.Scroll(widget.RowZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 1, s.list.Pos.Cursor)
+	assert.Equal(t, 0, s.list.Pos.Cursor)
+	assert.Equal(t, max(min(3, len(s.list.Tracks)-s.list.Rows), 0), s.list.Pos.Offset)
 
 	_, ok = s.Scroll(widget.BackZone{}, keymap.Down)
 	assert.False(t, ok)
 }
 
 // TestDetailScrollTo covers a press or a drag on the detail's scrollbar, drawn where its tracks
-// overflow a short panel. It shows the window the bar asks for, with the cursor kept on its row.
+// overflow a short panel. It shows the window the bar asks for, with the cursor left on its track.
 // The window of another bar is not the detail's.
 func TestDetailScrollTo(t *testing.T) {
 	t.Parallel()
@@ -199,7 +201,7 @@ func TestDetailScrollTo(t *testing.T) {
 
 	assert.True(t, s.ScrollTo(scrollbar.To{ID: bar.ID, First: 3, Visible: bar.Visible}))
 	assert.Equal(t, 3, s.list.Pos.Offset)
-	assert.Equal(t, 3, s.list.Pos.Cursor)
+	assert.Equal(t, 0, s.list.Pos.Cursor)
 
 	assert.False(t, s.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: bar.Visible}))
 }

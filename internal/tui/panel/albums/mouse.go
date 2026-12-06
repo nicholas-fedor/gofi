@@ -190,8 +190,8 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	return s.detail.Pick(tag, pick)
 }
 
-// Scroll acts on a step of the wheel over a row or a card. Over a row it moves the cursor as the
-// arrow keys do. Over a card it moves the cursor a card row. An open menu, and then the album
+// Scroll acts on a step of the wheel over a row or a card. Over a row it scrolls the list 3 rows
+// and leaves the cursor on its album. Over a card it moves the cursor a card row. An open menu, and then the album
 // detail, take the steps while they show.
 //
 // Parameters:
@@ -212,7 +212,9 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 
 	switch tag.(type) {
 	case rowZone:
-		return s.listKey(key)
+		s.albums.Wheel(key)
+
+		return s.load(), true
 	case cardZone:
 		s.grid.Key(key, s.albums)
 

@@ -210,7 +210,8 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 }
 
 // Scroll acts on a step of the wheel over a row, a card or a track of the detail. Over a row or a
-// track, it moves the cursor as the arrow keys do. Over a card, it moves the cursor a card row.
+// track, it scrolls the list 3 rows and leaves the cursor where it is. Over a card, it moves the
+// cursor a card row.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -230,7 +231,9 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 
 	switch tag.(type) {
 	case rowZone:
-		return s.listingKey(key)
+		s.playlists.Wheel(key)
+
+		return s.load(), true
 	case cardZone:
 		cmd, _ := s.gridKey(key)
 
