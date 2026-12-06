@@ -31,6 +31,24 @@ func (p *Position) Point(index, rows, count int) {
 	p.Offset = Scrolled(p.Offset, index, rows, count)
 }
 
+// ScrollTo shows the window that starts at first, as a scrollbar asks. The cursor moves with it,
+// so it keeps its row on the screen.
+//
+// Parameters:
+//   - first: the first row to show, which is kept within the rows the list holds.
+//   - visible: how many rows show.
+//   - count: how many rows the list holds.
+func (p *Position) ScrollTo(first, visible, count int) {
+	if visible <= 0 {
+		return
+	}
+
+	row := min(max(p.Cursor-p.Offset, 0), visible-1)
+
+	p.Offset = max(min(first, count-visible), 0)
+	p.Cursor = max(min(p.Offset+row, count-1), 0)
+}
+
 // Scrolled returns the first visible row that keeps cursor in view. It leaves no blank rows
 // below the last row while the rows fill the view, so a view that grew shows as many rows as fit.
 //

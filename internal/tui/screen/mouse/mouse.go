@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
@@ -85,6 +86,8 @@ type Mouse struct {
 	// zones are the zones of the frame on screen, which the update loop keeps after every
 	// message.
 	zones canvas.Zones
+	// bar is the drag of a scrollbar while one is under way.
+	bar scrollbar.Drag
 	// drag is the drag of the progress bar while one is under way.
 	drag player.SeekDrag
 	// on reports whether gofi takes the mouse, as ui.mouse says.
@@ -105,7 +108,8 @@ func New(deps *Deps) *Mouse {
 	return &Mouse{
 		at: time.Time{}, last: nil, clock: deps.Clock, state: deps.State, size: deps.Size, key: deps.Key,
 		focus: deps.Focus, panel: deps.Panel, keys: deps.Keys, upNext: deps.UpNext, dialogs: deps.Dialogs,
-		toasts: deps.Toasts, help: deps.Help, end: deps.End, zones: nil, drag: player.SeekDrag{}, on: deps.On,
+		toasts: deps.Toasts, help: deps.Help, end: deps.End, zones: nil, drag: player.SeekDrag{}, bar: scrollbar.Drag{},
+		on: deps.On,
 	}
 }
 
@@ -154,10 +158,16 @@ func (m *Mouse) Msg(msg tea.Msg) (tea.Cmd, bool) {
 	case tea.MouseClickMsg:
 		return m.mouseDown(tea.Mouse(msg)), true
 	case tea.MouseMotionMsg:
+		if to, ok := m.bar.Move(msg.Y); ok {
+			return m.scrollTo(to), true
+		}
+
 		m.drag.Move(msg.X, m.state().Duration)
 
 		return nil, true
 	case tea.MouseReleaseMsg:
+		m.bar.End()
+
 		return m.drag.End(msg.X, m.state().Duration, m.keys), true
 	case tea.MouseWheelMsg:
 		return m.mouseWheel(tea.Mouse(msg)), true
@@ -178,7 +188,7 @@ func (m *Mouse) On() bool {
 // Reset forgets the zones, the last click and the drag, as for a TUI that opens on another
 // terminal.
 func (m *Mouse) Reset() {
-	m.at, m.last, m.zones, m.drag = time.Time{}, nil, nil, player.SeekDrag{}
+	m.at, m.last, m.zones, m.drag, m.bar = time.Time{}, nil, nil, player.SeekDrag{}, scrollbar.Drag{}
 }
 
 // clickTag clicks a zone. A click with shift held on a row of a view whose rows the user picks
@@ -288,6 +298,10 @@ func (m *Mouse) leftClick(at tea.Mouse) tea.Cmd {
 		return nil
 	}
 
+	if cmd, ok := m.barPress(&zone, at.Y); ok {
+		return cmd
+	}
+
 	return m.clickTag(zone.Tag, at.Mod)
 }
 
@@ -301,7 +315,7 @@ func (m *Mouse) leftClick(at tea.Mouse) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
-	m.drag = player.SeekDrag{}
+	m.drag, m.bar = player.SeekDrag{}, scrollbar.Drag{}
 
 	switch at.Button {
 	case tea.MouseLeft:

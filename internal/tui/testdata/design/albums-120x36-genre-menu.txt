@@ -16,17 +16,17 @@
 │  ▲ Plex      sign in ││  Homogenic                               Björk                       │ Shoegaze             ││
 │  + Add source        ││  Ágætis byrjun                           Sigur Rós                   │ Trip hop             ││
 │                      ││  Mm..Food                                MF DOOM                     ╰──────────────────────╯│
-│                      ││  Vespertine                              Björk                             2001   12   55:39 │
-│                      ││  Geogaddi                                Boards of Canada                  2002   23   66:07 │
-│                      ││  Hounds of Love                          Kate Bush                         1985   12   47:36 │
-│                      ││  Loveless                                My Bloody Valentine               1991   11   48:36 │
-│                      ││  Ambient 1: Music for Airports           Brian Eno                         1978    4   48:27 │
-│                      ││  The Low End Theory                      A Tribe Called Quest              1991   14   48:03 │
-│                      ││  Untrue                                  Burial                            2007   13   50:42 │
-│                      ││  Discovery                               Daft Punk                         2001   14   60:50 │
-│                      ││  Heaven or Las Vegas                     Cocteau Twins                     1990   10   37:47 │
-│                      ││  Pink Moon                               Nick Drake                        1972   11   28:22 │
-│  ⚙ Settings          ││  Kind of Blue                            Miles Davis                       1959    5   45:44 │
+│                      ││  Vespertine                              Björk                             2001   12   55:39▐│
+│                      ││  Geogaddi                                Boards of Canada                  2002   23   66:07▐│
+│                      ││  Hounds of Love                          Kate Bush                         1985   12   47:36▐│
+│                      ││  Loveless                                My Bloody Valentine               1991   11   48:36▐│
+│                      ││  Ambient 1: Music for Airports           Brian Eno                         1978    4   48:27▐│
+│                      ││  The Low End Theory                      A Tribe Called Quest              1991   14   48:03▐│
+│                      ││  Untrue                                  Burial                            2007   13   50:42▐│
+│                      ││  Discovery                               Daft Punk                         2001   14   60:50▐│
+│                      ││  Heaven or Las Vegas                     Cocteau Twins                     1990   10   37:47▐│
+│                      ││  Pink Moon                               Nick Drake                        1972   11   28:22▐│
+│  ⚙ Settings          ││  Kind of Blue                            Miles Davis                       1959    5   45:44▐│
 ╰──────────────────────╯╰────────────────────────────────────────────────────────────────────────────── 1–25 of 2,104 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
 │           Dissolved Girl                              ╭─────╮                                         Man Next Door  │

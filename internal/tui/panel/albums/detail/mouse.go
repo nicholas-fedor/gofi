@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -168,4 +169,15 @@ func (d *Detail) Scroll(tag any, key string) (tea.Cmd, bool) {
 	d.list.Move(key)
 
 	return nil, true
+}
+
+// ScrollTo shows the window of tracks a press or a drag on the detail's scrollbar asks for.
+//
+// Parameters:
+//   - to: the window.
+//
+// Returns:
+//   - bool: whether the window is of the detail's scrollbar.
+func (d *Detail) ScrollTo(to scrollbar.To) bool {
+	return d.list.ScrollTo(to)
 }

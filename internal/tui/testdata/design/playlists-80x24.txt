@@ -3,19 +3,19 @@
 ╭─ Playlists 14 ──  ≡ List  ▦ Grid  ────────────── YouTube ▾ · Source order ▾ ─╮
 │  Playlist                           Owner                  Videos     Length │
 │───────────────────────────────────────────────────────────────────────────── │
-│▶ Liked Music                        nick                      412   27:48:10 │
-│  Liked Videos                       nick                    1,287   96:14:37 │
-│  Late Night Trip Hop                nick                       48    3:21:40 │
-│  KEXP Live Performances             KEXP                      268   98:41:12 │
-│  Boiler Room: Ambient               Boiler Room                34   41:52:08 │
-│  Warp Records Essentials            Warp Records               52    4:06:31 │
-│  COLORS SHOW                        COLORS                     96    5:38:22 │
-│  Blue Note Classics                 Blue Note Records          75    6:02:47 │
-│  Solid Steel Radio Shows            Ninja Tune                 18   17:44:09 │
-│  Running                            nick                       31    1:58:44 │
-│  Sunday Morning Jazz                nick                       26    2:14:05 │
-│  Chillhop Essentials Summer 2026    Chillhop Music             40    1:42:18 │
-│  Ambient Works                      nick                       22    3:48:51 │
+│▶ Liked Music                        nick                      412   27:48:10▐│
+│  Liked Videos                       nick                    1,287   96:14:37▐│
+│  Late Night Trip Hop                nick                       48    3:21:40▐│
+│  KEXP Live Performances             KEXP                      268   98:41:12▐│
+│  Boiler Room: Ambient               Boiler Room                34   41:52:08▐│
+│  Warp Records Essentials            Warp Records               52    4:06:31▐│
+│  COLORS SHOW                        COLORS                     96    5:38:22▐│
+│  Blue Note Classics                 Blue Note Records          75    6:02:47▐│
+│  Solid Steel Radio Shows            Ninja Tune                 18   17:44:09▐│
+│  Running                            nick                       31    1:58:44▐│
+│  Sunday Morning Jazz                nick                       26    2:14:05▐│
+│  Chillhop Essentials Summer 2026    Chillhop Music             40    1:42:18▐│
+│  Ambient Works                      nick                       22    3:48:51▐│
 ╰───────────────────────────────────────────────────────────────── 1–13 of 14 ─╯
 ── Now playing ───────────────────────────────────────────────────────── Next ──
    Dissolved Girl                 ╭─────╮                       Man Next Door   

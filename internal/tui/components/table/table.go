@@ -146,6 +146,20 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, tbl *Table, pal *style.Palette) 
 	}
 }
 
+// Gutter returns the cells beside a table's rows that its rule and its rows leave free: the last
+// column of the area, from the first row down. A scrollbar runs there.
+//
+// Parameters:
+//   - area: the area the table takes, its header and rule included.
+//
+// Returns:
+//   - layout.Rect: one column, as tall as the rows that show.
+func Gutter(area *layout.Rect) layout.Rect {
+	return layout.Rect{
+		Col: area.Col + area.Width - 1, Row: area.Row + HeaderRows, Width: 1, Height: area.Height - HeaderRows,
+	}
+}
+
 // MarkRows marks the visible rows of tbl that hold a value, each with the tag of its place
 // in the listing. So a click on a row selects it. Note rows, such as a loading row, get no zone.
 //

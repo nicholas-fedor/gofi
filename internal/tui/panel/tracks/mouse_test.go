@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -152,6 +153,24 @@ func TestScroll(t *testing.T) {
 	_, ok = state.Scroll(struct{}{}, keymap.Up)
 	assert.False(t, ok)
 	assert.Equal(t, 1, state.list.Cursor())
+}
+
+// TestScrollTo covers a press or a drag on the view's scrollbar, which shows the window it asks for
+// with the cursor kept on its row, and the window of another bar, which the view does not take.
+func TestScrollTo(t *testing.T) {
+	t.Parallel()
+
+	state, _, _ := shownTracks(t, 250, 250)
+
+	cmd, ok := state.ScrollTo(scrollbar.To{ID: listBar{}, First: 100, Visible: 13})
+	require.True(t, ok)
+	landTrackPages(t, state, cmd)
+	assert.Equal(t, 100, state.list.Visible(13).Offset)
+	assert.Equal(t, 100, state.list.Cursor())
+
+	_, ok = state.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: 13})
+	assert.False(t, ok)
+	assert.Equal(t, 100, state.list.Cursor())
 }
 
 // runCommands runs cmd and the commands of every batch it delivers, and returns the messages

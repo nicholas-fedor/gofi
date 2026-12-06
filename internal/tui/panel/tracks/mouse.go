@@ -9,11 +9,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
+
+// listBar names the scrollbar of the Tracks view in its [scrollbar.Zone].
+type listBar struct{}
 
 // rowZone is a row of the Tracks view. A click selects the track, and a double-click plays it.
 // The wheel moves the cursor.
@@ -180,6 +184,25 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	cmd, _ := s.Key(key, "")
 
 	return cmd, true
+}
+
+// ScrollTo shows the window of tracks a press or a drag on the view's scrollbar asks for. The
+// cursor moves with it, so it keeps its row on the screen.
+//
+// Parameters:
+//   - to: the window.
+//
+// Returns:
+//   - tea.Cmd: the commands for the tracks the view may now show, or nil.
+//   - bool: whether the window is of the view's scrollbar.
+func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
+	if _, ok := to.ID.(listBar); !ok {
+		return nil, false
+	}
+
+	s.list.ScrollTo(to.First, to.Visible)
+
+	return s.load(), true
 }
 
 // point puts the cursor on a track a click picked, keeping the rows that show where they are.

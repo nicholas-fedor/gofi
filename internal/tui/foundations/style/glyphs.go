@@ -26,6 +26,8 @@ const (
 	GlyphSelected = "▎"
 	// GlyphFavorite marks a favorite in a row's marker cell and after the player's title.
 	GlyphFavorite = "*"
+	// GlyphScroll draws a list's scrollbar, its track and its thumb, in the right half of the cell.
+	GlyphScroll = "▐"
 )
 
 // Glyphs of the controls, from the design's glyph inventory.

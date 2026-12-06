@@ -340,8 +340,8 @@ func TestTracksNotes(t *testing.T) {
 			pos:     paging.Position{Cursor: 99, Offset: 90},
 			want: map[int]string{
 				0:  "╭─ Tracks 100+ ─────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
-				12: "│  Track 99                 Artist              Album                     3:00 │",
-				13: "│  …                                                                           │",
+				12: "│  Track 99                 Artist              Album                     3:00▐│",
+				13: "│  …                                                                          ▐│",
 				16: "╰───────────────────────────────────────────────────────────── 91–100 of 100+ ─╯",
 			},
 		},

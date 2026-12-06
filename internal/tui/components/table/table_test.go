@@ -130,3 +130,12 @@ func TestArrowed(t *testing.T) {
 	assert.Equal(t, columns, Arrowed(columns, 5, false), "a place past the columns")
 	assert.Equal(t, "Title", columns[0].Title, "the columns given stay")
 }
+
+// TestGutter covers the cells beside a table's rows: the area's last column, from below the header
+// and its rule to the bottom.
+func TestGutter(t *testing.T) {
+	t.Parallel()
+
+	area := layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27}
+	assert.Equal(t, layout.Rect{Col: 118, Row: 4, Width: 1, Height: 25}, Gutter(&area))
+}

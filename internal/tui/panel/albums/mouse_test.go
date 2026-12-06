@@ -14,6 +14,7 @@ import (
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -152,6 +153,25 @@ func TestScroll(t *testing.T) {
 	assert.Equal(t, library.AlbumsCursor+1+cols, s.albums.Cursor())
 
 	_, ok = s.Scroll(columnZone{Order: catalog.SortName}, keymap.Down)
+	assert.False(t, ok)
+}
+
+// TestScrollTo covers a press or a drag on the list's scrollbar, which shows the window it asks for
+// with the cursor kept on its row. The window of another bar is not the view's. While the album
+// detail shows, its scrollbar's window goes to it.
+func TestScrollTo(t *testing.T) {
+	t.Parallel()
+
+	s, _ := boardState(t)
+	row := s.albums.Cursor() - s.albums.Visible(25).Offset
+
+	cmd, ok := s.ScrollTo(scrollbar.To{ID: listBar{}, First: 400, Visible: 25})
+	require.True(t, ok)
+	settle(t, s, cmd)
+	assert.Equal(t, 400, s.albums.Visible(25).Offset)
+	assert.Equal(t, 400+row, s.albums.Cursor())
+
+	_, ok = s.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: 25})
 	assert.False(t, ok)
 }
 

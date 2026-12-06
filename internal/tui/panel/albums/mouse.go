@@ -12,11 +12,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
+
+// listBar names the scrollbar of the Albums list in its [scrollbar.Zone].
+type listBar struct{}
 
 // rowZone is a row of the Albums list. A click selects it and a double-click opens it. The wheel
 // over it moves the cursor.
@@ -234,6 +238,29 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 	}
 
 	s.grid.Key(key, s.albums)
+
+	return s.load(), true
+}
+
+// ScrollTo shows the window of albums a press or a drag on the list's scrollbar asks for, or of
+// tracks on the open detail's. The cursor moves with it, so it keeps its row on the screen.
+//
+// Parameters:
+//   - to: the window.
+//
+// Returns:
+//   - tea.Cmd: the commands for the albums the list may now show, or nil.
+//   - bool: whether the window is of the view's scrollbar.
+func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
+	if s.detail.Showing() {
+		return nil, s.detail.ScrollTo(to)
+	}
+
+	if _, ok := to.ID.(listBar); !ok {
+		return nil, false
+	}
+
+	s.albums.ScrollTo(to.First, to.Visible)
 
 	return s.load(), true
 }

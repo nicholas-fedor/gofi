@@ -37,6 +37,9 @@ type AddZone struct{}
 // BackZone is the back hint of a detail, which goes back to the list it opened from.
 type BackZone struct{}
 
+// barID names the scrollbar of a detail's tracks in its [scrollbar.Zone].
+type barID struct{}
+
 // Play returns the command of a Play or a Shuffle button: it plays items from the first, and the
 // Shuffle button turns shuffle on first.
 //

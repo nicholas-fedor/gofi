@@ -173,3 +173,28 @@ func TestRangeText(t *testing.T) {
 	assert.Equal(t, "489–500 of 500+", RangeText(488, 13, 500, "500+"), "rows not loaded yet are left out")
 	assert.Empty(t, RangeText(0, 13, 0, ""), "an empty list has no range")
 }
+
+// TestPositionScrollTo covers the window a scrollbar asks for. The cursor moves with it and keeps
+// its row on the screen. The window stays within the rows, and a panel that shows no rows keeps
+// the position as it is.
+func TestPositionScrollTo(t *testing.T) {
+	t.Parallel()
+
+	pos := Position{Cursor: 12, Offset: 10}
+
+	pos.ScrollTo(30, 5, 100)
+	assert.Equal(t, Position{Cursor: 32, Offset: 30}, pos)
+
+	pos.ScrollTo(99, 5, 100)
+	assert.Equal(t, Position{Cursor: 97, Offset: 95}, pos, "the last window")
+
+	pos.ScrollTo(-4, 5, 100)
+	assert.Equal(t, Position{Cursor: 2, Offset: 0}, pos)
+
+	pos.ScrollTo(50, 0, 100)
+	assert.Equal(t, Position{Cursor: 2, Offset: 0}, pos, "no rows show")
+
+	off := Position{Cursor: 40, Offset: 0}
+	off.ScrollTo(10, 5, 100)
+	assert.Equal(t, Position{Cursor: 14, Offset: 10}, off, "a cursor out of view lands on the window's last row")
+}

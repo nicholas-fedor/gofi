@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -99,6 +100,10 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	table.Draw(cv, &inside, &tbl, pal)
 	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return rowZone{Index: index} })
 	markColumns(cv, inside.Row, cols, &s.order)
+	scrollbar.Draw(cv, &scrollbar.Bar{
+		ID: listBar{}, Track: table.Gutter(&inside), First: pos.Offset, Visible: visible,
+		Total: s.list.Extent(), Focused: !pal.Blurred,
+	}, pal)
 	s.pickers.Draw(cv, area, menus, pal)
 }
 

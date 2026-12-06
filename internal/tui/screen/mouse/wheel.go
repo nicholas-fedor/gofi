@@ -58,6 +58,10 @@ func (m *Mouse) mouseWheel(at tea.Mouse) tea.Cmd {
 		return m.dialogs.Scroll(key, width, height)
 	}
 
+	if cmd, ok := m.barWheel(zone.Tag, key); ok {
+		return cmd
+	}
+
 	if cmd, ok := m.zoneScroll(zone.Tag, key); ok {
 		return cmd
 	}

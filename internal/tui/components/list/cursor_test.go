@@ -130,3 +130,58 @@ func TestFailureRow(t *testing.T) {
 	l.Move("G")
 	assert.Equal(t, 99, l.Cursor(), "a listing that starts over reaches the rows that loaded")
 }
+
+// TestScrollTo covers the window a scrollbar asks for. The cursor moves with it, so it keeps its
+// row on the screen, and the window stops at the listing's last rows.
+func TestScrollTo(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	l := newList(100, 10, &asked)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	l.Point(3)
+
+	l.ScrollTo(40, 10)
+	assert.Equal(t, 43, l.Cursor(), "the cursor keeps its row")
+	assert.Equal(t, 40, l.Visible(10).Offset)
+
+	l.ScrollTo(500, 10)
+	assert.Equal(t, 90, l.Visible(10).Offset, "the last window")
+	assert.Equal(t, 93, l.Cursor())
+
+	l.ScrollTo(-5, 10)
+	assert.Equal(t, 0, l.Visible(10).Offset)
+	assert.Equal(t, 3, l.Cursor())
+}
+
+// TestVisibleTrail covers a listing whose last row is followed by a trail row, such as a new
+// playlist's. With the cursor on the trail row, the window shows it.
+func TestVisibleTrail(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	l := newList(20, 10, &asked)
+	l.Trail(1)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+
+	l.Move("G")
+	require.Equal(t, 20, l.Cursor())
+	assert.Equal(t, 11, l.Visible(10).Offset, "the trail row shows")
+}
+
+// TestExtent covers the rows a scrollbar counts: the rows that loaded while more may follow, and
+// the trail row once the listing's end is known.
+func TestExtent(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	l := newList(20, 10, &asked)
+	l.Trail(1)
+	assert.Equal(t, 0, l.Extent(), "nothing loaded")
+
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	assert.Equal(t, 21, l.Extent())
+}

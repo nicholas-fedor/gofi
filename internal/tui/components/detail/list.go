@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
@@ -107,6 +108,24 @@ func (l *List) Point(index int) {
 func (l *List) Resize(height int) {
 	l.Rows = TrackRows(height)
 	l.Pos.Offset = paging.Scrolled(l.Pos.Offset, l.Pos.Cursor, l.Rows, len(l.Tracks))
+}
+
+// ScrollTo shows the window of tracks that a press or a drag on the detail's scrollbar asks for.
+// The cursor moves with it, so it keeps its row on the screen.
+//
+// Parameters:
+//   - to: the window.
+//
+// Returns:
+//   - bool: whether the window is of the detail's scrollbar.
+func (l *List) ScrollTo(to scrollbar.To) bool {
+	if _, ok := to.ID.(barID); !ok {
+		return false
+	}
+
+	l.Pos.ScrollTo(to.First, to.Visible, len(l.Tracks))
+
+	return true
 }
 
 // Start readies the list for tracks asked for in a generation. It drops the tracks loaded so far

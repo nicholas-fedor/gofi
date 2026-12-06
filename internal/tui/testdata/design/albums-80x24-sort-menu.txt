@@ -3,19 +3,19 @@
 ╭─ Albums 1,046 ──  ≡ List  ▦ Grid  ────────────── Local ▾ · Recently added ▾ ─╮
 │  Album                            Artist                 ╭────────────────╮h │
 │──────────────────────────────────────────────────────────│ Recently added │─ │
-│▶ Mezzanine                        Massive Attack         │ Name           │3 │
-│  Dummy                            Portishead             │ Artist         │6 │
-│  Moon Safari                      Air                    │ Year           │6 │
-│  Endtroducing.....                DJ Shadow              │ Most played    │3 │
-│  In Rainbows                      Radiohead              │ Genre          │9 │
-│  Kid A                            Radiohead              │ Tracks         │6 │
-│  Donuts                           J Dilla                │ Length         │6 │
-│  Since I Left You                 The Avalanches         │────────────────│5 │
-│  Selected Ambient Works 85–92     Aphex Twin             │ Favorites only │6 │
-│  Music Has the Right to Children  Boards of Canada       ╰────────────────╯4 │
-│  Blue Lines                       Massive Attack                1991   45:01 │
-│  Homogenic                        Björk                         1997   43:35 │
-│  Ágætis byrjun                    Sigur Rós                     1999   71:50 │
+│▶ Mezzanine                        Massive Attack         │ Name           │3▐│
+│  Dummy                            Portishead             │ Artist         │6▐│
+│  Moon Safari                      Air                    │ Year           │6▐│
+│  Endtroducing.....                DJ Shadow              │ Most played    │3▐│
+│  In Rainbows                      Radiohead              │ Genre          │9▐│
+│  Kid A                            Radiohead              │ Tracks         │6▐│
+│  Donuts                           J Dilla                │ Length         │6▐│
+│  Since I Left You                 The Avalanches         │────────────────│5▐│
+│  Selected Ambient Works 85–92     Aphex Twin             │ Favorites only │6▐│
+│  Music Has the Right to Children  Boards of Canada       ╰────────────────╯4▐│
+│  Blue Lines                       Massive Attack                1991   45:01▐│
+│  Homogenic                        Björk                         1997   43:35▐│
+│  Ágætis byrjun                    Sigur Rós                     1999   71:50▐│
 ╰────────────────────────────────────────────────────────────── 1–13 of 1,046 ─╯
 ── Now playing ───────────────────────────────────────────────────────── Next ──
    Dissolved Girl                 ╭─────╮                       Man Next Door   

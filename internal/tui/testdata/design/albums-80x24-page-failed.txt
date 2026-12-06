@@ -3,19 +3,19 @@
 ╭─ Albums 500+ ───  ≡ List  ▦ Grid  ────────── Navidrome ▾ · Recently added ▾ ─╮
 │  Album                            Artist                        Year  Length │
 │───────────────────────────────────────────────────────────────────────────── │
-│  Unknown Pleasures                Joy Division                  1979   39:24 │
-│  Loveless                         My Bloody Valentine           1991   48:36 │
-│  Disintegration                   The Cure                      1989   71:47 │
-│  Spiderland                       Slint                         1991   39:36 │
-│  Doolittle                        Pixies                        1989   38:38 │
-│  Hunky Dory                       David Bowie                   1971   41:50 │
-│  Low                              David Bowie                   1977   38:26 │
-│  Pink Moon                        Nick Drake                    1972   28:22 │
-│  Blue                             Joni Mitchell                 1971   36:15 │
-│  A Love Supreme                   John Coltrane                 1965   33:02 │
-│  Maggot Brain                     Funkadelic                    1971   36:52 │
-│  Horses                           Patti Smith                   1975   43:10 │
-│  × load failed · ctrl+r                                                      │
+│  Unknown Pleasures                Joy Division                  1979   39:24▐│
+│  Loveless                         My Bloody Valentine           1991   48:36▐│
+│  Disintegration                   The Cure                      1989   71:47▐│
+│  Spiderland                       Slint                         1991   39:36▐│
+│  Doolittle                        Pixies                        1989   38:38▐│
+│  Hunky Dory                       David Bowie                   1971   41:50▐│
+│  Low                              David Bowie                   1977   38:26▐│
+│  Pink Moon                        Nick Drake                    1972   28:22▐│
+│  Blue                             Joni Mitchell                 1971   36:15▐│
+│  A Love Supreme                   John Coltrane                 1965   33:02▐│
+│  Maggot Brain                     Funkadelic                    1971   36:52▐│
+│  Horses                           Patti Smith                   1975   43:10▐│
+│  × load failed · ctrl+r                                                     ▐│
 ╰──────────────────────────────────────────────────────────── 489–500 of 500+ ─╯
 ── Now playing ───────────────────────────────────────────────────────── Next ──
    Dissolved Girl                 ╭─────╮                       Man Next Door   

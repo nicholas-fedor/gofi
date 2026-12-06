@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
@@ -114,3 +115,19 @@ func TestListResize(t *testing.T) {
 
 // errDetailGone is the failure the tests give a list's tracks.
 var errDetailGone = errors.New("detail gone")
+
+// TestListScrollTo covers a press or a drag on the detail's scrollbar, which shows the window it
+// asks for with the cursor kept on its row, and the window of another bar, which the list does not
+// take.
+func TestListScrollTo(t *testing.T) {
+	t.Parallel()
+
+	list := List{Tracks: library.DetailTracks(), Rows: 4, Loaded: true}
+	list.Point(1)
+
+	assert.True(t, list.ScrollTo(scrollbar.To{ID: barID{}, First: 5, Visible: 4}))
+	assert.Equal(t, paging.Position{Cursor: 6, Offset: 5}, list.Pos)
+
+	assert.False(t, list.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: 4}))
+	assert.Equal(t, paging.Position{Cursor: 6, Offset: 5}, list.Pos)
+}

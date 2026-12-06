@@ -70,6 +70,18 @@ The panels' borders hold more controls:
 
 In the source, sort and add source menus and Browse's picker menus, a click chooses an entry, and a click outside closes the menu. In a dialog, a click on a field focuses it and a click on a button presses it. In Add YouTube and Edit YouTube, a click on the **Browser cookies** or **Google account** row checks or unchecks it, a click on a dimmed field checks its row, a click on the browser or profile picker opens its menu, and a click on an entry chooses it. In Import M3U/PLS, a click on a station checks or unchecks it. The wheel moves through the stations of Import M3U/PLS and the open browser or profile menu of Add YouTube and Edit YouTube. Every other dialog drops the wheel. While a menu or dialog is open, clicks elsewhere do nothing else.
 
+## Scrollbars
+
+A list that runs past the rows the panel shows has a scrollbar in its last column, just inside the panel's right border. The thumb's size shows how much of the list fits, and its place shows where the rows on screen sit in it. It shows in the accent color while its panel has the focus. The Albums and Playlists lists, the album and playlist details and the Tracks view have one.
+
+| On the scrollbar | Does                                                                                    |
+|------------------|-----------------------------------------------------------------------------------------|
+| A click          | Jumps there, with the thumb's middle under the pointer                                  |
+| A drag           | Moves the list as the pointer moves, keeping the point you grabbed under it             |
+| The wheel        | Scrolls the list 3 rows a notch, with the cursor staying on the same row of the screen |
+
+A list whose rows all fit has no scrollbar. In a list that loads as you scroll, the scrollbar covers the rows loaded so far and grows as more come in.
+
 ## Context Menus
 
 A right click on a track in the Tracks view, the album detail or the search's results puts the cursor on it and opens its menu below the pointer, titled with the track. The menu opens above the pointer near the panel's bottom, and to its left near the panel's right edge.

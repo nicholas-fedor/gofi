@@ -56,8 +56,23 @@ func (l *List[T]) Trail(rows int) {
 	l.trail = max(rows, 0)
 }
 
+// ScrollTo shows the window that starts at first, as a scrollbar asks. The cursor moves with it,
+// so it keeps its row on the screen, and stays within the rows that have loaded.
+//
+// Parameters:
+//   - first: the first row to show.
+//   - visible: how many rows the panel shows.
+func (l *List[T]) ScrollTo(first, visible int) {
+	count, bound := l.reach()
+
+	l.pos.ScrollTo(first, visible, bound)
+
+	l.pos.Cursor = max(min(l.pos.Cursor, count-1), 0)
+}
+
 // Visible returns where the cursor and the first visible row are for a panel that shows visible
-// rows, scrolled to show the cursor. It changes nothing: the update loop keeps the position.
+// rows, scrolled to show the cursor. It changes nothing: the update loop keeps the position. The
+// rows that follow the listing's last row count, as the cursor reaches them.
 //
 // Parameters:
 //   - visible: how many rows the panel shows.
@@ -65,10 +80,26 @@ func (l *List[T]) Trail(rows int) {
 // Returns:
 //   - paging.Position: the cursor and the first visible row.
 func (l *List[T]) Visible(visible int) paging.Position {
+	_, bound := l.reach()
+
 	return paging.Position{
 		Cursor: l.pos.Cursor,
-		Offset: paging.Scrolled(l.pos.Offset, l.pos.Cursor, visible, l.Bound()),
+		Offset: paging.Scrolled(l.pos.Offset, l.pos.Cursor, visible, bound),
 	}
+}
+
+// Extent returns how many rows a scrollbar counts: the rows that have loaded and the rows that
+// follow the listing's last row once its end is known.
+//
+// Returns:
+//   - int: the rows.
+func (l *List[T]) Extent() int {
+	length, more := l.Length()
+	if more {
+		return length
+	}
+
+	return length + l.trail
 }
 
 // keepCursor keeps the cursor within the rows it reaches and scrolls the list to show it.

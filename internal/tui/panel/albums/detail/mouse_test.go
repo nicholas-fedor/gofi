@@ -11,8 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -172,6 +174,34 @@ func TestDetailScroll(t *testing.T) {
 
 	_, ok = s.Scroll(widget.BackZone{}, keymap.Down)
 	assert.False(t, ok)
+}
+
+// TestDetailScrollTo covers a press or a drag on the detail's scrollbar, drawn where its tracks
+// overflow a short panel. It shows the window the bar asks for, with the cursor kept on its row.
+// The window of another bar is not the detail's.
+func TestDetailScrollTo(t *testing.T) {
+	t.Parallel()
+
+	s := detailBoard(t)
+	s.list.Point(0)
+
+	cv := detailCanvas(t, s, &playback.State{}, 120, 20)
+
+	var bar scrollbar.Zone
+
+	for _, zone := range cv.Zones() {
+		if tag, ok := zone.Tag.(scrollbar.Zone); ok {
+			bar = tag
+		}
+	}
+
+	require.NotNil(t, bar.ID, "the tracks overflow, so the bar shows")
+
+	assert.True(t, s.ScrollTo(scrollbar.To{ID: bar.ID, First: 3, Visible: bar.Visible}))
+	assert.Equal(t, 3, s.list.Pos.Offset)
+	assert.Equal(t, 3, s.list.Pos.Cursor)
+
+	assert.False(t, s.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: bar.Visible}))
 }
 
 // TestDetailPlayZonePlay covers the Play and Shuffle buttons' play:

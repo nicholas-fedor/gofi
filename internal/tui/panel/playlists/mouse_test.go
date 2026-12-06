@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -95,6 +96,31 @@ func TestListZones(t *testing.T) {
 	} {
 		assert.False(t, handled)
 	}
+}
+
+// TestScrollTo covers a press or a drag on the list's scrollbar, which shows the window it asks
+// for with the cursor kept on its row. The window of another bar is not the view's, and while a
+// detail shows, a window of the list's bar goes to the detail, which does not take it.
+func TestScrollTo(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+	r.s.playlists.Point(1)
+
+	cmd, ok := r.s.ScrollTo(scrollbar.To{ID: listBar{}, First: 4, Visible: 5})
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	assert.Equal(t, 4, r.s.playlists.Visible(5).Offset)
+	assert.Equal(t, 5, r.s.playlists.Cursor())
+
+	_, ok = r.s.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: 5})
+	assert.False(t, ok)
+
+	r.openAt(t, 0)
+
+	_, ok = r.s.ScrollTo(scrollbar.To{ID: listBar{}, First: 0, Visible: 5})
+	assert.False(t, ok, "the detail's bar is another")
 }
 
 // TestContext covers a right click on a playlist's row or card selecting it and giving its title

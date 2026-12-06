@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -159,7 +160,7 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 	for i := range visible {
 		at := offset + i
 		if at >= len(list.Tracks) {
-			return
+			break
 		}
 
 		row := first + i
@@ -177,6 +178,11 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 		table.DrawRow(cv, row, &tbl, &data, &styles)
 		cv.Mark(area.Col, row, area.Width-1, 1, RowZone{Index: at})
 	}
+
+	scrollbar.Draw(cv, &scrollbar.Bar{
+		ID: barID{}, Track: table.Gutter(area), First: offset, Visible: visible, Total: len(list.Tracks),
+		Focused: !pal.Blurred,
+	}, pal)
 }
 
 // noteOf returns the one row a detail shows in place of its tracks: that they failed to load, that

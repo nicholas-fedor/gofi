@@ -12,21 +12,21 @@
 │  SOURCES           7 ││                                                                                              │
 │  ● Local             ││      Title                       Artist                          Source               Played │
 │  ● Jellyfin          ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│  ● Navidrome      11 ││▶  ♪  Dissolved Girl              Massive Attack                  YouTube           2 min ago │
-│  ▲ Plex      sign in ││   ♪  Teardrop                    Massive Attack                  YouTube           8 min ago │
-│  ● YouTube        14 ││   ◎  Bonobo - Kerala             SomaFM · Groove Salad           Internet radio      1 h ago │
-│  + Add source        ││   ◎  Tycho - Awake               SomaFM · Groove Salad           Internet radio      1 h ago │
-│                      ││   ♪  Reckoner                    Radiohead                       Local               3 h ago │
-│                      ││   ♪  Glory Box                   Portishead                      Navidrome           3 h ago │
-│                      ││   ♪  Roygbiv                     Boards of Canada                Local             yesterday │
-│                      ││   ♪  Svefn-g-englar              Sigur Rós                       Local             yesterday │
-│                      ││   ◎  Four Tet - Baby             NTS Radio 1                     Internet radio    yesterday │
-│                      ││   ♪  Hyperballad                 Björk                           YouTube                 Sun │
-│                      ││   ♪  Kiara                       Bonobo                          YouTube                 Sun │
-│                      ││   ♪  Unfinished Sympathy         Massive Attack                  Local                   Fri │
-│                      ││   ♪  Teardrop                    Massive Attack                  source removed        2 Oct │
-│                      ││   ♪  Archangel                   Burial                          Navidrome            28 Sep │
-│  ⚙ Settings          ││   ♪  So What                     Miles Davis                     Local           14 Aug 2025 │
+│  ● Navidrome      11 ││▶  ♪  Dissolved Girl              Massive Attack                  YouTube           2 min ago▐│
+│  ▲ Plex      sign in ││   ♪  Teardrop                    Massive Attack                  YouTube           8 min ago▐│
+│  ● YouTube        14 ││   ◎  Bonobo - Kerala             SomaFM · Groove Salad           Internet radio      1 h ago▐│
+│  + Add source        ││   ◎  Tycho - Awake               SomaFM · Groove Salad           Internet radio      1 h ago▐│
+│                      ││   ♪  Reckoner                    Radiohead                       Local               3 h ago▐│
+│                      ││   ♪  Glory Box                   Portishead                      Navidrome           3 h ago▐│
+│                      ││   ♪  Roygbiv                     Boards of Canada                Local             yesterday▐│
+│                      ││   ♪  Svefn-g-englar              Sigur Rós                       Local             yesterday▐│
+│                      ││   ◎  Four Tet - Baby             NTS Radio 1                     Internet radio    yesterday▐│
+│                      ││   ♪  Hyperballad                 Björk                           YouTube                 Sun▐│
+│                      ││   ♪  Kiara                       Bonobo                          YouTube                 Sun▐│
+│                      ││   ♪  Unfinished Sympathy         Massive Attack                  Local                   Fri▐│
+│                      ││   ♪  Teardrop                    Massive Attack                  source removed        2 Oct▐│
+│                      ││   ♪  Archangel                   Burial                          Navidrome            28 Sep▐│
+│  ⚙ Settings          ││   ♪  So What                     Miles Davis                     Local           14 Aug 2025▐│
 ╰──────────────────────╯╰────────────────────────────────────────────────────────────────────────────── 1–15 of 1,204 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
 │           Dissolved Girl *                            ╭─────╮                                         Man Next Door  │

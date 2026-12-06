@@ -3,19 +3,19 @@
 ╭─ Albums 2,104 ──  ≡ List  ▦ Grid  ────────── Navidrome ▾ · Recently added ▾ ─╮
 │  Album                            Artist                        Year  Length │
 │───────────────────────────────────────────────────────────────────────────── │
-│  Protection                       Massive Attack                1994   50:13 │
-│  Third                            Portishead                    2008   49:18 │
-│  Tomorrow’s Harvest               Boards of Canada              2013   62:00 │
-│  Talkie Walkie                    Air                           2004   37:36 │
-│  The Private Press                DJ Shadow                     2002   59:47 │
-│  Amnesiac                         Radiohead                     2001   43:57 │
-│  …                                                                           │
-│  …                                                                           │
-│  …                                                                           │
-│  …                                                                           │
-│  …                                                                           │
-│  …                                                                           │
-│  …                                                                           │
+│  Protection                       Massive Attack                1994   50:13▐│
+│  Third                            Portishead                    2008   49:18▐│
+│  Tomorrow’s Harvest               Boards of Canada              2013   62:00▐│
+│  Talkie Walkie                    Air                           2004   37:36▐│
+│  The Private Press                DJ Shadow                     2002   59:47▐│
+│  Amnesiac                         Radiohead                     2001   43:57▐│
+│  …                                                                          ▐│
+│  …                                                                          ▐│
+│  …                                                                          ▐│
+│  …                                                                          ▐│
+│  …                                                                          ▐│
+│  …                                                                          ▐│
+│  …                                                                          ▐│
 ╰──────────────────────────────────────────────────────────── 95–107 of 2,104 ─╯
 ── Now playing ───────────────────────────────────────────────────────── Next ──
    Dissolved Girl                 ╭─────╮                       Man Next Door   
