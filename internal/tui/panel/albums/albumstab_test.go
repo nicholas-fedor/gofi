@@ -199,7 +199,8 @@ func TestAlbumGridInModel(t *testing.T) {
 
 // TestGridCardZones covers the cards of the Albums grid at both layouts.
 //
-// A click selects a card, and a double-click opens its album. The wheel moves a card row.
+// A click selects a card, and a double-click opens its album. The wheel scrolls the grid a card
+// row and leaves the cursor on its card.
 func TestGridCardZones(t *testing.T) {
 	t.Parallel()
 
@@ -219,13 +220,13 @@ func TestGridCardZones(t *testing.T) {
 
 			r.Wheel(col, row, tea.MouseWheelDown)
 
-			at, col, row = focusedCard(t, r, files.Listing)
-			assert.Equal(t, 2+cols, at, "the wheel moves a card row")
+			_, below := r.Cell(files.Listing[2+cols].Title)
+			assert.Equal(t, row, below, "the wheel scrolls the grid a card row")
 
 			r.Wheel(col, row, tea.MouseWheelUp)
 
 			at, _, _ = focusedCard(t, r, files.Listing)
-			assert.Equal(t, 2, at)
+			assert.Equal(t, 2, at, "the cursor stays on its card")
 
 			col, row = r.Cell("Dummy")
 			r.DoubleClick(col, row)

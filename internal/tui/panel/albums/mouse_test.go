@@ -132,8 +132,8 @@ func TestDoubleClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestScroll covers the wheel over a row, which scrolls the list 3 rows and leaves the cursor on
-// its album. Over a card it moves the cursor a card row. Elsewhere it does nothing.
+// TestScroll covers the wheel over a row, which scrolls the list 3 rows, and over a card, which
+// scrolls the grid a card row. Both leave the cursor on its album. Elsewhere it does nothing.
 func TestScroll(t *testing.T) {
 	t.Parallel()
 
@@ -149,11 +149,15 @@ func TestScroll(t *testing.T) {
 
 	showGrid(s, fullWidth, fullHeight)
 
+	before, _ := s.grid.Span(fullWidth, fullHeight, s.albums.Cursor(), s.albums.Bound())
+
 	cmd, ok = s.Scroll(cardZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settle(t, s, cmd)
 	cols, _ := gridShape(t, s, fullWidth, fullHeight)
-	assert.Equal(t, library.AlbumsCursor+cols, s.albums.Cursor())
+	after, _ := s.grid.Span(fullWidth, fullHeight, s.albums.Cursor(), s.albums.Bound())
+	assert.Equal(t, library.AlbumsCursor, s.albums.Cursor())
+	assert.Equal(t, before+cols, after, "the grid scrolls a card row")
 
 	_, ok = s.Scroll(columnZone{Order: catalog.SortName}, keymap.Down)
 	assert.False(t, ok)
@@ -176,6 +180,36 @@ func TestScrollTo(t *testing.T) {
 
 	_, ok = s.ScrollTo(scrollbar.To{ID: "other", First: 0, Visible: 25})
 	assert.False(t, ok)
+}
+
+// TestScrollToGrid covers a press or a drag on the grid's scrollbar, which the drawn grid marks.
+// The grid shows the card rows from the one nearest the row the bar asks for, and the cursor stays
+// on its album.
+func TestScrollToGrid(t *testing.T) {
+	t.Parallel()
+
+	s, _ := boardState(t)
+	cursor := s.albums.Cursor()
+
+	showGrid(s, fullWidth, fullHeight)
+
+	var bar scrollbar.Zone
+
+	for _, zone := range listCanvas(t, s, fullWidth, fullHeight).Zones() {
+		if found, ok := zone.Tag.(scrollbar.Zone); ok {
+			bar = found
+		}
+	}
+
+	require.NotNil(t, bar.ID, "the albums run past the grid")
+
+	cmd, ok := s.ScrollTo(scrollbar.To{ID: bar.ID, First: 3 * bar.Visible, Visible: bar.Visible})
+	require.True(t, ok)
+	settle(t, s, cmd)
+
+	first, cards := s.grid.Span(fullWidth, fullHeight, s.albums.Cursor(), s.albums.Bound())
+	assert.Equal(t, 3*cards, first, "the card rows three windows down show")
+	assert.Equal(t, cursor, s.albums.Cursor())
 }
 
 // TestScrollSideways covers a sideways step of the wheel over a card, which moves the cursor a

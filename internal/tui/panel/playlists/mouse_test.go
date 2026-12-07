@@ -16,9 +16,12 @@ import (
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -122,6 +125,44 @@ func TestScrollTo(t *testing.T) {
 
 	_, ok = r.s.ScrollTo(scrollbar.To{ID: listBar{}, First: 0, Visible: 5})
 	assert.False(t, ok, "the detail's bar is another")
+}
+
+// TestScrollToGrid covers a press or a drag on the grid's scrollbar, in a panel one card row tall.
+// The grid shows the card rows from the one nearest the row the bar asks for, and the cursor stays
+// on its playlist.
+func TestScrollToGrid(t *testing.T) {
+	t.Parallel()
+
+	// height fits one card row, 13 rows tall, inside the border.
+	const height = 16
+
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+	r.s.grid.Key(keymap.ViewToggle, r.s.playlists)
+	r.s.grid.Fit(fullWidth, height)
+
+	pal := designtest.Palette(t)
+	frame := view.Frame{Playback: new(playlists.YouTubePlayback()), Marks: favoriteRefs{}, Control: nil, Covers: noCovers{}}
+	cv := canvas.New(fullWidth, height, pal.Base)
+	r.s.panel(cv, &layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: height}, &frame, boardLook(pal, "YouTube"), pal)
+
+	var bar scrollbar.Zone
+
+	for _, zone := range cv.Zones() {
+		if found, ok := zone.Tag.(scrollbar.Zone); ok {
+			bar = found
+		}
+	}
+
+	require.NotNil(t, bar.ID, "the playlists run past one card row")
+
+	cmd, ok := r.s.ScrollTo(scrollbar.To{ID: bar.ID, First: bar.Visible, Visible: bar.Visible})
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+
+	first, cards := r.s.grid.Span(fullWidth, height, r.s.playlists.Cursor(), r.s.playlists.Bound())
+	assert.Equal(t, cards, first, "the second card row shows")
+	assert.Zero(t, r.s.playlists.Cursor())
 }
 
 // TestContext covers a right click on a playlist's row or card selecting it and giving its title

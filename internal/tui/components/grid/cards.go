@@ -8,6 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -49,6 +51,9 @@ const (
 //   - the loading and failure notes take the place of the first card that did not load.
 //
 // The cursor draws an outline around its card. Each card is marked with the tag cards gives it.
+// The cards keep a column apart while the panel leaves room for that beside the scrollbar, and
+// touch otherwise. The scrollbar runs in the panel's last column while more card rows follow than
+// show.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -57,11 +62,12 @@ const (
 //   - cards: what the cards show.
 //   - pal: the styles to draw with.
 func DrawCards(cv *canvas.Canvas, area, inside *layout.Rect, cards *Cards, pal *style.Palette) {
-	cols := gridSizeOf(area.Width, area.Height).cols
+	size := gridSizeOf(area.Width, area.Height)
+	cols, gap := size.cols, gapIn(inside.Width, size.cols)
 
 	for i := range cards.Shown {
 		box := layout.Rect{
-			Col:    inside.Col + i%cols*(cardBoxWidth+cardGap),
+			Col:    inside.Col + i%cols*(cardBoxWidth+gap),
 			Row:    inside.Row + i/cols*cardHeight,
 			Width:  cardBoxWidth,
 			Height: cardHeight,
@@ -70,7 +76,7 @@ func DrawCards(cv *canvas.Canvas, area, inside *layout.Rect, cards *Cards, pal *
 		row := &cards.Shown[i]
 
 		if len(row.Note) > 0 {
-			drawCardNote(cv, &box, inside.Col+inside.Width, row.Note)
+			drawCardNote(cv, &box, inside.Col+inside.Width-1, row.Note)
 
 			continue
 		}
@@ -85,6 +91,29 @@ func DrawCards(cv *canvas.Canvas, area, inside *layout.Rect, cards *Cards, pal *
 		drawCard(cv, &box, row, &styles, cards.Cover(&album), pal)
 		cv.Mark(box.Col, box.Row, box.Width, box.Height, cards.Tag(cards.First+i))
 	}
+
+	scrollbar.Draw(cv, &scrollbar.Bar{
+		ID: gridBar{}, Track: scrollbar.Column(inside), First: cards.First / cols * cardHeight,
+		Visible: size.rows * cardHeight, Total: paging.CardRows(cards.Rows.Bound(), cols) * cardHeight,
+		Focused: !pal.Blurred,
+	}, pal)
+}
+
+// gapIn returns the blank columns between two cards across the inside of a panel: one while the
+// cards, their gaps and the scrollbar's column fit, and none otherwise.
+//
+// Parameters:
+//   - width: the width of the inside of the panel.
+//   - cols: how many cards fit across.
+//
+// Returns:
+//   - int: the gap.
+func gapIn(width, cols int) int {
+	if cols*cardBoxWidth+(cols-1)*cardGap+1 <= width {
+		return cardGap
+	}
+
+	return 0
 }
 
 // CardTile returns the size of a card's cover in the grid, from the grid board.
@@ -173,12 +202,12 @@ func focusCard(cv *canvas.Canvas, box *layout.Rect, styles *table.Styles, pal *s
 // drawCardNote draws a loading or failure note in place of a card. It starts from the card's
 // first text cell on its top row. So the note for the first card sits on the panel's first row,
 // as the list's does. The cards after it stay blank, so the note may run past its card, up to
-// the inside of the panel.
+// the panel's last column, where the scrollbar runs.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - box: the card the note takes the place of.
-//   - end: the column just right of the panel's inside.
+//   - end: the panel's last column, which the note stops before.
 //   - note: the segments of the note.
 func drawCardNote(cv *canvas.Canvas, box *layout.Rect, end int, note []style.Segment) {
 	col := box.Col + 1

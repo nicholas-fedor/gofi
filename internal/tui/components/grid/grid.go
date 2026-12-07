@@ -20,10 +20,13 @@ type State struct {
 	// size is how many cards fit across and down the main panel, as Fit last measured it.
 	size gridSize
 	// top is the first visible card row. The grid scrolls it only as far as keeps the cursor's row
-	// in view.
+	// in view, unless a scrollbar or the wheel moved it.
 	top int
 	// on reports whether the grid shows in place of the list.
 	on bool
+	// free reports whether a scrollbar or the wheel moved the card rows away from the cursor's
+	// row, so they need not show it.
+	free bool
 }
 
 // gridSize is how many cards fit across and down a panel.
@@ -47,7 +50,8 @@ const (
 	// cardHeight is the height of a card with its outline. Card rows follow one another with no
 	// blank row between them.
 	cardHeight = cardArtRows + cardTextRows + style.BorderCells
-	// cardGap is the blank column between two cards.
+	// cardGap is the blank column between two cards, where the panel leaves room for it beside
+	// the scrollbar.
 	cardGap = 1
 )
 
@@ -66,7 +70,7 @@ const (
 // Returns:
 //   - Grid: the grid.
 func New() State {
-	return State{size: gridSize{cols: 1, rows: 1}, top: 0, on: false}
+	return State{size: gridSize{cols: 1, rows: 1}, top: 0, on: false, free: false}
 }
 
 // Fit measures the main panel the grid draws in, after a resize or a layout change.
@@ -130,22 +134,21 @@ func (g *State) On() bool {
 //   - rows: the rows the grid shows, whose cursor the list and the grid share.
 //   - index: the card.
 func (g *State) Point(rows *list.List[catalog.Album], index int) {
-	cardRows := paging.CardRows(rows.Bound(), g.size.cols)
-
-	// The grid scrolls from the rows it drew, which kept the cursor in view.
-	g.top = paging.Scrolled(g.top, rows.Cursor()/g.size.cols, g.size.rows, cardRows)
+	// The grid scrolls from the rows it drew.
+	g.top, g.free = g.shownTop(g.size, rows.Cursor(), rows.Bound()), false
 	rows.Point(index)
 
-	g.top = paging.Scrolled(g.top, index/g.size.cols, g.size.rows, cardRows)
+	g.top = paging.Scrolled(g.top, index/g.size.cols, g.size.rows, paging.CardRows(rows.Bound(), g.size.cols))
 }
 
 // Rewind scrolls the grid back to its first card row, as a new listing does.
 func (g *State) Rewind() {
-	g.top = 0
+	g.top, g.free = 0, false
 }
 
-// Span returns which cards a panel shows: the first card of the first card row that keeps the
-// cursor's row in view, and how many cards fit. It changes nothing.
+// Span returns which cards a panel shows: the first card of the first card row in view, and how
+// many cards fit. The card rows keep the cursor's row in view unless a scrollbar or the wheel
+// moved them. It changes nothing.
 //
 // Parameters:
 //   - width: the width of the panel, including its border.
@@ -160,9 +163,8 @@ func (g *State) Rewind() {
 //nolint:nonamedreturns // Same-type returns need names.
 func (g *State) Span(width, height, cursor, bound int) (first, cards int) {
 	size := gridSizeOf(width, height)
-	rows := paging.CardRows(bound, size.cols)
 
-	return paging.Scrolled(g.top, cursor/size.cols, size.rows, rows) * size.cols, size.cols * size.rows
+	return g.shownTop(size, cursor, bound) * size.cols, size.cols * size.rows
 }
 
 // Visible returns how many cards the grid shows at once, which the rows around the cursor are
@@ -204,7 +206,7 @@ func (g *State) shown(rows *list.List[catalog.Album], width, height int) []catal
 // Parameters:
 //   - rows: the rows the list and the grid show, whose cursor the list and the grid share.
 func (g *State) toggle(rows *list.List[catalog.Album]) {
-	g.on = !g.on
+	g.on, g.free = !g.on, false
 	if !g.on {
 		return
 	}

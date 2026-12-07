@@ -68,8 +68,9 @@ const (
 	nowViewTileRows = 16
 	// panelArtRow is the first row of the covers in the main panel.
 	panelArtRow = 3
-	// nextCardCol is how far the second album card's cover starts right of the first's.
-	nextCardCol = 19
+	// nextCardCol is how far the second album card's cover starts right of the first's. The cards
+	// touch at 120x36, which leaves the panel's last column to the scrollbar.
+	nextCardCol = 18
 	// detailArtInset is how far the album detail's cover starts inside its panel's border.
 	detailArtInset = 1
 	// compactTop is how many rows the header and the tab strip take above the compact main panel.

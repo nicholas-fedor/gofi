@@ -30,7 +30,7 @@ type rowZone struct {
 }
 
 // cardZone is a card of the Albums grid. A click selects it and a double-click opens it. The
-// wheel over it moves the cursor a card row.
+// wheel over it scrolls the grid a card row.
 type cardZone struct {
 	// Index is the album's place in the listing.
 	Index int
@@ -190,9 +190,9 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	return s.detail.Pick(tag, pick)
 }
 
-// Scroll acts on a step of the wheel over a row or a card. Over a row it scrolls the list 3 rows
-// and leaves the cursor on its album. Over a card it moves the cursor a card row. An open menu, and then the album
-// detail, take the steps while they show.
+// Scroll acts on a step of the wheel over a row or a card. Over a row it scrolls the list 3 rows,
+// and over a card the grid a card row, and both leave the cursor on its album. An open menu, and
+// then the album detail, take the steps while they show.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -216,7 +216,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 
 		return s.load(), true
 	case cardZone:
-		s.grid.Key(key, s.albums)
+		s.grid.Wheel(key, s.albums)
 
 		return s.load(), true
 	default:
@@ -244,8 +244,8 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 	return s.load(), true
 }
 
-// ScrollTo shows the window of albums a press or a drag on the list's scrollbar asks for, or of
-// tracks on the open detail's. The cursor moves with it, so it keeps its row on the screen.
+// ScrollTo shows the window a press or a drag on a scrollbar asks for: albums on the list's or
+// the grid's, or tracks on the open detail's. The cursor stays on its row.
 //
 // Parameters:
 //   - to: the window.
@@ -256,6 +256,10 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	if s.detail.Showing() {
 		return nil, s.detail.ScrollTo(to)
+	}
+
+	if s.grid.ScrollTo(to, s.albums) {
+		return s.load(), true
 	}
 
 	if _, ok := to.ID.(listBar); !ok {

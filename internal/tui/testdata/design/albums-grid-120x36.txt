@@ -1,32 +1,32 @@
   gofi › Albums                        / Search artists, albums, tracks…                                        ? help  
 ╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ─────────────────── source Local ▾ · sort Recently added ▾ ─╮
-│  ♫ Artists         1 ││                                      ╭────────────────╮                                      │
-│▎ ◉ Albums          2 ││                                      │                │                                      │
-│  ♪ Tracks          3 ││                                      │                │                                      │
-│  ◇ Playlists       4 ││                                      │                │                                      │
-│  ≡ Queue 18        5 ││                                      │                │                                      │
-│  ◎ Radio           6 ││                                      │                │                                      │
-│  ☆ Favorites         ││                                      │                │                                      │
-│  ↺ Recently played   ││                                      │                │                                      │
-│                      ││                                      │                │                                      │
-│  SOURCES           7 ││ ▶ Mezzanine        Dummy             │Moon Safari     │  Endtroducing...…   In Rainbows      │
-│▎ ● Local       1,046 ││ Massive Attack     Portishead        │Air             │  DJ Shadow          Radiohead        │
-│  × Jellyfin  offline ││ 1998               1994              │1998            │  1996               2007             │
-│  ● Navidrome   2,104 ││                                      ╰────────────────╯                                      │
-│  ▲ Plex      sign in ││                                                                                              │
-│  + Add source        ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││                                                                                              │
-│                      ││ Kid A              Donuts             Since I Left You   Selected Ambien…   Music Has the R… │
-│                      ││ Radiohead          J Dilla            The Avalanches     Aphex Twin         Boards of Canada │
-│                      ││ 2000               2006               2000               1992               1998             │
-│                      ││                                                                                              │
-│  ⚙ Settings          ││                                                                                              │
+│  ♫ Artists         1 ││                                    ╭────────────────╮                                       ▐│
+│▎ ◉ Albums          2 ││                                    │                │                                       ▐│
+│  ♪ Tracks          3 ││                                    │                │                                       ▐│
+│  ◇ Playlists       4 ││                                    │                │                                       ▐│
+│  ≡ Queue 18        5 ││                                    │                │                                       ▐│
+│  ◎ Radio           6 ││                                    │                │                                       ▐│
+│  ☆ Favorites         ││                                    │                │                                       ▐│
+│  ↺ Recently played   ││                                    │                │                                       ▐│
+│                      ││                                    │                │                                       ▐│
+│  SOURCES           7 ││ ▶ Mezzanine       Dummy            │Moon Safari     │ Endtroducing...…  In Rainbows         ▐│
+│▎ ● Local       1,046 ││ Massive Attack    Portishead       │Air             │ DJ Shadow         Radiohead           ▐│
+│  × Jellyfin  offline ││ 1998              1994             │1998            │ 1996              2007                ▐│
+│  ● Navidrome   2,104 ││                                    ╰────────────────╯                                       ▐│
+│  ▲ Plex      sign in ││                                                                                             ▐│
+│  + Add source        ││                                                                                             ▐│
+│                      ││                                                                                             ▐│
+│                      ││                                                                                             ▐│
+│                      ││                                                                                             ▐│
+│                      ││                                                                                             ▐│
+│                      ││                                                                                             ▐│
+│                      ││                                                                                             ▐│
+│                      ││                                                                                             ▐│
+│                      ││ Kid A             Donuts            Since I Left You  Selected Ambien…  Music Has the R…    ▐│
+│                      ││ Radiohead         J Dilla           The Avalanches    Aphex Twin        Boards of Canada    ▐│
+│                      ││ 2000              2006              2000              1992              1998                ▐│
+│                      ││                                                                                             ▐│
+│  ⚙ Settings          ││                                                                                             ▐│
 ╰──────────────────────╯╰────────────────────────────────────────────────────────────────────────────── 1–10 of 1,046 ─╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
 │           Dissolved Girl                              ╭─────╮                                         Man Next Door  │

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -73,6 +74,7 @@ func TestArt(t *testing.T) {
 //   - the card under the cursor outlined, with its title in the accent.
 //   - a note in place of a card, cut at the panel's inside.
 //   - a zone with the caller's tag on each card but the note.
+//   - the scrollbar in the last column, with the cards touching to leave room for it.
 func TestDrawCards(t *testing.T) {
 	t.Parallel()
 
@@ -108,7 +110,7 @@ func TestDrawCards(t *testing.T) {
 	}, pal)
 
 	lines := strings.Split(cv.Plain(), "\n")
-	step := cardBoxWidth + cardGap
+	step := cardBoxWidth + gapIn(inside.Width, gridSizeOf(fullWidth, fullHeight).cols)
 	titleRow := inside.Row + cardTitleRow
 
 	assert.True(t, strings.HasPrefix(string([]rune(lines[titleRow])[inside.Col+1:]), style.GlyphPlaying+" "+albums[0].Title))
@@ -126,5 +128,18 @@ func TestDrawCards(t *testing.T) {
 		tags[zone.Tag] = true
 	}
 
-	assert.Equal(t, map[any]bool{0: true, 1: true, 2: true}, tags)
+	bar := scrollbar.Zone{ID: gridBar{}, First: 0, Visible: 2 * cardHeight, Total: 210 * cardHeight}
+	assert.Equal(t, map[any]bool{0: true, 1: true, 2: true, bar: true}, tags, "the 1,046 albums run past the panel")
+	assert.Equal(t, "▐", string([]rune(lines[inside.Row])[inside.Col+inside.Width-1]), "the bar takes the last column")
+}
+
+// TestGapIn covers the gap between cards: a column while the cards, their gaps and the
+// scrollbar's column fit across the panel, and none when the cards alone fill it, as on the
+// 120x36 board.
+func TestGapIn(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, 0, gapIn(94, 5), "five cards and four gaps leave no column for the bar")
+	assert.Equal(t, 1, gapIn(95, 5))
+	assert.Equal(t, 1, gapIn(60, 3))
 }

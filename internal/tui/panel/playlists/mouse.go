@@ -26,7 +26,7 @@ type rowZone struct {
 }
 
 // cardZone is a card of the Playlists grid. A click selects it and a double-click opens it. The
-// wheel moves the cursor a card row.
+// wheel scrolls the grid a card row.
 type cardZone struct {
 	// Index is the playlist's place in the listing.
 	Index int
@@ -210,8 +210,8 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 }
 
 // Scroll acts on a step of the wheel over a row, a card or a track of the detail. Over a row or a
-// track, it scrolls the list 3 rows and leaves the cursor where it is. Over a card, it moves the
-// cursor a card row.
+// track, it scrolls the list 3 rows, and over a card the grid a card row. Each leaves the cursor
+// where it is.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -235,9 +235,9 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 
 		return s.load(), true
 	case cardZone:
-		cmd, _ := s.gridKey(key)
+		s.grid.Wheel(key, s.playlists)
 
-		return cmd, true
+		return s.load(), true
 	default:
 		return nil, false
 	}
@@ -263,8 +263,8 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// ScrollTo shows the window of playlists a press or a drag on the list's scrollbar asks for, or of
-// tracks on the open detail's. The cursor moves with it, so it keeps its row on the screen.
+// ScrollTo shows the window a press or a drag on a scrollbar asks for: playlists on the list's or
+// the grid's, or tracks on the open detail's. The cursor stays on its row.
 //
 // Parameters:
 //   - to: the window.
@@ -275,6 +275,10 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	if s.detail != nil {
 		return nil, s.detail.ScrollTo(to)
+	}
+
+	if s.grid.ScrollTo(to, s.playlists) {
+		return s.load(), true
 	}
 
 	if _, ok := to.ID.(listBar); !ok {

@@ -36,9 +36,9 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 
 | View            | Click                                                | Double-click                                                                                                              | Wheel                                                                                |
 |-----------------|------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| Albums          | Selects                                              | Opens the album                                                                                                           | Scrolls the list. Over cards, moves a card row. Sideways, a card                     |
+| Albums          | Selects                                              | Opens the album                                                                                                           | Scrolls the list. Over cards, a card row. Sideways, moves a card                     |
 | Album detail    | Selects a track, and clears the selection            | Plays from that track                                                                                                     | Scrolls the tracks                                                                   |
-| Playlists       | Selects                                              | Opens the playlist                                                                                                        | Scrolls the list. Over cards, moves a card row. Sideways, a card                     |
+| Playlists       | Selects                                              | Opens the playlist                                                                                                        | Scrolls the list. Over cards, a card row. Sideways, moves a card                     |
 | Playlist detail | Selects a track, and clears the selection            | Plays from that track                                                                                                     | Scrolls the tracks                                                                   |
 | Artists         | Focuses the column and selects                       | Does what `enter` does                                                                                                    | Scrolls the column under the pointer. Sideways, moves to the next or previous column |
 | Tracks          | Selects, and clears the selection. See below         | Plays from that track                                                                                                     | Scrolls the list                                                                     |
@@ -74,7 +74,7 @@ In the source, sort and add source menus and Browse's picker menus, a click choo
 
 A list that runs past the rows the panel shows has a scrollbar in its last column, just inside the panel's right border. The thumb's size shows how much of the list fits, and its place shows where the rows on screen sit in it. It shows in the accent color while its panel has the focus. These have one:
 
-- the Albums and Playlists lists and their details
+- the Albums and Playlists lists, grids and details
 - each column of the Artists view
 - the Tracks view
 - the Radio list and Browse

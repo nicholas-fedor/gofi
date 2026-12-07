@@ -410,8 +410,8 @@ func TestDrawAlbumGridStates(t *testing.T) {
 
 // TestDrawAlbumGridNoteCut covers a failure note wider than the panel, in a panel one card wide
 // and two cards tall. The note takes the place of the first album that did not load, under the
-// last one that did. It is cut at the panel's inside, so the border stays whole. The cut falls
-// within a part of the note or where one ends.
+// last one that did. It is cut before the panel's last column, where the scrollbar runs, so the
+// border stays whole. The cut falls within a part of the note or where one ends.
 func TestDrawAlbumGridNoteCut(t *testing.T) {
 	t.Parallel()
 
@@ -427,8 +427,8 @@ func TestDrawAlbumGridNoteCut(t *testing.T) {
 		// width is the width of the panel, including its border.
 		width int
 	}{
-		{"within a part", "× load failed · c", 20},
-		{"where a part ends", "× load failed", 16},
+		{"within a part", "× load failed · c", 21},
+		{"where a part ends", "× load failed", 17},
 	}
 
 	for _, tt := range tests {
@@ -445,7 +445,8 @@ func TestDrawAlbumGridNoteCut(t *testing.T) {
 			rows := strings.Split(gridCanvas(t, tt.width, height, s).Plain(), "\n")
 			row := []rune(rows[1+cardRowHeight])
 
-			assert.Equal(t, tt.note, string(row[2:tt.width-1]), "the note is cut at the panel's inside")
+			assert.Equal(t, tt.note, string(row[2:tt.width-2]), "the note is cut before the scrollbar")
+			assert.Equal(t, "▐", string(row[tt.width-2]), "the scrollbar runs in the last column")
 			assert.Equal(t, style.EdgeVertical, string(row[tt.width-1]), "the border stays whole")
 		})
 	}
