@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -244,7 +244,7 @@ func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *q
 		return 1
 	}
 
-	offset := paging.Scrolled(state.pos.Offset, state.pos.Cursor, rows.Height, len(state.stations))
+	offset := state.pos.Shown(rows.Height, len(state.stations))
 	shown := 0
 
 	for i := offset; i < len(state.stations) && shown < rows.Height; i++ {
@@ -264,6 +264,11 @@ func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *q
 
 		shown++
 	}
+
+	scrollbar.Draw(cv, &scrollbar.Bar{
+		ID: listBar{}, Track: layout.Rect{Col: rows.Col + rows.Width - 1, Row: rows.Row, Width: 1, Height: rows.Height},
+		First: offset, Visible: rows.Height, Total: len(state.stations), Focused: !pal.Blurred,
+	}, pal)
 
 	return shown
 }

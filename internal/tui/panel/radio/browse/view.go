@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -123,6 +124,12 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 
 		shown := marks{playing: &playing, streams: streams.Favorites, failed: streams.Failed}
 		drawRows(cv, &rows, state, offset, &shown, pal)
+
+		gutter := layout.Rect{Col: rows.Col + rows.Width - 1, Row: rows.Row, Width: 1, Height: rows.Height}
+		scrollbar.Draw(cv, &scrollbar.Bar{
+			ID: listBar{}, Track: gutter, First: offset, Visible: visible, Total: state.results.Extent(),
+			Focused: !pal.Blurred,
+		}, pal)
 	}
 
 	switch open := state.filters.Menu(); {

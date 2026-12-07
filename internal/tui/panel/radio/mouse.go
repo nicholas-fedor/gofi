@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -24,6 +25,9 @@ type buttonZone struct {
 	// Key is the Radio view's key the button stands for.
 	Key string
 }
+
+// listBar names the scrollbar of the station list in its [scrollbar.Zone].
+type listBar struct{}
 
 // Click acts on a click of one of the Radio view's zones. While a picker's menu of Browse shows,
 // the menu takes every click. A row selects its station, keeping the stations that show where
@@ -158,8 +162,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.withStation(play), true
 }
 
-// Scroll acts on a step of the wheel over a row: it moves the cursor, as the arrow keys do. Over
-// a picker's open menu of Browse, it moves the menu's cursor.
+// Scroll acts on a step of the wheel over a row: it scrolls the list 3 rows and leaves the cursor on
+// its station. Over a picker's open menu of Browse, it moves the menu's cursor.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -181,7 +185,30 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return s.browse.Scroll(tag, key)
 	}
 
-	s.move(key)
+	s.pos.Wheel(key, s.listRows(), len(s.stations))
+
+	return nil, true
+}
+
+// ScrollTo shows the window a press or a drag on a scrollbar asks for: of the stations, or of
+// Browse's results while Browse shows. The cursor stays on its station.
+//
+// Parameters:
+//   - to: the window.
+//
+// Returns:
+//   - tea.Cmd: the commands for the stations Browse may now show, or nil.
+//   - bool: whether the scrollbar is one of the view's.
+func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
+	if s.browse != nil && s.browse.Showing() {
+		return s.browse.ScrollTo(to)
+	}
+
+	if _, ok := to.ID.(listBar); !ok {
+		return nil, false
+	}
+
+	s.pos.ScrollTo(to.First, to.Visible, len(s.stations))
 
 	return nil, true
 }

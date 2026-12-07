@@ -40,7 +40,7 @@ func TestBrowseZoneClicks(t *testing.T) {
 	cmd, ok = r.bs.Scroll(foundZone{Index: 3}, keymap.Down)
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
-	assert.Equal(t, 4, r.bs.results.Cursor())
+	assert.Equal(t, 3, r.bs.results.Cursor(), "the wheel leaves the cursor on its station")
 
 	cmd, ok = r.bs.DoubleClick(foundZone{Index: 4})
 	require.True(t, ok)

@@ -25,7 +25,7 @@ import (
 
 // TestRadioClicks covers the mouse on the view's zones:
 //   - a click selects a station.
-//   - the wheel moves the cursor.
+//   - the wheel scrolls the list and leaves the cursor on its station.
 //   - a double-click plays a station.
 //   - a button does what its key does.
 //   - the zones that are not the view's are left to the caller.
@@ -40,10 +40,10 @@ func TestRadioClicks(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, 2, s.pos.Cursor)
 
-	cmd, ok = s.Scroll(rowZone{Index: 2}, keymap.Up)
+	cmd, ok = s.Scroll(rowZone{Index: 2}, keymap.Down)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 1, s.pos.Cursor)
+	assert.Equal(t, 2, s.pos.Cursor)
 
 	cmd, ok = s.DoubleClick(rowZone{Index: 0})
 	require.True(t, ok)

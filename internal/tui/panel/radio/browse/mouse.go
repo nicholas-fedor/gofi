@@ -8,10 +8,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
+
+// listBar names the scrollbar of the results in its [scrollbar.Zone].
+type listBar struct{}
 
 // foundZone is a station row of Browse. A click selects the station, and a double-click plays it.
 // The wheel moves the cursor.
@@ -137,7 +141,8 @@ func (s *Browser) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.whileShowing(func() tea.Cmd { return tea.Batch(s.clickRow(zone.Index), s.play()) }), true
 }
 
-// Scroll acts on a step of the wheel over a row: it moves the cursor, as the arrow keys do.
+// Scroll acts on a step of the wheel over a row: it scrolls the list 3 rows and leaves the cursor
+// on its station.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -151,7 +156,30 @@ func (s *Browser) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	return s.whileShowing(func() tea.Cmd { return s.move(key) }), true
+	return s.whileShowing(func() tea.Cmd {
+		s.results.Wheel(key)
+
+		return s.fetch()
+	}), true
+}
+
+// ScrollTo shows the window a press or a drag on the results' scrollbar asks for. The cursor stays
+// on its station.
+//
+// Parameters:
+//   - to: the window.
+//
+// Returns:
+//   - tea.Cmd: the commands for the stations the list may now show, or nil.
+//   - bool: whether the scrollbar is the results'.
+func (s *Browser) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
+	if _, ok := to.ID.(listBar); !ok {
+		return nil, false
+	}
+
+	s.results.ScrollTo(to.First, to.Visible)
+
+	return s.fetch(), true
 }
 
 // MenuClick acts on a click while a picker's menu shows. An entry takes its choice, a click in the

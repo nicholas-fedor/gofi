@@ -157,7 +157,7 @@ func TestBrowseFavoriteWithout(t *testing.T) {
 
 // TestBrowseClicks covers the mouse over Browse.
 //
-// A click on a station selects it, and the wheel moves the cursor. A double-click plays the
+// A click on a station selects it, and the wheel leaves the cursor on it. A double-click plays the
 // station. A click on the search field puts the focus in it. A click on a picker opens its menu,
 // and a click on an entry picks it. A click on the back hint goes back to the Radio list.
 func TestBrowseClicks(t *testing.T) {
@@ -192,7 +192,7 @@ func TestBrowseClicks(t *testing.T) {
 
 		col, row := r.Cell(rowName(found[3].Name))
 		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
-		assert.Contains(t, browseCursor(t, r), rowName(found[4].Name))
+		assert.Contains(t, browseCursor(t, r), rowName(found[3].Name), "the wheel leaves the cursor on its station")
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 			return len(items) == 1 && items[0].Title == "Ellinikos 93.2"

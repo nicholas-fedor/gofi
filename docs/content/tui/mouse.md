@@ -43,7 +43,7 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Artists         | Focuses the column and selects                       | Does what `enter` does                                                                                                    | Moves the column under the pointer. Sideways, moves to the next or previous column |
 | Tracks          | Selects, and clears the selection. See below         | Plays from that track                                                                                                     | Scrolls the list                                                                   |
 | Queue           | Selects, and clears the selection                    | Plays the entry                                                                                                           | Moves                                                                              |
-| Radio, Browse   | Selects                                              | Plays the station                                                                                                         | Moves                                                                              |
+| Radio, Browse   | Selects                                              | Plays the station                                                                                                         | Scrolls the list                                                                   |
 | Sources         | Focuses the card, or presses a button on it          | Presses its **Sign in** or **Test** button, **Sign in** on a SoundCloud card or a YouTube card whose Google account is on | Moves between cards                                                                |
 | Search          | Selects a result                                     | Does what `enter` does                                                                                                    | Moves                                                                              |
 | Settings        | Opens a section, moves to a row, or previews a theme | Keeps the theme                                                                                                           | Moves, and previews a theme                                                        |
@@ -72,7 +72,11 @@ In the source, sort and add source menus and Browse's picker menus, a click choo
 
 ## Scrollbars
 
-A list that runs past the rows the panel shows has a scrollbar in its last column, just inside the panel's right border. The thumb's size shows how much of the list fits, and its place shows where the rows on screen sit in it. It shows in the accent color while its panel has the focus. The Albums and Playlists lists, the album and playlist details and the Tracks view have one.
+A list that runs past the rows the panel shows has a scrollbar in its last column, just inside the panel's right border. The thumb's size shows how much of the list fits, and its place shows where the rows on screen sit in it. It shows in the accent color while its panel has the focus. These have one:
+
+- the Albums and Playlists lists and their details
+- the Tracks view
+- the Radio list and Browse
 
 | On the scrollbar | Does                                                                                    |
 |------------------|-----------------------------------------------------------------------------------------|
@@ -80,7 +84,7 @@ A list that runs past the rows the panel shows has a scrollbar in its last colum
 | A drag           | Moves the list as the pointer moves, keeping the point you grabbed under it             |
 | The wheel        | Scrolls the list 3 rows a notch                                                         |
 
-The scrollbar and the wheel scroll the list and leave the cursor on its row, even when the row scrolls out of view. The next key that moves the cursor moves it from that row and scrolls back to show it. A click on a row picks that row. Over the Albums, Playlists and Tracks lists and the album and playlist details, the wheel scrolls the list in the same way.
+The scrollbar and the wheel scroll the list and leave the cursor on its row, even when the row scrolls out of view. The next key that moves the cursor moves it from that row and scrolls back to show it. A click on a row picks that row. Over the lists that have a scrollbar, the wheel scrolls the list in the same way, even while every row fits.
 
 A list whose rows all fit has no scrollbar. Where a source does not say how many rows a list holds, the scrollbar covers the rows loaded so far and grows as more come in.
 

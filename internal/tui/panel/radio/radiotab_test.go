@@ -293,8 +293,9 @@ func TestRadioButtonClicks(t *testing.T) {
 // TestRadioZones covers the Radio view through the whole TUI with no station editor and no
 // directory.
 //
-// A click selects a station, and the wheel moves the cursor. A double-click plays a station. The
-// buttons are zones of their own and take clicks as their keys do, which open nothing here.
+// A click selects a station, and the wheel leaves the cursor on it. A double-click plays a
+// station. The buttons are zones of their own and take clicks as their keys do, which open
+// nothing here.
 func TestRadioZones(t *testing.T) {
 	t.Parallel()
 
@@ -308,8 +309,7 @@ func TestRadioZones(t *testing.T) {
 		_, nts := r.Cell("NTS Radio 1")
 		col, _ := r.Cell("NTS Radio 1")
 		r.Send(tea.MouseWheelMsg{X: col, Y: nts, Button: tea.MouseWheelUp, Mod: 0})
-		assert.False(t, onCursor(t, r, "NTS Radio 1"), "the wheel moves the cursor up a row")
-		assert.True(t, cursorOnRow(t, r, nts-1))
+		assert.True(t, onCursor(t, r, "NTS Radio 1"), "the wheel leaves the cursor on its station")
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 			return len(items) == 1 && items[0].Title == "SomaFM · Groove Salad"
@@ -350,25 +350,6 @@ func onCursor(t *testing.T, r *rig.Rig, text string) bool {
 	_, row := r.Cell(text)
 
 	return designtest.StyleAt(t, r.Rows()[row], text) == titleStyle(t, theme.SelectionFg, theme.SelectionBg)
-}
-
-// cursorOnRow reports whether the row's first cell inside the Radio panel is drawn in the selection
-// colors, as the row under the cursor is.
-//
-// Parameters:
-//   - t: the test.
-//   - r: the rig.
-//   - row: the row.
-//
-// Returns:
-//   - bool: whether the cursor rests on the row.
-func cursorOnRow(t *testing.T, r *rig.Rig, row int) bool {
-	t.Helper()
-
-	col, _ := r.Cell("NTS Radio 1")
-	cursor := designtest.SGR(designtest.Palette(t).Style(theme.SelectionFg, theme.SelectionBg, true))
-
-	return designtest.CellStyle(t, r.Rows()[row], col) == cursor
 }
 
 // TestPlayToast covers the toast of a playback error.

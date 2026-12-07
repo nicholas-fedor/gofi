@@ -277,12 +277,20 @@ func (s *State) listRows() int {
 // move moves the cursor for a list key and keeps it in view.
 //
 // Parameters:
-//   - key: the list key, or "" to only keep the cursor in range and in view.
+//   - key: the list key, or "" to only keep the cursor in range and the window within the
+//     stations, where a scrollbar or the wheel may have moved it away from the cursor.
 func (s *State) move(key string) {
 	visible := s.listRows()
 
 	s.pos.Cursor = paging.Moved(s.pos.Cursor, len(s.stations), visible, key)
-	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, visible, len(s.stations))
+
+	if key == "" {
+		s.pos.Fit(visible, len(s.stations))
+
+		return
+	}
+
+	s.pos.Show(visible, len(s.stations))
 }
 
 // observe takes in a playback snapshot. It notes whether a radio station is current. It also
