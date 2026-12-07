@@ -4,7 +4,6 @@
 package list
 
 import (
-	"cmp"
 	"context"
 
 	tea "charm.land/bubbletea/v2"
@@ -283,10 +282,9 @@ func (l *List[T]) ask(ctx context.Context, index int) tea.Cmd {
 // Parameters:
 //   - pages: how the source's listings load.
 func (l *List[T]) page(pages catalog.Paging) {
-	pages.Rows = cmp.Or(pages.Rows, catalog.DefaultPageSize)
 	l.paging = pages
 
-	if pages.Rows != l.Size() {
-		l.Window = catalog.NewWindow[T](pages.Rows)
+	if pages.PageRows() != l.Size() {
+		l.Window = catalog.NewWindow[T](pages.PageRows())
 	}
 }

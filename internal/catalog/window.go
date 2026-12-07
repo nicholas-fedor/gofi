@@ -4,6 +4,7 @@
 package catalog
 
 import (
+	"cmp"
 	"iter"
 	"maps"
 	"math"
@@ -49,6 +50,14 @@ const (
 	// cursor, so scrolling rarely reaches a row that is still loading.
 	prefetchRows = 50
 )
+
+// PageRows returns how many rows a page holds: Rows, or [DefaultPageSize] when Rows is 0.
+//
+// Returns:
+//   - int: the rows.
+func (p Paging) PageRows() int {
+	return cmp.Or(p.Rows, DefaultPageSize)
+}
 
 // NewWindow returns an empty window whose total is unknown.
 //
