@@ -214,7 +214,7 @@ func TestQueueZones(t *testing.T) {
 		},
 		{
 			name: "an Up next panel entry", width: 200, height: 50, col: 161, row: 8,
-			want: canvas.Zone{Tag: upnext.PanelZone{ID: 7, Rows: 41}, Cells: layout.Rect{Col: 161, Row: 8, Width: 38, Height: 1}},
+			want: canvas.Zone{Tag: upnext.PanelZone{ID: 7, Rows: 41}, Cells: layout.Rect{Col: 161, Row: 8, Width: 37, Height: 1}},
 		},
 	}
 

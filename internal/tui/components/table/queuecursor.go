@@ -49,6 +49,9 @@ type QueueCursor struct {
 	at int
 	// offset is the first visible row.
 	offset int
+	// free reports whether a scrollbar or the wheel moved the window away from the cursor, so it
+	// need not show the cursor.
+	free bool
 	// rows is how many entries the list shows at once.
 	rows int
 }
@@ -63,7 +66,7 @@ type QueueCursor struct {
 // Returns:
 //   - *QueueCursor: the cursor.
 func NewQueueCursor(player QueuePlayer, call ask.Call, state func() *playback.State) *QueueCursor {
-	return &QueueCursor{player: player, call: call, state: state, cursor: 0, at: 0, offset: 0, rows: 0}
+	return &QueueCursor{player: player, call: call, state: state, cursor: 0, at: 0, offset: 0, free: false, rows: 0}
 }
 
 // Fit takes how many entries the list shows at once.
@@ -125,7 +128,7 @@ func (c *QueueCursor) Open() {
 
 	c.place(st, at)
 
-	c.offset = min(max(at-c.rows/layout.Halves, 0), max(len(st.Queue)-c.rows, 0))
+	c.offset, c.free = min(max(at-c.rows/layout.Halves, 0), max(len(st.Queue)-c.rows, 0)), false
 }
 
 // Point puts the cursor on an entry a click picked, keeping the entries that show where they
@@ -137,6 +140,7 @@ func (c *QueueCursor) Open() {
 func (c *QueueCursor) Point(st *playback.State, at int) {
 	c.offset = c.Top(st, c.rows)
 	c.place(st, at)
+	c.keep(st, func(pos *paging.Position) { pos.Show(c.rows, len(st.Queue)) })
 }
 
 // Position returns where the cursor is in the queue: at its entry while the entry is queued,
@@ -156,8 +160,21 @@ func (c *QueueCursor) Position(st *playback.State) int {
 	return max(min(c.at, len(st.Queue)-1), 0)
 }
 
+// ScrollTo shows the window that starts at first, as a scrollbar asks. The cursor stays on its
+// entry, which may then lie outside the window.
+//
+// Parameters:
+//   - first: the first entry to show.
+//   - visible: how many entries the list shows.
+func (c *QueueCursor) ScrollTo(first, visible int) {
+	st := c.state()
+
+	c.keep(st, func(pos *paging.Position) { pos.ScrollTo(first, visible, len(st.Queue)) })
+}
+
 // Top returns the first entry the list shows: the one that keeps the cursor in view, with no
-// blank rows below the last entry.
+// blank rows below the last entry, unless a scrollbar or the wheel moved the window away from the
+// cursor.
 //
 // Parameters:
 //   - st: the playback state whose queue shows.
@@ -166,7 +183,32 @@ func (c *QueueCursor) Position(st *playback.State) int {
 // Returns:
 //   - int: the position of the first visible entry.
 func (c *QueueCursor) Top(st *playback.State, visible int) int {
-	return paging.Scrolled(c.offset, c.Position(st), visible, len(st.Queue))
+	pos := c.window(st)
+
+	return pos.Shown(visible, len(st.Queue))
+}
+
+// Wheel scrolls the list 3 entries for a step of the wheel, and leaves the cursor on its entry.
+//
+// Parameters:
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+func (c *QueueCursor) Wheel(key string) {
+	st := c.state()
+
+	c.keep(st, func(pos *paging.Position) { pos.Wheel(key, c.rows, len(st.Queue)) })
+}
+
+// keep changes the window as change says, through the cursor's position and its window, and keeps
+// the outcome.
+//
+// Parameters:
+//   - st: the playback state whose queue shows.
+//   - change: changes the position.
+func (c *QueueCursor) keep(st *playback.State, change func(pos *paging.Position)) {
+	pos := c.window(st)
+	change(&pos)
+
+	c.offset, c.free = pos.Offset, pos.Free
 }
 
 // move moves the cursor for a list key and scrolls to keep it in view.
@@ -178,8 +220,7 @@ func (c *QueueCursor) move(st *playback.State, key string) {
 	at := paging.Moved(c.Position(st), len(st.Queue), c.rows, key)
 
 	c.place(st, at)
-
-	c.offset = paging.Scrolled(c.offset, at, c.rows, len(st.Queue))
+	c.keep(st, func(pos *paging.Position) { pos.Show(c.rows, len(st.Queue)) })
 }
 
 // place puts the cursor on the entry at a position.
@@ -206,6 +247,18 @@ func (c *QueueCursor) place(st *playback.State, at int) {
 //   - tea.Cmd: the move command, or nil when the queue is empty.
 func (c *QueueCursor) shift(st *playback.State, offset int) tea.Cmd {
 	return c.withEntry(st, func(ctx context.Context, id uint64) error { return c.player.Move(ctx, id, offset) })
+}
+
+// window returns the cursor's position and the list's window as a [paging.Position], whose rules
+// keep the window.
+//
+// Parameters:
+//   - st: the playback state whose queue shows.
+//
+// Returns:
+//   - paging.Position: the position.
+func (c *QueueCursor) window(st *playback.State) paging.Position {
+	return paging.Position{Cursor: c.Position(st), Offset: c.offset, Free: c.free}
 }
 
 // withEntry calls fn with the ID of the entry under the cursor, outside the update loop.

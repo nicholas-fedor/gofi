@@ -352,3 +352,34 @@ func TestPoint(t *testing.T) {
 	assert.Equal(t, offset, cursor.offset)
 	assert.Equal(t, offset+1, cursor.Position(&st))
 }
+
+// TestScrollWindow covers the wheel and a scrollbar moving the list's window:
+//   - the wheel scrolls 3 entries a step.
+//   - a scrollbar shows the window it asks for, kept within the queue.
+//   - the cursor stays on its entry while the window moves away from it.
+//   - a key that moves the cursor brings it back into view.
+func TestScrollWindow(t *testing.T) {
+	t.Parallel()
+
+	cursor, _ := newTestCursor(t)
+	st := designtest.QueueState()
+
+	openAt(cursor, &st)
+	top := cursor.Top(&st, 6)
+
+	cursor.Wheel(keymap.Down)
+	assert.Equal(t, top+3, cursor.Top(&st, 6))
+	assert.Equal(t, designtest.QueuePlaying, cursor.Position(&st))
+
+	cursor.ScrollTo(100, 6)
+	assert.Equal(t, len(st.Queue)-6, cursor.Top(&st, 6), "the window ends at the last entry")
+	assert.Equal(t, designtest.QueuePlaying, cursor.Position(&st))
+
+	_, handled := keyAt(cursor, keymap.Down, &st)
+	require.True(t, handled)
+
+	shown := cursor.Top(&st, 6)
+	assert.Equal(t, designtest.QueuePlaying+1, cursor.Position(&st))
+	assert.LessOrEqual(t, shown, cursor.Position(&st))
+	assert.Greater(t, shown+6, cursor.Position(&st))
+}

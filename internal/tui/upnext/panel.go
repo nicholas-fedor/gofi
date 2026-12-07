@@ -8,12 +8,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
+
+// panelBar names the scrollbar of the Up next panel in its [scrollbar.Zone].
+type panelBar struct{}
 
 // scrollOffset is how far the wheel has scrolled the Up next panel from where the panel follows the
 // current entry.
@@ -101,7 +104,8 @@ func DrawPanel(
 		if index == look.Cursor {
 			title, length = surface.CursorBold, surface.Cursor
 
-			cv.Fill(inside.Col, row, inside.Width, 1, surface.Cursor)
+			// The cursor stops short of the last column, which holds the scrollbar.
+			cv.Fill(inside.Col, row, inside.Width-1, 1, surface.Cursor)
 
 			if index == playing {
 				cv.Text(inside.Col+upNextMarkerInset, row, style.GlyphPlaying, surface.Cursor, 1)
@@ -109,8 +113,15 @@ func DrawPanel(
 		}
 
 		drawRow(cv, &inside, row, &st.Queue[index].Item, title, length)
-		cv.Mark(inside.Col, row, inside.Width, 1, PanelZone{ID: st.Queue[index].ID, Rows: inside.Height})
+		cv.Mark(inside.Col, row, inside.Width-1, 1, PanelZone{ID: st.Queue[index].ID, Rows: inside.Height})
 	}
+
+	track := layout.Rect{Col: inside.Col + inside.Width - 1, Row: inside.Row, Width: 1, Height: inside.Height}
+
+	scrollbar.Draw(cv, &scrollbar.Bar{
+		ID: panelBar{}, Track: track, First: first, Visible: inside.Height, Total: len(st.Queue),
+		Focused: look.Cursor >= 0,
+	}, pal)
 }
 
 // drawRow draws one entry of the Up next panel.
@@ -204,26 +215,14 @@ func (s *scrollOffset) reveal(st *playback.State, rows, at int) {
 	}
 }
 
-// step moves the Up next panel's entries one row for a step of the wheel.
+// step scrolls the Up next panel's entries 3 rows for a step of the wheel.
 //
 // The entries go as far as the queue reaches. It anchors the scroll to the current entry.
 //
 // Parameters:
 //   - st: the playback state whose queue is shown.
 //   - rows: how many entries fit.
-//   - key: keymap.Up to show the entry above the first, or keymap.Down to show the one below the
-//     last.
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
 func (s *scrollOffset) step(st *playback.State, rows int, key string) {
-	first := s.first(st, rows)
-
-	switch key {
-	case keymap.Up:
-		first--
-	case keymap.Down:
-		first++
-	default:
-		return
-	}
-
-	s.hold(st, rows, first)
+	s.hold(st, rows, s.first(st, rows)+paging.WheelStep(key))
 }

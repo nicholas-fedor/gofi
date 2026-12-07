@@ -368,7 +368,7 @@ func longQueue(n, current int) playback.State {
 // TestUpNextPanelMouse covers the Up next panel of a 200-column window.
 //
 // A click on an entry plays nothing. A double-click plays it, as the Queue view's rows do. The
-// wheel scrolls the entries of a queue longer than the panel a row a step.
+// wheel scrolls the entries of a queue longer than the panel 3 rows a step.
 func TestUpNextPanelMouse(t *testing.T) {
 	t.Parallel()
 
@@ -391,11 +391,11 @@ func TestUpNextPanelMouse(t *testing.T) {
 		require.Contains(t, top, "Track 36", "the panel follows the current entry")
 
 		r.Wheel(panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelDown)
-		assert.Contains(t, r.Lines()[fullTop+1], "Track 37")
+		assert.Contains(t, r.Lines()[fullTop+1], "Track 39")
 
 		r.Wheel(panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
 		r.Wheel(panel+upNextTitleInset+1, fullTop+1, tea.MouseWheelUp)
-		assert.Contains(t, r.Lines()[fullTop+1], "Track 35")
+		assert.Contains(t, r.Lines()[fullTop+1], "Track 33")
 	})
 }
 

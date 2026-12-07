@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -201,4 +202,9 @@ func drawList(
 		cols.drawEntry(cv, row, at, item, length, &styles)
 		cv.Mark(inside.Col, row, inside.Width-1, 1, rowZone{Index: at})
 	}
+
+	scrollbar.Draw(cv, &scrollbar.Bar{
+		ID: listBar{}, Track: table.Gutter(inside), First: first, Visible: visible, Total: len(entries),
+		Focused: !pal.Blurred,
+	}, pal)
 }

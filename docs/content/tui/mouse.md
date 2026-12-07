@@ -42,7 +42,7 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Playlist detail | Selects a track, and clears the selection            | Plays from that track                                                                                                     | Scrolls the tracks                                                                 |
 | Artists         | Focuses the column and selects                       | Does what `enter` does                                                                                                    | Moves the column under the pointer. Sideways, moves to the next or previous column |
 | Tracks          | Selects, and clears the selection. See below         | Plays from that track                                                                                                     | Scrolls the list                                                                   |
-| Queue           | Selects, and clears the selection                    | Plays the entry                                                                                                           | Moves                                                                              |
+| Queue           | Selects, and clears the selection                    | Plays the entry                                                                                                           | Scrolls the list                                                                   |
 | Radio, Browse   | Selects                                              | Plays the station                                                                                                         | Scrolls the list                                                                   |
 | Sources         | Focuses the card, or presses a button on it          | Presses its **Sign in** or **Test** button, **Sign in** on a SoundCloud card or a YouTube card whose Google account is on | Moves between cards                                                                |
 | Search          | Selects a result                                     | Does what `enter` does                                                                                                    | Moves                                                                              |
@@ -77,6 +77,7 @@ A list that runs past the rows the panel shows has a scrollbar in its last colum
 - the Albums and Playlists lists and their details
 - the Tracks view
 - the Radio list and Browse
+- the Queue view and the Up next panel
 
 | On the scrollbar | Does                                                                                    |
 |------------------|-----------------------------------------------------------------------------------------|

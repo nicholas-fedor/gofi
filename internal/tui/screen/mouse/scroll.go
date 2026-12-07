@@ -55,7 +55,8 @@ func (m *Mouse) barWheel(tag any, key string) (tea.Cmd, bool) {
 	return m.scrollTo(scrollbar.To{ID: bar.ID, First: bar.First + paging.WheelStep(key), Visible: bar.Visible}), true
 }
 
-// scrollTo hands the window a scrollbar asks for to the view whose list it scrolls.
+// scrollTo hands the window a scrollbar asks for to the view whose list it scrolls, or to the Up
+// next panel.
 //
 // Parameters:
 //   - to: the window.
@@ -73,6 +74,8 @@ func (m *Mouse) scrollTo(to scrollbar.To) tea.Cmd {
 			return cmd
 		}
 	}
+
+	m.upNext.ScrollTo(to, m.state())
 
 	return nil
 }

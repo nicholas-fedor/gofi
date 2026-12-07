@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	tablemocks "github.com/nicholas-fedor/gofi/internal/tui/components/table/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
@@ -226,7 +227,7 @@ func TestClamp(t *testing.T) {
 	assert.Equal(t, 0, panel.Cursor(), "no entry is up next")
 }
 
-// TestWheel covers a step of the wheel over the Up next panel scrolling its entries one row.
+// TestWheel covers a step of the wheel over the Up next panel scrolling its entries 3 rows.
 func TestWheel(t *testing.T) {
 	t.Parallel()
 
@@ -234,5 +235,22 @@ func TestWheel(t *testing.T) {
 	panel := newPanel(t, &st, nil, nil)
 
 	panel.Wheel(10, keymap.Down, &st)
-	assert.Equal(t, scrollOffset{anchor: st.Current, shift: 1}, panel.Look().scroll)
+	assert.Equal(t, scrollOffset{anchor: st.Current, shift: 3}, panel.Look().scroll)
+}
+
+// TestScrollTo covers the Up next panel's scrollbar holding the panel at the entry it asks for,
+// and leaving another list's scrollbar to the caller.
+func TestScrollTo(t *testing.T) {
+	t.Parallel()
+
+	st := longQueue(60, 30)
+	panel := newPanel(t, &st, nil, nil)
+
+	assert.True(t, panel.ScrollTo(scrollbar.To{ID: panelBar{}, First: 40, Visible: 10}, &st))
+	look := panel.Look()
+	assert.Equal(t, 40, look.scroll.first(&st, 10))
+
+	assert.False(t, panel.ScrollTo(scrollbar.To{ID: "another list", First: 0, Visible: 10}, &st))
+	look = panel.Look()
+	assert.Equal(t, 40, look.scroll.first(&st, 10))
 }

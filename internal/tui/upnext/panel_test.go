@@ -87,7 +87,8 @@ func longQueue(n, current int) playback.State {
 }
 
 // TestUpNextPanelScrolls covers a queue longer than the panel keeping five played entries above
-// the current one, and cutting a long title before its length.
+// the current one, cutting a long title before its length, and showing the scrollbar in the last
+// column.
 func TestUpNextPanelScrolls(t *testing.T) {
 	t.Parallel()
 
@@ -96,13 +97,13 @@ func TestUpNextPanelScrolls(t *testing.T) {
 
 	rows := strings.Split(upNextCanvas(t, 12, &st).Plain(), "\n")
 
-	assert.Equal(t, "│   Track 26                      3:00 │", rows[2])
-	assert.Equal(t, "│ ▶ A track whose title runs pa…  3:00 │", rows[7])
-	assert.Equal(t, "│   Track 34                      3:00 │", rows[10])
+	assert.Equal(t, "│   Track 26                      3:00▐│", rows[2])
+	assert.Equal(t, "│ ▶ A track whose title runs pa…  3:00▐│", rows[7])
+	assert.Equal(t, "│   Track 34                      3:00▐│", rows[10])
 }
 
 // TestUpNextScroll covers the wheel scrolling the panel:
-//   - a row a step from where it follows the current entry.
+//   - 3 rows a step from where it follows the current entry.
 //   - no further than the queue's first and last entries.
 //   - a key that is no step leaves it.
 //   - the panel draws the scrolled entries.
@@ -116,21 +117,21 @@ func TestUpNextScroll(t *testing.T) {
 	assert.Equal(t, 25, scroll.first(&st, 10), "the panel follows the current entry")
 
 	scroll.step(&st, 10, keymap.Down)
-	assert.Equal(t, scrollOffset{anchor: st.Current, shift: 1}, scroll)
-	assert.Equal(t, 26, scroll.first(&st, 10))
+	assert.Equal(t, scrollOffset{anchor: st.Current, shift: 3}, scroll)
+	assert.Equal(t, 28, scroll.first(&st, 10))
 
 	scroll.step(&st, 10, keymap.Up)
 	scroll.step(&st, 10, keymap.Up)
-	assert.Equal(t, 24, scroll.first(&st, 10))
+	assert.Equal(t, 22, scroll.first(&st, 10))
 
 	scroll.step(&st, 10, "pgdown")
-	assert.Equal(t, 24, scroll.first(&st, 10), "a key that is no step leaves the panel")
+	assert.Equal(t, 22, scroll.first(&st, 10), "a key that is no step leaves the panel")
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(boardPanelWidth, 12, pal.Base)
 	DrawPanel(cv, &layout.Rect{Col: 0, Row: 1, Width: boardPanelWidth, Height: 11}, &st,
 		&Look{scroll: scroll, Cursor: -1}, pal)
-	assert.Equal(t, "│   Track 25                      3:00 │", strings.Split(cv.Plain(), "\n")[2])
+	assert.Equal(t, "│   Track 23                      3:00▐│", strings.Split(cv.Plain(), "\n")[2])
 
 	for range 60 {
 		scroll.step(&st, 10, keymap.Down)
@@ -168,7 +169,7 @@ func TestUpNextPanelZones(t *testing.T) {
 		zone, ok := zones.At(1, 2+i)
 		require.True(t, ok, "entry %d", i+1)
 		assert.Equal(t, PanelZone{ID: st.Queue[i].ID, Rows: 19}, zone.Tag)
-		assert.Equal(t, boardPanelWidth-style.BorderCells, zone.Cells.Width)
+		assert.Equal(t, boardPanelWidth-style.BorderCells-1, zone.Cells.Width, "the last column holds the scrollbar")
 	}
 
 	_, ok := zones.At(1, 2+len(st.Queue))

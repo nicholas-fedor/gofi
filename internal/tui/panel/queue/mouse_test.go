@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -134,8 +135,8 @@ func TestDoubleClick(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestScroll covers the wheel over a row moving the cursor as the arrow keys do, and the wheel
-// over a toolbar button left to the caller.
+// TestScroll covers the wheel over a row scrolling the list 3 rows and leaving the cursor on its
+// entry, and the wheel over a toolbar button left to the caller.
 func TestScroll(t *testing.T) {
 	t.Parallel()
 
@@ -144,15 +145,43 @@ func TestScroll(t *testing.T) {
 
 	state.Open()
 
+	// The test view shows six entries.
+	const rows = 6
+
+	top := state.cursor.Top(&st, rows)
+
 	cmd, ok := state.Scroll(rowZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, designtest.QueuePlaying+1, state.cursor.Position(&st))
+	assert.Equal(t, designtest.QueuePlaying, state.cursor.Position(&st))
+	assert.Equal(t, top+3, state.cursor.Top(&st, rows))
 
 	cmd, ok = state.Scroll(toolZone{Key: keymap.ShuffleQueue}, keymap.Up)
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, designtest.QueuePlaying+1, state.cursor.Position(&st))
+	assert.Equal(t, top+3, state.cursor.Top(&st, rows))
+}
+
+// TestScrollTo covers the Queue view's scrollbar showing the window it asks for with the cursor
+// left on its entry, and another list's scrollbar left to the caller.
+func TestScrollTo(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.QueueState()
+	state, _ := newTestState(t, &st)
+
+	state.Open()
+
+	cmd, ok := state.ScrollTo(scrollbar.To{ID: listBar{}, First: 10, Visible: 6})
+	assert.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, 10, state.cursor.Top(&st, 6))
+	assert.Equal(t, designtest.QueuePlaying, state.cursor.Position(&st))
+
+	cmd, ok = state.ScrollTo(scrollbar.To{ID: "another list", First: 0, Visible: 6})
+	assert.False(t, ok)
+	assert.Nil(t, cmd)
+	assert.Equal(t, 10, state.cursor.Top(&st, 6))
 }
 
 // TestMarkToolbar covers the toolbar's buttons taking the view's zones and the caller's repeat

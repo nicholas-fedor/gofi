@@ -11,6 +11,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
 // Cells of the Albums list's scrollbar at 120x36: the gutter column and its first and last rows.
@@ -79,5 +81,27 @@ func TestScrollbarMouse(t *testing.T) {
 		r.Wheel(barCol, barTop+10, tea.MouseWheelUp)
 		synctest.Wait()
 		assert.Equal(t, "1–25 of 1,046", footer(t, r))
+	})
+}
+
+// TestUpNextScrollbarMouse covers a press on the track of the Up next panel's scrollbar, at the
+// foot of the track, showing the last entries of a queue longer than the panel.
+func TestUpNextScrollbarMouse(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 200, 50)
+		r.Send(live.StateMsg(longQueue(80, 40)))
+		require.Contains(t, r.Lines()[fullTop+1], "Track 36", "the panel follows the current entry")
+
+		// The bar takes the last column inside the panel's right border. The panel shows 41
+		// entries.
+		col, bottom := 200-2, fullTop+41
+		require.Equal(t, "▐", string([]rune(r.Lines()[bottom])[col]), "the bar shows")
+
+		r.Send(tea.MouseClickMsg{X: col, Y: bottom, Button: tea.MouseLeft, Mod: 0})
+		r.Send(tea.MouseReleaseMsg{X: col, Y: bottom, Button: tea.MouseLeft, Mod: 0})
+		assert.Contains(t, r.Lines()[fullTop+1], "Track 40", "the last 41 of 80 entries")
+		assert.Contains(t, r.Lines()[bottom], "Track 80")
 	})
 }

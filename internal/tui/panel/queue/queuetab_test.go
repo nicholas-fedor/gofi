@@ -100,9 +100,9 @@ func (h heldTrack) Availability(ref string) catalog.Availability {
 
 // TestQueueZones covers the mouse on the Queue view.
 //
-// A click selects an entry, and the wheel moves the cursor. A double-click plays an entry. The
-// toolbar's buttons do what their keys do. They shuffle the entries up next and change the repeat
-// mode. They also clear the queue.
+// A click selects an entry, and the wheel scrolls the list and leaves the cursor on its entry. A
+// double-click plays an entry. The toolbar's buttons do what their keys do. They shuffle the
+// entries up next and change the repeat mode. They also clear the queue.
 func TestQueueZones(t *testing.T) {
 	t.Parallel()
 
@@ -121,7 +121,7 @@ func TestQueueZones(t *testing.T) {
 
 		col, row := r.Cell("Black Milk")
 		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
-		assert.Equal(t, st.Queue[3].Item.Title, focused(t, r, &st))
+		assert.Equal(t, st.Queue[2].Item.Title, focused(t, r, &st))
 
 		mock.InOrder(
 			r.Ctrl.EXPECT().Jump(mock.Anything, uint64(5)).Return(nil).Once(),

@@ -10,14 +10,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
+// listBar names the scrollbar of the Queue view in its [scrollbar.Zone].
+type listBar struct{}
+
 // rowZone is a row of the Queue view. A click selects the entry, and a double-click plays it.
-// The wheel moves the cursor.
+// The wheel scrolls the list.
 type rowZone struct {
 	// Index is the entry's position in play order.
 	Index int
@@ -171,8 +175,8 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// Scroll acts on a step of the wheel over one of the Queue view's zones: over a row it moves
-// the cursor, as the arrow keys do.
+// Scroll acts on a step of the wheel over one of the Queue view's zones: over a row it scrolls the
+// list 3 entries and leaves the cursor on its entry.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -186,9 +190,28 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	cmd, _ := s.Key(key, "")
+	s.cursor.Wheel(key)
 
-	return cmd, true
+	return nil, true
+}
+
+// ScrollTo shows the window a press or a drag on the Queue view's scrollbar asks for. The cursor
+// stays on its entry.
+//
+// Parameters:
+//   - to: the window.
+//
+// Returns:
+//   - tea.Cmd: nil, since scrolling starts nothing.
+//   - bool: whether the scrollbar is the Queue view's.
+func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
+	if _, ok := to.ID.(listBar); !ok {
+		return nil, false
+	}
+
+	s.cursor.ScrollTo(to.First, to.Visible)
+
+	return nil, true
 }
 
 // background returns the Queue view's own menu, for a right click where no entry lies: Shuffle,

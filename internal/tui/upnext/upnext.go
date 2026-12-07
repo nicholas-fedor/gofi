@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -249,6 +250,25 @@ func (p *Panel) Point(st *playback.State, id uint64) {
 	}
 }
 
+// ScrollTo shows the window a press or a drag on the Up next panel's scrollbar asks for, held
+// while the entry current now stays current.
+//
+// Parameters:
+//   - to: the window.
+//   - st: the playback state whose queue is shown.
+//
+// Returns:
+//   - bool: whether the scrollbar is the panel's.
+func (p *Panel) ScrollTo(to scrollbar.To, st *playback.State) bool {
+	if _, ok := to.ID.(panelBar); !ok {
+		return false
+	}
+
+	p.scroll.hold(st, to.Visible, to.First)
+
+	return true
+}
+
 // SetCursor highlights a row of the Mini player's queue, as a click on it does.
 //
 // Parameters:
@@ -257,7 +277,7 @@ func (p *Panel) SetCursor(at int) {
 	p.cursor = at
 }
 
-// Wheel scrolls the Up next panel's entries one row for a step of the wheel.
+// Wheel scrolls the Up next panel's entries 3 rows for a step of the wheel.
 //
 // Parameters:
 //   - rows: how many entries the panel shows.
