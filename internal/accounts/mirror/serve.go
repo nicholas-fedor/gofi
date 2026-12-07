@@ -37,8 +37,7 @@ var (
 // What the copies cannot answer is asked of conn's own listings: every listing until the first
 // copy is whole, the albums of a genre or a decade, an order the copies do not keep, and the
 // tracks of an album. The connection's pages load as a list's scrollbar moves, as the local
-// files' do, and none is asked for ahead of the list. Its Refresh runs conn's own, then asks
-// for the copies to be made again.
+// files' do. Its Refresh runs conn's own, then asks for the copies to be made again.
 //
 // Parameters:
 //   - conn: the connection, which stays as it is.
@@ -65,7 +64,7 @@ func (k *Keeper) Serve(conn *source.Connection) source.Connection {
 		wrapped.Tracks = listed
 	}
 
-	wrapped.Paging = catalog.Paging{Rows: conn.Paging.Rows, Fill: false, Local: true}
+	wrapped.Paging = catalog.Paging{Rows: conn.Paging.Rows, Local: true}
 
 	refresh, key := conn.Refresh, conn.Key
 

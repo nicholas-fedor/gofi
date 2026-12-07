@@ -269,21 +269,3 @@ func MarkSignIn(err, signedOut error) error {
 
 	return err
 }
-
-// FirstAlbums returns the query a listing of the source's albums starts with: its first page in
-// its first order, at its page size, with no filter. A frontend that warms the source asks it,
-// so the listing's first page is the one the cache keeps.
-//
-// Returns:
-//   - catalog.AlbumQuery: the query.
-func (c *Connection) FirstAlbums() catalog.AlbumQuery {
-	sort := catalog.SortAdded
-	if len(c.Sorts) > 0 {
-		sort = c.Sorts[0]
-	}
-
-	return catalog.AlbumQuery{
-		Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: c.Paging.PageRows(),
-		Sort: sort, Reversed: false,
-	}
-}

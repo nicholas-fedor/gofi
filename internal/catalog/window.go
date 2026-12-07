@@ -37,9 +37,6 @@ type Window[T any] struct {
 type Paging struct {
 	// Rows is how many rows a page holds, or 0 for [DefaultPageSize].
 	Rows int
-	// Fill reports whether a frontend loads the rest of a listing in the background once its total
-	// is known, for a source whose every request costs a round trip.
-	Fill bool
 	// Local reports whether the source answers a page from this computer, at once. A frontend then
 	// loads the rows a dragged scrollbar passes as it moves, rather than once its thumb rests.
 	Local bool
@@ -225,46 +222,6 @@ func (w *Window[T]) Find(match func(row *T) bool) (int, bool) {
 //   - bool: whether every page asked for has landed or failed.
 func (w *Window[T]) Idle() bool {
 	return len(w.loading) == 0
-}
-
-// Next returns the page nearest to a row that has not loaded, and marks it in flight. A frontend
-// that fills the listing in the background asks for it after each page lands.
-//
-// It names a page only while no page is in flight, so the fill asks for one page at a time and
-// waits while the pages Missing named load. It names none while the total is unknown, after a
-// failure, once most pages have loaded, or once every page has.
-//
-// Parameters:
-//   - row: the row to fill outwards from, such as the first visible row.
-//   - most: the most pages the window loads this way.
-//
-// Returns:
-//   - int: the index of the page to fetch.
-//   - bool: whether a page is to be fetched.
-func (w *Window[T]) Next(row, most int) (int, bool) {
-	if w.err != nil || w.total == TotalUnknown || len(w.loading) > 0 || len(w.pages) >= most {
-		return 0, false
-	}
-
-	count := (w.total + w.size - 1) / w.size
-	at := min(max(row, 0)/w.size, count-1)
-
-	// The pages after the row come first at each distance, as a list is read downwards.
-	for distance := range count {
-		for _, index := range [2]int{at + distance, at - distance} {
-			if index < 0 || index >= count {
-				continue
-			}
-
-			if _, loaded := w.pages[index]; !loaded {
-				w.loading[index] = struct{}{}
-
-				return index, true
-			}
-		}
-	}
-
-	return 0, false
 }
 
 // Row returns one row of the listing.

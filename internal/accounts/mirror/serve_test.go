@@ -81,8 +81,8 @@ func (l *live) Tracks(context.Context, catalog.TrackQuery) (catalog.Page[catalog
 //   - then the albums, an album artist's albums, the artists and the tracks come from the copies.
 //   - the server still answers what the copies cannot: a genre, a decade, an artist no album is
 //     filed under, an order the copies do not keep, and the tracks of an album.
-//   - its pages load as a scrollbar moves and none is asked for ahead, and its Refresh runs the
-//     connection's own and asks for a new copy.
+//   - its pages load as a scrollbar moves, and its Refresh runs the connection's own and asks for
+//     a new copy.
 func TestServe(t *testing.T) {
 	t.Parallel()
 
@@ -93,12 +93,12 @@ func TestServe(t *testing.T) {
 
 	conn := keeper.Serve(&source.Connection{
 		Key: server, Browser: server0, Artists: server0, Tracks: server0, Mirror: lib,
-		Paging:  catalog.Paging{Rows: 500, Fill: true, Local: false},
+		Paging:  catalog.Paging{Rows: 500, Local: false},
 		Refresh: func() { refreshed++ },
 	})
 	ctx := t.Context()
 
-	assert.Equal(t, catalog.Paging{Rows: 500, Fill: false, Local: true}, conn.Paging)
+	assert.Equal(t, catalog.Paging{Rows: 500, Local: true}, conn.Paging)
 
 	albums, err := conn.Browser.Albums(ctx, catalog.AlbumQuery{Offset: 0, Limit: 5, Sort: catalog.SortName})
 	require.NoError(t, err)
@@ -169,7 +169,7 @@ func TestServeLeaves(t *testing.T) {
 	keeper := NewKeeper(s, &log)
 	server0 := &live{asked: 0}
 
-	plain := source.Connection{Key: server, Browser: server0, Paging: catalog.Paging{Rows: 100, Fill: true, Local: false}}
+	plain := source.Connection{Key: server, Browser: server0, Paging: catalog.Paging{Rows: 100, Local: false}}
 	left := keeper.Serve(&plain)
 
 	assert.Same(t, server0, left.Browser)

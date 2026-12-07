@@ -232,7 +232,7 @@ func (s *State) sync() bool {
 	if s.favorites && s.rt.Favorites != nil {
 		// gofi keeps the favorites itself, so they load as the local files do.
 		lister, lists = favoriteTracks{lister: s.rt.Favorites, key: src.Key}, true
-		pages = catalog.Paging{Rows: 0, Fill: false, Local: true}
+		pages = catalog.Paging{Rows: 0, Local: true}
 	}
 
 	s.source, s.down = src.Name, src.Err

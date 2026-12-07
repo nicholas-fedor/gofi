@@ -95,7 +95,7 @@ func NewConnection(db *store.Store) source.Connection {
 		Test: nil, PlayCount: nil, Lyrics: local.Lyrics, Err: nil,
 		Sorts: store.AlbumOrders(), Reversible: store.AlbumOrders(),
 		ArtistSorts: catalog.ArtistSorts(), TrackSorts: catalog.TrackSorts(), PlaylistSorts: nil,
-		Paging: catalog.Paging{Rows: 0, Fill: false, Local: true},
+		Paging: catalog.Paging{Rows: 0, Local: true},
 		Key:    source.LocalKey, Name: source.LocalLabel, Kind: source.LocalKey, Label: source.LocalLabel, Host: "",
 		Status: source.StatusConnected, InSearch: true, PlaylistsOnly: false,
 	}

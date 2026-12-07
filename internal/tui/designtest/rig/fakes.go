@@ -62,7 +62,7 @@ func Over(browsers ...source.Browser) []source.Connection {
 			Key: key, Name: name, Kind: key,
 			Label: "", Host: "", Sorts: nil, Reversible: nil, ArtistSorts: nil, TrackSorts: nil, PlayCount: nil,
 			Lyrics: nil, PlaylistSorts: nil, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
-			Paging: catalog.Paging{Rows: 0, Fill: false, Local: i == 0},
+			Paging: catalog.Paging{Rows: 0, Local: i == 0},
 		})
 
 		conn.Searcher = &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}

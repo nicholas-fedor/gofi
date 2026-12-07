@@ -497,10 +497,9 @@ func TestUpdateHandOffs(t *testing.T) {
 	assert.False(t, open)
 }
 
-// TestLoadAsksFirstAlbums covers a server's first page of albums, which the view asks exactly as
-// the source's FirstAlbums says. So the page the TUI preloads as it starts is the one the listing
-// reads from the server's cache.
-func TestLoadAsksFirstAlbums(t *testing.T) {
+// TestLoadAsksFirstPage covers a server's first page of albums: the view asks for it in the
+// source's first order, at the source's page size, with no filter.
+func TestLoadAsksFirstPage(t *testing.T) {
 	t.Parallel()
 
 	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
@@ -508,7 +507,7 @@ func TestLoadAsksFirstAlbums(t *testing.T) {
 
 	src := &lineup.list[0]
 	src.Key, src.Name, src.Sorts = "subsonic:1", "Navidrome", catalog.AlbumSorts()
-	src.Paging = catalog.Paging{Rows: 500, Fill: true, Local: false}
+	src.Paging = catalog.Paging{Rows: 500, Local: false}
 
 	s.Show()
 
@@ -516,5 +515,5 @@ func TestLoadAsksFirstAlbums(t *testing.T) {
 	settle(t, s, s.load())
 
 	require.Greater(t, len(files.Queries), before)
-	assert.Equal(t, src.FirstAlbums(), files.Queries[before])
+	assert.Equal(t, catalog.AlbumQuery{Limit: 500, Sort: catalog.AlbumSorts()[0]}, files.Queries[before])
 }

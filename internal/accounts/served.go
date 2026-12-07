@@ -81,7 +81,7 @@ func Served(
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
 		Sorts: catalog.AlbumSorts(), Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: slices.Clone(lists), Key: acct.Key(),
-		Paging: catalog.Paging{Rows: serverPageRows, Fill: true, Local: false},
+		Paging: catalog.Paging{Rows: serverPageRows, Local: false},
 		Name:   acct.DisplayName(label), Kind: acct.Kind, Label: label, Host: serverHost(acct.URL),
 		Status: source.StatusUnchecked, InSearch: acct.InSearch,
 		PlaylistsOnly: false,

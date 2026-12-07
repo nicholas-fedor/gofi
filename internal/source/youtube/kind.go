@@ -171,7 +171,7 @@ func (k Kind) Connect(
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: nil,
-		Paging:        catalog.Paging{Rows: 0, Fill: false, Local: false},
+		Paging:        catalog.Paging{Rows: 0, Local: false},
 		Key:           acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind, Label: label, Host: host,
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}

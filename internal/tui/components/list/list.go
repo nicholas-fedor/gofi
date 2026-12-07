@@ -73,14 +73,10 @@ type List[T any] struct {
 	trail int
 	// gen is the generation the listing belongs to, or 0 before any source is listed.
 	gen uint64
-	// paging is how the listed source's listings load: the rows a page holds and whether the list
-	// fills the rest of a listing in the background.
+	// paging is how the listed source's listings load: the rows a page holds and whether the
+	// source answers from this computer.
 	paging catalog.Paging
 }
-
-// fillRows is the most rows a list loads in the background, so a vast listing holds at most this
-// many rows beyond the ones the user scrolls to.
-const fillRows = 50_000
 
 // nearRows is how many rows beyond a window on each side count as near what shows, as far as a
 // listing loads ahead of the cursor.
@@ -104,7 +100,7 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 		rows:      0,
 		trail:     0,
 		gen:       0,
-		paging:    catalog.Paging{Rows: 0, Fill: false, Local: false},
+		paging:    catalog.Paging{Rows: 0, Local: false},
 	}
 }
 
@@ -211,8 +207,7 @@ func (l *List[T]) Load(ctx context.Context, gen uint64) tea.Cmd {
 
 // LoadAround asks for the pages missing around the cursor for a view that shows visible rows,
 // such as a grid of cards, under the generation's context. While a scrollbar or the wheel has moved
-// the window away from the cursor, it asks for the pages around the window instead. A list that
-// fills its listing also asks for the next page of the fill, while no other page is loading.
+// the window away from the cursor, it asks for the pages around the window instead.
 //
 // Parameters:
 //   - ctx: the current generation's context, which bounds the requests.
@@ -232,12 +227,6 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 	}
 
 	pages := l.Missing(around, visible)
-
-	if l.paging.Fill {
-		if index, ok := l.Next(around, fillRows/l.Size()); ok {
-			pages = append(pages, index)
-		}
-	}
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {

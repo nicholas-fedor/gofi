@@ -59,7 +59,7 @@ func numbers(total int, asked *[]int) Pager[int] {
 //   - *List[int]: the list.
 func newList(total, rows int, asked *[]int) *List[int] {
 	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	l.Reset("a", 1, numbers(total, asked), catalog.Paging{Rows: 0, Fill: true, Local: false})
+	l.Reset("a", 1, numbers(total, asked), catalog.Paging{Rows: 0, Local: false})
 	l.Resize(rows)
 
 	return l
@@ -114,9 +114,8 @@ func TestNew(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestLoad covers asking for the pages around the cursor in the view's own message, then for the
-// rest of the listing in the background, and asking for nothing in a generation other than the
-// listing's.
+// TestLoad covers asking for the pages around the cursor in the view's own message, and for no
+// others, and asking for nothing in a generation other than the listing's.
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
@@ -127,9 +126,9 @@ func TestLoad(t *testing.T) {
 	assert.Nil(t, l.Load(t.Context(), 2), "a newer generation than the listing's asks for nothing")
 
 	landAll(t, l, 1, l.Load(t.Context(), 1))
-	assert.Equal(t, []int{0, 100, 200}, asked, "the first page holds the rows around the cursor")
+	assert.Equal(t, []int{0}, asked, "the first page holds the rows around the cursor")
 	assert.Equal(t, "250", l.Count())
-	assert.Len(t, slices.Collect(l.All()), 250, "the fill loaded every row")
+	assert.Len(t, slices.Collect(l.All()), 100, "the rows away from the cursor wait until it nears them")
 
 	first, ok := l.Focused()
 	require.True(t, ok)
@@ -169,7 +168,7 @@ func TestNear(t *testing.T) {
 	var asked []int
 
 	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	l.Reset("a", 1, numbers(1000, &asked), catalog.Paging{Rows: 0, Fill: false, Local: true})
+	l.Reset("a", 1, numbers(1000, &asked), catalog.Paging{Rows: 0, Local: true})
 	l.Resize(10)
 	landAll(t, l, 1, l.Load(t.Context(), 1))
 
@@ -206,7 +205,7 @@ func TestLoadFor(t *testing.T) {
 	var asked []int
 
 	waits := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	waits.Reset("a", 1, numbers(1000, &asked), catalog.Paging{Rows: 0, Fill: false, Local: false})
+	waits.Reset("a", 1, numbers(1000, &asked), catalog.Paging{Rows: 0, Local: false})
 
 	assert.Nil(t, waits.LoadFor(moving, load))
 	assert.Zero(t, loads, "a moving thumb loads nothing from a source that takes a round trip")
@@ -214,36 +213,15 @@ func TestLoadFor(t *testing.T) {
 	assert.Equal(t, 1, loads)
 
 	local := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	local.Reset("a", 1, numbers(1000, &asked), catalog.Paging{Rows: 0, Fill: false, Local: true})
+	local.Reset("a", 1, numbers(1000, &asked), catalog.Paging{Rows: 0, Local: true})
 
 	assert.NotNil(t, local.LoadFor(moving, load))
 	assert.Equal(t, 2, loads, "a local list loads as the thumb moves")
 }
 
-// TestFill covers the background fill of a list whose window a scrollbar moved before the fill
-// got far. The pages around the window load first, then the rest outwards from it, one page at a
-// time, the page after before the page before.
-func TestFill(t *testing.T) {
-	t.Parallel()
-
-	var asked []int
-
-	l := newList(1000, 10, &asked)
-
-	msg, ok := l.Load(t.Context(), 1)().(testMsg)
-	require.True(t, ok, "the first page alone")
-	require.True(t, l.Land(&msg.PageMsg, 1))
-
-	l.ScrollTo(700, 10)
-	landAll(t, l, 1, l.Load(t.Context(), 1))
-	assert.Equal(t, []int{0, 700, 600, 800, 900, 500, 400, 300, 200, 100}, asked)
-	assert.Len(t, slices.Collect(l.All()), 1000)
-}
-
 // TestPaging covers how a source's listings load:
-//   - a source's page size asks for pages of that many rows.
-//   - a source that fills loads the rest in the background, up to 50,000 rows.
-//   - a source that does not fill loads only around what shows.
+//   - a source's page size asks for pages of that many rows, and only around what shows.
+//   - a source that names no size loads pages of 100 rows.
 //   - following a source that pages otherwise empties the rows.
 func TestPaging(t *testing.T) {
 	t.Parallel()
@@ -251,22 +229,19 @@ func TestPaging(t *testing.T) {
 	var asked []int
 
 	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	l.Reset("a", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Fill: true, Local: false})
+	l.Reset("a", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Local: false})
 	l.Resize(10)
 	landAll(t, l, 1, l.Load(t.Context(), 1))
-	assert.Equal(t, []int{0, 500, 1000}, asked, "pages of 500 rows, every one filled")
-
-	asked = nil
-	l.Reset("b", 1, numbers(80_000, &asked), catalog.Paging{Rows: 1000, Fill: true, Local: false})
-	landAll(t, l, 1, l.Load(t.Context(), 1))
-	assert.Len(t, asked, 50, "the fill stops at 50,000 rows")
+	assert.Equal(t, []int{0}, asked, "the page around what shows alone")
+	assert.Len(t, slices.Collect(l.All()), 500, "a page of 500 rows")
 
 	asked = nil
 	l.Reset("c", 1, numbers(1500, &asked), catalog.Paging{})
 	landAll(t, l, 1, l.Load(t.Context(), 1))
-	assert.Equal(t, []int{0}, asked, "no fill, and pages of 100 rows")
+	assert.Equal(t, []int{0}, asked)
+	assert.Len(t, slices.Collect(l.All()), 100, "pages of 100 rows")
 
-	l.Follow("c", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Fill: false, Local: false})
+	l.Follow("c", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Local: false})
 	assert.Empty(t, slices.Collect(l.All()), "pages of another size empty the rows")
 }
 
@@ -346,7 +321,7 @@ func TestFollow(t *testing.T) {
 
 	stale := l.Load(t.Context(), 1)
 
-	l.Follow("a", 2, numbers(250, &asked), catalog.Paging{Rows: 0, Fill: true, Local: false})
+	l.Follow("a", 2, numbers(250, &asked), catalog.Paging{Rows: 0, Local: false})
 	assert.Equal(t, 5, l.Cursor(), "following keeps the cursor")
 	assert.Equal(t, uint64(2), l.Gen())
 

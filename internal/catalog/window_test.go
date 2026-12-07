@@ -318,65 +318,6 @@ func TestWindowReset(t *testing.T) {
 	assert.Equal(t, []int{0, 1}, win.Missing(0, testVisible), "the total is unknown again, two pages at a time")
 }
 
-// TestWindowNext covers the pages a background fill asks for. It asks nothing while the total is
-// unknown or a page is in flight. It fills outwards from a row, the page after before the page
-// before at each distance, until every page has loaded or the most pages it may load have. A
-// failure stops it.
-func TestWindowNext(t *testing.T) {
-	t.Parallel()
-
-	win := NewWindow[int](DefaultPageSize)
-
-	_, ok := win.Next(0, math.MaxInt)
-	assert.False(t, ok, "the total is unknown")
-
-	require.Equal(t, []int{0}, win.Missing(0, testVisible))
-
-	_, ok = win.Next(0, math.MaxInt)
-	assert.False(t, ok, "a page is in flight")
-
-	win.Store(0, sourcePage(0, 450, 450))
-
-	var order []int
-
-	for {
-		index, more := win.Next(250, math.MaxInt)
-		if !more {
-			break
-		}
-
-		_, again := win.Next(250, math.MaxInt)
-		assert.False(t, again, "one page at a time")
-
-		order = append(order, index)
-		win.Store(index, sourcePage(index, 450, 450))
-	}
-
-	assert.Equal(t, []int{2, 3, 1, 4}, order)
-
-	capped := NewWindow[int](DefaultPageSize)
-	capped.Missing(0, testVisible)
-	capped.Store(0, sourcePage(0, 450, 450))
-
-	index, ok := capped.Next(0, 2)
-	require.True(t, ok)
-	capped.Store(index, sourcePage(index, 450, 450))
-
-	_, ok = capped.Next(0, 2)
-	assert.False(t, ok, "two pages are the most this fill loads")
-
-	failed := NewWindow[int](DefaultPageSize)
-	failed.Missing(0, testVisible)
-	failed.Store(0, sourcePage(0, 450, 450))
-
-	index, next := failed.Next(0, math.MaxInt)
-	require.True(t, next)
-	failed.Fail(index, errWindowLoad)
-
-	_, ok = failed.Next(0, math.MaxInt)
-	assert.False(t, ok, "a failure stops the fill")
-}
-
 // TestWindowRow covers row lookups. Rows on loaded pages are found, including a short last page.
 // The rows before the start, on a page not loaded yet and past the end are not loaded.
 func TestWindowRow(t *testing.T) {

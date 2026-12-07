@@ -237,12 +237,11 @@ func (m *Model) Filter(msg tea.Msg) tea.Msg {
 
 // Init asks the terminal for its background color when the appearance follows it, and whether it
 // reports the pointer in pixels. It warns of the servers that need signing in to and counts the
-// audio files of the first run's folder. It counts the local files' albums, artists and tracks, and
-// preloads the first page of each server's albums but the active source's. A model that opens
-// again as it was left, on another terminal, only asks the terminal.
+// audio files of the first run's folder. It counts the local files' albums, artists and tracks. A
+// model that opens again as it was left, on another terminal, only asks the terminal.
 //
 // Returns:
-//   - tea.Cmd: the questions, the warnings' timers, the counts and the preload, or nil.
+//   - tea.Cmd: the questions, the warnings' timers and the counts, or nil.
 func (m *Model) Init() tea.Cmd {
 	var warnings tea.Cmd
 
@@ -251,8 +250,7 @@ func (m *Model) Init() tea.Cmd {
 
 	if !m.started {
 		m.started = true
-		warnings = tea.Batch(m.signInToasts(nil), m.opening, m.sources.CountLocal(m.run),
-			m.sources.PreloadServers(m.run))
+		warnings = tea.Batch(m.signInToasts(nil), m.opening, m.sources.CountLocal(m.run))
 	}
 
 	if m.themes.Kept().Mode == theme.ModeAuto {

@@ -150,7 +150,7 @@ func Source(tb testing.TB, albums []catalog.Album) source.Connection {
 		Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
 		Key: source.LocalKey, Name: "Local", Kind: source.LocalKey, Label: "", Host: "", Sorts: nil,
 		Reversible: nil, ArtistSorts: nil, TrackSorts: nil, PlayCount: nil, Lyrics: nil, PlaylistSorts: nil,
-		Paging:   catalog.Paging{Rows: 0, Fill: false, Local: false},
+		Paging:   catalog.Paging{Rows: 0, Local: false},
 		Status:   source.StatusConnected,
 		InSearch: true, PlaylistsOnly: false,
 	}

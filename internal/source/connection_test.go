@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -66,16 +65,4 @@ func TestMarkSignIn(t *testing.T) {
 
 	other := errors.New("offline")
 	assert.Equal(t, other, MarkSignIn(other, signedOut))
-}
-
-// TestFirstAlbums covers the query a listing of a source's albums starts with: the first order the
-// source offers, or Recently added when it names none, at the source's page size or 100 rows.
-func TestFirstAlbums(t *testing.T) {
-	t.Parallel()
-
-	server := Connection{Sorts: []catalog.AlbumSort{catalog.SortName, catalog.SortYear}, Paging: catalog.Paging{Rows: 500, Fill: true, Local: false}}
-	assert.Equal(t, catalog.AlbumQuery{Limit: 500, Sort: catalog.SortName}, server.FirstAlbums())
-
-	plain := Connection{}
-	assert.Equal(t, catalog.AlbumQuery{Limit: catalog.DefaultPageSize, Sort: catalog.SortAdded}, plain.FirstAlbums())
 }

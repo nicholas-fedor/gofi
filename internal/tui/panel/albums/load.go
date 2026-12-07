@@ -194,8 +194,8 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 	return view.AlbumPager(browser, query)
 }
 
-// paging returns how the listing loads: as the source's listings do, but on demand while
-// Favorites only lists, since each favorite album asks the source for its tracks.
+// paging returns how the listing loads: as the source's listings do, but in pages of 100 albums
+// while Favorites only lists, since each favorite album asks the source for its tracks.
 //
 // Parameters:
 //   - src: the source listed.
@@ -204,7 +204,7 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 //   - catalog.Paging: the paging.
 func (s *State) paging(src *source.Connection) catalog.Paging {
 	if s.listsFavorites() {
-		return catalog.Paging{Rows: 0, Fill: false, Local: src.Paging.Local}
+		return catalog.Paging{Rows: 0, Local: src.Paging.Local}
 	}
 
 	return src.Paging

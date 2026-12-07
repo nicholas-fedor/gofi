@@ -116,7 +116,7 @@ var _ view.View = (*State)(nil)
 //   - *State: the view, with the Artists column in focus.
 func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 	state := &State{
-		rt: rt, albumOrder: order, browser: nil, paging: catalog.Paging{Rows: 0, Fill: false, Local: false},
+		rt: rt, albumOrder: order, browser: nil, paging: catalog.Paging{Rows: 0, Local: false},
 		add: adding.New(rt.Lineup, rt.Player), tracksErr: nil,
 		artists: list.New(func(page list.PageMsg[catalog.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
