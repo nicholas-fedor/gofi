@@ -191,6 +191,22 @@ func TestWrapRefreshAndTTL(t *testing.T) {
 	})
 }
 
+// TestWrapRefreshForgets covers a connection's own Refresh, such as a server's Forget, which the
+// wrapped Refresh runs after dropping the cache's answers.
+func TestWrapRefreshForgets(t *testing.T) {
+	t.Parallel()
+
+	conn := listing(newFakeBrowser())
+	forgets := 0
+	conn.Refresh = func() { forgets++ }
+
+	cached := Wrap(&conn, time.Minute, DefaultSize)
+	cached.Refresh()
+	cached.Refresh()
+
+	assert.Equal(t, 2, forgets)
+}
+
 // TestWrapDoesNotKeepFailures covers an error from a listing reaching the caller unchanged. It
 // also covers the answer to a canceled listing call reaching the caller as given. Neither is
 // kept.

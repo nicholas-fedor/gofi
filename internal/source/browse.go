@@ -175,6 +175,9 @@ type Server interface {
 
 	// Describe checks the server and returns the software it runs, such as navidrome, or "".
 	Describe(ctx context.Context) (string, error)
+	// Forget drops the lookups the server keeps between requests, such as its music sections or
+	// its artist index, so its next listings read them again. The connection's Refresh calls it.
+	Forget()
 	// PlayCount returns how many times the server counts its user played a track and when the
 	// last play was, as [Connection.PlayCount] does.
 	//

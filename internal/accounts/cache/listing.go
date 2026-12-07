@@ -14,7 +14,7 @@ import (
 // Wrap returns conn with its browser and each of its listings answered through one cache in
 // front of them, which keeps at most size answers, each fresh for ttl. The listings are its
 // artists, its tracks and its playlists. A listing conn lacks stays nil. Its Refresh drops every
-// kept answer, listings included.
+// kept answer, listings included, then runs conn's own Refresh, such as a server's Forget.
 //
 // Parameters:
 //   - conn: the connection whose browser and listings answer what the cache does not hold. It
@@ -31,7 +31,16 @@ func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connectio
 
 	wrapped := *conn
 
-	wrapped.Browser, wrapped.Refresh = cached, cached.refresh
+	forget := conn.Refresh
+
+	wrapped.Browser = cached
+	wrapped.Refresh = func() {
+		cached.refresh()
+
+		if forget != nil {
+			forget()
+		}
+	}
 
 	if conn.Artists != nil {
 		wrapped.Artists = cached

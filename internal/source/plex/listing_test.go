@@ -122,6 +122,30 @@ func TestServerListings(t *testing.T) {
 	}
 }
 
+// TestServerSectionsKept covers the music libraries the server keeps between listings. Pages of
+// artists and tracks list the libraries once, and Forget makes the next page list them again.
+func TestServerSectionsKept(t *testing.T) {
+	t.Parallel()
+
+	server, count, _ := countedServer(t, [2]int{3, 2})
+
+	for _, query := range []catalog.ListQuery{{Offset: 0, Limit: 2}, {Offset: 2, Limit: 2}} {
+		_, _, err := plexArtistRefs(t, server, query)
+		require.NoError(t, err)
+
+		_, _, err = plexTrackRefs(t, server, query)
+		require.NoError(t, err)
+	}
+
+	assert.Equal(t, 1, count.calls(plexSections), "the libraries are listed once")
+
+	server.Forget()
+
+	_, _, err := plexArtistRefs(t, server, catalog.ListQuery{Offset: 0, Limit: 2})
+	require.NoError(t, err)
+	assert.Equal(t, 2, count.calls(plexSections), "forgotten libraries are listed again")
+}
+
 // TestServerListingsCarryKey covers a listed artist and a listed track carrying the source key.
 // The artist has its rating key as its ref, which selects its albums, and no album count. The
 // track has its file's part key as its ref. It carries its own album and the album's rating

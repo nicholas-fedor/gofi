@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -46,6 +47,9 @@ type server struct {
 	covers map[string]string
 	// key is the source key the server's artists, albums, playlists and tracks carry.
 	key string
+	// artists keeps the server's artist index between pages, since getArtists answers with the
+	// whole index at once.
+	artists cache.Kept[[]api.Artist]
 	// mu guards covers.
 	mu sync.Mutex
 }
@@ -138,7 +142,7 @@ func newServer(
 
 	return &server{
 		client: sub, extensions: newExtensions(sub), openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{},
-		key: acct.Key(), mu: sync.Mutex{},
+		artists: cache.Kept[[]api.Artist]{}, key: acct.Key(), mu: sync.Mutex{},
 	}, nil
 }
 
@@ -174,6 +178,12 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	}
 
 	return server.Type, nil
+}
+
+// Forget drops the artist index the server keeps, so its next listing of artists asks for it
+// again.
+func (s *server) Forget() {
+	s.artists.Forget()
 }
 
 // Search finds the artists, albums and songs that match query, through one search3 call that

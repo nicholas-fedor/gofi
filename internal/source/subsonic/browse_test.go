@@ -460,6 +460,35 @@ func TestServerArtists(t *testing.T) {
 	}
 }
 
+// TestServerArtistIndexKept covers the artist index one getArtists call returns, which the server
+// keeps between pages and orders. A second page and another order ask for nothing more, and an
+// order sorts a copy, never the kept index. Forget makes the next page ask again.
+func TestServerArtistIndexKept(t *testing.T) {
+	t.Parallel()
+
+	server, count := connected(t, subsonictest.Catalog{Albums: 3, Total: true, OpenSubsonic: true})
+
+	first, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 1})
+	require.NoError(t, err)
+
+	_, err = server.Artists(t.Context(), catalog.ArtistQuery{Offset: 1, Limit: 1})
+	require.NoError(t, err)
+
+	_, err = server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 5, Sort: catalog.ArtistAlbums, Reversed: true})
+	require.NoError(t, err)
+
+	again, err := server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 1})
+	require.NoError(t, err)
+	assert.Equal(t, first.Items, again.Items, "an order leaves the kept index in the server's order")
+	assert.Equal(t, 1, count.calls("/rest/getArtists"), "one index for every page and order")
+
+	server.Forget()
+
+	_, err = server.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 1})
+	require.NoError(t, err)
+	assert.Equal(t, 2, count.calls("/rest/getArtists"), "a forgotten index is asked for again")
+}
+
 // TestServerArtistsCarryKey covers an artist becoming a listed artist with the source key,
 // its ID as its ref, and the album count the index gives.
 func TestServerArtistsCarryKey(t *testing.T) {

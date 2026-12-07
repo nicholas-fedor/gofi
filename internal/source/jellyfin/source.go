@@ -201,6 +201,10 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	return accounts.KindJellyfin, nil
 }
 
+// Forget drops nothing, since the server answers each listing in one request and keeps no
+// lookups between requests.
+func (*server) Forget() {}
+
 // Source returns the playback source.
 //
 // Returns:

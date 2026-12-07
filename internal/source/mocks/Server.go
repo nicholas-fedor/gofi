@@ -386,6 +386,39 @@ func (_c *MockServer_Describe_Call) RunAndReturn(run func(ctx context.Context) (
 	return _c
 }
 
+// Forget provides a mock function for the type MockServer
+func (_mock *MockServer) Forget() {
+	_mock.Called()
+	return
+}
+
+// MockServer_Forget_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Forget'
+type MockServer_Forget_Call struct {
+	*mock.Call
+}
+
+// Forget is a helper method to define mock.On call
+func (_e *MockServer_Expecter) Forget() *MockServer_Forget_Call {
+	return &MockServer_Forget_Call{Call: _e.mock.On("Forget")}
+}
+
+func (_c *MockServer_Forget_Call) Run(run func()) *MockServer_Forget_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockServer_Forget_Call) Return() *MockServer_Forget_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockServer_Forget_Call) RunAndReturn(run func()) *MockServer_Forget_Call {
+	_c.Run(run)
+	return _c
+}
+
 // Lyrics provides a mock function for the type MockServer
 func (_mock *MockServer) Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error) {
 	ret := _mock.Called(ctx, track)

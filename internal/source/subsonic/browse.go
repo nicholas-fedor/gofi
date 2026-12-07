@@ -226,11 +226,13 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	artists, err := s.client.Artists(ctx)
+	index, err := s.artists.Load(ctx, s.client.Artists)
 	if err != nil {
-		return catalog.Page[catalog.Artist]{}, err
+		return catalog.Page[catalog.Artist]{}, err //nolint:wrapcheck // The api client says what failed.
 	}
 
+	// The sort works on a copy, since every page reads the kept index.
+	artists := slices.Clone(index)
 	sortArtists(artists, &query)
 
 	return catalog.Page[catalog.Artist]{

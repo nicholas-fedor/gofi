@@ -147,9 +147,10 @@ func TestLineupGeneration(t *testing.T) {
 	}
 }
 
-// TestLineupRefresh covers ctrl+r reaching a server's cache. Albums asked for twice reach
-// the server once, and after a refresh the same page reaches it again. Refreshing a source
-// whose browser keeps nothing, such as the local files, only starts a new generation.
+// TestLineupRefresh covers ctrl+r reaching a server's cache. Albums asked for twice reach the
+// server once. After a refresh the same page reaches it again, and the server forgets its lookups.
+// Refreshing a source whose browser keeps nothing, such as the local files, only starts a new
+// generation.
 func TestLineupRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -167,6 +168,7 @@ func TestLineupRefresh(t *testing.T) {
 		server.EXPECT().Source().Return(nil).Once()
 		server.EXPECT().Shelves().Return(source.Shelves{Genres: nil, Decades: nil}).Maybe()
 		server.EXPECT().Orders().Return(source.Orders{}).Maybe()
+		server.EXPECT().Forget().Return().Once()
 
 		acct := accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true}
 		set := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{

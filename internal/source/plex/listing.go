@@ -80,26 +80,24 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 }
 
 // musicSections lists the server's music libraries, renewing the token once when the server
-// refuses it.
+// refuses it. It keeps them between listings, so the pages of a listing ask for them once.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //
 // Returns:
-//   - []pms.Section: the music libraries, in the server's order.
+//   - []pms.Section: the music libraries, in the server's order, which the caller must not change.
 //   - error: the call failure.
 func (s *server) musicSections(ctx context.Context) ([]pms.Section, error) {
-	sections, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Section, error) {
-		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-		defer cancel()
+	//nolint:wrapcheck // withRefresh says what failed.
+	return s.sections.Load(ctx, func(ctx context.Context) ([]pms.Section, error) {
+		return withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Section, error) {
+			callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+			defer cancel()
 
-		return server.MusicSections(callCtx)
+			return server.MusicSections(callCtx)
+		})
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	return sections, nil
 }
 
 // sectionPage returns one page of a music library's items of one kind, renewing the token once

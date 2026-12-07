@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/cache"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -50,6 +51,8 @@ type server struct {
 	// playlistArt maps the rating key of each listed playlist with an image to the image's
 	// server path, so [source.ArtFetcher.Art] fetches a playlist's image by its Ref.
 	playlistArt map[string]string
+	// sections keeps the server's music libraries between listings.
+	sections cache.Kept[[]pms.Section]
 	// account is the account token, which lists the account's servers and their tokens.
 	account secrets.Secret
 	// key is the source key the server's artists, albums and tracks carry.
@@ -115,7 +118,7 @@ func newServer(
 		tv: plexTV, account: fields[tv.FieldAccount], creds: creds, http: client, stored: media, server: nil,
 		acct: *acct, key: acct.Key(), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
 		tokens: make(chan struct{}, 1), noTransient: false, ratingKeys: make(map[string]string),
-		playlistArt: make(map[string]string), mu: sync.Mutex{},
+		playlistArt: make(map[string]string), sections: cache.Kept[[]pms.Section]{}, mu: sync.Mutex{},
 	}, nil
 }
 
@@ -187,6 +190,11 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	}
 
 	return accounts.KindPlex, nil
+}
+
+// Forget drops the music sections the server keeps, so its next listings ask for them again.
+func (s *server) Forget() {
+	s.sections.Forget()
 }
 
 // Orders returns the orders the server lists in beyond the album orders every server offers:

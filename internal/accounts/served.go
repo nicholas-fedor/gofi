@@ -106,6 +106,8 @@ func Served(
 		return source.Tested{User: "", Playlists: 0, Counted: false}, err
 	}
 
+	conn.Refresh = server.Forget
+
 	player := server.Source()
 
 	conn.Player = source.Player{Open: player, Seek: player, Warm: nil, Report: server, Live: false}

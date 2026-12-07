@@ -85,6 +85,14 @@ func TestServe(t *testing.T) {
 		}
 
 		require.NotNil(t, src.Refresh, "a cache in front of the server's browser answers again")
+
+		server.EXPECT().Forget().Return().Once()
+		server.EXPECT().Albums(mock.Anything, query).Return(catalog.Page[catalog.Album]{}, nil).Once()
+		src.Refresh()
+
+		_, err := src.Browser.Albums(t.Context(), query)
+		require.NoError(t, err, "a refresh asks the server again, and the server forgets its lookups")
+
 		require.NotNil(t, src.Genres, "the server lists its genres")
 		assert.Nil(t, src.Decades, "and not its decades")
 		assert.Same(t, server, src.Searcher)
