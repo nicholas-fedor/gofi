@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package index
+package store
 
 import (
 	"strings"
@@ -18,21 +18,21 @@ import (
 func TestAlbumOrderBy(t *testing.T) {
 	t.Parallel()
 
-	for _, sort := range albumSorts() {
-		order, err := albumOrderBy(&catalog.AlbumQuery{
+	for _, sort := range AlbumOrders() {
+		order, err := AlbumOrderBy(&catalog.AlbumQuery{
 			Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: sort, Reversed: false,
 		})
 		require.NoError(t, err, sort.String())
 		assert.True(t, strings.HasSuffix(order, artistOrder) || strings.HasSuffix(order, nameOrder), sort.String())
 
-		backward, err := albumOrderBy(&catalog.AlbumQuery{
+		backward, err := AlbumOrderBy(&catalog.AlbumQuery{
 			Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: sort, Reversed: true,
 		})
 		require.NoError(t, err, sort.String())
 		assert.NotEqual(t, order, backward, sort.String())
 	}
 
-	_, err := albumOrderBy(&catalog.AlbumQuery{
+	_, err := AlbumOrderBy(&catalog.AlbumQuery{
 		Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: catalog.SortPlays, Reversed: true,
 	})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)

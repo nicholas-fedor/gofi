@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // listOrder lists the paths of the listing tests' index in the order of the track listing, by
@@ -462,7 +463,7 @@ func TestCatalogTracksUsesIndex(t *testing.T) {
 	c := listCatalog(t)
 
 	rows, err := c.db.Read().QueryContext(t.Context(),
-		`EXPLAIN QUERY PLAN SELECT t.id FROM tracks t ORDER BY `+trackOrder)
+		`EXPLAIN QUERY PLAN SELECT t.id FROM tracks t ORDER BY `+store.TrackOrderBy(&catalog.TrackQuery{}))
 	require.NoError(t, err)
 
 	defer func() { require.NoError(t, rows.Close()) }()

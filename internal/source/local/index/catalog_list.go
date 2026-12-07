@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 const (
@@ -45,7 +46,7 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 		FROM albums a
 		WHERE `+listedArtist+`
 		GROUP BY a.who
-		ORDER BY `+artistOrderBy(&query)+`
+		ORDER BY `+store.ArtistOrderBy(&query)+`
 		LIMIT ? OFFSET ?`, query.Limit, query.Offset)
 	if err != nil {
 		return catalog.Page[catalog.Artist]{}, fmt.Errorf("list artists: %w", err)

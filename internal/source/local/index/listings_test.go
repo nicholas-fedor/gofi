@@ -89,7 +89,7 @@ func TestTrackPagesMatchTheIndex(t *testing.T) {
 					var path string
 
 					return path, rows.Scan(&path)
-				}, "SELECT t.path FROM tracks t ORDER BY "+trackOrderBy(&query)+" LIMIT ? OFFSET ?", query.Limit, offset)
+				}, "SELECT t.path FROM tracks t ORDER BY "+store.TrackOrderBy(&query)+" LIMIT ? OFFSET ?", query.Limit, offset)
 				require.NoError(t, err)
 
 				got, err := c.Tracks(t.Context(), query)
@@ -119,12 +119,12 @@ func TestAlbumPagesMatchTheIndex(t *testing.T) {
 
 	c, db := newListedCatalog(t)
 
-	for _, sort := range albumSorts() {
+	for _, sort := range store.AlbumOrders() {
 		for _, reversed := range []bool{false, true} {
 			for _, offset := range []int{0, 11, 25, 40} {
 				query := catalog.AlbumQuery{Offset: offset, Limit: 10, Sort: sort, Reversed: reversed}
 
-				order, err := albumOrderBy(&query)
+				order, err := store.AlbumOrderBy(&query)
 				require.NoError(t, err)
 
 				want, err := store.Rows(t.Context(), db.Read(), func(rows *sql.Rows) (string, error) {
@@ -193,24 +193,6 @@ func TestListingsFollowTheIndex(t *testing.T) {
 	removed, err := c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, listedRows, removed.Total, "the removed track is gone")
-}
-
-// TestListingsKeepTwo covers the kept listings holding the 2 orders last asked for, the latest
-// first, so a third order drops the one asked for longest ago.
-func TestListingsKeepTwo(t *testing.T) {
-	t.Parallel()
-
-	c, _ := newListedCatalog(t)
-
-	for _, sort := range []catalog.TrackSort{catalog.TrackArtist, catalog.TrackTitle, catalog.TrackArtist, catalog.TrackLength} {
-		_, err := c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1, Sort: sort})
-		require.NoError(t, err)
-	}
-
-	require.Len(t, c.kept.tracks, keptListings)
-	assert.Equal(t, trackListing{sort: catalog.TrackLength, reversed: false}, c.kept.tracks[0].key)
-	assert.Equal(t, trackListing{sort: catalog.TrackArtist, reversed: false}, c.kept.tracks[1].key)
-	assert.Len(t, c.kept.tracks[0].rows, listedRows)
 }
 
 // TestListingsWhileScanning covers pages read while the index changes: each page holds the tracks

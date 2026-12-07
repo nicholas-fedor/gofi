@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // TestCatalogAlbums covers paging through the local albums:
@@ -438,14 +439,14 @@ func TestCatalogClosedStore(t *testing.T) {
 func TestAlbumSorts(t *testing.T) {
 	t.Parallel()
 
-	sorts := albumSorts()
+	sorts := store.AlbumOrders()
 	assert.Equal(t, []catalog.AlbumSort{
 		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortGenre,
 		catalog.SortTracks, catalog.SortLength,
 	}, sorts)
 
 	sorts[0] = catalog.SortRandom
-	assert.Equal(t, catalog.SortAdded, albumSorts()[0])
+	assert.Equal(t, catalog.SortAdded, store.AlbumOrders()[0])
 }
 
 // TestCatalogAlbumsSorted covers every order the catalog supports over the whole listing, one

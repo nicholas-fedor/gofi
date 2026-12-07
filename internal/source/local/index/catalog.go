@@ -8,7 +8,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -69,7 +68,7 @@ var (
 // Returns:
 //   - *Catalog: the catalog.
 func NewCatalog(db *store.Store, key string) *Catalog {
-	return &Catalog{db: db, kept: &listings{tracks: nil, albums: nil, version: 0, mu: sync.Mutex{}}, key: key}
+	return &Catalog{db: db, kept: new(listings), key: key}
 }
 
 // AlbumTracks returns the local tracks of the album whose ref [Catalog.Albums] or
@@ -124,9 +123,9 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 		return catalog.Page[catalog.Album]{}, err
 	}
 
-	order, err := albumOrderBy(&query)
+	order, err := store.AlbumOrderBy(&query)
 	if err != nil {
-		return catalog.Page[catalog.Album]{}, err
+		return catalog.Page[catalog.Album]{}, err //nolint:wrapcheck // The error names the order.
 	}
 
 	if query.Artist == "" && query.Genre == "" && query.Decade == 0 {

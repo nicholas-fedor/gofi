@@ -103,7 +103,7 @@ func TestNewConnection(t *testing.T) {
 	assert.IsType(t, &Catalog{}, src.Browser)
 	assert.Same(t, src.Browser, src.Searcher, "one catalog browses and searches")
 	assert.Same(t, src.Browser, src.Art, "the catalog fetches the covers")
-	assert.Equal(t, albumSorts(), src.Sorts)
+	assert.Equal(t, store.AlbumOrders(), src.Sorts)
 	assert.Empty(t, src.Host, "the local files have no host")
 	assert.IsType(t, &local.Source{}, src.Open, "the files open from their paths")
 	require.NotNil(t, src.Lyrics, "the files keep lyrics")

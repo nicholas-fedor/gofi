@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package index
+package store
 
 import (
 	"fmt"
@@ -17,8 +17,9 @@ type orderTerms struct {
 	backward string
 }
 
-// The ORDER BY terms of the artist orders, over the albums grouped by artist. Each ends with the
-// name ignoring ASCII case and then the exact name, so every page of a listing is stable.
+// The ORDER BY terms of the artist orders, over a table of albums aliased a and grouped by artist,
+// with the artist's name in who and the album's change time in added. Each ends with the name
+// ignoring ASCII case and then the exact name, so every page of a listing is stable.
 const (
 	// artistNameOrder sorts artists by name from A to Z.
 	artistNameOrder = "a.who COLLATE NOCASE, a.who"
@@ -35,9 +36,10 @@ const (
 	artistAddedReversed = "MAX(a.added) = 0, MAX(a.added), " + artistNameOrder
 )
 
-// The ORDER BY terms of the track orders, over the tracks table. Each ends with the path, so every
-// page of a listing is stable. Names compare ignoring ASCII case, and then exactly. A track missing
-// what an order sorts by comes after every track that has it, whichever way the order runs.
+// The ORDER BY terms of the track orders, over a table of tracks aliased t with the columns
+// artist, album, title, disc_no, track_no, duration_ms, mtime and path. Each ends with the path, so
+// every page of a listing is stable. Names compare ignoring ASCII case, and then exactly. A track
+// missing what an order sorts by comes after every track that has it, whichever way the order runs.
 const (
 	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
 	// album, with the tracks without an artist last. Disc and track number follow, so the tracks of
@@ -66,8 +68,9 @@ const (
 	trackLengthReversed = "t.duration_ms = 0, t.duration_ms DESC, t.path"
 )
 
-// The ORDER BY terms of the album orders, over the albums table. Each ends with the artist
-// order below, so every page of a listing is stable. Names compare ignoring ASCII case, and
+// The ORDER BY terms of the album orders, over a table of albums aliased a with the columns who,
+// album, year, genre, tracks, duration_ms and added. Each ends with the artist order below, so
+// every page of a listing is stable. Names compare ignoring ASCII case, and
 // then exactly. An album missing what an order sorts by comes after every album that has it.
 const (
 	// artistOrder lists the albums by artist and then title, the albums without an artist last.
@@ -108,20 +111,21 @@ const (
 	lengthReversed = "a.duration_ms = 0, a.duration_ms, " + artistOrder
 )
 
-// albumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
-// added, name, artist, year, genre, tracks and length, each of which runs both ways. The index
-// keeps no play counts, so [catalog.SortPlays] is not among them. Neither is [catalog.SortRandom].
+// AlbumOrders returns the album orders [AlbumOrderBy] has terms for, in menu order: recently
+// added, name, artist, year, genre, tracks and length, each of which runs both ways. A stored
+// listing keeps no play counts, so [catalog.SortPlays] is not among them. Neither is
+// [catalog.SortRandom].
 //
 // Returns:
 //   - []catalog.AlbumSort: the orders, in a new slice.
-func albumSorts() []catalog.AlbumSort {
+func AlbumOrders() []catalog.AlbumSort {
 	return []catalog.AlbumSort{
 		catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortGenre,
 		catalog.SortTracks, catalog.SortLength,
 	}
 }
 
-// albumOrderBy returns the ORDER BY terms that list albums in a query's order, either way,
+// AlbumOrderBy returns the ORDER BY terms that list albums in a query's order, either way,
 // grouped by the artist they are filed under, aliased who, and their title.
 //
 // Parameters:
@@ -129,8 +133,8 @@ func albumSorts() []catalog.AlbumSort {
 //
 // Returns:
 //   - string: the terms.
-//   - error: [catalog.ErrUnsupportedSort] for an order the catalog does not support.
-func albumOrderBy(query *catalog.AlbumQuery) (string, error) {
+//   - error: [catalog.ErrUnsupportedSort] for an order a stored listing does not support.
+func AlbumOrderBy(query *catalog.AlbumQuery) (string, error) {
 	var terms orderTerms
 
 	switch query.Sort {
@@ -149,7 +153,7 @@ func albumOrderBy(query *catalog.AlbumQuery) (string, error) {
 	case catalog.SortLength:
 		terms = orderTerms{forward: lengthOrder, backward: lengthReversed}
 	default:
-		return "", fmt.Errorf("%w: local files have no %s order", catalog.ErrUnsupportedSort, query.Sort)
+		return "", fmt.Errorf("%w: the listing has no %s order", catalog.ErrUnsupportedSort, query.Sort)
 	}
 
 	if query.Reversed {
@@ -159,14 +163,14 @@ func albumOrderBy(query *catalog.AlbumQuery) (string, error) {
 	return terms.forward, nil
 }
 
-// trackOrderBy returns the ORDER BY terms that list tracks in a query's order, either way.
+// TrackOrderBy returns the ORDER BY terms that list tracks in a query's order, either way.
 //
 // Parameters:
 //   - query: the listing, whose order and direction are read, already checked.
 //
 // Returns:
 //   - string: the terms.
-func trackOrderBy(query *catalog.TrackQuery) string {
+func TrackOrderBy(query *catalog.TrackQuery) string {
 	var terms orderTerms
 
 	switch query.Sort {
@@ -189,14 +193,14 @@ func trackOrderBy(query *catalog.TrackQuery) string {
 	return terms.forward
 }
 
-// artistOrderBy returns the ORDER BY terms that list artists in a query's order, either way.
+// ArtistOrderBy returns the ORDER BY terms that list artists in a query's order, either way.
 //
 // Parameters:
 //   - query: the listing, whose order and direction are read, already checked.
 //
 // Returns:
 //   - string: the terms.
-func artistOrderBy(query *catalog.ArtistQuery) string {
+func ArtistOrderBy(query *catalog.ArtistQuery) string {
 	var terms orderTerms
 
 	switch query.Sort {
