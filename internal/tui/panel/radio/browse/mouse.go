@@ -18,7 +18,7 @@ import (
 type listBar struct{}
 
 // foundZone is a station row of Browse. A click selects the station, and a double-click plays it.
-// The wheel moves the cursor.
+// The wheel scrolls the list.
 type foundZone struct {
 	// Index is the station's place in the listing.
 	Index int

@@ -65,8 +65,8 @@ func (s *State) columnOf(pane pane, area *layout.Rect, playing *queue.Item) colu
 	offset := pos.Offset
 
 	col := column.Column{
-		Title: "", Count: "", Loading: "", Cells: nil, Lines: nil, Area: *area, First: offset,
-		Cursor: pos.Cursor - offset, Mark: column.MarkPlain,
+		Title: "", Count: "", Loading: "", Cells: nil, Lines: nil, Area: *area, Bar: columnBar{Pane: pane},
+		First: offset, Total: 0, Cursor: pos.Cursor - offset, Mark: column.MarkPlain,
 	}
 
 	switch {
@@ -82,7 +82,7 @@ func (s *State) columnOf(pane pane, area *layout.Rect, playing *queue.Item) colu
 	case paneArtists:
 		col.Title, col.Count, col.Loading = s.artistsTitle(), s.artists.Count(), loadingArtists
 		col.Cells = []column.CellPlace{{Col: inner, Width: end - inner, Kind: column.CellPrimary, AlignRight: false}}
-		col.Lines = s.artistLines(offset, visible)
+		col.Lines, col.Total = s.artistLines(offset, visible), s.artists.Extent()
 	case paneAlbums:
 		year := end - table.YearWidth
 
@@ -92,6 +92,7 @@ func (s *State) columnOf(pane pane, area *layout.Rect, playing *queue.Item) colu
 			{Col: year, Width: table.YearWidth, Kind: column.CellMuted, AlignRight: true},
 		}
 		col.Count, col.Lines = s.albumLines(offset, visible)
+		col.Total = s.albums.Extent()
 	default:
 		// The numbers are the album detail's. Their column widens for a disc's, such as 2-3, and
 		// the title moves right with it.
@@ -111,6 +112,7 @@ func (s *State) columnOf(pane pane, area *layout.Rect, playing *queue.Item) colu
 			{Col: length, Width: table.LengthWidth, Kind: column.CellMuted, AlignRight: true},
 		}
 		col.Count, col.Lines = s.trackLines(offset, visible, numbers, playing)
+		col.Total = len(s.tracks)
 	}
 
 	return col

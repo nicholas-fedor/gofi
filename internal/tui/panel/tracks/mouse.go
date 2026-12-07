@@ -20,7 +20,7 @@ import (
 type listBar struct{}
 
 // rowZone is a row of the Tracks view. A click selects the track, and a double-click plays it.
-// The wheel moves the cursor.
+// The wheel scrolls the list.
 type rowZone struct {
 	// Index is the track's place in the listing.
 	Index int

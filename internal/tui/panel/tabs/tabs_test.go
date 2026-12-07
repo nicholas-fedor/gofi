@@ -450,7 +450,7 @@ func TestArtistsInModel(t *testing.T) {
 // TestArtistsRowZones covers the columns of the Artists view:
 //   - a click on an artist selects it and lists its albums.
 //   - a click on an album moves the focus there and lists its tracks.
-//   - the wheel moves the cursor of the column under it.
+//   - the wheel scrolls the column under it and leaves the focus and the cursors.
 //   - a double-click on a track plays the album from it.
 func TestArtistsRowZones(t *testing.T) {
 	t.Parallel()
@@ -468,8 +468,8 @@ func TestArtistsRowZones(t *testing.T) {
 
 		col, row := r.Cell("Air")
 		r.Wheel(col, row, tea.MouseWheelDown)
-		assert.Equal(t, []string{board.ArtistList[library.ArtistsArtistRow+1].Name}, r.CursorTexts("Artists"),
-			"the wheel moves the focus to its column")
+		assert.Equal(t, []string{"Mezzanine"}, r.CursorTexts("Artists"), "the wheel leaves the focus and the cursors")
+		assert.Contains(t, r.Lines()[row], board.ArtistList[3].Name, "the wheel scrolls the column 3 rows")
 
 		col, row = r.Cell("Massive Attack")
 		r.ClickAlone(col, row)

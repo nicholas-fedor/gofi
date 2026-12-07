@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/artists/adding"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -171,7 +170,7 @@ func (s *State) landTracks(msg *tracksMsg) {
 
 	// The track cursor stays within the tracks, and the column scrolls to show it.
 	s.trackList.Cursor = max(min(s.trackList.Cursor, len(s.tracks)-1), 0)
-	s.trackList.Offset = paging.Scrolled(s.trackList.Offset, s.trackList.Cursor, s.rows, len(s.tracks))
+	s.trackList.Show(s.rows, len(s.tracks))
 }
 
 // loadAlbums asks for the pages of the picked artist's albums missing around the album cursor,

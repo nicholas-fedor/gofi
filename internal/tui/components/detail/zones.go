@@ -19,7 +19,7 @@ type Player[T any] interface {
 }
 
 // RowZone is a track row of a detail. A click selects it and a double-click plays from it. The
-// wheel moves the cursor.
+// wheel scrolls the tracks.
 type RowZone struct {
 	// Index is the track's place in the list.
 	Index int

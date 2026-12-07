@@ -249,7 +249,8 @@ func TestDrawArtistsStyles(t *testing.T) {
 		{name: "divider", row: 10, col: 27, style: pal.Style(theme.Border, theme.Background, false)},
 		{name: "number", row: 3, col: 61, style: pal.Style(theme.Text, theme.Background, false)},
 		{name: "playing number", row: 8, col: 61, style: pal.Style(theme.Playing, theme.Background, false)},
-		{name: "trail fill", row: 17, col: 26, style: pal.Style(theme.Text, theme.SurfaceAlt, true)},
+		{name: "trail fill", row: 17, col: 25, style: pal.Style(theme.Text, theme.SurfaceAlt, true)},
+		{name: "scrollbar track", row: 17, col: 26, style: pal.Style(theme.SurfaceAlt, theme.Background, false)},
 		{name: "selection fill", row: 5, col: 28, style: pal.Style(theme.SelectionFg, theme.SelectionBg, true)},
 	}
 

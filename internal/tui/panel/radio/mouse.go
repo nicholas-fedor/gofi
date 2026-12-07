@@ -14,7 +14,7 @@ import (
 )
 
 // rowZone is a station row of the Radio view. A click selects the station, and a double-click
-// plays it. The wheel moves the cursor.
+// plays it. The wheel scrolls the list.
 type rowZone struct {
 	// Index is the station's place in the list.
 	Index int

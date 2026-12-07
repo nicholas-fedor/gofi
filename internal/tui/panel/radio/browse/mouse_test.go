@@ -16,7 +16,7 @@ import (
 
 // TestBrowseZoneClicks covers the mouse over Browse:
 //   - a click on a station selects it and takes the focus from the field.
-//   - the wheel moves the cursor.
+//   - the wheel scrolls the list and leaves the cursor on its station.
 //   - a double-click plays the station.
 //   - a click on the search field puts the focus in it.
 //   - a click on a picker opens its menu.

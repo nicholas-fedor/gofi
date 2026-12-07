@@ -168,7 +168,8 @@ func (s *State) move(key string) tea.Cmd {
 
 		return tea.Batch(s.loadAlbums(), s.pickAlbum())
 	case paneTracks:
-		s.trackList = moved(s.trackList, len(s.tracks), s.rows, key)
+		s.trackList.Cursor = paging.Moved(s.trackList.Cursor, len(s.tracks), s.rows, key)
+		s.trackList.Show(s.rows, len(s.tracks))
 
 		return nil
 	default:
@@ -265,23 +266,6 @@ func (s *State) withAlbum(act actFunc) tea.Cmd {
 
 		return queue.Of(tracks), nil
 	}, act)
-}
-
-// moved returns where a column's cursor and scroll position go for a movement key.
-//
-// Parameters:
-//   - pos: the cursor and scroll position.
-//   - length: how many rows the column holds.
-//   - rows: how many rows it shows, which page up and page down move by.
-//   - key: the movement key.
-//
-// Returns:
-//   - paging.Position: the new cursor and scroll position.
-func moved(pos paging.Position, length, rows int, key string) paging.Position {
-	pos.Cursor = paging.Moved(pos.Cursor, length, rows, key)
-	pos.Offset = paging.Scrolled(pos.Offset, pos.Cursor, rows, length)
-
-	return pos
 }
 
 // enqueued returns the act that hands items to the queue.

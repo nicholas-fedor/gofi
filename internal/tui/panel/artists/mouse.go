@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -21,12 +22,18 @@ import (
 type nameZone struct{}
 
 // rowZone is a row of a column of the Artists view. A click selects it and a double-click acts
-// on it as enter does. The wheel over it moves the cursor of its column.
+// on it as enter does. The wheel over it scrolls its column.
 type rowZone struct {
 	// Pane is the row's column.
 	Pane pane
 	// Index is the row's place in the column's listing.
 	Index int
+}
+
+// columnBar names the scrollbar of a column of the Artists view in its [scrollbar.Zone].
+type columnBar struct {
+	// Pane is the column the bar scrolls.
+	Pane pane
 }
 
 // Click acts on a click of one of the Artists view's zones. A row moves the focus to its column
@@ -130,15 +137,16 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return tea.Batch(picked, s.act(keymap.Enter)), true
 }
 
-// Scroll acts on a step of the wheel over a row: it moves the focus to the row's column and its
-// cursor, as the arrow keys do. While the source menu shows, the wheel moves its cursor instead.
+// Scroll acts on a step of the wheel over a row: it scrolls the row's column 3 rows and leaves
+// the column's cursor and the focus where they are. While the source menu shows, the wheel moves
+// its cursor instead.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
 //
 // Returns:
-//   - tea.Cmd: the commands for the missing pages and the new pick, or nil.
+//   - tea.Cmd: the commands for the missing pages, or nil.
 //   - bool: whether the zone is one the Artists view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if cmd, ok := s.pickers.Scroll(tag, key); ok {
@@ -150,9 +158,55 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	s.focus = zone.Pane
+	switch zone.Pane {
+	case paneArtists:
+		s.artists.Wheel(key)
 
-	return s.move(key), true
+		return s.loadArtists(), true
+	case paneAlbums:
+		s.albums.Wheel(key)
+
+		return s.loadAlbums(), true
+	case paneTracks:
+		s.trackList.Wheel(key, s.rows, len(s.tracks))
+
+		return nil, true
+	default:
+		return nil, true
+	}
+}
+
+// ScrollTo shows the window a press or a drag on a column's scrollbar asks for. The column's
+// cursor and the focus stay where they are.
+//
+// Parameters:
+//   - to: the window.
+//
+// Returns:
+//   - tea.Cmd: the commands for the missing pages, or nil.
+//   - bool: whether the scrollbar is one of the Artists view's.
+func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
+	bar, ok := to.ID.(columnBar)
+	if !ok {
+		return nil, false
+	}
+
+	switch bar.Pane {
+	case paneArtists:
+		s.artists.ScrollTo(to.First, to.Visible)
+
+		return s.loadArtists(), true
+	case paneAlbums:
+		s.albums.ScrollTo(to.First, to.Visible)
+
+		return s.loadAlbums(), true
+	case paneTracks:
+		s.trackList.ScrollTo(to.First, to.Visible, len(s.tracks))
+
+		return nil, true
+	default:
+		return nil, true
+	}
 }
 
 // ScrollSideways moves the focus a column for a sideways step of the wheel over a row, from the
@@ -229,7 +283,7 @@ func markColumn(cv *canvas.Canvas, pane pane, col *column.Column) {
 
 	for i := range min(len(col.Lines), area.Height-table.HeaderRows) {
 		if col.Lines[i].Gap == column.GapNone {
-			cv.Mark(area.Col, area.Row+table.HeaderRows+i, area.Width, 1, rowZone{Pane: pane, Index: col.First + i})
+			cv.Mark(area.Col, area.Row+table.HeaderRows+i, area.Width-1, 1, rowZone{Pane: pane, Index: col.First + i})
 		}
 	}
 }

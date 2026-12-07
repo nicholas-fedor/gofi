@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -102,21 +103,53 @@ func TestDoubleClick(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestScroll covers the wheel over a row moving the focus to its column and its cursor, and the
-// wheel over a zone that is not the view's left to the caller.
+// TestScroll covers the wheel over a row scrolling its column 3 rows and leaving the column's
+// cursor and the focus where they are, and the wheel over a zone that is not the view's left to
+// the caller.
 func TestScroll(t *testing.T) {
 	t.Parallel()
 
 	s, _, _ := artistsBoardState(t)
+	focus, top := s.focus, s.artists.Visible(s.rows).Offset
 
 	cmd, ok := s.Scroll(rowZone{Pane: paneArtists, Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settleArtists(t, s, cmd)
-	assert.Equal(t, paneArtists, s.focus)
-	assert.Equal(t, library.ArtistsArtistRow+1, s.artists.Cursor())
+	assert.Equal(t, focus, s.focus)
+	assert.Equal(t, library.ArtistsArtistRow, s.artists.Cursor())
+	assert.Equal(t, top+3, s.artists.Visible(s.rows).Offset)
 
 	_, ok = s.Scroll(struct{}{}, keymap.Up)
 	assert.False(t, ok)
+}
+
+// TestScrollTo covers each column's scrollbar showing the window it asks for, kept within the
+// column's rows, with the column's cursor and the focus left where they are. Another list's
+// scrollbar is left to the caller.
+func TestScrollTo(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+	focus, artist, album, track := s.focus, s.artists.Cursor(), s.albums.Cursor(), s.trackList.Cursor
+
+	cmd, ok := s.ScrollTo(scrollbar.To{ID: columnBar{Pane: paneArtists}, First: 10, Visible: s.rows})
+	require.True(t, ok)
+	settleArtists(t, s, cmd)
+	assert.Equal(t, 10, s.artists.Visible(s.rows).Offset)
+
+	for _, pane := range []pane{paneAlbums, paneTracks} {
+		_, ok = s.ScrollTo(scrollbar.To{ID: columnBar{Pane: pane}, First: 10, Visible: s.rows})
+		assert.True(t, ok)
+		assert.Zero(t, s.visible(pane, s.rows).Offset, "the rows fit, so the window stays at the top")
+	}
+
+	_, ok = s.ScrollTo(scrollbar.To{ID: "another list", First: 0, Visible: s.rows})
+	assert.False(t, ok)
+
+	assert.Equal(t, focus, s.focus)
+	assert.Equal(t, artist, s.artists.Cursor())
+	assert.Equal(t, album, s.albums.Cursor())
+	assert.Equal(t, track, s.trackList.Cursor)
 }
 
 // TestScrollSideways covers a sideways step of the wheel over a row. It moves the focus a column

@@ -208,7 +208,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	s.artists.Resize(s.rows)
 	s.albums.Resize(s.rows)
 
-	s.trackList.Offset = paging.Scrolled(s.trackList.Offset, s.trackList.Cursor, s.rows, len(s.tracks))
+	s.trackList.Fit(s.rows, len(s.tracks))
 
 	return tea.Batch(s.loadArtists(), s.loadAlbums())
 }
