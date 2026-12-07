@@ -85,7 +85,14 @@ func TestMarked(t *testing.T) {
 
 	keys := s.Marked(nil)
 	require.Len(t, keys, len(listed)+len(albums)+len(tracks))
-	assert.Equal(t, favorites.ArtistKey(&listed[0]), keys[0])
+
+	// The loaded pages come in no particular order, so the artists' keys match as a set.
+	artistKeys := make([]favorites.Key, 0, len(listed))
+	for i := range listed {
+		artistKeys = append(artistKeys, favorites.ArtistKey(&listed[i]))
+	}
+
+	assert.ElementsMatch(t, artistKeys, keys[:len(listed)])
 	assert.Equal(t, favorites.AlbumKey(&albums[0]), keys[len(listed)])
 	assert.Equal(t, favorites.TrackKey(tracks[0].Source, tracks[0].Ref), keys[len(listed)+len(albums)])
 	assert.Nil(t, s.Art(layout.Rect{}), "the view shows no cover")
