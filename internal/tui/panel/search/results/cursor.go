@@ -4,8 +4,6 @@
 package results
 
 import (
-	"slices"
-
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
@@ -71,13 +69,6 @@ func (l *List) FocusedTrack() (catalog.Track, bool) {
 	return focusedOf(l, kindTrack, func(found *catalog.Results) []catalog.Track { return found.Tracks })
 }
 
-// Follow keeps the cursor's line in view after the lines change.
-func (l *List) Follow() {
-	lines, at := l.frame(l.rows)
-
-	l.offset = scrollTo(l.offset, at, l.rows, len(lines))
-}
-
 // Move moves the cursor across the rows for a movement key: up, down, home, end, page up and
 // page down.
 //
@@ -120,11 +111,15 @@ func (l *List) NextGroup() {
 	l.pick(lines, next)
 }
 
-// Select puts the cursor on a row and keeps its line in view.
+// Select puts the cursor on a row, such as one a click picked, and keeps its line in view. The
+// lines that show stay where they are while the row is among them.
 //
 // Parameters:
 //   - row: the row, such as the one a [RowZone] shows.
 func (l *List) Select(row RowKey) {
+	lines, at := l.frame(l.rows)
+
+	l.offset, l.free = l.top(len(lines), at, l.rows), false
 	l.cursor = row
 	l.Follow()
 }
@@ -260,22 +255,6 @@ func (l *List) pick(lines []resultLine, at int) {
 	l.reveal(lines, at)
 }
 
-// reveal scrolls so that line at shows. When that line is the first row, it scrolls back to the
-// top, so the first group's header shows with it.
-//
-// Parameters:
-//   - lines: the lines of the results.
-//   - at: the index of the line to show, or -1 for none.
-func (l *List) reveal(lines []resultLine, at int) {
-	if at == slices.IndexFunc(lines, func(line resultLine) bool { return line.what == lineItem }) {
-		l.offset = 0
-
-		return
-	}
-
-	l.offset = scrollTo(l.offset, at, l.rows, len(lines))
-}
-
 // indexOf returns where value is in values.
 //
 // Parameters:
@@ -311,24 +290,6 @@ func itemLines(lines []resultLine) []int {
 	}
 
 	return items
-}
-
-// scrollTo returns the first line to show so that line at shows in a panel rows lines tall.
-//
-// Parameters:
-//   - offset: the current first line.
-//   - at: the line to show, or -1 for none.
-//   - rows: how many lines fit, or 0 or less when not known.
-//   - total: how many lines there are.
-//
-// Returns:
-//   - int: the new first line.
-func scrollTo(offset, at, rows, total int) int {
-	if at <= 0 || rows <= 0 {
-		return 0
-	}
-
-	return paging.Scrolled(offset, at, rows, total)
 }
 
 // focusedOf returns the match of one kind under the cursor, from the matches of its kind that

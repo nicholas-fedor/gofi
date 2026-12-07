@@ -44,8 +44,8 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Tracks          | Selects, and clears the selection. See below         | Plays from that track                                                                                                     | Scrolls the list                                                                   |
 | Queue           | Selects, and clears the selection                    | Plays the entry                                                                                                           | Scrolls the list                                                                   |
 | Radio, Browse   | Selects                                              | Plays the station                                                                                                         | Scrolls the list                                                                   |
-| Sources         | Focuses the card, or presses a button on it          | Presses its **Sign in** or **Test** button, **Sign in** on a SoundCloud card or a YouTube card whose Google account is on | Moves between cards                                                                |
-| Search          | Selects a result                                     | Does what `enter` does                                                                                                    | Moves                                                                              |
+| Sources         | Focuses the card, or presses a button on it          | Presses its **Sign in** or **Test** button, **Sign in** on a SoundCloud card or a YouTube card whose Google account is on | Scrolls the cards                                                                  |
+| Search          | Selects a result                                     | Does what `enter` does                                                                                                    | Scrolls the results                                                                |
 | Settings        | Opens a section, moves to a row, or previews a theme | Keeps the theme                                                                                                           | Moves, and previews a theme                                                        |
 | Up next panel   | Focuses the panel and selects                        | Plays the entry                                                                                                           | Scrolls                                                                            |
 | Now playing     | Opens what a [link](/tui/now-playing/#links) names   | Plays an UP NEXT entry                                                                                                    |                                                                                    |
@@ -78,6 +78,8 @@ A list that runs past the rows the panel shows has a scrollbar in its last colum
 - the Tracks view
 - the Radio list and Browse
 - the Queue view and the Up next panel
+- the results of a search of one source
+- the Sources cards, which scroll a card at a time
 
 | On the scrollbar | Does                                                                                    |
 |------------------|-----------------------------------------------------------------------------------------|

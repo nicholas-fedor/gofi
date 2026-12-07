@@ -183,7 +183,8 @@ func TestDrawSourcesDialog(t *testing.T) {
 }
 
 // TestDrawSourcesPages covers a panel too short for every card: the cards page with the
-// cursor, and the bottom border shows the cards in view.
+// cursor, the bottom border shows the cards in view, and a scrollbar runs in the last column
+// beside the cards.
 func TestDrawSourcesPages(t *testing.T) {
 	t.Parallel()
 
@@ -219,6 +220,11 @@ func TestDrawSourcesPages(t *testing.T) {
 			assert.Contains(t, text, "╭─ "+tt.first+" ─")
 			assert.Contains(t, text, "╭─ "+tt.last+" ─")
 			assert.Contains(t, strings.Split(text, "\n")[16], " "+tt.footer+" ─╯")
+
+			// The bar runs from the row below the key line to the last row inside the border.
+			for _, line := range strings.Split(text, "\n")[2:16] {
+				assert.Equal(t, "▐│", string([]rune(line)[58:]))
+			}
 		})
 	}
 }

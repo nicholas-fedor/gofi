@@ -335,8 +335,8 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 
 // TestSourcesZones covers the mouse zones of the Sources view.
 //
-// A click focuses a card. A double-click and the card's button test the server. The border's Add
-// source button asks to add a source.
+// A click focuses a card, and the wheel leaves the cursor on its card. A double-click and the
+// card's button test the server. The border's Add source button asks to add a source.
 func TestSourcesZones(t *testing.T) {
 	t.Parallel()
 
@@ -357,7 +357,7 @@ func TestSourcesZones(t *testing.T) {
 
 		localCol, localRow := r.Cell("╭─ " + localName)
 		r.Send(tea.MouseWheelMsg{X: localCol, Y: localRow, Button: tea.MouseWheelUp, Mod: 0})
-		assert.Equal(t, []string{localName}, focusedCards(t, r), "the wheel moves between the cards")
+		assert.Equal(t, []string{mouseServerName}, focusedCards(t, r), "the wheel leaves the cursor on its card")
 
 		r.Send(tea.MouseWheelMsg{X: localCol, Y: localRow, Button: tea.MouseWheelDown, Mod: 0})
 		r.ClickAlone(localCol, localRow)

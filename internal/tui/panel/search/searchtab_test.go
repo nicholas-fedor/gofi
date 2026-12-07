@@ -315,8 +315,8 @@ func TestSearchPlaylists(t *testing.T) {
 
 // TestSearchZones covers the mouse on the Search view's results.
 //
-// A click moves the focus to the results and selects a row. The wheel moves across them. A
-// double-click on a track plays it.
+// A click moves the focus to the results and selects a row. The wheel scrolls them and leaves the
+// cursor on its row. A double-click on a track plays it.
 func TestSearchZones(t *testing.T) {
 	t.Parallel()
 
@@ -330,7 +330,7 @@ func TestSearchZones(t *testing.T) {
 		assert.Equal(t, "Geogaddi", focused(t, r).title)
 
 		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})
-		assert.Equal(t, "Music Is Math", focused(t, r).title)
+		assert.Equal(t, "Geogaddi", focused(t, r).title)
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []queue.Item) bool {
 			return len(items) == 1 && items[0].Title == "Dawn Chorus"

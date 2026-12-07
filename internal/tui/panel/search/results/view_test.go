@@ -75,21 +75,21 @@ const (
 	// the single-source board at 120x36: no see all, blank lines between kinds, and the visible
 	// rows in the bottom border.
 	singlePanel = `╭─ Search 16 results · 1 of 1 source ──────────────────────────────────────────╮
-│ Navidrome 16 ───────────────────────────────────────────────────────── 41 ms │
-│ ARTISTS 1                                                                    │
-│ Boards of Canada                  9 albums                                   │
-│                                                                              │
-│ ALBUMS 3                                                                     │
-│ Music Has the Right to Children   Boards of Canada · 1998                    │
-│ Geogaddi                          Boards of Canada · 2002                    │
-│ Tomorrow’s Harvest                Boards of Canada · 2013                    │
-│                                                                              │
-│ TRACKS 12                                                                    │
-│ Roygbiv                           Music Has the Right to Childr…        2:31 │
-│ Dayvan Cowboy                     Trans Canada Highway                  5:00 │
-│ Olson                             Music Has the Right to Childr…        1:31 │
-│ Reach for the Dead                Tomorrow’s Harvest                    4:48 │
-│ Kid for Today                     In a Beautiful Place Out in t…        6:44 │
+│ Navidrome 16 ───────────────────────────────────────────────────────── 41 ms▐│
+│ ARTISTS 1                                                                   ▐│
+│ Boards of Canada                  9 albums                                  ▐│
+│                                                                             ▐│
+│ ALBUMS 3                                                                    ▐│
+│ Music Has the Right to Children   Boards of Canada · 1998                   ▐│
+│ Geogaddi                          Boards of Canada · 2002                   ▐│
+│ Tomorrow’s Harvest                Boards of Canada · 2013                   ▐│
+│                                                                             ▐│
+│ TRACKS 12                                                                   ▐│
+│ Roygbiv                           Music Has the Right to Childr…        2:31▐│
+│ Dayvan Cowboy                     Trans Canada Highway                  5:00▐│
+│ Olson                             Music Has the Right to Childr…        1:31▐│
+│ Reach for the Dead                Tomorrow’s Harvest                    4:48▐│
+│ Kid for Today                     In a Beautiful Place Out in t…        6:44▐│
 ╰────────────────────────────────────────────────────────────────── 1–9 of 16 ─╯`
 )
 
@@ -192,7 +192,7 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 
 // TestDrawSearchSingleSource covers a search scoped to one source. Every kind shows with blank
 // lines between them, and the header offers no see all. The bottom border tells the visible rows,
-// and the results scroll to keep the cursor in view.
+// the results scroll to keep the cursor in view, and the scrollbar shows in the last column.
 func TestDrawSearchSingleSource(t *testing.T) {
 	t.Parallel()
 
@@ -203,9 +203,9 @@ func TestDrawSearchSingleSource(t *testing.T) {
 	l.Move("end")
 
 	plain := strings.Split(drawn(t, l, 80, 17).Plain(), "\n")
-	assert.Equal(t, "│ Tomorrow’s Harvest                Boards of Canada · 2013                    │", plain[1])
-	assert.Equal(t, "│ TRACKS 12                                                                    │", plain[3])
-	assert.Equal(t, "│ Track 12                          Music Has the Right to Childr…        4:00 │", plain[15])
+	assert.Equal(t, "│ Tomorrow’s Harvest                Boards of Canada · 2013                   ▐│", plain[1])
+	assert.Equal(t, "│ TRACKS 12                                                                   ▐│", plain[3])
+	assert.Equal(t, "│ Track 12                          Music Has the Right to Childr…        4:00▐│", plain[15])
 	assert.Equal(t, "╰───────────────────────────────────────────────────────────────── 4–16 of 16 ─╯", plain[16])
 }
 

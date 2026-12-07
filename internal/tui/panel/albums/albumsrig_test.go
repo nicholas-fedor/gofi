@@ -608,6 +608,29 @@ func selected(t *testing.T, row string, col int) bool {
 	return strings.Contains(designtest.CellStyle(t, row, col), ground)
 }
 
+// selectedRows returns the rows of the frame whose cell at a column shows the selection colors.
+//
+// Parameters:
+//   - t: the test.
+//   - r: the rig.
+//   - col: the column to look at.
+//
+// Returns:
+//   - []int: the rows, top to bottom.
+func selectedRows(t *testing.T, r *rig.Rig, col int) []int {
+	t.Helper()
+
+	var rows []int
+
+	for y, row := range r.Rows() {
+		if selected(t, row, col) {
+			rows = append(rows, y)
+		}
+	}
+
+	return rows
+}
+
 // listCursor returns the place in the listing of the album under the Albums list's cursor.
 //
 // It counts on from the first row the footer names to the highlighted row. It fails the test when

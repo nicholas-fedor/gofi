@@ -266,7 +266,7 @@ func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *q
 	}
 
 	scrollbar.Draw(cv, &scrollbar.Bar{
-		ID: listBar{}, Track: layout.Rect{Col: rows.Col + rows.Width - 1, Row: rows.Row, Width: 1, Height: rows.Height},
+		ID: listBar{}, Track: scrollbar.Column(rows),
 		First: offset, Visible: rows.Height, Total: len(state.stations), Focused: !pal.Blurred,
 	}, pal)
 

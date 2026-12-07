@@ -172,35 +172,3 @@ func TestSearchScroll(t *testing.T) {
 	l.Move("home")
 	assert.Zero(t, l.offset)
 }
-
-// TestScrollTo covers the first line that keeps a line in view, clamped so the panel stays full.
-// The first line, no line or an unknown height gives the top.
-func TestScrollTo(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each position and the first line it gives.
-	tests := []struct {
-		// name names the case.
-		name string
-		// offset, at, rows and total are the arguments.
-		offset, at, rows, total int
-		// want is the first line.
-		want int
-	}{
-		{name: "below the panel", offset: 0, at: 20, rows: 15, total: 22, want: 6},
-		{name: "inside the panel", offset: 6, at: 10, rows: 15, total: 22, want: 6},
-		{name: "above the panel", offset: 6, at: 3, rows: 15, total: 22, want: 3},
-		{name: "clamped to a full panel", offset: 10, at: 12, rows: 15, total: 22, want: 7},
-		{name: "first line", offset: 6, at: 0, rows: 15, total: 22, want: 0},
-		{name: "no line", offset: 6, at: -1, rows: 15, total: 22, want: 0},
-		{name: "unknown height", offset: 6, at: 10, rows: 0, total: 22, want: 0},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, scrollTo(tt.offset, tt.at, tt.rows, tt.total))
-		})
-	}
-}

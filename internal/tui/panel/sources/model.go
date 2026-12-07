@@ -127,6 +127,14 @@ type State struct {
 	adding addMenu
 	// cursor is the position of the focused card.
 	cursor int
+	// first is the first card shown while a scrollbar or the wheel has moved the cards away from
+	// the cursor's page.
+	first int
+	// visible is how many cards fit in the panel.
+	visible int
+	// free reports whether a scrollbar or the wheel moved the cards, so they need not show the
+	// cursor's page.
+	free bool
 }
 
 // The Sources view is a tab's view.
@@ -160,7 +168,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 		local: sourcecard.LocalActivity{
 			Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false,
 		},
-		adding: addMenu{cursor: 0, open: false}, cursor: 0,
+		adding: addMenu{cursor: 0, open: false}, cursor: 0, first: 0, visible: 0, free: false,
 	}
 }
 
@@ -187,8 +195,8 @@ func (s *State) Help() keymap.Group {
 	return keymap.Group{Title: helpTitle, Entries: keyEntries()}
 }
 
-// Resize fits the view to the main panel. A panel with no room closes the add source menu. The
-// cards lay out as they draw.
+// Resize fits the view to the main panel and keeps how many cards fit. A panel with no room
+// closes the add source menu.
 //
 // Parameters:
 //   - area: the panel, border included.
@@ -199,6 +207,8 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	if area.Height == 0 {
 		s.closeMenu()
 	}
+
+	s.visible = cardsIn(&area)
 
 	return nil
 }
@@ -229,6 +239,6 @@ func (s *State) byKey(key string) (sourcecard.Source, bool) {
 func (s *State) follow(key string) {
 	index := slices.IndexFunc(s.deps.Lineup.Sources(), func(src sourcecard.Source) bool { return src.Key == key })
 	if index >= 0 {
-		s.cursor = index
+		s.cursor, s.free = index, false
 	}
 }

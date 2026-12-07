@@ -6,6 +6,7 @@ package search
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/search/results"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -106,15 +107,15 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.enter(), true
 }
 
-// Scroll acts on a step of the wheel over a row: it moves the focus to the results and the
-// cursor across them, as the arrow keys do.
+// Scroll acts on a step of the wheel over a row: it moves the focus to the results and scrolls
+// them 3 lines, leaving the cursor on its result.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
 //
 // Returns:
-//   - tea.Cmd: nil, as the movement keys start no command.
+//   - tea.Cmd: nil, since scrolling starts nothing.
 //   - bool: whether the zone is one the Search view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if _, ok := tag.(results.RowZone); !ok {
@@ -122,7 +123,20 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 
 	s.typing = false
-	s.list.Move(key)
+	s.list.Wheel(key)
 
 	return nil, true
+}
+
+// ScrollTo shows the window a press or a drag on the results' scrollbar asks for. The cursor
+// stays on its result.
+//
+// Parameters:
+//   - to: the window.
+//
+// Returns:
+//   - tea.Cmd: nil, since scrolling starts nothing.
+//   - bool: whether the scrollbar is the results'.
+func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
+	return nil, s.list.ScrollTo(to)
 }

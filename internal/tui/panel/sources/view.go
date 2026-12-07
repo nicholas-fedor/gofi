@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -26,7 +27,8 @@ const Title = "Sources"
 // Draw draws the Sources panel. Its top border shows the number of sources and the add source
 // button. Its first row shows the view keys. Then it draws one card per source, the focused one
 // in the focus colors, which it keeps while the panel has no focus. Cards that do not fit page
-// with the cursor, and the bottom border then shows the cards in view. While the remove dialog is
+// with the cursor, unless a scrollbar or the wheel moved them. The bottom border then shows the
+// cards in view, and a scrollbar shows in the last column. While the remove dialog is
 // open, it shows over the cards and the panel loses its focus colors. The open add source menu
 // hangs under the add source button, over everything else. The panel takes these clicks:
 //   - a click on a card focuses it.
@@ -43,12 +45,10 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 	state := s
 	cards := state.cards()
 	count := len(cards)
-	cursor := max(min(state.cursor, count-1), 0)
-	first, footer := 0, ""
+	visible := cardsIn(area)
+	first, footer := state.top(visible, count), ""
 
-	visible := (area.Height - style.BorderCells) / card.Stride
 	if visible > 0 && count > visible {
-		first = cursor / visible * visible
 		footer = paging.RangeText(first, visible, count, format.Thousands(count))
 	}
 
@@ -81,8 +81,50 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 		}
 	}
 
+	// The bar measures the cards in rows, so it moves as other lists' bars do.
+	track := scrollbar.Column(&inside)
+
+	track.Row, track.Height = track.Row+1, track.Height-1
+
+	scrollbar.Draw(cv, &scrollbar.Bar{
+		ID: cardsBar{}, Track: track, First: first * card.Stride, Visible: visible * card.Stride,
+		Total: count * card.Stride, Focused: state.removing == "" && !pal.Blurred,
+	}, pal)
+
 	drawRemove(cv, area, state, cards, pal)
 	drawAddMenu(cv, area, &state.adding, state.deps.Kinds, pal)
+}
+
+// top returns the first card the panel shows. Cards that fit all show from the first. Otherwise
+// the cards show from where a scrollbar or the wheel moved them, within the cards there are, or
+// from the start of the cursor's page.
+//
+// Parameters:
+//   - visible: how many cards fit.
+//   - count: how many cards there are.
+//
+// Returns:
+//   - int: the first card shown.
+func (s *State) top(visible, count int) int {
+	switch {
+	case visible <= 0 || count <= visible:
+		return 0
+	case s.free:
+		return max(min(s.first, count-visible), 0)
+	default:
+		return max(min(s.cursor, count-1), 0) / visible * visible
+	}
+}
+
+// cardsIn returns how many cards fit in a panel.
+//
+// Parameters:
+//   - area: the panel, border included.
+//
+// Returns:
+//   - int: the number of cards.
+func cardsIn(area *layout.Rect) int {
+	return (area.Height - style.BorderCells) / card.Stride
 }
 
 // drawRemove draws the remove dialog over the cards while it is open, with the source's details

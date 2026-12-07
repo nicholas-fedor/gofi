@@ -125,10 +125,9 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 		shown := marks{playing: &playing, streams: streams.Favorites, failed: streams.Failed}
 		drawRows(cv, &rows, state, offset, &shown, pal)
 
-		gutter := layout.Rect{Col: rows.Col + rows.Width - 1, Row: rows.Row, Width: 1, Height: rows.Height}
 		scrollbar.Draw(cv, &scrollbar.Bar{
-			ID: listBar{}, Track: gutter, First: offset, Visible: visible, Total: state.results.Extent(),
-			Focused: !pal.Blurred,
+			ID: listBar{}, Track: scrollbar.Column(&rows), First: offset, Visible: visible,
+			Total: state.results.Extent(), Focused: !pal.Blurred,
 		}, pal)
 	}
 

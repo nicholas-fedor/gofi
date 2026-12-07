@@ -78,7 +78,8 @@ func TestContext(t *testing.T) {
 }
 
 // TestDoubleClickAndScroll covers a double-click on a row, which selects and opens its result,
-// and the wheel over a row, which moves the focus to the results and the cursor across them.
+// and the wheel over a row, which moves the focus to the results and scrolls them, leaving the
+// cursor on its result.
 // Other zones are left to the caller.
 func TestDoubleClickAndScroll(t *testing.T) {
 	t.Parallel()
@@ -100,7 +101,7 @@ func TestDoubleClickAndScroll(t *testing.T) {
 	_, ok = s.Scroll(results.RowZone{Row: album}, keymap.Down)
 	require.True(t, ok)
 	assert.False(t, s.Typing())
-	assert.Equal(t, "track", selectedKind(s))
+	assert.Equal(t, "album", selectedKind(s))
 
 	_, ok = s.Scroll(scopeZone{}, keymap.Down)
 	assert.False(t, ok)

@@ -63,7 +63,7 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	if paging.Moves(key) {
 		count := len(s.deps.Lineup.Sources())
 
-		s.cursor = paging.Moved(s.cursor, count, count, key)
+		s.cursor, s.free = paging.Moved(s.cursor, count, count, key), false
 
 		return nil, true
 	}

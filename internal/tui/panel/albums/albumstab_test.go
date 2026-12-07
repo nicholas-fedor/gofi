@@ -109,10 +109,11 @@ func TestAlbumsPointer(t *testing.T) {
 		require.Contains(t, r.Lines()[0], "all sources ▾")
 
 		col, row = r.Cell("Geogaddi")
-		r.Wheel(col, row, tea.MouseWheelDown)
+		before := selectedRows(t, r, col)
+		require.Len(t, before, 1, "the Search view's cursor shows on one row")
 
-		_, below := r.Cell("Music Has the Right to Children")
-		assert.True(t, selected(t, r.Rows()[below], col), "the wheel moves the Search view's cursor")
+		r.Wheel(col, row, tea.MouseWheelDown)
+		assert.Equal(t, before, selectedRows(t, r, col), "the wheel leaves the Search view's cursor on its result")
 
 		r.Ctrl.EXPECT().Play(mock.Anything, mock.Anything, mock.Anything).Return(nil).Once()
 

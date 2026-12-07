@@ -48,6 +48,9 @@ type List struct {
 	cursor RowKey
 	// offset is the first line shown when the results scroll.
 	offset int
+	// free reports whether a scrollbar or the wheel moved the window away from the cursor, so it
+	// need not show the cursor.
+	free bool
 	// rows is how many lines fit inside the panel, or 0 when not known yet.
 	rows int
 }
@@ -84,6 +87,7 @@ func New(avail func(track *catalog.Track) catalog.Availability, kinds accounts.D
 		groups: nil,
 		cursor: RowKey{Key: "", Kind: 0, Index: 0},
 		offset: 0,
+		free:   false,
 		rows:   0,
 	}
 }
@@ -140,7 +144,7 @@ func (l *List) Groups() []Group {
 func (l *List) Restart(scope string, members, asked []search.Participant) {
 	l.scope = scope
 	l.cursor = RowKey{Key: "", Kind: 0, Index: 0}
-	l.offset = 0
+	l.offset, l.free = 0, false
 	l.groups = nil
 
 	if members == nil {

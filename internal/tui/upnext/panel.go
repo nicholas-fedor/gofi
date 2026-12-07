@@ -116,10 +116,8 @@ func DrawPanel(
 		cv.Mark(inside.Col, row, inside.Width-1, 1, PanelZone{ID: st.Queue[index].ID, Rows: inside.Height})
 	}
 
-	track := layout.Rect{Col: inside.Col + inside.Width - 1, Row: inside.Row, Width: 1, Height: inside.Height}
-
 	scrollbar.Draw(cv, &scrollbar.Bar{
-		ID: panelBar{}, Track: track, First: first, Visible: inside.Height, Total: len(st.Queue),
+		ID: panelBar{}, Track: scrollbar.Column(&inside), First: first, Visible: inside.Height, Total: len(st.Queue),
 		Focused: look.Cursor >= 0,
 	}, pal)
 }

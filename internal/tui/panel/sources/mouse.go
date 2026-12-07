@@ -4,18 +4,22 @@
 package sources
 
 import (
+	"math"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/sources/card"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
 // cardZone is a card of the Sources view. A click focuses it and a double-click presses the
-// button enter presses. The wheel over it moves between the cards.
+// button enter presses. The wheel over it scrolls the cards.
 type cardZone struct {
 	// Index is the card's place in the list.
 	Index int
@@ -29,6 +33,9 @@ type buttonZone struct {
 	// Index is the card's place in the list.
 	Index int
 }
+
+// cardsBar names the scrollbar of the Sources view in its [scrollbar.Zone].
+type cardsBar struct{}
 
 // addZone is the Add source button in the Sources panel's top border. A click opens the add
 // source menu, as n does.
@@ -179,16 +186,16 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.press(), true
 }
 
-// Scroll acts on a step of the wheel over a card: it moves between the cards, as the arrow keys
-// do. Over the open add source menu, it moves the menu's cursor. While the menu or the remove
-// dialog shows, a step elsewhere does nothing.
+// Scroll acts on a step of the wheel over a card: it scrolls the cards one card and leaves the
+// cursor on its card. Over the open add source menu, it moves the menu's cursor. While the menu
+// or the remove dialog shows, a step elsewhere does nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
 //
 // Returns:
-//   - tea.Cmd: nil, as the list keys start no command.
+//   - tea.Cmd: nil, since scrolling starts nothing.
 //   - bool: whether the zone is one the Sources view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	switch {
@@ -207,9 +214,48 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	cmd, _ := s.Key(key, "")
+	count := len(s.deps.Lineup.Sources())
+	first := s.top(s.visible, count)
 
-	return cmd, true
+	switch key {
+	case keymap.Up:
+		s.hold(first-1, count)
+	case keymap.Down:
+		s.hold(first+1, count)
+	default:
+		// Only up and down scroll the cards.
+	}
+
+	return nil, true
+}
+
+// ScrollTo shows the cards from the one nearest the row a press or a drag on the Sources view's
+// scrollbar asks for. The cursor stays on its card.
+//
+// Parameters:
+//   - to: the window, in rows of the cards.
+//
+// Returns:
+//   - tea.Cmd: nil, since scrolling starts nothing.
+//   - bool: whether the scrollbar is the Sources view's.
+func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
+	if _, ok := to.ID.(cardsBar); !ok {
+		return nil, false
+	}
+
+	s.hold(int(math.Round(float64(to.First)/card.Stride)), len(s.deps.Lineup.Sources()))
+
+	return nil, true
+}
+
+// hold shows the cards from one card, within the cards there are, whether or not they show the
+// cursor.
+//
+// Parameters:
+//   - first: the first card to show.
+//   - count: how many cards there are.
+func (s *State) hold(first, count int) {
+	s.first, s.free = max(min(first, count-s.visible), 0), true
 }
 
 // menuClick acts on a click while the add source menu shows. An entry picks its kind, a click in

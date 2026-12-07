@@ -19,6 +19,15 @@ import (
 // barID names the bar the tests draw.
 type barID struct{}
 
+// TestColumn covers the bar's column: the last column of the area, as tall as the area.
+func TestColumn(t *testing.T) {
+	t.Parallel()
+
+	area := layout.Rect{Col: 4, Row: 2, Width: 30, Height: 12}
+
+	assert.Equal(t, layout.Rect{Col: 33, Row: 2, Width: 1, Height: 12}, Column(&area))
+}
+
 // TestDraw covers a list that holds more rows than show: the track runs the whole column in
 // surface-alt, the thumb covers its share in the accent while the panel has the focus and dim
 // otherwise, and the bar is marked as a zone that carries the list's window.

@@ -11,11 +11,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/sources/card"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -132,9 +135,47 @@ func TestSourcesRemoveClick(t *testing.T) {
 	assert.Equal(t, []string{designtest.ServerKey}, admin.Removed)
 }
 
+// TestSourcesScrollWindow covers the cards of a panel that holds two of the four:
+//   - the wheel over a card scrolls one card and leaves the cursor on its card.
+//   - the scrollbar shows the cards from the one nearest the row it asks for, kept within the
+//     cards there are.
+//   - another list's scrollbar is left to the caller.
+//   - a key that moves the cursor shows the cursor's page again.
+func TestSourcesScrollWindow(t *testing.T) {
+	t.Parallel()
+
+	server := &accounts.TestedServer{Err: nil, Tests: 0}
+	s := testState(t, boardList(server))
+	count := len(boardList(server))
+
+	s.Resize(layout.Rect{Col: 0, Row: 0, Width: 80, Height: style.BorderCells + 2*card.Stride})
+	require.Equal(t, 2, s.visible)
+
+	_, ok := s.Scroll(cardZone{Index: 0}, keymap.Down)
+	assert.True(t, ok)
+	assert.Equal(t, 1, s.top(s.visible, count))
+	assert.Zero(t, s.cursor)
+
+	_, ok = s.ScrollTo(scrollbar.To{ID: cardsBar{}, First: 2, Visible: 2 * card.Stride})
+	assert.True(t, ok)
+	assert.Zero(t, s.top(s.visible, count), "row 2 is nearest the first card")
+
+	_, ok = s.ScrollTo(scrollbar.To{ID: cardsBar{}, First: 100, Visible: 2 * card.Stride})
+	assert.True(t, ok)
+	assert.Equal(t, count-2, s.top(s.visible, count))
+
+	_, ok = s.ScrollTo(scrollbar.To{ID: "another list", First: 0, Visible: 2 * card.Stride})
+	assert.False(t, ok)
+	assert.Equal(t, count-2, s.top(s.visible, count))
+
+	_, _ = s.Key(keymap.Down, "")
+	assert.Equal(t, 1, s.cursor)
+	assert.Zero(t, s.top(s.visible, count), "the cursor's page shows again")
+}
+
 // TestSourcesDoubleClickAndScroll covers a double-click on a card focusing it and pressing the
-// button enter presses, and the wheel over a card moving between the cards. Zones that are not
-// cards are left to the caller.
+// button enter presses, and the wheel over a card leaving the cursor on its card. Zones that are
+// not cards are left to the caller.
 func TestSourcesDoubleClickAndScroll(t *testing.T) {
 	t.Parallel()
 
@@ -150,7 +191,7 @@ func TestSourcesDoubleClickAndScroll(t *testing.T) {
 	cmd, ok = s.Scroll(cardZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 2, s.cursor)
+	assert.Equal(t, 1, s.cursor)
 
 	_, ok = s.DoubleClick(buttonZone{Label: caption.TestCopy, Index: 1})
 	assert.False(t, ok)

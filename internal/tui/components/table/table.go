@@ -6,6 +6,7 @@ package table
 import (
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -155,9 +156,11 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, tbl *Table, pal *style.Palette) 
 // Returns:
 //   - layout.Rect: one column, as tall as the rows that show.
 func Gutter(area *layout.Rect) layout.Rect {
-	return layout.Rect{
-		Col: area.Col + area.Width - 1, Row: area.Row + HeaderRows, Width: 1, Height: area.Height - HeaderRows,
-	}
+	gutter := scrollbar.Column(area)
+
+	gutter.Row, gutter.Height = gutter.Row+HeaderRows, gutter.Height-HeaderRows
+
+	return gutter
 }
 
 // MarkRows marks the visible rows of tbl that hold a value, each with the tag of its place

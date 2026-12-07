@@ -6,6 +6,7 @@ package results
 import (
 	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -42,7 +43,7 @@ type itemStyles struct {
 
 // RowZone is a result row of the Search view.
 //
-// A click selects the result and a double-click plays or opens it. The wheel moves the cursor.
+// A click selects the result and a double-click plays or opens it. The wheel scrolls the results.
 type RowZone struct {
 	// Row is the result the row shows.
 	Row RowKey
@@ -53,6 +54,9 @@ type GroupZone struct {
 	// Key is the Key of the group's source.
 	Key string
 }
+
+// listBar names the scrollbar of the results in its [scrollbar.Zone].
+type listBar struct{}
 
 // Result layout, from the design boards.
 const (
@@ -89,7 +93,7 @@ const (
 func (l *List) Draw(cv *canvas.Canvas, inside *layout.Rect, look view.Marks, pal *style.Palette) {
 	rows := inside.Height
 	lines, at := l.frame(rows)
-	first := scrollTo(l.offset, at, rows, len(lines))
+	first := l.top(len(lines), at, rows)
 
 	cols := columnsFor(inside)
 	plain := itemStyles{primary: pal.Text, muted: pal.Muted, dim: pal.Dim, mark: pal.Accent}
@@ -122,6 +126,11 @@ func (l *List) Draw(cv *canvas.Canvas, inside *layout.Rect, look view.Marks, pal
 	if row := inside.Row + len(lines) - first; l.nothingFound() && row < inside.Row+inside.Height {
 		table.DrawNote(cv, cols.first, row, table.EmptyRow(noResultsCopy, pal).Note)
 	}
+
+	scrollbar.Draw(cv, &scrollbar.Bar{
+		ID: listBar{}, Track: scrollbar.Column(inside), First: first, Visible: rows, Total: len(lines),
+		Focused: !pal.Blurred,
+	}, pal)
 }
 
 // Footer describes the rows that show in a panel rows lines tall, such as "1–21 of 74".
@@ -139,7 +148,7 @@ func (l *List) Footer(rows int) string {
 	}
 
 	lines, at := l.frame(rows)
-	first := scrollTo(l.offset, at, rows, len(lines))
+	first := l.top(len(lines), at, rows)
 	before, shown, total := 0, 0, 0
 
 	for i := range lines {
