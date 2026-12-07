@@ -129,8 +129,7 @@ func (s *State) follow(msg tea.Msg) (tea.Cmd, bool) {
 // land takes in a page of albums and asks for the pages still missing. A page asked for in an
 // older generation or of another source is stale and dropped. The outcome of a page that counts
 // sets the source's status. Once the total of the full listing is known, it sets the source's
-// count too. After a scan listed the local files again, the cursor goes back to its album once
-// the album's row lands. The total of one artist's albums does not count the source. Nor does
+// count too. The total of one artist's albums does not count the source. Nor does
 // the total of a random listing, which counts one sample, or the total of the favorites alone.
 //
 // Parameters:
@@ -147,8 +146,6 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 	s.rt.Lineup.Report(msg.Gen, msg.Key, msg.Err)
 
 	if msg.Err != nil {
-		s.held = ""
-
 		return nil
 	}
 
@@ -157,17 +154,7 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 		s.rt.Lineup.Tallied(msg.Key, total)
 	}
 
-	s.keep()
-
-	cmd := s.load()
-
-	// Once every page around the cursor has landed without the album, it is not near enough to
-	// find. The cursor stays where it is.
-	if s.albums.Idle() {
-		s.held = ""
-	}
-
-	return cmd
+	return s.load()
 }
 
 // pager returns what asks a source for a page of albums, in the order in use for the listing.

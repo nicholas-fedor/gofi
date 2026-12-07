@@ -153,7 +153,8 @@ const (
 	// for again from the top.
 	Refreshed
 	// Rescanned is the active source's listings changing behind it, as a scan of the local files
-	// or a new copy of a server's listings changes them, which keeps the cursor on its album.
+	// or a new copy of a server's listings changes them. A view lists them again in place, with
+	// its cursor kept on its row.
 	Rescanned
 	// Unfiltered is the artist filter dropped, as leaving an artist's albums drops it.
 	Unfiltered

@@ -59,13 +59,13 @@ func TestKeyDropsHeldAlbum(t *testing.T) {
 	t.Parallel()
 
 	s, _ := boardState(t)
-	s.held = "7"
+	s.rescan()
+	require.True(t, s.albums.Holding())
 
 	_, ok := s.Key(keymap.Down, "")
 	require.True(t, ok)
 
-	assert.Empty(t, s.held)
-	assert.Equal(t, library.AlbumsCursor+1, s.albums.Cursor())
+	assert.False(t, s.albums.Holding())
 }
 
 // TestKeyOpens covers enter opening the album detail of the album under the cursor, which asks

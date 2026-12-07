@@ -323,7 +323,6 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 			return nil, false
 		}
 
-		s.held = ""
 		s.albums.Move(key)
 
 		return s.load(), true

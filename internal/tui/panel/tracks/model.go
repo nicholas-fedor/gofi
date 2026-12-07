@@ -211,6 +211,22 @@ func (s *State) load() tea.Cmd {
 	return s.list.Load(ctx, gen)
 }
 
+// renew lists the source again in place under the current generation, after its listing changed
+// behind the view as a scan of the local files or a new copy of a server's listings changes it.
+// The cursor and the scroll position stay, and the cursor goes back to its track once the track's
+// row loads. The rows load as the view opens. A view that lists another source, or none, starts
+// over as it opens instead.
+func (s *State) renew() {
+	_, gen := s.rt.Lineup.Generation()
+
+	src, ok := s.rt.Lineup.Active()
+	if !ok || src.Key != s.list.Key() || !s.list.Lists() {
+		return
+	}
+
+	s.list.Refresh(gen, func(held, track *catalog.Track) bool { return held.Ref == track.Ref })
+}
+
 // sync makes the view list the active source under the current generation. A new source or
 // generation empties the list and starts it from the first track. A source that could not be
 // connected shows the failure, and one that lists no tracks shows the

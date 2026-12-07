@@ -214,10 +214,11 @@ func (t *Tabs) PartsMsg(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // Reopen opens the open tab's view again when it lists the active source, as the Artists and
-// Tracks views do, after a source switch or a refresh started a new generation.
+// Tracks views do, after a new generation started.
 //
-// Their listings follow the generation, so the view starts over from the top. The other views
-// list no source of their own.
+// Their listings follow the generation. After a source switch or a refresh the view starts over
+// from the top, and after the listing changed behind it the view loads the rows it kept its place
+// in. The other views list no source of their own.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the open view, or nil.

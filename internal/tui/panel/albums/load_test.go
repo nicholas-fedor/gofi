@@ -337,18 +337,16 @@ func TestPageCounts(t *testing.T) {
 	}
 }
 
-// TestPageFailure covers a page that fails. The listing stops asking for more and the cursor
-// gives up on its held album. With no source, no page lands.
+// TestPageFailure covers a page that fails. The listing stops asking for more. With no source, no
+// page lands.
 func TestPageFailure(t *testing.T) {
 	t.Parallel()
 
 	files := &library.AlbumsBrowser{Err: errRefused}
 	s, _ := newState(t, files, nil)
-	s.held = "7"
 
 	settle(t, s, s.load())
 
-	assert.Empty(t, s.held)
 	require.ErrorIs(t, s.albums.Err(), errRefused)
 	assert.Nil(t, s.load(), "a failed listing asks for nothing more")
 
@@ -365,25 +363,40 @@ func TestPageFailure(t *testing.T) {
 	assert.True(t, more)
 }
 
-// TestPageKeepsAlbum covers the cursor going back to its held album once the album's row lands,
-// and giving up on an album that is not near enough once every page around the cursor landed.
+// TestPageKeepsAlbum covers the cursor going back to its album once the album's row lands again
+// after the listing changed behind the view, and giving up on an album that is gone once every
+// page around the cursor landed.
 func TestPageKeepsAlbum(t *testing.T) {
 	t.Parallel()
 
 	files := &library.AlbumsBrowser{Listing: library.AlbumListing(source.LocalKey, 30), Total: 30}
 	s, _ := newState(t, files, nil)
-	s.held = "7"
 
 	settle(t, s, s.load())
-	assert.Equal(t, 7, s.albums.Cursor())
-	assert.Empty(t, s.held)
+	s.albums.Point(7)
 
-	s.Show()
-	s.held = "gone"
+	held, ok := s.albums.Focused()
+	require.True(t, ok)
 
+	added := catalog.Album{Source: source.LocalKey, Ref: "new", Title: "New", Artist: "Artist", Year: 2026}
+	files.Listing, files.Total = append([]catalog.Album{added}, files.Listing...), 31
+
+	s.rescan()
 	settle(t, s, s.load())
-	assert.Equal(t, 0, s.albums.Cursor())
-	assert.Empty(t, s.held, "an album that is not near enough is given up on")
+
+	back, ok := s.albums.Focused()
+	require.True(t, ok)
+	assert.Equal(t, 8, s.albums.Cursor(), "the cursor follows its album a row down")
+	assert.Equal(t, held.Ref, back.Ref)
+	assert.False(t, s.albums.Holding())
+
+	files.Listing, files.Total = append(files.Listing[:8:8], files.Listing[9:]...), 30
+
+	s.rescan()
+	settle(t, s, s.load())
+
+	assert.Equal(t, 8, s.albums.Cursor(), "the cursor keeps its row")
+	assert.False(t, s.albums.Holding(), "an album that is gone is given up on")
 }
 
 // TestUpdateOthers covers the messages the view leaves to its caller, such as a key press.
@@ -466,7 +479,8 @@ func TestUpdateListing(t *testing.T) {
 
 	_, ok = s.Update(view.ListingMsg{Why: view.Rescanned})
 	require.True(t, ok)
-	assert.Equal(t, focused.Ref, s.held, "a scan goes back to the cursor's album once it lands")
+	assert.NotEmpty(t, focused.Ref)
+	assert.True(t, s.albums.Holding(), "a scan goes back to the cursor's album once it lands")
 }
 
 // TestUpdateHandOffs covers what the TUI hands the Albums view alone or every view: a tab's key

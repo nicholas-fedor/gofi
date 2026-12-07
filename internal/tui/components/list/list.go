@@ -55,17 +55,23 @@ type List[T any] struct {
 
 	// pager asks for a page, or is nil while the listing lists nothing.
 	pager Pager[T]
+	// wrap makes the view's own message of a page.
+	wrap func(page PageMsg[T]) tea.Msg
+	// held reports whether a row is the one the cursor goes back to once it loads, after Refresh
+	// emptied the rows. It is nil while the cursor waits for no row.
+	held func(row *T) bool
 	// Selection is the rows the user picked.
 	//
 	// The views read it and clear it. The list's keys and clicks pick the rows, since they move the
 	// cursor too.
 	Selection paging.Selection[int]
-	// wrap makes the view's own message of a page.
-	wrap func(page PageMsg[T]) tea.Msg
 	// key is the key of the source listed, or "" before any is.
 	key string
 	// pos is the cursor and the first visible row.
 	pos paging.Position
+	// paging is how the listed source's listings load: the rows a page holds and whether the
+	// source answers from this computer.
+	paging catalog.Paging
 	// rows is how many rows show at once, or 0 before the first resize.
 	rows int
 	// trail is how many rows follow the listing's last row once its end is known, which the
@@ -73,9 +79,6 @@ type List[T any] struct {
 	trail int
 	// gen is the generation the listing belongs to, or 0 before any source is listed.
 	gen uint64
-	// paging is how the listed source's listings load: the rows a page holds and whether the
-	// source answers from this computer.
-	paging catalog.Paging
 }
 
 // nearRows is how many rows beyond a window on each side count as near what shows, as far as a
@@ -101,6 +104,7 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 		trail:     0,
 		gen:       0,
 		paging:    catalog.Paging{Rows: 0, Local: false},
+		held:      nil,
 	}
 }
 
@@ -147,6 +151,15 @@ func (l *List[T]) Gen() uint64 {
 	return l.gen
 }
 
+// Holding reports whether the cursor still waits for the row [List.Refresh] held, so the row under
+// it is not yet the one it settles on.
+//
+// Returns:
+//   - bool: whether the cursor waits for its row.
+func (l *List[T]) Holding() bool {
+	return l.held != nil
+}
+
 // Key returns the key of the source listed.
 //
 // Returns:
@@ -158,7 +171,8 @@ func (l *List[T]) Key() string {
 // Land takes in a page of the listing, as the current generation of the source set sees it. A
 // page of another source or generation, or any page while the listing lists nothing, is dropped.
 // A page that failed marks the listing failed from its first row. A page that loaded keeps the
-// cursor within the rows now known.
+// cursor within the rows now known, and puts it back on the row [List.Refresh] held once the page
+// holds that row.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
@@ -174,11 +188,14 @@ func (l *List[T]) Land(msg *PageMsg[T], gen uint64) bool {
 	if msg.Err != nil {
 		l.Fail(msg.Index, msg.Err)
 
+		l.held = nil
+
 		return true
 	}
 
 	l.Store(msg.Index, msg.Page)
 	l.keepCursor()
+	l.rejoin()
 
 	return true
 }
@@ -227,6 +244,12 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 	}
 
 	pages := l.Missing(around, visible)
+
+	// Once every page around the cursor has landed without the held row, the row is not near
+	// enough to find, and the cursor stays where it is.
+	if len(pages) == 0 && l.Idle() {
+		l.held = nil
+	}
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
@@ -279,6 +302,28 @@ func (l *List[T]) Near() iter.Seq[T] {
 	}
 }
 
+// Refresh lists the same listing again in place under a generation, as after the source's rows
+// changed behind the view. It empties the rows and keeps the cursor and the window where they
+// are. The cursor goes back to the row it was on once that row loads among the rows around it,
+// since rows added or removed before it move it by a few rows. It drops the rows the user picked,
+// which are kept by their place in the listing.
+//
+// Parameters:
+//   - gen: the current generation of the source set.
+//   - same: reports whether a loaded row is the one the cursor was on.
+func (l *List[T]) Refresh(gen uint64, same func(held, row *T) bool) {
+	l.held = nil
+
+	if row, ok := l.Focused(); ok {
+		l.held = func(other *T) bool { return same(&row, other) }
+	}
+
+	l.gen = gen
+
+	l.Selection.Clear()
+	l.Window.Reset()
+}
+
 // Reset starts a new listing of a source under a generation: it empties the rows, drops the rows
 // the user picked and puts the cursor on the first one.
 //
@@ -288,7 +333,7 @@ func (l *List[T]) Near() iter.Seq[T] {
 //   - pager: asks the source for a page, or nil for a source that lists none.
 //   - pages: how the source's listings load.
 func (l *List[T]) Reset(key string, gen uint64, pager Pager[T], pages catalog.Paging) {
-	l.key, l.gen, l.pager = key, gen, pager
+	l.key, l.gen, l.pager, l.held = key, gen, pager, nil
 	l.pos = paging.Position{Cursor: 0, Offset: 0, Free: false}
 
 	l.Selection.Clear()
@@ -325,4 +370,20 @@ func (l *List[T]) page(pages catalog.Paging) {
 	if pages.PageRows() != l.Size() {
 		l.Window = catalog.NewWindow[T](pages.PageRows())
 	}
+}
+
+// rejoin puts the cursor back on the row Refresh held, once a loaded row is that row.
+func (l *List[T]) rejoin() {
+	if l.held == nil {
+		return
+	}
+
+	index, ok := l.Find(l.held)
+	if !ok {
+		return
+	}
+
+	l.held = nil
+
+	l.Point(index)
 }

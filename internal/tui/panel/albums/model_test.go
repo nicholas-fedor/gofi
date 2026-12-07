@@ -341,7 +341,7 @@ func TestShow(t *testing.T) {
 	t.Parallel()
 
 	s, _ := boardState(t)
-	s.held = "7"
+	s.rescan()
 	s.albums.Point(9)
 
 	s.Show()
@@ -349,7 +349,7 @@ func TestShow(t *testing.T) {
 	assert.Equal(t, "Local", s.source)
 	assert.Equal(t, localSorts(), s.order.all.Menu())
 	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0, Free: false}, s.albums.Visible(compactRows))
-	assert.Empty(t, s.held)
+	assert.False(t, s.albums.Holding())
 
 	length, more := s.albums.Length()
 	assert.Zero(t, length)
@@ -372,33 +372,14 @@ func TestRescan(t *testing.T) {
 
 	s.rescan()
 
-	assert.Equal(t, library.BoardAlbums()[library.AlbumsCursor].Ref, s.held)
+	assert.True(t, s.albums.Holding())
 	assert.Equal(t, library.AlbumsCursor, s.albums.Cursor(), "the cursor stays")
 
 	length, _ := s.albums.Length()
 	assert.Zero(t, length, "the listing is dropped")
 
 	s.rescan()
-	assert.Empty(t, s.held, "no album is under the cursor")
-}
-
-// TestKeep covers the cursor going back to the held album once its row lands, and staying while
-// the album has not landed.
-func TestKeep(t *testing.T) {
-	t.Parallel()
-
-	s, _ := boardState(t)
-	s.held = "nowhere"
-
-	s.keep()
-	assert.Equal(t, library.AlbumsCursor, s.albums.Cursor())
-	assert.Equal(t, "nowhere", s.held)
-
-	s.held = "7"
-
-	s.keep()
-	assert.Equal(t, 7, s.albums.Cursor())
-	assert.Empty(t, s.held)
+	assert.False(t, s.albums.Holding(), "no album is under the cursor")
 }
 
 // TestResize covers a resize keeping the cursor in view of the rows that show and fitting the

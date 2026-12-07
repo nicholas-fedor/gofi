@@ -172,9 +172,8 @@ func (p *Panel) RefreshSource() tea.Cmd {
 // RelistChanged lists a source again after its listings changed behind it: a scan changed the
 // index of the local files, or gofi made a new copy of a music server's listings.
 //
-// Unlike a refresh, the cursor and the scroll position stay. The cursor goes back to its album once
-// the album's row loads. An open album detail loads its tracks again. The Artists or Tracks view,
-// while it shows, lists the source again from the top.
+// Unlike a refresh, the cursor and the scroll position stay in the Albums, Artists and Tracks views.
+// Each cursor goes back to its row once the row loads. An open album detail loads its tracks again.
 //
 // Parameters:
 //   - key: the key of the source whose listings changed.

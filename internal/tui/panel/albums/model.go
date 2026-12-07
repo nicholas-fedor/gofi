@@ -47,9 +47,6 @@ type State struct {
 	artist listedArtist
 	// source is the display name of the listed source, such as "Local".
 	source string
-	// held is the Ref of the album the cursor goes back to once its row loads, after a scan listed
-	// the local files again. It is "" when the cursor stays where it is.
-	held string
 	// pickers is the source and sort pickers in the panel's top border, with their menus.
 	pickers menu.Pickers
 	// shelf is the genre or decade the view lists, and what the sort menu lists.
@@ -93,7 +90,6 @@ func New(rt *view.Runtime) *State {
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
 		artist:  listedArtist{Ref: "", Name: ""},
 		source:  "",
-		held:    "",
 		order:   newOrder(),
 		grid:    grid.New(),
 		pickers: menu.Pickers{},
@@ -156,8 +152,6 @@ func (s *State) Show() {
 	s.source = src.Name
 	s.order.offer(src.Sorts, src.Reversible)
 	s.albums.Reset(src.Key, 0, nil, s.paging(&src))
-
-	s.held = ""
 }
 
 // filter sets the artist whose albums the view lists, or the zero filter for every album, in
@@ -168,24 +162,6 @@ func (s *State) Show() {
 func (s *State) filter(artist listedArtist) {
 	s.artist = artist
 	s.shelf.genre, s.shelf.decade = "", 0
-}
-
-// keep moves the cursor back to the album it was on before the local files were listed again,
-// once the album's row has loaded. Albums added or removed before it move it by a few rows, so it
-// is looked for among the rows around the cursor.
-func (s *State) keep() {
-	if s.held == "" {
-		return
-	}
-
-	index, ok := s.albums.Find(func(album *catalog.Album) bool { return album.Ref == s.held })
-	if !ok {
-		return
-	}
-
-	s.albums.Point(index)
-
-	s.held = ""
 }
 
 // listsEvery reports whether the view lists every album of the active source, in an order that
@@ -207,17 +183,12 @@ func (s *State) listsFavorites() bool {
 }
 
 // rescan lists the active source again with the cursor and the scroll position kept, as after a
-// scan listed the local files again. The cursor goes back to its album once the album's row
-// loads. The caller loads in the new generation.
+// scan listed the local files again or gofi copied a server's listings anew. The cursor goes back
+// to its album once the album's row loads. The caller loads in the new generation.
 func (s *State) rescan() {
-	held := ""
-	if album, ok := s.albums.Focused(); ok {
-		held = album.Ref
-	}
+	_, gen := s.rt.Lineup.Generation()
 
-	s.albums.Window.Reset()
-
-	s.held = held
+	s.albums.Refresh(gen, func(held, album *catalog.Album) bool { return held.Ref == album.Ref })
 }
 
 // favoritesOnly reports whether a listing holds the active source's favorite albums alone, as

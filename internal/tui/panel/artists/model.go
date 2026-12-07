@@ -316,6 +316,24 @@ func (p *pick) drop() {
 	p.seq++
 }
 
+// renew keeps the pick and gives its requests a new context, after the one they had ended. A pick
+// of nothing stays as it is.
+//
+// Parameters:
+//   - parent: the context of the requests for the pick, such as the generation's.
+func (p *pick) renew(parent context.Context) {
+	if p.ref == "" {
+		return
+	}
+
+	if p.cancel != nil {
+		p.cancel()
+	}
+
+	//nolint:fatcontext // Each pick derives from the parent it is given, never from the pick before it.
+	p.ctx, p.cancel = context.WithCancel(parent)
+}
+
 // rowsIn returns how many list rows each column of the Artists view shows in a panel: the rows
 // below the border and the columns' header, less the last inside row, which the columns leave
 // free as the board does.

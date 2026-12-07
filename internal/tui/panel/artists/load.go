@@ -69,6 +69,12 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		return s.add.LandAdded(&msg), true
 	case view.PlayNextMsg:
 		return s.playNext(), true
+	case view.ListingMsg:
+		if msg.Why == view.Rescanned {
+			return s.renew(), true
+		}
+
+		return nil, true
 	default:
 		return nil, false
 	}
@@ -208,6 +214,11 @@ func (s *State) loadArtists() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command for the tracks, or nil when the pick stays or nothing is picked.
 func (s *State) pickAlbum() tea.Cmd {
+	// While the cursor waits for its album to load again, the row under it is not its pick.
+	if s.albums.Holding() {
+		return nil
+	}
+
 	ref := ""
 	if album, ok := s.albums.Focused(); ok {
 		ref = album.Ref
@@ -234,6 +245,11 @@ func (s *State) pickAlbum() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the albums, or nil when the pick stays or nothing is picked.
 func (s *State) pickArtist() tea.Cmd {
+	// While the cursor waits for its artist to load again, the row under it is not its pick.
+	if s.artists.Holding() {
+		return nil
+	}
+
 	ref := ""
 	if artist, ok := s.artists.Focused(); ok {
 		ref = artist.Ref
@@ -260,6 +276,42 @@ func (s *State) pickArtist() tea.Cmd {
 	s.albums.Reset(pickKey(s.artists.Key(), s.artist.seq), gen, pager, s.paging)
 
 	return s.loadAlbums()
+}
+
+// renew lists the source again in place under the current generation, after its listing changed
+// behind the view as a scan of the local files or a new copy of a server's listings changes it.
+// Each column keeps its cursor and its scroll position. The artist cursor goes back to its artist
+// and the album cursor to its album once their rows load, and the picked album's tracks are asked
+// for again. The artists load as the view opens. A view that lists another source starts over as
+// it opens instead.
+//
+// Returns:
+//   - tea.Cmd: the commands for the picked artist's albums and the picked album's tracks, or nil.
+func (s *State) renew() tea.Cmd {
+	ctx, gen := s.rt.Lineup.Generation()
+
+	src, ok := s.rt.Lineup.Active()
+	if !ok || src.Key != s.artists.Key() || !s.artists.Lists() {
+		return nil
+	}
+
+	s.artists.Refresh(gen, func(held, artist *catalog.Artist) bool { return held.Ref == artist.Ref })
+
+	if s.artist.ref == "" {
+		return nil
+	}
+
+	// The picks' requests ended with the generation before, so each pick asks under this one.
+	s.artist.renew(ctx)
+	s.albums.Refresh(gen, func(held, album *catalog.Album) bool { return held.Ref == album.Ref })
+
+	if s.album.ref == "" {
+		return s.loadAlbums()
+	}
+
+	s.album.renew(s.artist.ctx)
+
+	return tea.Batch(s.loadAlbums(), s.askTracks())
 }
 
 // artistPager returns what asks a source for a page of its artists in an order.

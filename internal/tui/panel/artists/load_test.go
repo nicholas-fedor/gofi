@@ -272,3 +272,53 @@ func TestArtistsPlayNext(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "an artist plays nothing next")
 }
+
+// TestArtistsRenew covers the source's listing changing behind the view, as a scan of the local
+// files or a new copy of a server's listings changes it. The view lists it again in place: the
+// artist cursor follows its artist to the row the artist moved to, the album cursor stays on its
+// album, and the album's tracks are asked for once more. An artist that is gone leaves the cursor
+// on its row, which picks the artist now there.
+func TestArtistsRenew(t *testing.T) {
+	t.Parallel()
+
+	s, _, files := artistsBoardState(t)
+	artistRow, albumRow, asked := s.artists.Cursor(), s.albums.Cursor(), len(files.TrackRefs)
+
+	added := catalog.Artist{Source: source.LocalKey, Ref: "artist-new", Name: "A New Artist", Albums: 1}
+	files.ArtistList = append([]catalog.Artist{added}, files.ArtistList...)
+
+	lineupOf(s).Bump()
+
+	cmd, ok := s.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	settleArtists(t, s, tea.Batch(cmd, openActive(s)))
+
+	assert.Equal(t, artistRow+1, s.artists.Cursor(), "the cursor follows its artist a row down")
+	assert.Equal(t, "artist-14", s.artist.ref)
+	assert.Equal(t, albumRow, s.albums.Cursor())
+	assert.Equal(t, "album-2", s.album.ref)
+	assert.Len(t, s.tracks, 11)
+	assert.Equal(t, []string{"album-2"}, files.TrackRefs[asked:], "the album's tracks are asked for once more")
+	assert.Equal(t, paneAlbums, s.focus)
+
+	gone := s.artists.Cursor()
+	files.ArtistList = append(files.ArtistList[:gone:gone], files.ArtistList[gone+1:]...)
+
+	lineupOf(s).Bump()
+
+	cmd, ok = s.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	settleArtists(t, s, tea.Batch(cmd, openActive(s)))
+
+	assert.Equal(t, gone, s.artists.Cursor(), "an artist that is gone leaves the cursor on its row")
+	assert.NotEqual(t, "artist-14", s.artist.ref, "the artist now under the cursor is picked")
+	assert.False(t, s.artists.Holding())
+
+	lineupOf(s).Bump()
+
+	cmd, ok = s.Update(view.ListingMsg{Why: view.Refreshed})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	settleArtists(t, s, openActive(s))
+	assert.Zero(t, s.artists.Cursor(), "a refresh lists from the top")
+}

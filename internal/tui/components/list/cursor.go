@@ -18,21 +18,27 @@ func (l *List[T]) Cursor() int {
 }
 
 // Move moves the cursor as a list key does, such as down or page down, and scrolls to show it.
+// The cursor then waits for no row a refresh held.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
 func (l *List[T]) Move(key string) {
+	l.held = nil
+
 	count, bound := l.reach()
 
 	l.pos.Cursor = paging.Moved(l.pos.Cursor, count, l.rows, key)
 	l.pos.Show(l.rows, bound)
 }
 
-// Point puts the cursor on a row a click picked, keeping the rows that show where they are.
+// Point puts the cursor on a row a click picked, keeping the rows that show where they are. The
+// cursor then waits for no row a refresh held.
 //
 // Parameters:
 //   - index: the row, from 0.
 func (l *List[T]) Point(index int) {
+	l.held = nil
+
 	l.pos.Point(index, l.rows, l.Bound())
 	l.keepCursor()
 }

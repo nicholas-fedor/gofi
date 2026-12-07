@@ -659,3 +659,79 @@ func TestTab(t *testing.T) {
 		Number: view.TabTracks, Finds: true, Browses: true,
 	}, Tab())
 }
+
+// TestRenew covers the source's listing changing behind the view, as a scan of the local files or
+// a new copy of a server's listings changes it. The view lists it again in place: the cursor
+// follows its track to the row the track moved to, and stays where it is when the track is gone.
+// A listing that starts over for another reason starts from the top.
+func TestRenew(t *testing.T) {
+	t.Parallel()
+
+	state, browser, _ := shownTracks(t, 30, 30)
+
+	for range 5 {
+		_, ok := press(state, "j")
+		require.True(t, ok)
+	}
+
+	held, ok := state.list.Focused()
+	require.True(t, ok)
+
+	added := catalog.Track{Source: source.LocalKey, Ref: "new", Title: "A New Track"}
+	browser.Listing, browser.Total = append([]catalog.Track{added}, browser.Listing...), 31
+
+	lineupOf(state).Bump()
+
+	cmd, ok := state.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	assert.Nil(t, cmd, "the rows load as the view opens")
+
+	landTrackPages(t, state, openActive(state))
+
+	back, ok := state.list.Focused()
+	require.True(t, ok)
+	assert.Equal(t, 6, state.list.Cursor(), "the cursor follows its track a row down")
+	assert.Equal(t, held.Ref, back.Ref)
+	assert.Equal(t, "31", state.list.Count())
+
+	browser.Listing, browser.Total = append(browser.Listing[:6:6], browser.Listing[7:]...), 30
+
+	lineupOf(state).Bump()
+
+	_, ok = state.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	landTrackPages(t, state, openActive(state))
+	assert.Equal(t, 6, state.list.Cursor(), "a track that is gone leaves the cursor on its row")
+	assert.False(t, state.list.Holding())
+
+	lineupOf(state).Bump()
+
+	_, ok = state.Update(view.ListingMsg{Why: view.Refreshed})
+	require.True(t, ok)
+	landTrackPages(t, state, openActive(state))
+	assert.Zero(t, state.list.Cursor(), "a refresh lists from the top")
+}
+
+// TestRenewElsewhere covers a listing that changed while the view lists another source or none:
+// the view starts over as it opens.
+func TestRenewElsewhere(t *testing.T) {
+	t.Parallel()
+
+	files := listingTracks(t, source.LocalKey, 30, 30)
+	state, lineup, _ := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, files))
+
+	_, ok := state.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	assert.False(t, state.list.Lists(), "a view that never opened lists nothing")
+
+	landTrackPages(t, state, openActive(state))
+	_, ok = press(state, "j")
+	require.True(t, ok)
+
+	lineup.list = nil
+	lineup.Bump()
+
+	_, ok = state.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	assert.Equal(t, uint64(1), state.list.Gen(), "no active source leaves the listing as it was")
+}

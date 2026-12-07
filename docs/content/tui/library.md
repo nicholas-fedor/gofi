@@ -24,7 +24,7 @@ These work in the Albums, Artists, Tracks and Playlists views. The album detail 
 
 `↑` `↓` or `j` `k` move in the menu, `enter` switches to the source, and `esc` or `ctrl+s` closes it. In the Albums view, `ctrl+o` switches from it to the sort menu. A click on the source picker in the panel's border opens the menu too.
 
-A server's albums, artists and tracks list from the copy gofi keeps of them, which it checks against the server as it starts and every 15 minutes. `ctrl+r` copies the lists again whatever the server says. That is how you pick up a track you retagged right away, since a change that leaves its album as it was is not noticed on its own. `ctrl+r` is also how you retry a listing that failed.
+A server's albums, artists and tracks list from the copy gofi keeps of them, which it checks against the server as it starts and every 15 minutes. `ctrl+r` copies the lists again whatever the server says. That is how you pick up a track you retagged right away, since a change that leaves its album as it was is not noticed on its own. `ctrl+r` is also how you retry a listing that failed. When a new copy or a scan of your music folders changes a list you have open, the list updates in place and the cursor stays on its row.
 
 In the full layout, the sidebar lists the sources under **SOURCES** too, each with [a count that follows the open view](/tui/#sidebar-counts). A click on one, or `enter` on it once `tab` has moved the [focus](/tui/keys/#panel-focus) to the sidebar, browses it. A click on YouTube or SoundCloud opens the Playlists view on it. While the Playlists view shows, a click on a server lists its playlists, and a click on Local opens the Albums view.
 
