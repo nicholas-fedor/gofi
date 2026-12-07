@@ -106,7 +106,8 @@ func TestNewWindow(t *testing.T) {
 
 // TestWindowMissing covers the pages Missing asks for at the start, the middle and the end of a
 // listing. It asks for the visible rows plus 50 more on each side of the cursor, up to the last
-// row once the total is known. It leaves out the pages loaded or in flight. The pages it asks for
+// row once the total is known. It leaves out the pages loaded or in flight, and asks for the page
+// of the cursor first, then the nearest. It keeps at most 2 pages in flight. The pages it asks for
 // go in flight.
 func TestWindowMissing(t *testing.T) {
 	t.Parallel()
@@ -127,11 +128,13 @@ func TestWindowMissing(t *testing.T) {
 		{win: loadedWindow(1000, unknown), name: "page 0 in flight", flying: []int{0}, want: nil, cursor: 0},
 		{win: loadedWindow(1000, unknown), name: "page 0 in flight, 1 reached", flying: []int{0}, want: []int{1}, cursor: 30},
 		{win: loadedWindow(1000, unknown, 0), name: "past the loaded rows", flying: nil, want: []int{1}, cursor: 99},
-		{win: loadedWindow(1000, 1000, 0), name: "middle", flying: nil, want: []int{4, 5}, cursor: 500},
+		{win: loadedWindow(1000, 1000, 0), name: "middle", flying: nil, want: []int{5, 4}, cursor: 500},
 		{win: loadedWindow(1000, 1000, 0, 4), name: "middle, page 4 loaded", flying: nil, want: []int{5}, cursor: 500},
 		{win: loadedWindow(1000, 1000, 0), name: "middle, page 5 in flight", flying: []int{5}, want: []int{4}, cursor: 500},
 		{win: loadedWindow(1000, 1000, 0), name: "end", flying: nil, want: []int{9}, cursor: 999},
-		{win: loadedWindow(1000, 1000, 0), name: "end spanning two pages", flying: nil, want: []int{8, 9}, cursor: 950},
+		{win: loadedWindow(1000, 1000, 0), name: "two pages in flight", flying: []int{1, 2}, want: nil, cursor: 500},
+		{win: loadedWindow(1000, 1000, 0), name: "one page in flight elsewhere", flying: []int{1}, want: []int{5}, cursor: 500},
+		{win: loadedWindow(1000, 1000, 0), name: "end spanning two pages", flying: nil, want: []int{9, 8}, cursor: 950},
 		{win: loadedWindow(250, unknown, 0, 2), name: "end of a short listing", flying: nil, want: []int{1}, cursor: 249},
 		{win: loadedWindow(0, unknown, 0), name: "empty listing", flying: nil, want: nil, cursor: 0},
 		{win: loadedWindow(1000, unknown), name: "cursor before the start", flying: nil, want: nil, cursor: -200},
@@ -312,7 +315,7 @@ func TestWindowReset(t *testing.T) {
 
 	assert.Equal(t, TotalUnknown, win.total)
 
-	assert.Equal(t, []int{0, 1, 2, 3}, win.Missing(0, testVisible), "the total is unknown again")
+	assert.Equal(t, []int{0, 1}, win.Missing(0, testVisible), "the total is unknown again, two pages at a time")
 }
 
 // TestWindowNext covers the pages a background fill asks for. It asks nothing while the total is

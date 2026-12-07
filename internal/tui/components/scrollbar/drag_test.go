@@ -6,6 +6,7 @@ package scrollbar
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -71,8 +72,9 @@ func TestDragPixels(t *testing.T) {
 
 // TestDragThumb covers a press on the thumb in a terminal that reports whole cells. The press
 // keeps the window as it is and grabs the thumb where it was pressed. Moving the pointer then
-// moves the thumb with it, a row at a time, and a move that leaves the window as it is asks for
-// nothing. The release ends the drag.
+// moves the thumb with it, a row at a time, as a window the list shows without loading it. A move
+// that leaves the window as it is asks for nothing. The window where the thumb rests is the one to
+// load. The release ends the drag.
 func TestDragThumb(t *testing.T) {
 	t.Parallel()
 
@@ -90,7 +92,8 @@ func TestDragThumb(t *testing.T) {
 
 	to, ok = drag.Move(cells(13))
 	require.True(t, ok)
-	assert.Equal(t, To{ID: barID{}, First: 100, Visible: 20}, to, "the thumb's top 10 cells down the track")
+	assert.Equal(t, To{ID: barID{}, First: 100, Visible: 20, Moving: true}, to, "the thumb's top 10 cells down the track")
+	assert.Equal(t, To{ID: barID{}, First: 100, Visible: 20, Moving: false}, drag.Rest(), "the window where it rests")
 
 	to, _ = drag.Move(cells(30))
 	assert.Equal(t, 180, to.First, "the last window")
@@ -129,4 +132,23 @@ func TestDragOther(t *testing.T) {
 	_, ok := drag.Start(&canvas.Zone{Tag: "row", Cells: layout.Rect{Col: 0, Row: 0, Width: 1, Height: 1}}, cells(0))
 	assert.False(t, ok)
 	assert.False(t, drag.On())
+}
+
+// TestLoad covers a window loading what it misses only once the thumb rests: a press or a rest
+// loads, and a move does not.
+func TestLoad(t *testing.T) {
+	t.Parallel()
+
+	loads := 0
+	load := func() tea.Cmd {
+		loads++
+
+		return func() tea.Msg { return nil }
+	}
+
+	assert.Nil(t, To{ID: barID{}, First: 0, Visible: 20, Moving: true}.Load(load))
+	assert.Zero(t, loads, "a moving thumb loads nothing")
+
+	assert.NotNil(t, To{ID: barID{}, First: 0, Visible: 20, Moving: false}.Load(load))
+	assert.Equal(t, 1, loads)
 }

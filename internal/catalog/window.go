@@ -49,6 +49,9 @@ const (
 	// prefetchRows is how many rows beyond the visible ones Missing covers on each side of the
 	// cursor, so scrolling rarely reaches a row that is still loading.
 	prefetchRows = 50
+	// inFlight is the most pages Missing has in flight at once. A fast scroll then asks for few
+	// pages of the rows it passes, and each page that lands makes room for the rows in view.
+	inFlight = 2
 )
 
 // PageRows returns how many rows a page holds: Rows, or [DefaultPageSize] when Rows is 0.
@@ -84,16 +87,19 @@ func NewWindow[T any](size int) *Window[T] {
 // in flight.
 //
 // The rows it covers are the visible rows plus 50 more on each side of the cursor, up to the
-// last row once the total is known. Pages that are loaded or in flight are left out. After
-// a failure it returns nothing until a reset, so an unreachable source is not asked again on
-// every key press.
+// last row once the total is known. Pages that are loaded or in flight are left out. At most 2
+// pages are in flight at once, the nearest the cursor first, so the caller asks again as each
+// lands. After a failure it returns nothing until a reset, so an unreachable source is not asked
+// again on every key press.
 //
 // Parameters:
 //   - cursor: the row under the cursor.
 //   - visible: how many rows the list shows at once.
 //
 // Returns:
-//   - []int: the indexes of the pages to fetch in ascending order, or nil when none are missing.
+//   - []int: the indexes of the pages to fetch, the nearest the cursor first and the one after the
+//     cursor before the one before it at the same distance, or nil when none are missing or 2 are
+//     in flight already.
 func (w *Window[T]) Missing(cursor, visible int) []int {
 	if w.err != nil {
 		return nil
@@ -110,18 +116,35 @@ func (w *Window[T]) Missing(cursor, visible int) []int {
 		return nil
 	}
 
+	return w.nearest(min(max(cursor, first), last)/w.size, first/w.size, last/w.size)
+}
+
+// nearest marks in flight, and returns, the pages from low to high that are neither loaded nor in
+// flight, the nearest a page first, until 2 pages are in flight. At the same distance, the page
+// after comes before the page before.
+//
+// Parameters:
+//   - at: the page to start from.
+//   - low: the first page to ask for.
+//   - high: the last page to ask for.
+//
+// Returns:
+//   - []int: the pages, or nil for none.
+func (w *Window[T]) nearest(at, low, high int) []int {
 	var pages []int
 
-	for index := first / w.size; index <= last/w.size; index++ {
-		_, loaded := w.pages[index]
-		_, inFlight := w.loading[index]
+	for distance := 0; len(w.loading) < inFlight && (at+distance <= high || at-distance >= low); distance++ {
+		for _, index := range [2]int{at + distance, at - distance} {
+			_, loaded := w.pages[index]
+			_, asked := w.loading[index]
 
-		if loaded || inFlight {
-			continue
+			if index < low || index > high || loaded || asked || len(w.loading) >= inFlight {
+				continue
+			}
+
+			w.loading[index] = struct{}{}
+			pages = append(pages, index)
 		}
-
-		w.loading[index] = struct{}{}
-		pages = append(pages, index)
 	}
 
 	return pages

@@ -32,12 +32,6 @@ type pointer struct {
 	step pixelStep
 }
 
-// barMoveMsg is the window a dragged scrollbar shows after the pointer moved.
-type barMoveMsg struct {
-	// to is the window.
-	to scrollbar.To
-}
-
 // pixelsMsg turns pixel reports on once the first frame has set up the terminal's mouse.
 type pixelsMsg struct{}
 
@@ -189,8 +183,6 @@ func (m *Mouse) pixelMsg(msg tea.Msg) (tea.Cmd, bool) {
 		// The terminal answers the question after it turns pixel reports on, so the reports
 		// before the answer are still in cells.
 		return tea.Raw(ansi.SetModeMouseExtSgrPixel + ansi.RequestModeMouseExtSgrPixel), true
-	case barMoveMsg:
-		return m.scrollTo(msg.to), true
 	default:
 		return nil, false
 	}

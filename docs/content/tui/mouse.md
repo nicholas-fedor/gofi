@@ -92,6 +92,8 @@ The scrollbar and the wheel scroll the list and leave the cursor on its row, eve
 
 A drag moves the list a cell of the scrollbar at a time, which in a long list skips many rows. In a terminal that reports the pointer in pixels, such as Ghostty, gofi turns those reports on, and a drag follows the pointer within a cell. gofi turns them off again as it leaves the terminal.
 
+While a drag moves the thumb, the list shows the rows it has already loaded and `…` for the rest. It loads the rows under the thumb once the thumb rests for a moment or you let go, so a fast drag through a long list asks the source for only the rows you stop on.
+
 A list whose rows all fit has no scrollbar. Where a source does not say how many rows a list holds, the scrollbar covers the rows loaded so far and grows as more come in.
 
 ## Context Menus

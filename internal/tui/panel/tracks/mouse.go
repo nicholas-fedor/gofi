@@ -193,7 +193,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 //   - to: the window.
 //
 // Returns:
-//   - tea.Cmd: the commands for the tracks the view may now show, or nil.
+//   - tea.Cmd: the commands for the tracks the view may now show, or nil while a drag moves the thumb.
 //   - bool: whether the window is of the view's scrollbar.
 func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	if _, ok := to.ID.(listBar); !ok {
@@ -202,7 +202,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 
 	s.list.ScrollTo(to.First, to.Visible)
 
-	return s.load(), true
+	return to.Load(s.load), true
 }
 
 // point puts the cursor on a track a click picked, keeping the rows that show where they are.

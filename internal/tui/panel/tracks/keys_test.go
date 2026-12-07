@@ -44,9 +44,9 @@ func TestTrackKeys(t *testing.T) {
 		{name: "up at the top", keys: []string{"k", "up"}, cursor: 0, handled: true},
 		{name: "page down", keys: []string{"pgdown", "pgdown"}, cursor: 50, handled: true, offsets: []int{100}},
 		{name: "page up", keys: []string{"pgdown", "pgup"}, cursor: 0, handled: true, offsets: []int{100}},
-		{name: "bottom", keys: []string{"G"}, cursor: 249, handled: true, offsets: []int{100, 200}},
-		{name: "top", keys: []string{"end", "g"}, cursor: 0, handled: true, offsets: []int{100, 200}},
-		{name: "home", keys: []string{"G", "home"}, cursor: 0, handled: true, offsets: []int{100, 200}},
+		{name: "bottom", keys: []string{"G"}, cursor: 249, handled: true, offsets: []int{200, 100}},
+		{name: "top", keys: []string{"end", "g"}, cursor: 0, handled: true, offsets: []int{200, 100}},
+		{name: "home", keys: []string{"G", "home"}, cursor: 0, handled: true, offsets: []int{200, 100}},
 		{name: "source menu", keys: []string{keymap.SourceMenu}, cursor: 0, handled: true},
 	}
 

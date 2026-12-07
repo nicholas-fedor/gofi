@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -64,5 +66,35 @@ func BenchmarkPlayingTick(b *testing.B) {
 				r.Screen().View()
 			}
 		})
+	}
+}
+
+// BenchmarkScrollbarDrag measures one step of a drag of the Albums list's scrollbar over 50,000
+// albums: the update, the commands it starts, such as the pages the new window misses, and the
+// frame it draws. The frame is 120 by 36 cells. The drag runs down and back up the 25-cell track,
+// so every step shows another window.
+func BenchmarkScrollbarDrag(b *testing.B) {
+	const (
+		col    = 118
+		top    = 4
+		bottom = 28
+	)
+
+	r := New(b, &Config{Sources: Over(ListingBrowser(source.LocalKey, 50_000, 50_000))})
+	r.Size(120, 36)
+	r.Run(r.Update(tea.MouseClickMsg{X: col, Y: top, Button: tea.MouseLeft, Mod: 0}))
+
+	b.ReportAllocs()
+
+	row, step := top, 1
+
+	for b.Loop() {
+		row += step
+		if row == bottom || row == top {
+			step = -step
+		}
+
+		r.Run(r.Update(tea.MouseMotionMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+		r.Screen().View()
 	}
 }

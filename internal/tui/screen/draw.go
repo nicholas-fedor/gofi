@@ -4,6 +4,8 @@
 package screen
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
@@ -60,4 +62,25 @@ func (m *Model) keepZones() {
 	if sixel {
 		m.art.ShowSixels(cv.Pictures())
 	}
+}
+
+// frameLoads returns what the frame on screen asks for: the covers it shows, the player's control
+// icons, which of its rows are favorites, the sixel pictures a resize paints again and the covers
+// to keep warm. While a drag moves a scrollbar's thumb, the covers and the favorites wait for the
+// thumb to rest, as the rows they belong to do.
+//
+// Parameters:
+//   - msg: the message the update handled.
+//
+// Returns:
+//   - tea.Cmd: the loads, or nil.
+func (m *Model) frameLoads(msg tea.Msg) tea.Cmd {
+	th := m.themes.Palette().Theme
+	icons, sixels, warm := m.art.DrawControlIcons(th), m.art.PlanSixels(msg), m.panel.FollowWarm(m.dialogs.Covers())
+
+	if m.mouse.Scrolling() {
+		return tea.Batch(icons, sixels, warm)
+	}
+
+	return tea.Batch(m.regions.LoadArt(m.width, m.height, m.state, th), icons, m.panel.LoadMarks(m.state), sixels, warm)
 }

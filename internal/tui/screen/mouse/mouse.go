@@ -58,6 +58,9 @@ type Deps struct {
 type Mouse struct {
 	// at is when the last click came.
 	at time.Time
+	// barMoved is when a drag last moved a scrollbar's thumb, or zero once its list has loaded the
+	// window under it.
+	barMoved time.Time
 	// last is the tag of the zone the last click hit, or nil after a double-click.
 	last any
 	// clock reads the time that double-clicks are timed with.
@@ -93,6 +96,8 @@ type Mouse struct {
 	ptr pointer
 	// drag is the drag of the progress bar while one is under way.
 	drag player.SeekDrag
+	// barWaits reports whether a check of whether the dragged thumb rests waits.
+	barWaits bool
 	// on reports whether gofi takes the mouse, as ui.mouse says.
 	on bool
 }
@@ -112,7 +117,8 @@ func New(deps *Deps) *Mouse {
 		at: time.Time{}, last: nil, clock: deps.Clock, state: deps.State, size: deps.Size, key: deps.Key,
 		focus: deps.Focus, panel: deps.Panel, keys: deps.Keys, upNext: deps.UpNext, dialogs: deps.Dialogs,
 		toasts: deps.Toasts, help: deps.Help, end: deps.End, zones: nil, drag: player.SeekDrag{}, bar: scrollbar.Drag{},
-		ptr: pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked}, on: deps.On,
+		ptr:      pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked},
+		barMoved: time.Time{}, barWaits: false, on: deps.On,
 	}
 }
 
@@ -154,6 +160,10 @@ func (m *Mouse) Msg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
+	if cmd, ok := m.barMsg(msg); ok {
+		return cmd, true
+	}
+
 	if _, ok := msg.(tea.MouseMsg); !ok {
 		return nil, false
 	}
@@ -170,9 +180,10 @@ func (m *Mouse) Msg(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case tea.MouseReleaseMsg:
+		load := m.barLoad()
 		m.bar.End()
 
-		return m.drag.End(msg.X, m.state().Duration, m.keys), true
+		return tea.Batch(load, m.drag.End(msg.X, m.state().Duration, m.keys)), true
 	case tea.MouseWheelMsg:
 		return m.mouseWheel(tea.Mouse(msg)), true
 	default:
@@ -194,6 +205,7 @@ func (m *Mouse) On() bool {
 func (m *Mouse) Reset() {
 	m.at, m.last, m.zones, m.drag, m.bar = time.Time{}, nil, nil, player.SeekDrag{}, scrollbar.Drag{}
 	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked}
+	m.barMoved, m.barWaits = time.Time{}, false
 }
 
 // clickTag clicks a zone. A click with shift held on a row of a view whose rows the user picks
@@ -320,16 +332,19 @@ func (m *Mouse) leftClick(at tea.Mouse) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 func (m *Mouse) mouseDown(at tea.Mouse) tea.Cmd {
+	// A drag whose release never came still loads where its thumb rests.
+	load := m.barLoad()
+
 	m.drag, m.bar = player.SeekDrag{}, scrollbar.Drag{}
 
 	switch at.Button {
 	case tea.MouseLeft:
-		return m.leftClick(at)
+		return tea.Batch(load, m.leftClick(at))
 	case tea.MouseRight:
-		return m.rightClick(at)
+		return tea.Batch(load, m.rightClick(at))
 	case tea.MouseMiddle:
-		return m.middleClick(at)
+		return tea.Batch(load, m.middleClick(at))
 	default:
-		return nil
+		return load
 	}
 }

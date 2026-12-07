@@ -251,7 +251,7 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 //   - to: the window.
 //
 // Returns:
-//   - tea.Cmd: the commands for the albums the list may now show, or nil.
+//   - tea.Cmd: the commands for the albums the list may now show, or nil while a drag moves the thumb.
 //   - bool: whether the window is of the view's scrollbar.
 func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	if s.detail.Showing() {
@@ -259,7 +259,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	}
 
 	if s.grid.ScrollTo(to, s.albums) {
-		return s.load(), true
+		return to.Load(s.load), true
 	}
 
 	if _, ok := to.ID.(listBar); !ok {
@@ -268,7 +268,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 
 	s.albums.ScrollTo(to.First, to.Visible)
 
-	return s.load(), true
+	return to.Load(s.load), true
 }
 
 // pointRow puts the cursor on a row that a click picked and asks for the albums the list may now

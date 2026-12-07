@@ -4,6 +4,7 @@
 package screen_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -103,5 +104,56 @@ func TestUpNextScrollbarMouse(t *testing.T) {
 		r.Send(tea.MouseReleaseMsg{X: col, Y: bottom, Button: tea.MouseLeft, Mod: 0})
 		assert.Contains(t, r.Lines()[fullTop+1], "Track 40", "the last 41 of 80 entries")
 		assert.Contains(t, r.Lines()[bottom], "Track 80")
+	})
+}
+
+// TestScrollbarDragLoadsAtRest covers a drag of the Albums list's thumb over its 1,046 albums. The
+// list shows each window the thumb passes but asks for none of its rows. Once the button is
+// released, it asks only for the pages around the window where the thumb rests.
+func TestScrollbarDragLoadsAtRest(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		r.HoldTimers()
+
+		r.Send(tea.MouseClickMsg{X: barCol, Y: barTop, Button: tea.MouseLeft, Mod: 0})
+		asked := len(r.local.Queries)
+
+		for row := barTop + 1; row <= barTop+12; row++ {
+			r.Send(tea.MouseMotionMsg{X: barCol, Y: row, Button: tea.MouseLeft, Mod: 0})
+		}
+
+		assert.Len(t, r.local.Queries, asked, "a moving thumb asks for no rows")
+		assert.NotEqual(t, "1–25 of 1,046", footer(t, r), "the window moved")
+
+		r.Send(tea.MouseReleaseMsg{X: barCol, Y: barTop + 12, Button: tea.MouseLeft, Mod: 0})
+
+		shown := strings.Fields(footer(t, r))[0]
+		first, err := strconv.Atoi(strings.ReplaceAll(shown[:strings.Index(shown, "–")], ",", ""))
+		require.NoError(t, err)
+
+		loaded := r.local.Queries[asked:]
+		require.NotEmpty(t, loaded, "the release loads where the thumb rests")
+
+		for _, query := range loaded {
+			assert.InDelta(t, first, query.Offset, 200, "a page around the window, from row %d", query.Offset)
+		}
+	})
+}
+
+// TestScrollbarDragRest covers a drag whose thumb rests 120 ms without a release: the list then
+// asks for the window under the thumb.
+func TestScrollbarDragRest(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+
+		r.Send(tea.MouseClickMsg{X: barCol, Y: barTop, Button: tea.MouseLeft, Mod: 0})
+		asked := len(r.local.Queries)
+
+		r.Send(tea.MouseMotionMsg{X: barCol, Y: barTop + 12, Button: tea.MouseLeft, Mod: 0})
+		assert.Greater(t, len(r.local.Queries), asked, "the rest loads the window")
 	})
 }

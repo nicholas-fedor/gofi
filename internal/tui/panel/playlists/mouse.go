@@ -270,7 +270,7 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 //   - to: the window.
 //
 // Returns:
-//   - tea.Cmd: the commands for the playlists the list may now show, or nil.
+//   - tea.Cmd: the commands for the playlists the list may now show, or nil while a drag moves the thumb.
 //   - bool: whether the window is of the view's scrollbar.
 func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	if s.detail != nil {
@@ -278,7 +278,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	}
 
 	if s.grid.ScrollTo(to, s.playlists) {
-		return s.load(), true
+		return to.Load(s.load), true
 	}
 
 	if _, ok := to.ID.(listBar); !ok {
@@ -287,7 +287,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 
 	s.playlists.ScrollTo(to.First, to.Visible)
 
-	return s.load(), true
+	return to.Load(s.load), true
 }
 
 // play loads the tracks of the playlist under the cursor that can play and plays them from the

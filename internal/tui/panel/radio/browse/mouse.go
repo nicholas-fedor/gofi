@@ -170,7 +170,7 @@ func (s *Browser) Scroll(tag any, key string) (tea.Cmd, bool) {
 //   - to: the window.
 //
 // Returns:
-//   - tea.Cmd: the commands for the stations the list may now show, or nil.
+//   - tea.Cmd: the commands for the stations the list may now show, or nil while a drag moves the thumb.
 //   - bool: whether the scrollbar is the results'.
 func (s *Browser) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	if _, ok := to.ID.(listBar); !ok {
@@ -179,7 +179,7 @@ func (s *Browser) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 
 	s.results.ScrollTo(to.First, to.Visible)
 
-	return s.fetch(), true
+	return to.Load(s.fetch), true
 }
 
 // MenuClick acts on a click while a picker's menu shows. An entry takes its choice, a click in the

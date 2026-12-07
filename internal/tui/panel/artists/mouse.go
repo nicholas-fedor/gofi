@@ -183,7 +183,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 //   - to: the window.
 //
 // Returns:
-//   - tea.Cmd: the commands for the missing pages, or nil.
+//   - tea.Cmd: the commands for the missing pages, or nil while a drag moves the thumb.
 //   - bool: whether the scrollbar is one of the Artists view's.
 func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	bar, ok := to.ID.(columnBar)
@@ -195,11 +195,11 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	case paneArtists:
 		s.artists.ScrollTo(to.First, to.Visible)
 
-		return s.loadArtists(), true
+		return to.Load(s.loadArtists), true
 	case paneAlbums:
 		s.albums.ScrollTo(to.First, to.Visible)
 
-		return s.loadAlbums(), true
+		return to.Load(s.loadAlbums), true
 	case paneTracks:
 		s.trackList.ScrollTo(to.First, to.Visible, len(s.tracks))
 

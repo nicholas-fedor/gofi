@@ -136,8 +136,8 @@ func TestLoad(t *testing.T) {
 }
 
 // TestLoadFreeWindow covers the pages a list that loads on demand asks for while a scrollbar or the
-// wheel has moved its window away from the cursor: the pages around the window, so the rows that
-// show load.
+// wheel has moved its window away from the cursor: the pages around the window, the window's own
+// page first, so the rows that show load.
 func TestLoadFreeWindow(t *testing.T) {
 	t.Parallel()
 
@@ -151,7 +151,7 @@ func TestLoadFreeWindow(t *testing.T) {
 
 	l.ScrollTo(700, 10)
 	landAll(t, l, 1, l.Load(t.Context(), 1))
-	assert.Equal(t, []int{0, 600, 700}, asked, "the pages around rows 700 to 709")
+	assert.Equal(t, []int{0, 700, 600}, asked, "the pages around rows 700 to 709")
 
 	row, ok := l.Row(705)
 	require.True(t, ok, "a row of the window loaded")
@@ -175,7 +175,7 @@ func TestFill(t *testing.T) {
 
 	l.ScrollTo(700, 10)
 	landAll(t, l, 1, l.Load(t.Context(), 1))
-	assert.Equal(t, []int{0, 600, 700, 800, 900, 500, 400, 300, 200, 100}, asked)
+	assert.Equal(t, []int{0, 700, 600, 800, 900, 500, 400, 300, 200, 100}, asked)
 	assert.Len(t, slices.Collect(l.All()), 1000)
 }
 

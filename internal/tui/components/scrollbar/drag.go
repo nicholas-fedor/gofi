@@ -4,6 +4,8 @@
 package scrollbar
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
@@ -16,6 +18,9 @@ type To struct {
 	First int
 	// Visible is how many rows show.
 	Visible int
+	// Moving reports whether a drag still moves the thumb. The list then shows the window and
+	// waits to load the rows it misses until the thumb rests, as [To.Load] decides.
+	Moving bool
 }
 
 // Y is the pointer's place down the screen, finer than a row where the terminal reports the
@@ -47,6 +52,22 @@ type Drag struct {
 	on bool
 }
 
+// Load returns what loads the rows the window misses, unless a drag still moves the thumb. A fast
+// drag then asks for none of the rows it passes over, only for the window where the thumb rests.
+//
+// Parameters:
+//   - load: returns the list's loads for its window.
+//
+// Returns:
+//   - tea.Cmd: the loads, or nil while the thumb moves.
+func (t To) Load(load func() tea.Cmd) tea.Cmd {
+	if t.Moving {
+		return nil
+	}
+
+	return load()
+}
+
 // End ends the drag, as the release of the button does.
 func (d *Drag) End() {
 	*d = Drag{}
@@ -62,15 +83,15 @@ func (d *Drag) End() {
 //   - bool: whether a drag is under way and the window it shows changed.
 func (d *Drag) Move(y Y) (To, bool) {
 	if !d.on {
-		return To{ID: nil, First: 0, Visible: 0}, false
+		return To{ID: nil, First: 0, Visible: 0, Moving: false}, false
 	}
 
 	to := d.to(y.Pos)
 	if to.First == d.first {
-		return To{ID: nil, First: 0, Visible: 0}, false
+		return To{ID: nil, First: 0, Visible: 0, Moving: false}, false
 	}
 
-	d.first = to.First
+	d.first, to.Moving = to.First, true
 
 	return to, true
 }
@@ -81,6 +102,14 @@ func (d *Drag) Move(y Y) (To, bool) {
 //   - bool: whether it is.
 func (d *Drag) On() bool {
 	return d.on
+}
+
+// Rest returns the window the drag shows, for the list to load once the thumb rests.
+//
+// Returns:
+//   - To: the window, with the thumb at rest.
+func (d *Drag) Rest() To {
+	return To{ID: d.zone.ID, First: d.first, Visible: d.zone.Visible, Moving: false}
 }
 
 // Start starts a drag with a press on a scrollbar.
@@ -95,7 +124,7 @@ func (d *Drag) On() bool {
 func (d *Drag) Start(zone *canvas.Zone, at Y) (To, bool) {
 	bar, ok := zone.Tag.(Zone)
 	if !ok {
-		return To{ID: nil, First: 0, Visible: 0}, false
+		return To{ID: nil, First: 0, Visible: 0, Moving: false}, false
 	}
 
 	parts := max(at.Parts, 1)
@@ -106,7 +135,7 @@ func (d *Drag) Start(zone *canvas.Zone, at Y) (To, bool) {
 	if grab >= 0 && grab < length*parts {
 		*d = Drag{zone: bar, track: track, grab: grab, parts: parts, first: bar.First, on: true}
 
-		return To{ID: bar.ID, First: bar.First, Visible: bar.Visible}, true
+		return To{ID: bar.ID, First: bar.First, Visible: bar.Visible, Moving: false}, true
 	}
 
 	*d = Drag{zone: bar, track: track, grab: length * parts / layout.Halves, parts: parts, first: bar.First, on: true}
@@ -128,5 +157,5 @@ func (d *Drag) Start(zone *canvas.Zone, at Y) (To, bool) {
 func (d *Drag) to(pos int) To {
 	first := firstAt(&d.zone, d.track.Height, pos-d.track.Row*d.parts-d.grab, d.parts)
 
-	return To{ID: d.zone.ID, First: first, Visible: d.zone.Visible}
+	return To{ID: d.zone.ID, First: first, Visible: d.zone.Visible, Moving: false}
 }
