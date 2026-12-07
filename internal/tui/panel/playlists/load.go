@@ -168,7 +168,7 @@ func (s *State) changed() tea.Cmd {
 	s.playlists.Window.Reset()
 	s.grid.Rewind()
 	s.bump()
-	s.playlists.Follow(src.Key, s.gen, s.pagerOf(&src))
+	s.playlists.Follow(src.Key, s.gen, s.pagerOf(&src), src.Paging)
 
 	return tea.Batch(s.load(), s.askDetail((*detail.Detail).Refresh))
 }
@@ -233,9 +233,8 @@ func (s *State) sources() []listedSource {
 		count, counted := s.deps.Sources.PlaylistTotal(src.Key)
 
 		offered = append(offered, listedSource{
-			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Sorts: src.PlaylistSorts, Key: src.Key,
-			Name: src.Name, Count: count,
-			Status: src.Status, Counted: counted,
+			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Sorts: src.PlaylistSorts, Paging: src.Paging,
+			Key: src.Key, Name: src.Name, Count: count, Status: src.Status, Counted: counted,
 		})
 	}
 

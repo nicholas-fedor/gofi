@@ -155,7 +155,7 @@ func (s *State) Show() {
 
 	s.source = src.Name
 	s.order.offer(src.Sorts, src.Reversible)
-	s.albums.Reset(src.Key, 0, nil)
+	s.albums.Reset(src.Key, 0, nil, s.paging(&src))
 
 	s.held = ""
 }

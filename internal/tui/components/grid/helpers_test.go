@@ -74,8 +74,8 @@ func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalo
 // Returns:
 //   - *list.List[catalog.Album]: the list.
 func listOf(pager list.Pager[catalog.Album]) *list.List[catalog.Album] {
-	l := list.NewOnDemand(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} })
-	l.Reset(source.LocalKey, testGen, pager)
+	l := list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} })
+	l.Reset(source.LocalKey, testGen, pager, catalog.Paging{})
 
 	return l
 }

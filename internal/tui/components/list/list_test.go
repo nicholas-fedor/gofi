@@ -58,7 +58,7 @@ func numbers(total int, asked *[]int) Pager[int] {
 //   - *List[int]: the list.
 func newList(total, rows int, asked *[]int) *List[int] {
 	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	l.Reset("a", 1, numbers(total, asked))
+	l.Reset("a", 1, numbers(total, asked), catalog.Paging{Rows: 0, Fill: true})
 	l.Resize(rows)
 
 	return l
@@ -143,8 +143,8 @@ func TestLoadFreeWindow(t *testing.T) {
 
 	var asked []int
 
-	l := NewOnDemand(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	l.Reset("a", 1, numbers(1000, &asked))
+	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
+	l.Reset("a", 1, numbers(1000, &asked), catalog.Paging{})
 	l.Resize(10)
 	landAll(t, l, 1, l.Load(t.Context(), 1))
 	require.Equal(t, []int{0}, asked)
@@ -177,6 +177,36 @@ func TestFill(t *testing.T) {
 	landAll(t, l, 1, l.Load(t.Context(), 1))
 	assert.Equal(t, []int{0, 600, 700, 800, 900, 500, 400, 300, 200, 100}, asked)
 	assert.Len(t, slices.Collect(l.All()), 1000)
+}
+
+// TestPaging covers how a source's listings load:
+//   - a source's page size asks for pages of that many rows.
+//   - a source that fills loads the rest in the background, up to 50,000 rows.
+//   - a source that does not fill loads only around what shows.
+//   - following a source that pages otherwise empties the rows.
+func TestPaging(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
+	l.Reset("a", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Fill: true})
+	l.Resize(10)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	assert.Equal(t, []int{0, 500, 1000}, asked, "pages of 500 rows, every one filled")
+
+	asked = nil
+	l.Reset("b", 1, numbers(80_000, &asked), catalog.Paging{Rows: 1000, Fill: true})
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	assert.Len(t, asked, 50, "the fill stops at 50,000 rows")
+
+	asked = nil
+	l.Reset("c", 1, numbers(1500, &asked), catalog.Paging{})
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	assert.Equal(t, []int{0}, asked, "no fill, and pages of 100 rows")
+
+	l.Follow("c", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Fill: false})
+	assert.Empty(t, slices.Collect(l.All()), "pages of another size empty the rows")
 }
 
 // TestLand covers a page landing:
@@ -228,7 +258,7 @@ func TestReset(t *testing.T) {
 	landAll(t, l, 1, l.Load(t.Context(), 1))
 	l.Move("j")
 
-	l.Reset("b", 2, nil)
+	l.Reset("b", 2, nil, catalog.Paging{})
 
 	assert.False(t, l.Lists())
 	assert.Equal(t, "b", l.Key())
@@ -255,7 +285,7 @@ func TestFollow(t *testing.T) {
 
 	stale := l.Load(t.Context(), 1)
 
-	l.Follow("a", 2, numbers(250, &asked))
+	l.Follow("a", 2, numbers(250, &asked), catalog.Paging{Rows: 0, Fill: true})
 	assert.Equal(t, 5, l.Cursor(), "following keeps the cursor")
 	assert.Equal(t, uint64(2), l.Gen())
 

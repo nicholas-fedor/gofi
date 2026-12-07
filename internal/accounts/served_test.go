@@ -76,6 +76,7 @@ func TestServe(t *testing.T) {
 		assert.True(t, src.InSearch)
 		assert.Equal(t, []catalog.AlbumSort{catalog.SortYear}, src.Reversible, "the server's reversible orders")
 		assert.Equal(t, []catalog.TrackSort{catalog.TrackTitle}, src.TrackSorts, "the server's track orders")
+		assert.Equal(t, catalog.Paging{Rows: 500, Fill: true}, src.Paging, "a server's listings fill in pages of 500")
 		query := catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 5, Sort: catalog.SortAdded}
 		server.EXPECT().Albums(mock.Anything, query).Return(catalog.Page[catalog.Album]{}, nil).Once()
 

@@ -82,6 +82,8 @@ type State struct {
 	order menu.Order[catalog.ArtistSort]
 	// trackList is the cursor and scroll position of the Tracks column.
 	trackList paging.Position
+	// paging is how the listed source's listings load.
+	paging catalog.Paging
 	// rows is how many list rows each column shows.
 	rows int
 	// focus is the column the keys move in.
@@ -114,7 +116,8 @@ var _ view.View = (*State)(nil)
 //   - *State: the view, with the Artists column in focus.
 func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 	state := &State{
-		rt: rt, albumOrder: order, browser: nil, add: adding.New(rt.Lineup, rt.Player), tracksErr: nil,
+		rt: rt, albumOrder: order, browser: nil, paging: catalog.Paging{Rows: 0, Fill: false},
+		add: adding.New(rt.Lineup, rt.Player), tracksErr: nil,
 		artists: list.New(func(page list.PageMsg[catalog.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		albums:  list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
@@ -243,11 +246,11 @@ func (s *State) reset(src *source.Connection, gen uint64) {
 	s.artist.drop()
 	s.album.drop()
 	s.order.Offer(src.ArtistSorts, src.ArtistSorts)
-	s.artists.Reset(src.Key, gen, artistPager(src.Artists, s.order.InUse(), s.order.Reversed()))
-	s.albums.Reset(pickKey(src.Key, s.artist.seq), gen, nil)
+	s.artists.Reset(src.Key, gen, artistPager(src.Artists, s.order.InUse(), s.order.Reversed()), src.Paging)
+	s.albums.Reset(pickKey(src.Key, s.artist.seq), gen, nil, src.Paging)
 	s.clearTracks()
 
-	s.browser, s.source = src.Browser, src.Name
+	s.browser, s.source, s.paging = src.Browser, src.Name, src.Paging
 	s.focus = paneArtists
 }
 

@@ -39,8 +39,10 @@ type browser struct {
 	order *list.List
 	// ttl is how long a kept answer stays fresh.
 	ttl time.Duration
-	// size is the most answers kept at once.
-	size int
+	// rows is the most rows the kept answers hold at once.
+	rows int
+	// held is how many rows the kept answers hold.
+	held int
 	// generation counts the calls to Refresh. A call keeps its answer only when no Refresh ran
 	// while it waited on next.
 	generation uint64
@@ -129,8 +131,9 @@ const (
 const (
 	// DefaultTTL is how long an answer stays fresh.
 	DefaultTTL = 10 * time.Minute
-	// DefaultSize is how many answers a source's cache keeps.
-	DefaultSize = 256
+	// DefaultRows is how many rows a source's cache keeps across its answers, about 10 MB of
+	// tracks.
+	DefaultRows = 25_000
 )
 
 // The cache answers the browser and every listing.
@@ -141,22 +144,23 @@ var (
 	_ source.PlaylistBrowser = (*browser)(nil)
 )
 
-// newBrowser returns a cache in front of next that keeps at most size answers, each fresh for ttl. A
-// ttl of zero or less keeps nothing, and so does a size below one. Then every call reaches next.
+// newBrowser returns a cache in front of next whose answers hold at most rows rows, each fresh for
+// ttl. A ttl of zero or less keeps nothing, and so does a rows below one. Then every call reaches
+// next.
 // It caches the [source.Browser] methods only, and [Wrap] caches the listings of a connection
 // too.
 //
 // Parameters:
 //   - next: the browser that answers what the cache does not hold.
 //   - ttl: how long an answer stays fresh, such as [DefaultTTL].
-//   - size: the most answers kept at once, such as [DefaultSize].
+//   - rows: the most rows the kept answers hold at once, such as [DefaultRows].
 //
 // Returns:
 //   - *browser: the cache.
-func newBrowser(next source.Browser, ttl time.Duration, size int) *browser {
+func newBrowser(next source.Browser, ttl time.Duration, rows int) *browser {
 	return &browser{
 		next: next, artists: nil, tracks: nil, playlists: nil, entries: make(map[request]*entry), order: list.New(),
-		ttl: ttl, size: size, generation: 0, mu: sync.Mutex{},
+		ttl: ttl, rows: rows, held: 0, generation: 0, mu: sync.Mutex{},
 	}
 }
 
@@ -210,18 +214,21 @@ func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 	return page, nil
 }
 
-// evict drops the least recently used answers until at most size are kept. The caller holds mu.
+// evict drops the least recently used answers until the kept ones hold at most rows rows. The
+// caller holds mu.
 func (b *browser) evict() {
-	for b.order.Len() > b.size {
+	for b.held > b.rows && b.order.Len() > 0 {
 		if old, ok := b.order.Remove(b.order.Back()).(request); ok {
+			b.held -= b.entries[old].answer.rows()
 			delete(b.entries, old)
 		}
 	}
 }
 
 // keep holds a copy of ans as the answer to req and marks it as the most recently used. It
-// keeps nothing when the call was canceled or when New turned the cache off. Nor does it keep
-// anything when Refresh ran after gen was read.
+// keeps nothing when the call was canceled, when New turned the cache off or when the answer
+// alone holds more rows than the cache keeps. Nor does it keep anything when Refresh ran after
+// gen was read.
 //
 // Parameters:
 //   - ctx: the context of the call to next.
@@ -229,7 +236,7 @@ func (b *browser) evict() {
 //   - gen: the generation lookup returned before next was asked.
 //   - ans: what next returned.
 func (b *browser) keep(ctx context.Context, req request, gen uint64, ans answer) {
-	if ctx.Err() != nil || b.ttl <= 0 || b.size <= 0 {
+	if ctx.Err() != nil || b.ttl <= 0 || ans.rows() > b.rows {
 		return
 	}
 
@@ -245,13 +252,18 @@ func (b *browser) keep(ctx context.Context, req request, gen uint64, ans answer)
 	expires := time.Now().Add(b.ttl)
 
 	if held, ok := b.entries[req]; ok {
+		b.held += kept.rows() - held.answer.rows()
+
 		held.answer, held.expires = kept, expires
 		b.order.MoveToFront(held.el)
+		b.evict()
 
 		return
 	}
 
 	b.entries[req] = &entry{expires: expires, el: b.order.PushFront(req), answer: kept}
+
+	b.held += kept.rows()
 	b.evict()
 }
 
@@ -276,6 +288,8 @@ func (b *browser) lookup(req request) (answer, uint64, bool) {
 
 	if !time.Now().Before(held.expires) {
 		b.order.Remove(held.el)
+
+		b.held -= held.answer.rows()
 		delete(b.entries, req)
 
 		return answer{}, b.generation, false
@@ -296,6 +310,8 @@ func (b *browser) refresh() {
 
 	clear(b.entries)
 	b.order.Init()
+
+	b.held = 0
 }
 
 // trackList returns the tracks of the album or the playlist whose Ref is ref. It answers from the
@@ -348,6 +364,14 @@ func (a answer) clone() answer {
 		playlists: clonePage(a.playlists),
 		tracks:    slices.Clone(a.tracks),
 	}
+}
+
+// rows returns how many rows the answer holds, at least 1, so an empty answer counts too.
+//
+// Returns:
+//   - int: the rows.
+func (a answer) rows() int {
+	return max(len(a.albums.Items)+len(a.artists.Items)+len(a.trackPage.Items)+len(a.playlists.Items)+len(a.tracks), 1)
 }
 
 // clonePage returns a copy of page that shares no slice with it.

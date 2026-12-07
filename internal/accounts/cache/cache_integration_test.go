@@ -257,7 +257,7 @@ func TestBrowserHitsAndMisses(t *testing.T) {
 			t.Parallel()
 
 			srv := newServer()
-			cached := cache.Wrap(&source.Connection{Browser: srv}, cache.DefaultTTL, cache.DefaultSize)
+			cached := cache.Wrap(&source.Connection{Browser: srv}, cache.DefaultTTL, cache.DefaultRows)
 
 			runAll(t, cached.Browser, tt.calls...)
 
@@ -303,7 +303,7 @@ func TestBrowserTTL(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				srv := newServer()
-				cached := cache.Wrap(&source.Connection{Browser: srv}, ttl, cache.DefaultSize)
+				cached := cache.Wrap(&source.Connection{Browser: srv}, ttl, cache.DefaultRows)
 				calls := []call{albumsCall("", 0, 100, catalog.SortAdded), tracksCall("al-1")}
 
 				runAll(t, cached.Browser, calls...)
@@ -345,7 +345,7 @@ func TestBrowserRefresh(t *testing.T) {
 			t.Parallel()
 
 			srv := newServer()
-			cached := cache.Wrap(&source.Connection{Browser: srv}, cache.DefaultTTL, cache.DefaultSize)
+			cached := cache.Wrap(&source.Connection{Browser: srv}, cache.DefaultTTL, cache.DefaultRows)
 			calls := []call{albumsCall("", 0, 100, catalog.SortAdded), albumsCall("", 100, 100, catalog.SortAdded), tracksCall("al-1")}
 
 			runAll(t, cached.Browser, calls...)
@@ -385,7 +385,7 @@ func TestBrowserCopies(t *testing.T) {
 			t.Parallel()
 
 			srv := newServer()
-			cached := cache.Wrap(&source.Connection{Browser: srv}, cache.DefaultTTL, cache.DefaultSize)
+			cached := cache.Wrap(&source.Connection{Browser: srv}, cache.DefaultTTL, cache.DefaultRows)
 
 			for i := range 3 {
 				got, err := tt.call.run(t.Context(), cached.Browser)

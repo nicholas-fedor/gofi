@@ -110,8 +110,8 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 	})
 }
 
-// TestScrollPrefetches covers the background fill loading every page once, the first page first,
-// so moving the cursor through the albums asks for nothing more.
+// TestScrollPrefetches covers moving the cursor near the end of the loaded rows asking for the
+// next page before the cursor reaches it, and only once.
 func TestScrollPrefetches(t *testing.T) {
 	t.Parallel()
 
@@ -120,13 +120,13 @@ func TestScrollPrefetches(t *testing.T) {
 		r := browsingRig(t, files)
 
 		r.Size(80, 24)
-		assert.Equal(t, []int{0, 100, 200, 300, 400}, files.Offsets(), "each page once")
-
 		r.Press(keymap.PageDown, keymap.PageDown, keymap.PageDown)
-		assert.Equal(t, 39, listCursor(t, r))
 
-		r.Press(keymap.ListBottom)
-		assert.Equal(t, []int{0, 100, 200, 300, 400}, files.Offsets(), "a loaded page is not asked for again")
+		assert.Equal(t, 39, listCursor(t, r))
+		assert.Equal(t, []int{0, 100}, files.Offsets(), "row 39 plus the prefetch reaches the second page")
+
+		r.Press(keymap.ListDown)
+		assert.Equal(t, []int{0, 100}, files.Offsets(), "a loaded page is not asked for again")
 	})
 }
 
@@ -214,8 +214,8 @@ func TestNoSources(t *testing.T) {
 	})
 }
 
-// TestEndKeyLoadsLastPage covers G with a known total moving the cursor to the last album, whose
-// page the background fill has loaded, so G asks for nothing more.
+// TestEndKeyLoadsLastPage covers G with a known total moving the cursor to the last album and
+// asking for the one page that holds it, skipping the pages between.
 func TestEndKeyLoadsLastPage(t *testing.T) {
 	t.Parallel()
 
@@ -226,12 +226,9 @@ func TestEndKeyLoadsLastPage(t *testing.T) {
 		r.Size(80, 24)
 		assert.Contains(t, r.Frame(), " of 1,090 ", "the last page is the eleventh")
 
-		pages := len(files.Offsets())
-		assert.Equal(t, 11, pages, "the fill loaded every page")
-
 		r.Press(keymap.ListBottom)
 		assert.Equal(t, 1089, listCursor(t, r))
-		assert.Len(t, files.Offsets(), pages, "the last page loaded already")
+		assert.Equal(t, []int{0, 1000}, files.Offsets(), "one request, at the last offset")
 
 		// The album under the cursor has loaded, and its detail asks for its tracks by its ref.
 		r.Press(keymap.Enter)

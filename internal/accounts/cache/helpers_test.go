@@ -377,8 +377,8 @@ func listing(f *fakeBrowser) source.Connection {
 	return source.Connection{Browser: f, Artists: f, Tracks: f}
 }
 
-// assertBounded checks that the map and the list of b hold the same answers, and at most b's
-// size of them.
+// assertBounded checks that the map and the list of b hold the same answers, that b counts the
+// rows they hold, and that they hold at most b's rows.
 //
 // Parameters:
 //   - t: the test.
@@ -390,7 +390,14 @@ func assertBounded(t *testing.T, b *browser) {
 	defer b.mu.Unlock()
 
 	assert.Len(t, b.entries, b.order.Len())
-	assert.LessOrEqual(t, b.order.Len(), max(b.size, 0))
+
+	kept := 0
+	for _, held := range b.entries {
+		kept += held.answer.rows()
+	}
+
+	assert.Equal(t, kept, b.held, "the cache counts the rows it keeps")
+	assert.LessOrEqual(t, b.held, max(b.rows, 0))
 }
 
 // scribble changes every album, artist and track in a, as a careless caller might.

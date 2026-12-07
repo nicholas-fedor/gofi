@@ -111,6 +111,10 @@ type Connection struct {
 	// A source that names none lists in [catalog.PlaylistSourceOrder] alone, as
 	// [catalog.OfferedPlaylistSorts] reads it.
 	PlaylistSorts []catalog.PlaylistSort
+	// Paging is how the source's listings load: the rows a page holds and whether a frontend
+	// fills a listing in the background. Its zero value suits a source whose pages cost no round
+	// trip, such as the local files.
+	Paging catalog.Paging
 	// Status is what the sidebar says about the source.
 	Status Status
 	// InSearch reports whether a search of every source asks this one.

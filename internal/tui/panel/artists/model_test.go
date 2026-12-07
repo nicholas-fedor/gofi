@@ -299,18 +299,15 @@ func artistsBoardState(t *testing.T) (*State, *viewmocks.MockPlayer, *library.Ar
 	return s, ctrl, files
 }
 
-// TestArtistsOpen covers the first open listing the active source's first page of artists, then
-// the rest in the background. It picks the first artist and then its first album. It loads that album's tracks. The artists are
+// TestArtistsOpen covers the first open listing the active source's first page of artists. It
+// picks the first artist and then its first album. It loads that album's tracks. The artists are
 // counted as the source's artists.
 func TestArtistsOpen(t *testing.T) {
 	t.Parallel()
 
 	s, _, files := artistsBoardState(t)
 
-	require.NotEmpty(t, files.ArtistQueries)
-	assert.Equal(t, catalog.ArtistQuery{Offset: 0, Limit: catalog.DefaultPageSize}, files.ArtistQueries[0])
-	assert.Len(t, files.ArtistQueries, (library.ArtistsCount+catalog.DefaultPageSize-1)/catalog.DefaultPageSize,
-		"each page once")
+	assert.Equal(t, []catalog.ArtistQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}, files.ArtistQueries)
 
 	length, more := s.artists.Length()
 	assert.Equal(t, library.ArtistsCount, length)
@@ -350,15 +347,13 @@ func TestArtistsReopen(t *testing.T) {
 	assert.Nil(t, openActive(s), "the listing is whole")
 	assert.Equal(t, library.ArtistsArtistRow, s.artists.Cursor())
 
-	pages := len(files.ArtistQueries)
-
 	lineupOf(s).next()
 	settleArtists(t, s, openActive(s))
 
 	assert.Equal(t, 0, s.artists.Cursor())
 	assert.Equal(t, paneArtists, s.focus)
 	assert.Equal(t, "artist-0", s.artist.ref)
-	assert.Len(t, files.ArtistQueries, 2*pages, "the listing loads again from the top")
+	assert.Len(t, files.ArtistQueries, 2)
 }
 
 // TestArtistsUnlisted covers a source that cannot list its artists: the view asks it for

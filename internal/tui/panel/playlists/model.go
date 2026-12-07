@@ -40,6 +40,8 @@ type listedSource struct {
 	Name string
 	// Sorts are the orders the source lists its playlists in, in menu order, its default first.
 	Sorts []catalog.PlaylistSort
+	// Paging is how the source's listings load.
+	Paging catalog.Paging
 	// Count is how many playlists the source keeps, once Counted.
 	Count int
 	// Status is what the last call said about the source.
@@ -354,7 +356,7 @@ func (s *State) show(src *listedSource) {
 	s.detail = nil
 	s.grid.Rewind()
 	s.bump()
-	s.playlists.Reset(src.Key, s.gen, s.pagerOf(src))
+	s.playlists.Reset(src.Key, s.gen, s.pagerOf(src), src.Paging)
 }
 
 // sourceOf returns the source the view lists under key, as the sources read now give it.
@@ -373,6 +375,7 @@ func (s *State) sourceOf(key string) (listedSource, bool) {
 	}
 
 	return listedSource{
-		Lists: nil, Warm: nil, Refresh: nil, Sorts: nil, Key: "", Name: "", Count: 0, Status: 0, Counted: false,
+		Lists: nil, Warm: nil, Refresh: nil, Sorts: nil, Paging: catalog.Paging{Rows: 0, Fill: false}, Key: "",
+		Name: "", Count: 0, Status: 0, Counted: false,
 	}, false
 }

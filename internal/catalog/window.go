@@ -31,6 +31,16 @@ type Window[T any] struct {
 	total int
 }
 
+// Paging is how a source's listings load page by page. Its zero value pages by
+// [DefaultPageSize] rows and loads only the rows around what shows.
+type Paging struct {
+	// Rows is how many rows a page holds, or 0 for [DefaultPageSize].
+	Rows int
+	// Fill reports whether a frontend loads the rest of a listing in the background once its total
+	// is known, for a source whose every request costs a round trip.
+	Fill bool
+}
+
 // Paging of a window.
 const (
 	// DefaultPageSize is how many rows a page holds unless the window is given another size.
@@ -183,20 +193,21 @@ func (w *Window[T]) Idle() bool {
 }
 
 // Next returns the page nearest to a row that has not loaded, and marks it in flight. A frontend
-// that fills the whole listing in the background asks for it after each page lands.
+// that fills the listing in the background asks for it after each page lands.
 //
 // It names a page only while no page is in flight, so the fill asks for one page at a time and
 // waits while the pages Missing named load. It names none while the total is unknown, after a
-// failure, or once every page has loaded.
+// failure, once most pages have loaded, or once every page has.
 //
 // Parameters:
 //   - row: the row to fill outwards from, such as the first visible row.
+//   - most: the most pages the window loads this way.
 //
 // Returns:
 //   - int: the index of the page to fetch.
 //   - bool: whether a page is to be fetched.
-func (w *Window[T]) Next(row int) (int, bool) {
-	if w.err != nil || w.total == TotalUnknown || len(w.loading) > 0 {
+func (w *Window[T]) Next(row, most int) (int, bool) {
+	if w.err != nil || w.total == TotalUnknown || len(w.loading) > 0 || len(w.pages) >= most {
 		return 0, false
 	}
 

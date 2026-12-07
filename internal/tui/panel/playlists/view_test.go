@@ -171,7 +171,7 @@ func TestEnds(t *testing.T) {
 	_, gen := r.s.generation()
 	r.s.playlists.Reset(r.s.SourceKey(), gen, func(context.Context, int, int) (catalog.Page[catalog.Album], error) {
 		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
-	})
+	}, catalog.Paging{})
 	settle(t, r.s, r.s.playlists.Load(t.Context(), gen))
 
 	rows = grid.Rows(r.s.playlists, 0, 5, build, listing, pal)

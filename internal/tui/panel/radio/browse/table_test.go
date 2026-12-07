@@ -185,7 +185,7 @@ func asking(t *testing.T, bs *Browser) {
 	bs.gen++
 	bs.results.Reset("", bs.gen, func(context.Context, int, int) (catalog.Page[directory.Station], error) {
 		return catalog.Page[directory.Station]{}, nil
-	})
+	}, catalog.Paging{})
 
 	_ = bs.results.Load(t.Context(), bs.gen)
 }

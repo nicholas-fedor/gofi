@@ -174,7 +174,7 @@ func (s *State) sortBy(chosen catalog.ArtistSort) tea.Cmd {
 	}
 
 	// A listing of no generation is listed again at once, from the source's first artist.
-	s.artists.Reset(s.artists.Key(), 0, nil)
+	s.artists.Reset(s.artists.Key(), 0, nil, s.paging)
 
 	return s.Open()
 }

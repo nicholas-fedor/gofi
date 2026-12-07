@@ -161,7 +161,7 @@ func TestArtistsPanelNotes(t *testing.T) {
 	files.AlbumLists["artist-14"] = nil
 	s.albums.Reset(s.albums.Key(), s.albums.Gen(), func(context.Context, int, int) (catalog.Page[catalog.Album], error) {
 		return catalog.Page[catalog.Album]{}, nil
-	})
+	}, catalog.Paging{})
 	_ = s.albums.Load(t.Context(), s.albums.Gen())
 	rows = strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
 	assert.Contains(t, rows[3], "│ ◐ loading albums…")

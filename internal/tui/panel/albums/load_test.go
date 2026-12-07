@@ -55,7 +55,7 @@ func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalo
 //   - *list.List[catalog.Album]: the list.
 func listOf(pager list.Pager[catalog.Album]) *list.List[catalog.Album] {
 	l := list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} })
-	l.Reset(source.LocalKey, testGen, pager)
+	l.Reset(source.LocalKey, testGen, pager, catalog.Paging{})
 
 	return l
 }
@@ -187,7 +187,7 @@ func TestLoad(t *testing.T) {
 		offsets = append(offsets, query.Offset)
 	}
 
-	assert.Empty(t, offsets, "the background fill has loaded the pages the cards in view reach")
+	assert.Equal(t, []int{100, 200}, offsets, "the cards in view and the rows around them reach two pages")
 
 	lineupOf(s).list = nil
 	assert.Nil(t, s.load())

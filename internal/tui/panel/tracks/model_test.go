@@ -365,7 +365,7 @@ func TestTrackOpen(t *testing.T) {
 
 				return trackSource(source.LocalKey, localName, listingTracks(t, source.LocalKey, 250, 250))
 			},
-			offsets: []int{0, 100, 200},
+			offsets: []int{0},
 			want:    "Track 0",
 		},
 		{
@@ -439,12 +439,12 @@ func TestTrackOpenFollows(t *testing.T) {
 
 	assert.Nil(t, openActive(state), "the pages around the cursor have loaded")
 	assert.Equal(t, 1, state.list.Cursor())
-	assert.Equal(t, []int{0, 100, 200}, browser.Offsets(), "the first page, then the rest in the background")
+	assert.Equal(t, []int{0}, browser.Offsets())
 
 	lineup.refresh()
 	landTrackPages(t, state, openActive(state))
 	assert.Equal(t, 0, state.list.Cursor())
-	assert.Equal(t, []int{0, 100, 200, 0, 100, 200}, browser.Offsets())
+	assert.Equal(t, []int{0, 0}, browser.Offsets())
 
 	require.True(t, lineup.next())
 	landTrackPages(t, state, openActive(state))
@@ -603,7 +603,7 @@ func TestListFavorites(t *testing.T) {
 
 	landTrackPages(t, state, sorts{state: state}.Sort(0))
 	assert.False(t, state.favorites)
-	assert.Equal(t, []int{0, 100, 200, 0, 100, 200}, browser.Offsets())
+	assert.Equal(t, []int{0, 0}, browser.Offsets())
 	assert.Nil(t, sorts{state: state}.Sort(0), "the view lists every track already")
 
 	plain, _, _ := shownTracks(t, 3, 3)

@@ -94,7 +94,8 @@ func NewConnection(db *store.Store) source.Connection {
 		Avail: nil, File: local.File, Genres: files.genres, Decades: files.decades, Refresh: nil, Test: nil,
 		PlayCount: nil, Lyrics: local.Lyrics, Err: nil, Sorts: albumSorts(), Reversible: albumSorts(),
 		ArtistSorts: catalog.ArtistSorts(), TrackSorts: catalog.TrackSorts(), PlaylistSorts: nil,
-		Key: source.LocalKey, Name: source.LocalLabel, Kind: source.LocalKey, Label: source.LocalLabel, Host: "",
+		Paging: catalog.Paging{Rows: 0, Fill: false},
+		Key:    source.LocalKey, Name: source.LocalLabel, Kind: source.LocalKey, Label: source.LocalLabel, Host: "",
 		Status: source.StatusConnected, InSearch: true, PlaylistsOnly: false,
 	}
 }

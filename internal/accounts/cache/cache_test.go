@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestNew covers New taking the ttl and size it is given as they are. A ttl of zero or less
-// keeps nothing, and so does a size below one. Then every call reaches next.
+// TestNew covers New taking the ttl and the rows it is given as they are. A ttl of zero or less
+// keeps nothing, and so do rows below one. Then every call reaches next.
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -30,16 +30,16 @@ func TestNew(t *testing.T) {
 		name string
 		// ttl is the time to live passed to New.
 		ttl time.Duration
-		// size is the size passed to New.
-		size int
+		// rows is the most rows passed to New.
+		rows int
 		// want is how many times next is asked for each of two requests asked for three times.
 		want int
 	}{
-		{name: "the defaults keep answers", ttl: DefaultTTL, size: DefaultSize, want: 1},
-		{name: "a zero size keeps nothing", ttl: time.Minute, size: 0, want: 3},
-		{name: "a negative size keeps nothing", ttl: time.Minute, size: -1, want: 3},
-		{name: "a zero ttl keeps nothing", ttl: 0, size: 16, want: 3},
-		{name: "a negative ttl keeps nothing", ttl: -time.Minute, size: 16, want: 3},
+		{name: "the defaults keep answers", ttl: DefaultTTL, rows: DefaultRows, want: 1},
+		{name: "zero rows keep nothing", ttl: time.Minute, rows: 0, want: 3},
+		{name: "negative rows keep nothing", ttl: time.Minute, rows: -1, want: 3},
+		{name: "a zero ttl keeps nothing", ttl: 0, rows: 16, want: 3},
+		{name: "a negative ttl keeps nothing", ttl: -time.Minute, rows: 16, want: 3},
 	}
 
 	for _, tt := range tests {
@@ -47,11 +47,11 @@ func TestNew(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := newBrowser(next, tt.ttl, tt.size)
+			cached := newBrowser(next, tt.ttl, tt.rows)
 
 			assert.Same(t, next, cached.next)
 			assert.Equal(t, tt.ttl, cached.ttl)
-			assert.Equal(t, tt.size, cached.size)
+			assert.Equal(t, tt.rows, cached.rows)
 
 			page, tracks := albumsReq("", 0, 100), tracksReq("al-1")
 			askAll(t, browsing(cached), page, tracks, page, tracks, page, tracks)
@@ -62,9 +62,9 @@ func TestNew(t *testing.T) {
 	}
 }
 
-// TestBrowserEvicts covers the cache keeping at most size answers by dropping the least
-// recently used one. A hit and a fetch both count as a use, and albums and tracks share the
-// room.
+// TestBrowserEvicts covers the cache keeping at most its rows by dropping the least recently used
+// answers. A hit and a fetch both count as a use, and albums and tracks share the room. An answer
+// larger than the whole cache is not kept.
 func TestBrowserEvicts(t *testing.T) {
 	t.Parallel()
 
@@ -76,7 +76,9 @@ func TestBrowserEvicts(t *testing.T) {
 		hit bool
 	}
 
-	first, second, tracks := albumsReq("", 0, 100), albumsReq("", 100, 100), tracksReq("al-1")
+	// The album pages hold one row each, and the album's tracks two.
+	first, second, tracks := albumsReq("", 0, 1), albumsReq("", 1, 1), tracksReq("al-1")
+	large := albumsReq("", 0, 100)
 
 	// tests lists the asks of each case in order.
 	tests := []struct {
@@ -84,12 +86,12 @@ func TestBrowserEvicts(t *testing.T) {
 		name string
 		// steps are the asks in order.
 		steps []step
-		// size is the cache's size.
-		size int
+		// rows is the most rows the cache keeps.
+		rows int
 	}{
 		{
 			name: "the least recently used answer goes first",
-			size: 2,
+			rows: 3,
 			steps: []step{
 				{first, false},
 				{second, false},
@@ -103,11 +105,16 @@ func TestBrowserEvicts(t *testing.T) {
 			},
 		},
 		{
-			name: "a size of one keeps the last answer only",
-			size: 1,
+			name: "room for the largest answer keeps the last answer only",
+			rows: 2,
 			steps: []step{
 				{first, false}, {first, true}, {tracks, false}, {tracks, true}, {first, false}, {tracks, false},
 			},
+		},
+		{
+			name:  "an answer larger than the cache is not kept",
+			rows:  2,
+			steps: []step{{large, false}, {large, false}, {first, false}, {first, true}},
 		},
 	}
 
@@ -116,7 +123,7 @@ func TestBrowserEvicts(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := newBrowser(next, time.Minute, tt.size)
+			cached := newBrowser(next, time.Minute, tt.rows)
 
 			for i, s := range tt.steps {
 				want := next.count(s.req)
@@ -139,7 +146,7 @@ func TestBrowserKeysShelves(t *testing.T) {
 	t.Parallel()
 
 	next := newFakeBrowser()
-	cached := newBrowser(next, time.Minute, 8)
+	cached := newBrowser(next, time.Minute, DefaultRows)
 
 	every := albumsReq("", 0, 100)
 	genre, decade, reversed := every, every, every
@@ -162,7 +169,7 @@ func TestBrowserKeysTrackOrders(t *testing.T) {
 	t.Parallel()
 
 	next := newFakeBrowser()
-	cached := newBrowser(next, time.Minute, 8)
+	cached := newBrowser(next, time.Minute, DefaultRows)
 	cached.tracks = next
 	listed := source.Connection{Browser: cached, Artists: nil, Tracks: cached}
 
@@ -186,7 +193,7 @@ func TestBrowserKeysArtistOrders(t *testing.T) {
 	t.Parallel()
 
 	next := newFakeBrowser()
-	cached := newBrowser(next, time.Minute, 8)
+	cached := newBrowser(next, time.Minute, DefaultRows)
 	cached.artists = next
 	listed := source.Connection{Browser: cached, Artists: cached, Tracks: nil}
 
@@ -229,7 +236,7 @@ func TestBrowserDoesNotKeepFailures(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := newBrowser(next, time.Minute, 16)
+			cached := newBrowser(next, time.Minute, DefaultRows)
 			page, tracks := albumsReq("", 0, 100), tracksReq("al-1")
 
 			ctx, cancel := context.WithCancel(t.Context())
@@ -306,7 +313,7 @@ func TestBrowserInFlight(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				next := newFakeBrowser()
-				cached := newBrowser(next, time.Minute, 16)
+				cached := newBrowser(next, time.Minute, DefaultRows)
 				hold := next.holdCalls()
 				reqs := []request{albumsReq("", 0, 100), tracksReq("al-1")}
 				results := make(chan result)
@@ -403,7 +410,7 @@ func TestAnswerClone(t *testing.T) {
 
 // TestBrowserConcurrent drives one small cache and its listings from many goroutines at once.
 // Refresh runs mixed in, and every caller changes what it gets back. So the race detector checks
-// the locking and the copies. Every answer must be right, and the cache must stay within its size.
+// the locking and the copies. Every answer must be right, and the cache must stay within its rows.
 func TestBrowserConcurrent(t *testing.T) {
 	t.Parallel()
 
@@ -412,8 +419,9 @@ func TestBrowserConcurrent(t *testing.T) {
 		workers = 16
 		// asks is how many asks each goroutine makes.
 		asks = 400
-		// size is the cache's size. The hot requests fit in it and the cold ones do not.
-		size = 8
+		// rows is the most rows the cache keeps. The hot answers' 22 rows fit in it, and the cold
+		// ones push answers out.
+		rows = 30
 		// refreshEvery is how many asks of the first goroutine come between refreshes.
 		refreshEvery = 50
 	)
@@ -428,7 +436,7 @@ func TestBrowserConcurrent(t *testing.T) {
 	}
 
 	next := newFakeBrowser()
-	cached := newBrowser(next, time.Minute, size)
+	cached := newBrowser(next, time.Minute, rows)
 	cached.artists, cached.tracks = next, next
 	listed := source.Connection{Browser: cached, Artists: cached, Tracks: cached}
 

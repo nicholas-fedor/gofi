@@ -106,7 +106,7 @@ One filter applies at a time: a genre, a decade or an artist's albums replaces t
 | `× load failed · ctrl+r`           | A page did not load. Press `ctrl+r` to try again |
 | `No albums yet`                    | The source has no albums                         |
 
-Once the first page is in and the source has said how many albums it holds, gofi loads the rest in the background, one page at a time, starting from the rows on screen. A page the screen needs goes first. gofi keeps what it loaded until you switch sources, refresh or change the order, so a list you have scrolled through once shows at once from then on. The Artists, Tracks and Playlists views load the same way.
+The local files load the rows on screen as you scroll, since each page reads straight from the index. A server's lists load in pages of 500. Once the first page is in and the server has said how many albums it holds, gofi loads the rest in the background, one page at a time, starting from the rows on screen, up to 50,000 rows. A page the screen needs goes first. gofi keeps what it loaded until you switch sources, refresh or change the order, so a list you have scrolled through once shows at once from then on. The Artists, Tracks and Playlists views load the same way.
 
 ## Album Detail
 

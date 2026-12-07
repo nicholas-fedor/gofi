@@ -102,7 +102,7 @@ func TestFailureRow(t *testing.T) {
 	}
 
 	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	l.Reset("a", 1, failing)
+	l.Reset("a", 1, failing, catalog.Paging{Rows: 0, Fill: true})
 	l.Resize(13)
 	landAll(t, l, 1, l.Load(t.Context(), 1))
 
@@ -126,7 +126,7 @@ func TestFailureRow(t *testing.T) {
 	l.Move("k")
 	assert.Equal(t, paging.Position{Cursor: 499, Offset: 488, Free: false}, l.pos)
 
-	l.Reset("a", 1, failing)
+	l.Reset("a", 1, failing, catalog.Paging{Rows: 0, Fill: true})
 	landAll(t, l, 1, l.Load(t.Context(), 1))
 	l.Move("G")
 	assert.Equal(t, 99, l.Cursor(), "a listing that starts over reaches the rows that loaded")

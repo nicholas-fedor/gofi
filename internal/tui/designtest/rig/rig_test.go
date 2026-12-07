@@ -304,7 +304,7 @@ func TestSize(t *testing.T) {
 		assert.Empty(t, files.Queries, "nothing loads before the window size")
 
 		r.Size(120, 36)
-		assert.Equal(t, []int{0, 100}, files.Offsets(), "the first page, then the rest in the background")
+		assert.Equal(t, []int{0}, files.Offsets())
 
 		r.Press(keymap.Refresh)
 		assert.Equal(t, 1, files.Refreshes)

@@ -4,6 +4,7 @@
 package list
 
 import (
+	"cmp"
 	"context"
 
 	tea "charm.land/bubbletea/v2"
@@ -71,14 +72,16 @@ type List[T any] struct {
 	trail int
 	// gen is the generation the listing belongs to, or 0 before any source is listed.
 	gen uint64
-	// fills reports whether the list loads the rest of the listing in the background, one page at
-	// a time, once its total is known.
-	fills bool
+	// paging is how the listed source's listings load: the rows a page holds and whether the list
+	// fills the rest of a listing in the background.
+	paging catalog.Paging
 }
 
-// New returns a list that lists nothing until it is reset to a source. Once a listing's total is
-// known, the list loads the rest of it in the background, one page at a time, so every row shows
-// at once wherever the list scrolls.
+// fillRows is the most rows a list loads in the background, so a vast listing holds at most this
+// many rows beyond the ones the user scrolls to.
+const fillRows = 50_000
+
+// New returns a list that lists nothing until it is reset to a source.
 //
 // Parameters:
 //   - wrap: makes the view's own message of a page, which the view's Update recognizes.
@@ -86,22 +89,6 @@ type List[T any] struct {
 // Returns:
 //   - *List[T]: the list.
 func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
-	l := NewOnDemand(wrap)
-
-	l.fills = true
-
-	return l
-}
-
-// NewOnDemand returns a list that lists nothing until it is reset to a source, and loads only the
-// pages around the rows it shows, such as the results of a search of a public directory.
-//
-// Parameters:
-//   - wrap: makes the view's own message of a page, which the view's Update recognizes.
-//
-// Returns:
-//   - *List[T]: the list.
-func NewOnDemand[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 	return &List[T]{
 		Window:    catalog.NewWindow[T](catalog.DefaultPageSize),
 		pager:     nil,
@@ -112,7 +99,7 @@ func NewOnDemand[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 		rows:      0,
 		trail:     0,
 		gen:       0,
-		fills:     false,
+		paging:    catalog.Paging{Rows: 0, Fill: false},
 	}
 }
 
@@ -125,7 +112,8 @@ func (l *List[T]) Count() string {
 }
 
 // Follow points the listing at a generation of the source it lists and at the pager that asks
-// it now. It keeps the rows that have loaded and the cursor. It is for a listing that lives across
+// it now. It keeps the rows that have loaded and the cursor, unless the source's pages hold
+// another number of rows, which empties the rows. It is for a listing that lives across
 // generations of one source, such as one whose view lists again only when told to. A page asked
 // under another generation is dropped as it lands.
 //
@@ -133,8 +121,10 @@ func (l *List[T]) Count() string {
 //   - key: the key of the source.
 //   - gen: the current generation of the source set.
 //   - pager: asks the source for a page, or nil for a source that lists none.
-func (l *List[T]) Follow(key string, gen uint64, pager Pager[T]) {
+//   - pages: how the source's listings load.
+func (l *List[T]) Follow(key string, gen uint64, pager Pager[T], pages catalog.Paging) {
 	l.key, l.gen, l.pager = key, gen, pager
+	l.page(pages)
 }
 
 // Focused returns the row under the cursor.
@@ -238,8 +228,8 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 
 	pages := l.Missing(around, visible)
 
-	if l.fills {
-		if index, ok := l.Next(around); ok {
+	if l.paging.Fill {
+		if index, ok := l.Next(around, fillRows/l.Size()); ok {
 			pages = append(pages, index)
 		}
 	}
@@ -259,12 +249,14 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 //   - key: the key of the source.
 //   - gen: the generation of the source set.
 //   - pager: asks the source for a page, or nil for a source that lists none.
-func (l *List[T]) Reset(key string, gen uint64, pager Pager[T]) {
+//   - pages: how the source's listings load.
+func (l *List[T]) Reset(key string, gen uint64, pager Pager[T], pages catalog.Paging) {
 	l.key, l.gen, l.pager = key, gen, pager
 	l.pos = paging.Position{Cursor: 0, Offset: 0, Free: false}
 
 	l.Selection.Clear()
 	l.Window.Reset()
+	l.page(pages)
 }
 
 // ask returns the command that asks the source for one page of the listing.
@@ -282,5 +274,19 @@ func (l *List[T]) ask(ctx context.Context, index int) tea.Cmd {
 		page, err := pager(ctx, index*size, size)
 
 		return wrap(PageMsg[T]{Err: err, Key: key, Page: page, Index: index, Gen: gen})
+	}
+}
+
+// page takes how the source's listings load. A page size other than the window's empties the
+// rows, since the loaded pages no longer line up.
+//
+// Parameters:
+//   - pages: how the source's listings load.
+func (l *List[T]) page(pages catalog.Paging) {
+	pages.Rows = cmp.Or(pages.Rows, catalog.DefaultPageSize)
+	l.paging = pages
+
+	if pages.Rows != l.Size() {
+		l.Window = catalog.NewWindow[T](pages.Rows)
 	}
 }

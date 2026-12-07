@@ -26,26 +26,27 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestTrackKeys covers the list keys moving the cursor within the listing. The background fill has
-// loaded each page once, so the keys ask for none. The source keys leave the listing as it is.
+// TestTrackKeys covers the list keys moving the cursor within the listing and asking for the
+// pages around it. The source keys leave the listing as it is.
 func TestTrackKeys(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the keys pressed in order, the cursor they leave and whether the last was
-	// handled.
+	// tests lists the keys pressed in order, the cursor they leave, whether the last was handled
+	// and the offsets asked for after the first page's.
 	tests := []struct {
 		name    string
 		keys    []string
+		offsets []int
 		cursor  int
 		handled bool
 	}{
 		{name: "down", keys: []string{"j", "down"}, cursor: 2, handled: true},
 		{name: "up at the top", keys: []string{"k", "up"}, cursor: 0, handled: true},
-		{name: "page down", keys: []string{"pgdown", "pgdown"}, cursor: 50, handled: true},
-		{name: "page up", keys: []string{"pgdown", "pgup"}, cursor: 0, handled: true},
-		{name: "bottom", keys: []string{"G"}, cursor: 249, handled: true},
-		{name: "top", keys: []string{"end", "g"}, cursor: 0, handled: true},
-		{name: "home", keys: []string{"G", "home"}, cursor: 0, handled: true},
+		{name: "page down", keys: []string{"pgdown", "pgdown"}, cursor: 50, handled: true, offsets: []int{100}},
+		{name: "page up", keys: []string{"pgdown", "pgup"}, cursor: 0, handled: true, offsets: []int{100}},
+		{name: "bottom", keys: []string{"G"}, cursor: 249, handled: true, offsets: []int{100, 200}},
+		{name: "top", keys: []string{"end", "g"}, cursor: 0, handled: true, offsets: []int{100, 200}},
+		{name: "home", keys: []string{"G", "home"}, cursor: 0, handled: true, offsets: []int{100, 200}},
 		{name: "source menu", keys: []string{keymap.SourceMenu}, cursor: 0, handled: true},
 	}
 
@@ -66,7 +67,7 @@ func TestTrackKeys(t *testing.T) {
 
 			assert.Equal(t, tt.handled, handled)
 			assert.Equal(t, tt.cursor, state.list.Cursor())
-			assert.Equal(t, []int{0, 100, 200}, browser.Offsets(), "each page once")
+			assert.Equal(t, append([]int{0}, tt.offsets...), browser.Offsets())
 		})
 	}
 }
@@ -89,38 +90,25 @@ func TestTrackBottomUnknownTotal(t *testing.T) {
 
 // TestTrackPlay covers enter queuing the track under the cursor and the loaded tracks after
 // it, and playing the first. It queues as many as a page holds, up to the first track still
-// loading, as while the background fill has loaded only the first page.
+// loading.
 func TestTrackPlay(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the keys that place the cursor, whether only the first page has loaded, and the
-	// rows enter should queue.
+	// tests lists the keys that place the cursor and the rows enter should queue.
 	tests := []struct {
 		name        string
 		keys        []string
 		first, last int
-		firstPage   bool
 	}{
-		{name: "to the first gap", keys: []string{"j", "j", "j"}, first: 3, last: 99, firstPage: true},
-		{name: "a page", keys: []string{"j", "j", "j"}, first: 3, last: 102},
-		{name: "a page further down", keys: []string{"pgdown", "pgdown"}, first: 50, last: 149},
+		{name: "to the first gap", keys: []string{"j", "j", "j"}, first: 3, last: 99},
+		{name: "a page", keys: []string{"pgdown", "pgdown"}, first: 50, last: 149},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			browser := listingTracks(t, source.LocalKey, 250, 250)
-			state, _, ctrl := newTestTracks(t, boardRows, trackSource(source.LocalKey, localName, browser))
-
-			if tt.firstPage {
-				msg, ok := openActive(state)().(pageMsg)
-				require.True(t, ok, "the first page alone")
-				require.NotNil(t, state.land(&msg), "the fill's next page stays on its way")
-			} else {
-				landTrackPages(t, state, openActive(state))
-			}
-
+			state, browser, ctrl := shownTracks(t, 250, 250)
 			for _, key := range tt.keys {
 				cmd, _ := press(state, key)
 				landTrackPages(t, state, cmd)

@@ -65,7 +65,7 @@ func TestListing(t *testing.T) {
 	assert.Equal(t, library.ArtistsArtistRow, s.artists.Cursor())
 	assert.Equal(t, library.ArtistsAlbumRow, s.albums.Cursor())
 	assert.Equal(t, 0, s.trackList.Cursor)
-	assert.Len(t, slices.Collect(s.artists.All()), library.ArtistsCount, "the background fill loaded every artist")
+	assert.Len(t, slices.Collect(s.artists.All()), catalog.DefaultPageSize, "the first page has loaded")
 	assert.Len(t, slices.Collect(s.albums.All()), 5)
 	assert.Equal(t, library.MezzanineTracks(), s.tracks)
 
@@ -116,16 +116,7 @@ func TestArtistOrders(t *testing.T) {
 	lineup.list[0].ArtistSorts = catalog.ArtistSorts()
 	settleArtists(t, s, openActive(s))
 
-	// last returns the first query of the latest listing, which the background fill's queries follow.
-	last := func() catalog.ArtistQuery {
-		for i := len(files.ArtistQueries) - 1; i > 0; i-- {
-			if files.ArtistQueries[i].Offset == 0 {
-				return files.ArtistQueries[i]
-			}
-		}
-
-		return files.ArtistQueries[0]
-	}
+	last := func() catalog.ArtistQuery { return files.ArtistQueries[len(files.ArtistQueries)-1] }
 	side := sorts{state: s}
 
 	assert.Equal(t, []string{"Name", "Albums", "Recently added"}, side.Names())

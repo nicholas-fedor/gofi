@@ -228,9 +228,11 @@ func (s *State) sync() bool {
 		return false
 	}
 
-	lister, lists := src.Tracks, src.Tracks != nil
+	lister, lists, pages := src.Tracks, src.Tracks != nil, src.Paging
 	if s.favorites && s.rt.Favorites != nil {
+		// gofi keeps the favorites itself, so they load as the local files do.
 		lister, lists = favoriteTracks{lister: s.rt.Favorites, key: src.Key}, true
+		pages = catalog.Paging{Rows: 0, Fill: false}
 	}
 
 	s.source, s.down = src.Name, src.Err
@@ -242,7 +244,7 @@ func (s *State) sync() bool {
 		pager = pagerOf(lister, s.order.InUse(), s.order.Reversed())
 	}
 
-	s.list.Reset(src.Key, gen, pager)
+	s.list.Reset(src.Key, gen, pager, pages)
 
 	return true
 }

@@ -72,7 +72,7 @@ func (s *State) load() tea.Cmd {
 
 	ctx, gen := s.rt.Lineup.Generation()
 
-	s.albums.Follow(src.Key, gen, s.pager(&src))
+	s.albums.Follow(src.Key, gen, s.pager(&src), s.paging(&src))
 
 	if s.grid.On() {
 		return tea.Batch(s.albums.LoadAround(ctx, gen, s.grid.Visible()), s.detail.Load())
@@ -192,6 +192,22 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 	}
 
 	return view.AlbumPager(browser, query)
+}
+
+// paging returns how the listing loads: as the source's listings do, but on demand while
+// Favorites only lists, since each favorite album asks the source for its tracks.
+//
+// Parameters:
+//   - src: the source listed.
+//
+// Returns:
+//   - catalog.Paging: the paging.
+func (s *State) paging(src *source.Connection) catalog.Paging {
+	if s.listsFavorites() {
+		return catalog.Paging{Rows: 0, Fill: false}
+	}
+
+	return src.Paging
 }
 
 // startOver readies the listing to start over, as the reason it does asks.

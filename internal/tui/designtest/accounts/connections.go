@@ -40,10 +40,11 @@ func ServerConn(key, name, kind string) source.Connection {
 		Genres: nil, Decades: nil,
 		Refresh: nil, Test: nil, Err: nil, Sorts: catalog.AlbumSorts(), Reversible: nil, ArtistSorts: nil,
 		TrackSorts: nil, PlayCount: nil, Lyrics: nil, PlaylistSorts: nil, Key: key, Name: name,
-		Kind: kind, Label: label, Host: "", Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
+		Paging: catalog.Paging{Rows: 0, Fill: false},
+		Kind:   kind, Label: label, Host: "", Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
 	}
 
-	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultSize)
+	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows)
 }
 
 // Served returns the source the accounts manager lists for a music server account: server, or a

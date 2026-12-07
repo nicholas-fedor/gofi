@@ -73,7 +73,7 @@ func TestWrap(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := Wrap(new(tt.conn(next)), DefaultTTL, DefaultSize)
+			cached := Wrap(new(tt.conn(next)), DefaultTTL, DefaultRows)
 
 			assert.Equal(t, tt.artists, cached.Artists != nil, "lists artists")
 			assert.Equal(t, tt.tracks, cached.Tracks != nil, "lists tracks")
@@ -155,7 +155,7 @@ func TestWrapHitsAndMisses(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := Wrap(new(listing(next)), DefaultTTL, DefaultSize)
+			cached := Wrap(new(listing(next)), DefaultTTL, DefaultRows)
 
 			askAll(t, cached, tt.reqs...)
 
@@ -176,7 +176,7 @@ func TestWrapRefreshAndTTL(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		next := newFakeBrowser()
-		cached := Wrap(new(listing(next)), time.Minute, DefaultSize)
+		cached := Wrap(new(listing(next)), time.Minute, DefaultRows)
 		reqs := []request{artistsReq(0, 10), trackPageReq(0, 10)}
 
 		askAll(t, cached, reqs...)
@@ -200,7 +200,7 @@ func TestWrapRefreshForgets(t *testing.T) {
 	forgets := 0
 	conn.Refresh = func() { forgets++ }
 
-	cached := Wrap(&conn, time.Minute, DefaultSize)
+	cached := Wrap(&conn, time.Minute, DefaultRows)
 	cached.Refresh()
 	cached.Refresh()
 
@@ -231,7 +231,7 @@ func TestWrapDoesNotKeepFailures(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := Wrap(new(listing(next)), time.Minute, 16)
+			cached := Wrap(new(listing(next)), time.Minute, DefaultRows)
 			reqs := []request{artistsReq(0, 10), trackPageReq(0, 10)}
 
 			ctx, cancel := context.WithCancel(t.Context())
@@ -288,7 +288,7 @@ func TestWrapCopies(t *testing.T) {
 			req := tt.req
 
 			next := newFakeBrowser()
-			cached := Wrap(new(listing(next)), time.Minute, 16)
+			cached := Wrap(new(listing(next)), time.Minute, DefaultRows)
 
 			for i := range 3 {
 				got, err := ask(t.Context(), cached, req)
@@ -527,7 +527,7 @@ func TestWrapPlaylists(t *testing.T) {
 			t.Parallel()
 
 			next, lists := newFakeBrowser(), newFakePlaylists()
-			cached := Wrap(new(tt.conn(next, lists)), DefaultTTL, DefaultSize)
+			cached := Wrap(new(tt.conn(next, lists)), DefaultTTL, DefaultRows)
 
 			assert.Equal(t, tt.artists, cached.Artists != nil, "lists artists")
 			assert.Equal(t, tt.tracks, cached.Tracks != nil, "lists tracks")
@@ -558,7 +558,7 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	t.Parallel()
 
 	next, lists := newFakeBrowser(), newFakePlaylists()
-	cached := Wrap(&source.Connection{Browser: next, Lists: lists}, DefaultTTL, DefaultSize)
+	cached := Wrap(&source.Connection{Browser: next, Lists: lists}, DefaultTTL, DefaultRows)
 	lister := cached.Lists
 
 	first := catalog.PlaylistQuery{Offset: 0, Limit: 2, Sort: catalog.PlaylistSourceOrder}

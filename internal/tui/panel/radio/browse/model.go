@@ -120,7 +120,7 @@ func New(rt *view.Runtime, deps *Deps) *Browser {
 	return &Browser{
 		rt: rt, dir: deps.Directory, noter: deps.Noter, adder: deps.Adder, ctx: nil, cancel: nil,
 		filters: filters.New(deps.Directory, rt.Run),
-		results: list.NewOnDemand(func(page list.PageMsg[directory.Station]) tea.Msg { return pageMsg{PageMsg: page} }),
+		results: list.New(func(page list.PageMsg[directory.Station]) tea.Msg { return pageMsg{PageMsg: page} }),
 		asked:   "", query: form.NewInput(""),
 		gen: 0, typed: 0, typing: false, shown: false,
 	}
@@ -244,7 +244,8 @@ func (s *Browser) restart() tea.Cmd {
 	//nolint:fatcontext // Each query derives from the root context, never from the last query's.
 	s.ctx, s.cancel = context.WithCancel(s.rt.Ctx)
 
-	s.results.Reset("", s.gen, stationPager(s.dir, s.asked, s.filters.Filters()))
+	// The stations come from a public directory, so they load only around what shows.
+	s.results.Reset("", s.gen, stationPager(s.dir, s.asked, s.filters.Filters()), catalog.Paging{Rows: 0, Fill: false})
 
 	return s.fetch()
 }

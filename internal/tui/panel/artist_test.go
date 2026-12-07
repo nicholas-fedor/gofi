@@ -166,25 +166,24 @@ func artistOffsets(browser *library.AlbumsBrowser) []int {
 
 // TestArtistViewPaging covers an artist's albums paging through the window as the full list does.
 //
-// The first window loads, then the rest of the artist's albums in the background, each page once,
-// so G and g ask for nothing more. Every request names the artist. The artist's total leaves the source's album count alone.
+// The first window loads. G with the total known loads only the page that holds the last album.
+// Every request names the artist. The artist's total leaves the source's album count alone.
 func TestArtistViewPaging(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		r, files, _ := artistModel(t, 1090)
 
-		pages := []int{0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000}
-		assert.Equal(t, pages, artistOffsets(files.AlbumsBrowser))
+		assert.Equal(t, []int{0}, artistOffsets(files.AlbumsBrowser))
 		assert.Contains(t, r.Frame(), "1–13 of 1,090")
 
 		r.Press("G")
 		assert.Equal(t, 1089, listCursor(t, r, "Albums"))
-		assert.Equal(t, pages, artistOffsets(files.AlbumsBrowser), "the last page loaded already")
+		assert.Equal(t, []int{0, 1000}, artistOffsets(files.AlbumsBrowser), "one request, at the last offset")
 
 		r.Press("g")
 		assert.Equal(t, 0, listCursor(t, r, "Albums"))
-		assert.Equal(t, pages, artistOffsets(files.AlbumsBrowser), "the first page stays loaded")
+		assert.Equal(t, []int{0, 1000}, artistOffsets(files.AlbumsBrowser), "the first page stays loaded")
 
 		r.Press("ctrl+s")
 		assert.Regexp(t, `^● Local +40$`, sourceLine(t, r, "Local"), "the artist's total does not count the source")

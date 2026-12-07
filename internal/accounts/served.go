@@ -15,6 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
+// serverPageRows is how many rows a page of a server's listing holds: the most a Subsonic server
+// lists in one getAlbumList2 call.
+const serverPageRows = 500
+
 // Serve builds the source of a music server account and the player that plays it, as [Kind.Connect]
 // returns them.
 //
@@ -74,8 +78,9 @@ func Served(
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Test: nil, Err: nil,
 		Sorts: catalog.AlbumSorts(), Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
-		PlaylistSorts: slices.Clone(lists), Key: acct.Key(), Name: acct.DisplayName(label), Kind: acct.Kind,
-		Label: label, Host: serverHost(acct.URL), Status: source.StatusUnchecked, InSearch: acct.InSearch,
+		PlaylistSorts: slices.Clone(lists), Paging: catalog.Paging{Rows: serverPageRows, Fill: true}, Key: acct.Key(),
+		Name: acct.DisplayName(label), Kind: acct.Kind, Label: label, Host: serverHost(acct.URL),
+		Status: source.StatusUnchecked, InSearch: acct.InSearch,
 		PlaylistsOnly: false,
 	}
 
@@ -112,7 +117,7 @@ func Served(
 
 	conn.Player = source.Player{Open: player, Seek: player, Warm: nil, Report: server, Live: false}
 
-	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultSize)
+	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows)
 }
 
 // serverHost returns the host name of a server's address, such as music.home.lan for

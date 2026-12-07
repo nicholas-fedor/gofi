@@ -258,7 +258,7 @@ func (s *State) pickArtist() tea.Cmd {
 		})
 	}
 
-	s.albums.Reset(pickKey(s.artists.Key(), s.artist.seq), gen, pager)
+	s.albums.Reset(pickKey(s.artists.Key(), s.artist.seq), gen, pager, s.paging)
 
 	return s.loadAlbums()
 }
