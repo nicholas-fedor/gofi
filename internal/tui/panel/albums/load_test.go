@@ -508,7 +508,7 @@ func TestLoadAsksFirstAlbums(t *testing.T) {
 
 	src := &lineup.list[0]
 	src.Key, src.Name, src.Sorts = "subsonic:1", "Navidrome", catalog.AlbumSorts()
-	src.Paging = catalog.Paging{Rows: 500, Fill: true}
+	src.Paging = catalog.Paging{Rows: 500, Fill: true, Local: false}
 
 	s.Show()
 

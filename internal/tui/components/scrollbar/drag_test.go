@@ -6,7 +6,6 @@ package scrollbar
 import (
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -132,23 +131,4 @@ func TestDragOther(t *testing.T) {
 	_, ok := drag.Start(&canvas.Zone{Tag: "row", Cells: layout.Rect{Col: 0, Row: 0, Width: 1, Height: 1}}, cells(0))
 	assert.False(t, ok)
 	assert.False(t, drag.On())
-}
-
-// TestLoad covers a window loading what it misses only once the thumb rests: a press or a rest
-// loads, and a move does not.
-func TestLoad(t *testing.T) {
-	t.Parallel()
-
-	loads := 0
-	load := func() tea.Cmd {
-		loads++
-
-		return func() tea.Msg { return nil }
-	}
-
-	assert.Nil(t, To{ID: barID{}, First: 0, Visible: 20, Moving: true}.Load(load))
-	assert.Zero(t, loads, "a moving thumb loads nothing")
-
-	assert.NotNil(t, To{ID: barID{}, First: 0, Visible: 20, Moving: false}.Load(load))
-	assert.Equal(t, 1, loads)
 }

@@ -375,7 +375,7 @@ func (s *State) sourceOf(key string) (listedSource, bool) {
 	}
 
 	return listedSource{
-		Lists: nil, Warm: nil, Refresh: nil, Sorts: nil, Paging: catalog.Paging{Rows: 0, Fill: false}, Key: "",
-		Name: "", Count: 0, Status: 0, Counted: false,
+		Lists: nil, Warm: nil, Refresh: nil, Sorts: nil, Key: "", Name: "", Count: 0, Status: 0, Counted: false,
+		Paging: catalog.Paging{Rows: 0, Fill: false, Local: false},
 	}, false
 }

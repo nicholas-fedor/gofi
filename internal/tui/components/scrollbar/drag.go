@@ -4,8 +4,6 @@
 package scrollbar
 
 import (
-	tea "charm.land/bubbletea/v2"
-
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
@@ -18,8 +16,8 @@ type To struct {
 	First int
 	// Visible is how many rows show.
 	Visible int
-	// Moving reports whether a drag still moves the thumb. The list then shows the window and
-	// waits to load the rows it misses until the thumb rests, as [To.Load] decides.
+	// Moving reports whether a drag still moves the thumb. A list whose rows take a round trip then
+	// shows the window and waits to load the rows it misses until the thumb rests.
 	Moving bool
 }
 
@@ -50,22 +48,6 @@ type Drag struct {
 	first int
 	// on reports whether a drag is under way.
 	on bool
-}
-
-// Load returns what loads the rows the window misses, unless a drag still moves the thumb. A fast
-// drag then asks for none of the rows it passes over, only for the window where the thumb rests.
-//
-// Parameters:
-//   - load: returns the list's loads for its window.
-//
-// Returns:
-//   - tea.Cmd: the loads, or nil while the thumb moves.
-func (t To) Load(load func() tea.Cmd) tea.Cmd {
-	if t.Moving {
-		return nil
-	}
-
-	return load()
 }
 
 // End ends the drag, as the release of the button does.

@@ -204,7 +204,7 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 //   - catalog.Paging: the paging.
 func (s *State) paging(src *source.Connection) catalog.Paging {
 	if s.listsFavorites() {
-		return catalog.Paging{Rows: 0, Fill: false}
+		return catalog.Paging{Rows: 0, Fill: false, Local: src.Paging.Local}
 	}
 
 	return src.Paging

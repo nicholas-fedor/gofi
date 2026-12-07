@@ -255,7 +255,7 @@ func (s *State) listFavorites() tea.Cmd {
 //   - tea.Cmd: the commands for the first pages.
 func (s *State) listAgain() tea.Cmd {
 	// A listing of no generation is listed again at once, from the source's first track.
-	s.list.Reset(s.list.Key(), 0, nil, catalog.Paging{Rows: 0, Fill: false})
+	s.list.Reset(s.list.Key(), 0, nil, catalog.Paging{Rows: 0, Fill: false, Local: false})
 
 	return s.Open()
 }

@@ -86,8 +86,8 @@ func (s *State) Crumbs() []string {
 	return crumbs
 }
 
-// Marked appends the keys of the albums the view holds and, while the album detail shows, of its
-// album and its tracks.
+// Marked appends the keys of the loaded albums near the ones the view shows and, while the album
+// detail shows, of its album and its tracks.
 //
 // Parameters:
 //   - keys: the keys so far.
@@ -95,7 +95,7 @@ func (s *State) Crumbs() []string {
 // Returns:
 //   - []favorites.Key: keys with the view's.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	keys = view.AlbumKeys(keys, s.albums.All())
+	keys = view.AlbumKeys(keys, s.albums.Near())
 
 	if !s.detail.Showing() {
 		return keys

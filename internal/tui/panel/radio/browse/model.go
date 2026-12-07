@@ -245,7 +245,8 @@ func (s *Browser) restart() tea.Cmd {
 	s.ctx, s.cancel = context.WithCancel(s.rt.Ctx)
 
 	// The stations come from a public directory, so they load only around what shows.
-	s.results.Reset("", s.gen, stationPager(s.dir, s.asked, s.filters.Filters()), catalog.Paging{Rows: 0, Fill: false})
+	pages := catalog.Paging{Rows: 0, Fill: false, Local: false}
+	s.results.Reset("", s.gen, stationPager(s.dir, s.asked, s.filters.Filters()), pages)
 
 	return s.fetch()
 }

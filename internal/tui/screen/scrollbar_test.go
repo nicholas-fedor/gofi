@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -107,14 +109,56 @@ func TestUpNextScrollbarMouse(t *testing.T) {
 	})
 }
 
-// TestScrollbarDragLoadsAtRest covers a drag of the Albums list's thumb over its 1,046 albums. The
-// list shows each window the thumb passes but asks for none of its rows. Once the button is
-// released, it asks only for the pages around the window where the thumb rests.
-func TestScrollbarDragLoadsAtRest(t *testing.T) {
+// waitingRig returns the TUI over a source of 1,046 albums that takes a round trip for each page,
+// as a server does, with the mouse on.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *mouseRig: the rig, whose local browser is the source's.
+func waitingRig(t *testing.T) *mouseRig {
+	t.Helper()
+
+	files := designAlbums()
+	srcs := rig.Over(files)
+	srcs[0].Paging.Local = false
+
+	built := &mouseRig{Rig: nil, srcs: srcs, local: files, server: nil, tested: nil, admin: nil, accts: nil}
+	built.Rig = rig.New(t, &rig.Config{Settings: map[string]string{settings.MouseKey: "true"}, Sources: srcs})
+	built.Size(120, 36)
+
+	return built
+}
+
+// TestScrollbarDragLocal covers a drag of the Albums list's thumb over the local files' 1,046
+// albums: the list loads the rows of each window as the thumb moves, so the rows under the thumb
+// show at once.
+func TestScrollbarDragLocal(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		r := newMouseRig(t, 120, 36)
+		r.HoldTimers()
+
+		r.Send(tea.MouseClickMsg{X: barCol, Y: barTop, Button: tea.MouseLeft, Mod: 0})
+		asked := len(r.local.Queries)
+
+		r.Send(tea.MouseMotionMsg{X: barCol, Y: barTop + 12, Button: tea.MouseLeft, Mod: 0})
+
+		assert.Greater(t, len(r.local.Queries), asked, "the rows load as the thumb moves")
+		assert.NotContains(t, r.Lines()[barTop+3], "…", "the rows under the thumb show")
+	})
+}
+
+// TestScrollbarDragWaits covers a drag of the thumb over a source that takes a round trip for each
+// page. The list shows each window the thumb passes but asks for none of its rows. Once the button
+// is released, it asks only for the pages around the window where the thumb rests.
+func TestScrollbarDragWaits(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := waitingRig(t)
 		r.HoldTimers()
 
 		r.Send(tea.MouseClickMsg{X: barCol, Y: barTop, Button: tea.MouseLeft, Mod: 0})
@@ -142,13 +186,13 @@ func TestScrollbarDragLoadsAtRest(t *testing.T) {
 	})
 }
 
-// TestScrollbarDragRest covers a drag whose thumb rests 120 ms without a release: the list then
-// asks for the window under the thumb.
+// TestScrollbarDragRest covers a drag over such a source whose thumb rests 120 ms without a
+// release: the list then asks for the window under the thumb.
 func TestScrollbarDragRest(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		r := newMouseRig(t, 120, 36)
+		r := waitingRig(t)
 
 		r.Send(tea.MouseClickMsg{X: barCol, Y: barTop, Button: tea.MouseLeft, Mod: 0})
 		asked := len(r.local.Queries)

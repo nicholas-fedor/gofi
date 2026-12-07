@@ -179,7 +179,7 @@ func (s *Browser) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 
 	s.results.ScrollTo(to.First, to.Visible)
 
-	return to.Load(s.fetch), true
+	return s.results.LoadFor(to, s.fetch), true
 }
 
 // MenuClick acts on a click while a picker's menu shows. An entry takes its choice, a click in the

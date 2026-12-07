@@ -202,7 +202,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 
 	s.list.ScrollTo(to.First, to.Visible)
 
-	return to.Load(s.load), true
+	return s.list.LoadFor(to, s.load), true
 }
 
 // point puts the cursor on a track a click picked, keeping the rows that show where they are.

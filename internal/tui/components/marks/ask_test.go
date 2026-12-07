@@ -6,6 +6,7 @@ package marks
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -140,6 +141,32 @@ func TestAsk(t *testing.T) {
 	assert.False(t, marks.is(key))
 
 	assert.False(t, marks.Update("other"), "a message of no question")
+}
+
+// TestAskForgets covers the marks staying small: once they hold more than 4,096 keys, they forget
+// every key but the ones the views show now, and keep those keys' answers.
+func TestAskForgets(t *testing.T) {
+	t.Parallel()
+
+	shown := favorites.TrackKey(source.LocalKey, "/music/shown.flac")
+	lib := &fakeLookup{favs: map[favorites.Key]bool{shown: true}}
+	marks := New()
+
+	marks.Update(marks.Ask(lib, []favorites.Key{shown}, runNow(t))())
+	require.True(t, marks.is(shown))
+
+	passed := make([]favorites.Key, 0, keptKeys)
+	for i := range keptKeys {
+		passed = append(passed, favorites.TrackKey(source.LocalKey, fmt.Sprintf("/music/%d.flac", i)))
+	}
+
+	marks.Update(marks.Ask(lib, passed, runNow(t))())
+	assert.Len(t, marks.asked, keptKeys, "the keys the views show now, without the one shown before")
+
+	assert.Nil(t, marks.Ask(lib, passed[:10], runNow(t)), "the kept keys are not asked about again")
+
+	marks.Update(marks.Ask(lib, append([]favorites.Key{shown}, passed...), runNow(t))())
+	assert.True(t, marks.is(shown), "a forgotten key is asked about again once it shows")
 }
 
 // TestAskPlaying covers the question about the current item:

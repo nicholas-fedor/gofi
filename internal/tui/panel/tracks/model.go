@@ -130,7 +130,7 @@ func (s *State) Help() keymap.Group {
 	return keymap.Group{Title: "", Entries: nil}
 }
 
-// Marked appends the keys of the tracks that have loaded.
+// Marked appends the keys of the loaded tracks near the ones the view shows.
 //
 // Parameters:
 //   - keys: the keys so far.
@@ -138,7 +138,7 @@ func (s *State) Help() keymap.Group {
 // Returns:
 //   - []favorites.Key: keys with the view's.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	return view.TrackKeys(keys, s.list.All())
+	return view.TrackKeys(keys, s.list.Near())
 }
 
 // Menu reports whether a menu of the panel's pickers shows.
@@ -232,7 +232,7 @@ func (s *State) sync() bool {
 	if s.favorites && s.rt.Favorites != nil {
 		// gofi keeps the favorites itself, so they load as the local files do.
 		lister, lists = favoriteTracks{lister: s.rt.Favorites, key: src.Key}, true
-		pages = catalog.Paging{Rows: 0, Fill: false}
+		pages = catalog.Paging{Rows: 0, Fill: false, Local: true}
 	}
 
 	s.source, s.down = src.Name, src.Err

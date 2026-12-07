@@ -105,7 +105,7 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 
 	switch {
 	case errors.Is(msg.Err, errors.ErrUnsupported):
-		s.list.Reset(msg.Key, msg.Gen, nil, catalog.Paging{Rows: 0, Fill: false})
+		s.list.Reset(msg.Key, msg.Gen, nil, catalog.Paging{Rows: 0, Fill: false, Local: false})
 
 		return nil
 	case msg.Err != nil:

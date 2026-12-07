@@ -25,7 +25,7 @@ func TestPreloadServers(t *testing.T) {
 	t.Parallel()
 
 	run := ask.Under(t.Context())
-	filling := catalog.Paging{Rows: 500, Fill: true}
+	filling := catalog.Paging{Rows: 500, Fill: true, Local: false}
 
 	// server returns a source that lists through browser, as a server does when fill says so.
 	server := func(key string, browser source.Browser, fill bool) source.Connection {

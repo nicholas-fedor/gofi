@@ -259,7 +259,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	}
 
 	if s.grid.ScrollTo(to, s.albums) {
-		return to.Load(s.load), true
+		return s.albums.LoadFor(to, s.load), true
 	}
 
 	if _, ok := to.ID.(listBar); !ok {
@@ -268,7 +268,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 
 	s.albums.ScrollTo(to.First, to.Visible)
 
-	return to.Load(s.load), true
+	return s.albums.LoadFor(to, s.load), true
 }
 
 // pointRow puts the cursor on a row that a click picked and asks for the albums the list may now

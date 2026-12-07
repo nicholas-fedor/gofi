@@ -34,8 +34,8 @@ type barRestMsg struct{}
 // under it: as long as a pause in a drag lasts, so a fast drag asks for none of the rows it passes.
 const barRest = 120 * time.Millisecond
 
-// Scrolling reports whether a drag moves a scrollbar's thumb while its list waits to load the
-// window under it. What the rows show, such as covers and favorites, waits as well.
+// Scrolling reports whether a drag moves a scrollbar's thumb and has not rested since. The covers
+// of the rows it passes wait until it rests.
 //
 // Returns:
 //   - bool: whether it does.

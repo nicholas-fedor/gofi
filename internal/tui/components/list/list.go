@@ -5,11 +5,13 @@ package list
 
 import (
 	"context"
+	"iter"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 )
 
 // Pager asks a source for one page of a listing.
@@ -80,6 +82,10 @@ type List[T any] struct {
 // many rows beyond the ones the user scrolls to.
 const fillRows = 50_000
 
+// nearRows is how many rows beyond a window on each side count as near what shows, as far as a
+// listing loads ahead of the cursor.
+const nearRows = 50
+
 // New returns a list that lists nothing until it is reset to a source.
 //
 // Parameters:
@@ -98,7 +104,7 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 		rows:      0,
 		trail:     0,
 		gen:       0,
-		paging:    catalog.Paging{Rows: 0, Fill: false},
+		paging:    catalog.Paging{Rows: 0, Fill: false, Local: false},
 	}
 }
 
@@ -239,6 +245,49 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 	}
 
 	return tea.Batch(cmds...)
+}
+
+// LoadFor returns what loads the rows the window a scrollbar asked for misses. A list whose
+// source answers from this computer loads as the thumb moves. Any other list waits while a drag
+// still moves the thumb, so a fast drag asks its source for none of the rows it passes, only for
+// the window where the thumb rests.
+//
+// Parameters:
+//   - to: the window the scrollbar asked for.
+//   - load: returns the view's loads for the list's window.
+//
+// Returns:
+//   - tea.Cmd: the loads, or nil while the thumb moves over a list that waits.
+func (l *List[T]) LoadFor(to scrollbar.To, load func() tea.Cmd) tea.Cmd {
+	if to.Moving && !l.paging.Local {
+		return nil
+	}
+
+	return load()
+}
+
+// Near yields the loaded rows the list shows and those within reach of them: the rows from one
+// window and 50 rows before the cursor to as many after it, or around the window while a scrollbar
+// or the wheel has moved it away from the cursor. A view asks about these rows alone, such as
+// which are favorites, however many rows the listing has loaded.
+//
+// Returns:
+//   - [iter.Seq]: the rows, in listing order.
+func (l *List[T]) Near() iter.Seq[T] {
+	around := l.pos.Cursor
+	if l.pos.Free {
+		around = l.pos.Offset
+	}
+
+	reach := max(l.rows, 0) + nearRows
+
+	return func(yield func(T) bool) {
+		for i := max(around-reach, 0); i <= around+reach; i++ {
+			if row, ok := l.Row(i); ok && !yield(row) {
+				return
+			}
+		}
+	}
 }
 
 // Reset starts a new listing of a source under a generation: it empties the rows, drops the rows

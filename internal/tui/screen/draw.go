@@ -66,8 +66,8 @@ func (m *Model) keepZones() {
 
 // frameLoads returns what the frame on screen asks for: the covers it shows, the player's control
 // icons, which of its rows are favorites, the sixel pictures a resize paints again and the covers
-// to keep warm. While a drag moves a scrollbar's thumb, the covers and the favorites wait for the
-// thumb to rest, as the rows they belong to do.
+// to keep warm. While a drag moves a scrollbar's thumb, the covers wait for the thumb to rest,
+// since each is read from a file or a server.
 //
 // Parameters:
 //   - msg: the message the update handled.
@@ -78,9 +78,11 @@ func (m *Model) frameLoads(msg tea.Msg) tea.Cmd {
 	th := m.themes.Palette().Theme
 	icons, sixels, warm := m.art.DrawControlIcons(th), m.art.PlanSixels(msg), m.panel.FollowWarm(m.dialogs.Covers())
 
+	marks := m.panel.LoadMarks(m.state)
+
 	if m.mouse.Scrolling() {
-		return tea.Batch(icons, sixels, warm)
+		return tea.Batch(icons, marks, sixels, warm)
 	}
 
-	return tea.Batch(m.regions.LoadArt(m.width, m.height, m.state, th), icons, m.panel.LoadMarks(m.state), sixels, warm)
+	return tea.Batch(m.regions.LoadArt(m.width, m.height, m.state, th), icons, marks, sixels, warm)
 }

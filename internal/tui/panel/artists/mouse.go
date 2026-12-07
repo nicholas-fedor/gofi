@@ -195,11 +195,11 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	case paneArtists:
 		s.artists.ScrollTo(to.First, to.Visible)
 
-		return to.Load(s.loadArtists), true
+		return s.artists.LoadFor(to, s.loadArtists), true
 	case paneAlbums:
 		s.albums.ScrollTo(to.First, to.Visible)
 
-		return to.Load(s.loadAlbums), true
+		return s.albums.LoadFor(to, s.loadAlbums), true
 	case paneTracks:
 		s.trackList.ScrollTo(to.First, to.Visible, len(s.tracks))
 

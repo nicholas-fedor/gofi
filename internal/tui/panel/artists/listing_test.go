@@ -73,26 +73,26 @@ func TestListing(t *testing.T) {
 	assert.Empty(t, fresh.source, "the view lists no source before it first opens")
 }
 
-// TestMarked covers the keys the view asks the favorites about: its artists, the picked artist's
-// albums and the picked album's tracks, each by its kind's key.
+// TestMarked covers the keys the view asks the favorites about: the loaded artists and albums near
+// the ones their columns show, in listing order, and the picked album's tracks, each by its kind's
+// key.
 func TestMarked(t *testing.T) {
 	t.Parallel()
 
 	s, _, _ := artistsBoardState(t)
-	listed := slices.Collect(s.artists.All())
-	albums := slices.Collect(s.albums.All())
+	listed := slices.Collect(s.artists.Near())
+	albums := slices.Collect(s.albums.Near())
 	tracks := s.tracks
 
 	keys := s.Marked(nil)
 	require.Len(t, keys, len(listed)+len(albums)+len(tracks))
 
-	// The loaded pages come in no particular order, so the artists' keys match as a set.
 	artistKeys := make([]favorites.Key, 0, len(listed))
 	for i := range listed {
 		artistKeys = append(artistKeys, favorites.ArtistKey(&listed[i]))
 	}
 
-	assert.ElementsMatch(t, artistKeys, keys[:len(listed)])
+	assert.Equal(t, artistKeys, keys[:len(listed)])
 	assert.Equal(t, favorites.AlbumKey(&albums[0]), keys[len(listed)])
 	assert.Equal(t, favorites.TrackKey(tracks[0].Source, tracks[0].Ref), keys[len(listed)+len(albums)])
 	assert.Nil(t, s.Art(layout.Rect{}), "the view shows no cover")

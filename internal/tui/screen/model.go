@@ -295,8 +295,8 @@ func (m *Model) Size() (width, height int) {
 //   - it warns of each server that now needs signing in to, and of a dialog the theme editor's
 //     edits held back.
 //   - it keeps the zones of the frame the message leaves, with those warnings on it.
-//   - it loads the covers the frame shows and asks which of its rows are favorites, once no drag
-//     moves a scrollbar's thumb.
+//   - it asks which of the rows near the ones the frame shows are favorites.
+//   - it loads the covers the frame shows, once no drag moves a scrollbar's thumb.
 //
 // Parameters:
 //   - msg: the message to handle.

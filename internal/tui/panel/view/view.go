@@ -48,9 +48,9 @@ type Shown interface {
 	Crumbs() []string
 	// Focused returns the row under the cursor, or false when the view shows none.
 	Focused() (Row, bool)
-	// Marked appends to keys the keys of the rows the view holds that show a favorite's mark,
-	// which the TUI asks the favorites about for [Frame.Marks]. A queued radio stream's key is
-	// [favorites.StreamKey].
+	// Marked appends to keys the keys of the rows that can show a favorite's mark: the ones the
+	// view shows and those near them, however many rows the view has loaded. The TUI asks the
+	// favorites about them for [Frame.Marks]. A queued radio stream's key is [favorites.StreamKey].
 	Marked(keys []favorites.Key) []favorites.Key
 }
 

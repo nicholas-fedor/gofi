@@ -40,6 +40,9 @@ type Paging struct {
 	// Fill reports whether a frontend loads the rest of a listing in the background once its total
 	// is known, for a source whose every request costs a round trip.
 	Fill bool
+	// Local reports whether the source answers a page from this computer, at once. A frontend then
+	// loads the rows a dragged scrollbar passes as it moves, rather than once its thumb rests.
+	Local bool
 }
 
 // Paging of a window.

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 )
 
 // testMsg is a view's own message of a page of numbers.
@@ -58,7 +59,7 @@ func numbers(total int, asked *[]int) Pager[int] {
 //   - *List[int]: the list.
 func newList(total, rows int, asked *[]int) *List[int] {
 	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	l.Reset("a", 1, numbers(total, asked), catalog.Paging{Rows: 0, Fill: true})
+	l.Reset("a", 1, numbers(total, asked), catalog.Paging{Rows: 0, Fill: true, Local: false})
 	l.Resize(rows)
 
 	return l
@@ -159,6 +160,66 @@ func TestLoadFreeWindow(t *testing.T) {
 	assert.Zero(t, l.Cursor(), "the cursor stays on its row")
 }
 
+// TestNear covers the rows a view asks about: the loaded rows within one window and 50 rows of
+// the cursor, or of the window once a scrollbar moved it away, in listing order. Rows loaded
+// further away are left out.
+func TestNear(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
+	l.Reset("a", 1, numbers(1000, &asked), catalog.Paging{Rows: 0, Fill: false, Local: true})
+	l.Resize(10)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+
+	near := slices.Collect(l.Near())
+	require.Len(t, near, 61, "rows 0 to 60, around the cursor on row 0")
+	assert.Equal(t, 60, near[60])
+
+	l.ScrollTo(700, 10)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+
+	near = slices.Collect(l.Near())
+	require.Len(t, near, 121, "rows 640 to 760, around the window")
+	assert.Equal(t, 640, near[0])
+	assert.Equal(t, 760, near[120])
+	assert.NotContains(t, near, 0, "the first page loaded, but lies far from the window")
+}
+
+// TestLoadFor covers when a list loads the window a scrollbar asked for. A list whose source
+// answers at once loads as the thumb moves. Any other list loads on a press or once the thumb
+// rests, and not while the thumb moves.
+func TestLoadFor(t *testing.T) {
+	t.Parallel()
+
+	loads := 0
+	load := func() tea.Cmd {
+		loads++
+
+		return func() tea.Msg { return nil }
+	}
+
+	moving := scrollbar.To{ID: nil, First: 0, Visible: 10, Moving: true}
+	resting := scrollbar.To{ID: nil, First: 0, Visible: 10, Moving: false}
+
+	var asked []int
+
+	waits := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
+	waits.Reset("a", 1, numbers(1000, &asked), catalog.Paging{Rows: 0, Fill: false, Local: false})
+
+	assert.Nil(t, waits.LoadFor(moving, load))
+	assert.Zero(t, loads, "a moving thumb loads nothing from a source that takes a round trip")
+	assert.NotNil(t, waits.LoadFor(resting, load))
+	assert.Equal(t, 1, loads)
+
+	local := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
+	local.Reset("a", 1, numbers(1000, &asked), catalog.Paging{Rows: 0, Fill: false, Local: true})
+
+	assert.NotNil(t, local.LoadFor(moving, load))
+	assert.Equal(t, 2, loads, "a local list loads as the thumb moves")
+}
+
 // TestFill covers the background fill of a list whose window a scrollbar moved before the fill
 // got far. The pages around the window load first, then the rest outwards from it, one page at a
 // time, the page after before the page before.
@@ -190,13 +251,13 @@ func TestPaging(t *testing.T) {
 	var asked []int
 
 	l := New(func(page PageMsg[int]) tea.Msg { return testMsg{PageMsg: page} })
-	l.Reset("a", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Fill: true})
+	l.Reset("a", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Fill: true, Local: false})
 	l.Resize(10)
 	landAll(t, l, 1, l.Load(t.Context(), 1))
 	assert.Equal(t, []int{0, 500, 1000}, asked, "pages of 500 rows, every one filled")
 
 	asked = nil
-	l.Reset("b", 1, numbers(80_000, &asked), catalog.Paging{Rows: 1000, Fill: true})
+	l.Reset("b", 1, numbers(80_000, &asked), catalog.Paging{Rows: 1000, Fill: true, Local: false})
 	landAll(t, l, 1, l.Load(t.Context(), 1))
 	assert.Len(t, asked, 50, "the fill stops at 50,000 rows")
 
@@ -205,7 +266,7 @@ func TestPaging(t *testing.T) {
 	landAll(t, l, 1, l.Load(t.Context(), 1))
 	assert.Equal(t, []int{0}, asked, "no fill, and pages of 100 rows")
 
-	l.Follow("c", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Fill: false})
+	l.Follow("c", 1, numbers(1500, &asked), catalog.Paging{Rows: 500, Fill: false, Local: false})
 	assert.Empty(t, slices.Collect(l.All()), "pages of another size empty the rows")
 }
 
@@ -285,7 +346,7 @@ func TestFollow(t *testing.T) {
 
 	stale := l.Load(t.Context(), 1)
 
-	l.Follow("a", 2, numbers(250, &asked), catalog.Paging{Rows: 0, Fill: true})
+	l.Follow("a", 2, numbers(250, &asked), catalog.Paging{Rows: 0, Fill: true, Local: false})
 	assert.Equal(t, 5, l.Cursor(), "following keeps the cursor")
 	assert.Equal(t, uint64(2), l.Gen())
 

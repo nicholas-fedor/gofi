@@ -75,8 +75,8 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 	return nil
 }
 
-// Marked appends the keys of the view's rows: its artists, the picked artist's albums and the
-// picked album's tracks.
+// Marked appends the keys of the view's rows: the loaded artists and albums near the ones their
+// columns show, and the picked album's tracks.
 //
 // Parameters:
 //   - keys: the keys so far.
@@ -84,11 +84,11 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 // Returns:
 //   - []favorites.Key: keys with the view's.
 func (s *State) Marked(keys []favorites.Key) []favorites.Key {
-	for artist := range s.artists.All() {
+	for artist := range s.artists.Near() {
 		keys = append(keys, favorites.ArtistKey(&artist))
 	}
 
-	return view.TrackKeys(view.AlbumKeys(keys, s.albums.All()), slices.Values(s.tracks))
+	return view.TrackKeys(view.AlbumKeys(keys, s.albums.Near()), slices.Values(s.tracks))
 }
 
 // Menu reports whether a menu of the panel's pickers shows.

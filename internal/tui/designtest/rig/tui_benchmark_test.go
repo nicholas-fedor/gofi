@@ -5,14 +5,21 @@ package rig
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
+	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -69,11 +76,11 @@ func BenchmarkPlayingTick(b *testing.B) {
 	}
 }
 
-// BenchmarkScrollbarDrag measures one step of a drag of the Albums list's scrollbar over 50,000
-// albums: the update, the commands it starts, such as the pages the new window misses, and the
-// frame it draws. The frame is 120 by 36 cells. The drag runs down and back up the 25-cell track,
-// so every step shows another window.
-func BenchmarkScrollbarDrag(b *testing.B) {
+// BenchmarkScrollbarJump measures one jump of the Albums list's scrollbar over 50,000 albums: a
+// press on the track, which shows the window there, the pages that window misses, and the frame it
+// draws. The frame is 120 by 36 cells. The presses run down and back up the 25-cell track, so
+// every one shows another window.
+func BenchmarkScrollbarJump(b *testing.B) {
 	const (
 		col    = 118
 		top    = 4
@@ -82,7 +89,6 @@ func BenchmarkScrollbarDrag(b *testing.B) {
 
 	r := New(b, &Config{Sources: Over(ListingBrowser(source.LocalKey, 50_000, 50_000))})
 	r.Size(120, 36)
-	r.Run(r.Update(tea.MouseClickMsg{X: col, Y: top, Button: tea.MouseLeft, Mod: 0}))
 
 	b.ReportAllocs()
 
@@ -94,7 +100,45 @@ func BenchmarkScrollbarDrag(b *testing.B) {
 			step = -step
 		}
 
-		r.Run(r.Update(tea.MouseMotionMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+		r.Run(r.Update(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+		r.Run(r.Update(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 		r.Screen().View()
+	}
+}
+
+// BenchmarkPlayingTickLoaded measures the same tick with the favorites kept, after the Albums list
+// has loaded 100 rows and after it has loaded 50,000 of its 100,000. A tick asks the favorites
+// about the rows near the ones in view alone, so it costs the same however many rows have loaded.
+func BenchmarkPlayingTickLoaded(b *testing.B) {
+	for _, loaded := range []int{100, 50_000} {
+		b.Run(fmt.Sprintf("loaded=%d", loaded), func(b *testing.B) {
+			db, err := store.Open(b.Context(), filepath.Join(b.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+			require.NoError(b, err)
+
+			defer func() { require.NoError(b, db.Close()) }()
+
+			favs := favorites.NewLibrary(db, queuetest.Empty, favorites.NewStoreChecker(db, os.Stat))
+			r := New(b, &Config{Sources: Over(ListingBrowser(source.LocalKey, 100_000, 100_000)), Favorites: favs})
+			r.Size(120, 36)
+
+			// A page down moves 25 rows, so 4 of them load another page of 100.
+			for range loaded / 25 {
+				r.Press("pgdown")
+			}
+
+			st := benchState(10)
+
+			r.Update(live.StateMsg(st))
+			r.Screen().View()
+
+			b.ReportAllocs()
+
+			for b.Loop() {
+				st.Position += 250 * time.Millisecond
+
+				r.Update(live.StateMsg(st))
+				r.Screen().View()
+			}
+		})
 	}
 }

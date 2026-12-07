@@ -278,7 +278,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	}
 
 	if s.grid.ScrollTo(to, s.playlists) {
-		return to.Load(s.load), true
+		return s.playlists.LoadFor(to, s.load), true
 	}
 
 	if _, ok := to.ID.(listBar); !ok {
@@ -287,7 +287,7 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 
 	s.playlists.ScrollTo(to.First, to.Visible)
 
-	return to.Load(s.load), true
+	return s.playlists.LoadFor(to, s.load), true
 }
 
 // play loads the tracks of the playlist under the cursor that can play and plays them from the

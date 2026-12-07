@@ -72,7 +72,7 @@ func TestSelectClicks(t *testing.T) {
 	l.SelectAt(6)
 	assert.Equal(t, []int{5, 7}, l.Picked(), "ctrl drops a picked row")
 
-	l.Reset("a", 2, numbers(50, &asked), catalog.Paging{Rows: 0, Fill: true})
+	l.Reset("a", 2, numbers(50, &asked), catalog.Paging{Rows: 0, Fill: true, Local: false})
 	assert.Nil(t, l.Picked(), "a new listing picks nothing")
 
 	l.SelectKey(keymap.Select)

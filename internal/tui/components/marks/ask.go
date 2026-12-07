@@ -49,6 +49,9 @@ type playingMsg struct {
 	favorite bool
 }
 
+// keptKeys is the most keys the marks keep before they forget the ones no view shows.
+const keptKeys = 4096
+
 // Ask asks the favorites which of the keys the views hold are favorites, for the keys not asked
 // about in the current generation. A queued radio stream's key ([favorites.StreamKey]) is answered
 // as its station.
@@ -209,5 +212,28 @@ func (m *Marks) unasked(wanted []favorites.Key) []favorites.Key {
 		}
 	}
 
+	if len(m.asked) > keptKeys {
+		m.keep(wanted)
+	}
+
 	return keys
+}
+
+// keep forgets every key but the ones the views show now, so the marks stay small however many
+// rows the user browses past. A forgotten key is asked about again once its row shows.
+//
+// Parameters:
+//   - wanted: the keys the views show.
+func (m *Marks) keep(wanted []favorites.Key) {
+	asked, known := make(map[favorites.Key]bool, len(wanted)), make(map[favorites.Key]bool, len(wanted))
+
+	for _, key := range wanted {
+		asked[key] = true
+
+		if favorite, ok := m.known[key]; ok {
+			known[key] = favorite
+		}
+	}
+
+	m.asked, m.known = asked, known
 }

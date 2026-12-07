@@ -73,7 +73,7 @@ func TestMarkSignIn(t *testing.T) {
 func TestFirstAlbums(t *testing.T) {
 	t.Parallel()
 
-	server := Connection{Sorts: []catalog.AlbumSort{catalog.SortName, catalog.SortYear}, Paging: catalog.Paging{Rows: 500, Fill: true}}
+	server := Connection{Sorts: []catalog.AlbumSort{catalog.SortName, catalog.SortYear}, Paging: catalog.Paging{Rows: 500, Fill: true, Local: false}}
 	assert.Equal(t, catalog.AlbumQuery{Limit: 500, Sort: catalog.SortName}, server.FirstAlbums())
 
 	plain := Connection{}
