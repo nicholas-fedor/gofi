@@ -154,6 +154,47 @@ func TestWrite(t *testing.T) {
 	assert.Equal(t, []string{"kept"}, keys, "a failed write is rolled back")
 }
 
+// TestView covers View reading in one snapshot: a write that commits while the read runs does not
+// show in it, and shows in the next. View passes the read's failure back.
+func TestView(t *testing.T) {
+	t.Parallel()
+
+	s, err := Open(t.Context(), awkwardPath(t), Options{})
+	require.NoError(t, err)
+
+	defer s.Close()
+
+	count := func(tx *sql.Tx) int {
+		var n int
+
+		require.NoError(t, tx.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM settings").Scan(&n))
+
+		return n
+	}
+
+	require.NoError(t, s.View(t.Context(), func(tx *sql.Tx) error {
+		before := count(tx)
+
+		require.NoError(t, s.Write(t.Context(), func(w *sql.Tx) error {
+			_, execErr := w.ExecContext(t.Context(), "INSERT INTO settings (key, value, updated_at) VALUES ('k', 'v', 0)")
+
+			return execErr
+		}))
+
+		assert.Equal(t, before, count(tx), "the read keeps its snapshot")
+
+		return nil
+	}))
+
+	require.NoError(t, s.View(t.Context(), func(tx *sql.Tx) error {
+		assert.Equal(t, 1, count(tx), "the next read sees the write")
+
+		return nil
+	}))
+
+	require.ErrorIs(t, s.View(t.Context(), func(*sql.Tx) error { return errAbort }), errAbort)
+}
+
 // TestConcurrentWritesSerialize covers 20 concurrent read-modify-write transactions,
 // which Write serializes so no increment is lost.
 func TestConcurrentWritesSerialize(t *testing.T) {

@@ -165,6 +165,25 @@ func (s *Store) Read() *sql.DB {
 	return s.reader
 }
 
+// View runs read in one read transaction, so every query in it sees the same snapshot of the
+// database, whatever is written meanwhile.
+//
+// Parameters:
+//   - ctx: bounds the transaction.
+//   - read: runs the queries.
+//
+// Returns:
+//   - error: read's failure, or the failure to begin the transaction.
+func (s *Store) View(ctx context.Context, read func(tx *sql.Tx) error) error {
+	tx, err := s.reader.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin read: %w", err)
+	}
+
+	// A read changes nothing, so its transaction ends either way without a commit.
+	return errors.Join(read(tx), rollback(tx))
+}
+
 // Write runs apply in a write transaction, committing when apply returns nil and rolling back
 // otherwise. Writes are serialized. A store opened with [OpenReadOnly] refuses with
 // [ErrReadOnly].

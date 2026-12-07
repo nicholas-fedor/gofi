@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
 const (
@@ -16,8 +17,6 @@ const (
 	// listing leaves out artists without albums, whose album listing would be empty. It also
 	// leaves out the empty name, which [catalog.AlbumQuery] takes to mean every album.
 	listedArtist = "a.album != '' AND a.who != ''"
-	// trackTotal selects how many local tracks the index holds.
-	trackTotal = "SELECT COUNT(*) FROM tracks"
 )
 
 // Artists returns one page of the local album artists in the query's order, either way: by name,
@@ -88,32 +87,26 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 		return catalog.Page[catalog.Track]{}, err
 	}
 
-	order := trackOrderBy(&query)
+	var (
+		tracks []local.Track
+		total  int
+	)
 
-	// The count is a subquery rather than a window, so SQLite keeps only the rows up to the end
-	// of the page while it sorts. The subquery runs once, in the same read as the page.
-	rows, err := c.db.Read().QueryContext(ctx, `
-		SELECT `+trackColumns+`, (`+trackTotal+`)
-		FROM tracks t
-		ORDER BY `+order+`
-		LIMIT ? OFFSET ?`, query.Limit, query.Offset)
-	if err != nil {
-		return catalog.Page[catalog.Track]{}, fmt.Errorf("list tracks: %w", err)
-	}
-
-	var total int
-
-	tracks, err := collectTracks(rows, &total)
-	if err != nil {
-		return catalog.Page[catalog.Track]{}, fmt.Errorf("list tracks: %w", err)
-	}
-
-	// A page past the end has no row to carry the count.
-	if len(tracks) == 0 && query.Offset > 0 {
-		total, err = c.countTracks(ctx)
-		if err != nil {
-			return catalog.Page[catalog.Track]{}, err
+	// The page's ids come from the kept order of the listing, and its tracks are read by id in
+	// the same snapshot, so a page costs the same at any depth and in any order.
+	err = c.db.View(ctx, func(tx *sql.Tx) error {
+		ids, count, pageErr := c.kept.trackPage(ctx, tx, &query)
+		if pageErr != nil {
+			return pageErr
 		}
+
+		total = count
+		tracks, pageErr = tracksByID(ctx, tx, ids)
+
+		return pageErr
+	})
+	if err != nil {
+		return catalog.Page[catalog.Track]{}, fmt.Errorf("list tracks: %w", err)
 	}
 
 	return catalog.Page[catalog.Track]{Items: c.sourceTracks(tracks), Total: total}, nil
@@ -173,25 +166,6 @@ func (c *Catalog) countArtists(ctx context.Context) (int, error) {
 		Scan(&total)
 	if err != nil {
 		return 0, fmt.Errorf("count artists: %w", err)
-	}
-
-	return total, nil
-}
-
-// countTracks returns how many tracks the track listing holds.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//
-// Returns:
-//   - int: the track count.
-//   - error: the query failure.
-func (c *Catalog) countTracks(ctx context.Context) (int, error) {
-	var total int
-
-	err := c.db.Read().QueryRowContext(ctx, trackTotal).Scan(&total)
-	if err != nil {
-		return 0, fmt.Errorf("count tracks: %w", err)
 	}
 
 	return total, nil

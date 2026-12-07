@@ -173,3 +173,22 @@ func BenchmarkCatalogTracks(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkTracksDeepPage measures one page of 100 tracks from the middle of the 20,000-track
+// listing, in the order the index serves and in an order it holds no index for. Both read the
+// page by id from the kept order.
+func BenchmarkTracksDeepPage(b *testing.B) {
+	for _, sort := range []catalog.TrackSort{catalog.TrackArtist, catalog.TrackTitle} {
+		b.Run(sort.String(), func(b *testing.B) {
+			c := newBenchCatalog(b)
+			query := catalog.TrackQuery{Offset: benchTracks / 2, Limit: 100, Sort: sort, Reversed: false}
+
+			b.ReportAllocs()
+
+			for b.Loop() {
+				_, err := c.Tracks(b.Context(), query)
+				require.NoError(b, err)
+			}
+		})
+	}
+}

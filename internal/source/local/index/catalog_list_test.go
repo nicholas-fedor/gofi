@@ -418,14 +418,6 @@ func TestCatalogListClosedStore(t *testing.T) {
 				return err
 			},
 		},
-		{
-			name: "count tracks",
-			call: func(ctx context.Context) error {
-				_, err := lib.countTracks(ctx)
-
-				return err
-			},
-		},
 	}
 
 	for _, tt := range tests {
@@ -461,15 +453,16 @@ func listRows() []indexRow {
 }
 
 // TestCatalogTracksUsesIndex covers the track listing's order matching the tracks_listing index
-// term for term, so SQLite serves each page from the index rather than sorting every track. An
-// order that drifts from the index would still list right, but slowly on a large library.
+// term for term, so SQLite reads the order of every track from the index alone rather than sorting
+// every track. An order that drifts from the index would still list right, but the Tracks view
+// would open slower on a large library.
 func TestCatalogTracksUsesIndex(t *testing.T) {
 	t.Parallel()
 
 	c := listCatalog(t)
 
 	rows, err := c.db.Read().QueryContext(t.Context(),
-		`EXPLAIN QUERY PLAN SELECT `+trackColumns+` FROM tracks t ORDER BY `+trackOrder+` LIMIT 5 OFFSET 0`)
+		`EXPLAIN QUERY PLAN SELECT t.id FROM tracks t ORDER BY `+trackOrder)
 	require.NoError(t, err)
 
 	defer func() { require.NoError(t, rows.Close()) }()
@@ -488,7 +481,7 @@ func TestCatalogTracksUsesIndex(t *testing.T) {
 	}
 
 	require.NoError(t, rows.Err())
-	assert.Equal(t, []string{"SCAN t USING INDEX tracks_listing"}, plan)
+	assert.Equal(t, []string{"SCAN t USING COVERING INDEX tracks_listing"}, plan)
 }
 
 // listCatalog returns a catalog over the small test index and two more albums whose artists

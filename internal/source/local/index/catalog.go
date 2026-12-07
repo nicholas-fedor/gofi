@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -27,6 +28,8 @@ import (
 type Catalog struct {
 	// db is the index.
 	db *store.Store
+	// kept keeps the listings last asked for, so their pages cost the same at any depth.
+	kept *listings
 	// key is the source key the catalog's artists, albums and tracks carry, such as "local".
 	key string
 }
@@ -66,7 +69,7 @@ var (
 // Returns:
 //   - *Catalog: the catalog.
 func NewCatalog(db *store.Store, key string) *Catalog {
-	return &Catalog{db: db, key: key}
+	return &Catalog{db: db, kept: &listings{tracks: nil, albums: nil, version: 0, mu: sync.Mutex{}}, key: key}
 }
 
 // AlbumTracks returns the local tracks of the album whose ref [Catalog.Albums] or
@@ -126,35 +129,11 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 		return catalog.Page[catalog.Album]{}, err
 	}
 
-	filter, args := albumFilter(&query)
-
-	// The window count runs over the albums before LIMIT applies, so it counts the listing.
-	rows, err := c.db.Read().QueryContext(ctx, `
-		SELECT a.who, a.album, a.year, a.tracks, a.duration_ms, a.genre, a.added, COUNT(*) OVER ()
-		FROM albums a
-		WHERE `+filter+`
-		ORDER BY `+order+`
-		LIMIT ? OFFSET ?`, append(args, query.Limit, query.Offset)...)
-	if err != nil {
-		return catalog.Page[catalog.Album]{}, fmt.Errorf("list albums: %w", err)
+	if query.Artist == "" && query.Genre == "" && query.Decade == 0 {
+		return c.everyAlbum(ctx, &query, order)
 	}
 
-	var total int
-
-	albums, err := c.collectAlbums(rows, &total)
-	if err != nil {
-		return catalog.Page[catalog.Album]{}, fmt.Errorf("list albums: %w", err)
-	}
-
-	// A page past the end has no row to carry the count.
-	if len(albums) == 0 && query.Offset > 0 {
-		total, err = c.countAlbums(ctx, filter, args)
-		if err != nil {
-			return catalog.Page[catalog.Album]{}, err
-		}
-	}
-
-	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
+	return c.narrowedAlbums(ctx, &query, order)
 }
 
 // collectAlbums reads every album row and closes rows. A row holds an album's artist and title.
@@ -253,6 +232,49 @@ func (c *Catalog) decades(ctx context.Context) ([]int, error) {
 	return decades, nil
 }
 
+// everyAlbum returns one page of a listing of every album, from the kept listing.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - query: the page, of a listing no artist, genre or decade narrows.
+//   - order: the ORDER BY terms of the listing.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
+//   - error: the query failure.
+func (c *Catalog) everyAlbum(
+	ctx context.Context, query *catalog.AlbumQuery, order string,
+) (catalog.Page[catalog.Album], error) {
+	var listed catalog.Page[catalog.Album]
+
+	read := func(tx *sql.Tx) ([]catalog.Album, error) {
+		//nolint:gosec // The order is one of the catalog's own ORDER BY terms.
+		rows, err := tx.QueryContext(ctx, `
+			SELECT a.who, a.album, a.year, a.tracks, a.duration_ms, a.genre, a.added
+			FROM albums a
+			WHERE a.album != ''
+			ORDER BY `+order)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // The wrap below names the listing.
+		}
+
+		return c.collectAlbums(rows)
+	}
+
+	err := c.db.View(ctx, func(tx *sql.Tx) error {
+		albums, total, pageErr := c.kept.albumPage(ctx, tx, query, func() ([]catalog.Album, error) { return read(tx) })
+
+		listed.Items, listed.Total = albums, total
+
+		return pageErr
+	})
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("list albums: %w", err)
+	}
+
+	return listed, nil
+}
+
 // genres lists the genres the indexed albums carry, in name order.
 //
 // Parameters:
@@ -280,6 +302,50 @@ func (c *Catalog) genres(ctx context.Context) ([]string, error) {
 	}
 
 	return genres, nil
+}
+
+// narrowedAlbums returns one page of the albums of an artist, a genre or a decade, from the index.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - query: the page.
+//   - order: the ORDER BY terms of the listing.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
+//   - error: the query failure.
+func (c *Catalog) narrowedAlbums(
+	ctx context.Context, query *catalog.AlbumQuery, order string,
+) (catalog.Page[catalog.Album], error) {
+	filter, args := albumFilter(query)
+
+	// The window count runs over the albums before LIMIT applies, so it counts the listing.
+	rows, err := c.db.Read().QueryContext(ctx, `
+		SELECT a.who, a.album, a.year, a.tracks, a.duration_ms, a.genre, a.added, COUNT(*) OVER ()
+		FROM albums a
+		WHERE `+filter+`
+		ORDER BY `+order+`
+		LIMIT ? OFFSET ?`, append(args, query.Limit, query.Offset)...)
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("list albums: %w", err)
+	}
+
+	var total int
+
+	albums, err := c.collectAlbums(rows, &total)
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("list albums: %w", err)
+	}
+
+	// A page past the end has no row to carry the count.
+	if len(albums) == 0 && query.Offset > 0 {
+		total, err = c.countAlbums(ctx, filter, args)
+		if err != nil {
+			return catalog.Page[catalog.Album]{}, err
+		}
+	}
+
+	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
 }
 
 // sourceTracks returns indexed tracks as the catalog's tracks, each with its file path as its

@@ -123,8 +123,8 @@ func hasCJK(s string) bool {
 }
 
 // collectTracks reads every row and closes rows. A row holds the track row columns, from the
-// track's ID to its album peak, then the columns extra scans into.
-func collectTracks(rows *sql.Rows, extra ...any) ([]local.Track, error) {
+// track's ID to its album peak.
+func collectTracks(rows *sql.Rows) ([]local.Track, error) {
 	defer rows.Close()
 
 	var (
@@ -136,7 +136,7 @@ func collectTracks(rows *sql.Rows, extra ...any) ([]local.Track, error) {
 		gain     [4]sql.NullFloat64
 	)
 
-	dest := append([]any{
+	dest := []any{
 		&track.ID,
 		&track.Root,
 		&path,
@@ -159,7 +159,7 @@ func collectTracks(rows *sql.Rows, extra ...any) ([]local.Track, error) {
 		&gain[1],
 		&gain[2],
 		&gain[3],
-	}, extra...)
+	}
 
 	for rows.Next() {
 		err := rows.Scan(dest...)
