@@ -271,7 +271,7 @@ func TestGraphicsMsgWithoutArtwork(t *testing.T) {
 	_, ok = a.Update(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
 	assert.False(t, ok)
 
-	assert.Nil(t, a.AskCellSizeFor(tea.WindowSizeMsg{Width: 120, Height: 36}), "no question without covers")
+	assert.False(t, a.UsesCellSize(), "no question without covers")
 	assert.Nil(t, a.PlanSixels(tea.WindowSizeMsg{Width: 120, Height: 36}), "no paint without covers")
 	assert.NotPanics(t, func() {
 		a.ShowSixels(sixelPictures())

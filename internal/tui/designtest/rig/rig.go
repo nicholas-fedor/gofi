@@ -231,8 +231,9 @@ func (r *Rig) Start() {
 	r.Run(r.model.Init())
 }
 
-// Update hands the TUI a message and returns the command it starts, without running it, for a
-// test that runs it itself or checks there is none.
+// Update hands the TUI a message through its filter, as the program does, and returns the command
+// it starts, without running it, for a test that runs it itself or checks there is none. A message
+// the filter drops starts nothing.
 //
 // Parameters:
 //   - msg: the message.
@@ -240,6 +241,11 @@ func (r *Rig) Start() {
 // Returns:
 //   - tea.Cmd: the command, or nil.
 func (r *Rig) Update(msg tea.Msg) tea.Cmd {
+	msg = r.model.Filter(msg)
+	if msg == nil {
+		return nil
+	}
+
 	_, cmd := r.model.Update(msg)
 
 	return cmd

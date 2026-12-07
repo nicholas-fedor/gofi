@@ -204,25 +204,22 @@ func TestNewMode(t *testing.T) {
 	assert.Equal(t, graphics.ParseMode("sixel"), probeArt(t, "sixel", &logged).gfx.mode)
 }
 
-// TestAskCellSize covers asking the cell size again: only while covers draw as kitty graphics or
+// TestUsesCellSize covers the covers using the cell size only while they draw as kitty graphics or
 // sixel.
-func TestAskCellSize(t *testing.T) {
+func TestUsesCellSize(t *testing.T) {
 	t.Parallel()
 
 	var logged strings.Builder
 
 	a := probeArt(t, "kitty", &logged)
 
-	assert.Nil(t, a.askCellSize(), "no protocol yet")
+	assert.False(t, a.UsesCellSize(), "no protocol yet")
 
 	a.gfx.protocol = graphics.Blocks
-	assert.Nil(t, a.askCellSize(), "blocks")
+	assert.False(t, a.UsesCellSize(), "blocks")
 
 	a.gfx.protocol = graphics.Kitty
-
-	raw, ok := a.askCellSize()().(tea.RawMsg)
-	require.True(t, ok)
-	assert.Equal(t, graphics.CellQuery, raw.Msg)
+	assert.True(t, a.UsesCellSize())
 }
 
 // TestProbeOtherMessages covers messages that are not the probe's being left to the rest of the

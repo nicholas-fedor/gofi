@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
@@ -226,14 +227,15 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 // albums, artists and tracks the larger lists may now show. The first size starts loading the
 // active source. A size whose layout has no main panel closes the menus, the help overlay and the
 // Now playing and Settings views, putting back a theme preview. It also stops the search, which
-// only the compact and full layouts draw.
+// only the compact and full layouts draw. A change of font size makes a resize, so it asks the
+// terminal its cell size again while the covers or the pointer's pixel reports use it.
 //
 // Parameters:
 //   - width: the window width in cells.
 //   - height: the window height in cells.
 //
 // Returns:
-//   - tea.Cmd: the commands for the missing pages, or nil.
+//   - tea.Cmd: the commands for the missing pages and the question, or nil.
 func (m *Model) resize(width, height int) tea.Cmd {
 	m.width, m.height = width, height
 
@@ -251,7 +253,11 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		area = layout.MainPanel(width, height)
 	}
 
-	return m.panel.Tabs().ResizeParts(area)
+	if !m.art.UsesCellSize() && !m.mouse.UsesCellSize() {
+		return m.panel.Tabs().ResizeParts(area)
+	}
+
+	return tea.Batch(m.panel.Tabs().ResizeParts(area), tea.Raw(graphics.CellQuery))
 }
 
 // setState stores a snapshot and keeps the cursor in range. It logs each new playback error and

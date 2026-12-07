@@ -90,6 +90,8 @@ A list that runs past the rows the panel shows has a scrollbar in its last colum
 
 The scrollbar and the wheel scroll the list and leave the cursor on its row, even when the row scrolls out of view. The next key that moves the cursor moves it from that row and scrolls back to show it. A click on a row picks that row. Over the lists that have a scrollbar, the wheel scrolls the list in the same way, even while every row fits.
 
+A drag moves the list a cell of the scrollbar at a time, which in a long list skips many rows. In a terminal that reports the pointer in pixels, such as Ghostty, gofi turns those reports on, and a drag follows the pointer within a cell. gofi turns them off again as it leaves the terminal.
+
 A list whose rows all fit has no scrollbar. Where a source does not say how many rows a list holds, the scrollbar covers the rows loaded so far and grows as more come in.
 
 ## Context Menus

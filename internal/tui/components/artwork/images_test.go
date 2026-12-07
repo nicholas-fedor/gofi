@@ -210,9 +210,7 @@ func TestKittyCovers(t *testing.T) {
 
 	assert.Empty(t, collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher)), "an uploaded cover is not sent again")
 
-	raw, ok := a.askCellSize()().(tea.RawMsg)
-	require.True(t, ok)
-	assert.Equal(t, graphics.CellQuery, raw.Msg, "a resize asks the cell size again")
+	assert.True(t, a.UsesCellSize(), "a resize asks the cell size again")
 
 	_, ok = a.probe(uv.CellSizeEvent{Width: 12, Height: 24})
 	require.True(t, ok)

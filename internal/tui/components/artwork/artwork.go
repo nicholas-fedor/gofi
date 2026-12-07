@@ -130,24 +130,6 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 	}
 }
 
-// AskCellSizeFor asks the terminal its cell size again after a resize, since a change of font size
-// makes one. It asks only while covers draw as kitty graphics or sixel, whose pictures are as large
-// as their cells.
-//
-// Parameters:
-//   - msg: the message the TUI handled.
-//
-// Returns:
-//   - tea.Cmd: the question, or nil for another message or a nil Artwork. It is nil too while
-//     covers draw as blocks or before the probe settles.
-func (a *Artwork) AskCellSizeFor(msg tea.Msg) tea.Cmd {
-	if _, resized := msg.(tea.WindowSizeMsg); !resized || a == nil {
-		return nil
-	}
-
-	return a.askCellSize()
-}
-
 // Cover returns a cover tile drawn so far, for drawing. It changes nothing.
 //
 // Parameters:
@@ -293,6 +275,15 @@ func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
 	default:
 		return a.probe(msg)
 	}
+}
+
+// UsesCellSize reports whether covers draw as kitty graphics or sixel, whose pictures are as large
+// as their cells, so a change of the cell size redraws them.
+//
+// Returns:
+//   - bool: whether they do, false for a nil Artwork and before the probe settles.
+func (a *Artwork) UsesCellSize() bool {
+	return a != nil && a.gfx.protocol != graphics.Blocks && a.gfx.protocol != 0
 }
 
 // bump starts a new generation: it cancels the loads in flight, whose tiles are dropped when

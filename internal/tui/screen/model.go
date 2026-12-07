@@ -212,37 +212,37 @@ func (m *Model) Detach() tea.Msg {
 	return terminal.DetachMsg{}
 }
 
-// Farewell returns the sequences that delete every kitty graphics image gofi uploaded, for the
-// terminal to free their data as gofi quits. It returns "" when gofi uploaded none.
+// Farewell returns the sequences that delete every kitty graphics image gofi uploaded and turn
+// pixel reports of the pointer off, as gofi leaves the terminal. It returns "" for neither.
 //
 // Returns:
 //   - string: the sequences.
 func (m *Model) Farewell() string {
-	return m.art.Farewell()
+	return m.art.Farewell() + m.mouse.Farewell()
 }
 
-// Filter decides, as the TUI quits, whether gofi serve stops with it. Every message but the quit
-// passes untouched.
+// Filter decides, as the TUI quits, whether gofi serve stops with it, and puts the pointer's
+// reports in cells, dropping those that change nothing. Every other message passes untouched.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Msg: msg.
+//   - tea.Msg: msg, the report the mouse makes of it, or nil.
 //
 //nolint:ireturn // [tea.WithFilter] takes a filter that returns a tea.Msg.
 func (m *Model) Filter(msg tea.Msg) tea.Msg {
-	return m.quit.Filter(msg)
+	return m.mouse.Filter(m.quit.Filter(msg))
 }
 
-// Init asks the terminal for its background color when the appearance follows it. It warns of the
-// servers that need signing in to and counts the audio files of the first run's folder. It counts
-// the local files' albums, artists and tracks for the sidebar, and preloads the first page of each
-// server's albums but the active source's, which the first window size starts loading. A model
-// that opens again as it was left, on another terminal, only asks for the background color.
+// Init asks the terminal for its background color when the appearance follows it, and whether it
+// reports the pointer in pixels. It warns of the servers that need signing in to and counts the
+// audio files of the first run's folder. It counts the local files' albums, artists and tracks, and
+// preloads the first page of each server's albums but the active source's. A model that opens
+// again as it was left, on another terminal, only asks the terminal.
 //
 // Returns:
-//   - tea.Cmd: the background color request, the warnings' timers, the counts and the preload, or nil.
+//   - tea.Cmd: the questions, the warnings' timers, the counts and the preload, or nil.
 func (m *Model) Init() tea.Cmd {
 	var warnings tea.Cmd
 
@@ -256,10 +256,10 @@ func (m *Model) Init() tea.Cmd {
 	}
 
 	if m.themes.Kept().Mode == theme.ModeAuto {
-		return tea.Batch(tea.RequestBackgroundColor, warnings)
+		return tea.Batch(tea.RequestBackgroundColor, warnings, m.mouse.Probe())
 	}
 
-	return warnings
+	return tea.Batch(warnings, m.mouse.Probe())
 }
 
 // Reattach makes the model ready for another terminal. The covers and the sixel pictures forget the
@@ -329,7 +329,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(
 		cmd, warnings, m.regions.LoadArt(m.width, m.height, m.state, m.themes.Palette().Theme),
 		m.art.DrawControlIcons(m.themes.Palette().Theme), m.panel.LoadMarks(m.state),
-		m.art.AskCellSizeFor(msg), m.art.PlanSixels(msg),
+		m.art.PlanSixels(msg),
 		m.panel.FollowWarm(m.dialogs.Covers()),
 	)
 }

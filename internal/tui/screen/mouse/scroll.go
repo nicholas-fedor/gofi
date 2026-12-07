@@ -18,18 +18,17 @@ type barScroller interface {
 	ScrollTo(to scrollbar.To) (tea.Cmd, bool)
 }
 
-// barPress starts a drag with a press on a scrollbar. A press on the thumb grabs it, and a press
-// elsewhere on the track jumps there.
+// barPress starts a drag with a press on a scrollbar, at the place the last pointer report gave.
+// A press on the thumb grabs it, and a press elsewhere on the track jumps there.
 //
 // Parameters:
 //   - zone: the zone pressed.
-//   - row: the pointer's row.
 //
 // Returns:
 //   - tea.Cmd: the command the jump starts, or nil.
 //   - bool: whether the zone is a scrollbar's.
-func (m *Mouse) barPress(zone *canvas.Zone, row int) (tea.Cmd, bool) {
-	to, ok := m.bar.Start(zone, row)
+func (m *Mouse) barPress(zone *canvas.Zone) (tea.Cmd, bool) {
+	to, ok := m.bar.Start(zone, m.ptr.y)
 	if !ok {
 		return nil, false
 	}

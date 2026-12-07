@@ -28,9 +28,51 @@ func barZone(first int) canvas.Zone {
 	}
 }
 
-// TestDragThumb covers a press on the thumb, which keeps the window as it is and grabs the thumb
-// where it was pressed. Moving the pointer then moves the thumb with it, a row at a time, and a
-// move within the same row asks for nothing. The release ends the drag.
+// cells returns the place of a row in a terminal that reports whole cells.
+//
+// Parameters:
+//   - row: the row.
+//
+// Returns:
+//   - Y: the place.
+func cells(row int) Y {
+	return Y{Pos: row, Parts: 1}
+}
+
+// TestDragPixels covers a drag in a terminal that reports the pointer in pixels, 20 to a row. The
+// thumb's 2 cells move over the track's spare 18, so a pixel moves the window half a row where a
+// cell moves it 10. A move that rounds to the same window asks for nothing.
+func TestDragPixels(t *testing.T) {
+	t.Parallel()
+
+	var drag Drag
+
+	zone := barZone(0)
+	press := Y{Pos: 3*20 + 5, Parts: 20}
+
+	to, ok := drag.Start(&zone, press)
+	require.True(t, ok)
+	assert.Equal(t, 0, to.First, "a press on the thumb keeps the window")
+
+	to, ok = drag.Move(Y{Pos: press.Pos + 2, Parts: 20})
+	require.True(t, ok)
+	assert.Equal(t, 1, to.First)
+
+	to, ok = drag.Move(Y{Pos: press.Pos + 3, Parts: 20})
+	require.True(t, ok)
+	assert.Equal(t, 2, to.First)
+
+	_, ok = drag.Move(Y{Pos: press.Pos + 4, Parts: 20})
+	assert.False(t, ok, "the window stays as it is")
+
+	to, _ = drag.Move(Y{Pos: press.Pos + 20, Parts: 20})
+	assert.Equal(t, 10, to.First, "a whole row down moves it as a cell does")
+}
+
+// TestDragThumb covers a press on the thumb in a terminal that reports whole cells. The press
+// keeps the window as it is and grabs the thumb where it was pressed. Moving the pointer then
+// moves the thumb with it, a row at a time, and a move that leaves the window as it is asks for
+// nothing. The release ends the drag.
 func TestDragThumb(t *testing.T) {
 	t.Parallel()
 
@@ -38,25 +80,25 @@ func TestDragThumb(t *testing.T) {
 
 	zone := barZone(0)
 
-	to, ok := drag.Start(&zone, 3)
+	to, ok := drag.Start(&zone, cells(3))
 	require.True(t, ok)
 	assert.Equal(t, To{ID: barID{}, First: 0, Visible: 20}, to, "the second cell of the thumb, at the top")
 	assert.True(t, drag.On())
 
-	_, ok = drag.Move(3)
+	_, ok = drag.Move(cells(3))
 	assert.False(t, ok, "the same row")
 
-	to, ok = drag.Move(13)
+	to, ok = drag.Move(cells(13))
 	require.True(t, ok)
 	assert.Equal(t, To{ID: barID{}, First: 100, Visible: 20}, to, "the thumb's top 10 cells down the track")
 
-	to, _ = drag.Move(30)
+	to, _ = drag.Move(cells(30))
 	assert.Equal(t, 180, to.First, "the last window")
 
 	drag.End()
 	assert.False(t, drag.On())
 
-	_, ok = drag.Move(10)
+	_, ok = drag.Move(cells(10))
 	assert.False(t, ok, "no drag after the release")
 }
 
@@ -69,11 +111,11 @@ func TestDragJump(t *testing.T) {
 
 	zone := barZone(0)
 
-	to, ok := drag.Start(&zone, 21)
+	to, ok := drag.Start(&zone, cells(21))
 	require.True(t, ok)
 	assert.Equal(t, To{ID: barID{}, First: 180, Visible: 20}, to, "the track's last cell")
 
-	to, ok = drag.Move(12)
+	to, ok = drag.Move(cells(12))
 	require.True(t, ok)
 	assert.Equal(t, 90, to.First, "the thumb stays grabbed at its second cell")
 }
@@ -84,7 +126,7 @@ func TestDragOther(t *testing.T) {
 
 	var drag Drag
 
-	_, ok := drag.Start(&canvas.Zone{Tag: "row", Cells: layout.Rect{Col: 0, Row: 0, Width: 1, Height: 1}}, 0)
+	_, ok := drag.Start(&canvas.Zone{Tag: "row", Cells: layout.Rect{Col: 0, Row: 0, Width: 1, Height: 1}}, cells(0))
 	assert.False(t, ok)
 	assert.False(t, drag.On())
 }

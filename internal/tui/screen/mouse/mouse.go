@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
@@ -88,6 +89,8 @@ type Mouse struct {
 	zones canvas.Zones
 	// bar is the drag of a scrollbar while one is under way.
 	bar scrollbar.Drag
+	// ptr is how the terminal reports the pointer, in cells or in pixels.
+	ptr pointer
 	// drag is the drag of the progress bar while one is under way.
 	drag player.SeekDrag
 	// on reports whether gofi takes the mouse, as ui.mouse says.
@@ -109,7 +112,7 @@ func New(deps *Deps) *Mouse {
 		at: time.Time{}, last: nil, clock: deps.Clock, state: deps.State, size: deps.Size, key: deps.Key,
 		focus: deps.Focus, panel: deps.Panel, keys: deps.Keys, upNext: deps.UpNext, dialogs: deps.Dialogs,
 		toasts: deps.Toasts, help: deps.Help, end: deps.End, zones: nil, drag: player.SeekDrag{}, bar: scrollbar.Drag{},
-		on: deps.On,
+		ptr: pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked}, on: deps.On,
 	}
 }
 
@@ -135,17 +138,22 @@ func (m *Mouse) Keep(zones canvas.Zones) {
 	m.zones = zones
 }
 
-// Msg handles the mouse messages. A press of the left button clicks the zone under the pointer,
-// and the wheel scrolls it. A press on the progress bar starts a drag that its release ends. While
-// ui.mouse is off, every mouse message is dropped.
+// Msg handles the mouse messages, which Filter has put in cells. A press of the left button clicks
+// the zone under the pointer, and the wheel scrolls it. A press on the progress bar or a scrollbar
+// starts a drag that its release ends. While ui.mouse is off, every mouse message is dropped. It
+// also takes the terminal's answers about pixel reports.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was a mouse message.
+//   - bool: whether the message was a mouse message or an answer about pixel reports.
 func (m *Mouse) Msg(msg tea.Msg) (tea.Cmd, bool) {
+	if cmd, ok := m.pixelMsg(msg); ok {
+		return cmd, true
+	}
+
 	if _, ok := msg.(tea.MouseMsg); !ok {
 		return nil, false
 	}
@@ -158,10 +166,6 @@ func (m *Mouse) Msg(msg tea.Msg) (tea.Cmd, bool) {
 	case tea.MouseClickMsg:
 		return m.mouseDown(tea.Mouse(msg)), true
 	case tea.MouseMotionMsg:
-		if to, ok := m.bar.Move(msg.Y); ok {
-			return m.scrollTo(to), true
-		}
-
 		m.drag.Move(msg.X, m.state().Duration)
 
 		return nil, true
@@ -185,10 +189,11 @@ func (m *Mouse) On() bool {
 	return m.on
 }
 
-// Reset forgets the zones, the last click and the drag, as for a TUI that opens on another
-// terminal.
+// Reset forgets the zones, the last click, the drag and how the terminal reports the pointer, as
+// for a TUI that opens on another terminal.
 func (m *Mouse) Reset() {
 	m.at, m.last, m.zones, m.drag, m.bar = time.Time{}, nil, nil, player.SeekDrag{}, scrollbar.Drag{}
+	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked}
 }
 
 // clickTag clicks a zone. A click with shift held on a row of a view whose rows the user picks
@@ -298,7 +303,7 @@ func (m *Mouse) leftClick(at tea.Mouse) tea.Cmd {
 		return nil
 	}
 
-	if cmd, ok := m.barPress(&zone, at.Y); ok {
+	if cmd, ok := m.barPress(&zone); ok {
 		return cmd
 	}
 

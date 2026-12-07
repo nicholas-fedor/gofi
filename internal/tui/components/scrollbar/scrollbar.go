@@ -121,19 +121,20 @@ func thumb(height, first, visible, total int) (top, length int) {
 	return (first*spare + scroll/2) / scroll, length
 }
 
-// firstAt returns the first row that shows while the thumb starts at a cell of its track.
+// firstAt returns the first row that shows while the thumb starts at a point of its track.
 //
 // Parameters:
 //   - zone: the bar.
 //   - height: the track's cells.
-//   - top: the thumb's first cell, counted from the track's top, which may fall off the track.
+//   - top: the thumb's top, in parts of a row from the track's top, which may fall off the track.
+//   - parts: how many parts a row holds.
 //
 // Returns:
 //   - int: the first row, from 0 to the last that still fills the rows that show.
-func firstAt(zone *Zone, height, top int) int {
+func firstAt(zone *Zone, height, top, parts int) int {
 	_, length := thumb(height, zone.First, zone.Visible, zone.Total)
 
-	spare, scroll := height-length, zone.Total-zone.Visible
+	spare, scroll := (height-length)*parts, zone.Total-zone.Visible
 	if spare <= 0 || scroll <= 0 {
 		return 0
 	}

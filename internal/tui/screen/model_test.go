@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
@@ -32,8 +33,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// errRefused is the error the mock controller returns to test error handling.
-var errRefused = errors.New("refused")
+// Test fixtures shared across the package's tests.
+var (
+	// errRefused is the error the mock controller returns to test error handling.
+	errRefused = errors.New("refused")
+	// pointerProbe asks the terminal its cell size and whether it reports the pointer in pixels.
+	pointerProbe = graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel
+)
 
 // newTestModel builds the TUI over no sources at the 37x12 mini player's size, showing the design
 // state and driven by a mock controller with no expectations set.
@@ -249,7 +255,7 @@ func TestAppearance(t *testing.T) {
 		assert.NotEqual(t, dark, ground(auto), "a light terminal gets the light variant")
 
 		forced := newTestModel(t, "light")
-		assert.Nil(t, forced.Screen().Init())
+		assert.Equal(t, tea.RawMsg{Msg: pointerProbe}, forced.Screen().Init()(), "only the pointer probe")
 		forced.Send(tea.BackgroundColorMsg{Color: color.Black})
 		assert.NotEqual(t, dark, ground(forced), "a forced appearance ignores the terminal")
 
@@ -266,14 +272,15 @@ func TestAppearance(t *testing.T) {
 // TestInitCountsOnce covers a model that opens again, as on another terminal, in a forced
 // appearance.
 //
-// The first start counts the local files, and a start after it asks nothing again.
+// The first start counts the local files, and a start after it only asks the terminal about the
+// pointer again.
 func TestInitCountsOnce(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil})
 		require.NotNil(t, r.Screen().Init(), "the first start counts the local files")
-		assert.Nil(t, r.Screen().Init(), "a start after the first counts nothing again")
+		assert.Equal(t, tea.RawMsg{Msg: pointerProbe}, r.Screen().Init()(), "a start after the first counts nothing again")
 	})
 }
 

@@ -51,20 +51,6 @@ func newCoverGraphics() coverGraphics {
 	}
 }
 
-// askCellSize asks the terminal its cell size again, as after a resize. A change of font size
-// makes a resize. It asks only while covers draw as kitty graphics or sixel, whose pictures are
-// as large as their cells.
-//
-// Returns:
-//   - tea.Cmd: the question, or nil while covers draw as blocks or before the probe settles.
-func (a *Artwork) askCellSize() tea.Cmd {
-	if a.gfx.protocol == graphics.Blocks || a.gfx.protocol == 0 {
-		return nil
-	}
-
-	return tea.Raw(graphics.CellQuery)
-}
-
 // probe handles the messages that find how the terminal draws covers. The program's environment
 // starts the probe. The terminal's answers and the end of the wait for them follow.
 //

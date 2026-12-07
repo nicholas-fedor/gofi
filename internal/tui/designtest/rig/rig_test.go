@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -22,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -313,7 +315,8 @@ func TestSize(t *testing.T) {
 
 // TestInit covers the command the TUI starts with, over no sources so it counts nothing.
 //
-// The auto appearance asks the terminal for its background. A forced appearance starts nothing.
+// The auto appearance asks the terminal for its background. A forced appearance only asks the
+// terminal its cell size and whether it reports the pointer in pixels.
 func TestInit(t *testing.T) {
 	t.Parallel()
 
@@ -323,7 +326,8 @@ func TestInit(t *testing.T) {
 		assert.NotNil(t, auto.Screen().Init())
 
 		dark := New(t, &Config{Settings: nil, Options: nil, Sources: none})
-		assert.Nil(t, dark.Screen().Init())
+		probe := graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel
+		assert.Equal(t, tea.RawMsg{Msg: probe}, dark.Screen().Init()())
 	})
 }
 

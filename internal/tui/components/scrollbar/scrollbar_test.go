@@ -114,21 +114,24 @@ func TestThumb(t *testing.T) {
 }
 
 // TestFirstAt covers the window a thumb's place gives: the first window at the top, the last at the
-// bottom, and every place between them back to the first row that puts the thumb there.
+// bottom, and every place between them back to the first row that puts the thumb there. A place in
+// pixels, 20 to a row, gives the same windows at whole rows and others between them.
 func TestFirstAt(t *testing.T) {
 	t.Parallel()
 
 	zone := Zone{ID: barID{}, First: 0, Visible: 25, Total: 1046}
 
-	assert.Equal(t, 0, firstAt(&zone, 25, -3), "above the track")
-	assert.Equal(t, 1021, firstAt(&zone, 25, 23), "the bottom")
-	assert.Equal(t, 1021, firstAt(&zone, 25, 40), "below the track")
+	assert.Equal(t, 0, firstAt(&zone, 25, -3, 1), "above the track")
+	assert.Equal(t, 1021, firstAt(&zone, 25, 23, 1), "the bottom")
+	assert.Equal(t, 1021, firstAt(&zone, 25, 40, 1), "below the track")
 
 	for top := range 24 {
-		first := firstAt(&zone, 25, top)
+		first := firstAt(&zone, 25, top, 1)
 		got, _ := thumb(25, first, zone.Visible, zone.Total)
 		assert.Equal(t, top, got, "top %d", top)
+		assert.Equal(t, first, firstAt(&zone, 25, top*20, 20), "top %d in pixels", top)
 	}
 
-	assert.Equal(t, 0, firstAt(&Zone{ID: barID{}, First: 0, Visible: 9, Total: 10}, 1, 0), "no room to move")
+	assert.Equal(t, 22, firstAt(&zone, 25, 10, 20), "half a row down")
+	assert.Equal(t, 0, firstAt(&Zone{ID: barID{}, First: 0, Visible: 9, Total: 10}, 1, 0, 1), "no room to move")
 }

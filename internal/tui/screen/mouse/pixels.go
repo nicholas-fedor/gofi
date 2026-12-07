@@ -1,0 +1,252 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package mouse
+
+import (
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
+)
+
+// pixelStep is how far gofi has gone in having the terminal report the pointer in pixels.
+type pixelStep int
+
+// pointer is how the terminal reports the pointer: in whole cells, or in pixels once gofi has
+// turned SGR-Pixels reports (DEC mode 1016) on.
+type pointer struct {
+	// cell is the size of a cell in pixels, or zero until the terminal tells it.
+	cell uv.Size
+	// y is the place of the last pointer report, in parts of a row.
+	y scrollbar.Y
+	// col is the column of the last pointer report.
+	col int
+	// row is the row of the last pointer report.
+	row int
+	// step is how far turning pixel reports on has gone.
+	step pixelStep
+}
+
+// barMoveMsg is the window a dragged scrollbar shows after the pointer moved.
+type barMoveMsg struct {
+	// to is the window.
+	to scrollbar.To
+}
+
+// pixelsMsg turns pixel reports on once the first frame has set up the terminal's mouse.
+type pixelsMsg struct{}
+
+// How far turning pixel reports on has gone.
+const (
+	// pixelsUnasked is a terminal gofi has asked nothing yet.
+	pixelsUnasked pixelStep = iota
+	// pixelsAsked waits for the terminal's cell size and whether it knows SGR-Pixels reports.
+	pixelsAsked
+	// pixelsWaiting waits for the first frame before turning pixel reports on.
+	pixelsWaiting
+	// pixelsTurning has turned pixel reports on and waits for the terminal to say they are on.
+	pixelsTurning
+	// pixelsOn is a terminal that reports the pointer in pixels.
+	pixelsOn
+	// pixelsNone is a terminal that reports the pointer in whole cells only.
+	pixelsNone
+)
+
+// pixelsWait is how long gofi waits to turn pixel reports on. The program sets up the terminal's
+// mouse with its first frame, in the SGR cell encoding (DEC mode 1006). A terminal that keeps one
+// encoding then forgets the pixel one, so pixel reports turn on after that frame.
+const pixelsWait = 250 * time.Millisecond
+
+// Probe asks the terminal for its cell size and whether it knows SGR-Pixels reports, while gofi
+// takes the mouse. A terminal that knows them reports the pointer in pixels a moment later, so a
+// scrollbar drag follows the pointer within a cell.
+//
+// Returns:
+//   - tea.Cmd: the questions, or nil while ui.mouse is off.
+func (m *Mouse) Probe() tea.Cmd {
+	if !m.on {
+		return nil
+	}
+
+	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsAsked}
+
+	// The cell size comes first, so it is known once the mode's report lands.
+	return tea.Raw(graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel)
+}
+
+// UsesCellSize reports whether the terminal reports the pointer in pixels, which the cell size
+// turns into cells.
+//
+// Returns:
+//   - bool: whether it does.
+func (m *Mouse) UsesCellSize() bool {
+	return m.ptr.step == pixelsOn
+}
+
+// Filter readies the pointer's reports for the TUI, as the program hands it every message
+// before the TUI hears it. It notes the cell size the terminal reports. While the terminal
+// reports pixels, each report's place becomes its cell. A motion report that changes nothing the
+// TUI shows is dropped: one that stays in its cell while no scrollbar is dragged, or that leaves a
+// dragged scrollbar's window as it is. One that moves a dragged scrollbar's window becomes the
+// window.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Msg: the message the TUI hears, or nil for none.
+//
+//nolint:ireturn // [tea.WithFilter] takes a filter that returns a tea.Msg.
+func (m *Mouse) Filter(msg tea.Msg) tea.Msg {
+	switch msg := msg.(type) {
+	case uv.CellSizeEvent:
+		m.ptr.cell = uv.Size(msg)
+	case tea.MouseClickMsg:
+		return tea.MouseClickMsg(m.ptr.cellOf(tea.Mouse(msg)))
+	case tea.MouseReleaseMsg:
+		return tea.MouseReleaseMsg(m.ptr.cellOf(tea.Mouse(msg)))
+	case tea.MouseWheelMsg:
+		return tea.MouseWheelMsg(m.ptr.cellOf(tea.Mouse(msg)))
+	case tea.MouseMotionMsg:
+		return m.motion(tea.Mouse(msg))
+	default:
+		// Every other message reaches the TUI as it is.
+	}
+
+	return msg
+}
+
+// Farewell returns what turns pixel reports off as gofi leaves the terminal, or "" when they were
+// never turned on.
+//
+// Returns:
+//   - string: the sequence.
+func (m *Mouse) Farewell() string {
+	if m.ptr.step != pixelsTurning && m.ptr.step != pixelsOn {
+		return ""
+	}
+
+	return ansi.ResetModeMouseExtSgrPixel
+}
+
+// motion readies a motion report for the TUI, as Filter does.
+//
+// Parameters:
+//   - at: the report.
+//
+// Returns:
+//   - tea.Msg: the motion in cells, the dragged scrollbar's window, or nil for none.
+//
+//nolint:ireturn // The report becomes one of several messages, or none.
+func (m *Mouse) motion(at tea.Mouse) tea.Msg {
+	col, row := m.ptr.col, m.ptr.row
+
+	at = m.ptr.cellOf(at)
+
+	if m.bar.On() {
+		if to, ok := m.bar.Move(m.ptr.y); ok {
+			return barMoveMsg{to: to}
+		}
+
+		return nil
+	}
+
+	if at.X == col && at.Y == row {
+		return nil
+	}
+
+	return tea.MouseMotionMsg(at)
+}
+
+// pixelMsg takes the terminal's answers about pixel reports and the wait before turning them on.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the wait, or what turns pixel reports on, or nil.
+//   - bool: whether the message was one of them.
+func (m *Mouse) pixelMsg(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case tea.ModeReportMsg:
+		if msg.Mode != ansi.ModeMouseExtSgrPixel {
+			return nil, false
+		}
+
+		return m.ptr.report(msg.Value), true
+	case pixelsMsg:
+		if m.ptr.step != pixelsWaiting {
+			return nil, true
+		}
+
+		m.ptr.step = pixelsTurning
+
+		// The terminal answers the question after it turns pixel reports on, so the reports
+		// before the answer are still in cells.
+		return tea.Raw(ansi.SetModeMouseExtSgrPixel + ansi.RequestModeMouseExtSgrPixel), true
+	case barMoveMsg:
+		return m.scrollTo(msg.to), true
+	default:
+		return nil, false
+	}
+}
+
+// cellOf returns the cell of a pointer report and keeps its place. While the terminal reports
+// pixels, the place is the report's pixel row and the cell holds the pixels.
+//
+// Parameters:
+//   - at: the report.
+//
+// Returns:
+//   - tea.Mouse: the report, in cells.
+func (p *pointer) cellOf(at tea.Mouse) tea.Mouse {
+	if p.step != pixelsOn {
+		p.y, p.col, p.row = scrollbar.Y{Pos: at.Y, Parts: 1}, at.X, at.Y
+
+		return at
+	}
+
+	// Pixel reports count from 0, but the decoder takes one off them as it does off cells.
+	x, y := at.X+1, at.Y+1
+
+	at.X, at.Y = max(x/p.cell.Width, 0), max(y/p.cell.Height, 0)
+	p.y, p.col, p.row = scrollbar.Y{Pos: y, Parts: p.cell.Height}, at.X, at.Y
+
+	return at
+}
+
+// report takes the terminal's report of whether SGR-Pixels reports are on.
+//
+// Parameters:
+//   - value: the report.
+//
+// Returns:
+//   - tea.Cmd: the wait before turning pixel reports on, or nil.
+func (p *pointer) report(value ansi.ModeSetting) tea.Cmd {
+	switch p.step {
+	case pixelsAsked:
+		if value.IsNotRecognized() || p.cell.Width <= 0 || p.cell.Height <= 0 {
+			p.step = pixelsNone
+
+			return nil
+		}
+
+		p.step = pixelsWaiting
+
+		return tea.Tick(pixelsWait, func(time.Time) tea.Msg { return pixelsMsg{} })
+	case pixelsTurning:
+		p.step = pixelsNone
+		if value.IsSet() {
+			p.step = pixelsOn
+		}
+
+		return nil
+	default:
+		return nil
+	}
+}
