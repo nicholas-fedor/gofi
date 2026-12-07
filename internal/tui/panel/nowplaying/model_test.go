@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -125,6 +126,23 @@ func TestPart(t *testing.T) {
 	assert.False(t, s.Menu())
 	assert.False(t, s.Typing())
 	assert.Equal(t, output.Device{}, New(s.rt, Deps{}).Output)
+}
+
+// TestHelp covers the view's keys in the help overlay: v, which switches between the details and
+// the lyrics, and the keys that scroll lyrics that are not synced.
+func TestHelp(t *testing.T) {
+	t.Parallel()
+
+	st := designtest.NowPlayingState()
+	s := partOf(t, &st, nil)
+
+	assert.Equal(t, keymap.Group{Title: "NOW PLAYING", Entries: []keymap.Entry{
+		{Caps: "v", Text: "details / lyrics", Keys: []string{keymap.ViewToggle}},
+		{
+			Caps: "↑↓ j k", Text: "scroll lyrics",
+			Keys: []string{keymap.Up, keymap.Down, keymap.ListDown, keymap.ListUp},
+		},
+	}}, s.Help())
 }
 
 // TestPartPointer covers the pointer: a double-click on an up next entry plays it, and nothing

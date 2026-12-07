@@ -66,6 +66,7 @@ t ⇧↑↓     select
 | Playlists, over gofi's lists   | `n` new playlist, `e` rename, `x` delete                                 |
 | One of your playlists          | `K` `J` move, `x` remove, `e` rename, `X` delete                         |
 | Favorites                      | `x` remove                                                               |
+| Now playing                    | `v` details / lyrics, `↑↓` `j` `k` scroll lyrics                         |
 
 Elsewhere the overlay shows only the first three groups.
 

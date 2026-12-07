@@ -30,6 +30,7 @@ import (
 //   - the Queue board with the three entries after Black Milk picked.
 //   - the Now playing board, with the board's audio output and the play sent to Last.fm and
 //     ListenBrainz.
+//   - the help overlay over the Now playing board.
 //
 // Parameters:
 //   - board: the board's name.
@@ -53,6 +54,8 @@ func viewBoards(board string) (boardBuild, bool) {
 		return nowPlayingBoard, true
 	case "now-playing-120x36-lyrics":
 		return nowPlayingLyricsBoard, true
+	case "help-overlay-120x36-now-playing":
+		return nowPlayingHelpBoard, true
 	default:
 		return nil, false
 	}
@@ -189,6 +192,25 @@ func nowPlayingBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	t.Helper()
 
 	return nowPlayingOver(t, board, width, height, designSources())
+}
+
+// nowPlayingHelpBoard builds the help overlay board over the Now playing board.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func nowPlayingHelpBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	r := nowPlayingBoard(t, board, width, height)
+	r.Press(keymap.Help)
+
+	return r
 }
 
 // nowPlayingLyricsBoard builds the Now playing board on its lyrics page, with Navidrome giving the

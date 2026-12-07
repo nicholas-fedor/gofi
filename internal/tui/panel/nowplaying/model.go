@@ -89,6 +89,9 @@ const (
 	pageLyrics
 )
 
+// helpTitle heads the view's keys in the help overlay.
+const helpTitle = "NOW PLAYING"
+
 // The Now playing view takes keys, messages and the pointer through the view contract.
 var _ view.NowPlaying = (*State)(nil)
 
@@ -155,13 +158,19 @@ func (s *State) Focused() (view.Row, bool) {
 	return view.PlayingRow(s.rt.State())
 }
 
-// Help returns a group with no entries, so the help overlay lists only the global groups over
-// the view.
+// Help returns the view's keys for the help overlay: v, which switches between the details and the
+// lyrics, and the keys that scroll lyrics that are not synced.
 //
 // Returns:
-//   - keymap.Group: the empty group.
+//   - keymap.Group: the group.
 func (s *State) Help() keymap.Group {
-	return keymap.Group{Title: "", Entries: nil}
+	return keymap.Group{Title: helpTitle, Entries: []keymap.Entry{
+		{Caps: keymap.ViewToggle, Text: "details / lyrics", Keys: []string{keymap.ViewToggle}},
+		{
+			Caps: "↑↓ " + keymap.ListDown + " " + keymap.ListUp, Text: "scroll lyrics",
+			Keys: []string{keymap.Up, keymap.Down, keymap.ListDown, keymap.ListUp},
+		},
+	}}
 }
 
 // Marked appends no keys, since the Now playing view shows no favorite's mark.
