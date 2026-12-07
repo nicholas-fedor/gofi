@@ -67,7 +67,7 @@ func newKeepers(
 	keep := &keepers{
 		accounts: manager.New(&manager.Options{
 			Registry: srcs.registry, Removed: ctrl.RemoveSource, Creds: creds, HTTP: client, DB: sess.Store,
-			Settings: sess.Settings, Kinds: srcs.kinds,
+			Settings: sess.Settings, Kinds: srcs.kinds, Copies: srcs.copies,
 		}),
 		secrets:  creds,
 		scrobble: scrobble.NewLinker(sess.Store, creds, srcs.scrobbling, client),

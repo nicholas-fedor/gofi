@@ -129,6 +129,7 @@ func TestBridge(t *testing.T) {
 //   - a source a command put in search.
 //   - how the folders are watched.
 //   - how scrobbling stands.
+//   - a new copy of a music server's listings.
 //
 // A change of no kind the TUI knows hands nothing. The forwarding ends with its context or the
 // subscription, or at once without a subscription.
@@ -156,7 +157,7 @@ func TestForwardChanges(t *testing.T) {
 			bus.StationsChanged, bus.PlaylistsChanged, bus.FavoritesChanged, bus.HistoryChanged,
 			func() { bus.ScanProgress(40, true) }, func() { bus.Scanned(true) },
 			func() { bus.SearchChanged(source.LocalKey, false) }, func() { bus.WatchStatus(status) },
-			func() { bus.ScrobbleReport(report) },
+			func() { bus.ScrobbleReport(report) }, func() { bus.Mirrored("subsonic:3") },
 		} {
 			publish()
 			synctest.Wait()
@@ -175,6 +176,7 @@ func TestForwardChanges(t *testing.T) {
 			SearchMsg{Key: source.LocalKey, On: false},
 			ask.WatchMsg{Status: status},
 			ScrobbleMsg(report),
+			MirroredMsg{Key: "subsonic:3"},
 		}, sent)
 
 		forwardChanges(t.Context(), nil, func(tea.Msg) { t.Error("no subscription sends nothing") })

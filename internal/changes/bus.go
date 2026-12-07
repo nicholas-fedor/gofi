@@ -14,10 +14,10 @@ import (
 
 // Bus hands the changes made outside the TUI to each TUI that subscribes. Publishing never
 // waits. A subscription that falls behind holds only the latest change of each kind. For a
-// search change, it holds the latest of each source. So what it holds stays bounded however
-// long nothing reads it. Each new subscription starts with how far a running scan has come and
-// how the music folders are watched, which say what is so now rather than what changed. It is
-// safe for concurrent use.
+// search change and for a new copy of a server's listings, it holds the latest of each source.
+// So what it holds stays bounded however long nothing reads it. Each new subscription starts with
+// how far a running scan has come and how the music folders are watched, which say what is so now
+// rather than what changed. It is safe for concurrent use.
 type Bus struct {
 	// subs are the subscriptions, each with the changes it has not taken yet.
 	subs map[*subscription]struct{}
@@ -42,7 +42,8 @@ type Kind int
 
 // Change is one change made outside the TUI. Its Kind says which of its fields hold a value.
 type Change struct {
-	// Key is the source a command put in search or took out, for [KindSearch].
+	// Key is the source a command put in search or took out, for [KindSearch], or the source whose
+	// listings changed, for [KindMirrored].
 	Key string
 	// Scrobble is how scrobbling stands, for [KindScrobble].
 	Scrobble scrobble.Report
@@ -82,6 +83,8 @@ const (
 	KindWatch
 	// KindScrobble is how scrobbling stands, as the scrobbler reports it.
 	KindScrobble
+	// KindMirrored is gofi's copy of a music server's listings holding other rows than before.
+	KindMirrored
 )
 
 // NewBus returns a bus with no subscription.
@@ -100,6 +103,18 @@ func (b *Bus) FavoritesChanged() {
 // HistoryChanged tells that a play was recorded or a command changed the plays.
 func (b *Bus) HistoryChanged() {
 	b.publish(change(KindHistory))
+}
+
+// Mirrored tells that gofi's copy of a music server's listings holds other rows than before.
+//
+// Parameters:
+//   - key: the server's source key.
+func (b *Bus) Mirrored(key string) {
+	mirrored := change(KindMirrored)
+
+	mirrored.Key = key
+
+	b.publish(mirrored)
 }
 
 // PlaylistsChanged tells that a command changed gofi's own playlists.

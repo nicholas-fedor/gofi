@@ -43,10 +43,15 @@ type Fake struct {
 	issued int
 	// tradeAttempts counts transient token requests.
 	tradeAttempts int
+	// changed is what each music library says of when its content last changed. The library was
+	// last scanned a second later.
+	changed int64
 	// mu guards every field but server, and the library's changes.
 	mu sync.Mutex
 	// refuseTransient makes the server answer transient token requests with 403.
 	refuseTransient bool
+	// scanning makes each music library say the server scans it now.
+	scanning bool
 }
 
 // Fake identities and values.
@@ -59,6 +64,9 @@ const (
 	LinkCode = "K7Q4"
 	// LinkExpiresIn is how many seconds a short code stays valid.
 	LinkExpiresIn = 900
+	// ContentChanged is what each music library says of when its content last changed, until
+	// Change raises it.
+	ContentChanged = 4120
 	// statusExpired is Plex's status for an expired token.
 	statusExpired = 498
 	// trackLength is every generated track's length in milliseconds.
@@ -110,13 +118,21 @@ func New(t *testing.T, pending int, sizes [2]int) *Fake {
 		server: nil, sections: sections, library: newLibrary(sections), accountToken: "account-token-1",
 		serverToken: "server-token-1", mu: sync.Mutex{}, pollsLeft: pending, lookups: 0,
 		transient: "", storedUses: 0, issued: 0, tradeAttempts: 0, refuseTransient: false,
-		gone: map[string]bool{}, ranges: nil,
+		gone: map[string]bool{}, ranges: nil, changed: ContentChanged, scanning: false,
 	}
 
 	fake.server = httptest.NewServer(http.HandlerFunc(fake.serve))
 	t.Cleanup(fake.server.Close)
 
 	return fake
+}
+
+// Change makes each music library say its content changed, as a scan that found changes does.
+func (f *Fake) Change() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.changed++
 }
 
 // Expire gives the server a new token for gofi, so the stored one is refused until gofi looks
@@ -157,6 +173,17 @@ func (f *Fake) Restart() {
 	defer f.mu.Unlock()
 
 	f.transient = ""
+}
+
+// Scan makes each music library say the server scans it now, or that the scan ended.
+//
+// Parameters:
+//   - scanning: whether the server scans its music libraries.
+func (f *Fake) Scan(scanning bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.scanning = scanning
 }
 
 // ServerToken returns the token the server accepts now.
@@ -283,6 +310,20 @@ func (f *Fake) serveSection(resp http.ResponseWriter, req *http.Request, rest st
 	}
 }
 
+// serveSections lists the server's libraries: two of music around one of films. The caller holds
+// mu.
+//
+// Parameters:
+//   - resp: the response.
+func (f *Fake) serveSections(resp http.ResponseWriter) {
+	state := fmt.Sprintf(`"contentChangedAt":%d,"scannedAt":%d,"refreshing":%t`, f.changed, f.changed+1, f.scanning)
+
+	reply(resp, `{"MediaContainer":{"Directory":[
+		{"key":"3","title":"Music","type":"artist",`+state+`},
+		{"key":"2","title":"Films","type":"movie","contentChangedAt":1,"scannedAt":2,"refreshing":false},
+		{"key":"4","title":"More Music","type":"artist",`+state+`}]}}`)
+}
+
 // serveServer answers Plex Media Server requests. The caller holds mu.
 //
 // Parameters:
@@ -297,10 +338,7 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 	case path == "/identity":
 		reply(resp, fmt.Sprintf(`{"MediaContainer":{"machineIdentifier":%q}}`, Machine))
 	case path == "/library/sections/all":
-		reply(resp, `{"MediaContainer":{"Directory":[
-			{"key":"3","title":"Music","type":"artist"},
-			{"key":"2","title":"Films","type":"movie"},
-			{"key":"4","title":"More Music","type":"artist"}]}}`)
+		f.serveSections(resp)
 	case strings.HasPrefix(path, "/library/sections/"):
 		f.serveSection(resp, req, strings.TrimPrefix(path, "/library/sections/"))
 	case f.gone[path]:

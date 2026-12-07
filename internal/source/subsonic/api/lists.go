@@ -189,6 +189,27 @@ func (c *Client) Artists(ctx context.Context) ([]Artist, error) {
 	return flatten(resp.Artists.Index), nil
 }
 
+// ScanStatus asks the server how its library scan stands, through getScanStatus.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//
+// Returns:
+//   - ScanStatus: the scan's state, with the fields the server does not send at their zero values.
+//   - error: an error for an answer without the status, or the call failure.
+func (c *Client) ScanStatus(ctx context.Context) (ScanStatus, error) {
+	resp, err := c.call(ctx, "getScanStatus", nil)
+	if err != nil {
+		return ScanStatus{}, err
+	}
+
+	if resp.ScanStatus == nil {
+		return ScanStatus{}, fmt.Errorf("getScanStatus: %w", errBadResponse)
+	}
+
+	return *resp.ScanStatus, nil
+}
+
 // flatten joins the index groups into one list with a single allocation. The list is in group
 // order and then in the order within each group.
 //

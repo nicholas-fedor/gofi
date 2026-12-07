@@ -353,3 +353,31 @@ func TestLiveSearchChange(t *testing.T) {
 		assert.NotContains(t, r.Frame(), notInSearchWord)
 	})
 }
+
+// TestLiveMirrored covers a new copy of a music server's listings reaching the TUI. The server is
+// listed again while it is the active source, which shows what the copy gained. A copy of another
+// source's listings asks nothing.
+func TestLiveMirrored(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		files, server := rig.ListingBrowser(source.LocalKey, 3, 3), rig.ListingBrowser("server:1", 4, 4)
+
+		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: rig.Over(files, server)})
+		r.Size(120, 36)
+		r.Press("]")
+
+		before := len(server.Queries)
+
+		r.Send(live.MirroredMsg{Key: "server:9"})
+		assert.Len(t, server.Queries, before, "another source's copy lists nothing again")
+
+		added := catalog.Album{Source: "server:1", Ref: "new", Title: "Just Copied", Artist: "Artist", Year: 2026}
+		server.Listing = append([]catalog.Album{added}, server.Listing...)
+		server.Total = 5
+
+		r.Send(live.MirroredMsg{Key: "server:1"})
+		assert.Greater(t, len(server.Queries), before)
+		assert.Contains(t, r.Frame(), "Just Copied")
+	})
+}

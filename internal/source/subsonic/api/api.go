@@ -55,6 +55,8 @@ type response struct {
 	LyricsList *lyricsList `json:"lyricsList"`
 	// Lyrics holds a getLyrics result.
 	Lyrics *plainLyrics `json:"lyrics"`
+	// ScanStatus holds a getScanStatus result.
+	ScanStatus *ScanStatus `json:"scanStatus"`
 	// header holds the HTTP response headers, which the client adds to the decoded answer because
 	// they are not part of the JSON body. Navidrome sends a list's total in one.
 	header http.Header
@@ -71,6 +73,17 @@ type response struct {
 	Extensions []extension `json:"openSubsonicExtensions"`
 	// OpenSubsonic reports support for the OpenSubsonic extensions.
 	OpenSubsonic bool `json:"openSubsonic"`
+}
+
+// ScanStatus is how a server's library scan stands.
+type ScanStatus struct {
+	// LastScan is when the last scan ended, as Navidrome sends it, or "" from a server that does
+	// not say.
+	LastScan string `json:"lastScan"`
+	// Count is how many items the server has scanned.
+	Count int `json:"count"`
+	// Scanning reports whether a scan runs now.
+	Scanning bool `json:"scanning"`
 }
 
 // Song is one track on the server.

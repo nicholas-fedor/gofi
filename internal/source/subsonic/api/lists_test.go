@@ -103,6 +103,58 @@ func TestArtists(t *testing.T) {
 	}
 }
 
+// TestScanStatus covers what getScanStatus says: the count and whether a scan runs, the time of
+// the last scan where the server sends it, and an answer without a status refused.
+func TestScanStatus(t *testing.T) {
+	t.Parallel()
+
+	// tests lists what the server answers and what ScanStatus makes of it.
+	tests := []struct {
+		// name names the case.
+		name string
+		// body is the server's answer.
+		body string
+		// want is the status.
+		want ScanStatus
+		// fails reports whether the answer is refused.
+		fails bool
+	}{
+		{
+			name: "navidrome",
+			body: `{"subsonic-response":{"status":"ok","scanStatus":{"scanning":false,"count":97099,
+				"folderCount":7400,"lastScan":"2026-12-07T09:20:46.777Z"}}}`,
+			want: ScanStatus{LastScan: "2026-12-07T09:20:46.777Z", Count: 97099, Scanning: false},
+		},
+		{
+			name: "a server that sends the count alone, while it scans",
+			body: `{"subsonic-response":{"status":"ok","scanStatus":{"scanning":true,"count":12}}}`,
+			want: ScanStatus{LastScan: "", Count: 12, Scanning: true},
+		},
+		{name: "no status", body: `{"subsonic-response":{"status":"ok"}}`, want: ScanStatus{}, fails: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, "/rest/getScanStatus", r.URL.Path)
+				subsonictest.WriteJSON(w, tt.body)
+			})
+
+			got, err := newClient(t, server, subsonictest.ServerPassword).ScanStatus(t.Context())
+			if tt.fails {
+				require.ErrorIs(t, err, errBadResponse)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
 // TestArtistsLargeIndex covers a library of 12,000 artists across 24 groups arriving through a
 // single request, every artist kept in the server's order.
 func TestArtistsLargeIndex(t *testing.T) {

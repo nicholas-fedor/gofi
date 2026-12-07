@@ -23,11 +23,13 @@ const serverPageRows = 500
 // returns them.
 //
 // It builds the server through build from the stored credentials. A server that was built browses
-// and lists its playlists through a cache. It searches and fetches its covers live, and its status
-// waits for its first call. A server whose credentials cannot be read, or that build refuses, fails
-// every listing and search with the reason. It has no covers and no player, and its status says
-// why. Either way the source is in search as the account says. It offers the album orders every
-// server supports and the playlist orders its kind lists in, and names the host of its address.
+// and lists its playlists through a cache, and names itself as the server whose listings gofi
+// copies. It searches and fetches its covers live, and its status waits for its first call.
+//
+// A server whose credentials cannot be read, or that build refuses, fails every listing and search
+// with the reason. It has no covers and no player, and its status says why. Either way the source
+// is in search as the account says. It offers the album orders every server supports and the
+// playlist orders its kind lists in, and names the host of its address.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -76,7 +78,7 @@ func Served(
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
-		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Test: nil, Err: nil,
+		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
 		Sorts: catalog.AlbumSorts(), Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: slices.Clone(lists), Key: acct.Key(),
 		Paging: catalog.Paging{Rows: serverPageRows, Fill: true, Local: false},
@@ -112,7 +114,7 @@ func Served(
 		return source.Tested{User: "", Playlists: 0, Counted: false}, err
 	}
 
-	conn.Refresh = server.Forget
+	conn.Refresh, conn.Mirror = server.Forget, server
 
 	player := server.Source()
 

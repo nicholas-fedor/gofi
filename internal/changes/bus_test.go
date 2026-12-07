@@ -87,7 +87,7 @@ func TestBusPublish(t *testing.T) {
 // TestBusFallsBehind covers a subscriber that takes nothing for a long while, such as gofi serve
 // playing for days with no terminal attached to the TUI it keeps. It holds one change of each
 // kind however often it lands. A scan that changed nothing keeps an earlier scan's change. Each
-// source's search keeps its latest.
+// source's search keeps its latest, and so does each server's new copy.
 func TestBusFallsBehind(t *testing.T) {
 	t.Parallel()
 
@@ -111,6 +111,9 @@ func TestBusFallsBehind(t *testing.T) {
 		bus.SearchChanged("subsonic:1", true)
 		bus.SearchChanged("subsonic:2", true)
 		bus.SearchChanged("subsonic:1", false)
+		bus.Mirrored("subsonic:1")
+		bus.Mirrored("subsonic:2")
+		bus.Mirrored("subsonic:1")
 
 		progress := change(KindProgress)
 		progress.Percent, progress.Running = 90, true
@@ -124,8 +127,12 @@ func TestBusFallsBehind(t *testing.T) {
 		second := change(KindSearch)
 		second.Key, second.On = "subsonic:2", true
 
+		copied, copiedToo := change(KindMirrored), change(KindMirrored)
+		copied.Key, copiedToo.Key = "subsonic:1", "subsonic:2"
+
 		assert.Equal(t, []Change{
-			change(KindStations), change(KindHistory), change(KindFavorites), progress, scanned, first, second,
+			change(KindStations), change(KindHistory), change(KindFavorites), progress, scanned, first, second, copied,
+			copiedToo,
 		}, drain(t, changes))
 	})
 }

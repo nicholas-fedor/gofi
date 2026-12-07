@@ -6,6 +6,7 @@ package mirror
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -94,20 +95,24 @@ func tracksOf(albums []catalog.Album) []catalog.Track {
 	return tracks
 }
 
-// copied writes whole copies of a source's albums and tracks into the mirror.
+// copied writes whole copies of a source's albums and tracks into the mirror. It hands the albums
+// over last first, as a server lists its newest albums first.
 //
 // Parameters:
 //   - t: the test.
 //   - s: the mirror.
 //   - source: the key of the source.
-//   - albums: the albums.
+//   - albums: the albums, the newest last.
 //   - tracks: the tracks.
 func copied(t *testing.T, s *Store, source string, albums []catalog.Album, tracks []catalog.Track) {
 	t.Helper()
 
 	fill, err := s.Fill(t.Context(), source, Albums)
 	require.NoError(t, err)
-	require.NoError(t, fill.Albums(t.Context(), albums))
+	newestFirst := slices.Clone(albums)
+	slices.Reverse(newestFirst)
+
+	require.NoError(t, fill.Albums(t.Context(), newestFirst))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
 
 	fill, err = s.Fill(t.Context(), source, Tracks)
@@ -154,9 +159,6 @@ func TestNoCopy(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoCopy)
 
 	_, err = c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 10})
-	require.ErrorIs(t, err, ErrNoCopy)
-
-	_, err = c.AlbumTracks(t.Context(), "al-00")
 	require.ErrorIs(t, err, ErrNoCopy)
 
 	_, err = s.State(t.Context(), server, Albums)
@@ -255,8 +257,6 @@ func TestClosedStore(t *testing.T) {
 	_, err = c.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 1})
 	require.Error(t, err)
 	_, err = c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1})
-	require.Error(t, err)
-	_, err = c.AlbumTracks(t.Context(), "al-00")
 	require.Error(t, err)
 	_, err = s.State(t.Context(), server, Albums)
 	require.Error(t, err)

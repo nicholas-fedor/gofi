@@ -24,8 +24,11 @@ type albumListing struct {
 
 // Catalog lists one source's albums, artists and tracks from the mirror's copies, a page at a
 // time, in the orders the local files list in. Its artists are the album artists of its albums.
-// It keeps the order of each listing last asked for, so a page costs the same at any depth. Every
-// listing fails with [ErrNoCopy] while the mirror holds no whole copy to list from.
+// It keeps the order of each listing last asked for, so a page costs the same at any depth.
+//
+// Every listing fails with [ErrNoCopy] while the mirror holds no whole copy to list from, and so
+// does a listing the copies cannot answer: the albums of a genre or a decade, which the server
+// narrows by its own rules, and the albums of an artist no album of the copy is filed under.
 //
 // It is safe for concurrent use.
 type Catalog struct {
@@ -40,12 +43,18 @@ type Catalog struct {
 }
 
 const (
+	// listedAlbums selects the albums of a source's copy under the names the album orders sort by,
+	// given the source and the generation. Its added column is an album's place in the copy, which
+	// was written in the server's own order of its newest albums. So the order by when an album was
+	// added is the server's, whatever times the server gives.
+	listedAlbums = `(SELECT ref, who, artist_ref, album, year, tracks, duration_ms, genre, added AS added_at,
+		-id AS added FROM mirror_albums WHERE source = ? AND gen = ?) a`
 	// albumColumns lists the columns of an album row, in the order the album scan reads them.
-	albumColumns = "a.ref, a.who, a.artist_ref, a.album, a.year, a.tracks, a.duration_ms, a.genre, a.added"
+	albumColumns = "a.ref, a.who, a.artist_ref, a.album, a.year, a.tracks, a.duration_ms, a.genre, a.added_at"
 )
 
 // Albums returns one page of the source's albums in the query's order, either way, or of the
-// albums of one artist, genre or decade.
+// albums of one album artist.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -54,8 +63,8 @@ const (
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
 //   - error: [catalog.ErrBadAlbumQuery], [catalog.ErrUnsupportedSort] for an order a copy cannot
-//     list in, such as by plays, [ErrNoCopy] while the mirror holds no copy of the albums, or the
-//     query failure.
+//     list in, such as by plays, [ErrNoCopy] for a listing the copy cannot answer, or the query
+//     failure.
 func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	err := catalog.CheckAlbumQuery(query)
 	if err != nil {
@@ -67,18 +76,22 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 		return catalog.Page[catalog.Album]{}, err //nolint:wrapcheck // It names the order.
 	}
 
+	if query.Genre != "" || query.Decade != 0 {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w by genre or decade", ErrNoCopy)
+	}
+
 	var listed catalog.Page[catalog.Album]
 
 	err = c.db.View(ctx, func(tx *sql.Tx) error {
 		var pageErr error
 
-		if query.Artist == "" && query.Genre == "" && query.Decade == 0 {
+		if query.Artist == "" {
 			listed.Items, listed.Total, pageErr = c.everyAlbum(ctx, tx, &query, order)
 
 			return pageErr
 		}
 
-		listed, pageErr = c.narrowedAlbums(ctx, tx, &query, order)
+		listed, pageErr = c.artistAlbums(ctx, tx, &query, order)
 
 		return pageErr
 	})
@@ -118,8 +131,8 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 		//nolint:gosec // The order is one of the store's own ORDER BY terms.
 		rows, queryErr := tx.QueryContext(ctx, `
 			SELECT a.artist_ref, a.who, COUNT(*), COUNT(*) OVER ()
-			FROM mirror_albums a
-			WHERE a.source = ? AND a.gen = ? AND a.artist_ref != ''
+			FROM `+listedAlbums+`
+			WHERE a.artist_ref != ''
 			GROUP BY a.artist_ref
 			ORDER BY `+store.ArtistOrderBy(&query)+`
 			LIMIT ? OFFSET ?`, c.source, gen, query.Limit, query.Offset)
@@ -156,6 +169,52 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 	return listed, nil
 }
 
+// artistAlbums returns one page of the albums filed under one album artist.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - tx: the read the page belongs to.
+//   - query: the page, whose Artist names the artist.
+//   - order: the ORDER BY terms of the listing.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
+//   - error: [ErrNoCopy], also for an artist no album of the copy is filed under, or the query
+//     failure.
+func (c *Catalog) artistAlbums(
+	ctx context.Context, tx *sql.Tx, query *catalog.AlbumQuery, order string,
+) (catalog.Page[catalog.Album], error) {
+	gen, err := c.gen(ctx, tx, Albums)
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, err
+	}
+
+	var total int
+
+	err = tx.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM mirror_albums a
+		WHERE a.source = ? AND a.gen = ? AND a.artist_ref = ?`, c.source, gen, query.Artist).Scan(&total)
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("count albums: %w", err)
+	}
+
+	// The copy knows the album artists alone. The server lists what any other artist appears on.
+	if total == 0 {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("%w of the artist's albums", ErrNoCopy)
+	}
+
+	albums, err := store.Rows(ctx, tx, c.scanAlbum, `
+		SELECT `+albumColumns+` FROM `+listedAlbums+`
+		WHERE a.artist_ref = ?
+		ORDER BY `+order+`
+		LIMIT ? OFFSET ?`, c.source, gen, query.Artist, query.Limit, query.Offset)
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, err //nolint:wrapcheck // The caller names the listing.
+	}
+
+	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
+}
+
 // everyAlbum returns one page of a listing of every album of the source, from the kept listing.
 //
 // Parameters:
@@ -181,8 +240,7 @@ func (c *Catalog) everyAlbum(
 
 	return c.albums.Page(held, key, query.Offset, query.Limit, func() ([]catalog.Album, error) {
 		return store.Rows(ctx, tx, c.scanAlbum, `
-			SELECT `+albumColumns+` FROM mirror_albums a
-			WHERE a.source = ? AND a.gen = ?
+			SELECT `+albumColumns+` FROM `+listedAlbums+`
 			ORDER BY `+order, c.source, gen)
 	})
 }
@@ -210,60 +268,6 @@ func (c *Catalog) gen(ctx context.Context, tx *sql.Tx, kind Kind) (int64, error)
 	default:
 		return gen, nil
 	}
-}
-
-// narrowedAlbums returns one page of the albums of an artist, a genre or a decade.
-//
-// Parameters:
-//   - ctx: bounds the queries.
-//   - tx: the read the page belongs to.
-//   - query: the page.
-//   - order: the ORDER BY terms of the listing.
-//
-// Returns:
-//   - catalog.Page[catalog.Album]: the albums, and how many the listing holds.
-//   - error: [ErrNoCopy], or the query failure.
-func (c *Catalog) narrowedAlbums(
-	ctx context.Context, tx *sql.Tx, query *catalog.AlbumQuery, order string,
-) (catalog.Page[catalog.Album], error) {
-	gen, err := c.gen(ctx, tx, Albums)
-	if err != nil {
-		return catalog.Page[catalog.Album]{}, err
-	}
-
-	filter, args := "a.source = ? AND a.gen = ?", []any{c.source, gen}
-
-	if query.Artist != "" {
-		filter, args = filter+" AND a.artist_ref = ?", append(args, query.Artist)
-	}
-
-	if query.Genre != "" {
-		filter, args = filter+" AND a.genre = ?", append(args, query.Genre)
-	}
-
-	if query.Decade != 0 {
-		filter += " AND a.year >= ? AND a.year < ?"
-
-		args = append(args, query.Decade, query.Decade+catalog.DecadeYears)
-	}
-
-	var total int
-
-	albums, err := store.Rows(ctx, tx, c.scanAlbum, `
-		SELECT `+albumColumns+` FROM mirror_albums a
-		WHERE `+filter+`
-		ORDER BY `+order+`
-		LIMIT ? OFFSET ?`, append(args, query.Limit, query.Offset)...)
-	if err != nil {
-		return catalog.Page[catalog.Album]{}, err //nolint:wrapcheck // The caller names the listing.
-	}
-
-	err = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM mirror_albums a WHERE "+filter, args...).Scan(&total)
-	if err != nil {
-		return catalog.Page[catalog.Album]{}, fmt.Errorf("count albums: %w", err)
-	}
-
-	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
 }
 
 // scanAlbum reads one album row of the album columns.

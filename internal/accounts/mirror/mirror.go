@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -132,12 +133,59 @@ func (s *Store) Drop(ctx context.Context, source string) error {
 func (s *Store) Fill(ctx context.Context, source string, kind Kind) (*Fill, error) {
 	fill := &Fill{store: s, source: source, kind: kind, gen: s.now().UnixNano()}
 
-	err := s.db.Write(ctx, func(tx *sql.Tx) error { return fill.keepHeld(ctx, tx) })
+	err := s.db.Write(ctx, func(tx *sql.Tx) error {
+		var held int64
+
+		// The new generation is above the one the listings read, whatever the clock says.
+		err := tx.QueryRowContext(ctx, heldGen, source, string(kind)).Scan(&held)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("read the copy's generation: %w", err)
+		}
+
+		fill.gen = max(fill.gen, held+1)
+
+		return fill.keepHeld(ctx, tx)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("start a copy of %s's %s: %w", source, kind, err)
 	}
 
 	return fill, nil
+}
+
+// Prune deletes the copies of every source but the ones named, as when gofi starts and finds the
+// copies of sources that were removed while it was not running.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - keep: the keys of the sources whose copies stay.
+//
+// Returns:
+//   - error: the write failure.
+func (s *Store) Prune(ctx context.Context, keep []string) error {
+	kept := "(''" + strings.Repeat(", ?", len(keep)) + ")"
+	args := make([]any, 0, len(keep))
+
+	for _, key := range keep {
+		args = append(args, key)
+	}
+
+	err := s.db.Write(ctx, func(tx *sql.Tx) error {
+		for _, table := range []string{"mirror_state", "mirror_albums", "mirror_tracks"} {
+			//nolint:gosec // The statement holds the mirror's own table names and one placeholder per key.
+			_, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE source NOT IN "+kept, args...)
+			if err != nil {
+				return err //nolint:wrapcheck // The wrap below names the write.
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("delete the copies of unlisted sources: %w", err)
+	}
+
+	return nil
 }
 
 // State returns what the mirror says of the copy of one of a source's listings.
@@ -171,11 +219,13 @@ func (s *Store) State(ctx context.Context, source string, kind Kind) (State, err
 	}
 }
 
-// Albums adds albums to the copy.
+// Albums adds albums to the copy. The copy lists its albums by when they were added in the order
+// they are handed over, so the newest come first.
 //
 // Parameters:
 //   - ctx: bounds the write.
-//   - albums: the albums, in any order.
+//   - albums: the albums that follow the ones added before, in the server's order of its newest
+//     albums.
 //
 // Returns:
 //   - error: the write failure.

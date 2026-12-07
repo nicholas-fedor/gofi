@@ -459,3 +459,33 @@ func TestServerSignIn(t *testing.T) {
 		})
 	}
 }
+
+// TestServerMarker covers what the server says of its music libraries: each library's key with its
+// change value and the time of its last scan, asked of the server each time. A change on the
+// server changes it, and a library the server scans has no marker.
+func TestServerMarker(t *testing.T) {
+	t.Parallel()
+
+	server, count, fake := countedServer(t, [2]int{2, 1})
+	ctx := t.Context()
+
+	marker, err := server.Marker(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, "3:4120:4121,4:4120:4121", marker)
+
+	again, err := server.Marker(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, marker, again)
+	assert.Equal(t, 2, count.calls(plexSections), "each marker asks the server")
+
+	fake.Change()
+
+	changed, err := server.Marker(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, "3:4121:4122,4:4121:4122", changed)
+
+	fake.Scan(true)
+
+	_, err = server.Marker(ctx)
+	require.ErrorIs(t, err, source.ErrLibraryBusy)
+}

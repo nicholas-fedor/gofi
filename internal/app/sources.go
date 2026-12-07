@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
+	"github.com/nicholas-fedor/gofi/internal/accounts/mirror"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -52,6 +53,8 @@ type playerSources struct {
 	picks *stations.Picks
 	// kinds sign in to the music servers and build them, by kind.
 	kinds map[string]accounts.Kind
+	// copies keeps the copies of the music servers' listings, which their sources list from.
+	copies *mirror.Keeper
 	// http is the HTTP client the sources and the keepers share, with its connections.
 	http *http.Client
 	// scrobbling are the scrobbling services, which the scrobbler sends to and the keepers link.
@@ -86,7 +89,8 @@ func registerSources(
 
 	path := sess.Dirs.SecretsFile()
 	onTerminal, later := secrets.Terminal(sess, path, os.Stdin, os.Stderr), secrets.Locked(sess, path)
-	creds := manager.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
+	copies := mirror.NewKeeper(mirror.New(sess.Store), log)
+	creds := manager.NewConnector(servers).Mirrored(copies).Start(ctx, sess.Store, onTerminal, registry, client, log)
 	pods, creds := podcasts.Start(ctx, sess.Store, &podcasts.StartOptions{
 		Creds: creds, OpenNow: onTerminal, OpenLater: later, HTTP: client,
 	}, log)
@@ -99,7 +103,7 @@ func registerSources(
 		secrets: secrets.NewHolder(creds, later, secrets.KeepInFile(sess, path)), terminal: onTerminal,
 		registry: registry, pods: pods, radio: radioSource,
 		directory: directory.NewDefault(over.RadioBrowser), picks: stations.NewPicks(),
-		kinds: servers, http: client,
+		kinds: servers, copies: copies, http: client,
 		scrobbling: scrobbleServices(&over),
 	}
 }

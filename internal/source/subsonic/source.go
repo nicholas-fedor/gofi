@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"sync"
 	"sync/atomic"
 
@@ -184,6 +185,31 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 // again.
 func (s *server) Forget() {
 	s.artists.Forget()
+}
+
+// Marker returns when the server last scanned its library and how many items the scan counted,
+// through getScanStatus. Navidrome says when. Another server's marker is its count alone.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//
+// Returns:
+//   - string: the marker.
+//   - error: [source.ErrLibraryBusy] while the server scans, or the call failure.
+func (s *server) Marker(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	status, err := s.client.ScanStatus(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	if status.Scanning {
+		return "", source.ErrLibraryBusy
+	}
+
+	return status.LastScan + "/" + strconv.Itoa(status.Count), nil
 }
 
 // Search finds the artists, albums and songs that match query, through one search3 call that

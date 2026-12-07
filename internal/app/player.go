@@ -93,6 +93,7 @@ type mode struct {
 //   - the keepers.
 //   - the socket's server.
 //   - the watch of the music folders.
+//   - the keeper of the copies of the music servers' listings.
 //   - for gofi serve, the tray icon.
 //
 // Parameters:
@@ -159,6 +160,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	wg.Go(func() { sock.Serve(ctx, srv) })
 	wg.Go(func() { watcher.Run(ctx) })
 	wg.Go(func() { history.Follow(ctx, ctrl, started.keep.history, log) })
+	wg.Go(func() { srcs.copies.Run(ctx, srcs.registry, run.events.Mirrored) })
 
 	return run.front(ctx, started)
 }

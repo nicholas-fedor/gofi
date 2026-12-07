@@ -12,7 +12,7 @@
 
 <!-- markdownlint-enable -->
 
-gofi plays your local music, your Navidrome, Jellyfin and Plex servers, internet radio, podcasts, YouTube, YouTube Music and SoundCloud from one terminal window. Local files are indexed into a small database. Servers and streaming services are browsed live, and a search asks every source at once.
+gofi plays your local music, your Navidrome, Jellyfin and Plex servers, internet radio, podcasts, YouTube, YouTube Music and SoundCloud from one terminal window. Local files are indexed into a small database. gofi keeps a copy of each server's album and track lists there too, so they scroll as fast as your own files. Streaming services are browsed live, and a search asks every source at once.
 
 **Documentation: [gofi.nickfedor.com](https://gofi.nickfedor.com/)**
 
@@ -37,7 +37,7 @@ gofi plays your local music, your Navidrome, Jellyfin and Plex servers, internet
 ## Features
 
 - **Local files**, indexed from your music folders and watched for changes. MP3, MP2 (`.mp2` and `.mpa`), FLAC, Ogg Vorbis (`.ogg` and `.oga`) and WAV play natively. AAC and ALAC (`.m4a`, `.m4b`, `.mp4` and `.aac`), Opus, WebM, Matroska audio (`.mka`), WMA, AIFF, APE and WavPack play through ffmpeg when it is installed.
-- **Navidrome and other Subsonic servers, Jellyfin and Plex**, browsed live without copying their libraries.
+- **Navidrome and other Subsonic servers, Jellyfin and Plex**, with their album and track lists copied to your computer, so they scroll without waiting on the server. The music stays on the server.
 - **Internet radio** from Icecast, Shoutcast and HLS stations, with the title the station sends. Find stations on radio-browser.info, or import M3U and PLS playlists.
 - **Podcasts** from their RSS or Atom feeds. Each episode resumes where it stopped, and OPML lists import and export. A private feed's URL, such as a Patreon or Substack one, lives in the secrets store.
 - **YouTube and YouTube Music** through the yt-dlp you install. gofi reads YouTube as an anonymous viewer, or lists your playlists through your browser's cookies or a Google account.

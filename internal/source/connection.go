@@ -74,6 +74,9 @@ type Connection struct {
 	// Refresh drops every answer kept for the source, so its next listings ask it again. It is
 	// nil for a source whose answers are not kept.
 	Refresh func()
+	// Mirror is the server whose album and track listings gofi copies, asked without a cache, or
+	// nil for a source gofi keeps no copy of.
+	Mirror Mirrored
 	// Test checks the source with what it was built with. It sends one request and reads no
 	// credentials, then says what the check read of the account. Test is nil for a source with
 	// nothing to check, such as the local files or a server that could not be built.

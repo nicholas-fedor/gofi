@@ -9,11 +9,13 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/accountstest"
+	"github.com/nicholas-fedor/gofi/internal/accounts/mirror"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -204,6 +206,34 @@ func TestEnlist(t *testing.T) {
 	assert.Equal(t, acct.Key(), conn.Key)
 	assert.False(t, plays(registry, acct.Key()), "a source that could not be built plays nothing")
 	assert.Len(t, registry.All(), 1, "it still lists")
+}
+
+// TestConnectMirrored covers a connector that was given the keeper of the mirror's copies: a
+// music server it builds lists from the copies and loads its pages as a scrollbar moves. Without
+// the keeper, the server answers every listing itself.
+func TestConnectMirrored(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+
+	acct := accountstest.Add(t, db, creds, &accounts.Account{Kind: accounts.KindSubsonic, Name: "home", URL: "https://music.example"},
+		map[string]secrets.Secret{"token": secrets.New("key")})
+
+	var opened []string
+
+	log := zerolog.Nop()
+	connector := NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: stubOpener(t, &opened)})
+
+	plain := connector.connect(ctx, creds, &acct, http.DefaultClient)
+	require.NoError(t, plain.Err)
+	assert.False(t, plain.Paging.Local)
+
+	copied := connector.Mirrored(mirror.NewKeeper(mirror.New(db), &log)).connect(ctx, creds, &acct, http.DefaultClient)
+	require.NoError(t, copied.Err)
+	assert.True(t, copied.Paging.Local)
+	assert.NotNil(t, copied.Mirror)
+	assert.False(t, connector.connect(ctx, creds, &acct, http.DefaultClient).Paging.Local, "the connector itself stays as it was")
 }
 
 // plays reports whether registry plays the items of the source with key.

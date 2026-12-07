@@ -124,6 +124,8 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		found := panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}
 
 		return m.panel.Tabs().Msg(panelview.TabSources, found), true
+	case live.MirroredMsg:
+		return m.panel.RelistChanged(msg.Key), true
 	case themes.ReadMsg:
 		m.themes.LandThemes(&msg)
 

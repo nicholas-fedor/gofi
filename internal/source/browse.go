@@ -79,6 +79,26 @@ type ArtistBrowser interface {
 	Artists(ctx context.Context, q catalog.ArtistQuery) (catalog.Page[catalog.Artist], error)
 }
 
+// Mirrored is the part of a server gofi copies: its albums and its tracks, a page at a time, and
+// what it says of its library. gofi copies the listings again once the marker has changed.
+type Mirrored interface {
+	// Albums returns one page of the server's albums, as [Browser.Albums] does.
+	Albums(ctx context.Context, q catalog.AlbumQuery) (catalog.Page[catalog.Album], error)
+	// Tracks returns one page of the server's tracks, as [TrackBrowser.Tracks] does.
+	Tracks(ctx context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error)
+	// Marker returns what the server says of its library now. It stays the same while the server
+	// reports no change to its albums and tracks, so a copy of its listings made at one marker is
+	// current while the marker is.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests.
+	//
+	// Returns:
+	//   - string: the marker, or "" from a server that says nothing of its library.
+	//   - error: [ErrLibraryBusy] while the server scans its library, or the failure to ask.
+	Marker(ctx context.Context) (string, error)
+}
+
 // TrackBrowser is a [Browser] that also lists every track of the source, one page at a time.
 // The TUI's Tracks view asks for it, and a source that cannot list its tracks leaves it out.
 type TrackBrowser interface {
@@ -175,6 +195,8 @@ type Server interface {
 
 	// Describe checks the server and returns the software it runs, such as navidrome, or "".
 	Describe(ctx context.Context) (string, error)
+	// Marker returns what the server says of its library now, as [Mirrored.Marker] does.
+	Marker(ctx context.Context) (string, error)
 	// Forget drops the lookups the server keeps between requests, such as its music sections or
 	// its artist index, so its next listings read them again. The connection's Refresh calls it.
 	Forget()

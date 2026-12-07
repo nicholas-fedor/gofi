@@ -10,6 +10,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
@@ -110,7 +114,8 @@ func TestLocalSortMenu(t *testing.T) {
 }
 
 // TestServerSortMenu covers the sort menu over a Subsonic server. ctrl+o lists all six orders.
-// Choosing Year lists the server's albums again oldest first, in place of the newest first.
+// Choosing Year lists the server's albums again oldest first, in place of the newest first. The
+// order comes from the copy gofi made of the server's albums, so the server is not asked for it.
 func TestServerSortMenu(t *testing.T) {
 	t.Parallel()
 
@@ -130,6 +135,14 @@ func TestServerSortMenu(t *testing.T) {
 		return terminal.Contains(screen, "source Navidrome ▾") && inOrder("Heligoland", "Geogaddi")(screen)
 	}, suite.ScreenTimeout)
 
+	// A copy starts by asking the server of its library, then lists its albums.
+	require.Eventually(t, func() bool {
+		calls := server.Calls()
+		asked := slices.Index(calls, "getScanStatus")
+
+		return asked >= 0 && slices.Contains(calls[asked:], "getAlbumList2 newest")
+	}, suite.ScreenTimeout, 10*time.Millisecond, "gofi copies the server's albums")
+
 	tui.Press("ctrl+o")
 	tui.WaitForFunc(t, "the server's orders",
 		suite.ContainsAll(sortAdded, sortName, sortArtist, sortYear, sortPlays, sortRandom), suite.ScreenTimeout)
@@ -139,4 +152,6 @@ func TestServerSortMenu(t *testing.T) {
 		return terminal.Contains(screen, "sort Year ▾") && !terminal.Contains(screen, sortYear) &&
 			inOrder("Geogaddi", "Heligoland")(screen)
 	}, suite.ScreenTimeout)
+
+	assert.NotContains(t, server.Calls(), "getAlbumList2 byYear", "the copy lists the albums by year")
 }

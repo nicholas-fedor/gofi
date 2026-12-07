@@ -9,15 +9,15 @@ gofi plays from these sources:
 | Source                                         | How gofi uses it                                                                                          |
 |------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
 | [Local folders](/sources/local/)               | Indexed into gofi's database, then watched for changes                                                    |
-| [Navidrome and Subsonic](/sources/subsonic/)   | Browsed live, signed in with a salted token or an API key                                                 |
-| [Jellyfin](/sources/jellyfin/)                 | Browsed live, signed in with a password or Quick Connect                                                  |
-| [Plex](/sources/plex/)                         | Browsed live, linked to your account on plex.tv                                                           |
+| [Navidrome and Subsonic](/sources/subsonic/)   | Album and track lists copied, signed in with a salted token or an API key                                 |
+| [Jellyfin](/sources/jellyfin/)                 | Album and track lists copied, signed in with a password or Quick Connect                                  |
+| [Plex](/sources/plex/)                         | Album and track lists copied, linked to your account on plex.tv                                           |
 | [YouTube and YouTube Music](/sources/youtube/) | Searched and played through yt-dlp, with your playlists through browser cookies, a Google account or both |
 | [SoundCloud](/sources/soundcloud/)             | Searched and played through SoundCloud's API with your own app, with your likes, reposts and playlists    |
 | [Internet radio](/sources/radio/)              | Stations you save by their stream URL or find on radio-browser.info, with the title the station sends     |
 | [Podcasts](/sources/podcasts/)                 | Followed by their RSS or Atom feed, with how far you played each episode                                  |
 
-Only your music folders and the podcasts you follow are kept in gofi's database. The servers are browsed live, one at a time, as you scroll, so a library of any size opens at once and nothing needs syncing. [Search](/sources/search/) asks every source at once.
+gofi's database keeps the index of your music folders, the podcasts you follow and a copy of each server's album and track lists. The music itself stays on the server. gofi asks each server whether its library changed as it starts and every 15 minutes, which costs one request while nothing changed, and copies again only what did. [Search](/sources/search/) asks every source at once.
 
 ## Adding Sources
 

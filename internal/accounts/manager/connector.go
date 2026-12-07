@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/mirror"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -20,12 +21,16 @@ import (
 type Connector struct {
 	// kinds are the kinds, by account kind.
 	kinds map[string]accounts.Kind
+	// copies answers the listings of the music servers it builds from the mirror's copies, or is
+	// nil where nothing keeps the copies current.
+	copies *mirror.Keeper
 }
 
 // ErrUnknownKind is returned for an account kind the connector and the manager were not given.
 var ErrUnknownKind = errors.New("unknown source kind")
 
-// NewConnector returns a connector that builds the servers of each kind with that kind.
+// NewConnector returns a connector that builds the servers of each kind with that kind. Its music
+// servers answer every listing themselves.
 //
 // Parameters:
 //   - kinds: the kinds, by account kind, such as [accounts.KindSubsonic].
@@ -33,7 +38,7 @@ var ErrUnknownKind = errors.New("unknown source kind")
 // Returns:
 //   - Connector: the connector.
 func NewConnector(kinds map[string]accounts.Kind) Connector {
-	return Connector{kinds: maps.Clone(kinds)}
+	return Connector{kinds: maps.Clone(kinds), copies: nil}
 }
 
 // Declaration returns what a kind of source declares of itself to the frontends, as
@@ -52,6 +57,20 @@ func (c Connector) Declaration(kind string) (accounts.Declaration, error) {
 	}
 
 	return signer.Declaration(), nil
+}
+
+// Mirrored returns the connector with its music servers listing from the mirror's copies, as the
+// running gofi's do.
+//
+// Parameters:
+//   - copies: keeps the copies current, or nil for servers that answer every listing themselves.
+//
+// Returns:
+//   - Connector: the connector.
+func (c Connector) Mirrored(copies *mirror.Keeper) Connector {
+	c.copies = copies
+
+	return c
 }
 
 // accountKind returns the kind the connector builds the sources of a kind of account with, for what
@@ -75,7 +94,8 @@ func (c Connector) accountKind(name string) (accounts.Kind, error) {
 }
 
 // connect builds the source of an account and the player that plays it with the account's kind,
-// from its stored credentials. It sends the service no request. An account of a kind the
+// from its stored credentials. It sends the service no request. A music server lists from the
+// mirror's copies where the connector was given their keeper. An account of a kind the
 // connector does not know comes back failing with [ErrUnknownKind], as [accounts.Serve] returns it.
 //
 // Parameters:
@@ -96,7 +116,12 @@ func (c Connector) connect(
 		return accounts.Served(acct, "", nil, nil, err)
 	}
 
-	return kind.Connect(ctx, acct, creds, client)
+	conn := kind.Connect(ctx, acct, creds, client)
+	if c.copies == nil {
+		return conn
+	}
+
+	return c.copies.Serve(&conn)
 }
 
 // enlist builds the source of one account and lists it in registry with its player. Startup

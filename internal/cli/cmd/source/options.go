@@ -98,7 +98,7 @@ func (o *options) managerFor(sess *session.Session) *manager.Manager {
 			return resume.Forget(ctx, sess.Store, key)
 		},
 		Creds: secrets.NewHolder(nil, o.Secrets, nil), HTTP: o.HTTP, DB: sess.Store, Settings: sess.Settings,
-		Kinds: o.Kinds,
+		Kinds: o.Kinds, Copies: nil,
 	})
 }
 

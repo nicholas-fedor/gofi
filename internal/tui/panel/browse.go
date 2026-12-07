@@ -124,7 +124,7 @@ func (p *Panel) LandScan(msg *ask.ScannedMsg) tea.Cmd {
 		return nil
 	}
 
-	return tea.Batch(p.sources.CountLocal(p.run), p.relistLocal())
+	return tea.Batch(p.sources.CountLocal(p.run), p.RelistChanged(source.LocalKey))
 }
 
 // OpenAddMenu opens the add source menu over the Sources view, with the cursor on its first kind.
@@ -167,6 +167,30 @@ func (p *Panel) RefreshSource() tea.Cmd {
 	p.sources.Refresh()
 
 	return p.relist(view.Refreshed)
+}
+
+// RelistChanged lists a source again after its listings changed behind it: a scan changed the
+// index of the local files, or gofi made a new copy of a music server's listings.
+//
+// Unlike a refresh, the cursor and the scroll position stay. The cursor goes back to its album once
+// the album's row loads. An open album detail loads its tracks again. The Artists or Tracks view,
+// while it shows, lists the source again from the top.
+//
+// Parameters:
+//   - key: the key of the source whose listings changed.
+//
+// Returns:
+//   - tea.Cmd: the commands for the pages around the cursor and the album's tracks, or nil
+//     while another source is the active one.
+func (p *Panel) RelistChanged(key string) tea.Cmd {
+	src, ok := p.sources.Active()
+	if !ok || src.Key != key {
+		return nil
+	}
+
+	p.sources.Bump()
+
+	return p.relist(view.Rescanned)
 }
 
 // OpenArtist shows an artist's albums.
@@ -349,25 +373,4 @@ func (p *Panel) landTracks(msg *active.TracksMsg) tea.Cmd {
 		// The album plays or joins the queue.
 		return nil
 	}
-}
-
-// relistLocal lists the local files again after a scan changed the index, while they are the
-// active source.
-//
-// Unlike a refresh, the cursor and the scroll position stay. The cursor goes back to its album once
-// the album's row loads. An open album detail loads its tracks again. The Artists or Tracks view,
-// while it shows, lists the files again from the top.
-//
-// Returns:
-//   - tea.Cmd: the commands for the pages around the cursor and the album's tracks, or nil
-//     while the local files are not the active source.
-func (p *Panel) relistLocal() tea.Cmd {
-	src, ok := p.sources.Active()
-	if !ok || src.Key != source.LocalKey {
-		return nil
-	}
-
-	p.sources.Refresh()
-
-	return p.relist(view.Rescanned)
 }

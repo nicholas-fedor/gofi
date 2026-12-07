@@ -39,7 +39,10 @@ type Fake struct {
 	transcodes []int
 	// scrobbles lists the scrobble calls, in order.
 	scrobbles []Scrobble
-	// mu guards flac, ranges, transcodes and scrobbles.
+	// calls lists the API calls the server answered, in order: each call's method, and the list
+	// type of a getAlbumList2 call after a space.
+	calls []string
+	// mu guards flac, ranges, transcodes, scrobbles and calls.
 	mu sync.Mutex
 	// flac reports whether every song is a FLAC file without a seek table, rather than a WAV
 	// file.
@@ -130,7 +133,7 @@ const (
 func New(albums []fixture.Album) *Fake {
 	fake := &Fake{
 		server: nil, User: fakeUser, Password: Password, APIKey: subsonicAPIKey, albums: albums, ranges: nil,
-		transcodes: nil, scrobbles: nil, mu: sync.Mutex{}, flac: false,
+		transcodes: nil, scrobbles: nil, calls: nil, mu: sync.Mutex{}, flac: false,
 	}
 
 	mux := http.NewServeMux()
@@ -139,6 +142,19 @@ func New(albums []fixture.Album) *Fake {
 	fake.server = httptest.NewServer(mux)
 
 	return fake
+}
+
+// Calls returns the API calls the server answered, such as getScanStatus, which only a copy of
+// the server's listings starts with.
+//
+// Returns:
+//   - []string: each call's method, in order. A getAlbumList2 call names its list type after a
+//     space, such as getAlbumList2 byYear.
+func (s *Fake) Calls() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return slices.Clone(s.calls)
 }
 
 // Close stops the server.
@@ -198,9 +214,18 @@ func (s *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 
 	method := strings.TrimSuffix(req.PathValue("method"), ".view")
 
+	s.mu.Lock()
+
+	s.calls = append(s.calls, strings.TrimSpace(method+" "+query.Get("type")))
+	s.mu.Unlock()
+
 	switch method {
 	case "ping":
 		writeSubsonic(resp, ok(nil))
+	case "getScanStatus":
+		writeSubsonic(resp, ok(map[string]any{"scanStatus": map[string]any{
+			"scanning": false, "count": 0, "lastScan": CatalogScanned,
+		}}))
 	case "getAlbumList2":
 		s.albumList(resp, query)
 	case "getAlbum":

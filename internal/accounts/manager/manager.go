@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/accounts/mirror"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -59,6 +60,9 @@ type Options struct {
 	// Kinds sign in to the sources of each kind and build their servers, by kind, such as
 	// [accounts.KindSubsonic].
 	Kinds map[string]accounts.Kind
+	// Copies keeps the copies of the music servers' listings current, which the servers added or
+	// edited then list from. It is nil for a command that runs without the running gofi.
+	Copies *mirror.Keeper
 }
 
 // nameSuffixStart is the number the second source of a name ends in.
@@ -75,7 +79,7 @@ const nameSuffixStart = 2
 func New(opts *Options) *Manager {
 	return &Manager{
 		registry: opts.Registry, removed: opts.Removed, creds: opts.Creds, http: opts.HTTP,
-		db: opts.DB, cfg: opts.Settings, connector: NewConnector(opts.Kinds),
+		db: opts.DB, cfg: opts.Settings, connector: NewConnector(opts.Kinds).Mirrored(opts.Copies),
 	}
 }
 

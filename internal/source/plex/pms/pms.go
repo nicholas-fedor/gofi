@@ -37,6 +37,12 @@ type Section struct {
 	Title string `json:"title"`
 	// Type is the library type, artist for music.
 	Type string `json:"type"`
+	// ContentChangedAt changes when the library's content does, as the server counts it.
+	ContentChangedAt int64 `json:"contentChangedAt"`
+	// ScannedAt is when the server last scanned the library, in epoch seconds.
+	ScannedAt int64 `json:"scannedAt"`
+	// Refreshing reports whether the server scans the library now.
+	Refreshing bool `json:"refreshing"`
 }
 
 // Media is one encoding of a track.

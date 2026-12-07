@@ -18,7 +18,7 @@ See [Sources](/sources/).
 
 ## Does gofi Copy My Server's Library?
 
-No. Only your local folders are indexed. Servers, YouTube and SoundCloud are browsed live, page by page, and gofi keeps what it fetched for up to 10 minutes while it runs. See [Sources](/sources/).
+It copies the lists, never the music. gofi keeps each server's album and track lists in its database, so they scroll as fast as your local files. It asks the server whether its library changed as it starts and every 15 minutes. Your music stays on the server and streams as you play it. YouTube and SoundCloud are browsed live, page by page. See [Sources](/sources/).
 
 ## Where Is the Configuration File?
 

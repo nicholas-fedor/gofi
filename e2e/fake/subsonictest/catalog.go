@@ -25,12 +25,16 @@ type Catalog struct {
 	// OpenSubsonic makes the ping report the OpenSubsonic extensions. It also makes search3 answer
 	// the query that matches everything with every song, as OpenSubsonic servers do.
 	OpenSubsonic bool
+	// Scanning makes getScanStatus say a scan runs.
+	Scanning bool
 }
 
 // The catalog's limits and credentials.
 const (
 	// CatalogKey is the API key the catalog's server accepts.
 	CatalogKey = "key-123"
+	// CatalogScanned is when the catalog says its last scan ended, in ISO 8601.
+	CatalogScanned = "2026-10-09T08:00:00Z"
 	// CatalogPlayed is when an OpenSubsonic catalog says the user last played each song played at
 	// least once, in ISO 8601.
 	CatalogPlayed = "2026-10-10T12:00:00Z"
@@ -76,6 +80,7 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 
 	handlers := map[string]func(http.ResponseWriter, url.Values){
 		"/rest/ping":          c.ping,
+		"/rest/getScanStatus": c.scanStatus,
 		"/rest/getArtists":    c.artistIndex,
 		"/rest/getAlbumList2": c.albumList,
 		"/rest/getAlbum":      c.album,
@@ -281,6 +286,18 @@ func (c Catalog) ping(resp http.ResponseWriter, _ url.Values) {
 	resp.Header().Set("Content-Type", "application/json")
 
 	_, _ = resp.Write(raw) //nolint:errcheck // A client that hung up needs no answer.
+}
+
+// scanStatus answers getScanStatus as Navidrome does: whether a scan runs, how many songs the
+// catalog holds and when its last scan ended.
+//
+// Parameters:
+//   - resp: the response.
+//   - _: unused, as the call takes no parameters.
+func (c Catalog) scanStatus(resp http.ResponseWriter, _ url.Values) {
+	WriteReply(resp, "scanStatus", map[string]any{
+		"scanning": c.Scanning, "count": c.Albums * songsPerAlbum, "lastScan": CatalogScanned,
+	})
 }
 
 // scrobble answers a play report for a numbered album's song, or error 70 for any other song.

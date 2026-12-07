@@ -24,7 +24,7 @@ These work in the Albums, Artists, Tracks and Playlists views. The album detail 
 
 `↑` `↓` or `j` `k` move in the menu, `enter` switches to the source, and `esc` or `ctrl+s` closes it. In the Albums view, `ctrl+o` switches from it to the sort menu. A click on the source picker in the panel's border opens the menu too.
 
-Servers are browsed live: gofi asks the server for each page as you scroll, and keeps what it fetched for up to 10 minutes. `ctrl+r` drops that and asks again, which is also how you retry a listing that failed.
+A server's albums, artists and tracks list from the copy gofi keeps of them, which it checks against the server as it starts and every 15 minutes. `ctrl+r` copies the lists again whatever the server says. That is how you pick up a track you retagged right away, since a change that leaves its album as it was is not noticed on its own. `ctrl+r` is also how you retry a listing that failed.
 
 In the full layout, the sidebar lists the sources under **SOURCES** too, each with [a count that follows the open view](/tui/#sidebar-counts). A click on one, or `enter` on it once `tab` has moved the [focus](/tui/keys/#panel-focus) to the sidebar, browses it. A click on YouTube or SoundCloud opens the Playlists view on it. While the Playlists view shows, a click on a server lists its playlists, and a click on Local opens the Albums view.
 
@@ -106,7 +106,7 @@ One filter applies at a time: a genre, a decade or an artist's albums replaces t
 | `× load failed · ctrl+r`           | A page did not load. Press `ctrl+r` to try again |
 | `No albums yet`                    | The source has no albums                         |
 
-The local files load the rows on screen as you scroll, since each page reads straight from the index. A server's lists load in pages of 500. Once the first page is in and the server has said how many albums it holds, gofi loads the rest in the background, one page at a time, starting from the rows on screen, up to 50,000 rows. A page the screen needs goes first. gofi keeps what it loaded until you switch sources, refresh or change the order, so a list you have scrolled through once shows at once from then on. The Artists, Tracks and Playlists views load the same way. When the TUI starts, gofi asks each server for the first page of its albums in the background, so a server's albums show at once when you first open it.
+Every list loads the rows on screen as you scroll. The local files read each page straight from the index, and a server's albums, artists and tracks read it from gofi's copy of the server's lists. gofi asks the server itself, in pages of 500, for what the copy does not hold. That is every list until the first copy is finished, the albums of a genre or a decade, the orders by plays and at random, and playlists. It keeps those answers for up to 10 minutes.
 
 ## Album Detail
 

@@ -743,3 +743,21 @@ func TestServerListingFailures(t *testing.T) {
 	require.ErrorContains(t, err, "connection refused")
 	assert.Equal(t, 1, count.calls("/rest/getArtists"))
 }
+
+// TestServerMarker covers what the server says of its library: when it last scanned and how many
+// songs the scan counted, and that it is busy while a scan runs.
+func TestServerMarker(t *testing.T) {
+	t.Parallel()
+
+	server, count := connected(t, subsonictest.Catalog{Albums: 3})
+
+	marker, err := server.Marker(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, subsonictest.CatalogScanned+"/6", marker)
+	assert.Equal(t, 1, count.calls("/rest/getScanStatus"))
+
+	scanning, _ := connected(t, subsonictest.Catalog{Albums: 3, Scanning: true})
+
+	_, err = scanning.Marker(t.Context())
+	require.ErrorIs(t, err, source.ErrLibraryBusy)
+}

@@ -66,6 +66,13 @@ type SearchMsg struct {
 	On bool
 }
 
+// MirroredMsg reports that gofi made a new copy of a music server's listings, which hold other
+// rows than before.
+type MirroredMsg struct {
+	// Key is the server's source.
+	Key string
+}
+
 // Follow hands a program what reaches the TUI from outside it while the program runs, each as its
 // message: a [StateMsg] for each playback snapshot, the settings' messages after each change of the
 // settings, an [ask.ListedMsg] for each listing of the source registry, and the message of each change
@@ -186,6 +193,8 @@ func messageOf(change *changes.Change) tea.Msg {
 		return ask.WatchMsg{Status: change.Watch}
 	case changes.KindScrobble:
 		return ScrobbleMsg(change.Scrobble)
+	case changes.KindMirrored:
+		return MirroredMsg{Key: change.Key}
 	default:
 		return nil
 	}

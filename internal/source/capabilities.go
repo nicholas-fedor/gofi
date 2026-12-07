@@ -142,6 +142,10 @@ var ErrNoArt = errors.New("no cover art")
 // errNoLinks is returned for links while no listed source reads them.
 var errNoLinks = errors.New("no source plays links: turn YouTube on with gofi source add youtube")
 
+// ErrLibraryBusy is returned by a server's marker while the server scans its library, when a
+// listing read now could hold half of the scan's changes.
+var ErrLibraryBusy = errors.New("the server is scanning its library")
+
 // ErrUnknownTrack is returned by a server's play report, play count or lyrics when the server does
 // not have the track it names, so asking again cannot succeed.
 var ErrUnknownTrack = errors.New("the server does not have the track")

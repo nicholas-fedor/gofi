@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -195,6 +197,41 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 // Forget drops the music sections the server keeps, so its next listings ask for them again.
 func (s *server) Forget() {
 	s.sections.Forget()
+}
+
+// Marker returns what the server's music libraries say of their content: each library's key with
+// the value the server changes when the library's content does and the time of its last scan. It
+// asks the server each time.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//
+// Returns:
+//   - string: the marker.
+//   - error: [source.ErrLibraryBusy] while the server scans a music library, or the call failure.
+func (s *server) Marker(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	sections, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Section, error) {
+		return server.MusicSections(ctx)
+	})
+	if err != nil {
+		return "", err
+	}
+
+	marks := make([]string, 0, len(sections))
+
+	for i := range sections {
+		if sections[i].Refreshing {
+			return "", source.ErrLibraryBusy
+		}
+
+		marks = append(marks, sections[i].Key+":"+strconv.FormatInt(sections[i].ContentChangedAt, 10)+
+			":"+strconv.FormatInt(sections[i].ScannedAt, 10))
+	}
+
+	return strings.Join(marks, ","), nil
 }
 
 // Orders returns the orders the server lists in beyond the album orders every server offers:

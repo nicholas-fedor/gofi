@@ -413,3 +413,32 @@ func TestSourceFFmpegFormats(t *testing.T) {
 
 	assert.Equal(t, []string{api.FFmpegContainers, api.StreamContainers}, containers)
 }
+
+// TestServerMarker covers what the server says of its library: how many albums and tracks it
+// holds with the newest of each, in two requests. Another album changes it, and a refused token
+// fails it.
+func TestServerMarker(t *testing.T) {
+	t.Parallel()
+
+	server, count := connected(t, jellyfintest.Catalog{Albums: 2}, jellyfintest.CatalogToken)
+	ctx := t.Context()
+
+	marker, err := server.Marker(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 2, count.total())
+
+	again, err := server.Marker(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, marker, again)
+
+	grown, _ := connected(t, jellyfintest.Catalog{Albums: 3}, jellyfintest.CatalogToken)
+
+	more, err := grown.Marker(ctx)
+	require.NoError(t, err)
+	assert.NotEqual(t, marker, more)
+
+	refused, _ := connected(t, jellyfintest.Catalog{Albums: 2}, "wrong")
+
+	_, err = refused.Marker(ctx)
+	require.ErrorIs(t, err, source.ErrSignIn)
+}

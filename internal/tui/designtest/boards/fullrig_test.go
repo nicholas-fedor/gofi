@@ -230,7 +230,7 @@ func searchModel(t *testing.T) *rig.Rig {
 		srcs = append(srcs, source.Connection{
 			Player: source.Player{}, Browser: rig.ListingBrowser(entry.key, 30, 30), Artists: nil, Tracks: nil,
 			Lists: nil, Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}, Link: nil,
-			Art: nil, Avail: nil, Refresh: nil, Test: nil, Err: nil, Key: entry.key, Name: entry.name,
+			Art: nil, Avail: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil, Key: entry.key, Name: entry.name,
 			Kind: "subsonic", Label: "Subsonic", Host: "", Sorts: catalog.AlbumSorts(), Status: source.StatusUnchecked,
 			InSearch: entry.inSearch, PlaylistsOnly: false,
 		})

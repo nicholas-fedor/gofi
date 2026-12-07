@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
@@ -204,6 +205,49 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 // Forget drops nothing, since the server answers each listing in one request and keeps no
 // lookups between requests.
 func (*server) Forget() {}
+
+// Marker returns how many albums and tracks the server holds with the newest of each, which
+// change when music is added or removed. The server names no time its library last changed, so a
+// change to the tags of music it already held leaves the marker as it is.
+//
+// Parameters:
+//   - ctx: bounds the two requests, within the API timeout.
+//
+// Returns:
+//   - string: the marker.
+//   - error: the call failure.
+func (s *server) Marker(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	albums, albumTotal, err := s.client.Albums(ctx, s.userID, catalog.AlbumQuery{
+		Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: catalog.SortAdded, Reversed: false,
+	})
+	if err != nil {
+		return "", err
+	}
+
+	tracks, trackTotal, err := s.client.Tracks(ctx, s.userID, &catalog.TrackQuery{
+		Offset: 0, Limit: 1, Sort: catalog.TrackAdded, Reversed: false,
+	})
+	if err != nil {
+		return "", err
+	}
+
+	marker := strconv.Itoa(albumTotal) + "/" + strconv.Itoa(trackTotal)
+
+	var markerSb239 strings.Builder
+
+	for _, newest := range [][]api.Item{albums, tracks} {
+		if len(newest) > 0 {
+			markerSb239.WriteString("/" + newest[0].ID)
+		}
+	}
+
+	marker += markerSb239.String()
+
+	return marker, nil
+}
 
 // Source returns the playback source.
 //

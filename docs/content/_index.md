@@ -6,7 +6,7 @@ cascade:
   type: docs
 ---
 
-**gofi** plays your local music, your Navidrome, Jellyfin and Plex servers, internet radio, podcasts, YouTube, YouTube Music and SoundCloud from one terminal window. Local files are indexed into a small database. Servers and streaming services are browsed live, and a search asks every source at once.
+**gofi** plays your local music, your Navidrome, Jellyfin and Plex servers, internet radio, podcasts, YouTube, YouTube Music and SoundCloud from one terminal window. Local files are indexed into a small database. gofi keeps a copy of each server's album and track lists there too, so they scroll as fast as your own files. Streaming services are browsed live, and a search asks every source at once.
 
 ```bash
 gofi

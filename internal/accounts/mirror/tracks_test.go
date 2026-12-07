@@ -50,14 +50,6 @@ func TestTracks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Song 1 of Album 00", byTitle.Items[0].Title)
 
-	ofAlbum, err := c.AlbumTracks(t.Context(), "al-05")
-	require.NoError(t, err)
-	assert.Equal(t, tracks[15:18], ofAlbum)
-
-	none, err := c.AlbumTracks(t.Context(), "al-missing")
-	require.NoError(t, err)
-	assert.Empty(t, none)
-
 	_, err = c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackAdded})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort, "a copy does not keep when a track was added")
 }
