@@ -53,7 +53,8 @@ func newPassphrasePrompt(
 // Returns:
 //   - error: the last failure, the context's end, or nil once the file opened.
 func (p *passphrasePrompt) Run() error {
-	in, ok := p.in.(*os.File)
+	// The terminal the TUI hands over is a file or reads one. Any other reader has no terminal.
+	in, ok := p.in.(secrets.AnswerInput)
 	if !ok {
 		in = os.Stdin
 	}

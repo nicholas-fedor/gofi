@@ -118,7 +118,8 @@ func runProgram(ctx context.Context, model Hosted, term *tty.Terminal, route *ro
 }
 
 // programOptions returns the options of the program that runs the model: its context, the
-// model's filter and, on an attached terminal, that terminal with its environment and size.
+// model's filter and, on an attached terminal, that terminal with its environment and size. The
+// program reads a terminal through an input that makes every mouse report readable.
 //
 // Parameters:
 //   - running: the program's context.
@@ -141,11 +142,17 @@ func programOptions(
 	)
 
 	if term == nil {
+		// A program given no input reads the standard input, or opens the terminal itself when the
+		// standard input is none.
+		if readsTerminal(os.Stdin) {
+			options = append(options, tea.WithInput(newInput(os.Stdin)))
+		}
+
 		return options, os.Stdout, nil
 	}
 
 	options = append(options,
-		tea.WithInput(term.In), tea.WithOutput(term.Out), tea.WithEnvironment(term.Env),
+		tea.WithInput(newInput(term.In)), tea.WithOutput(term.Out), tea.WithEnvironment(term.Env),
 		tea.WithWindowSize(term.Size.Width, term.Size.Height), tea.WithoutSignalHandler(),
 	)
 

@@ -19,6 +19,16 @@ import (
 // Asker returns a prompter for one question, such as "Passphrase: ".
 type Asker func(label string) Prompter
 
+// AnswerInput is where a [TerminalAsker] reads its answers: a file, or a reader in front of one.
+type AnswerInput interface {
+	io.Reader
+	// Fd returns the descriptor of the file behind the input, which says whether it is a terminal.
+	//
+	// Returns:
+	//   - uintptr: the descriptor.
+	Fd() uintptr
+}
+
 // The prompts for a new secrets file's passphrase.
 const (
 	// newPassphraseLabel asks for the passphrase of a new secrets file.
@@ -153,7 +163,7 @@ func PassphraseFailure(err error) error {
 //
 // Returns:
 //   - Asker: the asker.
-func TerminalAsker(in *os.File, out io.Writer) Asker {
+func TerminalAsker(in AnswerInput, out io.Writer) Asker {
 	lines := bufio.NewReader(in)
 
 	return func(label string) Prompter {
