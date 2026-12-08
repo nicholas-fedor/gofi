@@ -206,9 +206,9 @@ func BenchmarkRescan(b *testing.B) {
 	}
 }
 
-// BenchmarkKnownUnder measures reading the index's entries for one album folder of a music
-// folder of 20,000 tracks, which a scan of the folder a watch event names does first.
-func BenchmarkKnownUnder(b *testing.B) {
+// BenchmarkEntriesUnder measures reading the index's entries for one album folder of a music
+// folder of 20,000 tracks, which a scan of the folder a watch event names does as it walks it.
+func BenchmarkEntriesUnder(b *testing.B) {
 	db := newStore(b)
 	scanner := New(db)
 
@@ -229,9 +229,10 @@ func BenchmarkKnownUnder(b *testing.B) {
 	b.ReportAllocs()
 
 	for b.Loop() {
-		known, err := scanner.knownUnder(b.Context(), "/music", "Artist 010/Album 0105")
-		require.NoError(b, err)
-		require.Len(b, known, 10)
+		held := scanner.entriesUnder("/music", "Artist 010/Album 0105")
+
+		require.NoError(b, held.rest(b.Context()))
+		require.Len(b, held.gone, 10)
 	}
 }
 

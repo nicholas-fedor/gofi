@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -307,6 +308,71 @@ func TestRescanIsIncremental(t *testing.T) {
 	assert.Equal(t, 1, res.Removed)
 	assert.Equal(t, 2, res.Unchanged)
 	assert.Equal(t, 3, trackCount(t, db))
+}
+
+// TestRescanLargeFolder covers rescans of a folder of more tracks than one read of the index
+// returns, among folders and files whose names start alike, which sort differently by name than
+// by path. Each rescan finds every unchanged file's entry, so it reads no file again and removes
+// no track. It removes only the tracks of the files that are gone, and adds the new file.
+func TestRescanLargeFolder(t *testing.T) {
+	t.Parallel()
+
+	root := filepath.Join(t.TempDir(), "music")
+	named := []string{
+		"Album/01.flac", "Album (Deluxe)/01.flac", "Album (Deluxe)/02.flac", "Album.flac", "Album0/01.flac",
+		"Album-live/01.flac", "a b/x.flac", "a/x.flac", "a.flac", "a0.flac", "a/b c/y.flac", "a/b/y.flac", "a/b.flac",
+	}
+
+	const many = 2*entryPage + 100
+
+	files := make([]string, 0, len(named)+many)
+	files = append(files, named...)
+
+	for i := range many {
+		files = append(files, fmt.Sprintf("Many/%04d.flac", i))
+	}
+
+	for _, rel := range files {
+		path := filepath.Join(root, filepath.FromSlash(rel))
+
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+		require.NoError(t, os.WriteFile(path, []byte("audio"), 0o600))
+	}
+
+	db := newStore(t)
+	scanner := New(db)
+	scanner.reader = func(_ context.Context, dir *os.Root, queued job) (local.Track, error) {
+		info, err := dir.Stat(queued.rel)
+		if err != nil {
+			return local.Track{}, err
+		}
+
+		return local.Track{
+			Path: queued.path, Title: queued.rel, Codec: "flac", Size: info.Size(), ModTime: info.ModTime(),
+		}, nil
+	}
+
+	res, err := scanner.Scan(t.Context(), []string{root})
+	require.NoError(t, err)
+	assert.Equal(t, source.ScanResult{Added: len(files)}, res)
+
+	res, err = scanner.Scan(t.Context(), []string{root})
+	require.NoError(t, err)
+	assert.Equal(t, source.ScanResult{Unchanged: len(files)}, res)
+
+	res, err = scanner.ScanDirs(t.Context(), root, []string{filepath.Join(root, "a"), filepath.Join(root, "Many")})
+	require.NoError(t, err)
+	assert.Equal(t, source.ScanResult{Unchanged: many + 4}, res)
+
+	require.NoError(t, os.RemoveAll(filepath.Join(root, "Album (Deluxe)")))
+	require.NoError(t, os.Remove(filepath.Join(root, "a.flac")))
+	require.NoError(t, os.Remove(filepath.Join(root, "Many", "0500.flac")))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "Many", "0500a.flac"), []byte("audio"), 0o600))
+
+	res, err = scanner.Scan(t.Context(), []string{root})
+	require.NoError(t, err)
+	assert.Equal(t, source.ScanResult{Added: 1, Removed: 4, Unchanged: len(files) - 4}, res)
+	assert.Equal(t, len(files)-3, trackCount(t, db))
 }
 
 // TestMissingRootKeepsTracks covers a root that disappears, as when a drive is

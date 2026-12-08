@@ -87,9 +87,9 @@ func TestIndexFailures(t *testing.T) {
 			call: func(ctx context.Context, s *Scanner) error { return s.saveRefreshed(ctx, []outcome{gains}) },
 		},
 		{
-			name: "known", broken: "DROP TABLE tracks",
+			name: "entries", broken: "DROP TABLE tracks",
 			call: func(ctx context.Context, s *Scanner) error {
-				_, err := s.known(ctx, "/music")
+				_, err := s.entriesUnder("/music", ".").peek(ctx)
 
 				return err
 			},
@@ -97,7 +97,7 @@ func TestIndexFailures(t *testing.T) {
 		{
 			name: "prune", broken: "DROP TABLE tracks",
 			call: func(ctx context.Context, s *Scanner) error {
-				_, err := s.prune(ctx, map[string]indexed{"/music/a.flac": {}}, map[string]bool{})
+				_, err := s.prune(ctx, []string{"/music/a.flac"})
 
 				return err
 			},

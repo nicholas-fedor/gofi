@@ -4,25 +4,26 @@
 package scanner
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
-// walker visits the files of one folder and queues the ones that changed, and the unchanged
-// ones whose header or loudness tags were never read.
+// walker visits the files of one folder in the order the index lists their paths. It queues the
+// ones that changed, and the unchanged ones whose header or loudness tags were never read.
 type walker struct {
-	// known is the index's entry for every track under the folder, by path.
-	known map[string]indexed
+	// index is the index's entries for the tracks under the folder, in path order.
+	index *entries
 	// playable reports whether a file name is one the scanner reads.
 	playable func(name string) bool
 	// found is called for each audio file the walk comes to, changed or not.
 	found func()
-	seen  map[string]bool
 	jobs  chan<- job
 	root  string
 	// start is the folder the walk starts from, inside root, with forward slashes: "." for root
@@ -33,12 +34,13 @@ type walker struct {
 	incomplete bool
 }
 
-// newWalker returns a walker for the folder root that queues files changed since known. It
-// walks the whole folder unless its start is set to a folder inside it.
+// newWalker returns a walker for the folder root that queues the files that changed since the
+// index's entries were written. It walks the whole folder unless its start is set to a folder
+// inside it.
 //
 // Parameters:
 //   - root: the folder being walked.
-//   - known: the index's entry for every track under root.
+//   - index: the index's entries for the tracks the walk covers.
 //   - jobs: where changed files are queued.
 //   - playable: reports whether a file name is one the scanner reads.
 //   - found: is called for each audio file the walk comes to, changed or not.
@@ -46,13 +48,12 @@ type walker struct {
 // Returns:
 //   - *walker: a walker that has seen nothing yet.
 func newWalker(
-	root string, known map[string]indexed, jobs chan<- job, playable func(name string) bool, found func(),
+	root string, index *entries, jobs chan<- job, playable func(name string) bool, found func(),
 ) *walker {
 	return &walker{
-		known:      known,
+		index:      index,
 		playable:   playable,
 		found:      found,
-		seen:       make(map[string]bool),
 		jobs:       jobs,
 		root:       root,
 		start:      ".",
@@ -62,18 +63,64 @@ func newWalker(
 	}
 }
 
+// descend visits an entry and, when it is a folder the scan reads, everything under it. A
+// folder's entries are visited in the order the index lists the paths under them.
+//
+// Parameters:
+//   - ctx: stops the walk.
+//   - dir: the folder being scanned.
+//   - rel: the entry's path inside the folder, with forward slashes.
+//   - entry: the entry.
+//
+// Returns:
+//   - error: what stops the walk, or nil.
+func (w *walker) descend(ctx context.Context, dir *os.Root, rel string, entry fs.DirEntry) error {
+	err := w.visit(ctx, dir, rel, entry, nil)
+	if err != nil || !entry.IsDir() {
+		if entry.IsDir() && errors.Is(err, fs.SkipDir) {
+			return nil
+		}
+
+		return err
+	}
+
+	children, err := readDir(dir, rel)
+	if err != nil {
+		err = w.visit(ctx, dir, rel, entry, err)
+		if err != nil {
+			return err
+		}
+	}
+
+	slices.SortFunc(children, inPathOrder)
+
+	for _, child := range children {
+		under := child.Name()
+		if rel != "." {
+			under = rel + "/" + under
+		}
+
+		err = w.descend(ctx, dir, under, child)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // queue sends a file the scan reads to the workers to be read whole when it changed since the
 // last scan. It sends an unchanged file whose header or loudness tags were never read, to read only
 // those. A file that cannot be found is an error of the walk, which goes on.
 //
 // Parameters:
-//   - ctx: stops the walk while it waits for a worker.
+//   - ctx: stops the walk while it reads the index or waits for a worker.
 //   - dir: the folder being scanned.
 //   - rel: the file's path inside the folder.
 //   - entry: the file's entry in its folder.
 //
 // Returns:
-//   - error: ctx's error, or nil.
+//   - error: ctx's error or the failure to read the index, or nil.
 func (w *walker) queue(ctx context.Context, dir *os.Root, rel string, entry fs.DirEntry) error {
 	info, err := stat(dir, rel, entry)
 	if err != nil {
@@ -84,11 +131,13 @@ func (w *walker) queue(ctx context.Context, dir *os.Root, rel string, entry fs.D
 
 	path := filepath.Join(w.root, filepath.FromSlash(rel))
 
-	w.seen[path] = true
-
 	w.found()
 
-	old, existed := w.known[path]
+	old, existed, err := w.index.take(ctx, path)
+	if err != nil {
+		return err
+	}
+
 	queued := job{rel: rel, path: path, existed: existed, refresh: refresh{header: false, gain: false}}
 
 	if existed && old.version == (stamp{size: info.Size(), mtime: info.ModTime().UnixNano()}) {
@@ -136,6 +185,26 @@ func (w *walker) visit(ctx context.Context, dir *os.Root, rel string, entry fs.D
 	default:
 		return w.queue(ctx, dir, rel, entry)
 	}
+}
+
+// walk visits the walker's start and everything under it, files and folders alike. It visits
+// them in the order the index lists their paths, byte by byte, so each file meets its entry as
+// the walk reads the index from its first path to its last. A folder that cannot be read is
+// visited once more with the failure.
+//
+// Parameters:
+//   - ctx: stops the walk.
+//   - dir: the folder being scanned.
+//
+// Returns:
+//   - error: what stops the walk, or nil.
+func (w *walker) walk(ctx context.Context, dir *os.Root) error {
+	info, err := dir.Stat(w.start)
+	if err != nil {
+		return w.visit(ctx, dir, w.start, nil, err)
+	}
+
+	return w.descend(ctx, dir, w.start, fs.FileInfoToDirEntry(info))
 }
 
 // walkFailed handles an entry the walk could not read.
@@ -224,4 +293,75 @@ func audioFile(dir *os.Root, rel string, entry fs.DirEntry, playable func(name s
 
 		return info.Mode().IsRegular(), nil
 	}
+}
+
+// inPathOrder orders two entries of one folder as the index orders the paths under them. The
+// index compares whole paths byte by byte, where a separator follows a folder's name. So Album
+// (Deluxe) comes before Album when both are folders, as a space sorts before the separator.
+//
+// Parameters:
+//   - entry: an entry.
+//   - other: another entry of the same folder.
+//
+// Returns:
+//   - int: a negative number when the paths under entry come first, and a positive one when
+//     those under other do.
+func inPathOrder(entry, other fs.DirEntry) int {
+	name, otherName := entry.Name(), other.Name()
+	shared := min(len(name), len(otherName))
+
+	order := strings.Compare(name[:shared], otherName[:shared])
+	if order != 0 {
+		return order
+	}
+
+	return cmp.Compare(pathByte(entry, shared), pathByte(other, shared))
+}
+
+// pathByte returns the byte at a place in the paths the index holds under an entry, counted from
+// the start of the entry's name.
+//
+// Parameters:
+//   - entry: the entry.
+//   - at: the place, up to the length of the entry's name.
+//
+// Returns:
+//   - int: the byte of the name. After the name, it is the separator for a folder, and -1 for a
+//     file, whose path ends with its name.
+func pathByte(entry fs.DirEntry, at int) int {
+	name := entry.Name()
+
+	switch {
+	case at < len(name):
+		return int(name[at])
+	case entry.IsDir():
+		return filepath.Separator
+	default:
+		return -1
+	}
+}
+
+// readDir returns the entries of a folder inside a music folder, in no order.
+//
+// Parameters:
+//   - dir: the music folder.
+//   - rel: the folder's path inside it, with forward slashes.
+//
+// Returns:
+//   - []fs.DirEntry: the entries read, which a failure may cut short.
+//   - error: the failure to open or read the folder.
+func readDir(dir *os.Root, rel string) ([]fs.DirEntry, error) {
+	folder, err := dir.Open(rel)
+	if err != nil {
+		return nil, fmt.Errorf("open folder: %w", err)
+	}
+
+	defer folder.Close()
+
+	children, err := folder.ReadDir(-1)
+	if err != nil {
+		return children, fmt.Errorf("read folder: %w", err)
+	}
+
+	return children, nil
 }

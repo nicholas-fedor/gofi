@@ -122,81 +122,16 @@ func (s *Scanner) saveRefreshed(ctx context.Context, files []outcome) error {
 	return nil
 }
 
-// known returns the stored version of every track under root, and whether its header and its
-// loudness tags were read.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//   - root: the folder.
-//
-// Returns:
-//   - map[string]indexed: the index's entry for each track, by path.
-//   - error: the query failure.
-func (s *Scanner) known(ctx context.Context, root string) (map[string]indexed, error) {
-	return s.loadIndex(ctx, "SELECT path, size, mtime, probed, gain_read FROM tracks WHERE root = ?", root)
-}
-
-// loadIndex returns the index's entries a query selects, as known does.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//   - query: selects the path, size, mtime, probed and gain_read columns, in that order.
-//   - args: the query's arguments.
-//
-// Returns:
-//   - map[string]indexed: the index's entry for each track, by path.
-//   - error: the query failure.
-func (s *Scanner) loadIndex(ctx context.Context, query string, args ...any) (map[string]indexed, error) {
-	rows, err := s.db.Read().QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("load index: %w", err)
-	}
-
-	defer rows.Close()
-
-	known := make(map[string]indexed)
-
-	for rows.Next() {
-		var (
-			path  []byte
-			entry indexed
-		)
-
-		err = rows.Scan(&path, &entry.version.size, &entry.version.mtime, &entry.probed, &entry.gainRead)
-		if err != nil {
-			return nil, fmt.Errorf("load index: %w", err)
-		}
-
-		known[string(path)] = entry
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("load index: %w", err)
-	}
-
-	return known, nil
-}
-
-// prune removes known tracks that were not seen.
+// prune removes the tracks of files a walk did not find.
 //
 // Parameters:
 //   - ctx: bounds the transaction.
-//   - known: the index's entry for every track under the folder, by path.
-//   - seen: the paths the walk found.
+//   - gone: the paths of the tracks.
 //
 // Returns:
 //   - int: how many tracks were removed.
 //   - error: the write failure.
-func (s *Scanner) prune(ctx context.Context, known map[string]indexed, seen map[string]bool) (int, error) {
-	var gone []string
-
-	for path := range known {
-		if !seen[path] {
-			gone = append(gone, path)
-		}
-	}
-
+func (s *Scanner) prune(ctx context.Context, gone []string) (int, error) {
 	if len(gone) == 0 {
 		return 0, nil
 	}

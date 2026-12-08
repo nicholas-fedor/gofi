@@ -217,7 +217,7 @@ func TestSubtrees(t *testing.T) {
 func TestWalkFailedStart(t *testing.T) {
 	t.Parallel()
 
-	walk := newWalker("/music", map[string]indexed{}, make(chan job), func(string) bool { return true }, func() {})
+	walk := newWalker("/music", heldEntries(t, "/music", nil), make(chan job), func(string) bool { return true }, func() {})
 	walk.start = "gone"
 
 	require.NoError(t, walk.walkFailed("gone", os.ErrNotExist))

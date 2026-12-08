@@ -77,6 +77,41 @@ func FuzzReadTags(f *testing.F) {
 	})
 }
 
+// FuzzInPathOrder checks that two entries of one folder sort as the paths under them do: a
+// folder by its name and the separator that follows it in those paths, and a file by its name.
+//
+// The seed corpus holds names where one starts with the other, as folders and as files, with the
+// next byte below, at and above the separator.
+func FuzzInPathOrder(f *testing.F) {
+	f.Add("Album", true, "Album (Deluxe)", true)
+	f.Add("Album", true, "Album.flac", false)
+	f.Add("Album", true, "Album0", true)
+	f.Add("a", false, "a b", true)
+	f.Add("a", true, "a", false)
+	f.Add("", true, "a", false)
+
+	f.Fuzz(func(t *testing.T, name string, dir bool, otherName string, otherDir bool) {
+		if strings.ContainsRune(name+otherName, filepath.Separator) {
+			t.Skip("a name holds no separator")
+		}
+
+		key := func(name string, dir bool) string {
+			if dir {
+				return name + string(filepath.Separator)
+			}
+
+			return name
+		}
+
+		want := strings.Compare(key(name, dir), key(otherName, otherDir))
+		got := inPathOrder(namedEntry{name: name, dir: dir}, namedEntry{name: otherName, dir: otherDir})
+
+		if (got < 0) != (want < 0) || (got > 0) != (want > 0) {
+			t.Fatalf("inPathOrder(%q, %t, %q, %t) = %d, want the sign of %d", name, dir, otherName, otherDir, got, want)
+		}
+	})
+}
+
 // FuzzLeadingNumber checks that a track or disc number parsed from a raw tag is never negative,
 // and that a number it finds is the one the text gives before any slash.
 //

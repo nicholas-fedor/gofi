@@ -248,18 +248,20 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *source.ScanRes
 
 	defer dir.Close()
 
-	known, err := s.known(ctx, root)
+	at := &tree{dir: dir, index: s.entriesUnder(root, "."), root: root, start: "."}
+
+	gone, err := at.emptied(ctx)
 	if err != nil {
 		return err
 	}
 
-	if emptied(dir, known) {
+	if gone {
 		res.Missing = append(res.Missing, root)
 
 		return nil
 	}
 
-	return s.scanTree(ctx, &tree{dir: dir, known: known, root: root, start: "."}, res, found)
+	return s.scanTree(ctx, at, res, found)
 }
 
 // work reads queued files: whole, or only what an unchanged file needs, its header or its

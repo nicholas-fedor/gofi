@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -24,8 +23,8 @@ import (
 type tree struct {
 	// dir is the music folder, opened.
 	dir *os.Root
-	// known is the index's entry for every track under start, by path.
-	known map[string]indexed
+	// index is the index's entries for the tracks under start, in path order.
+	index *entries
 	// root is the music folder's path, which the index holds its tracks under.
 	root string
 	// start is where the walk starts, inside root, with forward slashes: "." for root itself.
@@ -69,52 +68,30 @@ func (s *Scanner) ScanDirs(ctx context.Context, root string, paths []string) (so
 	found := s.counter()
 
 	for _, start := range starts {
-		known, err := s.knownUnder(ctx, root, start)
-		if err != nil {
-			return res, err
+		at := &tree{dir: dir, index: s.entriesUnder(root, start), root: root, start: start}
+
+		gone := false
+
+		if start == "." {
+			gone, err = at.emptied(ctx)
+			if err != nil {
+				return res, err
+			}
 		}
 
-		if start == "." && emptied(dir, known) {
+		if gone {
 			res.Missing = append(res.Missing, root)
 
 			continue
 		}
 
-		err = s.scanTree(ctx, &tree{dir: dir, known: known, root: root, start: start}, &res, found)
+		err = s.scanTree(ctx, at, &res, found)
 		if err != nil {
 			return res, err
 		}
 	}
 
 	return res, nil
-}
-
-// knownUnder returns the index's entry for every track under start inside root, as known does
-// for the whole folder. That is the track at start itself and every track whose path starts
-// with start and a separator. So a folder named Music2 is not taken for one inside Music.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//   - root: the music folder.
-//   - start: the folder or file inside root, with forward slashes, or "." for root itself.
-//
-// Returns:
-//   - map[string]indexed: the index's entry for each track, by path.
-//   - error: the query failure.
-func (s *Scanner) knownUnder(ctx context.Context, root, start string) (map[string]indexed, error) {
-	if start == "." {
-		return s.known(ctx, root)
-	}
-
-	at := filepath.Join(root, filepath.FromSlash(start))
-
-	// Paths stored as blobs compare byte by byte, so the paths under at sort from at and a
-	// separator up to at and the byte after the separator. The unary plus keeps SQLite from
-	// reading every track of root through its index, so it looks the paths up in theirs.
-	return s.loadIndex(ctx, `
-		SELECT path, size, mtime, probed, gain_read FROM tracks
-		WHERE +root = ? AND (path = ? OR (path >= ? AND path < ?))`,
-		root, []byte(at), []byte(at+string(filepath.Separator)), []byte(at+string(filepath.Separator+1)))
 }
 
 // scanTree walks one tree and indexes the files that changed: workers read them while one
@@ -150,13 +127,11 @@ func (s *Scanner) scanTree(ctx context.Context, at *tree, res *source.ScanResult
 
 	writer.Go(func() { writeErr = s.collect(ctx, outcomes, res) })
 
-	walk := newWalker(at.root, at.known, jobs, s.playable, found)
+	walk := newWalker(at.root, at.index, jobs, s.playable, found)
 
 	walk.start = at.start
 
-	walkErr := fs.WalkDir(at.dir.FS(), at.start, func(rel string, entry fs.DirEntry, err error) error {
-		return walk.visit(readCtx, at.dir, rel, entry, err)
-	})
+	walkErr := walk.walk(readCtx, at.dir)
 
 	close(jobs)
 	workers.Wait()
@@ -185,38 +160,45 @@ func (s *Scanner) scanTree(ctx context.Context, at *tree, res *source.ScanResult
 		return nil
 	}
 
-	removed, err := s.prune(ctx, at.known, walk.seen)
+	// The walk has passed every file, so the entries it has not come to are gone too.
+	err = at.index.rest(ctx)
+	if err != nil {
+		return err
+	}
+
+	removed, err := s.prune(ctx, at.index.gone)
 
 	res.Removed += removed
 
 	return err
 }
 
-// emptied reports whether a music folder holds nothing at all while the index holds tracks under
-// it, as the mount point of a share that is not mounted does: an empty folder on the local disk.
-// A scan takes it for missing rather than pruning every track of the share.
+// emptied reports whether a whole music folder holds nothing at all while the index holds tracks
+// under it, as the mount point of a share that is not mounted does: an empty folder on the local
+// disk. A scan takes it for missing rather than pruning every track of the share.
 //
 // Parameters:
-//   - dir: the music folder, opened.
-//   - known: the index's entry for every track under it.
+//   - ctx: bounds the read of the index.
 //
 // Returns:
 //   - bool: whether the folder is empty and the index holds tracks under it.
-func emptied(dir *os.Root, known map[string]indexed) bool {
-	if len(known) == 0 {
-		return false
+//   - error: the failure to read the index.
+func (t *tree) emptied(ctx context.Context) (bool, error) {
+	held, err := t.index.peek(ctx)
+	if err != nil || held == nil {
+		return false, err
 	}
 
-	folder, err := dir.Open(".")
+	folder, err := t.dir.Open(".")
 	if err != nil {
-		return false
+		return false, nil
 	}
 
 	defer folder.Close()
 
 	names, err := folder.Readdirnames(1)
 
-	return len(names) == 0 && errors.Is(err, io.EOF)
+	return len(names) == 0 && errors.Is(err, io.EOF), nil
 }
 
 // subtrees returns where the walks of a scan of paths inside root start. Each start is a path
