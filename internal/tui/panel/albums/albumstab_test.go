@@ -236,6 +236,33 @@ func TestGridCardZones(t *testing.T) {
 	}
 }
 
+// TestGridWheelBelowCards covers the wheel over the blank rows under the grid's last card row,
+// which are too few for another row of cards. The wheel scrolls the grid there as it does over a
+// card.
+func TestGridWheelBelowCards(t *testing.T) {
+	t.Parallel()
+
+	for _, size := range [][2]int{{120, 36}, {80, 24}} {
+		synctest.Test(t, func(t *testing.T) {
+			r, files, _ := mouseRig(t, size[0], size[1])
+			r.ClickText("▦ Grid")
+
+			main := layout.MainPanel(size[0], size[1])
+			col, blank := main.Col+main.Width/2, main.Row+main.Height-2
+			inside := []rune(r.Lines()[blank])[main.Col : main.Col+main.Width]
+			require.Empty(t, strings.Trim(string(inside), " │▐"), "the row is blank, %dx%d", size[0], size[1])
+
+			_, row := r.Cell(files.Listing[0].Title)
+			cols := gridCols(t, r, &files.Listing[0])
+
+			r.Wheel(col, blank, tea.MouseWheelDown)
+
+			_, below := r.Cell(files.Listing[cols].Title)
+			assert.Equal(t, row, below, "the wheel scrolls the grid a card row, %dx%d", size[0], size[1])
+		})
+	}
+}
+
 // TestNoAlbumsRow covers a source whose listing has no albums.
 //
 // The list and the grid show one row in text-dim that says so, in place of a blank table.

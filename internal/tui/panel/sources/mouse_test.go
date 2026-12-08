@@ -137,6 +137,7 @@ func TestSourcesRemoveClick(t *testing.T) {
 
 // TestSourcesScrollWindow covers the cards of a panel that fits two of the four:
 //   - the wheel over a card scrolls one card and leaves the cursor on its card.
+//   - the wheel scrolls a card over a card and over the blank part of the panel.
 //   - the scrollbar shows the cards from the one nearest the row it is moved to, kept within the
 //     cards there are.
 //   - another list's scrollbar is left to the caller.
@@ -154,6 +155,11 @@ func TestSourcesScrollWindow(t *testing.T) {
 	_, ok := s.Scroll(cardZone{Index: 0}, keymap.Down)
 	assert.True(t, ok)
 	assert.Equal(t, 1, s.top(s.visible, count))
+	assert.Zero(t, s.cursor)
+
+	_, ok = s.Scroll(view.BackgroundZone{}, keymap.Down)
+	assert.True(t, ok)
+	assert.Equal(t, 2, s.top(s.visible, count), "the wheel scrolls the cards over the blank part of the panel too")
 	assert.Zero(t, s.cursor)
 
 	_, ok = s.ScrollTo(scrollbar.To{ID: cardsBar{}, First: 2, Visible: 2 * card.Stride})

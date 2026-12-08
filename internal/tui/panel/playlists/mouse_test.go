@@ -165,6 +165,33 @@ func TestScrollToGrid(t *testing.T) {
 	assert.Zero(t, r.s.playlists.Cursor())
 }
 
+// TestScrollBackground covers the wheel over the blank part of the panel. While the grid shows, it
+// scrolls the grid a card row and leaves the cursor on its playlist. While the list shows, it is
+// left to the caller.
+func TestScrollBackground(t *testing.T) {
+	t.Parallel()
+
+	// height fits one card row, 13 rows tall, inside the border.
+	const height = 16
+
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+
+	_, ok := r.s.Scroll(view.BackgroundZone{}, keymap.Down)
+	assert.False(t, ok, "the list leaves its background to the caller")
+
+	r.s.grid.Key(keymap.ViewToggle, r.s.playlists)
+	r.s.grid.Fit(fullWidth, height)
+
+	cmd, ok := r.s.Scroll(view.BackgroundZone{}, keymap.Down)
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+
+	first, cards := r.s.grid.Span(fullWidth, height, r.s.playlists.Cursor(), r.s.playlists.Bound())
+	assert.Equal(t, cards, first, "the second card row shows")
+	assert.Zero(t, r.s.playlists.Cursor())
+}
+
 // TestContext covers a right click on a playlist's row or card selecting it and giving its title
 // with Open, Play, Shuffle and Add to queue. A playlist of a source's own has no Rename… or
 // Delete…. A zone that is not a playlist's has no menu. While the detail shows, a right click of

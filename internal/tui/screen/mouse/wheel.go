@@ -20,10 +20,11 @@ type sideways interface {
 	ScrollSideways(tag any, key string) (tea.Cmd, bool)
 }
 
-// mouseWheel handles a step of the wheel over the zone under the pointer. An open menu takes the
-// wheel over it and drops it elsewhere. While a dialog holds the pointer, the wheel moves through
-// its list when it has one, and does nothing else. A sideways step moves only through what lies
-// side by side in a view, such as the Artists view's columns.
+// mouseWheel handles a step of the wheel over the zone under the pointer, or over the main panel's
+// background where no zone lies. An open menu takes the wheel over it and drops it elsewhere.
+// While a dialog holds the pointer, the wheel moves through its list when it has one, and does
+// nothing else. A sideways step moves only through what lies side by side in a view, such as the
+// Artists view's columns.
 //
 // Parameters:
 //   - at: where the wheel turned and which way.
@@ -49,8 +50,9 @@ func (m *Mouse) mouseWheel(at tea.Mouse) tea.Cmd {
 	zone, _ := m.zones.At(at.X, at.Y)
 	width, height := m.size()
 	dialogHolds := m.dialogs.Holds(width, height)
+	tag := m.inPanel(zone.Tag, at.X, at.Y)
 
-	if cmd, ok := m.panel.MenuScroll(zone.Tag, key); ok {
+	if cmd, ok := m.panel.MenuScroll(tag, key); ok {
 		return cmd
 	}
 
@@ -58,15 +60,15 @@ func (m *Mouse) mouseWheel(at tea.Mouse) tea.Cmd {
 		return m.dialogs.Scroll(key, width, height)
 	}
 
-	if cmd, ok := m.barWheel(zone.Tag, key); ok {
+	if cmd, ok := m.barWheel(tag, key); ok {
 		return cmd
 	}
 
-	if cmd, ok := m.zoneScroll(zone.Tag, key); ok {
+	if cmd, ok := m.zoneScroll(tag, key); ok {
 		return cmd
 	}
 
-	cmd, _ := m.viewScroll(zone.Tag, key)
+	cmd, _ := m.viewScroll(tag, key)
 
 	return cmd
 }

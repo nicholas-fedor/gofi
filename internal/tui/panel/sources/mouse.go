@@ -196,9 +196,10 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.press(), true
 }
 
-// Scroll acts on a step of the wheel over a card: it scrolls the cards one card and leaves the
-// cursor on its card. Over the open add source menu, it moves the menu's cursor. While the menu
-// or the remove dialog shows, a step elsewhere does nothing.
+// Scroll acts on a step of the wheel over a card or the blank part of the panel around the cards.
+// It scrolls the cards one card and leaves the cursor on its card. Over the open add source menu,
+// it moves the menu's cursor. While the menu or the remove dialog shows, a step elsewhere does
+// nothing.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -220,7 +221,9 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	default:
 	}
 
-	if _, ok := tag.(cardZone); !ok {
+	switch tag.(type) {
+	case cardZone, view.BackgroundZone:
+	default:
 		return nil, false
 	}
 

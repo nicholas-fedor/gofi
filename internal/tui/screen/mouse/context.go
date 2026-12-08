@@ -71,11 +71,7 @@ func (m *Mouse) contextAt(col, row int, tag any) tea.Cmd {
 		return nil
 	}
 
-	if tag == nil && layout.Browses(layout.For(width, height)) && layout.MainPanel(width, height).Holds(col, row) {
-		tag = view.BackgroundZone{}
-	}
-
-	return m.panel.ContextClick(tag, col, row)
+	return m.panel.ContextClick(m.inPanel(tag, col, row), col, row)
 }
 
 // rightClick opens the context menu of the zone a right click hit, at the pointer.
@@ -133,4 +129,25 @@ func (m *Mouse) zoneContext(tag any, col, row int) bool {
 	}
 
 	return true
+}
+
+// inPanel returns the tag of the zone at a cell, or [view.BackgroundZone] for a cell of the main
+// panel that is in no zone. The view then handles a right click or the wheel there as one on its
+// background.
+//
+// Parameters:
+//   - tag: the tag of the zone at the cell, or nil for none.
+//   - col: the cell's column.
+//   - row: the cell's row.
+//
+// Returns:
+//   - any: the tag, or [view.BackgroundZone] for the main panel's background.
+func (m *Mouse) inPanel(tag any, col, row int) any {
+	width, height := m.size()
+
+	if tag == nil && layout.Browses(layout.For(width, height)) && layout.MainPanel(width, height).Holds(col, row) {
+		return view.BackgroundZone{}
+	}
+
+	return tag
 }
