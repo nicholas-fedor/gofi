@@ -80,7 +80,8 @@ type flight struct {
 
 // Cache defaults.
 const (
-	// defaultBudget is the default size of the cache, enough for about two thousand covers.
+	// defaultBudget is the default size of the cache, enough for about six hundred covers of 600
+	// pixels a side.
 	defaultBudget = 256 << 20
 	// defaultMissTTL is how long an album without a cover is remembered by default.
 	defaultMissTTL = 24 * time.Hour
