@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -240,6 +241,8 @@ type stoppingListener struct {
 	stop context.CancelFunc
 	// conn is the connection Accept hands over once.
 	conn net.Conn
+	// closed reports whether the server closed the listener.
+	closed atomic.Bool
 }
 
 // Accept stops the server, then hands over the connection the first time and fails after that.
@@ -256,11 +259,16 @@ func (l *stoppingListener) Accept() (net.Conn, error) {
 	return conn, nil
 }
 
-// Close does nothing, since the listener holds nothing.
-func (*stoppingListener) Close() error { return nil }
+// Close records that the server closed the listener.
+func (l *stoppingListener) Close() error {
+	l.closed.Store(true)
+
+	return nil
+}
 
 // TestServeAfterStop covers a server that accepts a connection after its context ended. It closes
-// the connection unanswered and returns.
+// the connection unanswered and returns with its listener closed, so no later client connects to
+// a socket nobody serves.
 func TestServeAfterStop(t *testing.T) {
 	t.Parallel()
 
@@ -269,7 +277,10 @@ func TestServeAfterStop(t *testing.T) {
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{Takeover: nil, Quit: nil, Log: &log})
 
-	require.NoError(t, srv.Serve(ctx, &stoppingListener{Listener: nil, stop: cancel, conn: server}))
+	ln := &stoppingListener{Listener: nil, stop: cancel, conn: server}
+
+	require.NoError(t, srv.Serve(ctx, ln))
+	assert.True(t, ln.closed.Load(), "the server closed its listener before it returned")
 
 	_, err := client.Write([]byte("{}\n"))
 	assert.ErrorIs(t, err, io.ErrClosedPipe, "the server closed the connection")

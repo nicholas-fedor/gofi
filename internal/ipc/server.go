@@ -110,6 +110,11 @@ func NewServer(opts *ServerOptions) *Server {
 // Returns:
 //   - error: the accept failure, or nil when ctx was canceled.
 func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
+	// The end of ctx closes ln, which ends a waiting Accept. Serve also closes ln as it returns,
+	// since it returns on a connection accepted after ctx ended, before that close may have run.
+	// A listener left open would leave its socket in place for clients that nobody answers.
+	defer func() { _ = ln.Close() }()
+
 	stop := context.AfterFunc(ctx, func() { _ = ln.Close() })
 	defer stop()
 
