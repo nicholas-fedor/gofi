@@ -12,7 +12,7 @@ import (
 )
 
 // TestSelection covers picking rows as a desktop list does:
-//   - the zero value picks nothing.
+//   - nothing is picked in the zero value.
 //   - a toggle picks a row, a second toggle drops it, and each sets the anchor.
 //   - a range runs from the anchor in place of what was picked, either way.
 //   - a range with nothing picked starts where it is told to.

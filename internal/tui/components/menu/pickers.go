@@ -229,7 +229,7 @@ func (p *Pickers) menuKey(key string) (tea.Cmd, bool) {
 }
 
 // open shows a picker's menu with the cursor on the entry in use: the listed source, or the order
-// the tab lists in. A sort menu with nothing to offer stays closed.
+// the tab lists in. A sort menu with nothing to offer does not open.
 //
 // Parameters:
 //   - which: the picker.

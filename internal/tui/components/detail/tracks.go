@@ -82,7 +82,7 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 // right-aligned after it, the title, and the length ending one cell before the border. The number
 // column widens for numbers longer than 3 cells, such as 1-01 on an album of several discs. It
 // then starts a cell further right, so a cell always parts the marker from the number, as the
-// two-disc album board shows. The title moves right with the number's end.
+// board of the two-disc album shows. The title moves right with the number's end.
 //
 // Parameters:
 //   - area: the part of the panel the table takes.
@@ -118,8 +118,8 @@ func TrackTable(area *layout.Rect, numbers []string) table.Table {
 }
 
 // drawTracks draws the header, the rule and the visible tracks. While the tracks load or after
-// they failed to, one row says so. So does a list that loaded empty when the page names its row.
-// A click on a track selects it, and a double-click plays from it.
+// they failed to, one row says so. A list that loaded empty has one row too, when the page has a
+// row for it. A click on a track selects it, and a double-click plays from it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -185,7 +185,7 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 }
 
 // noteOf returns the one row a detail shows in place of its tracks: that they failed to load, that
-// they are loading, or that the list holds nothing when the page names a row for that.
+// they are loading, or that the list is empty when the page has a row for that.
 //
 // Parameters:
 //   - page: what the panel shows.

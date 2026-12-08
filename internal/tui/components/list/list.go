@@ -19,7 +19,7 @@ import (
 // Parameters:
 //   - ctx: bounds the request.
 //   - offset: how many rows come before the page.
-//   - limit: the most rows the page holds.
+//   - limit: the most rows the page has.
 //
 // Returns:
 //   - catalog.Page[T]: the page.
@@ -46,9 +46,9 @@ type PageMsg[T any] struct {
 // List is a paged listing of one source under one generation: the rows that have loaded, the
 // cursor and the first visible row. Its pages load outside the update loop and come back as the
 // message its view wraps each [PageMsg] in, so no other view takes them. A page of another source
-// or generation is dropped, and so is one asked for before the list started its rows over. So the
-// pages of an old listing never land in a new one, and a view lists again, as in another order,
-// without a new generation.
+// or generation is dropped, and so is one asked for before the list started its rows over.
+// Dropping them means a new listing never takes a page of an old one, and a view lists again, as
+// in another order, without a new generation.
 //
 // It holds no lock, so only the update loop may use it.
 type List[T any] struct {
@@ -79,8 +79,8 @@ type List[T any] struct {
 	key string
 	// pos is the cursor and the first visible row.
 	pos paging.Position
-	// paging is how the listed source's listings load: the rows a page holds and whether the
-	// source answers from this computer.
+	// paging is how the listed source's listings load: the rows of a page and whether the source
+	// returns a page from this computer.
 	paging catalog.Paging
 	// run counts the listings the list has asked pages for before this one, which each page asked
 	// for carries.
@@ -137,11 +137,11 @@ func (l *List[T]) Count() string {
 	return paging.CountText(l.Window)
 }
 
-// Follow points the listing at a generation of the source it lists and at the pager that asks
-// it now. It keeps the rows that have loaded and the cursor, unless the source's pages hold
-// another number of rows, which empties the rows. It is for a listing that lives across
+// Follow points the listing at a generation of the source it lists and at the pager that now
+// loads its pages. It keeps the rows that have loaded and the cursor, unless the source's pages
+// hold another number of rows, which empties the rows. It is for a listing that lives across
 // generations of one source, such as one whose view lists again only when told to. A page asked
-// under another generation is dropped as it lands.
+// for under another generation is dropped when it arrives.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -189,15 +189,15 @@ func (l *List[T]) Key() string {
 // page of another source or generation, one asked for before the rows started over, or any page
 // while the listing lists nothing, is dropped.
 // A page that failed marks the listing failed from its first row. A page that loaded keeps the
-// cursor within the rows now known, and puts it back on the row [List.Refresh] held once the page
-// holds that row.
+// cursor within the rows now known, and puts it back on the row [List.Refresh] held once that row
+// has loaded.
 //
 // Parameters:
 //   - msg: the page, or why it could not be loaded.
 //   - gen: the current generation of the source set.
 //
 // Returns:
-//   - bool: whether the page was the listing's, so the caller acts on its outcome.
+//   - bool: whether the page was the listing's. The caller acts on its outcome only then.
 func (l *List[T]) Land(msg *PageMsg[T], gen uint64) bool {
 	if l.pager == nil || msg.Gen != gen || msg.Gen != l.gen || msg.Key != l.key || msg.Run != l.run {
 		return false
@@ -218,7 +218,7 @@ func (l *List[T]) Land(msg *PageMsg[T], gen uint64) bool {
 	return true
 }
 
-// Lists reports whether the listing asks a source for its rows.
+// Lists reports whether the listing loads its rows from a source.
 //
 // Returns:
 //   - bool: false before any source is listed, and while the listed source lists none.
@@ -265,7 +265,7 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 
 	pages := l.Missing(around, visible)
 
-	// Once every page around the cursor has landed without the held row, the row is not near
+	// Once every page around the cursor has loaded without the held row, the row is not near
 	// enough to find, and the cursor stays where it is.
 	if len(pages) == 0 && l.Idle() {
 		l.held = nil
@@ -281,7 +281,7 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 
 // LoadFor returns what loads the rows the window a scrollbar asked for misses. A list whose
 // source answers from this computer loads as the thumb moves. Any other list waits while a drag
-// still moves the thumb, so a fast drag asks its source for none of the rows it passes, only for
+// still moves the thumb. A fast drag then loads none of the rows it passes from the source, only
 // the window where the thumb rests.
 //
 // Parameters:
@@ -300,8 +300,8 @@ func (l *List[T]) LoadFor(to scrollbar.To, load func() tea.Cmd) tea.Cmd {
 
 // Near yields the loaded rows the list shows and those within reach of them: the rows from one
 // window and 50 rows before the cursor to as many after it, or around the window while a scrollbar
-// or the wheel has moved it away from the cursor. A view asks about these rows alone, such as
-// which are favorites, however many rows the listing has loaded.
+// or the wheel has moved it away from the cursor. A view checks only these rows for facts such
+// as which are favorites, whatever the number of rows the listing has loaded.
 //
 // Returns:
 //   - [iter.Seq]: the rows, in listing order.
@@ -365,7 +365,7 @@ func (l *List[T]) page(pages catalog.Paging) {
 
 // trim drops the loaded pages far from what shows: those more than 5,000 rows from a row, but for
 // the cursor's page with the one before and after it, and the pages of the rows the user picked.
-// It does nothing while the list holds no more pages than those around the row.
+// It does nothing while the list has no more pages loaded than those around the row.
 //
 // Parameters:
 //   - around: the row the list shows, such as the cursor or the window's first row.

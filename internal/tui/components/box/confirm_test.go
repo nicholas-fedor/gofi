@@ -21,7 +21,8 @@ type buttonTag struct {
 	action bool
 }
 
-// confirmCanvas draws ask over an empty area of the given size and returns the canvas.
+// confirmCanvas draws a confirmation over an empty area of the size passed in and returns the
+// canvas.
 func confirmCanvas(t *testing.T, ask *Confirm, width, height int) *canvas.Canvas {
 	t.Helper()
 

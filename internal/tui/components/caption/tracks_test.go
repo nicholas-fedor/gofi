@@ -13,11 +13,11 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
-// TestTrackPlace covers where a track sits on its album:
+// TestTrackPlace covers a track's place on its album:
 //   - its number and its disc's count.
 //   - the number alone while the count is not known.
 //   - the disc first on an album of several discs.
-//   - nothing while neither the disc nor the number is known.
+//   - nothing while the disc and the number are both unknown.
 func TestTrackPlace(t *testing.T) {
 	t.Parallel()
 

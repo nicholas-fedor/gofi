@@ -32,7 +32,7 @@ func Encoding(encoding audio.Format) string {
 }
 
 // Output describes an audio output, such as ALSA default · 44.1 kHz · float32. An output that
-// cannot tell its backend shows its rate and format alone.
+// cannot determine its backend shows its rate and format alone.
 //
 // Parameters:
 //   - device: what the output plays through.

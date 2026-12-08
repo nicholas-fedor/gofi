@@ -19,7 +19,8 @@ import (
 // ContextItem is one entry of a context menu: its label, the key that does the same, and what
 // choosing it asks the TUI for.
 type ContextItem struct {
-	// Ask is what choosing the entry asks the TUI for, or nil when choosing it presses Key.
+	// Ask is the message the TUI gets when the entry is chosen, or nil when choosing it presses
+	// the entry's key.
 	Ask tea.Msg
 	// Label names the entry, such as Play.
 	Label string
@@ -189,7 +190,7 @@ func (c *Context) Key(key string) (ContextItem, bool) {
 	return ContextItem{}, false
 }
 
-// Open opens the menu at the pointer. A menu with no entries stays closed.
+// Open opens the menu at the pointer. A menu with no entries does not open.
 //
 // Parameters:
 //   - title: what the menu acts on, such as a track's title.
@@ -231,7 +232,7 @@ func (c *Context) Showing() bool {
 //
 // Returns:
 //   - ContextItem: the entry.
-//   - bool: whether the place holds an entry.
+//   - bool: whether an entry is at the place.
 func (c *Context) choose(at int) (ContextItem, bool) {
 	if at < 0 || at >= len(c.items) {
 		return ContextItem{}, false
@@ -249,8 +250,8 @@ func (c *Context) choose(at int) (ContextItem, bool) {
 }
 
 // content returns how many cells the menu's entries need inside its border and its side spaces:
-// the widest label and, when any entry has a key, two spaces and the widest key, so the keys line
-// up at the right.
+// the widest label and, when any entry has a key, two spaces and the widest key. The keys are
+// then aligned at the right.
 //
 // Returns:
 //   - int: the width.

@@ -16,9 +16,9 @@ import (
 
 // TestGridWindow covers the board's grid over its 1,046 albums, 210 card rows of five:
 //   - the wheel scrolls a card row a step, within the card rows there are, and leaves the cursor.
-//   - the grid's scrollbar shows the card rows from the one nearest the row it asks for.
-//   - either one scrolls the rows' own window to the first card shown, so the rows load around
-//     the cards in view, however far those are from the cursor.
+//   - the grid's scrollbar shows the card rows from the one nearest the row it scrolls to.
+//   - either one scrolls the rows' own window to the first card shown, which makes the rows load
+//     around the cards in view, at any distance from the cursor.
 //   - another list's scrollbar, or any scrollbar while the grid is off, is left to the caller.
 //   - a key that moves the cursor shows the cursor's row again.
 func TestGridWindow(t *testing.T) {

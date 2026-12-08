@@ -9,11 +9,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// ask returns the command that asks the source for one page of the listing.
+// ask returns the command that requests one page of the listing from the source.
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - index: the index of the page, which the answer carries.
+//   - index: the index of the page, which the answer includes.
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers the view's message of the page.

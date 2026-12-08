@@ -28,9 +28,9 @@ func TestColumn(t *testing.T) {
 	assert.Equal(t, layout.Rect{Col: 33, Row: 2, Width: 1, Height: 12}, Column(&area))
 }
 
-// TestDraw covers a list that holds more rows than show: the track runs the whole column in
+// TestDraw covers a list that has more rows than show: the track runs the whole column in
 // surface-alt, the thumb covers its share in the accent while the panel has the focus and dim
-// otherwise, and the bar is marked as a zone that carries the list's window.
+// otherwise, and the bar is marked as a zone that has the list's window.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 

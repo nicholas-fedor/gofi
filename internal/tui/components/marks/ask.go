@@ -49,16 +49,16 @@ type playingMsg struct {
 	favorite bool
 }
 
-// keptKeys is the most keys the marks keep before they forget the ones no view shows.
+// keptKeys is the most keys the marks keep before they forget the ones the views do not show.
 const keptKeys = 4096
 
-// Ask asks the favorites which of the keys the views hold are favorites, for the keys not asked
+// Ask asks the favorites which of the keys the views show are favorites, for the keys not asked
 // about in the current generation. A queued radio stream's key ([favorites.StreamKey]) is answered
 // as its station.
 //
 // Parameters:
 //   - lib: the favorites.
-//   - wanted: the keys the views hold, perhaps with some twice.
+//   - wanted: the keys the views show, perhaps with some twice.
 //   - run: runs the question outside the update loop.
 //
 // Returns:
@@ -82,8 +82,8 @@ func (m *Marks) Ask(lib Lookup, wanted []favorites.Key, run ask.Run) tea.Cmd {
 	})
 }
 
-// AskPlaying asks whether the current item is a favorite, unless that was asked about it in the
-// current generation. A radio stream is its station, as [favorites.Library.CurrentIs] finds it.
+// AskPlaying looks up whether the current item is a favorite, unless that was asked about it in
+// the current generation. A radio stream is its station, as [favorites.Library.CurrentIs] finds it.
 // A stream of no station the user added is no favorite. With nothing current, the mark clears.
 //
 // Parameters:
@@ -152,7 +152,7 @@ func (m *Marks) Update(msg tea.Msg) bool {
 }
 
 // land takes in the answer for a set of keys asked about in the current generation. A failed
-// answer leaves its keys unasked, so the next load asks about them again.
+// answer leaves its keys unasked, and the next load looks them up again.
 //
 // Parameters:
 //   - msg: the answer.
@@ -190,14 +190,14 @@ func (m *Marks) landPlaying(msg *playingMsg) {
 	}
 }
 
-// unasked returns the keys of wanted not asked about in the current generation, and marks them
-// asked.
+// unasked returns the keys the views show that were not asked about in the current generation,
+// and marks them asked.
 //
 // Parameters:
 //   - wanted: the keys the views show.
 //
 // Returns:
-//   - []favorites.Key: the keys to ask about, each once.
+//   - []favorites.Key: the keys to look up, each once.
 func (m *Marks) unasked(wanted []favorites.Key) []favorites.Key {
 	if m.asked == nil {
 		m.asked = map[favorites.Key]bool{}
@@ -219,8 +219,9 @@ func (m *Marks) unasked(wanted []favorites.Key) []favorites.Key {
 	return keys
 }
 
-// keep forgets every key but the ones the views show now, so the marks stay small however many
-// rows the user browses past. A forgotten key is asked about again once its row shows.
+// keep forgets every key but the ones the views show now. That bounds the size of the marks,
+// whatever number of rows the user browses past. A forgotten key is asked about again once its
+// row shows.
 //
 // Parameters:
 //   - wanted: the keys the views show.

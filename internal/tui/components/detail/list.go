@@ -110,7 +110,7 @@ func (l *List) Resize(height int) {
 	l.Pos.Fit(l.Rows, len(l.Tracks))
 }
 
-// ScrollTo shows the window of tracks that a press or a drag on the detail's scrollbar asks for.
+// ScrollTo shows the window of tracks that a press or a drag on the detail's scrollbar scrolls to.
 // The cursor stays on its track, which may then lie outside the window.
 //
 // Parameters:
@@ -129,11 +129,11 @@ func (l *List) ScrollTo(to scrollbar.To) bool {
 }
 
 // Start readies the list for tracks asked for in a generation. It drops the tracks loaded so far
-// and the tracks the user picked, so the detail shows its loading row until the answer lands. It
-// puts the cursor on the first track.
+// and the tracks the user picked. The detail then shows its loading row until the answer arrives.
+// It puts the cursor on the first track.
 //
 // Parameters:
-//   - gen: the generation, which the answer must carry to land.
+//   - gen: the generation, which the answer must match to be stored.
 func (l *List) Start(gen uint64) {
 	l.Gen = gen
 	l.Err, l.Tracks, l.Loaded = nil, nil, false

@@ -36,7 +36,7 @@ type Line struct {
 	Cells []Cell
 	// Value is what the line shows at the right.
 	Value Value
-	// kind is what the line holds.
+	// kind is the kind of line.
 	kind lineKind
 }
 
@@ -78,10 +78,10 @@ type Cell struct {
 
 // Act is what the keys do on a line under the cursor.
 //
-// A choice or a stepper changes the setting Key. A press runs Press, and a picker opens the menu
-// Menu builds.
+// A choice or a stepper changes a setting. A press acts on one of the line's buttons, and a
+// picker opens a menu.
 type Act struct {
-	// Press acts on the line's button with the given place, or is nil.
+	// Press acts on the button at a place on the line, or is nil.
 	Press func(button int) tea.Cmd
 	// Menu returns a picker's menu as it opens, or is nil.
 	Menu func() *PickerMenu
@@ -127,7 +127,7 @@ type Host interface {
 	EditWith(key, text string)
 }
 
-// What the lines of a pane hold.
+// The kinds of line in a pane.
 const (
 	// lineBlank is a blank row.
 	lineBlank lineKind = iota + 1
@@ -210,13 +210,13 @@ const (
 	offCopy = "Off"
 )
 
-// Chosen returns the pill of a choice the setting holds.
+// Chosen returns the pill of the choice that is the setting's value.
 //
 // Parameters:
 //   - values: the settings.
 //
 // Returns:
-//   - int: the pill, or 0 when the setting holds none of the choices.
+//   - int: the pill, or 0 when the setting's value is none of the choices.
 func (a *Act) Chosen(values settings.Values) int {
 	text := values.Text(a.Key)
 

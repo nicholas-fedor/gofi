@@ -16,31 +16,32 @@ type Drawer interface {
 	Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 }
 
-// GapLister is a dialog that names the rows of it that a short area may leave out.
+// GapLister is a dialog that lists which of its rows a short area may leave out.
 type GapLister interface {
-	// Gaps returns the rows of the dialog that hold nothing in any of its states, counted from
-	// its top border. They come in the order a short area leaves them out.
+	// Gaps returns the rows of the dialog that are blank in all its states, counted from its
+	// top border. They come in the order a short area leaves them out.
 	Gaps() []int
 }
 
 // OverDrawer is a dialog that draws over itself once fitted to its area. The theme editor's
 // Discard changes in the middle of its box does, and so does a picker menu that hangs from a
-// field within the area. So what it draws keeps every row whatever rows of its box are left out.
+// field within the area. Because it draws after the fit, what it draws has every one of its
+// rows, whichever rows of its box are left out.
 type OverDrawer interface {
 	// DrawOver draws over the dialog's box as it shows, within the area the dialog shows over.
 	DrawOver(cv *canvas.Canvas, area, box *layout.Rect, pal *style.Palette)
 }
 
 // offscreenRows is how tall the area is that a dialog is drawn in off the screen. It is taller
-// than any dialog, so the dialog takes its full height there.
+// than any dialog, which lets the dialog take its full height there.
 const offscreenRows = 200
 
-// DrawFitted draws a dialog in the middle of area. A dialog taller than area is drawn whole off
-// the screen and copied in without some of its rows. First the blank rows its Gaps name go, in
-// their order. Then, while it is still too tall, its lowest rows above its bottom border go. Its
-// box then keeps to area. So it never covers what lies around area, such as the borders of the
-// panel area lies in. A dialog that draws over itself with DrawOver then draws over its box
-// as it shows.
+// DrawFitted draws a dialog in the middle of an area. A dialog taller than the area is drawn
+// whole off the screen and copied in without some of its rows. First the blank rows its Gaps
+// name go, in their order. Then, while it is still too tall, its lowest rows above its bottom
+// border go. Its box then fits within the area. It never covers what lies around the area, such
+// as the borders of the panel the area is in. A dialog that draws over itself with DrawOver then
+// draws over its box as it shows.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

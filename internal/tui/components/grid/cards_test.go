@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestCardCell covers a card reading the cells a row holds and nothing for the cells a row
+// TestCardCell covers a card reading the cells a row has and nothing for the cells a row
 // still loading lacks.
 func TestCardCell(t *testing.T) {
 	t.Parallel()
@@ -48,7 +48,7 @@ func TestCardTile(t *testing.T) {
 	assert.Equal(t, artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}, CardTile())
 }
 
-// TestArt covers the art tiles the grid asks for, each on the panel's background and at the
+// TestArt covers the art tiles the grid requests, each on the panel's background and at the
 // card's own size:
 //   - the cards in view come first, in order.
 //   - the cards of the two screens after the view follow, then those of the screen before it,

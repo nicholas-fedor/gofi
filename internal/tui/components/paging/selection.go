@@ -53,7 +53,7 @@ func (s *Selection[K]) Has(key K) bool {
 //   - key: the key press.
 //   - cursor: returns the row under the cursor, and whether it holds a row the user can pick,
 //     such as one that has loaded.
-//   - move: moves the cursor as an arrow key names it, and returns the row it lands on.
+//   - move: moves the cursor as an arrow key names it, and returns the row the cursor is then on.
 //   - run: returns the rows from one row to another, both included, as Range takes it.
 //
 // Returns:

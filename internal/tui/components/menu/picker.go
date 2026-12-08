@@ -27,10 +27,10 @@ type Picker struct {
 }
 
 // DrawPicker draws a picker's open menu in the add source menu's style. The box is 4 cells wider
-// than its widest entry. Its names start 2 cells in, so they line up with the picker's text one
-// cell into its fill. The cursor's entry shows in the selection colors. The menu hangs from the
-// row below the picker and opens above it when area has no room below. When it has room on
-// neither side, it keeps to area and shows the entries around the cursor if area is too short
+// than its widest entry. Its names start 2 cells in, at the column of the picker's text, which
+// is one cell into its fill. The cursor's entry shows in the selection colors. The menu hangs
+// from the row below the picker and opens above it when area has no room below. When it has room
+// on neither side, it keeps to area and shows the entries around the cursor if area is too short
 // for them all. Each entry takes the clicks on it with its ItemTag, and the box takes the clicks
 // between them with BoxTag.
 //

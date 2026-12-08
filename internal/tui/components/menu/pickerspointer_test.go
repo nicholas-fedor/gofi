@@ -14,7 +14,8 @@ import (
 
 // TestPickersMouse covers the pointer. A click on a picker opens its menu. While a menu shows, the
 // wheel over it moves its cursor and does nothing elsewhere, a click on an entry chooses it, one
-// on the box does nothing, and one elsewhere closes the menu. No menu leaves the wheel to the tab.
+// on the box does nothing, and one elsewhere closes the menu. With no menu showing, the wheel is
+// left to the tab.
 func TestPickersMouse(t *testing.T) {
 	t.Parallel()
 

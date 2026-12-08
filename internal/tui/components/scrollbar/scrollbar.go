@@ -40,7 +40,7 @@ type Zone struct {
 	Total int
 }
 
-// minThumb is the shortest thumb, in cells, so the thumb stays easy to grab.
+// minThumb is the shortest thumb, in cells, which is long enough to grab.
 const minThumb = 2
 
 // Column returns the last column of an area, where the scrollbar of the list that fills the area
@@ -55,7 +55,7 @@ func Column(area *layout.Rect) layout.Rect {
 	return layout.Rect{Col: area.Col + area.Width - 1, Row: area.Row, Width: 1, Height: area.Height}
 }
 
-// Draw draws a list's scrollbar and marks it as a [Zone], while the list holds more rows than
+// Draw draws a list's scrollbar and marks it as a [Zone], while the list has more rows than
 // show. The track is the right half of each cell in surface-alt. The thumb covers the cells of the
 // rows that show, at least 2, in the accent while the list's panel has the focus and dim
 // otherwise. It moves a whole cell at a time.

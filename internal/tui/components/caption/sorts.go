@@ -5,7 +5,7 @@ package caption
 
 import "github.com/nicholas-fedor/gofi/internal/catalog"
 
-// The names of the playlist orders that no album order shares.
+// The names of the orders that only playlists have.
 const (
 	// sourceOrder names a source's own order of its playlists, which no source documents.
 	sourceOrder = "Source order"
@@ -45,8 +45,8 @@ func SortName(order catalog.AlbumSort) string {
 //
 // Parameters:
 //   - order: the order.
-//   - count: the title of the listing's count column, such as Tracks or Videos, which names the
-//     order by count.
+//   - count: the title of the listing's count column, such as Tracks or Videos, which is the
+//     name of the order by count.
 //
 // Returns:
 //   - string: the name, such as Source order or Recently changed.

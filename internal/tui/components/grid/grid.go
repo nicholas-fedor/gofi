@@ -12,10 +12,10 @@ import (
 )
 
 // State is the cover grid of the Albums view or the Playlists view, which shows in place of its
-// list while it is on. It browses the list's rows with the list's cursor. So the same row stays
-// under the cursor when the view toggles, and enter and a act on it through the list's keys. Its
-// keys and clicks return the pages of rows the cards in view miss. The view asks its source for
-// them.
+// list while it is on. It browses the list's rows with the list's cursor. Because the cursor is
+// shared, the same row is under it when the view toggles, and enter and a act on that row through
+// the list's keys. Its keys and clicks return the pages of rows the cards in view miss. The view
+// requests them from its source.
 type State struct {
 	// size is how many cards fit across and down the main panel, as Fit last measured it.
 	size gridSize
@@ -86,8 +86,8 @@ func (g *State) Fit(width, height int) {
 // the list and in the grid. While the grid shows, the movement keys move the cursor across and
 // down the cards. The page keys move it by the card rows in view. Every other key, such as
 // enter, a, esc and the source keys, is left to the list's keys, which act on the same cursor.
-// Left and right move the cursor here rather than seek, so the grid's keys go before the seek
-// keys.
+// Because left and right move the cursor here rather than seek, the grid's keys go before the
+// seek keys.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -212,7 +212,7 @@ func gridSizeOf(width, height int) gridSize {
 // gridMoved returns where the grid cursor goes for a movement key. Left and right step through
 // the albums in reading order, wrapping from the end of one card row to the start of the next.
 // Up and down keep the column. Down from a row whose column the next row does not reach goes to
-// the last album. Up on the first row and down on the last row stay put.
+// the last album. Up on the first row and down on the last row leave the cursor where it is.
 //
 // Parameters:
 //   - cursor: the current cursor.

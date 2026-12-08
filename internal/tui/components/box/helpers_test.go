@@ -25,7 +25,7 @@ type fakeDialog struct {
 	width, height int
 }
 
-// The fake is a Drawer, so the tests exercise what fitting draws.
+// The fake is a Drawer, which is what DrawFitted takes.
 var _ Drawer = (*fakeDialog)(nil)
 
 // Draw draws the box, with each row's number at its left inside the border.
@@ -39,7 +39,7 @@ func (d *fakeDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palet
 	}
 }
 
-// gappedDialog is a fakeDialog that names its gaps and draws over itself.
+// gappedDialog is a fakeDialog that lists its gaps and draws over itself.
 type gappedDialog struct {
 	fakeDialog
 }

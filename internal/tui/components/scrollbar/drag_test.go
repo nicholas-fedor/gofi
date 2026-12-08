@@ -40,8 +40,8 @@ func cells(row int) Y {
 }
 
 // TestDragPixels covers a drag in a terminal that reports the pointer in pixels, 20 to a row. The
-// thumb's 2 cells move over the track's spare 18, so a pixel moves the window half a row where a
-// cell moves it 10. A move that rounds to the same window asks for nothing.
+// thumb's 2 cells move over the track's spare 18. A pixel then moves the window half a row where
+// a cell moves it 10. A move that rounds to the same window reports no change.
 func TestDragPixels(t *testing.T) {
 	t.Parallel()
 

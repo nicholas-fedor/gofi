@@ -32,8 +32,8 @@ func TestPaneStops(t *testing.T) {
 	assert.Equal(t, ActPress, act.Kind)
 }
 
-// TestActChosen covers the pill a choice shows chosen, which is the one whose value the setting
-// holds, or the first when it holds none of them.
+// TestActChosen covers the pill a choice shows chosen, which is the one with the setting's value,
+// or the first when the setting's value is none of them.
 func TestActChosen(t *testing.T) {
 	t.Parallel()
 

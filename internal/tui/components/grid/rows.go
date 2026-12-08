@@ -15,14 +15,14 @@ import (
 // Playlists view lists as one.
 type rowBuilder func(album *catalog.Album) table.Row
 
-// Ends are the rows a listing shows where it holds no loaded row. One shows while its first page
-// loads, and one shows in a listing that holds nothing. The last follows the listing's last row,
-// such as the row that creates a playlist.
+// Ends are the rows a listing shows where it has no loaded row. One shows while its first page
+// loads, and one shows in an empty listing. The last follows the listing's last row, such as the
+// row that creates a playlist.
 type Ends struct {
 	// Last is the row after the listing's last row, or nil for none.
 	Last *table.Row
-	// Loading follows style.GlyphLoading while the first page loads, such as " loading albums from
-	// Local", before style.GlyphPending.
+	// Loading is the text such as " loading albums from Local" that follows style.GlyphLoading
+	// while the first page loads, before style.GlyphPending.
 	Loading string
 	// Empty is the one row of a listing that holds nothing.
 	Empty string
@@ -33,15 +33,15 @@ type Ends struct {
 // A loaded row shows as build gives it. A row still loading shows a dim ellipsis. While nothing
 // has loaded, one row says the source is loading. A listing that has loaded ends with the row
 // after its last, when ends gives one. After a failure, the first row that did not load says so,
-// and the rows after it stay blank. Rows past the end of the listing stay blank.
+// and the rows after it are blank. Rows past the end of the listing are blank too.
 //
 // Parameters:
 //   - rows: the listing.
 //   - first: the first visible row.
 //   - visible: how many rows fit.
 //   - build: the row of a loaded album, which marks the playing one.
-//   - ends: the rows that hold no album.
-//   - pal: the styles of the rows that hold no album.
+//   - ends: the rows that show no album.
+//   - pal: the styles of the rows that show no album.
 //
 // Returns:
 //   - []table.Row: the rows, from the first visible one down.

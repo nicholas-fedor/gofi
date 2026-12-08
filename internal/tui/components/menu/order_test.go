@@ -60,7 +60,7 @@ func TestOrder(t *testing.T) {
 }
 
 // TestOrderFallsToFirst covers a source without the order chosen listing in the first order it
-// offers, its default, as a playlist source does, and the source's own order never turning around
+// offers, its default, as a playlist source does. The source's own order does not turn around
 // when it is no reversible order.
 func TestOrderFallsToFirst(t *testing.T) {
 	t.Parallel()

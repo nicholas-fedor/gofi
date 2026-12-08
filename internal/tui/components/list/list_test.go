@@ -65,8 +65,8 @@ func newList(total, rows int, asked *[]int) *List[int] {
 	return l
 }
 
-// landAll runs cmd and the commands the pages it delivers start until none is left. It lands
-// each page in l under generation gen.
+// landAll runs a command and the commands the pages it delivers start until none is left. It
+// passes each page to the list under the current generation.
 //
 // Parameters:
 //   - t: the test.
@@ -159,7 +159,7 @@ func TestLoadFreeWindow(t *testing.T) {
 	assert.Zero(t, l.Cursor(), "the cursor stays on its row")
 }
 
-// TestNear covers the rows a view asks about: the loaded rows within one window and 50 rows of
+// TestNear covers the rows a view looks up: the loaded rows within one window and 50 rows of
 // the cursor, or of the window once a scrollbar moved it away, in listing order. Rows loaded
 // further away are left out.
 func TestNear(t *testing.T) {
@@ -221,7 +221,7 @@ func TestLoadFor(t *testing.T) {
 
 // TestPaging covers how a source's listings load:
 //   - a source's page size asks for pages of that many rows, and only around what shows.
-//   - a source that names no size loads pages of 100 rows.
+//   - a source that gives no size loads pages of 100 rows.
 //   - following a source that pages otherwise empties the rows.
 func TestPaging(t *testing.T) {
 	t.Parallel()
@@ -255,7 +255,7 @@ func TestLand(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// msg is the page that lands.
+		// msg is the page that arrives.
 		msg PageMsg[int]
 		// gen is the current generation.
 		gen uint64

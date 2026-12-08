@@ -7,5 +7,5 @@
 //   - the menu of a picker field that hangs below or above it.
 //   - the source and sort pickers in the top border of a tab that lists a source.
 //
-// What a menu lists is its caller's.
+// The caller decides what a menu lists.
 package menu

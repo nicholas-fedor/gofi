@@ -83,7 +83,7 @@ const (
 	// titleCol is the column of the track title, after the number and a gap.
 	titleCol = numberCol + numberWidth + layout.Margin
 	// minWidth is the narrowest inside of a panel a detail draws in, which holds the number, a
-	// title cell and the length. A narrower panel stays empty.
+	// title cell and the length. The detail draws nothing inside a narrower panel.
 	minWidth = titleCol + 1 + layout.Margin + table.LengthWidth + 1
 )
 
@@ -101,7 +101,7 @@ const (
 //   - the buttons.
 //   - the track table with the cursor and the playing marker.
 //
-// The footer sits in the bottom border. A click on a track selects it, and a double-click plays
+// The footer is in the bottom border. A click on a track selects it, and a double-click plays
 // from it. The buttons play or add the tracks, and the back hint goes back.
 //
 // Parameters:

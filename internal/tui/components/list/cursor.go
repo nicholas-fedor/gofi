@@ -31,8 +31,8 @@ func (l *List[T]) Move(key string) {
 	l.pos.Show(l.rows, bound)
 }
 
-// Point puts the cursor on a row a click picked, keeping the rows that show where they are. The
-// cursor then waits for no row a refresh held.
+// Point puts the cursor on a row a click picked and leaves the rows that show where they are.
+// The cursor then waits for no row a refresh held.
 //
 // Parameters:
 //   - index: the row, from 0.
@@ -54,8 +54,9 @@ func (l *List[T]) Resize(rows int) {
 }
 
 // Trail sets how many rows follow the listing's last row once its end is known, such as the row
-// that creates a playlist. The cursor reaches them as it reaches the listing's own rows. The
-// caller keeps the cursor in reach afterwards, as its next load or move does.
+// that creates a playlist. The cursor moves onto them as it moves onto the listing's own rows.
+// The caller puts the cursor back within the rows it can be on afterwards, as its next load or
+// move does.
 //
 // Parameters:
 //   - rows: how many rows follow, 0 for none.
@@ -76,7 +77,7 @@ func (l *List[T]) ScrollTo(first, visible int) {
 // Visible returns where the cursor and the first visible row are for a panel that shows visible
 // rows. The window shows the cursor unless a scrollbar or the wheel moved it away. It changes
 // nothing: the update loop keeps the position. The rows that follow the listing's last row count,
-// as the cursor reaches them.
+// as the cursor can be on them.
 //
 // Parameters:
 //   - visible: how many rows the panel shows.
@@ -120,9 +121,9 @@ func (l *List[T]) scrollRows() int {
 	return bound
 }
 
-// keepCursor keeps the cursor within the rows it reaches, and the window within the rows the list
-// scrolls through. A window a scrollbar or the wheel moved stays where it is, and any other window
-// shows the cursor.
+// keepCursor keeps the cursor within the rows it can be on, and the window within the rows the
+// list scrolls through. A window a scrollbar or the wheel moved stays where it is, and any other
+// window shows the cursor.
 func (l *List[T]) keepCursor() {
 	count, bound := l.reach()
 
@@ -130,14 +131,15 @@ func (l *List[T]) keepCursor() {
 	l.pos.Fit(l.rows, bound)
 }
 
-// reach returns how far the cursor reaches and how far the list scrolls.
+// reach returns how many rows the cursor can be on and how many the list scrolls through.
 //
-// The cursor reaches the rows known so far. Once the listing's end is known, it also reaches the
-// rows that follow its last row. While more may follow and a page has failed, it reaches the row
-// after the rows that loaded, which shows the failure, so the list scrolls to show it.
+// The cursor can be on the rows known so far. Once the listing's end is known, it can also be on
+// the rows that follow its last row. While more may follow and a page has failed, it can be on
+// the row after the rows that loaded, which shows the failure. The list then scrolls to show
+// that row.
 //
 // Returns:
-//   - count: the rows the cursor reaches.
+//   - count: the rows the cursor can be on.
 //   - bound: the rows the list scrolls through, or [math.MaxInt] for no bound while more may
 //     follow.
 //

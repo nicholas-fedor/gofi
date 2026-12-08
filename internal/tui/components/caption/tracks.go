@@ -19,7 +19,7 @@ const discSeparator = "-"
 // videoNoun counts a playlist's videos, as in 412 videos.
 const videoNoun = "video"
 
-// Copy for where a track sits on its album, from the Now playing view's 120x36 board.
+// Copy for a track's place on its album, from the Now playing view's 120x36 board.
 const (
 	// placeDisc comes before a track's disc on an album of several discs, as in disc 2.
 	placeDisc = "disc "
@@ -29,7 +29,7 @@ const (
 	placeOf = " of "
 )
 
-// TrackPlace says where a track sits on its album, such as track 6 of 11. On an album of several
+// TrackPlace describes a track's place on its album, such as track 6 of 11. On an album of several
 // discs the disc comes first, as in disc 2 · track 3 of 9, the way the album detail numbers such
 // a track 2-3. The count is left out while it is not known, as in track 6.
 //
@@ -39,7 +39,7 @@ const (
 //   - count: how many tracks the disc holds, or 0 when it is not known.
 //
 // Returns:
-//   - string: the place, or "" when neither the disc nor the number is known.
+//   - string: the place, or "" when the disc and the number are both unknown.
 func TrackPlace(disc, number, count int) string {
 	discPart, trackPart := "", ""
 

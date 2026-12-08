@@ -56,10 +56,9 @@ const (
 
 // Labels the dialogs' forms share.
 const (
-	// NameCopy labels the field that names a source, a station or a playlist.
+	// NameCopy labels the field for the name of a source, a station or a playlist.
 	NameCopy = "Name"
-	// FileCopy labels the field that names a file to import, such as a theme or a playlist of
-	// stations.
+	// FileCopy labels the field for a file to import, such as a theme or a playlist of stations.
 	FileCopy = "File"
 )
 
@@ -105,7 +104,7 @@ func Height(fields int) int {
 }
 
 // Draw draws the inside of a form dialog: each field below its label, at the place Places gives
-// it, then the status line. The buttons sit on the row below, the left ones from the left inset
+// it, then the status line. The buttons are on the row below, the left ones from the left inset
 // and the right ones ending at the right inset. A field without an input leaves its room blank, so
 // a box sized for more fields than it shows keeps its status line and buttons in place.
 //

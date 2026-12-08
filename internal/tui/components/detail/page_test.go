@@ -63,7 +63,7 @@ func TestDrawPageEmpty(t *testing.T) {
 }
 
 // TestDrawPageArtistLink covers the artist line holding the page's link as far as the artist's
-// name, and holding none when the page names no link.
+// name, and holding none when the page has no link.
 func TestDrawPageArtistLink(t *testing.T) {
 	t.Parallel()
 

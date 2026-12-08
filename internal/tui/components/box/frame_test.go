@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestDrawBoxFits covers a dialog larger than its area being cut to the area, so its borders
-// stay on the canvas. The title sits in the top border.
+// TestDrawBoxFits covers a dialog larger than its area being cut to the area, with its borders
+// on the canvas and its title in the top border.
 func TestDrawBoxFits(t *testing.T) {
 	t.Parallel()
 

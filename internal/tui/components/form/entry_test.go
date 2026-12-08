@@ -36,7 +36,7 @@ func TestNewEntry(t *testing.T) {
 
 // TestEntryKey covers the keys an entry takes:
 //   - a typed key edits the field and clears the status line.
-//   - enter in the field and on the action asks for the action.
+//   - enter in the field and on the action runs the action.
 //   - enter on Cancel and esc close the dialog.
 //   - a key on a button types nothing.
 func TestEntryKey(t *testing.T) {

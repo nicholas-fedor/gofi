@@ -17,8 +17,9 @@ import (
 // TestRequests covers the pages a list asked for before its rows started over, as a view lists
 // again in another order within one generation:
 //   - their requests end, and those of the new listing run.
-//   - a page of the listing before is dropped as it lands, and one of the new listing lands.
-//   - a listing no page was asked for starts over without counting a new one.
+//   - a page of the listing before is dropped when it arrives, and one of the new listing is
+//     taken.
+//   - a listing that asked for no page starts over without counting a new one.
 //   - following the same generation ends nothing, and following another one ends the requests.
 func TestRequests(t *testing.T) {
 	t.Parallel()

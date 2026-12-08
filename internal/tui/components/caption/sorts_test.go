@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestSortName covers the name of each order, as the sort menu boards list them, and an order no
-// board names, which shows as the order names itself.
+// TestSortName covers the name of each order, as the sort menu boards list them, and an order
+// the boards leave out, which shows by its own name.
 func TestSortName(t *testing.T) {
 	t.Parallel()
 
@@ -30,8 +30,8 @@ func TestSortName(t *testing.T) {
 }
 
 // TestPlaylistSortName covers the name of each playlist order as the Playlists sort menu boards
-// list them. The count's entry takes the count column's title, and an order no board names shows
-// as the order names itself.
+// list them. The count's entry takes the count column's title, and an order the boards leave out
+// shows by its own name.
 func TestPlaylistSortName(t *testing.T) {
 	t.Parallel()
 
@@ -60,7 +60,7 @@ func TestPlaylistSortName(t *testing.T) {
 }
 
 // TestTrackSortName covers the name of each track order as the Tracks sort menu lists them, and an
-// order no menu names, which shows as the order names itself.
+// order the menu leaves out, which shows by its own name.
 func TestTrackSortName(t *testing.T) {
 	t.Parallel()
 
@@ -74,7 +74,7 @@ func TestTrackSortName(t *testing.T) {
 }
 
 // TestArtistSortName covers the name of each artist order as the Artists sort menu lists them, and
-// an order no menu names, which shows as the order names itself.
+// an order the menu leaves out, which shows by its own name.
 func TestArtistSortName(t *testing.T) {
 	t.Parallel()
 

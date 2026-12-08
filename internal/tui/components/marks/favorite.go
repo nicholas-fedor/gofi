@@ -36,8 +36,8 @@ type Library interface {
 type Stations interface {
 	// Find returns the station the user keeps with an ID, as a play names it.
 	Find(ctx context.Context, ref string) (stations.Station, error)
-	// Keep returns the station the stations hold with an entry's stream address, adding it with
-	// the details known of it when they hold none.
+	// Keep returns the station the user keeps with an entry's stream address. It adds the
+	// station, with the details known of it, when the user keeps none.
 	Keep(ctx context.Context, entry *stations.Entry, details stations.Details) (stations.Station, error)
 }
 
@@ -102,7 +102,7 @@ func NewFavorites(lib Library, kept Stations, marks *Marks, run ask.Run) *Favori
 }
 
 // Land takes in how a change went. The row's mark follows at once, and the views that list the
-// favorites list them again. A toast names what changed, or says it could not. A change of several
+// favorites list them again. A toast says what changed, or that it could not. A change of several
 // rows gets one toast, which counts them.
 //
 // Parameters:
@@ -159,7 +159,7 @@ func (f *Favorites) Remove(favs []favorites.Favorite) tea.Cmd {
 		return nil
 	}
 
-	// The change runs outside the update loop, so it holds its own copy of the favorites.
+	// The change runs outside the update loop, on its own copy of the favorites.
 	held := slices.Clone(favs)
 
 	return f.run(func(ctx context.Context) tea.Msg {
@@ -185,8 +185,8 @@ func (f *Favorites) Remove(favs []favorites.Favorite) tea.Cmd {
 // Toggle marks a row as a favorite, or unmarks it when it is one.
 //
 // The row can be a track, an album, an artist or a station, a station Browse found, a row of
-// Favorites or Recently played, a queue entry, or what plays. The favorites say what the row is
-// now, so the change never acts on a mark that is out of date.
+// Favorites or Recently played, a queue entry, or what plays. The change reads what the row is
+// now from the favorites. It never acts on a mark that is out of date.
 //
 // Parameters:
 //   - sub: what the row's favorite is made of.
@@ -209,7 +209,7 @@ func (f *Favorites) Toggle(sub *favorites.Subject, found *directory.Station) tea
 		stream = sub.Item.Ref
 	}
 
-	// The change runs outside the update loop, so it holds its own copy of the subject.
+	// The change runs outside the update loop, on its own copy of the subject.
 	held := *sub
 
 	return f.run(func(ctx context.Context) tea.Msg {
@@ -227,8 +227,8 @@ func (f *Favorites) Toggle(sub *favorites.Subject, found *directory.Station) tea
 }
 
 // ToggleAll marks several rows as favorites, or unmarks them all when each is one already, as the
-// favorite key does on the tracks the user picked. The favorites say what the rows are now, so the
-// change never acts on marks that are out of date.
+// favorite key does on the tracks the user picked. The change reads what the rows are now from
+// the favorites. It never acts on marks that are out of date.
 //
 // Parameters:
 //   - subs: what the rows' favorites are made of.
@@ -242,7 +242,7 @@ func (f *Favorites) ToggleAll(subs []favorites.Subject) tea.Cmd {
 		return nil
 	}
 
-	// The change runs outside the update loop, so it holds its own copy of the subjects.
+	// The change runs outside the update loop, on its own copy of the subjects.
 	held := slices.Clone(subs)
 
 	return f.run(func(ctx context.Context) tea.Msg {
@@ -291,10 +291,10 @@ func (f *Favorites) landAll(msg *toggledAllMsg) tea.Cmd {
 }
 
 // toggleFound marks a station the radio directory lists as a favorite, or unmarks it when it is
-// one. A station the stations do not hold, by its stream address, is added to them with what the
-// directory lists of it and marked in one step. A station they hold keeps its place in them
-// whichever way the change goes. A name another station has already says so, as an add of it
-// does.
+// one. A station the user does not keep, by its stream address, is added to the user's stations
+// with what the directory lists of it and marked in one step. A station the user keeps already
+// remains one whichever way the change goes. A name another station has already says so, as an
+// add of it does.
 //
 // Parameters:
 //   - found: the station.

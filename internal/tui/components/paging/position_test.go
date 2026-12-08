@@ -113,11 +113,11 @@ func TestMoves(t *testing.T) {
 	assert.False(t, Moves("enter"))
 }
 
-// storedWindow returns a window of 100 rows per page with its first pages landed in order.
+// storedWindow returns a window of 100 rows per page with its first pages stored in order.
 //
 // Parameters:
 //   - total: the total each page reports, or [catalog.TotalUnknown].
-//   - rows: how many rows each landed page holds.
+//   - rows: how many rows each stored page has.
 //
 // Returns:
 //   - *catalog.Window[int]: the window, with nothing in flight.
@@ -125,7 +125,7 @@ func storedWindow(total int, rows ...int) *catalog.Window[int] {
 	win := catalog.NewWindow[int](catalog.DefaultPageSize)
 
 	// With no rows to show, Missing at a page's first row asks for that page alone once the pages
-	// before it have landed.
+	// before it are stored.
 	for index, n := range rows {
 		win.Missing(index*catalog.DefaultPageSize, 0)
 		win.Store(index, catalog.Page[int]{Items: make([]int, n), Total: total})
@@ -175,7 +175,7 @@ func TestRangeText(t *testing.T) {
 	assert.Empty(t, RangeText(0, 13, 0, ""), "an empty list has no range")
 }
 
-// TestPositionScrollTo covers the window a scrollbar asks for. The cursor stays on its row, even
+// TestPositionScrollTo covers the window a scrollbar scrolls to. The cursor stays on its row, even
 // out of view, and the window is free of it. The window stays within the rows, and a panel that
 // shows no rows keeps the position as it is.
 func TestPositionScrollTo(t *testing.T) {

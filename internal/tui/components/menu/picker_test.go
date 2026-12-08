@@ -66,7 +66,7 @@ type pickerTag struct {
 
 // TestDrawPicker covers a menu as it draws:
 //   - one cell left of the field, as wide as its widest entry and 4 cells more.
-//   - the entries around the cursor in an area too short for all of them.
+//   - the entries around the cursor in an area too short for them all.
 //   - the names two cells in.
 //   - the cursor's entry in the selection colors.
 //   - the dimmed ones in text-dim.

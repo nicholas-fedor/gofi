@@ -60,7 +60,7 @@ type Layout struct {
 	// Inset is how far the names start from the menu's left border, so they start at the column
 	// the menu hangs from, such as under the sort picker's text.
 	Inset int
-	// Chrome is how many cells of a row hold neither the name nor its label.
+	// Chrome is how many cells of a row are outside the name and its label.
 	Chrome int
 	// End is the column of the menu's right border for a menu that ends under the last cell of
 	// the button it hangs from, such as the add source menu. It is 0 for a menu whose names line
@@ -78,8 +78,8 @@ const (
 	// PlainInset is how far the names of a menu without marks, such as the sort menu, start from
 	// its left border: the border and a space. The names line up under the picker's text.
 	PlainInset = 2
-	// PlainChrome is how many cells of a row of a menu without marks or labels hold no name: the
-	// two borders and a space on either side of the name.
+	// PlainChrome is how many cells of a row of a menu without marks or labels are outside the
+	// name: the two borders and a space on either side of the name.
 	PlainChrome = 4
 	// LabelGap is the least space between an entry's name and its label.
 	LabelGap = 2
@@ -89,7 +89,7 @@ const (
 
 // Draw draws an open menu over the top of a panel, on the row under its top border, with a
 // rule above the layout's rule row when it has one. The menu hides the cells under it. Its names
-// start at the picker's column, or its right border sits on the layout's end column. It moves
+// start at the picker's column, or its right border is at the layout's end column. It moves
 // left when the panel is too narrow for that. A panel too short for every entry shows the ones
 // around the cursor, and the cursor's entry shows in the selection colors. Each entry takes the
 // clicks on it with the layout's ItemTag, and the box takes the clicks between them with BoxTag.

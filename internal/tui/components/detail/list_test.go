@@ -117,7 +117,7 @@ func TestListResize(t *testing.T) {
 var errDetailGone = errors.New("detail gone")
 
 // TestListScrollTo covers a press or a drag on the detail's scrollbar, which shows the window it
-// asks for with the cursor left on its track, and the window of another bar, which the list does
+// scrolls to with the cursor left on its track, and the window of another bar, which the list does
 // not take. The wheel scrolls the window 3 rows, and a key's move brings the cursor back into view.
 func TestListScrollTo(t *testing.T) {
 	t.Parallel()

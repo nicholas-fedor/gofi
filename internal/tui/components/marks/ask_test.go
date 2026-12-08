@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// fakeLookup answers from the favorites it holds. It finds a favorite of every track and of no
+// fakeLookup answers from its own set of favorites. It finds a favorite of every track and of no
 // stream. It fails every question while err is set.
 type fakeLookup struct {
 	// err fails every question when set.
@@ -32,10 +32,10 @@ type fakeLookup struct {
 	asked int
 }
 
-// The fake answers the marks.
+// The fake is a Lookup.
 var _ Lookup = (*fakeLookup)(nil)
 
-// Is answers from the favorites the fake holds.
+// Is answers from the fake's set of favorites.
 //
 // Parameters:
 //   - _: unused.
@@ -61,8 +61,8 @@ func (f *fakeLookup) Is(_ context.Context, keys []favorites.Key) (map[favorites.
 	return found, nil
 }
 
-// CurrentIs reports whether a track is a favorite the fake holds. A stream is no station's, so
-// it is none.
+// CurrentIs reports whether a track is in the fake's set of favorites. A stream is no station's,
+// so it is none.
 //
 // Parameters:
 //   - ctx: bounds the question.
@@ -143,7 +143,7 @@ func TestAsk(t *testing.T) {
 	assert.False(t, marks.Update("other"), "a message of no question")
 }
 
-// TestAskForgets covers the marks staying small: once they hold more than 4,096 keys, they forget
+// TestAskForgets covers the bound on the marks. Once they have more than 4,096 keys, they forget
 // every key but the ones the views show now, and keep those keys' answers.
 func TestAskForgets(t *testing.T) {
 	t.Parallel()

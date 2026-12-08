@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// which names a picker in the top border of a panel that lists a source.
+// which identifies a picker in the top border of a panel that lists a source.
 type which int
 
 // itemZone is the zone of an entry of a bar's open menu. A click on it chooses the entry.
@@ -60,11 +60,11 @@ const (
 	// markInset is how far the names of a menu with marks start from its left border: the
 	// border, a space, the mark and a space. The names line up under the picker's text.
 	markInset = 4
-	// markChrome is how many cells of a row of a menu with marks hold neither the name nor its
+	// markChrome is how many cells of a row of a menu with marks are outside the name and its
 	// label: the two borders, the spaces around the mark, the mark, and the space after the label.
 	markChrome = 6
-	// countCells is the least room a count label takes, so the names of a menu line up however
-	// many digits its counts have.
+	// countCells is the least room a count label takes. The names of a menu then start at the
+	// same column, whatever number of digits its counts have.
 	countCells = 5
 )
 
@@ -277,8 +277,8 @@ func sortCol(area *layout.Rect, menus []style.Segment) int {
 	return col
 }
 
-// sourceCol returns the column the source menu's names start at: 6 cells before the source
-// picker's arrow, so a short name still lines up with the menu's marks.
+// sourceCol returns the column the source menu's names start at, 6 cells before the source
+// picker's arrow. A short name is then still in line with the menu's marks.
 //
 // Parameters:
 //   - area: the panel, including its border.
@@ -301,7 +301,7 @@ func sourceCol(area *layout.Rect, menus []style.Segment) int {
 	return col
 }
 
-// spans returns where the pickers sit in a panel's top border. The source picker runs from the
+// spans returns where the pickers are in a panel's top border. The source picker runs from the
 // start of the menus to the separator, and the sort picker from after the separator to the end.
 // Menus without a separator are the source picker whole.
 //

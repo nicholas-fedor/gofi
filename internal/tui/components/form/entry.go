@@ -13,13 +13,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// Entry is the form of a dialog that asks for one entry, such as Add folder's path.
+// Entry is the form of a dialog that takes one entry, such as Add folder's path.
 //
 // It holds the field, the status line under it, and Cancel and the action at the right, in that
-// focus order. Each control's zone carries the tag the dialog gives it. An Entry holds no lock, so
+// focus order. Each control's zone has the tag the dialog gives it. An Entry holds no lock, so
 // only the update loop may use it.
 type Entry struct {
-	// act does what the dialog asks for, as the action and enter do, and returns its command.
+	// act runs the dialog's action, as the action button and enter do, and returns its command.
 	act func() tea.Cmd
 	// Tag returns the tag of a control's zone, by the control's place in the focus order.
 	Tag func(control int) any
@@ -27,7 +27,7 @@ type Entry struct {
 	Title string
 	// Label labels the field, such as Folder.
 	Label string
-	// Action names the button that does what the dialog asks for, such as Add.
+	// Action names the button that runs the dialog's action, such as Add.
 	Action string
 	// Status is the status line.
 	Status Status
@@ -54,10 +54,10 @@ const (
 // Parameters:
 //   - title: the dialog's title.
 //   - label: the field's label.
-//   - action: the button that does what the dialog asks for.
+//   - action: the button that runs the dialog's action.
 //   - text: the field's text.
 //   - tag: returns the tag of a control's zone, by the control's place in the focus order.
-//   - act: does what the dialog asks for and returns its command.
+//   - act: runs the dialog's action and returns its command.
 //
 // Returns:
 //   - *Entry: the entry.
@@ -122,7 +122,7 @@ func (e *Entry) Gaps() []int {
 
 // Key handles a key press:
 //   - tab, shift+tab and the arrows move the focus.
-//   - enter in the field or on the action asks for the action.
+//   - enter in the field or on the action runs the action.
 //   - enter on Cancel, or esc, closes the dialog.
 //   - every other key edits the field while it has focus, and an edit clears the status line.
 //
@@ -171,7 +171,7 @@ func (e *Entry) Paste(text string) tea.Cmd {
 
 // press presses the control in focus.
 //
-// The field and the action do what the dialog asks for. Cancel closes the dialog.
+// The field and the action run the dialog's action. Cancel closes the dialog.
 //
 // Returns:
 //   - tea.Cmd: the action's command, or nil.

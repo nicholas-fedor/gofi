@@ -151,7 +151,7 @@ func styles(menus []style.Segment) []canvas.Style {
 	return all
 }
 
-// TestBarZones covers where the pickers sit in a panel's top border and the zones that mark
+// TestBarZones covers where the pickers are in a panel's top border and the zones that mark
 // them. The source picker runs to the separator and the sort picker from after it. Menus without a
 // separator are the source picker whole. The source menu's names start 6 cells before the
 // source picker's arrow, and the sort menu's under the sort picker's text.

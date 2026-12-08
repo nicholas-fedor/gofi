@@ -19,7 +19,7 @@ type Look struct {
 	Button int
 }
 
-// paneSpot is where one line sits among the lines the cursor stops on.
+// paneSpot is the place of one line among the lines the cursor stops on.
 type paneSpot struct {
 	// stop is the line's place among the lines the cursor stops on.
 	stop int
@@ -76,13 +76,14 @@ func Draw(cv *canvas.Canvas, pane *layout.Rect, lines []Line, look *Look, pal *s
 }
 
 // drawPaneLine draws one line of a section's pane. The cursor's line takes the selection colors
-// across the pane, with its label in bold. Its pills, arrows and buttons keep their own fills.
+// across the pane, with its label in bold. Its pills, arrows and buttons are drawn on the fills
+// they have on any line.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - line: the row.
 //   - pl: the line.
-//   - spot: where the line sits among the lines the cursor stops on.
+//   - spot: the line's place among the lines the cursor stops on.
 //   - pal: the styles to draw with.
 func drawPaneLine(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot, pal *style.Palette) {
 	if spot.cursor {
@@ -119,7 +120,7 @@ func drawPaneLine(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot
 //   - cv: the canvas to draw on.
 //   - line: the row.
 //   - pl: the line.
-//   - spot: where the line sits among the lines the cursor stops on.
+//   - spot: the line's place among the lines the cursor stops on.
 //   - pal: the styles to draw with.
 func drawPaneRow(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot, pal *style.Palette) {
 	label := pal.Text
@@ -144,7 +145,7 @@ func drawPaneRow(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot,
 //   - cv: the canvas to draw on.
 //   - line: the row.
 //   - pl: the line.
-//   - spot: where the line sits among the lines the cursor stops on.
+//   - spot: the line's place among the lines the cursor stops on.
 //   - pal: the styles to draw with.
 func drawPaneItem(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot, pal *style.Palette) {
 	end := drawPaneValue(cv, line, &pl.Value, spot, pal)
@@ -164,7 +165,7 @@ func drawPaneItem(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot
 		case spot.cursor:
 			paint = pal.Cursor
 		default:
-			// Away from the cursor, each column keeps its own color.
+			// Away from the cursor, each column shows in its tone.
 		}
 
 		col := line.Col + cell.At
@@ -178,7 +179,7 @@ func drawPaneItem(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot
 //   - cv: the canvas to draw on.
 //   - line: the row.
 //   - value: the value.
-//   - spot: where the line sits among the lines the cursor stops on.
+//   - spot: the line's place among the lines the cursor stops on.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -214,7 +215,7 @@ func drawPaneValue(cv *canvas.Canvas, line *layout.Rect, value *Value, spot *pan
 //   - cv: the canvas to draw on.
 //   - line: the row.
 //   - value: the value.
-//   - spot: where the line sits among the lines the cursor stops on.
+//   - spot: the line's place among the lines the cursor stops on.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -244,7 +245,7 @@ func drawButtonsValue(cv *canvas.Canvas, line *layout.Rect, value *Value, spot *
 //   - end: the column after the last button.
 //   - row: the row.
 //   - labels: the buttons' labels.
-//   - spot: where the line sits among the lines the cursor stops on.
+//   - spot: the line's place among the lines the cursor stops on.
 //   - pal: the styles to draw with.
 //
 // Returns:
@@ -328,7 +329,7 @@ func drawPills(cv *canvas.Canvas, end, row int, value *Value, stop int, pal *sty
 //   - end: the column after the text.
 //   - row: the row.
 //   - value: the status.
-//   - spot: where the line sits among the lines the cursor stops on.
+//   - spot: the line's place among the lines the cursor stops on.
 //   - pal: the styles to draw with.
 //
 // Returns:

@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Labels of what gofi plays, from the 120x36 Now playing board. Other views name the same things
-// the same way, such as a playlist's Source column and the Settings view's Playback section.
+// Labels of what gofi plays, from the 120x36 Now playing board. Other views use the same labels,
+// such as a playlist's Source column and the Settings view's Playback section.
 const (
 	// GainLabel names the ReplayGain applied to a track.
 	GainLabel = "ReplayGain"
@@ -78,7 +78,7 @@ const (
 	SignInLabel = "Sign in…"
 	// RemoveAskLabel asks before a source is removed.
 	RemoveAskLabel = "Remove…"
-	// IncludeInSearchLabel makes a search of every source ask the source.
+	// IncludeInSearchLabel makes a search of every source include the source.
 	IncludeInSearchLabel = "Include in search"
 	// LeaveOutOfSearchLabel makes a search of every source pass the source over.
 	LeaveOutOfSearchLabel = "Leave out of search"
@@ -104,7 +104,7 @@ const (
 	RepeatLabel = "Repeat"
 	// ClearLabel removes every queue entry but the current one.
 	ClearLabel = "Clear"
-	// NewPlaylistLabel opens the dialog that names a new playlist.
+	// NewPlaylistLabel opens the dialog that takes a new playlist's name.
 	NewPlaylistLabel = "New playlist…"
 	// AddStationLabel opens the Add station dialog.
 	AddStationLabel = "Add station…"
@@ -181,7 +181,7 @@ const (
 	AnyDecadeLabel = "Any decade"
 )
 
-// AppearanceLabel returns how an appearance choice names a ui.appearance value.
+// AppearanceLabel returns the label an appearance choice shows for a ui.appearance value.
 //
 // Parameters:
 //   - mode: the ui.appearance value, such as [theme.ModeDark].

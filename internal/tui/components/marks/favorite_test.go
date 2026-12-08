@@ -44,18 +44,18 @@ type fakeStations struct {
 	err error
 }
 
-// The fakes stand in for the favorites and the stations.
+// The fakes take the place of the favorites and the stations.
 var (
 	_ Library  = (*fakeLibrary)(nil)
 	_ Stations = fakeStations{}
 )
 
-// errFake is the failure the fakes return when a test asks them to fail.
+// errFake is the failure the fakes return when a test sets them to fail.
 var errFake = errors.New("fake failure")
 
 // Current returns the favorite of a queue item, a queued stream's being a station's.
 //
-// The marks ask only for a track's favorite, so the kind is not read.
+// The marks look up only a track's favorite, so the kind is not read.
 func (*fakeLibrary) Current(ctx context.Context, item *queue.Item, _ favorites.Kind) (favorites.Favorite, error) {
 	if item.Source == source.RadioKey {
 		return favorites.FromStation(&stations.Station{ID: 9, Name: item.Title}), nil
@@ -131,8 +131,8 @@ func asks(cmd tea.Cmd) []tea.Msg {
 }
 
 // TestFavoritesToggle covers the favorite key on a row: the change marks it and its mark follows
-// as it lands, with a toast that names it and the views asked to list the favorites again. A
-// second press unmarks it. A queued radio stream marks its station's stream too.
+// when the outcome arrives, with a toast that names it and the views asked to list the favorites
+// again. A second press unmarks it. A queued radio stream marks its station's stream too.
 func TestFavoritesToggle(t *testing.T) {
 	t.Parallel()
 
@@ -165,8 +165,8 @@ func TestFavoritesToggle(t *testing.T) {
 }
 
 // TestFavoritesToggleAll covers the favorite key on the tracks the user picked: one change marks
-// them all and their marks follow as it lands, with one toast that counts them. A second press
-// unmarks them all, a failure points at the log, and no rows change nothing.
+// them all and their marks follow when the outcome arrives, with one toast that counts them. A
+// second press unmarks them all, a failure points at the log, and no rows change nothing.
 func TestFavoritesToggleAll(t *testing.T) {
 	t.Parallel()
 
@@ -210,7 +210,7 @@ func TestFavoritesToggleAll(t *testing.T) {
 }
 
 // TestFavoritesRemoveSeveral covers unmarking several favorites at once, as x does on the rows of
-// Favorites the user picked: their marks drop with one toast that counts them, and none given
+// Favorites the user picked: their marks drop with one toast that counts them, and an empty set
 // changes nothing.
 func TestFavoritesRemoveSeveral(t *testing.T) {
 	t.Parallel()

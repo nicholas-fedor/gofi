@@ -55,7 +55,7 @@ func TestTextFieldEdits(t *testing.T) {
 // TestMaskedField covers a password field:
 //   - it shows a bullet for each character, split at the cursor.
 //   - it hands its text over as a secret that formats redacted.
-//   - wipe overwrites the text it held, including the array it outgrew.
+//   - wipe overwrites its text, including the array the text outgrew.
 func TestMaskedField(t *testing.T) {
 	t.Parallel()
 

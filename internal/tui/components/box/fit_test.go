@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestKeptRows covers the rows a dialog keeps in a short area:
+// TestKeptRows covers the rows of a dialog that are left in a short area:
 //   - every row while it fits.
 //   - then all but its gaps in their order, never its borders and each gap once.
 //   - then all but its lowest rows above the bottom border.
@@ -94,7 +94,7 @@ func TestDrawFittedDropsGaps(t *testing.T) {
 	assert.Equal(t, layout.Rect{Col: 2, Row: 1, Width: 8, Height: 5}, *shown.over)
 }
 
-// TestDrawFittedWithoutGaps covers a dialog that names no gaps losing its lowest rows above its
+// TestDrawFittedWithoutGaps covers a dialog that lists no gaps losing its lowest rows above its
 // bottom border in a short area.
 func TestDrawFittedWithoutGaps(t *testing.T) {
 	t.Parallel()

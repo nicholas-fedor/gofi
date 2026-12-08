@@ -48,7 +48,7 @@ func TestEncoding(t *testing.T) {
 }
 
 // TestOutput covers the output line: the backend, the rate and the format. The backend is left
-// out when the output cannot tell it, and the zero device reads nothing.
+// out when the output cannot determine it, and the line of the zero device is empty.
 func TestOutput(t *testing.T) {
 	t.Parallel()
 

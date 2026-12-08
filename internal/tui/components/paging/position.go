@@ -35,7 +35,7 @@ func (p *Position) Fit(visible, count int) {
 	p.Offset = p.Shown(visible, count)
 }
 
-// Point puts the cursor on a row that a click picked, keeping the rows that show where they are.
+// Point puts the cursor on a row that a click picked and leaves the rows that show where they are.
 //
 // Parameters:
 //   - index: the row.
@@ -51,9 +51,9 @@ func (p *Position) Point(index, rows, count int) {
 // row, which may then lie outside the window.
 //
 // Parameters:
-//   - first: the first row to show, which is kept within the rows the list holds.
+//   - first: the first row to show, which is kept within the rows of the list.
 //   - visible: how many rows show.
-//   - count: how many rows the list holds.
+//   - count: how many rows the list has.
 func (p *Position) ScrollTo(first, visible, count int) {
 	if visible <= 0 {
 		return
@@ -195,7 +195,7 @@ func Moved(cursor, count, page int, key string) int {
 
 // Moves reports whether a key moves the cursor. It asks Moved where the key takes the
 // middle row of a three-row list. Every key Moved handles leaves that row and every other key
-// stays on it. So the two agree on the list keys.
+// stays on it, which makes the two agree on the list keys.
 //
 // Parameters:
 //   - key: the key press, as bubbletea's KeyPressMsg.String names it.

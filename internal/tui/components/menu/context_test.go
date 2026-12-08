@@ -55,7 +55,7 @@ func drawnMenu(t *testing.T, menu *Context, area layout.Rect) []string {
 }
 
 // TestContextOpen covers a menu opening with its cursor on the first entry, a menu with no entries
-// staying closed, and the zones it holds while it shows.
+// not opening, and the zones it has while it shows.
 func TestContextOpen(t *testing.T) {
 	t.Parallel()
 

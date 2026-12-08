@@ -224,9 +224,9 @@ func focusCard(cv *canvas.Canvas, box *layout.Rect, styles *table.Styles, pal *s
 }
 
 // drawCardNote draws a loading or failure note in place of a card. It starts from the card's
-// first text cell on its top row. So the note for the first card sits on the panel's first row,
-// as the list's does. The cards after it stay blank, so the note may run past its card, up to
-// the panel's last column, where the scrollbar runs.
+// first text cell on its top row, which puts the note for the first card on the panel's first
+// row, as the list's is. The cards after it are blank, which lets the note run past its card, up
+// to the panel's last column, where the scrollbar runs.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

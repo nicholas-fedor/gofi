@@ -21,7 +21,7 @@ type Head struct {
 	// Menus are the source and sort pickers, as the caller draws them in the top border, with the
 	// sort picker last.
 	Menus []style.Segment
-	// CountCells is how many cells the count keeps free in the title, so the toolbar keeps its
+	// CountCells is how many cells the title reserves for the count, which fixes the toolbar's
 	// place.
 	CountCells int
 	// Grid reports whether the grid shows, which makes the Grid button the active one.
@@ -31,9 +31,9 @@ type Head struct {
 // The List and Grid buttons and the rule of a panel that lists album rows, from the design
 // boards.
 const (
-	// listIcon is the list view toggle icon.
+	// listIcon is the icon of the button that shows the list.
 	listIcon = "≡"
-	// gridIcon is the grid view toggle icon.
+	// gridIcon is the icon of the button that shows the grid.
 	gridIcon = "▦"
 	// narrowDashes is the shortest rule between the count and the toolbar of a narrow panel.
 	narrowDashes = 2
@@ -42,9 +42,9 @@ const (
 )
 
 // Panel describes the borders of a panel that lists album rows, the Albums panel or the Playlists
-// panel. The top border holds the title with the count of the rows and the pickers the caller
-// gives. It also holds the List and Grid buttons, with the one that shows active. The bottom
-// border holds the range of the rows that show. A wide panel brings the toolbar a cell closer to
+// panel. The top border has the title with the count of the rows and the pickers the caller
+// gives. It also has the List and Grid buttons, with the one that shows active. The bottom
+// border has the range of the rows that show. A wide panel brings the toolbar a cell closer to
 // the count.
 //
 // Parameters:

@@ -44,7 +44,7 @@ var errRefused = errors.New("refused")
 // [catalog.DefaultPageSize] albums does. It fails the pages given.
 //
 // Parameters:
-//   - albums: the albums the listing holds.
+//   - albums: the albums of the listing.
 //   - total: the listing's total, as the source reports it.
 //   - failed: the pages that fail.
 //
@@ -64,9 +64,9 @@ func pagerOf(albums []catalog.Album, total int, failed ...int) list.Pager[catalo
 	}
 }
 
-// listOf returns a list of albums of the local files in generation 1 that asks pager for its pages,
-// with nothing asked for yet. It loads only the pages around what shows, so the pages a test sees
-// asked for are the grid's alone.
+// listOf returns a list of albums of the local files in generation 1 that loads its pages from
+// the pager, with nothing asked for yet. It loads only the pages around what shows. The pages a
+// test finds asked for are then the grid's alone.
 //
 // Parameters:
 //   - pager: the pager.
@@ -101,7 +101,7 @@ func run(cmd tea.Cmd) []pageMsg {
 		case pageMsg:
 			pages = append(pages, msg)
 		default:
-			// Nothing else is asked.
+			// Other messages are not pages.
 		}
 	}
 
@@ -109,7 +109,7 @@ func run(cmd tea.Cmd) []pageMsg {
 }
 
 // asked runs the commands a load returned and returns the pages they asked for, in order,
-// without landing them.
+// without storing them in the list.
 //
 // Parameters:
 //   - cmd: the commands.

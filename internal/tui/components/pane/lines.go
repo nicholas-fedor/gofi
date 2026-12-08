@@ -121,8 +121,8 @@ func (p *Rows) Rule() {
 	p.lines = append(p.lines, Line{Act: nil, Label: "", Cells: nil, Value: NoValue(), kind: lineRule})
 }
 
-// Toggle appends the row of a boolean setting with its On and Off pills, the one the setting
-// holds chosen.
+// Toggle appends the row of a boolean setting with its On and Off pills, the pill of the
+// setting's value chosen.
 //
 // Parameters:
 //   - label: the row's label.

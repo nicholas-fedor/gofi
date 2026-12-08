@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// kinds returns what each line holds, top down.
+// kinds returns the kind of each line, top down.
 func kinds(lines []Line) []lineKind {
 	out := make([]lineKind, 0, len(lines))
 	for _, line := range lines {

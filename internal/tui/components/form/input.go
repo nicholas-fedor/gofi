@@ -123,7 +123,7 @@ func (f *Input) Edit(key, text string) bool {
 	return len(f.runes) != before
 }
 
-// Empty reports whether the field holds nothing but spaces.
+// Empty reports whether the field's text is empty or all spaces.
 //
 // Returns:
 //   - bool: whether the field is empty.
@@ -132,7 +132,7 @@ func (f *Input) Empty() bool {
 }
 
 // Insert puts text at the cursor and moves the cursor after it. Control characters, such as
-// the line breaks of pasted text, become spaces. The field holds one line.
+// the line breaks of pasted text, become spaces. The field is one line.
 //
 // Parameters:
 //   - text: the text, typed or pasted.
@@ -142,7 +142,7 @@ func (f *Input) Insert(text string) {
 		return
 	}
 
-	// The text moves to a larger array by hand, so the one it leaves is overwritten.
+	// The text moves to a larger array by hand, which lets the array it leaves be overwritten.
 	if len(f.runes)+len(added) > cap(f.runes) {
 		grown := make([]rune, len(f.runes), growth*(len(f.runes)+len(added)))
 		copy(grown, f.runes)

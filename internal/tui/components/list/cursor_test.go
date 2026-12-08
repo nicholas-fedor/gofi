@@ -60,7 +60,7 @@ func TestMove(t *testing.T) {
 }
 
 // TestTrail covers the rows after a listing's last row, such as the row that creates a playlist.
-// The cursor reaches them once the end is known and stops at the last of them.
+// The cursor moves onto them once the end is known and stops at the last of them.
 func TestTrail(t *testing.T) {
 	t.Parallel()
 
@@ -81,9 +81,9 @@ func TestTrail(t *testing.T) {
 	assert.Equal(t, 4, l.Cursor(), "without it the cursor stops on the last row")
 }
 
-// TestFailureRow covers the row where a page failed while the total is unknown. The cursor reaches
-// it after the rows that loaded and stops there, and the list scrolls to show it. Once the listing
-// starts over, the cursor reaches the rows that load again.
+// TestFailureRow covers the row where a page failed while the total is unknown. The cursor moves
+// onto it after the rows that loaded and stops there, and the list scrolls to show it. Once the
+// listing starts over, the cursor moves through the rows that load again.
 func TestFailureRow(t *testing.T) {
 	t.Parallel()
 
@@ -132,7 +132,7 @@ func TestFailureRow(t *testing.T) {
 	assert.Equal(t, 99, l.Cursor(), "a listing that starts over reaches the rows that loaded")
 }
 
-// TestScrollTo covers the window a scrollbar asks for and the wheel. The cursor stays on its row
+// TestScrollTo covers the window a scrollbar scrolls to and the wheel. The cursor stays on its row
 // out of view, the window stops at the listing's last rows, and a resize keeps it where it is. A
 // key's move of the cursor brings the cursor back into view.
 func TestScrollTo(t *testing.T) {

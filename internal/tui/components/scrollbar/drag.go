@@ -8,7 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// To is the window a press or a drag on a scrollbar asks its list to show.
+// To is the window a press or a drag on a scrollbar scrolls its list to.
 type To struct {
 	// ID names the list, as its [Bar] did.
 	ID any
@@ -42,7 +42,7 @@ type Drag struct {
 	track layout.Rect
 	// grab is the point of the thumb under the pointer, in parts of a row from the thumb's top.
 	grab int
-	// parts is how many parts a row held as the drag started.
+	// parts is how many parts a row had as the drag started.
 	parts int
 	// first is the first row of the window the drag last showed.
 	first int

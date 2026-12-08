@@ -27,7 +27,7 @@ type PickerMenu struct {
 	Width int
 	// Cursor is the entry under the cursor.
 	Cursor int
-	// Chosen is the entry the setting holds, or -1 for none.
+	// Chosen is the entry with the setting's value, or -1 for none.
 	Chosen int
 	// Ruled reports whether a rule sets the last entry apart, as Terminal's Custom command.
 	Ruled bool
@@ -37,7 +37,7 @@ type PickerMenu struct {
 type PickerRow struct {
 	// Name is the entry's name.
 	Name string
-	// Value is what the setting holds after it is chosen.
+	// Value is the setting's value after the entry is chosen.
 	Value string
 	// Custom reports whether choosing it edits a command instead, as Terminal's Custom command.
 	Custom bool
@@ -70,7 +70,7 @@ const (
 	// MenuInset is how far a menu entry's name starts from the menu's left border, after its
 	// mark.
 	MenuInset = 4
-	// glyphChosen marks the entry the setting holds.
+	// glyphChosen marks the entry with the setting's value.
 	glyphChosen = "✓"
 	// PickerWidth is the width of the Terminal picker's fill, and of a text setting's field.
 	PickerWidth = 28
@@ -109,9 +109,9 @@ func drawPicker(cv *canvas.Canvas, end, row int, value *Value, stop int, pal *st
 }
 
 // drawPickerMenu draws an open picker menu over the pane, with its right border at the picker's
-// end. The menu sits above the picker's row, or below it when the pane has no room above. The
-// entry the setting holds takes a check, and a rule sets a ruled menu's last entry apart. Each
-// entry takes clicks.
+// end. The menu is above the picker's row, or below it when the pane has no room above. The
+// entry with the setting's value takes a check, and a rule sets a ruled menu's last entry apart.
+// Each entry takes clicks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -176,7 +176,8 @@ func drawPickerMenu(cv *canvas.Canvas, pane, line *layout.Rect, open *PickerMenu
 
 // drawField draws a text setting's field ending before a column: in focus with its caret and the
 // focus line on the row below while it is edited, or its text on the input fill. The field is as
-// wide as the picker it stands in for, so the focus line ends the hint's row clear of the hint.
+// wide as the picker it replaces. At that width the focus line ends the hint's row clear of the
+// hint.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

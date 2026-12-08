@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// boardGrid is the shape of the grid on the 120x36 board: five cards across and two rows down.
+// boardGrid is the size of the grid on the 120x36 board: five cards across and two rows down.
 var boardGrid = gridSize{cols: 5, rows: 2}
 
 // newBoardGrid returns a grid shaped like the board's.
@@ -40,7 +40,7 @@ func TestGridSizeOf(t *testing.T) {
 		name string
 		// width and height are the panel's size, border included.
 		width, height int
-		// want is the shape of the grid.
+		// want is the size of the grid.
 		want gridSize
 	}{
 		{"compact 80x24", compactWidth, compactHeight, gridSize{cols: 4, rows: 1}},
@@ -68,7 +68,7 @@ func TestGridSizeOf(t *testing.T) {
 //   - down and up within the column.
 //   - by a page of rows.
 //   - to either end.
-//   - staying put on the edges.
+//   - no move past the edges.
 //
 // A short last row takes the cursor to the last album.
 func TestGridMoved(t *testing.T) {
@@ -149,8 +149,8 @@ func TestAlbumGridToggle(t *testing.T) {
 }
 
 // TestAlbumGridKeysLeftToTheList covers the grid leaving every key but v to the list while it
-// is off. While it shows, it leaves enter, a and the list's other keys to the list. So they act
-// on the shared cursor as the list's keys do.
+// is off. While it shows, it leaves enter, a and the list's other keys to the list, where they
+// act on the shared cursor.
 func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 	t.Parallel()
 
@@ -237,9 +237,9 @@ func TestAlbumGridScrolls(t *testing.T) {
 	assert.Equal(t, 0, g.top, "a first row the cursor left behind starts where the grid drew it")
 }
 
-// TestAlbumGridPrefetch covers a move asking for the pages around the cursor that are neither
-// loaded nor in flight. Those include every page a card in view comes from. The next move asks
-// only for the pages not asked for yet.
+// TestAlbumGridPrefetch covers a move requesting the pages around the cursor that are neither
+// loaded nor in flight. Those include every page a card in view comes from. The next move
+// requests only the pages not requested yet.
 func TestAlbumGridPrefetch(t *testing.T) {
 	t.Parallel()
 
@@ -286,8 +286,8 @@ func TestGridSpan(t *testing.T) {
 	assert.Zero(t, g.top)
 }
 
-// TestGridPoint covers a click on a card moving the cursor to it, keeping the rows in view where
-// they are.
+// TestGridPoint covers a click on a card moving the cursor to it and leaving the rows in view
+// where they are.
 func TestGridPoint(t *testing.T) {
 	t.Parallel()
 
