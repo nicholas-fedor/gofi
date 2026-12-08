@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"sync"
 	"sync/atomic"
 
 	"github.com/rs/zerolog"
@@ -29,9 +30,6 @@ type Indexer struct {
 	db *store.Store
 	// cfg is the settings, which hold the music folders.
 	cfg *settings.Settings
-	// music is the OS music folder, or "" when the OS names none. It is the music folder while
-	// the settings hold none.
-	music string
 	// ff is the ffmpeg decoder, which the scans read lengths with, or nil.
 	ff *ffmpeg.Decoder
 	// log receives what the rescans of a watch found.
@@ -42,12 +40,28 @@ type Indexer struct {
 	scanned func(changed bool)
 	// turn is the turn of the scan that runs.
 	turn turn
+	// music is the OS music folder, or "" when the OS names none. It is the music folder while
+	// the settings hold none.
+	music string
+	// known is what the last whole rescan of a watch could not read, which the next one logs at
+	// debug.
+	known scanFailures
 	// lastFull is the folders the last whole scan covered. Only the scan that holds the turn
 	// reads or writes it.
 	lastFull []string
 	// fulls counts the whole scans that ended, so a scan that waited for its turn knows whether
 	// one covered its folders meanwhile.
 	fulls atomic.Uint64
+	// mu guards known.
+	mu sync.Mutex
+}
+
+// scanFailures is what a rescan could not read.
+type scanFailures struct {
+	// files holds the failures the rescan's result kept, by their text.
+	files map[string]struct{}
+	// more is how many failures the result did not keep.
+	more int
 }
 
 // IndexerOptions configures [NewIndexer].
@@ -104,6 +118,7 @@ func NewIndexer(opts *IndexerOptions) *Indexer {
 	return &Indexer{
 		db: opts.DB, cfg: opts.Settings, music: dirs.Music(), ff: opts.FFmpeg, log: log, progress: progress,
 		scanned: scanned, turn: newTurn(), lastFull: nil, fulls: atomic.Uint64{},
+		known: scanFailures{files: nil, more: 0}, mu: sync.Mutex{},
 	}
 }
 

@@ -25,8 +25,8 @@ var _ watch.Indexer = (*Indexer)(nil)
 
 // TestIndexerRescans covers the rescans a watch asks for:
 //   - a whole rescan that indexes the folder tells Progress how far it came and Scanned that the
-//     index changed. It logs its counts with the files that failed.
-//   - one that finds nothing new says nothing changed.
+//     index changed. It logs its counts with the files that failed, each at warn.
+//   - one that finds nothing new says nothing changed, and logs the same failures at debug.
 //   - a rescan of a folder that went away tells Scanned the index changed.
 //   - a folder that cannot be opened is missing.
 //   - a failed rescan returns its error.
@@ -51,9 +51,13 @@ func TestIndexerRescans(t *testing.T) {
 
 	heard.scanned = nil
 
+	logs.Reset()
+
 	_, err = indexer.ScanAll(t.Context(), []string{tree})
 	require.NoError(t, err)
 	assert.Empty(t, heard.scanned, "nothing changed")
+	assert.Contains(t, logs.String(), "broken.flac")
+	assert.NotContains(t, logs.String(), `"level":"warn"`, "a failure found again is logged at debug")
 
 	require.NoError(t, os.RemoveAll(filepath.Join(tree, "Björk")))
 	missing, err = indexer.ScanDirs(t.Context(), tree, []string{filepath.Join(tree, "Björk")})
@@ -79,10 +83,18 @@ func TestIndexerRescans(t *testing.T) {
 	indexer.turn.done()
 
 	logs.Reset()
-	indexer.logFailures(&source.ScanResult{Errors: []error{os.ErrPermission}, Missing: nil, Failed: 4}, zerolog.WarnLevel)
+	many := source.ScanResult{Errors: []error{os.ErrPermission}, Missing: nil, Failed: 4}
+	indexer.logFailures(&many, scanFailures{files: nil, more: 0}, zerolog.WarnLevel)
 	assert.Contains(t, logs.String(), os.ErrPermission.Error())
 	assert.Contains(t, logs.String(), `"level":"warn"`, "a full rescan's failures show at the default level")
 	assert.Contains(t, logs.String(), `"more":3`, "the failures past the errors the result keeps")
+
+	_ = indexer.remember(&many)
+
+	logs.Reset()
+	indexer.logFailures(&many, indexer.remember(&many), zerolog.WarnLevel)
+	assert.Contains(t, logs.String(), `"more":3`)
+	assert.NotContains(t, logs.String(), `"level":"warn"`, "the same failures and count are logged at debug")
 
 	assert.False(t, changedIndex(&source.ScanResult{Errors: nil, Missing: nil, Unchanged: 3}))
 	assert.True(t, changedIndex(&source.ScanResult{Errors: nil, Missing: nil, Removed: 1}))
