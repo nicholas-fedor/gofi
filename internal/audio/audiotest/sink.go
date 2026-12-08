@@ -36,7 +36,7 @@ var _ output.DeviceSink = (*Sink)(nil)
 
 // NewSink returns a paused fake sink.
 //
-// Params:
+// Parameters:
 //   - src: the frame source to pull from.
 //   - rate: the reported output sample rate.
 //   - ahead: how many frames the sink reads ahead of playback.

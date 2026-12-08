@@ -106,7 +106,7 @@ func CheckDesktop(ctx context.Context, probe DesktopProbe) Check {
 // For auto, the opener opens an output that follows each track's rate where the system has one.
 // The detail names that output.
 //
-// Params:
+// Parameters:
 //   - ctx: bounds the check.
 //   - open: opens the device.
 //   - rate: the output sample rate to request, or 0 for auto.

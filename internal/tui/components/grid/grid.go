@@ -14,8 +14,8 @@ import (
 // State is the cover grid of the Albums view or the Playlists view, which shows in place of its
 // list while it is on. It browses the list's rows with the list's cursor. Because the cursor is
 // shared, the same row is under it when the view toggles, and enter and a act on that row through
-// the list's keys. Its keys and clicks return the pages of rows the cards in view miss. The view
-// requests them from its source.
+// the list's keys. Its keys and clicks report when the cards in view may lack rows, which the
+// view then loads from its source.
 type State struct {
 	// size is how many cards fit across and down the main panel, as Fit last measured it.
 	size gridSize

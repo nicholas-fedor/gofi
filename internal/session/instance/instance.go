@@ -24,7 +24,7 @@ var ErrAlreadyRunning = errors.New("already running")
 
 // Acquire takes the lock at path without waiting.
 //
-// Params:
+// Parameters:
 //   - ctx: checked before trying.
 //   - path: the lock file. Its directory must exist.
 //

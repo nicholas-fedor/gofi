@@ -61,7 +61,7 @@ func (d *Decoded) Duration() time.Duration {
 // source. On error, Decode closes the source before it returns. Seeking needs the source to
 // implement [io.Seeker].
 //
-// Params:
+// Parameters:
 //   - ctx: checked before any data is read, and bounds an MP3 stream's search for its first frame
 //     and its seeks for as long as it plays.
 //   - src: the encoded audio.

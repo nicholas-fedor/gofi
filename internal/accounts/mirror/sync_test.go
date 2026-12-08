@@ -182,8 +182,6 @@ func newLibrary(artists int, marker string) *library {
 // Returns:
 //   - albums: the albums, or -1 while the mirror has no copy of them.
 //   - tracks: the tracks, or -1 while the mirror has no copy of them.
-//
-
 func totals(t *testing.T, s *Store) (albums, tracks int) {
 	t.Helper()
 

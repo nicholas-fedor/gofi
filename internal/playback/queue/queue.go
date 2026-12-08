@@ -73,7 +73,7 @@ func (q *Queue) Entry(id uint64) (Entry, bool) {
 
 // Following returns the ID of the entry that plays after from, or 0 when playback ends.
 //
-// Params:
+// Parameters:
 //   - from: the entry to advance from, or 0 to start at the beginning.
 //   - repeat: the repeat mode.
 //   - auto: true when the track ended by itself. Repeat one only applies then.

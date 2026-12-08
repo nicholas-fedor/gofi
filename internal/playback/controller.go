@@ -129,7 +129,7 @@ var _ Runner = (*Controller)(nil)
 
 // New returns a controller. Call [Controller.Run] to start it.
 //
-// Params:
+// Parameters:
 //   - sink: the audio output, which must pull frames from the engine. Each snapshot has its device.
 //   - eng: the audio engine.
 //   - opener: opens queue items.

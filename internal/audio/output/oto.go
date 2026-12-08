@@ -31,7 +31,7 @@ var _ Sink = (*Fixed)(nil)
 // The device can be opened only once per process. A sink that fails later must be replaced by
 // restarting gofi.
 //
-// Params:
+// Parameters:
 //   - ctx: bounds the wait for the device to become ready.
 //   - opts: output configuration.
 //   - src: the frame source, called from the device read goroutine.

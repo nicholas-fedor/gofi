@@ -107,7 +107,7 @@ func Register[P, R any](srv *Server, m Method[P, R], run Handler[P, R]) {
 
 // RegisterStream gives a server the streamer of a method that sends notifications before its
 // result. Params that do not decode into Params are refused with [CodeInvalidParams]. Each
-// notification run hands notify goes out named as the method's notes are.
+// notification the streamer sends goes out under the method's name for its notifications.
 //
 // Parameters:
 //   - srv: the server.

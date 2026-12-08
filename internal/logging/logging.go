@@ -25,7 +25,7 @@ const (
 //
 // The returned closer closes the file.
 //
-// Params:
+// Parameters:
 //   - path: the log file.
 //   - level: the lowest level written, such as "info" or "debug".
 //

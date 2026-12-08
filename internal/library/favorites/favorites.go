@@ -164,9 +164,7 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 
 // add marks a favorite and stores its snapshot.
 //
-// Marking a favorite again leaves the one kept as it was. The exception is a station favorite whose
-// station was removed and whose ID a station added later took. Marking the later station replaces
-// it as a fresh favorite.
+// Marking a favorite again leaves the one kept as it was.
 //
 // Parameters:
 //   - ctx: bounds the write.

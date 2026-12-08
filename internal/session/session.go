@@ -35,7 +35,7 @@ var _ secrets.Choice = (*Session)(nil)
 
 // Open resolves gofi's directories, takes the instance lock and opens the database.
 //
-// Params:
+// Parameters:
 //   - ctx: bounds opening and migrating the database.
 //   - dataOverride: replaces the data directory when not empty.
 //

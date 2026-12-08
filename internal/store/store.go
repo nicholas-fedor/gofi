@@ -59,7 +59,7 @@ var embedded embed.FS
 // readable by the owner only. Open creates the database that way. It takes the group's and everyone
 // else's permissions off any of them that have some, and [Store.Tightened] lists those.
 //
-// Params:
+// Parameters:
 //   - ctx: bounds opening and migrating.
 //   - path: the database file. Its directory is created with owner-only permissions.
 //   - opts: optional settings.
