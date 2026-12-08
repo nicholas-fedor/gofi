@@ -56,7 +56,7 @@ func Spec(lib Library) dialog.Spec {
 			case ask.DeletePlaylistMsg:
 				return open(lib, rt, msg), nil, true
 			case ask.NewPlaylistMsg:
-				if lib == nil {
+				if lib == nil && msg.Create == nil {
 					return nil, nil, true
 				}
 
@@ -90,11 +90,18 @@ func open(lib Library, rt *dialog.Runtime, msg tea.Msg) dialog.Dialog {
 			done = msg.Then
 		}
 
-		return newCreate(nameDeps{
-			Save: func(ctx context.Context, name string) error {
+		create := msg.Create
+		if create == nil {
+			create = func(ctx context.Context, name string) error {
 				_, err := lib.Create(ctx, name)
 
-				return wrapped("create playlist", err)
+				return err //nolint:wrapcheck // The save below says what failed.
+			}
+		}
+
+		return newCreate(nameDeps{
+			Save: func(ctx context.Context, name string) error {
+				return wrapped("create playlist", create(ctx, name))
 			},
 			Done: done, Run: rt.Run,
 		})

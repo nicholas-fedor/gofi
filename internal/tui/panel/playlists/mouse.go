@@ -141,7 +141,7 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 		Places: nil,
 	}
 
-	if _, mine := s.ownRow(); mine && s.editsList() {
+	if _, editable := s.editableRow(); editable && s.editsList() {
 		own.Entries = append(own.Entries,
 			menu.ContextItem{Ask: nil, Label: caption.RenameLabel, Key: keymap.Edit},
 			menu.ContextItem{Ask: nil, Label: caption.DeleteLabel, Key: keymap.Remove},

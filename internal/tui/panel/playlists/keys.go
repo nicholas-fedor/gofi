@@ -5,17 +5,14 @@ package playlists
 
 import (
 	"context"
-	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -70,52 +67,6 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	return s.listingKey(key)
 }
 
-// delete deletes a playlist, as the dialog that asks first confirms: through its source's editor,
-// or from gofi's own playlists.
-//
-// gofi's library refuses a playlist whose count changed after the dialog showed it.
-//
-// Parameters:
-//   - playlist: the playlist's row, as the dialog showed it.
-//
-// Returns:
-//   - tea.Cmd: the change, which delivers a [detail.EditedMsg], or nil while gofi keeps no
-//     playlists.
-func (s *State) delete(playlist *catalog.Playlist) tea.Cmd {
-	ref, count := playlist.Ref, playlist.Count
-
-	if src, ok := s.sourceOf(playlist.Source); ok && src.Editor != nil {
-		editor := src.Editor
-
-		return s.edit(func(ctx context.Context) error {
-			err := editor.DeletePlaylist(ctx, ref)
-			if err != nil {
-				return fmt.Errorf("delete playlist: %w", err)
-			}
-
-			return nil
-		})
-	}
-
-	lib := s.deps.Library
-	if lib == nil {
-		return nil
-	}
-
-	return s.edit(func(ctx context.Context) error {
-		id, err := library.ParseRef(ref)
-		if err == nil {
-			_, err = lib.Delete(ctx, id, count)
-		}
-
-		if err != nil {
-			return fmt.Errorf("delete playlist: %w", err)
-		}
-
-		return nil
-	})
-}
-
 // loadFrom loads the tracks of a playlist from its source and hands them to act.
 //
 // It runs outside the update loop, under the lineup's generation. The outcome comes back as the
@@ -143,23 +94,6 @@ func (s *State) loadFrom(src *listedSource, playlist *catalog.Playlist, act act)
 	}, act)
 }
 
-// askDelete asks before a playlist is deleted: one of gofi's own, or one its source lets the user
-// delete.
-//
-// The question shows the playlist's track count, 0 tracks for an empty one, and its length.
-//
-// Parameters:
-//   - playlist: the playlist's row.
-//
-// Returns:
-//   - tea.Cmd: the ask.
-func (s *State) askDelete(playlist catalog.Playlist) tea.Cmd {
-	return ask.Ask(ask.DeletePlaylistMsg{
-		Delete: func() tea.Cmd { return s.delete(&playlist) }, Title: playlist.Title,
-		Details: format.Join(format.Tracks(playlist.Count), format.Minutes(playlist.Duration)),
-	})
-}
-
 // builtins returns gofi's built-in lists when the source is gofi's own playlists, which list
 // them.
 //
@@ -176,30 +110,6 @@ func (s *State) builtins(src *listedSource) detail.Builtins {
 	}
 
 	return s.deps.Builtins
-}
-
-// edit runs a change to gofi's own playlists outside the update loop.
-//
-// Parameters:
-//   - change: the change.
-//
-// Returns:
-//   - tea.Cmd: the change, which delivers a [detail.EditedMsg].
-func (s *State) edit(change func(ctx context.Context) error) tea.Cmd {
-	return s.rt.Run(func(ctx context.Context) tea.Msg {
-		return detail.EditedMsg{Err: change(ctx)}
-	})
-}
-
-// editsList reports whether the view lists gofi's own lists with no detail open, while gofi keeps
-// them.
-//
-// Then its keys edit them.
-//
-// Returns:
-//   - bool: whether it does.
-func (s *State) editsList() bool {
-	return s.key == source.PlaylistsKey && s.detail == nil && s.deps.Library != nil
 }
 
 // gridKey hands a key press to the grid: the view toggle key, and while the grid shows, the keys
@@ -239,7 +149,7 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		if s.creating() {
-			return ask.Ask(ask.NewPlaylistMsg{Then: nil}), true
+			return s.newAsk(), true
 		}
 
 		return s.openDetail(), true
@@ -257,40 +167,6 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 		s.playlists.Move(key)
 
 		return s.load(), true
-	}
-}
-
-// listKey handles the keys that edit gofi's own playlists on the view's list.
-//
-// n asks for the New playlist dialog. e asks for the Rename playlist dialog of the playlist under
-// the cursor, and x for the dialog that asks before it is deleted. Favorites and Recently played
-// are neither renamed nor deleted.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the ask, or nil.
-//   - bool: whether the key was one of them.
-func (s *State) listKey(key string) (tea.Cmd, bool) {
-	if !s.editsList() {
-		return nil, false
-	}
-
-	playlist, own := s.ownRow()
-
-	switch {
-	case key == keymap.New:
-		return ask.Ask(ask.NewPlaylistMsg{Then: nil}), true
-	case key == keymap.Edit && own:
-		return ask.Ask(ask.RenamePlaylistMsg{Rename: nil, Name: playlist.Title}), true
-	case key == keymap.Remove && own:
-		return s.askDelete(playlist), true
-	case key == keymap.Edit, key == keymap.Remove:
-		// Favorites, Recently played and the row that creates a playlist keep their names.
-		return nil, true
-	default:
-		return nil, false
 	}
 }
 
@@ -332,18 +208,6 @@ func (s *State) own(src *listedSource) detail.Library {
 	}
 
 	return s.deps.Library
-}
-
-// ownRow returns the playlist of the user's under the cursor of the list of gofi's own lists.
-//
-// Returns:
-//   - catalog.Playlist: the playlist.
-//   - bool: whether the cursor is on one of the user's playlists, rather than on Favorites,
-//     Recently played or the row that creates a playlist.
-func (s *State) ownRow() (catalog.Playlist, bool) {
-	playlist, ok := s.playlists.Focused()
-
-	return playlist, ok && !library.BuiltIn(playlist.Ref)
 }
 
 // viewKey hands a key press of the listing to the view before the global keys: first the keys

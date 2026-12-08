@@ -13,7 +13,7 @@
 │  ● Local             ││  Rainy Day                                                                     23    1:38:16 │
 │  ● Jellyfin          ││  Running                                                                       40    2:31:58 │
 │  ● Navidrome      11 ││  Starred Jazz  smart                                                           19    2:09:47 │
-│▎ ● Plex           11 ││                                                                                              │
+│▎ ● Plex           11 ││  + New playlist                                                                              │
 │  ● YouTube        14 ││                                                                                              │
 │  + Add source        ││                                                                                              │
 │                      ││                                                                                              │

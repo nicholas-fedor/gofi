@@ -115,6 +115,23 @@ func TestSpecSourceChanges(t *testing.T) {
 	require.NoError(t, named.deps.Save(t.Context(), "Day"))
 	assert.Equal(t, []string{"Day"}, renamed)
 
+	var made []string
+
+	opened, _, ok = Spec(nil).Open(&dialog.Runtime{}, ask.NewPlaylistMsg{
+		Create: func(_ context.Context, name string) error {
+			made = append(made, name)
+
+			return nil
+		},
+		Then: nil,
+	})
+	require.True(t, ok)
+
+	created, isName := opened.(*nameDialog)
+	require.True(t, isName, "the New playlist dialog opens without gofi's playlists")
+	require.NoError(t, created.deps.Save(t.Context(), "Road"))
+	assert.Equal(t, []string{"Road"}, made)
+
 	opened, _, ok = Spec(nil).Open(&dialog.Runtime{}, ask.DeletePlaylistMsg{Delete: nil, Title: "Night", Details: ""})
 	require.True(t, ok)
 	assert.NotNil(t, opened, "the question deletes as its ask says")

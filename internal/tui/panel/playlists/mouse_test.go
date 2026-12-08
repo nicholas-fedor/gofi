@@ -230,6 +230,35 @@ func TestContext(t *testing.T) {
 	assert.Equal(t, lister.Tracks[1].Title, own.Title, "the detail's menu of its row")
 }
 
+// TestContextServer covers the menu of a server playlist's row. A playlist its server lets the user
+// change offers Rename… and Delete… after the entries that play it. A read-only one offers no more
+// than those.
+func TestContextServer(t *testing.T) {
+	t.Parallel()
+
+	lister := &playlists.PlaylistLister{Listing: playlists.ServerPlaylistRows()}
+	server := serverSource(lister)
+	server.Editor = &playlists.PlaylistEditor{Err: nil, Edits: nil}
+
+	r := newRig(t, nil, server)
+	r.open(t)
+
+	playing := view.CollectionEntries(playMsg{shuffle: false}, playMsg{shuffle: true})
+
+	own, cmd, ok := r.s.Context(rowZone{Index: 0})
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	assert.Equal(t, append(playing,
+		menu.ContextItem{Ask: nil, Label: caption.RenameLabel, Key: keymap.Edit},
+		menu.ContextItem{Ask: nil, Label: caption.DeleteLabel, Key: keymap.Remove},
+	), own.Entries)
+
+	own, cmd, ok = r.s.Context(rowZone{Index: 2})
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	assert.Equal(t, playing, own.Entries, "a read-only playlist keeps its name and stays")
+}
+
 // TestDetailZones covers the zones of the detail. A click selects a video and the wheel leaves
 // the cursor on it. A double-click plays from a video. Play and Shuffle play the playlist from its first
 // video, and Shuffle turns shuffle on. Add to queue adds the playlist, and the back hint asks to

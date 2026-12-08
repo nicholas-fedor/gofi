@@ -194,8 +194,11 @@ type ChangedMsg struct {
 	Kind changes.Kind
 }
 
-// NewPlaylistMsg asks for the New playlist dialog, which creates one of gofi's own playlists.
+// NewPlaylistMsg asks for the New playlist dialog, which creates one of gofi's own playlists, or
+// one on a source that lets the user create them.
 type NewPlaylistMsg struct {
+	// Create creates the playlist on its source, or is nil for one of gofi's own playlists.
+	Create func(ctx context.Context, name string) error
 	// Then follows the new playlist with its name, such as by adding to it what the Add to
 	// playlist menu was asked to add, or is nil for nothing more.
 	Then func(name string) tea.Cmd

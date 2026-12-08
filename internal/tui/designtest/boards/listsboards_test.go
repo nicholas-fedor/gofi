@@ -174,7 +174,7 @@ func playlistsSources() []source.Connection {
 }
 
 // plexListsSources returns the design boards' sources with Navidrome keeping its 11 playlists,
-// and Plex signed in to and keeping the same 11.
+// and Plex signed in to and keeping the same 11, which take changes.
 //
 // Returns:
 //   - []source.Connection: the sources.
@@ -182,6 +182,7 @@ func plexListsSources() []source.Connection {
 	srcs := playlistsSources()
 	srcs[3].Status, srcs[3].PlaylistSorts = source.StatusConnected, datedSorts()
 	srcs[3].Lists = &playlists.PlaylistLister{Listing: playlists.PlexPlaylistRows(boardPlexKey)}
+	srcs[3].Editor = &playlists.PlaylistEditor{Err: nil, Edits: nil}
 
 	return srcs
 }

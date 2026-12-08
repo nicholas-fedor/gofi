@@ -13,7 +13,7 @@
 │  ● Local             ││  Rainy Day                               nick                                  23    1:38:16 │
 │  ● Jellyfin          ││  Running  read-only                      sarah                                 40    2:31:58 │
 │▎ ● Navidrome      11 ││  Starred Jazz  read-only                 nick                                  19    2:09:47 │
-│  ▲ Plex      sign in ││                                                                                              │
+│  ▲ Plex      sign in ││  + New playlist                                                                              │
 │  ● YouTube        14 ││                                                                                              │
 │  + Add source        ││                                                                                              │
 │                      ││                                                                                              │

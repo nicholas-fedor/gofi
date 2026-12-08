@@ -108,6 +108,9 @@ type State struct {
 	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
 	// while the listing shows.
 	detail *detail.Detail
+	// editor changes the playlists of the source the view lists, or is nil for gofi's own lists
+	// and a source whose playlists gofi cannot change.
+	editor source.PlaylistEditor
 	// opening is the Ref of the built-in list whose detail opens once its row loads, or "".
 	opening string
 	// key is the key of the source the view lists, or "" until the view first opens.
@@ -126,7 +129,7 @@ type State struct {
 	// height is the height of the main panel, including its border, which the detail fits.
 	height int
 	// creates reports whether the list ends with a row that creates a playlist, as the list of
-	// gofi's own playlists does once it has loaded.
+	// gofi's own playlists and of a source with an editor does once it has loaded.
 	creates bool
 }
 
@@ -161,7 +164,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 	ctx, cancel := context.WithCancel(rt.Ctx)
 
 	state := &State{
-		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil, opening: "",
+		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil, editor: nil, opening: "",
 		playlists: list.New(func(page list.PageMsg[catalog.Playlist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		source:    "", grid: grid.New(), pickers: menu.Pickers{}, height: 0, creates: false,
 		order: menu.NewOrder(catalog.PlaylistSort(0)),
@@ -318,12 +321,13 @@ func (s *State) generation() (context.Context, uint64) {
 }
 
 // name names the source the view lists and readies the row that creates a playlist, which ends
-// the list of gofi's own playlists.
+// the list of gofi's own playlists and of a source whose playlists gofi changes.
 //
 // Parameters:
 //   - src: the source.
 func (s *State) name(src *listedSource) {
-	s.key, s.source, s.creates = src.Key, src.Name, src.Key == source.PlaylistsKey
+	s.key, s.source, s.editor = src.Key, src.Name, src.Editor
+	s.creates = src.Key == source.PlaylistsKey || src.Editor != nil
 
 	trail := 0
 	if s.creates {

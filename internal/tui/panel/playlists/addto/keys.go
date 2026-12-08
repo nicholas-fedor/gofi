@@ -35,7 +35,9 @@ func (m *Menu) Key(key string) tea.Cmd {
 		if m.cursor >= len(m.names) {
 			request := m.adding
 
-			return ask.Ask(ask.NewPlaylistMsg{Then: func(name string) tea.Cmd { return m.add(name, request) }})
+			return ask.Ask(ask.NewPlaylistMsg{
+				Create: nil, Then: func(name string) tea.Cmd { return m.add(name, request) },
+			})
 		}
 
 		return m.add(m.names[m.cursor], m.adding)
