@@ -11,11 +11,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 
 	"filippo.io/age"
 )
 
-// unseal decrypts and decodes the secrets file.
+// unseal decrypts and decodes the secrets file. It returns the memory the key derivation took,
+// 256 MiB at age's default work factor, to the system before it returns.
 //
 // Parameters:
 //   - sealed: the encrypted file.
@@ -29,6 +31,11 @@ func unseal(sealed []byte, passphrase Secret) (map[string]string, error) {
 	if passphrase.Empty() {
 		return nil, ErrEmptyPassphrase
 	}
+
+	// The derivation's buffer is garbage once the key is made, right or wrong. An idle gofi
+	// collects none for minutes, and until then it lets its other garbage grow against a heap
+	// that large.
+	defer debug.FreeOSMemory()
 
 	identity, err := age.NewScryptIdentity(passphrase.Reveal())
 	if err != nil {
@@ -63,7 +70,8 @@ func unseal(sealed []byte, passphrase Secret) (map[string]string, error) {
 	return items, nil
 }
 
-// seal encodes and encrypts the items.
+// seal encodes and encrypts the items. It returns the memory the key derivation took to the
+// system before it returns, as unsealing the file does.
 //
 // Parameters:
 //   - items: the items.
@@ -77,6 +85,8 @@ func seal(items map[string]string, passphrase Secret, workFactor int) ([]byte, e
 	if passphrase.Empty() {
 		return nil, ErrEmptyPassphrase
 	}
+
+	defer debug.FreeOSMemory()
 
 	recipient, err := age.NewScryptRecipient(passphrase.Reveal())
 	if err != nil {
