@@ -26,6 +26,10 @@ vars:
   # toolchain exists, such as the Windows CI runners.
   RACE:
     sh: echo "${GOFI_RACE--race}"
+  # NICE runs the heavy steps at a low priority where nice exists, so the tests and the linters
+  # leave the rest of the machine responsive.
+  NICE:
+    sh: command -v nice >/dev/null 2>&1 && echo "nice -n 10" || true
   BINDIR:
     sh: b="$(go env GOBIN)"; echo "${b:-$(go env GOPATH)/bin}"
   UNITDIR:
@@ -171,8 +175,8 @@ tasks:
   fmt:
     desc: "Format code with golangci-lint fmt and align structs with betteralign"
     cmds:
-      - golangci-lint fmt --config {{.LINT_CONFIG}} ./...
-      - go tool betteralign -apply ./...
+      - "{{.NICE}} golangci-lint fmt --config {{.LINT_CONFIG}} ./..."
+      - "{{.NICE}} go tool betteralign -apply ./..."
 
   vet:
     desc: "Run go vet for the host and for every release OS without cgo"
@@ -198,11 +202,19 @@ tasks:
         fi
 
   test:
-    desc: "Run tests with race detection and a coverage gate"
+    desc: "Run tests with race detection and a coverage gate, or every test again with FRESH=true"
     vars:
       COVERAGE_MIN: "80"
     cmds:
-      - go test {{.RACE}} -count=1 -coverprofile=coverage.out {{.PKGS}}
+      # go test reuses the result and the coverage of a package whose test binary, flags, files and
+      # environment are as they were when it last passed, so a run after a small change tests what
+      # the change reaches. FRESH=true runs every test again.
+      - |
+        count=""
+        if [ "{{.FRESH}}" = "true" ]; then
+          count="-count=1"
+        fi
+        {{.NICE}} go test {{.RACE}} $count -coverprofile=coverage.out {{.PKGS}}
       - |
         go tool cover -func=coverage.out \
           | awk -v min={{.COVERAGE_MIN}} '/^total:/ { gsub(/%/, "", $3);
@@ -216,8 +228,8 @@ tasks:
     desc: "Check go.mod is tidy, then run golangci-lint and betteralign"
     cmds:
       - go mod tidy -diff
-      - golangci-lint run --config {{.LINT_CONFIG}} ./...
-      - go tool betteralign ./...
+      - "{{.NICE}} golangci-lint run --config {{.LINT_CONFIG}} ./..."
+      - "{{.NICE}} go tool betteralign ./..."
 
   qmllint:
     desc: "Lint the Plasma widget's QML with the Qt 6 qmllint, where Qt 6 is installed"
@@ -319,12 +331,13 @@ tasks:
       - go vet -tags e2e {{.E2E_PKGS}}
       - golangci-lint run --config {{.LINT_CONFIG}} --build-tags e2e {{.E2E_PKGS}}
       # One build of gofi serves every test package, which suite.Main reads from GOFI_E2E_BINARY.
-      # The packages run one at a time, so no more tests run at once than one package holds.
+      # The packages run one at a time, so no more tests run at once than one package holds. Every
+      # test runs again each time, since go test does not track the gofi binary the tests drive.
       - |
         dir=$(mktemp -d)
         trap 'rm -rf "$dir"' EXIT
         CGO_ENABLED=0 go build -tags e2e -o "$dir/gofi" .
-        GOFI_E2E_BINARY="$dir/gofi" go test -tags e2e -race -count=1 -p 1 {{.E2E_PKGS}}
+        GOFI_E2E_BINARY="$dir/gofi" {{.NICE}} go test -tags e2e -race -count=1 -p 1 {{.E2E_PKGS}}
 
   bench:
     desc: "Run benchmarks"

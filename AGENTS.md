@@ -47,6 +47,8 @@ task check    # fmt, vet (host and every release OS), modernize, mocks:check (ev
 task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), betteralign
 ```
 
+`task test` reuses the result of each package whose test binary, files and environment are as they were when it last passed, so a run after a small change tests what the change reaches. `FRESH=true task check` runs every test again. `task e2e` always runs every test, since `go test` does not track the gofi binary it drives. The heavy steps run at a low priority where `nice` exists.
+
 `task lint` must report 0 issues before every commit. Every `//nolint` names the linter and gives a reason: `//nolint:gosec // The path is the user's own settings file.` `go build` and `task build` are fine for demos, but they never replace `task check`.
 
 ### 4. Context Everywhere
