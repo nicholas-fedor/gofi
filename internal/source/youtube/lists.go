@@ -44,7 +44,10 @@ const (
 // Returns:
 //   - catalog.Playlist: the playlist, of unknown size.
 func (s *service) accountPlaylist(id, owner string) catalog.Playlist {
-	return catalog.Playlist{Source: s.key, Ref: id, Title: accountTitle(id), Owner: owner, Count: 0, Duration: 0}
+	return catalog.Playlist{
+		Source: s.key, Ref: id, Title: accountTitle(id), Owner: owner, Count: 0, Duration: 0, Smart: false,
+		ReadOnly: false,
+	}
 }
 
 // feedPlaylists reads the playlists of the user's YouTube session through yt-dlp: Liked Music,
@@ -149,6 +152,7 @@ func (s *service) googlePlaylist(found *google.Playlist) catalog.Playlist {
 	return catalog.Playlist{
 		Source: s.key, Ref: found.ID, Title: firstOf(found.Title, found.ID), Owner: owner(found.Owner),
 		Count: found.Count, Duration: 0,
+		Smart: false, ReadOnly: false,
 	}
 }
 

@@ -244,8 +244,8 @@ func TestFoundPlaylist(t *testing.T) {
 		lister := newFakeLister()
 		youtube := youtubeSource(lister)
 		youtube.Searcher = &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{Playlists: []catalog.Playlist{
-			{Source: accountstest.YouTubeKey, Ref: "PL1", Title: "Found Mix", Owner: "nick", Count: 20},
-			{Source: "gone:1", Ref: "PL2", Title: "Gone Mix", Owner: "nick", Count: 3},
+			{Source: accountstest.YouTubeKey, Ref: "PL1", Title: "Found Mix", Owner: "nick", Count: 20, Smart: false, ReadOnly: false},
+			{Source: "gone:1", Ref: "PL2", Title: "Gone Mix", Owner: "nick", Count: 3, Smart: false, ReadOnly: false},
 		}}, nil)}
 
 		r := playlistsRigWith(t, boardFiles(), nil, youtube)

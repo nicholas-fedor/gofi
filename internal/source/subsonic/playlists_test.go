@@ -135,6 +135,47 @@ func TestServerPlaylists(t *testing.T) {
 	assert.Equal(t, catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{}, Total: 0}, page)
 }
 
+// TestPlaylistReadOnly covers which listed playlists the user may not change:
+//   - one the server marks read-only, as an OpenSubsonic server does for a smart playlist.
+//   - one another user owns, since only a playlist's owner may change it on a Subsonic server.
+//   - for a source that signs in with an API key, and so knows no user name, only the server's
+//     mark counts.
+func TestPlaylistReadOnly(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each case: the user the source signs in as, the playlist and whether it is
+	// read-only.
+	tests := []struct {
+		// name names the case.
+		name string
+		// user is the source's user name, or "" for an API key.
+		user string
+		// list is the playlist as the server describes it.
+		list api.Playlist
+		// want is whether the playlist is read-only.
+		want bool
+	}{
+		{name: "own", user: "nick", list: api.Playlist{ID: "pl0", Owner: "nick"}, want: false},
+		{name: "marked", user: "nick", list: api.Playlist{ID: "pl0", Owner: "nick", Readonly: true}, want: true},
+		{name: "another user's", user: "nick", list: api.Playlist{ID: "pl0", Owner: "ann"}, want: true},
+		{name: "no owner given", user: "nick", list: api.Playlist{ID: "pl0"}, want: false},
+		{name: "API key", user: "", list: api.Playlist{ID: "pl0", Owner: "ann"}, want: false},
+		{name: "API key and marked", user: "", list: api.Playlist{ID: "pl0", Owner: "ann", Readonly: true}, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := &server{key: serverKey, user: tt.user}
+
+			listed := server.playlist(&tt.list)
+			assert.Equal(t, tt.want, listed.ReadOnly)
+			assert.False(t, listed.Smart, "a Subsonic server does not say which playlists are smart")
+		})
+	}
+}
+
 // TestServerPlaylistOrders covers the orders a Subsonic server's playlists list in, which gofi
 // sorts from the one getPlaylists list: the newest first, by name, the latest change first and the
 // most songs first. The server's own order is refused before any request.

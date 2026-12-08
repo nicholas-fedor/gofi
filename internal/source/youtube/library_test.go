@@ -341,6 +341,7 @@ func TestBothPlaylists(t *testing.T) {
 	assert.Equal(t, 3, page.Items[4].Count, "the user's playlists come with their counts")
 	assert.Equal(t, catalog.Playlist{
 		Source: testKey, Ref: links.WatchLater, Title: "Watch later", Owner: "nick", Count: 0, Duration: 0,
+		Smart: false, ReadOnly: false,
 	}, page.Items[2])
 	assert.Empty(t, yt.Runs(t), "the listing runs no yt-dlp")
 
@@ -458,12 +459,12 @@ func TestBothDescribe(t *testing.T) {
 //   - []catalog.Playlist: the listing.
 func keptListing() []catalog.Playlist {
 	return []catalog.Playlist{
-		{Source: testKey, Ref: links.LikedMusic, Title: "Liked Music", Count: 3},
-		{Source: testKey, Ref: links.LikedVideos, Title: "Liked Videos", Count: 90},
-		{Source: testKey, Ref: links.WatchLater, Title: "Watch later", Count: 1},
-		{Source: testKey, Ref: "PLb", Title: "beta", Count: 5},
-		{Source: testKey, Ref: "PLa", Title: "Alpha", Count: 2},
-		{Source: testKey, Ref: "PLc", Title: "gamma", Count: 7},
+		{Source: testKey, Ref: links.LikedMusic, Title: "Liked Music", Count: 3, Smart: false, ReadOnly: false},
+		{Source: testKey, Ref: links.LikedVideos, Title: "Liked Videos", Count: 90, Smart: false, ReadOnly: false},
+		{Source: testKey, Ref: links.WatchLater, Title: "Watch later", Count: 1, Smart: false, ReadOnly: false},
+		{Source: testKey, Ref: "PLb", Title: "beta", Count: 5, Smart: false, ReadOnly: false},
+		{Source: testKey, Ref: "PLa", Title: "Alpha", Count: 2, Smart: false, ReadOnly: false},
+		{Source: testKey, Ref: "PLc", Title: "gamma", Count: 7, Smart: false, ReadOnly: false},
 	}
 }
 

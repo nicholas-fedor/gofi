@@ -236,6 +236,7 @@ func playlistRows(src, refFormat, first string, listed []boardPlaylist) []catalo
 
 		rows = append(rows, catalog.Playlist{
 			Source: src, Ref: ref, Title: each.title, Owner: each.owner, Count: each.count, Duration: each.length,
+			Smart: false, ReadOnly: false,
 		})
 	}
 

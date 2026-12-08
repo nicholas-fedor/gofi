@@ -197,6 +197,7 @@ func (s *server) playlist(item *api.Item) catalog.Playlist {
 	return catalog.Playlist{
 		Source: s.key, Ref: item.ID, Title: item.Name, Owner: "", Count: item.ChildCount,
 		Duration: item.PlaylistLength(),
+		Smart:    false, ReadOnly: false,
 	}
 }
 

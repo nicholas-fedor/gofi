@@ -69,6 +69,21 @@ func TestServerPlaylists(t *testing.T) {
 	assert.Equal(t, before, count.total())
 }
 
+// TestPlaylistSmart covers a playlist the server fills from a media query, which is listed as
+// smart, and a plain one.
+func TestPlaylistSmart(t *testing.T) {
+	t.Parallel()
+
+	server := &server{key: plexKey}
+
+	smart := server.playlist(&pms.Metadata{RatingKey: "1", Title: "Fairly Recent", Smart: true})
+	assert.True(t, smart.Smart)
+	assert.False(t, smart.ReadOnly)
+
+	plain := server.playlist(&pms.Metadata{RatingKey: "2", Title: "Background", Smart: false})
+	assert.False(t, plain.Smart)
+}
+
 // TestServerPlaylistOrders covers the orders a Plex server's playlists list in, the newest first, by
 // title and the latest change first, each a page the server sorts by the sort parameter that
 // gofi sends. An order the server's playlists do not list in is refused before any request.

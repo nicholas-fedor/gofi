@@ -48,6 +48,9 @@ type server struct {
 	covers map[string]string
 	// key is the source key the server's artists, albums, playlists and tracks carry.
 	key string
+	// user is the user name the source signs in with, or "" for one that signs in with an API
+	// key.
+	user string
 	// artists keeps the server's artist index between pages, since getArtists answers with the
 	// whole index at once.
 	artists cache.Kept[[]api.Artist]
@@ -143,7 +146,7 @@ func newServer(
 
 	return &server{
 		client: sub, extensions: newExtensions(sub), openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{},
-		artists: cache.Kept[[]api.Artist]{}, key: acct.Key(), mu: sync.Mutex{},
+		artists: cache.Kept[[]api.Artist]{}, key: acct.Key(), user: acct.User, mu: sync.Mutex{},
 	}, nil
 }
 

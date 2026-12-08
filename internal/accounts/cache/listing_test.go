@@ -415,7 +415,7 @@ func (f *fakePlaylists) Playlists(_ context.Context, q catalog.PlaylistQuery) (c
 	}
 
 	return fakePage(req, func(n int) catalog.Playlist {
-		return catalog.Playlist{Source: "fake", Ref: "pl-" + strconv.Itoa(n), Title: "Playlist " + strconv.Itoa(n), Count: n}
+		return catalog.Playlist{Source: "fake", Ref: "pl-" + strconv.Itoa(n), Title: "Playlist " + strconv.Itoa(n), Count: n, Smart: false, ReadOnly: false}
 	}), nil
 }
 

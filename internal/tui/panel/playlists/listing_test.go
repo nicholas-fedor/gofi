@@ -160,6 +160,7 @@ func TestAlbumOf(t *testing.T) {
 	playlist := catalog.Playlist{
 		Source: accounts.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
 		Duration: playlists.HMS(1, 58, 44),
+		Smart:    false, ReadOnly: false,
 	}
 
 	assert.Equal(t, catalog.Album{

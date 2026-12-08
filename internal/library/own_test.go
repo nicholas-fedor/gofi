@@ -116,6 +116,7 @@ func TestPlaylists(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, catalog.Playlist{
 		Source: source.PlaylistsKey, Ref: Ref(chill.ID), Title: "chill", Owner: Owner, Count: 3, Duration: 12 * time.Minute,
+		Smart: false, ReadOnly: false,
 	}, all.Items[0])
 
 	page, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 1, Limit: 1, Sort: catalog.PlaylistName})

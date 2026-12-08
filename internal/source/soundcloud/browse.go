@@ -163,11 +163,13 @@ func (s *service) listing(ctx context.Context) ([]catalog.DatedPlaylist, account
 	all = append(all,
 		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
 			Source: s.key, Ref: likesRef, Title: likesTitle, Owner: me.Username, Count: likes, Duration: 0,
+			Smart: false, ReadOnly: false,
 		}},
 		// The account's count of reposts includes its reposted playlists too. The number of
 		// reposted tracks is unknown.
 		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
 			Source: s.key, Ref: repostsRef, Title: repostsTitle, Owner: me.Username, Count: 0, Duration: 0,
+			Smart: false, ReadOnly: false,
 		}},
 	)
 

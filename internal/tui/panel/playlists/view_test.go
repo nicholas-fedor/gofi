@@ -307,11 +307,13 @@ func TestSoundCloudRepostsRow(t *testing.T) {
 
 	reposts := albumOf(&catalog.Playlist{
 		Source: accounts.SoundCloudKey, Ref: "reposts", Title: "Reposts", Owner: "nick",
+		Smart: false, ReadOnly: false,
 	})
 	assert.Equal(t, []string{"Reposts", "nick", "", ""}, playlistRow(&reposts, &queue.Item{}).Cells)
 
 	likes := albumOf(&catalog.Playlist{
 		Source: accounts.SoundCloudKey, Ref: "likes", Title: "Likes", Owner: "nick", Count: 286,
+		Smart: false, ReadOnly: false,
 	})
 	assert.Equal(t, []string{"Likes", "nick", "286", ""}, playlistRow(&likes, &queue.Item{}).Cells)
 }

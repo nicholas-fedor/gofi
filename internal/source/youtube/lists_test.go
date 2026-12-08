@@ -44,10 +44,10 @@ func TestCookiePlaylists(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 7, first.Total)
 	assert.Equal(t, []catalog.Playlist{
-		{Source: testKey, Ref: links.LikedMusic, Title: "Liked Music", Owner: "", Count: 412, Duration: 0},
-		{Source: testKey, Ref: links.LikedVideos, Title: "Liked Videos", Owner: "", Count: 1287, Duration: 0},
-		{Source: testKey, Ref: links.WatchLater, Title: "Watch later", Owner: "", Count: 5, Duration: 0},
-		{Source: testKey, Ref: links.History, Title: "History", Owner: "", Count: 0, Duration: 0},
+		{Source: testKey, Ref: links.LikedMusic, Title: "Liked Music", Owner: "", Count: 412, Duration: 0, Smart: false, ReadOnly: false},
+		{Source: testKey, Ref: links.LikedVideos, Title: "Liked Videos", Owner: "", Count: 1287, Duration: 0, Smart: false, ReadOnly: false},
+		{Source: testKey, Ref: links.WatchLater, Title: "Watch later", Owner: "", Count: 5, Duration: 0, Smart: false, ReadOnly: false},
+		{Source: testKey, Ref: links.History, Title: "History", Owner: "", Count: 0, Duration: 0, Smart: false, ReadOnly: false},
 	}, first.Items)
 
 	second, err := src.Playlists(ctx, catalog.PlaylistQuery{Offset: 4, Limit: 4, Sort: catalog.PlaylistSourceOrder})
@@ -232,6 +232,7 @@ func TestGooglePlaylists(t *testing.T) {
 	require.Len(t, first.Items, 50)
 	assert.Equal(t, catalog.Playlist{
 		Source: testKey, Ref: links.LikedMusic, Title: "Liked Music", Owner: "nick", Count: 3, Duration: 0,
+		Smart: false, ReadOnly: false,
 	}, first.Items[0])
 	assert.Equal(t, "Liked Videos", first.Items[1].Title)
 	assert.Equal(t, googletest.PlaylistID(0), first.Items[2].Ref)

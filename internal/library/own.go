@@ -148,6 +148,7 @@ func playlistOf(playlist *playlists.Playlist) catalog.Playlist {
 	return catalog.Playlist{
 		Source: source.PlaylistsKey, Ref: Ref(playlist.ID), Title: playlist.Name, Owner: Owner, Count: playlist.Count,
 		Duration: playlist.Duration,
+		Smart:    false, ReadOnly: false,
 	}
 }
 

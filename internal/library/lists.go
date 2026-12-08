@@ -227,6 +227,7 @@ func BuiltIn(ref string) bool {
 func builtInList(ref, title string, count int, length time.Duration) catalog.Playlist {
 	return catalog.Playlist{
 		Source: source.PlaylistsKey, Ref: ref, Title: title, Owner: Owner, Count: count, Duration: length,
+		Smart: false, ReadOnly: false,
 	}
 }
 

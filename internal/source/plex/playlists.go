@@ -125,7 +125,7 @@ func (s *server) keepPlaylistArt(listed catalog.Page[pms.Metadata], start int) {
 func (s *server) playlist(list *pms.Metadata) catalog.Playlist {
 	return catalog.Playlist{
 		Source: s.key, Ref: string(list.RatingKey), Title: list.Title, Owner: "", Count: list.LeafCount,
-		Duration: list.Length(),
+		Duration: list.Length(), Smart: list.Smart, ReadOnly: false,
 	}
 }
 

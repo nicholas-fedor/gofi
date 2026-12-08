@@ -145,6 +145,7 @@ func (e *entry) playlist(key string) catalog.Playlist {
 	return catalog.Playlist{
 		Source: key, Ref: e.ID, Title: e.Title, Owner: firstOf(owner(e.Channel), owner(e.Uploader)),
 		Count: e.PlaylistCount, Duration: 0,
+		Smart: false, ReadOnly: false,
 	}
 }
 

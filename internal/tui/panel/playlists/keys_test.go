@@ -179,6 +179,7 @@ func TestPlaylistOrigin(t *testing.T) {
 	row := albumOf(&catalog.Playlist{
 		Source: accounts.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
 		Duration: playliststest.HMS(1, 58, 44),
+		Smart:    false, ReadOnly: false,
 	})
 
 	videos := playliststest.LikedTracks()[:2]

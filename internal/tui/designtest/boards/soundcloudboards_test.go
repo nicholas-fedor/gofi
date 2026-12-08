@@ -77,6 +77,7 @@ func soundcloudPlaylistRows() []catalog.Playlist {
 		rows = append(rows, catalog.Playlist{
 			Source: boardSoundCloudKey, Ref: each.ref, Title: each.title, Owner: each.owner, Count: each.tracks,
 			Duration: each.length,
+			Smart:    false, ReadOnly: false,
 		})
 	}
 
@@ -152,6 +153,7 @@ func soundcloudResults() catalog.Results {
 		found.Playlists = append(found.Playlists, catalog.Playlist{
 			Source: boardSoundCloudKey, Ref: fmt.Sprintf("soundcloud:playlists:%d", 811+i), Title: each.title,
 			Owner: each.owner, Count: each.tracks,
+			Smart: false, ReadOnly: false,
 		})
 	}
 

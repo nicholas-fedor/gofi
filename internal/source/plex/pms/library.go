@@ -72,6 +72,9 @@ type Metadata struct {
 	Year int `json:"year"`
 	// ParentYear is a track's album's release year, or 0.
 	ParentYear int `json:"parentYear"`
+	// Smart reports a playlist the server fills from a media query, which it runs again each time
+	// the playlist is read.
+	Smart bool `json:"smart"`
 }
 
 // Tag is one tag of an item, such as a genre.

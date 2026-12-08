@@ -48,6 +48,7 @@ func TestSearchPlaylists(t *testing.T) {
 		{
 			Source: testKey, Ref: "PLfakeNightDriveMix0000000000000001", Title: "Night Drive Essentials",
 			Owner: "Night Curator", Count: 0, Duration: 0,
+			Smart: false, ReadOnly: false,
 		},
 		{
 			Source: testKey, Ref: "OLAK5uy_fakeCoastlineAlbum000000000000001", Title: "Coastline",
@@ -67,6 +68,7 @@ func TestPlaylistListing(t *testing.T) {
 	assert.Equal(t, catalog.Playlist{
 		Source: testKey, Ref: "PLfakeNightDriveMix0000000000000001", Title: "Night Drive Essentials",
 		Owner: "Night Curator", Count: 3, Duration: 0,
+		Smart: false, ReadOnly: false,
 	}, listing.playlist(testKey))
 
 	refs := make([]string, 0, len(listing.Entries))

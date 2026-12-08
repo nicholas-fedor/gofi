@@ -35,6 +35,9 @@ type Playlist struct {
 	SongCount int `json:"songCount"`
 	// Duration is the playlist's length in seconds, or 0 when the server does not say.
 	Duration int `json:"duration"`
+	// Readonly reports whether the server refuses the signed-in user's changes to the playlist,
+	// as an OpenSubsonic server says. A server that does not say leaves it false.
+	Readonly bool `json:"readonly"`
 }
 
 // playlistList is the getPlaylists result.

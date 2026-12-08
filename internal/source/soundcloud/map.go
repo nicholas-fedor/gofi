@@ -153,6 +153,7 @@ func (s *service) playlistOf(item *playlist) catalog.Playlist {
 	return catalog.Playlist{
 		Source: s.key, Ref: item.URN, Title: item.Title, Owner: item.User.Username, Count: item.TrackCount,
 		Duration: length,
+		Smart:    false, ReadOnly: false,
 	}
 }
 

@@ -123,6 +123,12 @@ type Playlist struct {
 	Count int
 	// Duration is the total length of the playlist's tracks, or 0 when unknown.
 	Duration time.Duration
+	// Smart reports whether the source fills the playlist by rules of its own, as a server's
+	// smart playlist. Its entries change without an edit.
+	Smart bool
+	// ReadOnly reports whether the source refuses the user's changes to the playlist, as a server
+	// does for a playlist another user owns.
+	ReadOnly bool
 }
 
 // Availabilities. The zero value is [Available].

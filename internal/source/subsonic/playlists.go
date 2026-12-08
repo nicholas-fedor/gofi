@@ -121,7 +121,8 @@ func (s *server) keepCovers(lists []api.Playlist) {
 	}
 }
 
-// playlist turns a playlist into a listed playlist.
+// playlist turns a playlist into a listed playlist. It is read-only when the server says so, or
+// when another user owns it, since only a playlist's owner may change it on a Subsonic server.
 //
 // Parameters:
 //   - list: the playlist as the server describes it.
@@ -129,9 +130,11 @@ func (s *server) keepCovers(lists []api.Playlist) {
 // Returns:
 //   - catalog.Playlist: the playlist, whose Ref is its ID.
 func (s *server) playlist(list *api.Playlist) catalog.Playlist {
+	theirs := s.user != "" && list.Owner != "" && list.Owner != s.user
+
 	return catalog.Playlist{
 		Source: s.key, Ref: list.ID, Title: list.Name, Owner: list.Owner, Count: list.SongCount,
-		Duration: list.Length(),
+		Duration: list.Length(), Smart: false, ReadOnly: list.Readonly || theirs,
 	}
 }
 

@@ -40,11 +40,13 @@ func TestPlaylists(t *testing.T) {
 
 	assert.Equal(t, catalog.Playlist{
 		Source: "soundcloud:7", Ref: likesRef, Title: "Likes", Owner: "nick", Count: 4, Duration: 0,
+		Smart: false, ReadOnly: false,
 	}, first.Items[0])
 	assert.Equal(t, repostsRef, first.Items[1].Ref)
 	assert.Equal(t, catalog.Playlist{
 		Source: "soundcloud:7", Ref: soundcloudtest.PlaylistURN(soundcloudtest.RoadTrip), Title: "Road Trip",
 		Owner: "nick", Count: 3, Duration: 12 * time.Second,
+		Smart: false, ReadOnly: false,
 	}, first.Items[2])
 
 	asked := len(fake.Calls())

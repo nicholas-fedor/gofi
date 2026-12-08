@@ -55,10 +55,12 @@ func OwnPlaylistRows() []catalog.Playlist {
 		catalog.Playlist{
 			Source: source.PlaylistsKey, Ref: library.FavoritesRef, Title: "Favorites", Owner: library.Owner,
 			Count: favoriteTracks, Duration: favoritesLength,
+			Smart: false, ReadOnly: false,
 		},
 		catalog.Playlist{
 			Source: source.PlaylistsKey, Ref: library.RecentRef, Title: "Recently played", Owner: library.Owner,
 			Count: PlayCount, Duration: 0,
+			Smart: false, ReadOnly: false,
 		},
 	)
 
@@ -79,6 +81,7 @@ func OwnPlaylistRows() []catalog.Playlist {
 		rows = append(rows, catalog.Playlist{
 			Source: source.PlaylistsKey, Ref: library.Ref(each.id), Title: each.title, Owner: library.Owner,
 			Count: each.tracks, Duration: each.length,
+			Smart: false, ReadOnly: false,
 		})
 	}
 

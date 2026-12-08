@@ -173,6 +173,7 @@ func YouTubeSearchResults() catalog.Results {
 		found.Playlists = append(found.Playlists, catalog.Playlist{
 			Source: accounts.YouTubeKey, Ref: fmt.Sprintf("PLsearch%02d", i), Title: each.title, Owner: each.owner,
 			Count: each.videos, Duration: 0,
+			Smart: false, ReadOnly: false,
 		})
 	}
 

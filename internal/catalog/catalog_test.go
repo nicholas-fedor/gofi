@@ -16,7 +16,7 @@ func everyKind() Results {
 		Albums:  []Album{{Source: "local", Ref: "b", Title: "Blue Lines", Artist: "Massive Attack"}},
 		Tracks:  []Track{{Source: "local", Ref: "c", Title: "Safe from Harm", Album: "Blue Lines"}},
 		Playlists: []Playlist{
-			{Source: "youtube:4", Ref: "PLd", Title: "Trip Hop Classics", Owner: "Trip Hop Nation", Count: 120},
+			{Source: "youtube:4", Ref: "PLd", Title: "Trip Hop Classics", Owner: "Trip Hop Nation", Count: 120, Smart: false, ReadOnly: false},
 		},
 	}
 }
