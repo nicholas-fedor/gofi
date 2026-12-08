@@ -32,7 +32,7 @@ import (
 type Decoder struct {
 	// path is the ffmpeg executable.
 	path string
-	// rate is the sample rate ffmpeg produces, or 0 for a file's own rate.
+	// rate is the sample rate of ffmpeg's output, or 0 for a file's own rate.
 	rate int
 	// soxr reports whether ffmpeg converts rates with the SoX resampler.
 	soxr bool
@@ -54,7 +54,7 @@ const (
 	soxrProbeTimeout = 5 * time.Second
 	// probeTimeout bounds the run that reads a file's length and rate.
 	probeTimeout = 10 * time.Second
-	// soxrPrecision is the SoX resampler's precision in bits, its very high quality setting.
+	// soxrPrecision is the SoX resampler's precision in bits, which is its VHQ quality setting.
 	soxrPrecision = 28
 )
 
@@ -70,7 +70,7 @@ var (
 	}
 	// durationLine finds the length ffmpeg prints for its input.
 	durationLine = regexp.MustCompile(`Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)`)
-	// rateLine finds the sample rate ffmpeg prints for its input's first audio stream.
+	// rateLine finds the sample rate that ffmpeg prints for its input's first audio stream.
 	rateLine = regexp.MustCompile(`Stream #\d+:\d+.*: Audio: [^\n]*?, (\d+) Hz`)
 )
 
@@ -78,11 +78,11 @@ var (
 var _ decode.Decoder = (*Decoder)(nil)
 
 // demuxers are the ffmpeg demuxers that read each codec gofi may hand ffmpeg, the formats gofi
-// decodes itself included. ffmpeg's format_whitelist matches any of a demuxer's names, so mov
-// covers MP4 and its kin, and matroska covers WebM. The mp3 demuxer reads MPEG audio of every
-// layer. AAC arrives as ADTS or, from an HLS station, in an MPEG transport stream. An unknown
-// codec names no demuxer. The exhaustive linter fails on a codec missing here, and the test fails
-// on one without a demuxer.
+// decodes itself included. ffmpeg's format_whitelist matches any of a demuxer's names, so "mov"
+// covers MP4 and its kin, and "matroska" covers WebM. The "mp3" demuxer reads MPEG audio of
+// every layer. AAC arrives as ADTS or, from an HLS station, in an MPEG transport stream. An
+// unknown codec has no demuxer. The exhaustive linter fails on a codec missing here, and the test
+// fails on one without a demuxer.
 var demuxers = map[audio.Codec][]string{
 	audio.CodecUnknown: nil, audio.CodecMP3: {"mp3"}, audio.CodecFLAC: {"flac"}, audio.CodecWAV: {"wav"},
 	audio.CodecOgg: {"ogg"}, audio.CodecVorbis: {"ogg"}, audio.CodecOpus: {"ogg"}, audio.CodecOggFLAC: {"ogg"},
@@ -92,16 +92,16 @@ var demuxers = map[audio.Codec][]string{
 	audio.CodecAIFF: {"aiff"}, audio.CodecAPE: {"ape"}, audio.CodecWavPack: {"wv"}, audio.CodecMP2: {"mp3"},
 }
 
-// formatWhitelist is the -format_whitelist every ffmpeg run gets: the demuxers of every codec,
-// each named once, in order. Only those may read what gofi hands ffmpeg, which keeps the rest of
-// its demuxers, such as HLS's, out of reach of a file that claims to be one.
+// formatWhitelist is the -format_whitelist every ffmpeg run gets. It lists the demuxers of every
+// codec, each once, in order. Only those may read what gofi hands ffmpeg. The rest of its
+// demuxers, such as the one for HLS, never read a file that claims to be in their format.
 var formatWhitelist = whitelist(demuxers)
 
 // Find looks for ffmpeg on the PATH, and whether it was built with the SoX resampler.
 //
 // Parameters:
 //   - ctx: bounds the run that looks for the SoX resampler.
-//   - rate: the sample rate ffmpeg should produce, usually the output rate. For an output that
+//   - rate: the sample rate ffmpeg should produce, such as the output's rate. For an output that
 //     follows the tracks' rates, it is 0. That means a file's own rate, and
 //     [output.DefaultSampleRate] for a stream.
 //
@@ -232,7 +232,7 @@ func (f *Decoder) command(ctx context.Context, args ...string) *exec.Cmd {
 }
 
 // hasSoxr tells whether ffmpeg was built with the SoX resampler, by converting a moment of
-// silence with it. Its help names the resampler either way.
+// silence with it. Its help lists the resampler either way.
 //
 // Parameters:
 //   - ctx: bounds the run.
@@ -324,7 +324,7 @@ func clockLength(hours, minutes, seconds []byte) (time.Duration, error) {
 		return 0, fmt.Errorf("read ffmpeg length: %w", err)
 	}
 
-	// The parts add up as seconds in a float, which cannot wrap. The pattern holds no sign.
+	// The parts add up as seconds in a float, which cannot wrap. The pattern matches no sign.
 	length, _ := audio.SecondsTime(float64(wholeHours)*time.Hour.Seconds() +
 		float64(wholeMinutes)*time.Minute.Seconds() + fracSeconds)
 

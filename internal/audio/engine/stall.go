@@ -9,9 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// stallLocked holds the position of the current track over the silence it played while its
-// server stalled, so the position shows where the track's audio stopped rather than running on.
-// A stall that goes on from the last one extends it. Call it with mu held.
+// stallLocked holds the position of the current track over the silent frames the track played
+// while its server stalled. The position then shows where the track's audio stopped rather than
+// running on. A stall that goes on from the last one extends it. Call it with mu held.
 //
 // Parameters:
 //   - track: the current track.

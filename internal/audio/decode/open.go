@@ -31,7 +31,7 @@ type Decoder interface {
 	Decode(ctx context.Context, in Input) (*Decoded, error)
 }
 
-// wholeReader fills each read completely until the stream ends.
+// wholeReader fills the whole buffer of each read until the stream ends.
 type wholeReader struct {
 	io.ReadCloser
 }
@@ -52,7 +52,7 @@ type wholeReader struct {
 func Open(ctx context.Context, in Input, external Decoder) (*Decoded, error) {
 	codec, body := in.Codec, in.Body
 
-	// An Ogg stream's type says only that it is Ogg, so its first page names the codec.
+	// An Ogg stream's type says only that it is Ogg. The codec is read from its first page.
 	if codec == audio.CodecOgg {
 		var err error
 
@@ -64,8 +64,9 @@ func Open(ctx context.Context, in Input, external Decoder) (*Decoded, error) {
 		}
 	}
 
-	// The WAV decoder reads frames with one Read and drops a frame cut short. So a stream that
-	// reads ahead and returns what it holds is read in whole frames. A file reads whole already.
+	// The WAV decoder reads frames with one Read and drops a frame cut short. A stream that reads
+	// ahead returns what it has buffered, which can end partway through a frame. Such a stream
+	// is read through a wrapper that fills each read. A file reads whole already.
 	if _, seeks := body.(io.Seeker); codec == audio.CodecWAV && !seeks {
 		body = wholeReader{ReadCloser: body}
 	}
@@ -88,7 +89,7 @@ func Open(ctx context.Context, in Input, external Decoder) (*Decoded, error) {
 	return decoded, nil
 }
 
-// Read fills dst completely, unless the stream ends first.
+// Read fills the whole buffer, unless the stream ends first.
 //
 // Parameters:
 //   - dst: where the bytes go.

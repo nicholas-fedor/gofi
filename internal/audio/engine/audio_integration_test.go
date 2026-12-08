@@ -87,7 +87,7 @@ func elapsedFrames(p engine.Position) int {
 }
 
 // TestGaplessFLAC covers that two queued FLAC tracks play through the sink with no silent gap
-// and that the reported track changes when the second one reaches the device.
+// and that the reported track changes when the device starts to play the second one.
 func TestGaplessFLAC(t *testing.T) {
 	t.Parallel()
 
@@ -113,7 +113,7 @@ func TestGaplessFLAC(t *testing.T) {
 
 	out = append(out, sink.Advance(fixtureFrames)...)
 
-	// A sine has isolated zero samples. Two silent frames in a row would be a gap.
+	// A sine has isolated zero samples. A gap would be two silent frames in a row.
 	for i := 1; i < 2*fixtureFrames; i++ {
 		silent := out[i] == [2]float64{} && out[i-1] == [2]float64{}
 		require.False(t, silent, "gap at frame %d", i)

@@ -31,8 +31,8 @@ type failingReader struct {
 	err error
 }
 
-// failAfter is an [io.ReaderAt] over bytes whose reads fail as a disk failure once it has
-// served a number of them.
+// failAfter is an [io.ReaderAt] over bytes that serves a count of reads, after which its reads
+// fail as a disk failure.
 type failAfter struct {
 	// data is the file.
 	data *bytes.Reader
@@ -95,7 +95,7 @@ func probeBytes(t *testing.T, data []byte) (Info, error) {
 // TestProbeFixtures covers probing every generated audio fixture, with the samples the FLAC
 // STREAMINFO blocks and the MP3 Info and Xing headers count. The fixtures are:
 //   - FLAC at several rates, depths and channel counts.
-//   - PCM, 24-bit extensible and float WAV.
+//   - PCM, 24-bit WAVE_FORMAT_EXTENSIBLE and float WAV.
 //   - MPEG-1 and MPEG-2 MP3 after ID3v2 tags with cover art.
 //   - Vorbis and Opus in Ogg.
 //   - AAC in an M4A whose movie box follows its audio.
@@ -195,8 +195,8 @@ func TestProbeFailures(t *testing.T) {
 	})
 }
 
-// TestProbeFailsPartway covers a read failure at every step of probing each container. It
-// surfaces as that failure rather than as [ErrUnrecognized]. So a file is never recorded as
+// TestProbeFailsPartway covers a read failure at every step of probing each container. The
+// probe returns that failure and not [ErrUnrecognized]. A file is then never recorded as
 // unrecognized because the disk failed while reading it.
 func TestProbeFailsPartway(t *testing.T) {
 	t.Parallel()

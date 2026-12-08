@@ -5,7 +5,7 @@ package engine
 
 import "time"
 
-// EnqueueAt sets track to play gaplessly after the current track, or immediately when nothing is
+// EnqueueAt sets a track to play gaplessly after the current track, or at once when nothing is
 // playing. A next track queued earlier is replaced and reported by [Engine.TakeFinished]. A
 // nil track only drops the queued next track.
 //

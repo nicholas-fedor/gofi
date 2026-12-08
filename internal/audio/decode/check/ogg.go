@@ -16,7 +16,7 @@ import (
 // checkedOgg reads an Ogg stream page by page and checks the Vorbis setup header of each
 // logical stream as it passes, before the Vorbis decoder reads it. A chained stream, as an
 // internet radio station sends, starts a logical stream with headers of its own at each track.
-// So every one is checked, not only the first. Bytes between pages pass as they are.
+// Each of those is checked as the first is. Bytes between pages pass as they are.
 type checkedOgg struct {
 	// err ends the stream once what was checked has been read: a header the decoder would read
 	// unsafely, or the source's failure, or a bare [io.EOF].
@@ -27,7 +27,7 @@ type checkedOgg struct {
 	streams map[uint32]*oggHeaders
 	// out holds bytes checked and not yet read.
 	out []byte
-	// in holds bytes read from src and not yet checked.
+	// in holds bytes read from the source and not yet checked.
 	in []byte
 	// done counts the logical streams whose headers are through.
 	done int
@@ -63,7 +63,7 @@ const (
 
 var (
 	// errBadOgg is wrapped by the failure of an Ogg stream whose Vorbis headers the decoder
-	// cannot read safely.
+	// would read unsafely.
 	errBadOgg = errors.New("malformed Vorbis header")
 	// errBookSync is a codebook that does not start with the codebook sync pattern.
 	errBookSync = errors.New("no sync pattern")
@@ -85,7 +85,7 @@ var (
 //   - src: the Ogg file or stream.
 //
 // Returns:
-//   - [io.ReadCloser]: the file or stream from its start, whose Close closes src.
+//   - [io.ReadCloser]: the file or stream from its start, whose Close closes the source.
 //   - error: the malformed header failure of Vorbis headers the decoder would read unsafely,
 //     or the read failure.
 func Ogg(src io.ReadCloser) (io.ReadCloser, error) {
@@ -118,7 +118,7 @@ func Ogg(src io.ReadCloser) (io.ReadCloser, error) {
 	return src, nil
 }
 
-// newCheckedOgg returns a reader that checks src's Vorbis headers as they pass.
+// newCheckedOgg returns a reader that checks a stream's Vorbis headers as they pass.
 //
 // Parameters:
 //   - src: the stream.

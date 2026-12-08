@@ -40,7 +40,7 @@ type streamOnly struct {
 // Close always succeeds.
 func (streamOnly) Close() error { return nil }
 
-// fixture reads the named file from testdata, failing the test when it cannot.
+// fixture reads a file from testdata by its name, and fails the test when it cannot.
 func fixture(tb testing.TB, name string) []byte {
 	tb.Helper()
 
@@ -76,8 +76,8 @@ func drain(t *testing.T, dec *Decoded) (int, float64) {
 }
 
 // TestDecodeFixtures covers decoding every supported codec and layout from testdata. It checks
-// the reported format, length, warnings and seekability. It also checks that the decoded audio is
-// not silent and that closing the stream closes the source.
+// the reported format, length and warnings, and whether the stream can seek. It also checks that
+// the decoded audio is not silent and that closing the stream closes the source.
 func TestDecodeFixtures(t *testing.T) {
 	t.Parallel()
 
@@ -104,7 +104,7 @@ func TestDecodeFixtures(t *testing.T) {
 		{file: "no-seektable.flac", codec: audio.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
 		// The LAME tag's encoder delay and padding are left out, so the file is exactly 0.5 s.
 		{file: "vbr-art.mp3", codec: audio.CodecMP3, rate: 44100, frames: 22050, precision: 3},
-		// Layer II has no tag, so the file decodes to its 20 whole frames.
+		// Layer II has no tag. The file decodes to its 20 whole frames.
 		{file: "mp2-44k.mp2", codec: audio.CodecMP2, rate: 44100, frames: 20 * 1152, precision: 3},
 		{
 			file:      "vorbis-44k.ogg",

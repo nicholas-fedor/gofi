@@ -35,7 +35,7 @@ const (
 	fmtRateAt = 4
 	// fmtBitsAt is the offset of the 16-bit container size of a sample in a fmt chunk.
 	fmtBitsAt = 14
-	// fmtValidBitsAt is the offset of the 16-bit count of bits that carry the sample in a
+	// fmtValidBitsAt is the offset of the 16-bit count of a sample's valid bits in a
 	// WAVE_FORMAT_EXTENSIBLE fmt chunk.
 	fmtValidBitsAt = 18
 	// fmtSubFormatAt is the offset of the sub-format GUID in a WAVE_FORMAT_EXTENSIBLE fmt chunk,
@@ -56,7 +56,7 @@ const (
 // wav finds the fmt chunk of a WAV file.
 //
 // Parameters:
-//   - off: the offset of the first chunk, just after the RIFF WAVE header.
+//   - off: the offset of the first chunk, which follows the RIFF WAVE header.
 //
 // Returns:
 //   - Info: the codec and sample rate, and the bit depth of PCM.
@@ -80,9 +80,9 @@ func (s *source) wav(off int64) (Info, error) {
 	return Info{}, fmt.Errorf("%w: no fmt chunk in the first %d WAV chunks", ErrUnrecognized, maxChunks)
 }
 
-// wavFormat reads a fmt chunk. The bit depth is the count of bits that carry the sample when the
-// chunk gives one, rather than the size of the container that holds it. Formats other than PCM,
-// such as ADPCM, have no bit depth.
+// wavFormat reads a fmt chunk. When the chunk gives a count of a sample's valid bits, that count
+// is the bit depth. Otherwise the bit depth is the size of the sample's container. Formats other
+// than PCM, such as ADPCM, have no bit depth.
 //
 // Parameters:
 //   - off: the offset of the chunk's body.

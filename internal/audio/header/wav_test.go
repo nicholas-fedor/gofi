@@ -23,7 +23,7 @@ func chunk(id string, body []byte) []byte {
 	return out
 }
 
-// fmtBody returns a plain 16-byte fmt chunk body for stereo audio.
+// fmtBody returns the plain 16-byte body of a fmt chunk for stereo audio.
 func fmtBody(tag uint16, rate uint32, bits uint16) []byte {
 	body := binary.LittleEndian.AppendUint16(nil, tag)
 	body = binary.LittleEndian.AppendUint16(body, 2)
@@ -45,7 +45,7 @@ func extensibleBody(sub uint16, rate uint32, bits, valid uint16) []byte {
 	return append(body, "\x00\x00\x00\x00\x10\x00\x80\x00\x00\xaa\x00\x38\x9b\x71"...)
 }
 
-// wavFile returns a WAV file of the given chunks after its RIFF WAVE header.
+// wavFile returns a WAV file of chunks after its RIFF WAVE header.
 func wavFile(chunks ...[]byte) []byte {
 	var body []byte
 
@@ -60,8 +60,8 @@ func wavFile(chunks ...[]byte) []byte {
 
 // TestWAV covers reading the fmt chunk:
 //   - integer and float PCM.
-//   - 24-bit samples in the extensible format.
-//   - an extensible chunk that gives no valid bit count.
+//   - 24-bit samples in the WAVE_FORMAT_EXTENSIBLE format.
+//   - a WAVE_FORMAT_EXTENSIBLE chunk that gives no valid bit count.
 //   - a compressed format without a bit depth.
 //   - finding the fmt chunk after odd-sized chunks that are padded.
 func TestWAV(t *testing.T) {

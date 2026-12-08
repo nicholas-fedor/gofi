@@ -15,7 +15,8 @@ type Support int
 
 // What decodes a codec. SupportUnknown is the zero value.
 const (
-	// SupportUnknown means the codec is not known, so neither gofi nor ffmpeg is sure to decode it.
+	// SupportUnknown means the codec is not known. Whether gofi or ffmpeg decodes it is not known
+	// either.
 	SupportUnknown Support = iota
 	// SupportNative means gofi decodes the codec itself.
 	SupportNative

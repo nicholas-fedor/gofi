@@ -21,10 +21,10 @@ import (
 // fragments broken by silence. Each time the audio starts, it fades in over 10 ms. Once the
 // stream has ended, the buffer plays out its last frames and ends.
 type frameBuffer struct {
-	// err is why the stream ended early, or nil.
+	// err is the failure that ended the stream, or nil.
 	err error
-	// space wakes the decode goroutine when the audio thread frees room in ring. It holds at most
-	// one wake-up.
+	// space wakes the decode goroutine after the audio thread has taken frames out of the ring.
+	// The channel buffers one wake-up.
 	space chan struct{}
 	// filled is closed once the buffer first holds enough to play, or the stream ended first.
 	filled chan struct{}
@@ -89,7 +89,7 @@ func newFrameBuffer(format beep.Format) *frameBuffer {
 	}
 }
 
-// Err returns why the stream ended early.
+// Err returns the failure that ended the stream.
 //
 // Returns:
 //   - error: the failure that ended the stream, or nil while it plays or after a clean end.
@@ -100,8 +100,8 @@ func (b *frameBuffer) Err() error {
 	return b.err
 }
 
-// Silenced returns how many frames of silence the stream played in place of frames not yet
-// decoded, such as while a stalled server sends nothing. The count only grows.
+// Silenced returns how many silent frames the stream played in place of frames not yet decoded,
+// such as while a stalled server sends nothing. The count only grows.
 //
 // Returns:
 //   - int64: the frames of silence, at the stream's rate.
@@ -109,14 +109,15 @@ func (b *frameBuffer) Silenced() int64 {
 	return b.silenced.Load()
 }
 
-// Stream fills samples from the buffer, with silence for what the buffer lacks or while it
-// fills. So the audio thread never waits. It copies at most 1,024 frames per lock hold.
+// Stream fills samples from the buffer without waiting, since the audio thread calls it. It
+// writes silence for what the buffer lacks, and while the buffer fills. It copies at most 1,024
+// frames per lock hold.
 //
 // Parameters:
 //   - samples: where the frames go.
 //
 // Returns:
-//   - int: how many frames were written, which is all of them until the stream ends.
+//   - int: how many frames were written, which is the whole slice until the stream ends.
 //   - bool: false once the stream ended and its last frames have played.
 func (b *frameBuffer) Stream(samples [][2]float64) (int, bool) {
 	filled := 0
@@ -251,10 +252,10 @@ func (b *frameBuffer) room(ctx context.Context) int {
 	}
 }
 
-// takeLocked moves the oldest frames of the buffer into dst, once the stream plays them. The
-// stream starts playing once the buffer holds enough to play on without a gap, or once no more
-// is coming soon. It stops when the buffer runs dry, so it fills again before the next frames
-// play. The first frames after each start fade in.
+// takeLocked moves the oldest frames of the buffer into the caller's slice, once the stream
+// plays them. The stream starts playing once the buffer holds enough to play on without a gap,
+// or once no more is coming soon. It stops when the buffer runs dry, so it fills again before
+// the next frames play. The first frames after each start fade in.
 //
 // Parameters:
 //   - dst: where the frames go.

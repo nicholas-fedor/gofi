@@ -82,7 +82,7 @@ func (s *seqStream) Seek(p int) error {
 	return nil
 }
 
-// seqTrack returns a seekable track with the given length in frames at rate.
+// seqTrack returns a seekable track with a length in frames and a sample rate.
 func seqTrack(id float64, frames, rate int) (*Track, *seqStream) {
 	stream := &seqStream{id: id, frames: frames}
 	dec := &decode.Decoded{

@@ -82,7 +82,7 @@ func (t *Track) Reconnecting() bool {
 	return ok && live.Reconnecting()
 }
 
-// silenced returns how many frames of silence the track's decoder has played for stalls.
+// silenced returns how many silent frames the track's decoder has played for stalls.
 //
 // Returns:
 //   - int64: the frames of silence at the decoder's rate, or 0 for a decoder that never stalls.
@@ -95,7 +95,7 @@ func (t *Track) silenced() int64 {
 	return buffered.Silenced()
 }
 
-// stalled returns how many of the frames the track just streamed were silence for a stall. Call
+// stalled returns how many of the frames the track last streamed were silence for a stall. Call
 // it with the engine lock held.
 //
 // Parameters:

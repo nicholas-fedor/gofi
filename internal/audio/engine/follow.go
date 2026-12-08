@@ -10,8 +10,8 @@ import (
 var _ output.RateFollower = (*Engine)(nil)
 
 // SetRate takes the rate the output runs at now. The current track that waited for the switch
-// starts being heard from the next frame. An output that opened at another rate than the one the
-// track wanted plays the track resampled to it.
+// starts being heard from the next frame. An output that opened at another rate than the track's
+// own plays the track resampled to the output's rate.
 //
 // Parameters:
 //   - rate: the output's rate.

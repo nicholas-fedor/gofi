@@ -57,7 +57,7 @@ func (s *source) mpeg(off int64) (Info, error) {
 //   - layer: the layer.
 //
 // Returns:
-//   - string: MP1 for Layer I, MP2 for Layer II and MP3 for Layer III.
+//   - string: MP1 for the first layer, MP2 for the second and MP3 for the third.
 func mpegCodec(layer frame.Layer) string {
 	switch layer {
 	case frame.Layer1:

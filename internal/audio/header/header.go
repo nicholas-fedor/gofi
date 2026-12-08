@@ -15,7 +15,8 @@ import (
 // Info is how a stream header says a file is encoded. Each field is its zero value when the
 // header does not give it.
 type Info struct {
-	// Codec names the codec in upper case: FLAC, WAV, MP1, MP2, MP3, VORBIS, OPUS, ALAC or AAC.
+	// Codec is the codec's name in upper case: "FLAC", "WAV", "MP1", "MP2", "MP3", "VORBIS",
+	// "OPUS", "ALAC" or "AAC".
 	Codec string
 	// BitDepth is the number of bits per sample, such as 16 or 24. Lossy codecs have none.
 	BitDepth int
@@ -24,15 +25,15 @@ type Info struct {
 	// InputRate is the sample rate of the audio before it was encoded, which only Opus headers
 	// record. Opus always decodes to 48 kHz, whatever its input was.
 	InputRate int
-	// Samples is how many samples a channel the stream holds, as its header says, or 0 when the
-	// header does not say.
+	// Samples is how many samples the stream has for each channel, as its header says, or 0 when
+	// the header does not say.
 	//
 	// The headers that say are a FLAC STREAMINFO block and the Xing, Info or VBRI tag of an MP3.
 	// An MP3 tag that gives the encoder delay and padding counts only the encoded audio.
 	Samples int64
 }
 
-// source reads one file's header within a budget, so a probe never reads more than a few KB.
+// source reads one file's header within a budget, which limits a probe to a few KB.
 type source struct {
 	// src is the file.
 	src io.ReaderAt
@@ -66,11 +67,11 @@ const (
 
 // Limits on what a probe reads and accepts.
 const (
-	// maxRead is the most bytes one probe reads. The largest single read is the MPEG audio frame
-	// search window.
+	// maxRead is the most bytes one probe reads. The largest single read is the window searched
+	// for an MPEG audio frame.
 	maxRead = 8 << 10
 	// maxBoxes is the most MP4 box headers one probe reads. An audio file's boxes nest five
-	// deep to reach the sample description, with a handful of siblings at each level.
+	// deep to reach the sample description, with a few siblings at each level.
 	maxBoxes = 64
 	// maxSampleRate is the highest sample rate a header may declare. FLAC's 20-bit field allows
 	// up to 1,048,575 Hz.
@@ -85,10 +86,10 @@ const (
 // invalid, or of a format the probe does not read.
 var ErrUnrecognized = errors.New("unrecognized audio header")
 
-// Probe reads how src is encoded from its stream header, without decoding any audio. It
-// recognizes the container by its first bytes, after an ID3v2 tag if there is one. So a file
-// whose name has the wrong extension still reads correctly. A file with no other signature is
-// read as MPEG audio. The probe reads at most a few KB, and only checks ctx before it starts.
+// Probe reads how a file is encoded from its stream header, without decoding any audio. It
+// recognizes the container by its first bytes, after an ID3v2 tag if there is one. A file whose
+// name has the wrong extension is still read as the format it has. A file with no other signature
+// is read as MPEG audio. The probe reads at most a few KB, and only checks ctx before it starts.
 //
 // Parameters:
 //   - ctx: checked before any data is read.
@@ -217,7 +218,7 @@ func (s *source) readUpTo(off int64, length int) ([]byte, error) {
 //   - magic: the bytes to look for.
 //
 // Returns:
-//   - bool: whether the bytes reach past the offset far enough and hold the magic number there.
+//   - bool: whether the magic number fits in the bytes at the offset and is there.
 func has(b []byte, at int, magic string) bool {
 	return len(b) >= at+len(magic) && string(b[at:at+len(magic)]) == magic
 }

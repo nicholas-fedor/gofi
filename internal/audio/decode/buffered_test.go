@@ -69,8 +69,8 @@ func TestBufferedPlaysWholeTrack(t *testing.T) {
 }
 
 // TestBufferedStallPlaysSilence covers a remote track whose server stalls. The track plays what
-// it holds, then silence, which it counts, rather than waiting. Once 250 ms has arrived again, it
-// fades back in over 10 ms. The silence does not count as played.
+// it holds, then silence, which it counts. A read never waits for the server. Once 250 ms has
+// arrived again, the track fades back in over 10 ms. The silence does not count as played.
 func TestBufferedStallPlaysSilence(t *testing.T) {
 	t.Parallel()
 

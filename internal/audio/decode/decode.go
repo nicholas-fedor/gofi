@@ -55,19 +55,20 @@ func (d *Decoded) Duration() time.Duration {
 	return length
 }
 
-// Decode opens a decoder for src.
+// Decode opens a decoder for encoded audio.
 //
-// Decode takes ownership of src. On success, closing the returned stream closes src. On error,
-// src is closed before Decode returns. Seeking needs src to implement [io.Seeker].
+// Decode takes ownership of the source. On success, closing the returned stream closes the
+// source. On error, Decode closes the source before it returns. Seeking needs the source to
+// implement [io.Seeker].
 //
 // Params:
 //   - ctx: checked before any data is read, and bounds an MP3 stream's search for its first frame
 //     and its seeks for as long as it plays.
 //   - src: the encoded audio.
-//   - codec: the codec of src.
+//   - codec: the codec of the audio.
 //
 // Returns:
-//   - The open decoder, or an error if src cannot be decoded.
+//   - The open decoder, or an error if the audio cannot be decoded.
 func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded, error) {
 	err := ctx.Err()
 	if err != nil {
@@ -85,8 +86,8 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 
 	stream, format, err := decodeWith(ctx, checked, codec)
 	if err != nil {
-		// Some decoders close src on error and some do not, so close it again here. A second
-		// Close only reports an error that does not matter.
+		// Some decoders close the source on error and some do not, so close it again here. A
+		// second Close only reports an error that does not matter.
 		_ = src.Close()
 
 		return nil, err
@@ -153,7 +154,7 @@ func decodeWith(ctx context.Context, src io.ReadCloser, codec audio.Codec) (beep
 //   - codec: its codec.
 //
 // Returns:
-//   - [io.ReadCloser]: the audio from its start, whose Close closes src.
+//   - [io.ReadCloser]: the audio from its start, whose Close closes the source.
 //   - error: the failure of a header a decoder would read unsafely.
 func checkHeaders(src io.ReadCloser, codec audio.Codec) (io.ReadCloser, error) {
 	switch codec {

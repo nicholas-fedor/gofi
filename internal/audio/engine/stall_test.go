@@ -48,10 +48,10 @@ func (g *gateStream) Close() error {
 }
 
 // TestEngineStallHoldsPosition covers a remote track whose server stalls partway through. The
-// engine plays the silence the track gives meanwhile, and the track's position holds where its
-// audio stopped instead of running on through the silence. Once the server sends again, the
-// position runs on from there. A long stall holds the position with one pair of segments, not
-// one per read.
+// engine plays the silent frames the track gives meanwhile, and the track's position holds where
+// its audio stopped instead of running on through the silence. Once the server sends again, the
+// position runs on from there. A long stall that spans many reads holds the position with one
+// pair of segments.
 func TestEngineStallHoldsPosition(t *testing.T) {
 	t.Parallel()
 

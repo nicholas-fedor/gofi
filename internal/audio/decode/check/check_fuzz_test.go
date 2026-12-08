@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Limits of the header check fuzz targets.
+// Limits of the fuzz targets of the header checks.
 const (
-	// maxFuzzInput is the largest input a header check fuzz target reads. A larger one only
+	// maxFuzzInput is the largest input a fuzz target of a header check reads. A larger one only
 	// slows the fuzzer down.
 	maxFuzzInput = 1 << 17
 	// fuzzSeedSize is how much of each audio fixture seeds the corpus.
@@ -25,10 +25,10 @@ const (
 
 // FuzzCheckWAV feeds arbitrary bytes to the WAV header check, as a file and as a stream. It
 // checks that a header it passes comes back with every byte of the input from its start. A
-// header it refuses fails as a malformed WAV header, or with an early end when the input stops
-// inside it.
+// header it refuses fails as a malformed WAV header, or with the end of the input when the input
+// stops inside it.
 //
-// The seed corpus holds the first 16 KiB of the WAV fixtures and a synthetic CD audio file with a
+// The seed corpus has the first 16 KiB of the WAV fixtures and a synthetic CD audio file with a
 // tag chunk before its samples.
 func FuzzCheckWAV(f *testing.F) {
 	for _, name := range []string{"s16-44k.wav", "s24-44k.wav", "f32-44k.wav"} {
@@ -72,7 +72,7 @@ func FuzzCheckWAV(f *testing.F) {
 // that passes gives back every byte of the input from its start. A stream it stops gives back a
 // prefix of the input and then fails as a malformed Vorbis header.
 //
-// The seed corpus holds the Vorbis fixture, synthetic streams with a good and an empty codebook,
+// The seed corpus has the Vorbis fixture, synthetic streams with a good and an empty codebook,
 // and the two chained.
 func FuzzCheckOgg(f *testing.F) {
 	data := fixture(f, "vorbis-44k.ogg")
@@ -122,9 +122,13 @@ func FuzzCheckOgg(f *testing.F) {
 // passes a header or refuses it as a malformed Vorbis header, within a bounded time whatever
 // its codebooks declare.
 //
-// The seed corpus holds the setup headers of the unit tests: good codebooks with and without a
-// lookup table, and codebooks with no entries, no dimensions, too many values, runs that stall
-// and a header cut short.
+// The seed corpus has the setup headers of the unit tests:
+//   - good codebooks with and without a lookup table.
+//   - a codebook with no entries.
+//   - a lookup with no dimensions.
+//   - a lookup table with too many values.
+//   - ordered runs that stall.
+//   - a header cut short.
 func FuzzCheckVorbisSetup(f *testing.F) {
 	for _, seed := range [][]byte{
 		setupPacket(codebook{dimensions: 2, entries: 16, lookup: 2, ordered: false, stalls: false}, 0),
@@ -150,7 +154,7 @@ func FuzzCheckVorbisSetup(f *testing.F) {
 	})
 }
 
-// fixture reads the named file from the audio fixtures, failing the test when it cannot.
+// fixture reads an audio fixture by its file name, and fails the test when it cannot.
 //
 // Parameters:
 //   - tb: the test or fuzz target.

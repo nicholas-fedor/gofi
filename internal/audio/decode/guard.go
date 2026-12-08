@@ -10,8 +10,9 @@ import (
 	"github.com/gopxl/beep/v2"
 )
 
-// Guarded is a streamer that turns a panic of the streamer it wraps into its failure, so a
-// malformed file ends its track rather than gofi. The engine streams each track through one.
+// Guarded is a streamer that turns a panic of the streamer it wraps into its failure. A
+// malformed file then ends its track rather than gofi. The engine streams each track through
+// one.
 type Guarded struct {
 	// src is the streamer.
 	src beep.Streamer
@@ -23,7 +24,7 @@ type Guarded struct {
 // malformed file.
 var errDecoderPanic = errors.New("the decoder panicked")
 
-// Guard returns a streamer of src that turns its panic into its failure.
+// Guard wraps a streamer in one that turns its panic into its failure.
 //
 // Parameters:
 //   - src: the streamer.
@@ -71,14 +72,14 @@ func (g *Guarded) Stream(samples [][2]float64) (filled int, ok bool) {
 	return g.src.Stream(samples)
 }
 
-// SeekGuarded moves a decoder to a frame, turning a panic of its seek into a failure.
+// SeekGuarded moves a decoder to a frame and turns a panic of its seek into a failure.
 //
 // Parameters:
 //   - stream: the decoder.
 //   - frame: the frame.
 //
 // Returns:
-//   - error: a failure saying the decoder panicked, or the seek's failure.
+//   - error: a failure saying the decoder panicked, or the failure of the seek.
 //
 //nolint:nonamedreturns // The deferred recover sets it.
 func SeekGuarded(stream beep.StreamSeeker, frame int) (err error) {

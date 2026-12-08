@@ -22,8 +22,8 @@ const (
 )
 
 // TestFollowingEngineSwitchesBetweenTracks covers a track at another rate after the current one.
-// The current track plays to its end. The engine asks for the next track's rate and streams
-// silence until it is set. The next track then plays at its own rate, unresampled.
+// The current track plays to its end. The engine requests the next track's rate and streams
+// silence until it is set. The next track then plays at its own rate, without resampling.
 func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 	t.Parallel()
 
@@ -63,8 +63,8 @@ func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 		"the silence before the switch is not part of the track, and its frames are at its rate")
 }
 
-// TestFollowingEngineGaplessAtOneRate covers tracks at the rate the output runs at: they join
-// without a gap and ask for no switch.
+// TestFollowingEngineGaplessAtOneRate covers tracks at the rate the output runs at. They join
+// without a gap, and the engine requests no switch.
 func TestFollowingEngineGaplessAtOneRate(t *testing.T) {
 	t.Parallel()
 
@@ -82,7 +82,7 @@ func TestFollowingEngineGaplessAtOneRate(t *testing.T) {
 }
 
 // TestFollowingEngineLoadAtAnotherRate covers loading a track at another rate, as a skip does.
-// The engine asks for its rate at once, and the track's position counts from the switch.
+// The engine requests its rate at once, and the track's position counts from the switch.
 func TestFollowingEngineLoadAtAnotherRate(t *testing.T) {
 	t.Parallel()
 
@@ -128,8 +128,8 @@ func TestFollowingEngineResamplesToTheOpenedRate(t *testing.T) {
 	assert.InDelta(t, 4800, frames, 1000, "a tenth of a second of the track at 48 kHz")
 }
 
-// TestFollowingEngineUnplayableRate covers a track at a rate no output plays on its own, which
-// plays resampled to the default rate.
+// TestFollowingEngineUnplayableRate covers a track at 4 kHz, below the 8 kHz that is the lowest
+// rate an output plays on its own. The track plays resampled to the default rate.
 func TestFollowingEngineUnplayableRate(t *testing.T) {
 	t.Parallel()
 

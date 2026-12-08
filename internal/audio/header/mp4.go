@@ -14,9 +14,9 @@ import (
 type box struct {
 	// typ is the four-character box type.
 	typ string
-	// start is the offset of the body, just after the header.
+	// start is the offset of the body, which follows the header.
 	start int64
-	// end is the offset just after the box.
+	// end is the offset of the first byte after the box.
 	end int64
 }
 
@@ -79,7 +79,8 @@ const (
 var errNotAudio = fmt.Errorf("%w: not an ALAC or AAC track", ErrUnrecognized)
 
 // mp4 finds the first ALAC or AAC track of an MP4 file. The movie box is often at the end of the
-// file, after the audio data, so the probe reads box headers and jumps over their bodies.
+// file, after the audio data. To reach it, the probe reads box headers and jumps over their
+// bodies.
 //
 // Parameters:
 //   - off: the offset of the first box.
@@ -166,9 +167,9 @@ func (s *source) track(trak box) (Info, error) {
 	return s.alac(entry, version)
 }
 
-// alac reads an ALAC sample entry's configuration box. The entry's own 16.16 sample rate field
-// cannot hold rates above 65,535 Hz, so the configuration box gives both numbers. Without it,
-// the format holds only the codec.
+// alac reads an ALAC sample entry's configuration box. The bit depth and the sample rate both
+// come from that box, because the entry's own 16.16 sample rate field cannot hold rates above
+// 65,535 Hz. Without the box, the format has only the codec.
 //
 // Parameters:
 //   - entry: the sample entry.
@@ -219,7 +220,7 @@ func (s *source) alac(entry box, version uint16) (Info, error) {
 //
 // Parameters:
 //   - start: the offset of the first box.
-//   - end: the offset just after the last box.
+//   - end: the offset of the first byte after the last box.
 //   - typ: the box type to find.
 //
 // Returns:
@@ -246,7 +247,7 @@ func (s *source) child(start, end int64, typ string) (box, error) {
 //
 // Parameters:
 //   - pos: the offset of the box.
-//   - end: the offset just after its parent, which the box must not pass.
+//   - end: the offset of the first byte after its parent, which the box must not pass.
 //
 // Returns:
 //   - box: the box.

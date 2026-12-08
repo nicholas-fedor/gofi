@@ -26,9 +26,9 @@ type level struct {
 // that the change makes no click and short enough to sound immediate.
 const gainRamp = 50 * time.Millisecond
 
-// SetGain changes the factor track's samples are multiplied by, such as its ReplayGain. The
-// track being decoded ramps to the new gain over 50 ms of output, so the change makes no click.
-// Any other track, such as the one queued next, takes it at once.
+// SetGain changes the factor a track's samples are multiplied by, such as its ReplayGain. The
+// track being decoded ramps to the new gain over 50 ms of output, which keeps the change from
+// clicking. Any other track, such as the one queued next, takes it at once.
 //
 // SetGain takes the engine lock, so it never runs during a Stream chunk.
 //
@@ -102,7 +102,7 @@ func (l *level) apply(frames [][2]float64) {
 	}
 }
 
-// rampTo starts a ramp from the current gain to a target over a number of frames. The last frame
+// rampTo starts a ramp from the current gain to a target over a length in frames. The last frame
 // of the ramp plays at exactly the target. A ramp to the current target changes nothing.
 //
 // Parameters:

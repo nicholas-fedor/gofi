@@ -14,10 +14,10 @@ type (
 // The refusals the integration tests expect from the decoder.
 var (
 	// ErrBadOgg is wrapped by the failure of an Ogg stream whose Vorbis headers the decoder
-	// cannot read safely.
+	// would read unsafely.
 	ErrBadOgg = errBadOgg
-	// ErrBadWAV is wrapped by the failure of a WAV file whose header the decoder cannot read
-	// safely.
+	// ErrBadWAV is wrapped by the failure of a WAV file whose header the decoder would read
+	// unsafely.
 	ErrBadWAV = errBadWAV
 )
 

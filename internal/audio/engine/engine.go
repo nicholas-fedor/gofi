@@ -18,7 +18,7 @@ import (
 type Finished struct {
 	// Track is the finished track. The receiver must close it.
 	Track *Track
-	// Err is the decode error that ended the track early, if any.
+	// Err is the decode error that ended the track, if any.
 	Err error
 }
 
@@ -41,8 +41,8 @@ type segment struct {
 	offset time.Duration
 	// rate is the rate the track's frames play at.
 	rate int
-	// still reports whether the segment is silence a stalled track played, over which the
-	// track's position holds at offset.
+	// still reports whether the segment is of silent frames that a stalled track played.
+	// Throughout such a segment, the track's position is the segment's offset.
 	still bool
 }
 
@@ -116,10 +116,10 @@ func (e *Engine) Events() <-chan struct{} {
 	return e.events
 }
 
-// Load replaces everything with t, which plays from offset. A nil t stops playback. Replaced
-// tracks are reported by [Engine.TakeFinished]. Call Load inside [output.Sink.Flush].
+// Load replaces everything with a track, which plays from an offset. A nil track stops playback.
+// Replaced tracks are reported by [Engine.TakeFinished]. Call Load inside [output.Sink.Flush].
 //
-// The caller seeks t to offset before Load, so slow seeks happen outside the flush.
+// The caller seeks the track to the offset before Load, so slow seeks happen outside the flush.
 func (e *Engine) Load(track *Track, offset time.Duration) {
 	if track != nil {
 		e.prepare(track)
@@ -199,7 +199,8 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 	return nil
 }
 
-// Stream fills dst with audio from the current track, then the next one, then silence.
+// Stream fills a slice of frames with audio from the current track, then the next one, then
+// silence.
 //
 // Frames count as written only when Stream returns, because the sink adds them to its buffer
 // after the call. Counting them earlier would let [Engine.Position] run ahead of the sink.
@@ -264,14 +265,14 @@ func (e *Engine) cursorLocked() int64 {
 
 // fill fills chunk and advances the write cursor. Each track's frames get that track's gain, so
 // a gapless change of track changes the gain on the exact frame. While the output must switch
-// rates first, the rest of the chunk is silence. The silence a remote track plays while its
-// server stalls holds the track's position.
+// rates first, the rest of the chunk is silence. A remote track plays silent frames while its
+// server stalls, and the track's position does not advance over them.
 //
-// The decoder streams outside the engine lock, so a slow decoder holds up only the audio, never
-// the controller's calls into the engine. A remote track decodes ahead on a goroutine of its own,
-// so its decoder never waits on the network here. Load and Seek change the current track and its
-// decoder. They run inside [output.Sink.Flush], which never runs while the sink streams. So the
-// track cannot change while it decodes.
+// The decoder streams outside the engine lock. A slow decoder then holds up only the audio, and
+// the controller's calls into the engine still return. Since a remote track decodes ahead on a
+// goroutine of its own, its decoder never waits on the network here. Load and Seek change the
+// current track and its decoder, and they run inside [output.Sink.Flush]. Since a flush never
+// runs while the sink streams, the track cannot change while it decodes.
 func (e *Engine) fill(chunk [][2]float64) {
 	filled := 0
 
@@ -339,7 +340,8 @@ func (e *Engine) prepare(track *Track) {
 // pruneLocked drops the segments the sink can no longer be playing. Those are the segments before
 // the last one that started at least as long ago as the most frames the sink has said it holds. A
 // count read before the sink pulled more frames may put a boundary behind what is heard for one
-// call. So the segments are kept until no count could reach them. Call it with mu held.
+// call. A segment is dropped only once the frame being heard is past it for any count the sink
+// may report. Call it with mu held.
 func (e *Engine) pruneLocked() {
 	heard := e.written - int64(e.held)
 	keep := 0

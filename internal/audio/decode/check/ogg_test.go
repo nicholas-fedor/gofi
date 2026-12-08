@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 )
 
-// bitWriter writes bits least significant first, as a Vorbis setup header holds them.
+// bitWriter writes bits lowest first, as a Vorbis setup header packs them.
 type bitWriter struct {
 	// data holds the bytes written.
 	data []byte
@@ -51,7 +51,8 @@ type codebook struct {
 	lookup uint64
 	// ordered reports whether its lengths come in one run of every entry.
 	ordered bool
-	// stalls reports whether its ordered runs hold no entries, past the longest code.
+	// stalls reports whether each of its ordered runs has no entries, until the runs pass the
+	// longest code.
 	stalls bool
 }
 
@@ -240,8 +241,8 @@ func TestCheckOggPasses(t *testing.T) {
 	assert.True(t, stream.firstChecked(), "the fixture's setup header was walked")
 }
 
-// TestCheckVorbisSetup covers the codebooks the decoder would read unsafely, beside two it reads
-// safely. The unsafe ones are:
+// TestCheckVorbisSetup covers the codebooks the decoder would read unsafely, beside two that are
+// safe for it to read. The unsafe ones are:
 //   - a codebook with no entries.
 //   - a lookup table larger than the header holds or past any encoder's.
 //   - a lookup with no dimensions.
@@ -295,8 +296,8 @@ func TestCheckOggChained(t *testing.T) {
 }
 
 // TestCheckOggManyTracks covers a station's stream over many tracks, each a logical stream of
-// its own. Every one is checked, however many there are, since a stream is forgotten once its
-// headers are through.
+// its own. Every one is checked, though there are twice as many as the 8 followed at once, since
+// a stream is forgotten once its headers are through.
 func TestCheckOggManyTracks(t *testing.T) {
 	t.Parallel()
 

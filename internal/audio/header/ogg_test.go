@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// oggPage returns a first Ogg page of the given stream structure version holding packet.
+// oggPage returns a first Ogg page with a stream structure version and one packet.
 func oggPage(version byte, packet []byte) []byte {
 	page := append([]byte(OggMagic), version, 0x02)
 	page = append(page, make([]byte, oggSegmentsAt-len(page))...)

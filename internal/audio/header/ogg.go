@@ -48,7 +48,7 @@ const (
 	oggSerialAt = 14
 	// oggSegmentsAt is the offset of the number of entries in the segment table.
 	oggSegmentsAt = 26
-	// oggMaxSegments is the most entries a segment table holds.
+	// oggMaxSegments is the most entries a segment table has.
 	oggMaxSegments = 255
 	// oggLastLacing is the lacing value of a segment that a packet continues past.
 	oggLastLacing = 255
@@ -56,8 +56,8 @@ const (
 	oggBeginsStream = 0x02
 	// oggMaxMagic is the longest identification magic a codec's first packet starts with.
 	oggMaxMagic = 8
-	// identSize is how much of the first packet is read: all of a Vorbis identification header,
-	// and more than an Opus one.
+	// identSize is how much of the first packet is read. That is a whole Vorbis identification
+	// header, and more than an Opus one.
 	identSize = 30
 )
 
@@ -87,14 +87,14 @@ const (
 	opusRate = 48_000
 )
 
-// ParseOggPage reads the page at the start of buf, as much of it as buf holds.
+// ParseOggPage reads the page at the start of a buffer, as much of the page as the buffer has.
 //
 // Parameters:
 //   - buf: bytes that may start with an Ogg page.
 //
 // Returns:
 //   - OggPage: the page.
-//   - bool: false when buf does not start with the magic and the whole header of a page.
+//   - bool: false when the buffer does not start with the magic and the whole header of a page.
 func ParseOggPage(buf []byte) (OggPage, bool) {
 	page := OggPage{Lacing: nil, Body: nil, Length: 0, Serial: 0, Version: 0, Flags: 0}
 
@@ -193,7 +193,7 @@ func (p *OggPage) Segments() iter.Seq2[[]byte, bool] {
 	}
 }
 
-// Whole reports whether the bytes read held the whole page.
+// Whole reports whether the bytes read included the whole page.
 //
 // Returns:
 //   - bool: whether the page's body is all there.

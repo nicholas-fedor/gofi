@@ -18,21 +18,21 @@ type OpenOptions struct {
 	// The end-to-end tests pass the null output, and other tests a fake sink. Nil plays through the
 	// device.
 	Output Opener
-	// AppName is the name the OS audio mixer shows for the output.
+	// AppName is the name the operating system's audio mixer shows for the output.
 	AppName string
 	// SampleRate is the rate the output plays at, or 0 for auto. Auto plays each track at its own
 	// rate where the sound server lets gofi change the rate.
 	SampleRate int
 }
 
-// Opener opens an output that plays what src streams, such as [output.OpenNull] through
-// [OutputOf].
+// Opener opens an output that plays what a frame source streams, such as [output.OpenNull]
+// through [OutputOf].
 type Opener func(ctx context.Context, opts output.Options, src output.FrameSource) (output.DeviceSink, error)
 
 // outputs are the two outputs [Open] chooses between.
 type outputs struct {
-	// following opens an output that follows each track's rate, or fails where the sound server
-	// offers none.
+	// following opens an output that follows each track's rate, or fails on a sound server
+	// without one.
 	following Opener
 	// fixed opens an output at one rate.
 	fixed Opener

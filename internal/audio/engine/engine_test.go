@@ -253,7 +253,7 @@ func TestEngineResamples(t *testing.T) {
 }
 
 // TestEngineDecodeErrorEndsTrack covers that a stream error ends the track and starts the next
-// one immediately. The error is reported with the finished track.
+// one on the following frame. The error is reported with the finished track.
 func TestEngineDecodeErrorEndsTrack(t *testing.T) {
 	t.Parallel()
 
@@ -337,8 +337,8 @@ func (b *blockingStream) Stream(samples [][2]float64) (int, bool) {
 }
 
 // TestEngineStreamHoldsNoLockWhileDecoding covers a decoder that waits on the network. The
-// controller's calls into the engine still answer while the audio goroutine waits on it. So a
-// stalled remote track holds up only its own audio.
+// controller's calls into the engine still answer while the audio goroutine waits on it. A
+// stalled remote track then holds up only its own audio.
 func TestEngineStreamHoldsNoLockWhileDecoding(t *testing.T) {
 	t.Parallel()
 
@@ -416,7 +416,7 @@ func (*brokenDecoder) Seek(int) error {
 	panic("negative chunk size")
 }
 
-// panicTrack returns a track whose decoder panics after a number of frames.
+// panicTrack returns a track whose decoder panics once it has decoded a count of frames.
 //
 // Parameters:
 //   - after: the frames before the panic.
@@ -464,7 +464,7 @@ func TestEngineDecoderPanic(t *testing.T) {
 	pull(e, 100)
 }
 
-// waitingRedialer redials a live stream only once its context ends, so the stream stays
+// waitingRedialer redials a live stream only once its context ends. Until then the stream is
 // reconnecting.
 type waitingRedialer struct{}
 

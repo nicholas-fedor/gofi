@@ -62,18 +62,19 @@ const (
 // Channels is how many channels every decoded stream gives: stereo, with a mono source on both.
 const Channels = 2
 
-// maxSampleRate is the highest sample rate a stream may declare. It is more than twice DXD's
-// 352.8 kHz, past any audio. So a malformed header's rate never sizes a resampler.
+// maxSampleRate is the highest sample rate a stream may declare. It is more than twice the
+// 352.8 kHz of DXD, past any audio. With this limit, a malformed header's rate never sizes a
+// resampler.
 const maxSampleRate = 768_000
 
-// errBadWAV is wrapped by the failure of a WAV file whose header the decoder cannot read safely.
+// errBadWAV is wrapped by the failure of a WAV file whose header the decoder would read unsafely.
 var errBadWAV = errors.New("malformed WAV header")
 
 // wavSampleBits are the sample sizes the WAV decoder plays.
 var wavSampleBits = []uint16{8, 16, 24}
 
 // WAV checks a WAV file's header before the decoder reads it. The chunks before the samples
-// must fit in the file and stay small. The fmt chunk must describe samples the decoder plays. The
+// must fit in the file and be small. The fmt chunk must describe samples the decoder plays. The
 // decoder would read a chunk of any declared size whole, and divide by a block size of 0. A file
 // is checked where it lies and read again from its start. A stream that cannot seek is read
 // ahead up to its samples, and what was read is replayed.
@@ -82,7 +83,7 @@ var wavSampleBits = []uint16{8, 16, 24}
 //   - src: the WAV file or stream.
 //
 // Returns:
-//   - [io.ReadCloser]: the file or stream from its start, whose Close closes src.
+//   - [io.ReadCloser]: the file or stream from its start, whose Close closes the source.
 //   - error: the malformed header failure of a header the decoder would read unsafely, or the
 //     read failure.
 func WAV(src io.ReadCloser) (io.ReadCloser, error) {
@@ -136,7 +137,7 @@ func WAV(src io.ReadCloser) (io.ReadCloser, error) {
 	return peekedStream{Closer: src, reader: io.MultiReader(bytes.NewReader(read), src)}, nil
 }
 
-// Read fills dst completely, unless the stream ends first.
+// Read fills the whole buffer, unless the stream ends first.
 //
 // Parameters:
 //   - dst: where the bytes go.
@@ -212,7 +213,7 @@ func walkWAV(peek wavPeek, size int64) error {
 }
 
 // check checks a chunk before the samples. The chunk must fit in the file. A fmt chunk's size and
-// body are checked, and any other chunk must stay small.
+// body are checked, and any other chunk may declare at most 64 MiB.
 //
 // Parameters:
 //   - id: the chunk's ID.
@@ -272,8 +273,8 @@ func (w *wavWalk) next() (bool, error) {
 }
 
 // checkWAVFormat checks a fmt chunk's body. It must name channels, a sample rate and a sample size
-// the decoder plays. Its block must hold the samples the decoder reads of a frame, one channel's
-// or the first two's.
+// the decoder plays. Its block must be large enough for the samples the decoder reads of a frame,
+// one channel's or the first two's.
 //
 // Parameters:
 //   - peek: reads the file's bytes.

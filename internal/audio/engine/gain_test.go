@@ -29,7 +29,7 @@ func constFrames(count int, value float64) [][2]float64 {
 
 // TestLevelApply covers the gain stage on a known buffer. A steady gain of 1 leaves every sample
 // as it is. A steady gain multiplies every sample exactly. A ramp steps once per frame and ends
-// on exactly its target, after which the gain holds.
+// on exactly its target, after which the gain does not change.
 func TestLevelApply(t *testing.T) {
 	t.Parallel()
 

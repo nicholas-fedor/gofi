@@ -25,7 +25,8 @@ const (
 	layer3 = 1
 )
 
-// frameHeader returns an unprotected frame header with the given fields and no padding.
+// frameHeader returns an unprotected frame header with a version, a layer, a bitrate index and a
+// sample rate index, and no padding.
 func frameHeader(version, layer, bitrate, rate uint32) []byte {
 	return binary.BigEndian.AppendUint32(nil, 0x7ff<<21|version<<19|layer<<17|1<<16|bitrate<<12|rate<<10)
 }
@@ -45,7 +46,7 @@ func frames(head []byte, size, n int) []byte {
 // TestMP3 covers finding the first frame:
 //   - frames from the start of the file.
 //   - frames after junk that hold a false sync word.
-//   - a lone frame that fills a short file.
+//   - one frame that fills a short file.
 //   - a first frame whose length runs past the end of the file.
 //   - frames confirmed by a header that ends the search window.
 func TestMP3(t *testing.T) {
@@ -109,7 +110,8 @@ func TestMP3Unrecognized(t *testing.T) {
 
 // TestMP3Samples covers the lengths a stream's first frame gives. A Xing tag and a VBRI one give
 // the frame count, which a LAME extension's delay and padding shorten. The tag lies after the side
-// information even in a frame with a CRC. A frame without a count or a tag gives none.
+// information even in a frame with a CRC. A tag that has no frame count gives no length, as does
+// a frame that has no tag.
 func TestMP3Samples(t *testing.T) {
 	t.Parallel()
 
@@ -146,7 +148,7 @@ func TestMP3Samples(t *testing.T) {
 	}
 }
 
-// TestMPEGLayers checks that the probe names the codec by the layer of the first frame.
+// TestMPEGLayers checks that the probe reports the codec of the first frame's layer.
 func TestMPEGLayers(t *testing.T) {
 	t.Parallel()
 

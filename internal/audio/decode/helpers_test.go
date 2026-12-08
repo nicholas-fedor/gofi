@@ -83,7 +83,7 @@ func (s *seqStream) Seek(p int) error {
 //
 // Parameters:
 //   - s: the stream.
-//   - size: the frames a read asks for.
+//   - size: the size of each read, in frames.
 //
 // Returns:
 //   - [][2]float64: every frame.

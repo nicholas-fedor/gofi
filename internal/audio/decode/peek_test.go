@@ -18,13 +18,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// flacInOgg is the first page of an Ogg stream that carries FLAC, after RFC 3533. Its 27-byte
-// header begins logical stream 1 and carries the page's CRC-32. A segment table of one entry
+// flacInOgg is the first page of an Ogg stream of FLAC audio, after RFC 3533. Its 27-byte
+// header begins logical stream 1 and includes the page's CRC-32. A segment table of one entry
 // follows, then the one 7-byte packet, which starts with FLAC's Ogg magic.
 var flacInOgg = []byte("OggS\x00\x02" + // capture pattern, version, flags (begins the stream)
 	"\x00\x00\x00\x00\x00\x00\x00\x00" + // granule position
-	"\x01\x00\x00\x00" + // serial number
-	"\x00\x00\x00\x00" + // page sequence number
+	"\x01\x00\x00\x00" + // the stream's serial number
+	"\x00\x00\x00\x00" + // the page's sequence number
 	"\x54\xa7\x5b\x43" + // checksum
 	"\x01\x07" + // segment count, then the one segment's size
 	"\x7fFLAC\x01\x00")
@@ -100,8 +100,8 @@ func TestOggCodecNames(t *testing.T) {
 	}
 }
 
-// TestOpenOpusInOgg covers an Ogg stream that carries Opus: it goes to ffmpeg, so
-// without ffmpeg it asks for it rather than failing in the Vorbis decoder.
+// TestOpenOpusInOgg covers an Ogg stream of Opus audio, which goes to ffmpeg. Without ffmpeg,
+// the open fails with the error that ffmpeg is needed, and not in the Vorbis decoder.
 func TestOpenOpusInOgg(t *testing.T) {
 	t.Parallel()
 

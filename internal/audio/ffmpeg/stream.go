@@ -35,7 +35,7 @@ type ffmpegStream struct {
 	ff *Decoder
 	// path is the input file, or "" for a stream fed through stdin.
 	path string
-	// rate is the sample rate ffmpeg produces for the stream.
+	// rate is the sample rate of ffmpeg's output for the stream.
 	rate int
 	// pos is the frame position.
 	pos int
@@ -205,15 +205,15 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 	args := []string{"-hide_banner", "-loglevel", "error"}
 
 	// A file is read by path, and ffmpeg must not touch stdin. A stream comes through stdin.
-	// Either way ffmpeg may open nothing else, so a file or a stream that holds a playlist, such
-	// as HLS, cannot make it fetch an address of its choosing.
+	// Either way ffmpeg may open nothing else. A file or a stream whose content is a playlist,
+	// such as HLS, then cannot make it fetch an address of its choosing.
 	input, protocols := "pipe:0", pipeProtocols
 	if s.path != "" {
 		args, input, protocols = append(args, "-nostdin"), s.path, fileProtocols
 	}
 
-	// Only the formats gofi hands ffmpeg may be read, which keeps the rest of its demuxers, such
-	// as HLS's, out of reach of a file that claims to be one.
+	// Only the formats gofi hands ffmpeg may be read. The rest of its demuxers, such as the one
+	// for HLS, never read a file that claims to be in their format.
 	args = append(args, "-protocol_whitelist", protocols, "-format_whitelist", formatWhitelist)
 
 	if frame > 0 {
@@ -224,7 +224,8 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 
 	args = append(args, "-i", input, "-vn")
 
-	// The filter names the rate, or ffmpeg converts to -ar with its own resampler first.
+	// The filter includes the rate. Otherwise ffmpeg would convert to the -ar rate with its own
+	// resampler first.
 	if s.ff.soxr {
 		args = append(args, "-af", resampleFilter(s.rate))
 	}
@@ -268,7 +269,7 @@ func (s *ffmpegStream) stop() {
 
 	s.proc.stop()
 
-	// Closing stdin's source unblocks the copy into ffmpeg, so Wait can return.
+	// Closing the source of stdin unblocks the copy into ffmpeg, so Wait can return.
 	if s.src != nil {
 		_ = s.src.Close()
 	}

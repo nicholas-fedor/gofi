@@ -10,8 +10,8 @@ import (
 	"math/bits"
 )
 
-// setupBits reads a Vorbis setup header's bits, least significant first, as the Vorbis decoder
-// does. Unlike the decoder, which reads zeros past the end, it says when the bits run out.
+// setupBits reads a Vorbis setup header's bits, lowest first, as the Vorbis decoder does. Unlike
+// the decoder, which reads zeros past the end, it says when the bits run out.
 type setupBits struct {
 	// data is the header after its packet type and "vorbis".
 	data []byte
@@ -59,8 +59,8 @@ const (
 // checkVorbisSetup walks the codebooks of a Vorbis setup header, which the decoder sizes its
 // tables by before it checks anything. A codebook with no entries underflows the decoder's code
 // table. An ordered codebook whose counts never reach its entries loops it forever. A lookup
-// table of entries times dimensions values can ask for terabytes. Each is refused, as is a
-// header whose bits run out before its codebooks end.
+// table has a value for each dimension of each entry, which can ask for terabytes. Each is
+// refused, as is a header whose bits run out before its codebooks end.
 //
 // Parameters:
 //   - packet: the setup header.
@@ -226,14 +226,14 @@ func (b *setupBits) lengths(entries uint64) bool {
 }
 
 // orderedLengths reads the code lengths of an ordered codebook. They come as runs of entries,
-// each one code length longer than the last. The runs must reach the codebook's entries within
-// the longest code.
+// each one code length longer than the last. The runs must add up to the codebook's entries
+// within the longest code.
 //
 // Parameters:
 //   - entries: the codebook's entries.
 //
 // Returns:
-//   - bool: whether the runs reach the entries in codes of up to 32 bits.
+//   - bool: whether the runs add up to the entries in codes of up to 32 bits.
 func (b *setupBits) orderedLengths(entries uint64) bool {
 	length, ok := b.read(bookLengthBits)
 	length++
@@ -256,7 +256,7 @@ func (b *setupBits) orderedLengths(entries uint64) bool {
 	return ok
 }
 
-// read reads up to 32 bits, least significant first.
+// read reads up to 32 bits, lowest first.
 //
 // Parameters:
 //   - count: how many bits.

@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode/check"
 )
 
-// TestDecodeMalformedVorbis covers a Vorbis stream with an unsafe setup header failing to decode,
-// rather than the decoder building a code table of four billion entries.
+// TestDecodeMalformedVorbis covers a Vorbis stream with an unsafe setup header, which fails to
+// decode. Without the check, the decoder would build a code table of four billion entries.
 func TestDecodeMalformedVorbis(t *testing.T) {
 	t.Parallel()
 
@@ -25,8 +25,8 @@ func TestDecodeMalformedVorbis(t *testing.T) {
 	require.ErrorIs(t, err, check.ErrBadOgg)
 }
 
-// TestDecodeMalformedWAV covers a malformed WAV file failing to decode, rather than the decoder
-// reading a block size of 0.
+// TestDecodeMalformedWAV covers a malformed WAV file, which fails to decode. Without the check,
+// the decoder would read a block size of 0.
 func TestDecodeMalformedWAV(t *testing.T) {
 	t.Parallel()
 

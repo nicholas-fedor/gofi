@@ -183,8 +183,8 @@ func TestFFmpegPipe(t *testing.T) {
 	require.NoError(t, dec.Stream.Close())
 }
 
-// TestFFmpegOpensNothingElse covers a file and a stream that hold an HLS playlist in place of
-// audio: ffmpeg fetches none of the addresses the playlist names.
+// TestFFmpegOpensNothingElse covers a file and a stream whose content is an HLS playlist in
+// place of audio. ffmpeg fetches none of the addresses in the playlist.
 func TestFFmpegOpensNothingElse(t *testing.T) {
 	t.Parallel()
 
@@ -318,8 +318,8 @@ func TestFFmpegResamples(t *testing.T) {
 }
 
 // TestFFmpegOwnRate covers decoding at each file's own rate, as an output that follows the
-// tracks' rates needs. A 96 kHz ALAC file decodes at 96 kHz with its length known. A stream on
-// stdin decodes at the default rate, because ffmpeg cannot read its rate ahead.
+// tracks' rates needs. An ALAC file at 96 kHz decodes at 96 kHz with its length known. A stream
+// on stdin decodes at the default rate, because ffmpeg cannot read its rate ahead.
 func TestFFmpegOwnRate(t *testing.T) {
 	t.Parallel()
 
@@ -389,7 +389,7 @@ func TestFFmpegStreamAtItsRate(t *testing.T) {
 
 // TestFFmpegEnv covers the environment ffmpeg runs with. It keeps where ffmpeg finds its
 // libraries and the folders Windows programs read, in any case. Variables such as FFREPORT, which
-// would make it write a report, stay behind with the rest of the user's environment.
+// would make it write a report, are left out with the rest of the user's environment.
 func TestFFmpegEnv(t *testing.T) {
 	t.Parallel()
 
@@ -431,9 +431,9 @@ func TestFFmpegCodecs(t *testing.T) {
 	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 }
 
-// TestDemuxers covers every codec gofi may hand ffmpeg having a demuxer that reads it, so a new
-// codec without one fails here rather than in playback. Every codec with a label counts. It also
-// covers the whitelist naming each demuxer once, in order.
+// TestDemuxers covers the demuxers of the codecs gofi may hand ffmpeg. Each codec with a label
+// must have one that reads it, so a new codec without one fails here rather than in playback. It
+// also covers the whitelist, which lists each demuxer once, in order.
 func TestDemuxers(t *testing.T) {
 	t.Parallel()
 

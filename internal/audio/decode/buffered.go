@@ -40,8 +40,8 @@ type Buffered struct {
 var _ beep.StreamSeekCloser = (*Buffered)(nil)
 
 // NewBuffered starts decoding a remote track ahead of the audio thread. It waits until the
-// buffer holds 250 ms of audio, or the track ended first, so the track's first frames play at
-// once.
+// buffer holds 250 ms of audio, or the track ended first. The track's first frames then play
+// at once.
 //
 // Parameters:
 //   - ctx: ends the wait, and bounds the decoding for as long as the track plays.

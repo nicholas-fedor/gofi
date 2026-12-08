@@ -42,7 +42,7 @@ const (
 // flac reads the STREAMINFO block of a FLAC stream.
 //
 // Parameters:
-//   - off: the offset just after the fLaC signature.
+//   - off: the offset of the first byte after the fLaC signature.
 //
 // Returns:
 //   - Info: the codec, bit depth and sample rate.

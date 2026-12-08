@@ -29,7 +29,7 @@ func largeBox(typ string, body []byte) []byte {
 }
 
 // sampleEntry returns the fields of an audio sample entry with a sound description version,
-// a sample size and a 16-bit sample rate, followed by extra fields of the given size.
+// a sample size and a 16-bit sample rate, followed by extra fields of a size in bytes.
 func sampleEntry(version, bits uint16, rate uint32, extra int) []byte {
 	fields := make([]byte, entrySize+extra)
 	binary.BigEndian.PutUint16(fields[6:], 1)

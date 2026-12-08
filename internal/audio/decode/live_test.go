@@ -68,7 +68,7 @@ type stopper struct {
 	once sync.Once
 }
 
-// newFakeRedialer returns a redialer that waits for the test.
+// newFakeRedialer returns a [Redialer] that waits for the test.
 func newFakeRedialer() *fakeRedialer {
 	return &fakeRedialer{feeds: make(chan Feed), errs: make(chan error)}
 }
@@ -109,8 +109,8 @@ func (b *blockedStream) Stream([][2]float64) (int, bool) {
 	return 0, false
 }
 
-// Stream waits for the test to let frames through, then decodes them, or ends once the
-// connection is stopped.
+// Stream waits for the test to send a count of frames, then decodes that many, or ends once
+// the connection is stopped.
 func (d *dripStream) Stream(samples [][2]float64) (int, bool) {
 	select {
 	case n := <-d.drips:
@@ -132,7 +132,8 @@ func (s *stopper) Close() error {
 	return nil
 }
 
-// seqFeed returns a feed of frames frames at rate whose right channel is id.
+// seqFeed returns a feed with a length in frames and a sample rate, whose right channel is the
+// feed's ID.
 func seqFeed(id float64, frames, rate int) (Feed, *seqStream) {
 	stream := &seqStream{id: id, frames: frames}
 
@@ -199,7 +200,7 @@ func TestLiveRedials(t *testing.T) {
 
 // TestLiveFillsBeforePlaying covers a connection that delivers its audio in small pieces, as a
 // station does while it connects. The stream plays silence until it holds 250 ms of audio, at
-// the start and again after it runs dry, so its audio never comes out in fragments broken by
+// the start and again after it runs dry. Its audio then never comes out in fragments broken by
 // silence. Each time its audio starts, it fades in over 10 ms.
 func TestLiveFillsBeforePlaying(t *testing.T) {
 	t.Parallel()
@@ -212,7 +213,8 @@ func TestLiveFillsBeforePlaying(t *testing.T) {
 		live, ok := NewLive(t.Context(), feed, newFakeRedialer()).Stream.(*Live)
 		require.True(t, ok)
 
-		// pull reads frames frames, which a live stream always fills, and returns them.
+		// pull reads as many frames as it is told, which a live stream always fills, and returns
+		// them.
 		pull := func(frames int) [][2]float64 {
 			out := make([][2]float64, frames)
 			n, more := live.Stream(out)
@@ -260,8 +262,9 @@ func TestLiveFillsBeforePlaying(t *testing.T) {
 	})
 }
 
-// TestLiveGivesUp covers a stream whose redialer gives up. The buffered frames still play. Then
-// the stream ends with the redialer's error, which the engine reports as the track's failure.
+// TestLiveGivesUp covers a stream whose [Redialer] gives up. The buffered frames still play.
+// Then the stream ends with the error of the redial, which the engine reports as the track's
+// failure.
 func TestLiveGivesUp(t *testing.T) {
 	t.Parallel()
 
@@ -326,7 +329,7 @@ func TestLiveResamples(t *testing.T) {
 }
 
 // TestLiveCloseStopsBlockedRead covers closing a stream whose decoder waits on a stalled
-// connection: Close stops the connection, so the decode goroutine ends instead of waiting on.
+// connection. Close stops the connection, and the decode goroutine ends instead of waiting on.
 func TestLiveCloseStopsBlockedRead(t *testing.T) {
 	t.Parallel()
 
@@ -364,8 +367,8 @@ func TestLivePanicEnds(t *testing.T) {
 	})
 }
 
-// TestLiveFixedAnswers covers what a live stream reports about seeking: no length, no
-// position, and a refused seek.
+// TestLiveFixedAnswers covers what a live stream reports about seeking. Its length and its
+// position are 0, and it refuses a seek.
 func TestLiveFixedAnswers(t *testing.T) {
 	t.Parallel()
 

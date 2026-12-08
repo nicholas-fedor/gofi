@@ -22,8 +22,8 @@ type peekedBody struct {
 // oggCodec reads the start of an Ogg body to name its codec from its first packet. An Ogg
 // extension or media type says only that the body is Ogg, which holds Vorbis, Opus or FLAC. A
 // start too short or too damaged to tell is Vorbis, for the Vorbis decoder to read or refuse. It
-// hands back a body that reads from the start again. A file seeks back to its start, and a stream
-// that cannot seek gets the bytes put back in front of it.
+// hands back a body that reads from the start again. A file seeks back to its start. A stream
+// that cannot seek is wrapped in a reader that gives the bytes already read first.
 //
 // Parameters:
 //   - body: the body.

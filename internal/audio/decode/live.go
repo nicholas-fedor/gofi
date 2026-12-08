@@ -22,8 +22,7 @@ type Feed struct {
 	// Decoded decodes the connection's audio.
 	Decoded *Decoded
 	// Stop ends the connection from another goroutine, so that a read waiting on the network
-	// returns. It may close the read-ahead the decoder reads, for example. Nil when nothing can
-	// wait.
+	// returns. It may close the read-ahead the decoder reads. Nil when nothing can wait.
 	Stop io.Closer
 }
 
@@ -42,7 +41,7 @@ type Redialer interface {
 // that delivers in small pieces never plays as fragments broken by silence. Each time the audio
 // starts, it fades in over 10 ms. When a connection ends, the goroutine redials while the buffer
 // plays out. Then the stream plays silence until the new connection's audio arrives. When the
-// redialer gives up, the stream ends with its error once the buffer has played out.
+// [Redialer] gives up, the stream ends with its error once the buffer has played out.
 type Live struct {
 	// frameBuffer holds the decoded frames and plays them to the audio thread.
 	*frameBuffer
@@ -151,8 +150,8 @@ func (l *Live) Seek(int) error {
 	return audio.ErrNotSeekable
 }
 
-// run decodes connection after connection until the redialer gives up or ctx ends. A decoder
-// that panics ends the stream rather than gofi.
+// run decodes connection after connection until the [Redialer] gives up or the context ends. A
+// decoder that panics ends the stream rather than gofi.
 //
 // Parameters:
 //   - ctx: ends the stream.

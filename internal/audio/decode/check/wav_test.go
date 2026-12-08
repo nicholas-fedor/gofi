@@ -104,9 +104,9 @@ func wavFile(chunks ...[]byte) []byte {
 // stereo16 is CD audio's fmt chunk.
 var stereo16 = wavFormat{channels: 2, rate: 44_100, block: 4, bits: 16}
 
-// TestCheckWAVPasses covers a WAV file whose header the decoder reads safely, with a tag chunk
-// before its samples. A file comes back as it is from its start. A stream comes back with every
-// byte, read whole.
+// TestCheckWAVPasses covers a WAV file whose header is safe for the decoder to read, with a tag
+// chunk before its samples. A file comes back as it is from its start. A stream comes back with
+// every byte, read whole.
 func TestCheckWAVPasses(t *testing.T) {
 	t.Parallel()
 
