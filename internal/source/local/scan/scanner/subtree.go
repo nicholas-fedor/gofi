@@ -25,7 +25,7 @@ type tree struct {
 	dir *os.Root
 	// index is the index's entries for the tracks under start, in path order.
 	index *entries
-	// root is the music folder's path, which the index holds its tracks under.
+	// root is the music folder's path, which the index stores its tracks under.
 	root string
 	// start is where the walk starts, inside root, with forward slashes: "." for root itself.
 	start string
@@ -33,12 +33,12 @@ type tree struct {
 
 // ScanDirs indexes the folders and files paths names inside the music folder root, such as the
 // ones a watch of the folder saw change. It follows the rules of [Scanner.Scan]. Unchanged files
-// are skipped, and so are hidden files and folders and files no decoder reads. Tracks under a
-// path that was walked whole but does not hold them now are removed. So is every track under a
-// path that is gone. Tracks of other music folders are left as they are. A path that is root
+// are skipped, and so are hidden files and folders and files no decoder reads. Tracks whose files
+// are missing from a path that was walked whole are removed, and every track under a path that is
+// gone is removed too. Tracks of other music folders are left as they are. A path that is root
 // itself scans the whole folder. A path inside another, outside root or under a hidden name is
-// left out. A music folder that cannot be opened is listed as missing. So is one scanned whole
-// that holds nothing while the index holds tracks under it. Their tracks are kept.
+// left out. A music folder that cannot be opened is listed as missing. A music folder scanned
+// whole is listed too when it is empty while the index has tracks under it. Their tracks are kept.
 //
 // Parameters:
 //   - ctx: stops the scan.
@@ -160,7 +160,8 @@ func (s *Scanner) scanTree(ctx context.Context, at *tree, res *source.ScanResult
 		return nil
 	}
 
-	// The walk has passed every file, so the entries it has not come to are gone too.
+	// The walk has passed every file. The entries it has not come to are for files that are gone
+	// too.
 	err = at.index.rest(ctx)
 	if err != nil {
 		return err
@@ -173,9 +174,9 @@ func (s *Scanner) scanTree(ctx context.Context, at *tree, res *source.ScanResult
 	return err
 }
 
-// emptied reports whether a whole music folder holds nothing at all while the index holds tracks
-// under it, as the mount point of a share that is not mounted does: an empty folder on the local
-// disk. A scan takes it for missing rather than pruning every track of the share.
+// emptied reports whether a whole music folder is empty while the index has tracks under it. The
+// mount point of a share that is not mounted is such a folder, since it is an empty folder on the
+// local disk. A scan takes it for missing rather than pruning every track of the share.
 //
 // Parameters:
 //   - ctx: bounds the read of the index.

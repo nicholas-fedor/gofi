@@ -49,7 +49,7 @@ func Search(ctx context.Context, db *store.Store, query string, limit int) ([]lo
 }
 
 // ftsQuery turns words into an FTS5 query that requires every word as a prefix. Each word is
-// quoted, so FTS5 syntax in user input is matched literally.
+// quoted, which makes FTS5 match any of its own syntax in the user's input as plain text.
 func ftsQuery(words []string) string {
 	terms := make([]string, 0, len(words))
 	for _, w := range words {
@@ -74,8 +74,8 @@ func likeSearch(ctx context.Context, db *store.Store, words []string, limit int)
 	return collectTracks(rows)
 }
 
-// likeMatch builds a condition that holds when every word is a substring of at least one of
-// columns. LIKE wildcards in the words are escaped, so they match literally.
+// likeMatch builds a condition that is true when every word is a substring of at least one of
+// the columns. LIKE wildcards in the words are escaped and match as plain characters.
 //
 // Parameters:
 //   - words: the words that must all match.
@@ -122,8 +122,8 @@ func hasCJK(s string) bool {
 	return false
 }
 
-// collectTracks reads every row and closes rows. A row holds the track row columns, from the
-// track's ID to its album peak.
+// collectTracks reads every row and closes the result set. Each row has the columns of a track
+// row, from the track's ID to its album peak.
 func collectTracks(rows *sql.Rows) ([]local.Track, error) {
 	defer rows.Close()
 

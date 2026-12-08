@@ -20,9 +20,9 @@ import (
 )
 
 // listOrder lists the paths of the listing tests' index in the order of the track listing, by
-// each track's own artist. So Black Milk, whose artist is Massive Attack feat. Elizabeth
-// Fraser, follows every track of Massive Attack. It does not sit in Mezzanine, the album it is
-// filed under. The tracks without an artist come last.
+// each track's own artist. In that order, Black Milk, whose artist is Massive Attack feat.
+// Elizabeth Fraser, follows every track of Massive Attack. It is not listed with Mezzanine, the
+// album it is filed under. The tracks without an artist come last.
 var listOrder = []string{
 	"/music/AIR/Talkie Walkie/01 Venus.flac",
 	"/music/air/Moon Safari/01 La femme d'argent.flac",
@@ -68,7 +68,7 @@ func TestCatalogArtists(t *testing.T) {
 		name string
 		// want lists the names of the page, in order.
 		want []string
-		// query is the page to ask for.
+		// query is the page to request.
 		query catalog.ListQuery
 	}{
 		{
@@ -114,8 +114,8 @@ func TestCatalogArtistOrders(t *testing.T) {
 
 	lib := listCatalog(t)
 
-	// latest holds each artist's latest file change, an artist being the album artist of an album,
-	// or its track artist when it has none.
+	// latest maps each artist to its latest file change. An artist is the album artist of an
+	// album, or its track artist when it has none.
 	latest := map[string]int64{}
 	for _, row := range listRows() {
 		who := row.albumArtist
@@ -169,8 +169,8 @@ func TestCatalogArtistOrders(t *testing.T) {
 	}
 }
 
-// TestCatalogArtistsSelectAlbums covers every listed artist's ref selecting its albums through
-// [Catalog.Albums], as many as the artist's album count.
+// TestCatalogArtistsSelectAlbums covers the ref of each listed artist selecting its albums
+// through [Catalog.Albums], as many as the artist's album count.
 func TestCatalogArtistsSelectAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -193,7 +193,7 @@ func TestCatalogArtistsSelectAlbums(t *testing.T) {
 //   - the listing's total on every page.
 //   - short and empty pages at and past the end.
 //
-// Tracks without an album or an artist are listed.
+// A track is listed even when it lacks an album, an artist or both.
 func TestCatalogTracks(t *testing.T) {
 	t.Parallel()
 
@@ -205,7 +205,7 @@ func TestCatalogTracks(t *testing.T) {
 		name string
 		// want lists the refs of the page, in order.
 		want []string
-		// query is the page to ask for.
+		// query is the page to request.
 		query catalog.ListQuery
 	}{
 		{name: "whole listing", query: catalog.ListQuery{Offset: 0, Limit: 100}, want: listOrder},
@@ -236,7 +236,7 @@ func TestCatalogTrackOrders(t *testing.T) {
 
 	lib := listCatalog(t)
 
-	// rows holds each listed track's row by path, which holds the change time and the length.
+	// rows maps each listed track's path to its row, which has the change time and the length.
 	rows := map[string]indexRow{}
 	for _, row := range listRows() {
 		rows[row.path] = row
@@ -295,7 +295,7 @@ func TestCatalogTrackOrders(t *testing.T) {
 		"the tracks without an artist last")
 }
 
-// TestCatalogTracksFields covers the tags a listed track carries:
+// TestCatalogTracksFields covers the tags a listed track has:
 //   - the catalog's key.
 //   - the file path as the ref.
 //   - the track's own artist rather than the album artist it is filed under.
@@ -356,7 +356,7 @@ func TestCatalogListBadQuery(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// query is the page to ask for.
+		// query is the page to request.
 		query catalog.ListQuery
 	}{
 		{name: "negative offset", query: catalog.ListQuery{Offset: -1, Limit: 10}},
@@ -432,9 +432,9 @@ func TestCatalogListClosedStore(t *testing.T) {
 	}
 }
 
-// listRows returns the small test index with two more albums whose artists differ only in case,
-// so the listings show how they order names that tie when case is ignored. One of them is filed
-// under its track artist.
+// listRows returns the small test index with two more albums whose artists differ only in case.
+// With them the listings show how they order names that tie when case is ignored. One of the two
+// albums is filed under its track artist.
 //
 // Returns:
 //   - []indexRow: the rows.
@@ -489,7 +489,7 @@ func TestCatalogTracksUsesIndex(t *testing.T) {
 // differ only in case.
 //
 // Parameters:
-//   - t: the test, which owns the store.
+//   - t: the test, which closes the store when it ends.
 //
 // Returns:
 //   - *Catalog: the catalog.

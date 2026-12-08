@@ -14,7 +14,7 @@ import (
 
 // The names of the loudness tags, in lower case. ReplayGain tags are Vorbis comments in FLAC,
 // Ogg and Opus files, TXXX frames in MP3 files and freeform atoms
-// (----:com.apple.iTunes:replaygain_*) in MP4 files. R128 tags are Opus comments.
+// ("----:com.apple.iTunes:replaygain_*") in MP4 files. R128 tags are Opus comments.
 const (
 	// tagTrackGain is the track gain, such as "-7.10 dB".
 	tagTrackGain = "replaygain_track_gain"

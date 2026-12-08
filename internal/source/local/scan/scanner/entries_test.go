@@ -15,10 +15,10 @@ import (
 )
 
 // TestEntriesTake covers a walk's reads of an index of 1,200 tracks, which takes three pages.
-// Each path taken in order finds its entry, a path the index lacks finds none, and every entry
-// passed on the way is listed as gone once, as are the ones left when the walk ends. The tracks of
-// a folder whose name starts with the music folder's, and those another music folder inside it
-// holds, are no part of it.
+// Each path taken in order finds its entry. A path that is not in the index finds none. Every
+// entry passed on the way is listed as gone once, as are the ones left when the walk ends. The walk
+// leaves out the tracks of a folder whose name starts with the music folder's, and the tracks of
+// another music folder inside it.
 func TestEntriesTake(t *testing.T) {
 	t.Parallel()
 

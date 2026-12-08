@@ -19,12 +19,12 @@ import (
 type outcome struct {
 	// err is the rescan's failure, or nil.
 	err error
-	// missing are the music folders the rescan found missing.
+	// missing are the music folders the rescan reported as missing.
 	missing []string
 }
 
 // loop is the state of one [Watcher.Run], which only the goroutine of Run uses. Rescans run on
-// a goroutine of their own, one at a time, so the loop goes on taking in changes meanwhile.
+// a goroutine of their own, one at a time. The loop goes on taking in changes meanwhile.
 type loop struct {
 	// fs is the notifier the folders are watched through, or nil until it is opened or when it
 	// could not be.
@@ -35,15 +35,15 @@ type loop struct {
 	watched map[string]string
 	// polled holds the music folders checked on a timer rather than watched.
 	polled map[string]bool
-	// missing holds the polled music folders a scan found missing, which a check looks into
-	// before it rescans them.
+	// missing is the set of polled music folders a scan reported as missing, which a check looks
+	// into before it rescans them.
 	missing map[string]bool
 	// timer fires when the pending rescan is due.
 	timer *time.Timer
 	// ticker fires the checks of the polled folders, or is nil while none is polled.
 	ticker *time.Ticker
-	// done receives the outcome of the rescan that runs. It has room for the one rescan that
-	// runs at a time, so the rescan never waits to hand its outcome over.
+	// done receives the outcome of the rescan that runs. It has room for the outcome of the one
+	// rescan that runs at a time. The rescan then never waits to send its outcome.
 	done chan outcome
 	// changes receives a value after each change of the settings, or is nil once it closed.
 	changes <-chan struct{}
@@ -120,7 +120,7 @@ func (l *loop) events() <-chan fsnotify.Event {
 }
 
 // finished takes in the outcome of the rescan that ran. Its failure is logged. The music
-// folders it found missing are checked on a timer until they hold files again. The timer is
+// folders it reported as missing are checked on a timer until they hold files again. The timer is
 // armed for what changed meanwhile.
 //
 // Parameters:

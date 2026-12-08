@@ -32,8 +32,9 @@ func breakIndex(t *testing.T, db *store.Store, statements string) {
 	}))
 }
 
-// TestIndexFailures covers every index read and write reporting its failure: statements that
-// cannot be prepared because the table is gone, and rows the database refuses one at a time.
+// TestIndexFailures covers each index read and write reporting its failure. The failures are
+// statements that cannot be prepared because the table is gone, and rows the database refuses one
+// at a time.
 func TestIndexFailures(t *testing.T) {
 	t.Parallel()
 

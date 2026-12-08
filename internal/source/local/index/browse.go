@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// errNoTrack is returned for a track path the index does not hold.
+// errNoTrack is returned for a track path that is not in the index.
 var errNoTrack = errors.New("track not in the library")
 
 // trackAt returns the indexed track at path.
@@ -26,7 +26,7 @@ var errNoTrack = errors.New("track not in the library")
 //
 // Returns:
 //   - Track: the track.
-//   - error: an error for a path the index does not hold, or the query failure.
+//   - error: an error for a path that is not in the index, or the query failure.
 func trackAt(ctx context.Context, db *store.Store, path string) (local.Track, error) {
 	rows, err := db.Read().QueryContext(ctx, `
 		SELECT `+trackColumns+` FROM tracks t WHERE t.path = ?`, []byte(path))
@@ -47,7 +47,7 @@ func trackAt(ctx context.Context, db *store.Store, path string) (local.Track, er
 }
 
 // FileTracks returns the track of each path, as gofi play names the files. A track has the
-// indexed tags when the index holds the file, and the file name as its title when it does not.
+// indexed tags when its file is in the index, and the file name as its title when it is not.
 //
 // Parameters:
 //   - ctx: bounds the lookups.
@@ -77,8 +77,9 @@ func (c *Catalog) FileTracks(ctx context.Context, paths []string) ([]catalog.Tra
 
 // NewConnection returns the source of the local files, listed under [source.LocalKey]. One
 // catalog of the index browses and searches it. The catalog lists its albums in the orders the
-// index supports and fetches the covers the files hold. The files open from their paths. It is
-// in search, as the search.local setting is by default. The TUI applies the setting itself.
+// index supports and fetches the covers from the files and their folders. The files open from
+// their paths. It is in search, as the search.local setting is by default. The TUI applies the
+// setting itself.
 //
 // Parameters:
 //   - db: the index.

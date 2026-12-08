@@ -19,8 +19,8 @@ import (
 
 // Indexer names and rescans the music folders, as the scan package's Indexer does. Its rescans
 // wait for any scan that runs already, so the index is only ever scanned once at a time. Each
-// returns the music folders the scan found missing: folders that could not be opened, and
-// folders that hold nothing while the index holds tracks under them.
+// returns the music folders the scan reported as missing. Those are folders that could not be
+// opened, and folders that are empty while the index has tracks under them.
 type Indexer interface {
 	// MusicRoots returns the music folders, which the watcher watches. It reads the
 	// local.paths setting, and may fall back to a folder when that holds none.
@@ -108,20 +108,21 @@ func New(opts *Options) *Watcher {
 	}
 }
 
-// Run rescans the music folders once, then keeps the index current until ctx ends. It watches
-// each folder and rescans the paths that changed once their changes settle. It checks the
-// folders it cannot watch on a timer. It follows the changes of local.paths, local.watch and
-// local.poll_minutes, which no other setting's change disturbs. A change of the music folders
-// rescans them whole. With local.watch off, the folders are rescanned only at startup and when
-// they change. Run returns once every rescan it started has ended. It recovers from a panic,
-// which it logs.
+// Run rescans the music folders once, then updates the index as the folders change until the
+// context ends. It watches each folder and rescans the paths that changed once their changes
+// settle. It checks the folders it cannot watch on a timer. It follows the changes of
+// local.paths, local.watch and local.poll_minutes, which no other setting's change disturbs. A
+// change of the music folders rescans them whole. With local.watch off, the folders are rescanned
+// only at startup and when they change. Run returns once every rescan it started has ended. It
+// recovers from a panic, which it logs.
 //
 // Parameters:
 //   - ctx: the lifetime of the watcher.
 func (w *Watcher) Run(ctx context.Context) {
 	defer func() { w.recovered(recover()) }()
 
-	// The watcher follows the changes before it reads the settings, so no change goes unseen.
+	// The watcher follows the changes before it reads the settings. A change made between the two
+	// is then still delivered.
 	changes := w.settings.Changes(ctx, settings.LocalPathsKey, settings.LocalWatchKey, settings.LocalPollKey)
 
 	run := newLoop(w, changes)
@@ -177,7 +178,7 @@ func (w *Watcher) recovered(cause any) {
 //   - next: what to rescan.
 //
 // Returns:
-//   - outcome: the music folders the scans found missing, and their failures, joined.
+//   - outcome: the music folders the scans reported as missing, and their failures, joined.
 func (w *Watcher) scan(ctx context.Context, next *job) outcome {
 	switch {
 	case next.full && len(next.roots) == 0:

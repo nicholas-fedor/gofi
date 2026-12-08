@@ -20,14 +20,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 )
 
-// The indexer rescans the folders a watch asks for.
+// The indexer rescans the folders a watch requests.
 var _ watch.Indexer = (*Indexer)(nil)
 
-// TestIndexerRescans covers the rescans a watch asks for:
+// TestIndexerRescans covers the rescans a watch requests:
 //   - a whole rescan that indexes the folder tells Progress how far it came and Scanned that the
 //     index changed. It logs its counts with the files that failed, each at warn.
 //   - one that finds nothing new says nothing changed, and logs the same failures at debug.
-//   - a rescan of a folder that went away tells Scanned the index changed.
+//   - a rescan of a folder that was removed tells Scanned the index changed.
 //   - a folder that cannot be opened is missing.
 //   - a failed rescan returns its error.
 func TestIndexerRescans(t *testing.T) {
@@ -100,14 +100,15 @@ func TestIndexerRescans(t *testing.T) {
 	assert.True(t, changedIndex(&source.ScanResult{Errors: nil, Missing: nil, Removed: 1}))
 }
 
-// TestIndexerWatched covers a watch of the music folders over the indexer, whether the settings
-// name the folder or it is the OS music folder they fall back to. The watch reports that it
-// watches the folder and rescans it once. It sees an album copied in, and stops with its
+// TestIndexerWatched covers a watch of the music folders over the indexer, whether the folder
+// is in the settings or is the OS music folder used when they are empty. The watch reports that
+// it watches the folder and rescans it once. It sees an album copied in, and stops with its
 // context.
 func TestIndexerWatched(t *testing.T) {
 	t.Parallel()
 
-	// tests lists whether the settings name the folder, or leave it to the OS music folder.
+	// tests maps each case to whether the folder is in the settings. Otherwise it is the OS music
+	// folder.
 	tests := map[string]bool{"set": true, "os music folder": false}
 
 	for name, set := range tests {

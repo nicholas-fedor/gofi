@@ -140,9 +140,10 @@ func oggOf(comments []byte, perPage int) []byte {
 	return stream
 }
 
-// TestCheckPictures covers the pictures the tag reader would allocate past what the file holds.
-// They sit in a FLAC picture block, a FLAC comment and an Ogg comment header across pages. It
-// also covers the same pictures well formed and files that hold no picture the reader reaches.
+// TestCheckPictures covers the pictures the tag reader would allocate more memory for than the
+// file contains. They are in a FLAC picture block, a FLAC comment and an Ogg comment header across
+// pages. It also covers the same pictures well formed and files that have no picture the reader
+// reaches.
 func TestCheckPictures(t *testing.T) {
 	t.Parallel()
 

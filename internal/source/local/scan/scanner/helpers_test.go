@@ -24,7 +24,7 @@ const testKey = "files"
 // newLibrary copies the fixture tree to a temporary folder and opens an empty store.
 //
 // Parameters:
-//   - t: the test, which owns the folder and the store.
+//   - t: the test, which removes the folder and closes the store when it ends.
 //
 // Returns:
 //   - *store.Store: the empty store.
@@ -41,7 +41,7 @@ func newLibrary(t *testing.T) (*store.Store, string) {
 // newStore opens an empty store in a temporary folder and closes it when the test ends.
 //
 // Parameters:
-//   - tb: the test or benchmark, which owns the folder and the store.
+//   - tb: the test or benchmark, which removes the folder and closes the store when it ends.
 //
 // Returns:
 //   - *store.Store: the empty store.
@@ -73,7 +73,7 @@ func scan(t *testing.T, db *store.Store, roots ...string) source.ScanResult {
 	return res
 }
 
-// indexedTracks returns every track the index holds, by path.
+// indexedTracks returns every track in the index, by path.
 //
 // Parameters:
 //   - t: the test, failed on a query error.

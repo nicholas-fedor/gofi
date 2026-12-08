@@ -43,8 +43,9 @@ var errStalled = errors.New("reading the file stalled")
 
 // readWithin reads one queued file as read does, giving up once the scanner's file deadline
 // passes. A read that blocks in the kernel cannot be ended, as on a hard-mounted share that
-// stopped answering. So it finishes on a goroutine of its own and its result is dropped. The
-// scan then stops the tree, so at most one such read for each worker waits on a stuck share.
+// stopped answering. Each read runs on a goroutine of its own, where a blocked one finishes later
+// and its result is dropped. The scan then stops the tree, so at most one such read for each worker
+// waits on a stuck share.
 //
 // Parameters:
 //   - ctx: bounds the read, and gives up the wait when it is done.

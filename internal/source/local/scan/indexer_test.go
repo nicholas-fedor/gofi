@@ -38,8 +38,8 @@ type meterReport struct {
 	running bool
 }
 
-// TestMain runs the tests with the home and XDG directories in a temporary directory, so the
-// music folders the indexer reads from ~ and the OS music folder never touch the user's own.
+// TestMain runs the tests with the home and XDG directories in a temporary directory. The music
+// folders the indexer reads from ~ and the OS music folder are then never the user's own.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -64,8 +64,8 @@ func indexerFixture(t *testing.T, opts func(*IndexerOptions)) (*Indexer, *indexe
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
-	// The folder sits in the test home, where t.TempDir does not, so a ~ path names it. Each test
-	// gets its own.
+	// The folder is in the test home, unlike t.TempDir, which lets a ~ path refer to it. Each
+	// test gets its own.
 	music := filepath.Join(xdg.Home, "music-"+t.Name())
 	t.Cleanup(func() { _ = os.RemoveAll(music) })
 
@@ -221,8 +221,8 @@ func TestIndexerScanLibrary(t *testing.T) {
 	require.ErrorIs(t, err, errNoFolders, "the test's OS music folder is not there")
 }
 
-// TestIndexerQuiet covers an indexer with no hooks and no logger, as gofi local scan builds it
-// without a running gofi. It scans all the same.
+// TestIndexerQuiet covers an indexer whose hooks and logger are nil, as gofi local scan builds
+// it without a running gofi. It scans all the same.
 func TestIndexerQuiet(t *testing.T) {
 	t.Parallel()
 
@@ -238,9 +238,9 @@ func TestIndexerQuiet(t *testing.T) {
 	assert.Empty(t, missing)
 }
 
-// TestMusicRoots covers the music folders: the ones the settings hold, the OS music folder when
-// they hold none and it is there, and none when it is not. It also covers settings that cannot
-// be read.
+// TestMusicRoots covers the music folders. Those are the folders of the settings, the OS music
+// folder when the settings have none and that folder exists, and none when it does not. It also
+// covers settings that cannot be read.
 func TestMusicRoots(t *testing.T) {
 	t.Parallel()
 
@@ -293,8 +293,9 @@ func TestIndexerExpand(t *testing.T) {
 	require.ErrorIs(t, err, errNoAudio)
 }
 
-// TestRootsOrMusic covers the music folders: the ones the settings hold, or else the OS music
-// folder when it is there. It also covers none when the OS names none or it is not there.
+// TestRootsOrMusic covers the music folders. Those are the folders of the settings, or else the
+// OS music folder when it exists. It also covers none when the OS has no music folder or the
+// folder does not exist.
 func TestRootsOrMusic(t *testing.T) {
 	t.Parallel()
 

@@ -22,7 +22,7 @@ const listedRows = 300
 // newListedCatalog returns a catalog over an index of 300 tracks, with its store.
 //
 // Parameters:
-//   - t: the test, which owns the store.
+//   - t: the test, which closes the store when it ends.
 //
 // Returns:
 //   - *Catalog: the catalog.
@@ -71,9 +71,9 @@ func versionOf(t *testing.T, db *store.Store) int64 {
 	return version
 }
 
-// TestTrackPagesMatchTheIndex covers every track order, both ways: each page the catalog serves
-// from its kept order holds the tracks a query of the index gives for the same page, at the start,
-// the middle and the end of the listing. A page past the end holds none and still counts the
+// TestTrackPagesMatchTheIndex covers each track order, both ways. A page the catalog serves from
+// its kept order lists the tracks that a query of the index returns for the same page, at the
+// start, the middle and the end of the listing. A page past the end is empty and still counts the
 // listing.
 func TestTrackPagesMatchTheIndex(t *testing.T) {
 	t.Parallel()
@@ -112,8 +112,8 @@ func TestTrackPagesMatchTheIndex(t *testing.T) {
 	}
 }
 
-// TestAlbumPagesMatchTheIndex covers every album order, both ways: each page of the listing of
-// every album, which the catalog keeps, holds the albums a query of the index gives.
+// TestAlbumPagesMatchTheIndex covers each album order, both ways. A page of the listing of every
+// album, which the catalog keeps, lists the albums that a query of the index returns.
 func TestAlbumPagesMatchTheIndex(t *testing.T) {
 	t.Parallel()
 
@@ -195,8 +195,8 @@ func TestListingsFollowTheIndex(t *testing.T) {
 	assert.Equal(t, listedRows, removed.Total, "the removed track is gone")
 }
 
-// TestListingsWhileScanning covers pages read while the index changes: each page holds the tracks
-// of one snapshot of the index, never fewer than the page asks for, and no read fails.
+// TestListingsWhileScanning covers pages read while the index changes. Each page lists the tracks
+// of one snapshot of the index, as many as its limit, and every read succeeds.
 func TestListingsWhileScanning(t *testing.T) {
 	t.Parallel()
 
@@ -204,7 +204,7 @@ func TestListingsWhileScanning(t *testing.T) {
 
 	var (
 		wg sync.WaitGroup
-		// failed and short hold each reader's first failure and how many of its pages came short.
+		// failed and short record each reader's first failure and how many of its pages came short.
 		failed [4]error
 		short  [4]int
 	)

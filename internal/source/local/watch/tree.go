@@ -17,10 +17,10 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
-// Why a music folder is checked on a timer rather than watched.
+// The reasons a music folder is checked on a timer rather than watched.
 var (
-	// errGone reports a music folder that went away, or that a scan found missing, such as a
-	// share that is not mounted.
+	// errGone reports a music folder that disappeared, or that a scan reported as missing, such
+	// as a share that is not mounted.
 	errGone = errors.New("the music folder is missing")
 	// errNoWatch reports that the folders cannot be watched at all.
 	errNoWatch = errors.New("no watch could be opened")
@@ -254,9 +254,9 @@ func (l *loop) found(ctx context.Context, root string) bool {
 	return true
 }
 
-// lose takes in a music folder that is missing. It went away while watched, or a scan found it
-// missing. A share that is not mounted is such a folder, and a watch would watch its empty mount
-// point for good. Its watches are dropped and it is checked on a timer. Each check looks for
+// lose takes in a music folder that is missing. It disappeared while watched, or a scan reported
+// it as missing. A share that is not mounted is such a folder. A watch would go on watching its
+// empty mount point. Its watches are dropped and it is checked on a timer. Each check looks for
 // files in it before it rescans it. Its tracks are kept, since the scan finds it missing.
 //
 // Parameters:
@@ -276,7 +276,7 @@ func (l *loop) lose(root string) {
 
 // passEntry reports whether a walk that watches folders passes over an entry:
 //   - a file, which needs no watch.
-//   - a folder under the walk's start that cannot be read, which holds nothing a scan indexes.
+//   - a folder under the walk's start that cannot be read, which has nothing a scan indexes.
 //   - a hidden folder, which no scan indexes.
 //
 // Parameters:
@@ -328,7 +328,7 @@ func within(path, dir string) bool {
 	return path == dir || strings.HasPrefix(path, dir+string(filepath.Separator))
 }
 
-// holdsFiles reports whether a folder can be read and holds at least one entry.
+// holdsFiles reports whether a folder can be read and has at least one entry.
 //
 // Parameters:
 //   - path: the folder.

@@ -47,7 +47,7 @@ const (
 // The frames follow an Info frame that counts them, or none, so nothing gives the length away.
 //
 // Parameters:
-//   - b: the benchmark, which owns the file.
+//   - b: the benchmark, which removes the file when it ends.
 //   - counted: whether the stream starts with the Info frame.
 //
 // Returns:
@@ -104,7 +104,7 @@ func BenchmarkReadTrack(b *testing.B) {
 // folders, five to an artist folder. Then it indexes them.
 //
 // Parameters:
-//   - b: the benchmark, which owns the folders and the store.
+//   - b: the benchmark, which removes the folders and closes the store when it ends.
 //
 // Returns:
 //   - *store.Store: the index.
@@ -146,7 +146,7 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 // tracks in the page cache, and reports the cost per file. An unchanged rescan only compares
 // each file's size and change time with the index. The first scan of tracks indexed before
 // formats were recorded also opens each file. It probes the file's header and records its
-// format. The difference between the two is the backfill's cost per file. A touched rescan
+// format. The difference between the two is what the backfill costs per file. A touched rescan
 // reads files whose change time moved but whose tags did not, as after a tool rewrote them. A
 // full read, of files the index does not hold, shows what the probe adds to: tags, a decoder
 // and an insert per file.

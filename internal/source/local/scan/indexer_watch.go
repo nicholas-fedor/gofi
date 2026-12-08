@@ -22,7 +22,7 @@ import (
 //   - roots: the music folders.
 //
 // Returns:
-//   - []string: the music folders the scan found missing, whose tracks it kept.
+//   - []string: the music folders the scan reports as missing, whose tracks it kept.
 //   - error: the cancellation of ctx, or the count or scan failure.
 func (ix *Indexer) ScanAll(ctx context.Context, roots []string) ([]string, error) {
 	res, err := ix.scanWhole(ctx, roots, newMeter(ix.progress, nil))
@@ -40,7 +40,7 @@ func (ix *Indexer) ScanAll(ctx context.Context, roots []string) ([]string, error
 
 // ScanDirs indexes the paths that changed inside the music folder root once no other scan
 // runs, as a watch of the folder asks. The log gets the counts, with the failed files among
-// them, and each failure. All of it is at debug.
+// them, and each failure. Every entry is at debug.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.
@@ -92,8 +92,8 @@ func (ix *Indexer) logFailures(res *source.ScanResult, known scanFailures, level
 	}
 }
 
-// remember keeps what a whole rescan could not read, for the next one to tell the new failures
-// from.
+// remember records what a whole rescan could not read. The next whole rescan compares its own
+// failures with the record to find the new ones.
 //
 // Parameters:
 //   - res: what the rescan found.

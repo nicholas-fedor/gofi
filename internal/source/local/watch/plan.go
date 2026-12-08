@@ -64,8 +64,8 @@ func readPlan(ctx context.Context, cfg settings.Reader, indexer Indexer) (plan, 
 // Returns:
 //   - bool: whether the folders are rescanned whole. They are when the music folders change,
 //     which startup counts as. They are also when watching turns on, since no change was seen
-//     while it was off. A change to no music folders rescans nothing, so the index keeps its
-//     tracks.
+//     while it was off. A change that empties the list of music folders starts no rescan,
+//     which leaves the index's tracks in place.
 func (l *loop) apply(ctx context.Context, next plan) bool {
 	foldersChanged := !slices.Equal(l.plan.roots, next.roots)
 	watchOn := next.watch && !l.plan.watch
@@ -88,7 +88,7 @@ func (l *loop) apply(ctx context.Context, next plan) bool {
 	return len(next.roots) > 0 && (foldersChanged || watchOn)
 }
 
-// replan reads the settings after a change and takes them in. When the change asks for it, the
+// replan reads the settings after a change and takes them in. When the change requires it, the
 // folders are rescanned whole once the change settles.
 //
 // Parameters:
@@ -160,7 +160,7 @@ func (l *loop) report() {
 	l.w.report(status)
 }
 
-// resetTicker runs the timer of the checks, at the interval the settings hold, while a folder
+// resetTicker runs the timer of the checks, at the interval the settings give, while a folder
 // is checked rather than watched. It stops the timer otherwise. A timer already running at that
 // interval keeps its pace, so other changes of the settings do not put the next check off.
 func (l *loop) resetTicker() {

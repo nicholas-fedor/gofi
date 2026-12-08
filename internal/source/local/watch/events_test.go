@@ -19,7 +19,7 @@ import (
 // so they run in real time.
 const (
 	// realDebounce is how long the watcher waits after a change, long enough that two files
-	// written one after the other always land in one burst.
+	// written one after the other are always part of one burst.
 	realDebounce = 500 * time.Millisecond
 	// realTimeout is how long a test waits for a rescan.
 	realTimeout = 5 * time.Second
@@ -56,8 +56,8 @@ func newRealRig(t *testing.T, root string) *realRig {
 	return watched
 }
 
-// expect waits until the rescans have covered every path, failing the test when they do not
-// within 5 seconds.
+// expect waits until the rescans have included each of the paths, and fails the test when they
+// have not within 5 seconds.
 func (r *realRig) expect(what string, paths ...string) {
 	r.t.Helper()
 
@@ -137,7 +137,7 @@ func TestWatchRealFolders(t *testing.T) {
 	case made := <-r.index.seen:
 		t.Fatalf("a hidden file or a file no decoder reads was rescanned: %v", made)
 	case <-time.After(2 * realDebounce):
-		// Neither is rescanned.
+		// The watcher rescans neither file.
 	}
 }
 

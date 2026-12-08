@@ -230,8 +230,8 @@ func applyTags(track *local.Track, meta tag.Metadata) {
 	track.DiscNo, _ = meta.Disc()
 	track.Gain = tags.Gain(meta)
 
-	// dhowden/tag reads Vorbis comments with a plain Atoi, so the common "1/11" form comes back
-	// as 0. Parse the raw comment in that case.
+	// dhowden/tag parses a number in a Vorbis comment as a plain integer, which turns the common
+	// "1/11" form into 0. Parse the raw comment in that case.
 	if track.TrackNo == 0 {
 		track.TrackNo = leadingNumber(meta.Raw()["tracknumber"])
 	}
@@ -271,7 +271,7 @@ func readError(path string, err error) error {
 //   - codec: the codec the file's name gives.
 //
 // Returns:
-//   - string: such as flac or vorbis, [local.IndexFFmpeg] or [local.IndexUnknown].
+//   - string: such as "flac" or "vorbis", [local.IndexFFmpeg] or [local.IndexUnknown].
 func indexCodec(codec audio.Codec) string {
 	switch {
 	case codec == audio.CodecUnknown:

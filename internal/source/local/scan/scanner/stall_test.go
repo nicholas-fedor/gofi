@@ -21,7 +21,7 @@ import (
 //
 // Parameters:
 //   - t: the test, whose end releases the blocked read.
-//   - scanner: the scanner whose reads the reader stands in for.
+//   - scanner: the scanner whose reads the reader replaces.
 //   - stuck: the full path of the file whose read blocks.
 //
 // Returns:
@@ -78,8 +78,9 @@ func TestReadWithin(t *testing.T) {
 }
 
 // TestScanStalled covers a scan in which one changed file's read stalls. The scan stops the
-// folder and lists it as missing. It reports the stall and keeps every track the index holds
-// under it, rather than waiting on each file of a share that stopped answering.
+// folder and lists it as missing. It reports the stall and keeps every indexed track under the
+// folder. Stopping the folder spares the scan a wait on each file of a share that stopped
+// answering.
 func TestScanStalled(t *testing.T) {
 	t.Parallel()
 

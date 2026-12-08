@@ -21,10 +21,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Indexer keeps the index of the music folders, as gofi config set local.paths and gofi local
-// scan do. It records the music folders and counts their audio files. It scans them one
-// scan at a time. The scans the user asks for are refused while one runs, and the rescans a
-// watch of the folders asks for wait for their turn.
+// Indexer keeps the index of the music folders, as "gofi config set local.paths" and
+// "gofi local scan" do. It records the music folders and counts their audio files. It scans them
+// one scan at a time. The scans the user asks for are refused while one runs, and the rescans
+// that a watch of the folders requests wait for their turn.
 type Indexer struct {
 	// db is the open store, which holds the index.
 	db *store.Store
@@ -46,8 +46,8 @@ type Indexer struct {
 	// known is what the last whole rescan of a watch could not read, which the next one logs at
 	// debug.
 	known scanFailures
-	// lastFull is the folders the last whole scan covered. Only the scan that holds the turn
-	// reads or writes it.
+	// lastFull is the folders the last whole scan covered. Only the scan whose turn it is reads
+	// or writes it.
 	lastFull []string
 	// fulls counts the whole scans that ended, so a scan that waited for its turn knows whether
 	// one covered its folders meanwhile.
@@ -168,7 +168,7 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (source.Fil
 //
 // Returns:
 //   - []string: the files.
-//   - error: a refusal when the paths name no audio file, or the failure to find a path or read a
+//   - error: a refusal when the result would be empty, or the failure to find a path or read a
 //     folder.
 func (ix *Indexer) Expand(ctx context.Context, paths []string) ([]string, error) {
 	walk := ix.scanner()
@@ -219,7 +219,7 @@ func (ix *Indexer) Folders(ctx context.Context) ([]string, error) {
 	return folders, nil
 }
 
-// KeepFolders records folders as the music folders, as gofi config set local.paths does.
+// KeepFolders records the music folders, as "gofi config set local.paths" does.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -236,9 +236,9 @@ func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
 	return nil
 }
 
-// MusicRoots returns the music folders: the ones the settings hold, or the OS music folder when
-// they hold none and it is there. The scans of the library and the watch of the folders cover
-// these.
+// MusicRoots returns the music folders. Those are the folders of the settings, or the OS music
+// folder when the settings have none and that folder exists. The scans of the library and the
+// watch of the folders cover these.
 //
 // Parameters:
 //   - ctx: bounds the settings read.
@@ -322,8 +322,8 @@ func (ix *Indexer) scanner() *scanner.Scanner {
 	return scan
 }
 
-// rootsOrMusic returns the music folders the settings hold, or the OS music folder when they
-// hold none and it is there.
+// rootsOrMusic returns the music folders of the settings, or the OS music folder when the
+// settings have none and that folder exists.
 //
 // Parameters:
 //   - folders: the local.paths setting.

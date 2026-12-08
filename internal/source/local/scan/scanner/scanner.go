@@ -36,15 +36,15 @@ type Scanner struct {
 	workers      int
 }
 
-// stamp identifies a file version without reading it.
+// stamp is the size and change time of a file, which identify its version without a read of it.
 type stamp struct {
 	size  int64
 	mtime int64
 }
 
-// indexed is what the index holds about a file before a scan reads it.
+// indexed is what the index records about a file before a scan reads it.
 type indexed struct {
-	// version is the file version the index holds the tags of.
+	// version is the file version whose tags are in the index.
 	version stamp
 	// probed reports whether the file's stream header was read, recognized or not.
 	probed bool
@@ -53,7 +53,7 @@ type indexed struct {
 }
 
 // refresh lists what a scan reads of an unchanged file, whose index entry predates the columns
-// that record it. Nothing listed means the file is read whole.
+// that record it. A refresh with both fields false means the file is read whole.
 type refresh struct {
 	// header means the file's stream header is read, for its format.
 	header bool
@@ -65,11 +65,11 @@ type refresh struct {
 type job struct {
 	// rel is the file's path inside the folder being scanned, with forward slashes.
 	rel string
-	// path is the file's full path, which the index holds it under.
+	// path is the file's full path, which the index stores it under.
 	path string
 	// refresh lists what is read of an unchanged file, or nothing to read the file whole.
 	refresh refresh
-	// existed reports whether the index already holds the file.
+	// existed reports whether the file is already in the index.
 	existed bool
 }
 
@@ -82,12 +82,12 @@ type outcome struct {
 	// refresh lists what track holds besides its path, for an unchanged file, or nothing for
 	// a file read whole.
 	refresh refresh
-	// existed reports whether the index already held the file.
+	// existed reports whether the file was already in the index.
 	existed bool
 }
 
 const (
-	// maxWorkers bounds concurrent file reads. Scans are I/O bound, so more rarely helps.
+	// maxWorkers bounds concurrent file reads. Scans are I/O bound, and more workers add little.
 	maxWorkers = 8
 	// batchSize is how many tracks are written per transaction.
 	batchSize = 200
@@ -113,8 +113,8 @@ func New(db *store.Store) *Scanner {
 // Scan indexes every folder in roots. Unchanged files are skipped. The scan still reads an
 // unchanged file's stream header once when the index has never recorded its format. It reads
 // the file's loudness tags once when the index has never recorded its gain data. Tracks whose
-// file is gone from a folder that was fully scanned are removed. So are tracks under folders
-// that are not in roots.
+// file is gone from a folder that was fully scanned are removed. Tracks under folders that are
+// not among the roots are removed too.
 func (s *Scanner) Scan(ctx context.Context, roots []string) (source.ScanResult, error) {
 	var res source.ScanResult
 
@@ -227,8 +227,8 @@ func (s *Scanner) read(ctx context.Context, dir *os.Root, queued job) (track loc
 }
 
 // scanRoot indexes one folder, calling found for each audio file its walk comes to. A folder
-// that cannot be opened, or that holds nothing while the index holds tracks under it, is listed
-// as missing. Its tracks are kept.
+// that cannot be opened, or that is empty while the index has tracks under it, is listed as
+// missing. Its tracks are kept.
 //
 // Parameters:
 //   - ctx: stops the scan.
@@ -317,8 +317,8 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder)
 }
 
 // refreshFile reads what the index lacks of one unchanged queued file. It reads the file's
-// stream header when the index holds its tags but not its format. It reads the file's loudness
-// tags when the index holds its tags but not its gain data.
+// stream header when the index has its tags but lacks its format. It reads the file's loudness
+// tags when the index has its tags but lacks its gain data.
 //
 // Parameters:
 //   - ctx: checked before the header is read.

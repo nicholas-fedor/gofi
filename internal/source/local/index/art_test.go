@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
-// artArtist is the album artist of every album the cover art tests index.
+// artArtist is the album artist of each album indexed for the tests of cover art.
 const artArtist = "Art"
 
 // newArtLibrary copies the cover art fixtures to a temporary folder and indexes them as albums
@@ -146,7 +146,7 @@ func TestArtFolder(t *testing.T) {
 // TestArtMissing covers the albums without a cover, which all match [source.ErrNoArt]:
 //   - no picture and no folder image.
 //   - a track whose file and folder are gone.
-//   - an album the index does not hold.
+//   - an album that is not in the index.
 //
 // A malformed ref and an ended context are other failures.
 func TestArtMissing(t *testing.T) {

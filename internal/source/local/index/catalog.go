@@ -27,7 +27,7 @@ import (
 type Catalog struct {
 	// db is the index.
 	db *store.Store
-	// kept keeps the listings last asked for, so their pages cost the same at any depth.
+	// kept is the order of each listing last requested. Its pages cost the same at any depth.
 	kept *listings
 	// key is the source key the catalog's artists, albums and tracks carry, such as "local".
 	key string
@@ -49,7 +49,7 @@ const (
 	albumTotals = "MAX(t.year), COUNT(*), SUM(t.duration_ms), MAX(t.genre), MAX(t.mtime)"
 )
 
-// errBadAlbumRef is returned by [Catalog.AlbumTracks] for a ref that no listing returns.
+// errBadAlbumRef is returned by [Catalog.AlbumTracks] for a malformed ref.
 var errBadAlbumRef = errors.New("malformed album ref")
 
 // Catalog serves browsing, the artist and track listings, and search.
@@ -80,7 +80,7 @@ func NewCatalog(db *store.Store, key string) *Catalog {
 //
 // Returns:
 //   - []catalog.Track: the tracks, or none when the index does not hold the album.
-//   - error: an error for a ref no listing returns, or the query failure.
+//   - error: an error for a malformed ref, or the query failure.
 func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	artist, title, ok := local.SplitAlbumRef(album)
 	if !ok {
@@ -105,9 +105,8 @@ func (c *Catalog) AlbumTracks(ctx context.Context, album string) ([]catalog.Trac
 
 // Albums returns one page of the local albums, in the order query.Sort names: recently added,
 // name, artist, year, genre, tracks or length, each either way. Recently added means the latest
-// change to any of an album's files. When
-// query.Artist is set, the page holds only the albums of the artist it names. Tracks without an
-// album title belong to no album.
+// change to any of an album's files. When query.Artist is set, the page lists only that artist's
+// albums. Tracks without an album title belong to no album.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -135,9 +134,10 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 	return c.narrowedAlbums(ctx, &query, order)
 }
 
-// collectAlbums reads every album row and closes rows. A row holds an album's artist and title.
-// The album's totals follow: year, track count, length, genre and latest file change. Then come
-// the columns extra scans into. An album's Added is the latest change to any of its files.
+// collectAlbums reads every album row and closes the result set. Each row starts with an album's
+// artist and title. Its year, track count, length, genre and latest file change come next. The
+// columns scanned into the extra destinations come last. An album's Added is the latest change to
+// any of its files.
 //
 // Parameters:
 //   - rows: the album rows.
@@ -274,13 +274,13 @@ func (c *Catalog) everyAlbum(
 	return listed, nil
 }
 
-// genres lists the genres the indexed albums carry, in name order.
+// genres lists the genres of the indexed albums, in name order.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //
 // Returns:
-//   - []string: the genres, or none for an index with no album that names one.
+//   - []string: the genres, or none when no indexed album has a genre.
 //   - error: the query failure.
 func (c *Catalog) genres(ctx context.Context) ([]string, error) {
 	genres, err := store.Rows(ctx, c.db.Read(), func(rows *sql.Rows) (string, error) {
@@ -336,7 +336,7 @@ func (c *Catalog) narrowedAlbums(
 		return catalog.Page[catalog.Album]{}, fmt.Errorf("list albums: %w", err)
 	}
 
-	// A page past the end has no row to carry the count.
+	// A page past the end returns no row to read the count from.
 	if len(albums) == 0 && query.Offset > 0 {
 		total, err = c.countAlbums(ctx, filter, args)
 		if err != nil {

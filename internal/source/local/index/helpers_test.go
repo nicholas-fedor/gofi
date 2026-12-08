@@ -36,13 +36,13 @@ type indexRow struct {
 }
 
 // testKey is the source key the tests give the catalog. It differs from the key gofi registers
-// local files under, which shows the catalog carries the key it is given.
+// local files under, which shows that the catalog's results have the key passed to it.
 const testKey = "files"
 
 // newStore opens an empty store in a temporary folder and closes it when the test ends.
 //
 // Parameters:
-//   - tb: the test or benchmark, which owns the folder and the store.
+//   - tb: the test or benchmark, which removes the folder and closes the store when it ends.
 //
 // Returns:
 //   - *store.Store: the empty store.
@@ -57,7 +57,7 @@ func newStore(tb testing.TB) *store.Store {
 }
 
 // insertRows writes rows into the index in one transaction, through the same triggers that
-// keep the full-text index current for scans.
+// update the full-text index during a scan.
 //
 // Parameters:
 //   - tb: the test or benchmark, failed on a write error.
@@ -107,7 +107,7 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 func catalogRows() []indexRow {
 	return []indexRow{
 		// Mezzanine is filed under its album artist. One track has a guest, and a second disc
-		// carries a later year.
+		// has a later year.
 		{
 			path: "/music/Massive Attack/Mezzanine/1-03 Teardrop.flac", title: "Teardrop",
 			artist: "Massive Attack", album: "Mezzanine", albumArtist: "Massive Attack",
@@ -130,7 +130,7 @@ func catalogRows() []indexRow {
 			artist: "Massive Attack", album: "Mezzanine", albumArtist: "Massive Attack",
 			genre: "Trip Hop", mtime: 300, durationMS: 380_000, discNo: 1, trackNo: 1, year: 1998,
 		},
-		// Protection and Blue Lines last changed at the same time, so their titles order them.
+		// Protection and Blue Lines have the same change time. Their titles order them.
 		// Blue Lines has no album artist, so it is filed under its track artist.
 		{
 			path: "/music/Massive Attack/Protection/01 Protection.flac", title: "Protection",
@@ -224,7 +224,7 @@ func catalogAlbums() map[string]catalog.Album {
 // fixtureCatalog returns a catalog over the small test index.
 //
 // Parameters:
-//   - t: the test, which owns the store.
+//   - t: the test, which closes the store when it ends.
 //
 // Returns:
 //   - *Catalog: the catalog.

@@ -23,8 +23,8 @@ var _ source.ArtFetcher = (*Catalog)(nil)
 
 // Art returns the cover of a local album. That is the picture embedded in the tags of its first
 // track, in disc and track order. Without one, it is an image named cover, folder or front in
-// that track's folder, in any case and in that order of preference. A folder image is opened,
-// not read, so the caller closes the file.
+// that track's folder, in any case and in that order of preference. A folder image is returned
+// as an open file, which the caller closes.
 //
 // Parameters:
 //   - ctx: bounds the index query. The local files are read after it, without waiting.
@@ -33,8 +33,8 @@ var _ source.ArtFetcher = (*Catalog)(nil)
 // Returns:
 //   - [io.ReadCloser]: the image.
 //   - string: the image's media type, from the tag or the file's extension, or "" when unknown.
-//   - error: [source.ErrNoArt] when the album has no cover or the index does not hold it, an
-//     error for a ref no listing returns, or the query or open failure.
+//   - error: [source.ErrNoArt] when the album has no cover or is not in the index, an error
+//     for a malformed ref, or the query or open failure.
 func (c *Catalog) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	tracks, err := c.AlbumTracks(ctx, album)
 	if err != nil {
@@ -76,7 +76,7 @@ func coverNames() []string {
 // imageTypes returns the media type of each image file extension a folder cover may have.
 //
 // Returns:
-//   - map[string]string: the media types by extension, in lower case with its dot.
+//   - map[string]string: the media type of each extension, which is in lower case with its dot.
 func imageTypes() map[string]string {
 	return map[string]string{
 		".jpg":  "image/jpeg",
@@ -88,7 +88,7 @@ func imageTypes() map[string]string {
 }
 
 // embeddedCover reads the picture in a track's tags. A file that cannot be opened or whose tags
-// cannot be read has none, because the folder may still hold a cover.
+// cannot be read has none, because the folder may still contain a cover.
 //
 // Parameters:
 //   - path: the track's file.
@@ -96,7 +96,7 @@ func imageTypes() map[string]string {
 // Returns:
 //   - []byte: the picture.
 //   - string: its media type, from the tag or its extension, or "" when the tag names neither.
-//   - bool: whether the tags hold a picture.
+//   - bool: whether the tags include a picture.
 func embeddedCover(path string) ([]byte, string, bool) {
 	file, err := local.OpenRegular(path)
 	if err != nil {
@@ -150,7 +150,7 @@ func folderCover(dir string) (string, bool) {
 			continue
 		}
 
-		// The entries come sorted by name, so the first file of each rank wins.
+		// The entries are sorted by name. Of the files with the same rank, the first is kept.
 		rank := slices.Index(names, strings.ToLower(strings.TrimSuffix(name, ext)))
 		if rank >= 0 && rank < bestRank {
 			best, bestRank = name, rank

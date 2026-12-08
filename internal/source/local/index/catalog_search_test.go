@@ -183,8 +183,8 @@ func TestCatalogSearch(t *testing.T) {
 }
 
 // TestCatalogSearchKind covers a search of one kind finding its matches as a search of every
-// kind does, with the other kinds empty. It also covers every kind for [catalog.KindAll] and
-// nothing for a blank query.
+// kind does, with the other kinds empty. It also covers [catalog.KindAll] returning the matches
+// of each kind, and a blank query returning nothing.
 func TestCatalogSearchKind(t *testing.T) {
 	t.Parallel()
 

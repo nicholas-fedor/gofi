@@ -30,7 +30,7 @@ func teardrop() indexRow {
 }
 
 // TestTrackAt covers finding an indexed track by its path, with the format its header declares,
-// and reporting a path the index does not hold.
+// and reporting a path that is not in the index.
 func TestTrackAt(t *testing.T) {
 	t.Parallel()
 
@@ -48,9 +48,9 @@ func TestTrackAt(t *testing.T) {
 	require.ErrorIs(t, err, errNoTrack)
 }
 
-// TestCatalogFileTracks covers turning the paths gofi play names into tracks. An indexed file
-// gets its tags and the ref of the album the catalog files it under. A file the index lacks gets
-// its file name and no album. A closed store fails the lookup.
+// TestCatalogFileTracks covers turning the paths passed to gofi play into tracks. An indexed
+// file gets its tags and the ref of the album the catalog files it under. A file the index lacks
+// gets its file name and no album. A closed store fails the lookup.
 func TestCatalogFileTracks(t *testing.T) {
 	t.Parallel()
 

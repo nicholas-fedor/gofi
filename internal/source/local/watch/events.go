@@ -68,7 +68,7 @@ func (l *loop) created(ctx context.Context, root, path string) {
 	l.mark(root, path)
 }
 
-// changedFile takes in a file that changed, appeared or went away in a watched folder, which is
+// changedFile takes in a file that changed, appeared or disappeared in a watched folder, which is
 // rescanned when a decoder reads its kind of file.
 //
 // Parameters:
@@ -125,19 +125,19 @@ func (l *loop) lost() {
 	l.report()
 }
 
-// removed takes in a path that went away from a watched folder, removed or moved out. A watched
+// removed takes in a path that disappeared from a watched folder, removed or moved out. A watched
 // folder loses its watches and every track under it, and a file its track. A music folder that
-// itself went away is missing. It is checked on a timer until it holds files again, and its
+// itself disappeared is missing. It is checked on a timer until it holds files again, and its
 // tracks are kept meanwhile.
 //
 // A watched folder still there is watched again. A folder renamed shares its inode with its new
 // name. The new name's watch may be added before the notifier reads the old folder's move. Then
-// the notifier reports that move under the new name, whose folder never went away.
+// the notifier reports that move under the new name, whose folder is still there.
 //
 // Parameters:
 //   - ctx: stops the walk of a folder watched again.
 //   - root: the music folder.
-//   - path: the path that went away.
+//   - path: the path that disappeared.
 func (l *loop) removed(ctx context.Context, root, path string) {
 	_, folder := l.watched[path]
 

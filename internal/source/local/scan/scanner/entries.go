@@ -14,10 +14,10 @@ import (
 )
 
 // entries reads the index's entries for the tracks of one tree in path order, 500 at a time. A
-// scan that walks the tree in the same order compares each file with its entry as it goes, so it
-// holds one page of the index however many tracks the index holds.
+// scan that walks the tree in the same order compares each file with its entry as it goes. It has
+// one page of the index in memory at a time, whatever the size of the index.
 type entries struct {
-	// db is the store that holds the index.
+	// db is the store that contains the index.
 	db *store.Store
 	// root is the music folder, whose tracks alone are read.
 	root string
@@ -34,7 +34,7 @@ type entries struct {
 	gone []string
 	// next is the place in page of the entry the scan has come to.
 	next int
-	// done reports whether the index holds no entry after page.
+	// done reports whether the index has no entry after the page.
 	done bool
 }
 
@@ -42,17 +42,17 @@ type entries struct {
 type entry struct {
 	// path is the file's full path.
 	path string
-	// held is what the index holds about the file.
+	// held is what the index records about the file.
 	held indexed
 }
 
 // entryPage is how many entries one read of the index returns.
 const entryPage = 500
 
-// entriesUnder returns the index's entries for the tracks under start inside root. Those are the
-// track at start itself and every track whose path starts with start and a separator. So a folder
-// named Music2 is not taken for one inside Music. It reads nothing until the first entry is asked
-// for.
+// entriesUnder returns the index's entries for the tracks under a start inside a music folder.
+// Those are the track at the start itself and every track whose path begins with the start and a
+// separator. The separator stops a folder named Music2 from being taken for one inside Music. It
+// reads nothing until the first entry is requested.
 //
 // Parameters:
 //   - root: the music folder.
@@ -69,8 +69,8 @@ func (s *Scanner) entriesUnder(root, start string) *entries {
 		prefix += string(filepath.Separator)
 	}
 
-	// Paths stored as blobs compare byte by byte, so the paths under at sort after at and a
-	// separator, and before at and the byte after the separator.
+	// Paths stored as blobs compare byte by byte. The paths under the start then sort after the
+	// start with a separator, and before the start with the byte that follows the separator.
 	before := []byte(prefix)
 	before[len(before)-1]++
 
@@ -93,7 +93,7 @@ func (s *Scanner) entriesUnder(root, start string) *entries {
 //   - ctx: bounds the read.
 //
 // Returns:
-//   - *entry: the entry, or nil when the index holds no more.
+//   - *entry: the entry, or nil when the index has no more.
 //   - error: the read failure.
 func (e *entries) peek(ctx context.Context) (*entry, error) {
 	for e.next == len(e.page) && !e.done {
@@ -143,7 +143,7 @@ func (e *entries) read(ctx context.Context) error {
 
 	for rows.Next() {
 		var (
-			// The path is read in place, since the entry keeps its own copy as a string.
+			// The path is read in place, since the entry stores a copy of it as a string.
 			path sql.RawBytes
 			held indexed
 		)
@@ -197,16 +197,16 @@ func (e *entries) rest(ctx context.Context) error {
 	}
 }
 
-// take returns the index's entry for the file at path. It lists every entry the index holds
-// before path as gone first, since a walk in path order did not find their files.
+// take returns the index's entry for the file at a path. It first lists as gone every entry of
+// the index that sorts before the path, since a walk in path order did not find their files.
 //
 // Parameters:
 //   - ctx: bounds the reads.
 //   - path: the file's full path, after every path taken before it.
 //
 // Returns:
-//   - indexed: what the index holds about the file.
-//   - bool: whether the index holds the file.
+//   - indexed: what the index records about the file.
+//   - bool: whether the file is in the index.
 //   - error: the read failure.
 func (e *entries) take(ctx context.Context, path string) (indexed, bool, error) {
 	for {

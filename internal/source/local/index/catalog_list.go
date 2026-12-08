@@ -59,7 +59,7 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 		return catalog.Page[catalog.Artist]{}, fmt.Errorf("list artists: %w", err)
 	}
 
-	// A page past the end has no row to carry the count.
+	// A page past the end returns no row to read the count from.
 	if len(artists) == 0 && query.Offset > 0 {
 		total, err = c.countArtists(ctx)
 		if err != nil {
@@ -71,9 +71,9 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 }
 
 // Tracks returns one page of the local tracks, by their own artist, album, disc, track number
-// and path. So the order follows the artist each track shows rather than the album artist it is
-// filed under. Tracks without an album or an artist are listed too. A track's ref is its file
-// path, as in [Catalog.AlbumTracks].
+// and path. The order follows the artist each track shows rather than the album artist it is
+// filed under. A track is listed even when it lacks an album, an artist or both. A track's ref is
+// its file path, as in [Catalog.AlbumTracks].
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -94,7 +94,7 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 	)
 
 	// The page's ids come from the kept order of the listing, and its tracks are read by id in
-	// the same snapshot, so a page costs the same at any depth and in any order.
+	// the same snapshot. A page then costs the same at any depth and in any order.
 	err = c.db.View(ctx, func(tx *sql.Tx) error {
 		ids, count, pageErr := c.kept.trackPage(ctx, tx, &query)
 		if pageErr != nil {
@@ -113,8 +113,8 @@ func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog
 	return catalog.Page[catalog.Track]{Items: c.sourceTracks(tracks), Total: total}, nil
 }
 
-// collectArtists reads every artist row and closes rows. A row holds an artist's name and
-// album count, then the columns extra scans into.
+// collectArtists reads every artist row and closes the result set. Each row is an artist's name
+// and album count, then the columns scanned into the extra destinations.
 //
 // Parameters:
 //   - rows: the artist rows.

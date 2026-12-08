@@ -17,7 +17,7 @@ import (
 // Count walks music folders and counts the audio files a scan of them would read, by the same
 // rules. Hidden files and folders are skipped, and so are files no decoder reads. A symlink
 // counts only when it leads to a file inside its music folder. Count opens no file and writes
-// nothing, so it answers quickly enough to count while the user types a folder. A subfolder that
+// nothing, which makes it fast enough to run while the user types a folder. A subfolder that
 // cannot be read is left out of the count.
 //
 // Parameters:

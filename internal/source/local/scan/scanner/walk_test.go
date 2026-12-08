@@ -46,7 +46,7 @@ func TestWalkerQueue(t *testing.T) {
 	dir, err := os.OpenRoot(root)
 	require.NoError(t, err)
 
-	// The subtests run after this function returns, so the folder closes when they end.
+	// The subtests run after this function returns. The cleanup closes the folder when they end.
 	t.Cleanup(func() { _ = dir.Close() })
 
 	// tests lists each index entry for a.flac, or none, and the job the walker queues for it.
@@ -306,12 +306,12 @@ func dirEntries(t *testing.T, dir string) map[string]fs.DirEntry {
 	return entries
 }
 
-// heldEntries returns the entries of an index that holds the given tracks of a music folder.
+// heldEntries returns the entries of a new index filled with tracks of a music folder.
 //
 // Parameters:
 //   - t: the test.
 //   - root: the music folder.
-//   - known: what the index holds about each track, by path, or nil for an empty index.
+//   - known: what the index records about each track, by path, or nil for an empty index.
 //
 // Returns:
 //   - *entries: the entries for the whole folder, in a store of their own.

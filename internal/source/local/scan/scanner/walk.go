@@ -141,7 +141,7 @@ func (w *walker) queue(ctx context.Context, dir *os.Root, rel string, entry fs.D
 	queued := job{rel: rel, path: path, existed: existed, refresh: refresh{header: false, gain: false}}
 
 	if existed && old.version == (stamp{size: info.Size(), mtime: info.ModTime().UnixNano()}) {
-		// The index holds the file's current tags, but no scan may have read its header or its
+		// The index has the file's current tags. A scan may not have read its header or its
 		// loudness tags yet.
 		queued.refresh = refresh{header: !old.probed, gain: !old.gainRead}
 
@@ -188,8 +188,8 @@ func (w *walker) visit(ctx context.Context, dir *os.Root, rel string, entry fs.D
 }
 
 // walk visits the walker's start and everything under it, files and folders alike. It visits
-// them in the order the index lists their paths, byte by byte, so each file meets its entry as
-// the walk reads the index from its first path to its last. A folder that cannot be read is
+// them in the order the index lists their paths, byte by byte. The walk then finds each file's
+// entry as it reads the index from its first path to its last. A folder that cannot be read is
 // visited once more with the failure.
 //
 // Parameters:
@@ -230,7 +230,7 @@ func (w *walker) walkFailed(rel string, walkErr error) error {
 	return nil
 }
 
-// stat returns what a file's entry describes. The entry of a regular file already holds it,
+// stat returns what a file's entry describes. The entry of a regular file already provides it,
 // which saves resolving the path again one folder at a time. A symlink is followed, as long as
 // it stays inside the folder.
 //
@@ -262,7 +262,7 @@ func stat(dir *os.Root, rel string, entry fs.DirEntry) (fs.FileInfo, error) {
 
 // audioFile reports whether a scan reads entry. Hidden entries, folders and files without a
 // known audio codec are passed over. A regular file is read, and so is a symlink that resolves
-// to one inside dir. Only a symlink is looked up, so a regular file costs no system call.
+// to one inside dir. Only a symlink is looked up. A regular file costs no system call.
 //
 // Parameters:
 //   - dir: the folder being walked.
@@ -296,8 +296,8 @@ func audioFile(dir *os.Root, rel string, entry fs.DirEntry, playable func(name s
 }
 
 // inPathOrder orders two entries of one folder as the index orders the paths under them. The
-// index compares whole paths byte by byte, where a separator follows a folder's name. So Album
-// (Deluxe) comes before Album when both are folders, as a space sorts before the separator.
+// index compares whole paths byte by byte, where a separator follows a folder's name. When both
+// are folders, Album (Deluxe) comes before Album, because a space sorts before the separator.
 //
 // Parameters:
 //   - entry: an entry.
@@ -318,8 +318,8 @@ func inPathOrder(entry, other fs.DirEntry) int {
 	return cmp.Compare(pathByte(entry, shared), pathByte(other, shared))
 }
 
-// pathByte returns the byte at a place in the paths the index holds under an entry, counted from
-// the start of the entry's name.
+// pathByte returns the byte at a place in the indexed paths under an entry, counted from the
+// start of the entry's name.
 //
 // Parameters:
 //   - entry: the entry.

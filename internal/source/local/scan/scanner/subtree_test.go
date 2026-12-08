@@ -26,7 +26,7 @@ func copyFile(t *testing.T, from, to string) {
 	require.NoError(t, os.WriteFile(to, data, 0o600))
 }
 
-// indexedPaths returns the path of every track the index holds, in order.
+// indexedPaths returns the path of each indexed track, in order.
 func indexedPaths(t *testing.T, tracks []local.Track) []string {
 	t.Helper()
 
@@ -119,10 +119,9 @@ func TestScanDirsKeepsOtherFolders(t *testing.T) {
 	assert.Equal(t, []string{gone}, res.Missing)
 }
 
-// TestEmptyRootKeepsTracks covers a root that holds nothing at all, as the mount point of a share
-// that is not mounted does. It is reported missing and its tracks stay, through a full scan and
-// a subtree scan of the root alike. An empty root the index holds no tracks under is no such
-// thing.
+// TestEmptyRootKeepsTracks covers a root that is empty, as the mount point of a share that is not
+// mounted is. It is reported missing and its tracks are kept, through a full scan and a subtree
+// scan of the root alike. An empty root without indexed tracks under it is not reported missing.
 func TestEmptyRootKeepsTracks(t *testing.T) {
 	t.Parallel()
 

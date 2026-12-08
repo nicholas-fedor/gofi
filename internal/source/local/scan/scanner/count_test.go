@@ -34,7 +34,7 @@ func TestCount(t *testing.T) {
 
 // TestCountSymlinks covers counting symlinks as a scan reads them: one to a file inside the
 // folder counts, while one to a file outside the folder and one to a folder do not. The count
-// matches the files [Scanner.Files] lists, so a scan's progress reaches its end.
+// matches the files [Scanner.Files] lists. A scan's progress then ends at its total.
 func TestCountSymlinks(t *testing.T) {
 	t.Parallel()
 

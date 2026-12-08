@@ -36,7 +36,7 @@ const fullPercent = 100
 // errScanning is returned for a scan asked for while one runs.
 var errScanning = errors.New("a scan of the music folders is running")
 
-// newTurn returns a turn no scan holds.
+// newTurn returns a turn that is free for a scan to take.
 //
 // Returns:
 //   - turn: the turn.
@@ -44,12 +44,12 @@ func newTurn() turn {
 	return turn{slot: make(chan struct{}, 1)}
 }
 
-// done ends the turn of the scan that holds it.
+// done ends the turn of the scan that took it.
 func (t turn) done() {
 	<-t.slot
 }
 
-// take takes the turn unless a scan holds it.
+// take takes the turn unless a scan has taken it.
 //
 // Returns:
 //   - bool: whether the turn was taken.
@@ -62,7 +62,7 @@ func (t turn) take() bool {
 	}
 }
 
-// wait takes the turn once the scan that holds it ends.
+// wait takes the turn once the scan that has it ends.
 //
 // Parameters:
 //   - ctx: stops the wait.
@@ -97,7 +97,7 @@ func (m *meter) begin() {
 	m.report(0, true)
 }
 
-// end reports that the scan ended, whether or not it failed.
+// end reports that the scan ended, with or without a failure.
 func (m *meter) end() {
 	m.report(m.percent, false)
 }
@@ -126,7 +126,7 @@ func (m *meter) step(found, total int) {
 	m.report(percent, true)
 }
 
-// fullScan indexes roots whole while the scan holds the turn, and records them as the folders
+// fullScan indexes the folders whole during the scan's turn, and records them as the folders
 // the last whole scan covered.
 //
 // Parameters:
@@ -210,8 +210,8 @@ func (ix *Indexer) scanWholeSince(
 	return ix.fullScan(ctx, roots, progress)
 }
 
-// scanPaths indexes paths inside the music folder root once its turn comes, as a watch of the
-// folder asks when they changed.
+// scanPaths indexes the paths that changed inside a music folder once its turn comes, as a watch
+// of the folder requests.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.

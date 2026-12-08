@@ -46,7 +46,7 @@ func benchRows(n int) []indexRow {
 // newBenchCatalog returns a catalog over an index of 20,000 local tracks.
 //
 // Parameters:
-//   - b: the benchmark, which owns the store.
+//   - b: the benchmark, which closes the store when it ends.
 //
 // Returns:
 //   - *Catalog: the catalog.
@@ -60,8 +60,9 @@ func newBenchCatalog(b *testing.B) *Catalog {
 }
 
 // BenchmarkCatalogAlbums measures loading one page of albums from an index of 20,000 local
-// tracks, which the TUI does for each page it shows. Every page groups the tracks it lists
-// from: all of them for the first and last pages, and one artist's for an artist's albums.
+// tracks, which the TUI does for each page it shows. The first page, the last page and the page
+// past the end come from the kept listing of every album. An artist's albums are read from the
+// albums table.
 func BenchmarkCatalogAlbums(b *testing.B) {
 	lib := newBenchCatalog(b)
 
@@ -146,8 +147,8 @@ func BenchmarkCatalogArtists(b *testing.B) {
 }
 
 // BenchmarkCatalogTracks measures loading one page of tracks from an index of 20,000 local
-// tracks, which the TUI does for each page of its Tracks view. Every page sorts every track and
-// keeps the rows up to the end of the page. So later pages cost more.
+// tracks, which the TUI does for each page of its Tracks view. Each page reads its tracks by id
+// from the kept order of the listing.
 func BenchmarkCatalogTracks(b *testing.B) {
 	lib := newBenchCatalog(b)
 
@@ -175,8 +176,8 @@ func BenchmarkCatalogTracks(b *testing.B) {
 }
 
 // BenchmarkTracksDeepPage measures one page of 100 tracks from the middle of the 20,000-track
-// listing, in the order the index serves and in an order it holds no index for. Both read the
-// page by id from the kept order.
+// listing, in an order the tracks table has an index for and in an order it has none for. Both
+// read the page by id from the kept order.
 func BenchmarkTracksDeepPage(b *testing.B) {
 	for _, sort := range []catalog.TrackSort{catalog.TrackArtist, catalog.TrackTitle} {
 		b.Run(sort.String(), func(b *testing.B) {

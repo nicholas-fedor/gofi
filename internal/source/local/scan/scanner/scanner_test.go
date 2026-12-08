@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestMain runs the tests with the home and XDG directories in a temporary directory, so no
-// scan reaches the user's own.
+// TestMain runs the tests with the home and XDG directories in a temporary directory. A scan
+// then never reads the user's own.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
@@ -120,8 +120,8 @@ func trackCount(t *testing.T, db *store.Store) int {
 	return n
 }
 
-// byTitle returns the one indexed track with the given title and fails the test
-// unless exactly one matches.
+// byTitle returns the indexed track that has a title, and fails the test unless exactly one
+// track has it.
 func byTitle(t *testing.T, db *store.Store, title string) local.Track {
 	t.Helper()
 
@@ -134,7 +134,7 @@ func byTitle(t *testing.T, db *store.Store, title string) local.Track {
 // TestScanReadsTags covers a first scan of the fixture tree:
 //   - the added and failed counts.
 //   - the error for the broken file.
-//   - the tags, durations and formats read from flac, mp3, ogg and untagged wav files, each
+//   - the tags, durations and formats read from FLAC, MP3, Ogg and untagged WAV files, each
 //     recorded as probed.
 func TestScanReadsTags(t *testing.T) {
 	t.Parallel()
@@ -191,8 +191,9 @@ func TestScanReadsTags(t *testing.T) {
 }
 
 // TestRescanBackfillsFormats covers the first scan of tracks indexed before formats were
-// recorded. Each unchanged file has only its header read, so it counts as unchanged. It keeps
-// the tags the index holds, even one edited since, and gains the format a full read records.
+// recorded. Each unchanged file has only its header read, so it counts as unchanged. Its tags in
+// the index are untouched, even one edited there since, and it gains the format a full read
+// records.
 func TestRescanBackfillsFormats(t *testing.T) {
 	t.Parallel()
 
@@ -232,8 +233,8 @@ func TestFailedProbeIsRecorded(t *testing.T) {
 	info, err := os.Stat(wav)
 	require.NoError(t, err)
 
-	// rewrite replaces the file's bytes and keeps its size and change time, so the scan sees
-	// it as unchanged.
+	// rewrite replaces the file's bytes and keeps its size and change time. The scan then treats
+	// the file as unchanged.
 	rewrite := func(data []byte) {
 		require.NoError(t, os.WriteFile(wav, data, 0o600))
 		require.NoError(t, os.Chtimes(wav, info.ModTime(), info.ModTime()))
@@ -255,7 +256,8 @@ func TestFailedProbeIsRecorded(t *testing.T) {
 }
 
 // TestBackfillUnreadable covers backfilling a file the scan cannot open. The failure is
-// reported, and the file stays unprobed. The next scan that can open it records its format.
+// reported, and the file is still recorded as not probed. The next scan that can open it records
+// its format.
 func TestBackfillUnreadable(t *testing.T) {
 	t.Parallel()
 

@@ -31,7 +31,7 @@ func TestCatalogAlbums(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// query is the page to ask for.
+		// query is the page to request.
 		query catalog.AlbumQuery
 		// want lists the titles of the page, in order.
 		want []string
@@ -192,7 +192,7 @@ func TestCatalogAlbumsBadQuery(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// query is the page to ask for.
+		// query is the page to request.
 		query catalog.AlbumQuery
 	}{
 		{name: "negative offset", query: catalog.AlbumQuery{Artist: "", Offset: -1, Limit: 10}},
@@ -267,7 +267,7 @@ func TestCatalogAlbumTracks(t *testing.T) {
 	}
 }
 
-// TestCatalogAlbumTracksFields covers the tags a listed track carries:
+// TestCatalogAlbumTracksFields covers the tags a listed track has:
 //   - the catalog's key.
 //   - the file path as the ref.
 //   - the track's own artist rather than the album artist it is filed under.
@@ -449,10 +449,10 @@ func TestAlbumSorts(t *testing.T) {
 	assert.Equal(t, catalog.SortAdded, store.AlbumOrders()[0])
 }
 
-// TestCatalogAlbumsSorted covers every order the catalog supports over the whole listing, one
-// artist's albums and a page cut from the middle. Names ignore ASCII case, so THE BOOK sorts
+// TestCatalogAlbumsSorted covers each order the catalog supports over the whole listing, one
+// artist's albums and a page cut from the middle. Names ignore ASCII case, which sorts THE BOOK
 // among the Ts. The album without an artist files last by artist. A year is an album's latest,
-// so Mezzanine's bonus disc puts it at 2019. Demos, without a year, comes last.
+// which puts Mezzanine at 2019 for its bonus disc. Demos, without a year, comes last.
 func TestCatalogAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -462,7 +462,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// query is the page to ask for.
+		// query is the page to request.
 		query catalog.AlbumQuery
 		// want lists the titles of the page, in order.
 		want []string
@@ -643,7 +643,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 }
 
 // TestCatalogAlbumsUnsupportedSort covers refusing the orders the index cannot list in: play
-// counts and a random order. It also covers a value that names no order. Each is refused with
+// counts and a random order. It also covers a value that is not an order. Each is refused with
 // or without an artist.
 func TestCatalogAlbumsUnsupportedSort(t *testing.T) {
 	t.Parallel()

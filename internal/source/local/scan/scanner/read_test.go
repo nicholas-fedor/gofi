@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// gainTagged is the gain data of every fixture that carries ReplayGain tags.
+// gainTagged is the gain data of every fixture that has ReplayGain tags.
 var gainTagged = audio.Gain{
 	TrackGain: -7.10, TrackPeak: 0.988831, AlbumGain: -6.50, AlbumPeak: 0.999969,
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
@@ -167,7 +167,7 @@ func TestHeaderLength(t *testing.T) {
 // the plain FLAC added under Gain/, and opens an empty store.
 //
 // Parameters:
-//   - t: the test, which owns the folder and the store.
+//   - t: the test, which removes the folder and closes the store when it ends.
 //
 // Returns:
 //   - *store.Store: the empty store.
@@ -223,8 +223,8 @@ func unreadGains(t *testing.T, db *store.Store) int {
 	return count
 }
 
-// TestScanReadsGain covers a first scan recording each file's gain data, and the catalog handing
-// it on with the track, so the queue item carries it.
+// TestScanReadsGain covers a first scan recording each file's gain data, and the catalog
+// returning it with the track. The queue item made from that track has it too.
 func TestScanReadsGain(t *testing.T) {
 	t.Parallel()
 
@@ -243,9 +243,9 @@ func TestScanReadsGain(t *testing.T) {
 }
 
 // TestRescanBackfillsGain covers the first scan of tracks indexed before gain data was recorded.
-// Each unchanged file has only its loudness tags read, once. So it counts as unchanged and keeps
-// the tags the index holds, even one edited since. A file that lacks both its format and its
-// gain data has both read in the same pass.
+// Each unchanged file has only its loudness tags read, once. The file counts as unchanged and its
+// other tags in the index are untouched, even one edited there since. A file that lacks both its
+// format and its gain data has both read in the same pass.
 func TestRescanBackfillsGain(t *testing.T) {
 	t.Parallel()
 

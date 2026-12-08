@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// gainTagged is the gain data of every fixture that carries ReplayGain tags.
+// gainTagged is the gain data of every fixture that has ReplayGain tags.
 var gainTagged = audio.Gain{
 	TrackGain: -7.10, TrackPeak: 0.988831, AlbumGain: -6.50, AlbumPeak: 0.999969,
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
@@ -152,7 +152,7 @@ func TestReadGainShapes(t *testing.T) {
 }
 
 // TestParseR128 covers converting R128 gains to ReplayGain gains relative to -18 LUFS. An R128
-// gain counts 1/256 dB relative to -23 LUFS. The cases sit at the ends of the signed 16-bit
+// gain counts 1/256 dB relative to -23 LUFS. The cases are at the ends of the signed 16-bit
 // range and beyond it.
 func TestParseR128(t *testing.T) {
 	t.Parallel()

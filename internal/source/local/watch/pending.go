@@ -18,7 +18,7 @@ type batch struct {
 	first time.Time
 	// due is when the batch is rescanned.
 	due time.Time
-	// full reports whether every music folder is rescanned whole, which covers every path.
+	// full reports whether every music folder is rescanned whole, which includes each changed path.
 	full bool
 }
 
@@ -80,11 +80,11 @@ func (b *batch) empty() bool {
 	return !b.full && len(b.paths) == 0
 }
 
-// keep drops the paths of music folders that are not in roots. It also drops a full rescan when
-// there is no music folder left, so the index keeps its tracks.
+// keep drops the paths of music folders that are not among the roots. It also drops a full rescan
+// when there is no music folder left, which leaves the index's tracks in place.
 //
 // Parameters:
-//   - roots: the music folders the settings hold.
+//   - roots: the music folders of the settings.
 func (b *batch) keep(roots []string) {
 	maps.DeleteFunc(b.paths, func(root string, _ map[string]bool) bool { return !slices.Contains(roots, root) })
 
@@ -118,7 +118,7 @@ func (b *batch) settle(now time.Time, wait, most time.Duration) {
 // take returns the rescan of the batch and empties it.
 //
 // Parameters:
-//   - roots: the music folders the settings hold, which a full rescan covers.
+//   - roots: the music folders of the settings, which a full rescan covers.
 //
 // Returns:
 //   - job: the rescan.

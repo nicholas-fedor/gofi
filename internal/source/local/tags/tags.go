@@ -100,7 +100,7 @@ func Read(file io.ReadSeeker) (tag.Metadata, error) {
 }
 
 // checkPictures checks the pictures of a FLAC file or an Ogg stream from its start. Other files
-// pass, since the tag reader reads their pictures within what the file holds.
+// pass, since the tag reader reads no more of their pictures than the file contains.
 //
 // Parameters:
 //   - src: the file, at its start.
@@ -235,11 +235,11 @@ func checkOggPictures(src io.Reader) error {
 		}
 	}
 
-	// A comment header past the cap could hold a picture of any declared length.
+	// A comment header past the cap could contain a picture of any declared length.
 	return errPictureTooLong
 }
 
-// checkOggComments checks the picture a comment header holds, after its codec's magic.
+// checkOggComments checks the picture in a comment header, after its codec's magic.
 //
 // Parameters:
 //   - packet: the comment header.
@@ -256,8 +256,8 @@ func checkOggComments(packet []byte) error {
 	return nil
 }
 
-// checkComments checks the picture a list of Vorbis comments holds. A list cut short holds no
-// picture the tag reader reaches.
+// checkComments checks the picture in a list of Vorbis comments. A list cut short has no picture
+// the tag reader reaches.
 //
 // Parameters:
 //   - list: the comments: the vendor, the count, then each comment, each with its length.
@@ -301,7 +301,7 @@ func checkComments(list []byte) error {
 }
 
 // checkPicture checks that a picture block's data length fits in the block. A block cut short
-// before its data length holds no picture the tag reader reaches.
+// before its data length has no picture the tag reader reaches.
 //
 // Parameters:
 //   - block: the picture block.

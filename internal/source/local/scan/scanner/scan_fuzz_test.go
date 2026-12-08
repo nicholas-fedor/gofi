@@ -24,7 +24,7 @@ import (
 
 // Limits of the tag fuzz targets.
 const (
-	// maxTagInput is the largest file the tag fuzz target reads.
+	// maxTagInput is the size of the largest file that the fuzz target for tags reads.
 	maxTagInput = 1 << 16
 	// tagSeedSize is how much of each tagged fixture seeds the corpus.
 	tagSeedSize = 1 << 14
@@ -46,8 +46,8 @@ var errTagPanicked = errors.New("the tag reader panicked")
 // the tags is trimmed. Gain data passes only values [audio.NewGain] keeps: gains within
 // 50 dB and peaks above 0 and up to 10.
 //
-// The seed corpus holds the first 16 KiB of each tagged fixture, which covers ID3v2, Vorbis
-// comments in FLAC and Ogg, Opus tags, MP4 atoms and embedded pictures. It also holds synthetic
+// The seed corpus contains the first 16 KiB of each tagged fixture, which covers ID3v2, Vorbis
+// comments in FLAC and Ogg, Opus tags, MP4 atoms and embedded pictures. It also contains synthetic
 // FLAC files whose Vorbis comments give loudness tags and track numbers in the "1/11" form.
 func FuzzReadTags(f *testing.F) {
 	addTagFixtures(f)
@@ -115,8 +115,8 @@ func FuzzInPathOrder(f *testing.F) {
 // FuzzLeadingNumber checks that a track or disc number parsed from a raw tag is never negative,
 // and that a number it finds is the one the text gives before any slash.
 //
-// The seed corpus holds plain numbers, the "1/11" form with spaces, negative and huge numbers,
-// a lone slash and empty text.
+// The seed corpus contains plain numbers, the "1/11" form with spaces, negative and huge numbers,
+// a slash alone and empty text.
 func FuzzLeadingNumber(f *testing.F) {
 	for _, seed := range []string{"7", " 1 / 11", "-3/10", "99999999999999999999", "/", "", "0x1f", "+5"} {
 		f.Add(seed)
@@ -206,8 +206,8 @@ func flacWithComments(comments ...string) []byte {
 	return append(file, body.Bytes()...)
 }
 
-// readTagsRecovered reads a file's tags as gofi does, after the picture check, turning a panic of
-// the tag reader into its failure.
+// readTagsRecovered reads a file's tags as gofi does, after the picture check. A panic of the tag
+// reader becomes the failure it returns.
 //
 // Parameters:
 //   - data: the file.

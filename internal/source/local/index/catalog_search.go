@@ -30,8 +30,8 @@ type finder struct {
 const (
 	// ftsArtists selects through the full-text index the artist, as who, and the album of every
 	// local track filed under an artist whose name matches. An artist's name is the album artist,
-	// or the track artist on tracks without one, so each half of the union matches the column
-	// that names the artist.
+	// or the track artist on tracks without one. The first half of the union matches the album
+	// artist column, and the second half matches the track artist column.
 	ftsArtists = `
 		SELECT t.album_artist AS who, t.album AS album FROM tracks t
 		WHERE t.album_artist != ''
@@ -42,8 +42,9 @@ const (
 			AND t.id IN (SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?)`
 	// ftsAlbums defines through the full-text index the hits table of the best matching local
 	// albums, with the columns who, album and score. The matches table is materialized because
-	// bm25 does not work inside an aggregate. An album title match weighs ten times as much as an
-	// artist match, so albums named for the query come before albums by an artist named for it.
+	// bm25 does not work in a query that groups its rows. A match in an album's title weighs ten
+	// times as much as a match in an artist. Albums named for the query then come before albums by
+	// an artist named for it.
 	ftsAlbums = `
 		matches AS MATERIALIZED (
 			SELECT ` + albumArtist + ` AS who, t.album AS album,
@@ -75,7 +76,7 @@ const (
 //
 // An artist matches by name and comes with its album count, the artists with the most albums
 // first. Artists without albums are left out, because their album listing would be empty. An
-// album matches by its title and artists, and its counts cover all of its tracks. A track
+// album matches by its title and artists, and its counts are those of the whole album. A track
 // matches by any of its tags.
 //
 // Parameters:
@@ -154,8 +155,9 @@ func (c *Catalog) Search(ctx context.Context, query string, kind catalog.Kind, l
 	return found, nil
 }
 
-// searchAlbums returns the albums that match a search, best first. Their track counts, lengths,
-// years, genres and added times cover all of their local tracks, not only the ones that match.
+// searchAlbums returns the albums that match a search, best first. Each album's track count,
+// length, year, genre and added time are those of the whole album, including the local tracks that
+// do not match.
 //
 // Parameters:
 //   - ctx: bounds the query.

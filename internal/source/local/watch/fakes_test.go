@@ -29,7 +29,7 @@ type call struct {
 	roots []string
 }
 
-// fakeIndexer records the rescans the watcher asks for, and fails, panics or finds folders
+// fakeIndexer records the rescans the watcher requests, and fails, panics or reports folders as
 // missing when told to.
 type fakeIndexer struct {
 	// cfg holds local.paths, which the fake names as the music folders.
@@ -94,21 +94,21 @@ type recorder struct {
 type syncBuffer struct {
 	// buf holds the log.
 	buf bytes.Buffer
-	// mu guards buf.
+	// mu guards the buffer.
 	mu sync.Mutex
 }
 
 // errFake is a failure the fakes return.
 var errFake = errors.New("fake failure")
 
-// MusicRoots returns the music folders local.paths holds.
+// MusicRoots returns the music folders of the local.paths setting.
 //
 // Parameters:
 //   - ctx: bounds the read.
 //
 // Returns:
 //   - []string: the folders.
-//   - error: the read failure, which names the setting.
+//   - error: the read failure, wrapped with the setting's key.
 func (f *fakeIndexer) MusicRoots(ctx context.Context) ([]string, error) {
 	roots, err := settings.Get(ctx, f.cfg, settings.LocalPaths)
 	if err != nil {
@@ -344,8 +344,8 @@ func (r *recorder) last() source.WatchStatus {
 	return r.got[len(r.got)-1]
 }
 
-// brief returns a status without its folders, for the tests that check how the folders are kept
-// current as a whole.
+// brief returns a status without its list of folders, for the tests that check only the fields
+// that describe the folders as a whole.
 func brief(status source.WatchStatus) source.WatchStatus {
 	status.Folders = nil
 

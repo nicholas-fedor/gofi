@@ -17,7 +17,7 @@ import (
 )
 
 // TestIndexerScanAll covers the whole rescan gofi starts itself:
-//   - it waits for the scan that holds the turn rather than being refused.
+//   - it waits for the scan that has the turn rather than being refused.
 //   - it has nothing to do when a scan that ended meanwhile covered the same folders.
 //   - it scans folders that scan did not cover.
 //   - it stops waiting with its context.

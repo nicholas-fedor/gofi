@@ -141,7 +141,7 @@ func TestRunFollows(t *testing.T) {
 //   - watching off drops every watch and check.
 //   - watching on again rescans whole.
 //   - no music folder rescans nothing.
-//   - a failed read keeps what the settings held.
+//   - a failed read keeps the settings read before it.
 func TestRunSettings(t *testing.T) {
 	t.Parallel()
 
@@ -206,7 +206,7 @@ func TestRunSettings(t *testing.T) {
 }
 
 // TestRunWatchLimit covers the watch limit: a folder that meets it is checked on a timer with
-// its watches dropped, and the limit is logged once for every folder that meets it.
+// its watches dropped, and the limit is logged once in total for the two folders that meet it.
 func TestRunWatchLimit(t *testing.T) {
 	t.Parallel()
 
@@ -236,7 +236,7 @@ func TestRunWatchLimit(t *testing.T) {
 //   - a new folder is watched at once and rescanned whole.
 //   - a removed one loses its watches and is rescanned.
 //   - one reported moved that is still there stays watched.
-//   - a music folder that went away is missing and checked on a timer.
+//   - a music folder that disappeared is missing and checked on a timer.
 func TestRunFolderChanges(t *testing.T) {
 	t.Parallel()
 
@@ -353,7 +353,7 @@ func TestRunFailures(t *testing.T) {
 
 // TestScanJob covers what one rescan asks of the indexer:
 //   - every folder whole.
-//   - the paths of each folder in order, with the folders the scans found missing.
+//   - the paths of each folder in order, with the folders the scans reported as missing.
 //   - nothing for a full rescan of no folder, which would drop every track.
 func TestScanJob(t *testing.T) {
 	t.Parallel()

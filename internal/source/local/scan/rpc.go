@@ -36,7 +36,7 @@ type scanProgress struct {
 	Total int `json:"total"`
 }
 
-// scanResult is what a scan found, as the socket carries it.
+// scanResult is what a scan found, as it is sent over the socket.
 type scanResult struct {
 	// Errors are the messages of the first failures.
 	Errors []string `json:"errors"`
@@ -54,8 +54,8 @@ type scanResult struct {
 	Failed int `json:"failed"`
 }
 
-// progressEvery is the least time between two notes of a scan's progress, which keeps the socket
-// quiet while the scan comes to thousands of files a second.
+// progressEvery is the least time between two notes of a scan's progress. It limits the notes on
+// the socket to four a second while the scan comes to thousands of files a second.
 const progressEvery = 250 * time.Millisecond
 
 // scanMethod indexes the music folders, sending its progress before its result.
@@ -134,7 +134,7 @@ func (r Remote) ScanLibrary(ctx context.Context, progress func(found, total int)
 // result turns what a scan found back into a [source.ScanResult].
 //
 // Returns:
-//   - source.ScanResult: the result, with each failure an error carrying its message.
+//   - source.ScanResult: the result, with each failure as an error made from its message.
 func (r *scanResult) result() source.ScanResult {
 	errs := make([]error, 0, len(r.Errors))
 	for _, message := range r.Errors {
