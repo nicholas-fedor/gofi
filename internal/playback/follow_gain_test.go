@@ -17,7 +17,7 @@ import (
 )
 
 // TestReplayGainAuto covers auto mode across album boundaries as the queue plays. Album gain
-// applies while two tracks of one album play in a row. Track gain applies to a single track
+// applies while two tracks of one album play in a row. Track gain applies to one track
 // between albums. The snapshot reports the gain each track plays at, and the stopped player
 // reports none.
 func TestReplayGainAuto(t *testing.T) {
@@ -62,9 +62,9 @@ func TestReplayGainAuto(t *testing.T) {
 	assert.Equal(t, replaygain.Applied{}, st.Gain, "a stopped player applies no gain")
 }
 
-// TestReplayGainSamples covers the gain reaching the samples. A track plays at its gain from its
-// first frame. The next track plays at its own gain from its first frame, so the gain switches
-// on the exact frame of the gapless change.
+// TestReplayGainSamples covers the gain being applied to the samples. A track plays at its gain
+// from its first frame. The next track plays at its own gain from its first frame, which switches
+// the gain on the exact frame of the gapless change.
 func TestReplayGainSamples(t *testing.T) {
 	t.Parallel()
 
@@ -197,7 +197,7 @@ func TestSetReplayGainIgnoresRemoved(t *testing.T) {
 	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, -3))}, 0))
 	h.settle(t)
 
-	// Clearing keeps the current entry, so the queue holds a and its gain still follows it.
+	// Clear leaves the current entry in the queue, and its track's gain still follows the settings.
 	require.NoError(t, h.c.Clear(ctx))
 	require.NoError(t, h.c.SetReplayGain(ctx, replaygain.Settings{Mode: replaygain.ModeAlbum, Preamp: 0, Fallback: 0, Clip: false}))
 

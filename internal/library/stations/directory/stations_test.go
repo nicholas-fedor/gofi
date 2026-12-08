@@ -133,7 +133,7 @@ func TestStationByID(t *testing.T) {
 	assert.Len(t, fake.Requests(), 3, "an ID that is not a UUID sends no request")
 }
 
-// TestClick covers a click reaching the directory once per call. It also covers an ID that is
+// TestClick covers each call sending one click to the directory. It also covers an ID that is
 // not a UUID, which sends nothing, and a station the directory does not know.
 func TestClick(t *testing.T) {
 	t.Parallel()

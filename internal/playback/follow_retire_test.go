@@ -43,8 +43,8 @@ type contextStream struct {
 }
 
 // TestRetiredTrackHoldsThroughTail covers a track the engine finished decoding while its last
-// frames still wait in the device's buffer. Its entry stays current and its gain shows until the
-// device plays those frames. Then the controller forgets the track's entry and gain.
+// frames still wait in the device's buffer. Its entry is still current and its gain shows until
+// the device plays those frames. Then the controller forgets the track's entry and gain.
 func TestRetiredTrackHoldsThroughTail(t *testing.T) {
 	t.Parallel()
 
@@ -57,7 +57,7 @@ func TestRetiredTrackHoldsThroughTail(t *testing.T) {
 	st := h.settle(t)
 	first := st.Queue[0].ID
 
-	// The device has played 70 frames of a and holds its last 30, while the engine decodes b.
+	// The device has played 70 frames of a and has its last 30 buffered, while the engine decodes b.
 	h.sink.Advance(70)
 
 	st = h.settle(t)
@@ -113,7 +113,7 @@ func (s *contextStream) Close() error {
 }
 
 // TestCloseBeforeStreamContextEnds covers a finished track's close. The decoder closes while the
-// context its stream was opened under is still live, so the stream ends its own way. That
+// context its stream was opened under is still live, which lets the stream end its own way. That
 // context ends once the close returns.
 func TestCloseBeforeStreamContextEnds(t *testing.T) {
 	t.Parallel()

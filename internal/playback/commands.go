@@ -50,8 +50,7 @@ var (
 )
 
 // SetReplayGain changes the ReplayGain settings. The track being decoded moves to its new gain
-// over a short ramp, so the change makes no click. The track queued after it takes its new gain
-// at once.
+// over a short ramp, which avoids a click. The track queued after it takes its new gain at once.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -241,7 +240,7 @@ func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
 	})
 }
 
-// SetMuted silences the output, or brings it back to the volume, which a mute keeps as it is.
+// SetMuted mutes the output, or brings it back to the volume. A mute leaves the volume as it is.
 func (c *Controller) SetMuted(ctx context.Context, muted bool) error {
 	return c.do(ctx, func(context.Context) error {
 		c.state.Muted = muted

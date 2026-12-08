@@ -48,8 +48,8 @@ func (s warmingSource) Unavailable(ref string) bool {
 }
 
 // TestOpenerUnavailable covers the registry telling the controller which items to pass over:
-// an item a warming source knows is unavailable, one it can play, an item of a source that
-// knows nothing of its items, and one of no source.
+// an item a warming source reports as unavailable, one it can play, an item of a source without
+// a warmer, and one of no source.
 func TestOpenerUnavailable(t *testing.T) {
 	t.Parallel()
 
@@ -109,8 +109,8 @@ func TestOpenerLive(t *testing.T) {
 	assert.False(t, opener.Live(&queue.Item{Source: "nowhere", Ref: "song"}))
 }
 
-// TestOpenerRecordsLive covers a live stream's info recorded as it opens, with its feed carried
-// on the decoder. A stream that says nothing is recorded nowhere and carries no feed.
+// TestOpenerRecordsLive covers a live stream's info recorded as it opens, with its feed on the
+// decoder. A stream that says nothing is not recorded, and its decoder has no feed.
 func TestOpenerRecordsLive(t *testing.T) {
 	t.Parallel()
 

@@ -92,8 +92,8 @@ func (t *Tracks) Prune(heard *engine.Track, forget func(*engine.Track)) {
 
 // Retire closes a track the engine finished with on a worker. Closing waits on an ffmpeg process
 // or a live stream's decoder, so it runs off the controller's goroutine. The context the track's
-// stream was opened under ends once the decoder has closed. The track stays mapped to its entry
-// until [Tracks.Prune] forgets it, since its buffered tail can still be heard.
+// stream was opened under ends once the decoder has closed. Retire leaves the track mapped to its
+// entry until [Tracks.Prune] forgets it, since its buffered tail can still be heard.
 //
 // Parameters:
 //   - track: the finished track.

@@ -20,7 +20,7 @@ import (
 
 // lockedBuffer is a buffer the test reads while a goroutine writes to it.
 type lockedBuffer struct {
-	// mu guards buf.
+	// mu guards the buffer.
 	mu sync.Mutex
 	// buf holds what was written.
 	buf bytes.Buffer
@@ -52,9 +52,9 @@ func (b *lockedBuffer) String() string {
 	return b.buf.String()
 }
 
-// TestCaptureStd covers that the standard logger's lines reach the log while the capture runs,
-// and that stop puts its output and flags back. It changes the global standard logger, so it
-// does not run in parallel.
+// TestCaptureStd covers that the standard logger's lines are written to the log while the
+// capture runs, and that stop puts its output and flags back. It changes the global standard
+// logger, so it does not run in parallel.
 func TestCaptureStd(t *testing.T) {
 	out, flags := log.Writer(), log.Flags()
 

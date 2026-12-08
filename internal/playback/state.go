@@ -24,7 +24,7 @@ type Status int
 
 // State is an immutable snapshot of playback.
 type State struct {
-	// Err is why playback fell short since the current entry changed last: the entries that
+	// Err is what failed in playback since the current entry changed last: the entries that
 	// failed to open on the way to it, a stream that failed while it played, or why nothing
 	// opened. A [*queue.PlayError] names each entry that failed. Err clears whenever the current entry
 	// changes, unless the change itself skipped a failure.
@@ -40,7 +40,7 @@ type State struct {
 	// its rate. The rate follows the track being heard when the output follows the tracks' rates.
 	Output output.Device
 	// Queue lists the entries in play order. Snapshots share it until the queue changes, so
-	// callers must not modify it.
+	// callers must not change it.
 	Queue []queue.Entry
 	// Stream is what the current entry's live stream said about itself when it opened, or the
 	// zero Live when the current entry is not a live stream or its stream has not said.
@@ -98,7 +98,7 @@ const (
 	StatusPaused
 )
 
-// unknownName is what a String method returns for a value that names nothing it knows.
+// unknownName is what a String method returns for a value that is none of its type's constants.
 const unknownName = "unknown"
 
 // WheelStep is how much one notch of the mouse wheel changes the volume, in every frontend.
@@ -110,7 +110,7 @@ const (
 	// one. It covers:
 	//   - seeking with nothing playing or in a track that cannot seek.
 	//   - a seek the next track overtook.
-	//   - an entry that went away before the call reached it.
+	//   - an entry that left the queue before the call ran.
 	//   - a closing controller.
 	//   - a canceled request.
 	//   - no failure at all.
@@ -200,7 +200,7 @@ func (s *State) Next() (queue.Item, bool) {
 	return s.Queue[idx+1].Item, true
 }
 
-// NowPlaying returns the current entry's item as a player shows it. A live stream that names
+// NowPlaying returns the current entry's item as a player shows it. A live stream that sends
 // what is on air shows that as the title, with the station's name in the artist's place.
 //
 // Returns:
@@ -266,7 +266,7 @@ func (s *State) Saved() queue.Saved {
 // UpNext returns the entries after the current one, or the whole queue while nothing is current.
 //
 // Returns:
-//   - []Entry: the entries, sharing the queue's backing array, which callers must not modify.
+//   - []Entry: the entries, sharing the queue's backing array, which callers must not change.
 func (s *State) UpNext() []queue.Entry {
 	idx := s.Index()
 	if idx < 0 {
@@ -297,7 +297,8 @@ func NextRepeat(mode queue.Repeat) queue.Repeat {
 	}
 }
 
-// SeekTarget returns where a relative seek lands: step past pos, but never before the start.
+// SeekTarget returns the position a relative seek moves to, which is a step past the position now
+// but never before the start.
 //
 // Parameters:
 //   - pos: the position now.
@@ -322,8 +323,8 @@ func VolumeTarget(volume, step float64) float64 {
 	return volumeOr(volume+step, volume)
 }
 
-// Describe tells what kind of trouble a failure is, and which entry would not play when it
-// names one.
+// Describe returns what kind of trouble a failure is, and which entry would not play when the
+// failure has one.
 //
 // Parameters:
 //   - err: the failure, or nil.

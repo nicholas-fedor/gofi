@@ -15,14 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// fakeResumer resumes the refs it holds where it holds them, as the podcasts library resumes the
-// episodes stopped partway through. It counts the lookups by ref.
+// fakeResumer resumes each ref in its map at the position mapped to it, as the podcasts library
+// resumes the episodes stopped partway through. It counts the lookups by ref.
 type fakeResumer struct {
 	// at holds where each ref resumes. Refs it does not hold do not resume.
 	at map[string]time.Duration
 	// asked counts the lookups by ref.
 	asked map[string]int
-	// gate, when set, holds each lookup until it is closed or the open is abandoned.
+	// gate, when set, makes each lookup wait until it is closed or the open is abandoned.
 	gate chan struct{}
 	// starts, when set, receives the ref of each lookup as it starts.
 	starts chan string
@@ -31,7 +31,7 @@ type fakeResumer struct {
 
 // resumingKind is a kind of opener an item that resumes can come from.
 type resumingKind struct {
-	// open returns the opener and the fake behind it for tracks of the given lengths.
+	// open returns the opener and the fake behind it for tracks of the lengths passed in.
 	open func(frames map[string]int) (Opener, *fakeOpener)
 	// name names the kind.
 	name string
@@ -238,10 +238,10 @@ func TestRestartsFromStart(t *testing.T) {
 }
 
 // TestSlowResumer covers a resume point that takes long to look up, as a busy database does:
-//   - the lookup runs off the controller goroutine, so every command answers meanwhile with the
+//   - the lookup runs off the controller goroutine, and each command returns meanwhile with the
 //     entry current and loading.
 //   - a pause made meanwhile holds once it opens.
-//   - a seek made meanwhile wins over where its item resumes.
+//   - a seek made meanwhile sets where the entry starts, in place of where its item resumes.
 //   - an open abandoned during the lookup opens nothing.
 func TestSlowResumer(t *testing.T) {
 	t.Parallel()
@@ -313,7 +313,7 @@ func TestSlowResumer(t *testing.T) {
 	})
 }
 
-// set makes ref resume at at.
+// set makes a ref resume at a position.
 func (f *fakeResumer) set(ref string, at time.Duration) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -357,7 +357,7 @@ func resumingKinds() []resumingKind {
 	}
 }
 
-// newResuming starts a harness of the given kind that resumes b at 2 seconds.
+// newResuming starts a harness of one kind of opener that resumes b at 2 seconds.
 func newResuming(t *testing.T, kind resumingKind, frames map[string]int) (*harness, *fakeResumer) {
 	t.Helper()
 
@@ -367,8 +367,8 @@ func newResuming(t *testing.T, kind resumingKind, frames map[string]int) (*harne
 	return newHarnessWith(t, opener, fake, resumer), resumer
 }
 
-// assertStartsAt checks that ref is current and heard from at. Its first frame heard must be the
-// one at at.
+// assertStartsAt checks that a ref is current and heard from a position. Its first frame heard
+// must be the one at that position.
 func assertStartsAt(t *testing.T, h *harness, ref string, at time.Duration) {
 	t.Helper()
 
@@ -381,8 +381,8 @@ func assertStartsAt(t *testing.T, h *harness, ref string, at time.Duration) {
 	assert.InDelta(t, float64(at/time.Millisecond), out[0][0], 0, "the audio starts where the position says")
 }
 
-// reopened waits until no seek waits for its track to reopen, since the state shows a seek's
-// target before its track plays there.
+// reopened waits until no seek waits for its track to reopen, since the state shows the target
+// of a seek before its track plays there.
 func (h *harness) reopened(t *testing.T) {
 	t.Helper()
 

@@ -39,7 +39,7 @@ type wireStation struct {
 	Bitrate flexInt `json:"bitrate"`
 	// HLS is 1 for a stream sent over HLS.
 	HLS flexInt `json:"hls"`
-	// LastCheckOK is 1 when the last check reached the stream.
+	// LastCheckOK is 1 when the stream worked at the last check.
 	LastCheckOK flexInt `json:"lastcheckok"` //nolint:tagliatelle // The radio-browser wire format names it so.
 	// Votes counts the station's votes.
 	Votes flexInt `json:"votes"`
@@ -60,7 +60,7 @@ type wireCount struct {
 }
 
 // flexInt is a number radio-browser sends as a JSON number, a string holding one, a boolean,
-// or null, as its servers and documentation do in turn.
+// or null. Each of these forms appears in its servers' answers or in its documentation.
 type flexInt int
 
 // Limits on what the directory sends.

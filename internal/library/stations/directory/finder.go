@@ -15,11 +15,12 @@ import (
 )
 
 // Finder searches radio-browser.info and remembers the station IDs of the last search in a
-// file, so a short ID the search showed names a station later, such as in another command.
+// file. A short ID that the search showed then identifies its station later, such as in another
+// command.
 type Finder struct {
 	// Client asks radio-browser.info.
 	Client *Client
-	// Memory is the file that keeps the IDs of the last search, usually gofi's radio search
+	// Memory is the file that keeps the IDs of the last search, such as gofi's radio search
 	// file in its cache directory.
 	Memory string
 }
@@ -43,7 +44,7 @@ const (
 )
 
 var (
-	// ErrUnknownID is returned for an ID that names no station of the last search.
+	// ErrUnknownID is returned for an ID that matches no station of the last search.
 	ErrUnknownID = errors.New(
 		"no station of the last search has that id: search again, or give the station's full id",
 	)
@@ -52,7 +53,7 @@ var (
 	ErrAmbiguousID = errors.New("several stations of the last search start with that id: give more of it")
 )
 
-// Remember keeps the IDs of the stations a search found, so a short ID names one of them.
+// Remember keeps the IDs of the stations a search found. A short ID then identifies one of them.
 //
 // Parameters:
 //   - found: the stations, in the search's order.
@@ -81,7 +82,7 @@ func (f Finder) Remember(found []Station) error {
 }
 
 // Search returns the working stations of a query: a top list when the query has no criteria
-// and sorts by votes or clicks, or a search otherwise. It does not remember them, so the caller
+// and sorts by votes or clicks, or a search otherwise. It does not remember them. The caller
 // calls [Finder.Remember] once it has shown them.
 //
 // Parameters:

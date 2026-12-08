@@ -35,13 +35,13 @@ type redialer struct {
 // Reopening a stream partway through.
 const (
 	// primeBytes is how much of a reopened stream is read ahead before it plays, about 3 seconds
-	// of 320 kbit/s MP3, so the audio thread finds it in memory.
+	// of 320 kbit/s MP3. The audio thread then reads it from memory.
 	primeBytes = 128 << 10
 	// skipChunk is the most frames decoded at a time while skipping to the offset.
 	skipChunk = 4096
 	// redialDecodes is how many new connections in a row may fail to decode before a live stream
-	// ends. A station joined partway through can start with bytes no decoder takes. So one
-	// failure is worth another connection, but a stream that never decodes is not.
+	// ends. A station joined partway through can start with bytes no decoder takes, and another
+	// connection may decode. A stream that never decodes must still end.
 	redialDecodes = 3
 )
 

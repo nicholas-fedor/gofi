@@ -252,8 +252,9 @@ func TestSeek(t *testing.T) {
 	assert.False(t, h.sink.Playing())
 }
 
-// TestTransportAndVolume covers Add, Resume, Toggle, Pause, Stop and SetVolume. Stop keeps the
-// current entry. The volume is clamped to [0, 1], infinities included. NaN leaves it as it is.
+// TestTransportAndVolume covers Add, Resume, Toggle, Pause, Stop and SetVolume. Stop leaves the
+// current entry current. The volume is clamped to [0, 1], infinities included. NaN leaves it as
+// it is.
 func TestTransportAndVolume(t *testing.T) {
 	t.Parallel()
 
@@ -296,9 +297,9 @@ func TestTransportAndVolume(t *testing.T) {
 	assert.InDelta(t, 0.0, h.sink.Volume(), 0)
 }
 
-// TestMute covers SetMuted. Muting silences the output and keeps the volume as the level to
-// return to, and unmuting brings that level back. A volume change ends the mute at the new level.
-// Restoring a saved queue leaves the output unmuted.
+// TestMute covers SetMuted. Muting sets the output's gain to 0 and leaves the volume as the level
+// to return to, and unmuting brings that level back. A volume change ends the mute at the new
+// level. Restoring a saved queue leaves the output unmuted.
 func TestMute(t *testing.T) {
 	t.Parallel()
 

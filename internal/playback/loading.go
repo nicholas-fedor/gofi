@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// maxFailures is how many entries in a row may fail to open before playback gives up, so a
-// queue of entries that all fail, such as the songs of a server that went away, stops rather
-// than trying every one.
+// maxFailures is how many entries in a row may fail to open before playback gives up. A queue
+// of entries that all fail, such as the songs of a server that is offline, then stops rather
+// than trying each one.
 const maxFailures = 5
 
 // failLoad records why the current entry failed to open. Then it opens the entry after it in
@@ -89,8 +89,8 @@ func (c *Controller) finishOpen(ctx context.Context, res *open.Result) {
 }
 
 // finishLoad makes the decoder the current entry opened into the only loaded track, at a frame
-// boundary, with the position where it opened. It sets the transport to the status the state
-// holds, which a pause made while the entry opened changed. A seek made meanwhile moves the
+// boundary, with the position where it opened. It sets the transport to the status in the
+// state, which a pause made while the entry opened has changed. A seek made meanwhile moves the
 // track at this point. It moves in place, or by reopening when it cannot seek in place, as a
 // seek in a playing track does. The failures of the entries tried before it show in the state.
 //
@@ -123,8 +123,8 @@ func (c *Controller) finishLoad(ctx context.Context, pending *open.Opening, dec 
 	if pending.Seek && pending.Target != start {
 		err := c.seekHeard(ctx, pending.Target, nil)
 		if err != nil {
-			// The seek was answered when it was made. So a track that cannot seek plays on from
-			// where it opened, as one that cannot seek at all stays where it is.
+			// The seek was answered when it was made. A track that cannot seek plays on from where
+			// it opened, as one that cannot seek at all stays where it is.
 			c.state.Position = start
 		}
 	}

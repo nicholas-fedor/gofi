@@ -142,9 +142,9 @@ func TestFailedPlayTriesNext(t *testing.T) {
 	}
 }
 
-// TestSkippedFailures covers the entries auto advance skips. Their failure shows once playback
-// reaches the entry after them. The entry is not opened again on every command. The failure
-// clears once playback moves on.
+// TestSkippedFailures covers the entries that playback skips as it advances on its own. Their
+// failure shows once playback reaches the entry after them. The entry is not opened again on
+// every command. The failure clears once playback moves on.
 func TestSkippedFailures(t *testing.T) {
 	t.Parallel()
 
@@ -170,8 +170,8 @@ func TestSkippedFailures(t *testing.T) {
 	require.NoError(t, st.Err, "the failure clears once playback moves on")
 }
 
-// TestStaleErrorClears covers every way the current entry changes clearing a failure that no
-// longer applies.
+// TestStaleErrorClears covers a failure that no longer applies being cleared by each way the
+// current entry changes.
 func TestStaleErrorClears(t *testing.T) {
 	t.Parallel()
 

@@ -72,7 +72,7 @@ func TestOpenErrors(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestStart covers the log of a run. What gofi and the standard logger write lands in the file.
+// TestStart covers the log of a run. What gofi and the standard logger write goes to the file.
 // Stop puts the standard logger back. A level that does not parse opens nothing. It changes the
 // global standard logger, so it does not run in parallel.
 func TestStart(t *testing.T) {

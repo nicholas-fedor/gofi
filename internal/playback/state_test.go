@@ -49,9 +49,9 @@ func TestCurrentItem(t *testing.T) {
 	assert.Equal(t, queue.Item{}, item)
 }
 
-// TestNowPlaying covers the item a player shows. What a live stream says is on air shows in the
-// title, with the station in the artist's place. The queue's item shows while the stream names
-// nothing. The zero Item shows while nothing is current.
+// TestNowPlaying covers the item a player shows. The title a live stream sends for what is on air
+// shows as the title, with the station in the artist's place. The queue's item shows while the
+// stream has sent none. The zero Item shows while nothing is current.
 func TestNowPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -160,7 +160,7 @@ func TestVolumeTarget(t *testing.T) {
 // TestDescribe covers the trouble each failure is. The failures the user causes or sees, and
 // those a closing controller leaves, are TroubleNone. The audio device's failure and a missing
 // ffmpeg's each have their own. Any other failure is TroubleOther, with the first entry that
-// would not play when the failure names one.
+// would not play when the failure has one.
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 

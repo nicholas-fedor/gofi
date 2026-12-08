@@ -169,7 +169,7 @@ func newSkippingHarness(t *testing.T, frames map[string]int, gone ...string) *ha
 	return newHarnessFor(t, opener, fake)
 }
 
-// unavailableRefs returns refs u1 to un, the refs of entries known to be unavailable.
+// unavailableRefs returns the refs "u1", "u2" and so on, for entries known to be unavailable.
 //
 // Parameters:
 //   - n: how many.

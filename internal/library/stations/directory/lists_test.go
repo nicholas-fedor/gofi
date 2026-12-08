@@ -61,7 +61,8 @@ func TestLists(t *testing.T) {
 	}, requests[0].Query)
 }
 
-// TestListsSkipEmpty covers entries without a name or a working station being left out.
+// TestListsSkipEmpty covers the list leaving out an entry with an empty name and an entry whose
+// station count is 0.
 func TestListsSkipEmpty(t *testing.T) {
 	t.Parallel()
 

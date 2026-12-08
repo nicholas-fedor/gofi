@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
-// liveOpener opens live streams whose first connection ends at once and which redial with
-// redialer.
+// liveOpener opens live streams whose first connection ends at once and which redial through
+// its [decode.Redialer].
 type liveOpener struct {
 	*fakeOpener
 
@@ -27,7 +27,7 @@ type liveOpener struct {
 	redialer decode.Redialer
 }
 
-// waitingRedialer redials until ctx ends, so a stream stays reconnecting.
+// waitingRedialer redials until the context ends, which leaves a stream reconnecting until then.
 type waitingRedialer struct{}
 
 // failingRedialer gives up at once.
@@ -116,7 +116,8 @@ func TestOpenErrors(t *testing.T) {
 	})
 }
 
-// TestDeviceErrorStops covers that a sink error stops playback and is reported in the state.
+// TestDeviceErrorStops covers that an error of the sink stops playback and is reported in the
+// state.
 func TestDeviceErrorStops(t *testing.T) {
 	t.Parallel()
 
@@ -171,7 +172,7 @@ func TestUnknownLengthUsesMetadata(t *testing.T) {
 	assert.Zero(t, st.Duration, "no length anywhere stays unknown")
 }
 
-// Open returns a live stream whose first connection holds no frames.
+// Open returns a live stream whose first connection has no frames.
 func (l *liveOpener) Open(ctx context.Context, _ *queue.Item) (*decode.Decoded, error) {
 	l.mu.Lock()
 	l.opened++
@@ -224,7 +225,7 @@ func TestLiveGiveUpStops(t *testing.T) {
 
 	require.NoError(t, h.c.Play(t.Context(), items("station"), 0))
 
-	// The stream ends on the audio thread, so the device plays until it does.
+	// The stream ends on the audio thread, and the device plays until it does.
 	var st State
 
 	for deadline := time.Now().Add(eventually); ; time.Sleep(time.Millisecond) {
@@ -276,10 +277,11 @@ func TestCollectClosesOffTheLoop(t *testing.T) {
 	}, time.Second, time.Millisecond, "the finished track's decoder closes")
 }
 
-// TestSleepAtTrackEnd covers a sleep timer set for the end of the track. No track opens ahead,
-// so the track plays to its end, and playback stops there with the queue kept and the entry that
-// follows current. Resume starts that entry. Turning the timer off opens the next track ahead
-// again. On the last entry the queue ends as it would without the timer, and the timer turns off.
+// TestSleepAtTrackEnd covers a sleep timer set for the end of the track. The controller opens no
+// track ahead. The track plays to its end, and playback stops there with the queue kept and the
+// entry that follows current. Resume starts that entry. Turning the timer off opens the next
+// track ahead again. On the last entry the queue ends as it would without the timer, and the
+// timer turns off.
 func TestSleepAtTrackEnd(t *testing.T) {
 	t.Parallel()
 

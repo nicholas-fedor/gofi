@@ -251,8 +251,8 @@ func TestOpenJobOffsets(t *testing.T) {
 	require.ErrorIs(t, seekDecoded(dec, 0), audio.ErrNotSeekable)
 }
 
-// TestReopenGuarded covers a seek whose open panics: it fails as an open does, rather than
-// taking the controller down.
+// TestReopenGuarded covers a seek whose open panics. The panic becomes the failure of the seek,
+// as it does for an open.
 func TestReopenGuarded(t *testing.T) {
 	t.Parallel()
 

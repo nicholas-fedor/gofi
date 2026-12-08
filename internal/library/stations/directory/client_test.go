@@ -76,7 +76,7 @@ func newClient(t *testing.T, servers ...string) *Client {
 	})
 }
 
-// failing starts a server that answers every request with status, and counts the requests.
+// failing starts a server that returns one HTTP status for each request, and counts the requests.
 //
 // Parameters:
 //   - t: the test.
@@ -101,8 +101,8 @@ func failing(t *testing.T, status int) (string, *atomic.Int32) {
 }
 
 // unreachable returns the address of a server that drops every connection before it answers.
-// It keeps its port for the whole test, so no other test's server can take the port and answer
-// in its place, as one could for the port of a closed server.
+// The server listens on its port for the whole test. No other test's server can take the port
+// and answer in its place, as one could for the port of a closed server.
 func unreachable(t *testing.T) string {
 	t.Helper()
 
@@ -216,8 +216,8 @@ func TestClientStops(t *testing.T) {
 	})
 }
 
-// TestClientUnavailable covers every server failing, which returns each failure. It also covers
-// the servers being shuffled again on the next request.
+// TestClientUnavailable covers a request that fails on each server, which returns each failure.
+// It also covers the servers being shuffled again on the next request.
 func TestClientUnavailable(t *testing.T) {
 	t.Parallel()
 
@@ -280,7 +280,8 @@ func TestClientDiscovers(t *testing.T) {
 	}
 }
 
-// TestClientNoServers covers a client that DNS names no server for failing without a request.
+// TestClientNoServers covers a client failing without a request when the DNS lookups find no
+// server.
 func TestClientNoServers(t *testing.T) {
 	t.Parallel()
 

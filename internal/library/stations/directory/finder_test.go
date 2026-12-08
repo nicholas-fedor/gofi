@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/directorytest"
 )
 
-// newFinder returns a finder that asks a fake radio-browser and remembers its searches in a file
-// of the test's own.
+// newFinder returns a finder that searches a fake radio-browser and remembers its searches in a
+// file of the test's own.
 //
 // Parameters:
 //   - t: the test.
@@ -36,7 +36,7 @@ func newFinder(t *testing.T) (Finder, *directorytest.Fake) {
 	return Finder{Client: newClient(t, fake.URL()), Memory: memory}, fake
 }
 
-// TestFinderSearch covers what each query asks the directory:
+// TestFinderSearch covers the request each query sends to the directory:
 //   - a top list without criteria, by votes or by clicks.
 //   - a search by name without criteria.
 //   - a search with criteria.

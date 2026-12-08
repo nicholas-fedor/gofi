@@ -38,9 +38,9 @@ func streamKeys(s *Streams) []string {
 	return keys
 }
 
-// TestLivePrunes covers dropping the details and what is on air of streams no queue entry plays, so a
-// long session of stations does not hold every stream it ever opened. It also covers an item
-// that is not a live stream showing none.
+// TestLivePrunes covers dropping the details and what is on air of the streams whose entries are
+// not in the queue. This bounds what a long session of stations keeps to the streams in its
+// queue. It also covers an item that is not a live stream showing none.
 func TestLivePrunes(t *testing.T) {
 	t.Parallel()
 

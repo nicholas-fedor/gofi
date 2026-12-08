@@ -13,7 +13,7 @@ import (
 )
 
 // TestFlexInt covers a number arriving as a JSON number, as a string, as a boolean or as null.
-// It also covers a value that holds no whole number, which fails.
+// It also covers a value that is not a whole number, which fails.
 func TestFlexInt(t *testing.T) {
 	t.Parallel()
 

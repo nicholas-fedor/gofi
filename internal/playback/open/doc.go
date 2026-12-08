@@ -7,8 +7,8 @@
 // dropped and its read-ahead filled before it plays. A live stream redials when its connection
 // ends.
 //
-// The package also holds what the playback controller keeps of its opens:
-//   - [Jobs] runs each open and each seek's reopen on a goroutine of its own.
+// The package also provides what the playback controller keeps of its opens:
+//   - [Jobs] runs each open and the reopen of each seek on a goroutine of its own.
 //   - [Tracks] keeps the loaded tracks.
 //   - [Streams] keeps what each live stream said about itself.
 //

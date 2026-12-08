@@ -25,7 +25,7 @@ type remoteOpener struct {
 
 	// err, when set, is what OpenAt fails with.
 	err error
-	// gate, when set, holds each OpenAt until the test sends on it or the open is canceled.
+	// gate, when set, makes each OpenAt wait until the test sends on it or the open is canceled.
 	gate chan struct{}
 	// started receives the offset of each OpenAt as it starts.
 	started chan time.Duration
@@ -44,7 +44,8 @@ type boundSeqStream struct {
 	ctx context.Context //nolint:containedctx // A remote stream lives under the context it opened with.
 }
 
-// eventually is how long a test waits for the controller to act, such as on a reopen's result.
+// eventually is how long a test waits for the controller to act, such as on the result of a
+// reopen.
 const eventually = 5 * time.Second
 
 // CanOpenAt reports whether the opener can open items partway through.
@@ -100,7 +101,7 @@ func (b *boundSeqStream) Err() error { return b.ctx.Err() }
 //   - the track reopens at the new position.
 //   - the call returns once it plays.
 //   - the position follows, and the heard frames come from the new position.
-//   - the next track stays queued.
+//   - the next track is still queued.
 //   - the replaced track is closed.
 func TestSeekReopensRemote(t *testing.T) {
 	t.Parallel()
@@ -133,8 +134,8 @@ func TestSeekReopensRemote(t *testing.T) {
 }
 
 // TestRapidSeeksCancel covers seeks that come faster than the server answers, as a held key
-// sends them. Each seek cancels the request of the one before, which returns quietly. The
-// position shows the latest target at once. Only the last seek's track plays.
+// sends them. Each seek cancels the request of the one before, which returns without an error.
+// The position shows the latest target at once. Only the track of the last seek plays.
 func TestRapidSeeksCancel(t *testing.T) {
 	t.Parallel()
 
@@ -288,9 +289,9 @@ func TestResumeRemoteAtSavedPosition(t *testing.T) {
 }
 
 // TestResumeRemoteSlowly covers a remote track that takes long to open partway through, as a
-// media server waking up does. The open runs off the controller goroutine, so the controller
-// answers meanwhile. The track shows as current and loading at the saved position. A pause made
-// meanwhile holds once it opens.
+// media server waking up does. The open runs off the controller goroutine, and the controller
+// handles commands meanwhile. The track shows as current and loading at the saved position. A
+// pause made meanwhile holds once it opens.
 func TestResumeRemoteSlowly(t *testing.T) {
 	t.Parallel()
 
@@ -324,7 +325,7 @@ func TestResumeRemoteSlowly(t *testing.T) {
 	assert.Zero(t, remote.canceled.Load(), "the open was not abandoned")
 }
 
-// newRemote returns an opener of remote tracks with the given lengths in frames.
+// newRemote returns an opener of remote tracks with the lengths in frames passed in.
 func newRemote(frames map[string]int) *remoteOpener {
 	fake := &fakeOpener{frames: frames, remote: make(map[string]bool, len(frames))}
 	for ref := range frames {

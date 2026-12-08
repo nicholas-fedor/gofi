@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// unknownID is a queue entry ID no test queue reaches.
+// unknownID is a queue entry ID that no entry of a test's queue has.
 const unknownID = 999
 
 // TestMove covers moving entries while the third of five plays, with shuffle off and on. Entries
@@ -93,9 +93,9 @@ func TestMove(t *testing.T) {
 	}
 }
 
-// TestClear covers that Clear keeps only the current entry, whether it is playing, paused or
-// stopped. It keeps that entry without reopening it or moving its position. It empties a queue
-// with no current entry.
+// TestClear covers that Clear removes each entry but the current one, whether that one is
+// playing, paused or stopped. It does not reopen that entry or move its position. It empties a
+// queue with no current entry.
 func TestClear(t *testing.T) {
 	t.Parallel()
 
@@ -312,7 +312,7 @@ func TestQueueEditsChangeWhatPlaysNext(t *testing.T) {
 
 // TestPlayNext covers items added to play next. While the first of three plays, they follow it
 // in the order given, playback goes on, and the first of them is opened to follow. They then play
-// in turn. With nothing current they play first, and nothing starts.
+// in that order. With nothing current they play first, and nothing starts.
 func TestPlayNext(t *testing.T) {
 	t.Parallel()
 

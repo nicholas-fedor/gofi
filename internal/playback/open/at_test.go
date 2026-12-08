@@ -74,8 +74,8 @@ type eventSource struct {
 	dials atomic.Int32
 }
 
-// wavFrom returns an 8-bit mono WAV file at 1,000 Hz, one frame per millisecond. It holds frames
-// frames, whose samples count up from from.
+// wavFrom returns a WAV file of 8-bit mono samples at 1,000 Hz, one frame per millisecond. The
+// sample of each frame is one more than the last, starting at the first value passed in.
 func wavFrom(from, frames int) []byte {
 	var out bytes.Buffer
 
@@ -97,7 +97,7 @@ func wavFrom(from, frames int) []byte {
 	return out.Bytes()
 }
 
-// sample is the value an 8-bit WAV sample decodes to.
+// sample is the value that an 8-bit sample of a WAV file decodes to.
 func sample(value int) float64 {
 	return float64(value%256)/(1<<8)*2 - 1
 }
@@ -311,8 +311,8 @@ func TestOpenerOpenLive(t *testing.T) {
 }
 
 // TestOpenerOpenLiveRedialsByLatest covers a live stream whose connections each say how to
-// redial. When the second connection ends, its own rule applies, so a finished event ends rather
-// than playing again from its start.
+// redial. When the second connection ends, its own rule applies. A finished event then ends
+// rather than playing again from its start.
 func TestOpenerOpenLiveRedialsByLatest(t *testing.T) {
 	t.Parallel()
 

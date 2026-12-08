@@ -157,8 +157,9 @@ func TestSeekWhileOpening(t *testing.T) {
 }
 
 // TestSkipForwardWhileOpening covers entries that fail to open one after another, each taking
-// long to answer. Each shows as current and loading in turn, with the failures before it in the
-// state. The entry that opens plays with all of them in the state, the chosen entry's first.
+// long to answer. Each one shows as current and loading while it opens, with the failures before
+// it in the state. The entry that opens plays with every failure in the state, the chosen
+// entry's first.
 func TestSkipForwardWhileOpening(t *testing.T) {
 	t.Parallel()
 

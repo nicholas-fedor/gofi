@@ -75,8 +75,8 @@ func (c *Client) Languages(ctx context.Context) ([]Count, error) {
 	return c.list(ctx, languagesPath)
 }
 
-// list returns a list, from memory when it was fetched before. Entries without a name or a
-// working station are left out.
+// list returns a list, from memory when it was fetched before. An entry is listed only when it
+// has a name and at least one working station.
 //
 // Parameters:
 //   - ctx: bounds the requests.

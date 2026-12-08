@@ -16,12 +16,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
 
-// pausePlayback implements Pause on the controller goroutine. A live stream's connection would
-// fill its buffers with audio that is old by the time it plays, and the station drops a listener
-// that stops reading. So the stream closes and its entry stays current, paused at the position
-// heard. An open of a live stream is abandoned the same way. When a track plays its last frames
-// and the live stream after it already decodes, the stream becomes the paused entry and those
-// frames are dropped.
+// pausePlayback implements Pause on the controller goroutine. A live stream closes, and its
+// entry is still current, paused at the position heard. Its connection would otherwise fill its
+// buffers with audio that is old by the time it plays, and the station drops a listener that
+// stops reading. An open of a live stream is abandoned the same way. When a track plays its last
+// frames and the live stream after it already decodes, the stream becomes the paused entry and
+// those frames are dropped.
 //
 // Parameters:
 //   - ctx: the controller's context.
@@ -182,14 +182,14 @@ func (c *Controller) stopPlayback() {
 	c.state.Gain = replaygain.Applied{DB: 0, Peak: 0, Source: replaygain.SourceNone, Limited: false}
 }
 
-// finishReopen swaps in the track a seek reopened, at a frame boundary, keeping the next track
+// finishReopen swaps in the track a seek reopened, at a frame boundary. The next track is still
 // queued. A result for a seek that was replaced or abandoned is closed and dropped. A failed
 // reopen leaves the track playing where it was. When the engine had moved on to the next track,
 // the reopened one replaces everything. Its entry is then current again with no error.
 //
 // Parameters:
 //   - ctx: bounds syncing the next track when the engine had moved on.
-//   - res: what the reopen's goroutine opened.
+//   - res: what the goroutine of the reopen opened.
 func (c *Controller) finishReopen(ctx context.Context, res *open.Result) {
 	pending := c.jobs.TakeReopen(res)
 	if pending == nil {
@@ -218,7 +218,7 @@ func (c *Controller) finishReopen(ctx context.Context, res *open.Result) {
 	c.sink.Flush(func() { err = c.engine.Swap(pending.Heard, track, res.Start) })
 
 	if errors.Is(err, engine.ErrNotCurrent) {
-		// The engine moved on while the heard track's tail played, so the reopened track
+		// The engine moved on while the heard track's tail played. The reopened track then
 		// replaces everything, as a seek in a local track does. Its entry is current again.
 		c.sink.Flush(func() { c.engine.Load(track, res.Start) })
 
@@ -237,16 +237,16 @@ func (c *Controller) finishReopen(ctx context.Context, res *open.Result) {
 	pending.Answer(nil)
 }
 
-// startReopen starts opening the heard track at pos on a goroutine of its own, so the controller
-// keeps answering while the server answers. A seek already waiting is replaced: its request is
-// canceled and only the latest seek's track is swapped in. The state shows pos at once, so the
-// next relative seek counts from it.
+// startReopen starts opening the heard track at a position on a goroutine of its own. The
+// controller goes on handling commands while the server answers. A seek already waiting is
+// replaced. Its request is canceled, and the track swapped in is that of the latest seek. The
+// state shows the new position at once, and the next relative seek counts from it.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the open.
 //   - heard: the track being heard.
 //   - pos: the position to seek to.
-//   - reply: receives the seek's result once the track reopens, or nil when nobody waits.
+//   - reply: receives the result of the seek once the track reopens, or nil when nobody waits.
 //
 // Returns:
 //   - error: a failure that tells the command loop not to reply when reply will get the result,

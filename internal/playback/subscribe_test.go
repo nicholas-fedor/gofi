@@ -40,7 +40,7 @@ func TestSubscribe(t *testing.T) {
 	assert.Equal(t, latest.Version, got.Version, "slow subscribers get only the latest state")
 	assert.InDelta(t, 0.5, got.Volume, 0)
 
-	// Nothing is published after the cancel, and the channel still closes.
+	// The controller publishes nothing after the cancel, and the channel still closes.
 	cancelSub()
 
 	closed := make(chan struct{})

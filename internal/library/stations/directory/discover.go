@@ -20,13 +20,13 @@ type Resolver interface {
 	LookupSRV(ctx context.Context, service, proto, name string) (string, []*net.SRV, error)
 	// LookupHost returns the addresses of host.
 	LookupHost(ctx context.Context, host string) ([]string, error)
-	// LookupAddr returns the names of the address addr.
+	// LookupAddr returns the names of an address.
 	LookupAddr(ctx context.Context, addr string) ([]string, error)
 }
 
 // The DNS names radio-browser.info lists its servers under.
 const (
-	// srvService is the service of the SRV record that names every server,
+	// srvService is the service of the SRV record that lists the servers,
 	// _api._tcp.radio-browser.info.
 	srvService = "api"
 	// srvProto is the SRV record's protocol.

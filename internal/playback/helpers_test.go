@@ -31,7 +31,7 @@ type fakeOpener struct {
 	// asked counts the opens asked for by ref, those that failed included.
 	asked map[string]int
 	// held names refs whose opens wait until their channel is closed, as a slow source's do.
-	// A held open ignores its context, as a source that answers late does. So an open abandoned
+	// A held open ignores its context, as a source that answers late does. An open abandoned
 	// meanwhile still opens, and the controller must close what it opened.
 	held map[string]chan struct{}
 	// starts, when set, receives the ref of each open as it starts.
@@ -43,7 +43,7 @@ type fakeOpener struct {
 	stuck map[string]chan struct{}
 	// closing, when set, receives the ref of each stuck decoder as its Close starts.
 	closing chan string
-	// feeds names refs that play as live streams, with the feed each one's decoder carries.
+	// feeds names refs that play as live streams, with the feed of each one's decoder.
 	feeds  map[string]*audio.LiveFeed
 	opened int
 	closed int
@@ -176,7 +176,7 @@ func (f *fakeOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decode
 
 	f.opened++
 
-	// A lengthless ref plays its frames but reports no length, like a remote MP3 stream.
+	// A ref marked as having no length plays its frames but reports none, like a remote MP3 stream.
 	length := frames
 	if f.lengthless[item.Ref] {
 		length = 0
@@ -240,8 +240,9 @@ func (f *fakeOpener) counts() (int, int) {
 	return f.opened, f.closed
 }
 
-// newHarness starts a controller on a fake sink and an opener serving the given track lengths in
-// frames. On cleanup it stops the controller and checks that every opened track was closed.
+// newHarness starts a controller on a fake sink and an opener serving a track for each ref, of
+// the length in frames mapped to it. On cleanup it stops the controller and checks that every
+// opened track was closed.
 func newHarness(t *testing.T, frames map[string]int) *harness {
 	t.Helper()
 
@@ -259,8 +260,8 @@ func newHarnessFor(t *testing.T, opener Opener, fake *fakeOpener) *harness {
 }
 
 // newHarnessWith starts a controller on a fake sink that opens items through opener, which wraps
-// fake. On cleanup it checks that every track fake opened was closed. The controller asks
-// resumer, when not nil, where items resume.
+// fake. On cleanup it checks that every track fake opened was closed. The controller looks up
+// where items resume through the [queue.Resumer], when it is not nil.
 func newHarnessWith(t *testing.T, opener Opener, fake *fakeOpener, resumer queue.Resumer) *harness {
 	t.Helper()
 
@@ -409,7 +410,7 @@ func (h *harness) tick(t *testing.T) State {
 	return h.settle(t)
 }
 
-// items returns queue items from the test source for the given refs.
+// items returns a queue item from the test source for each ref.
 func items(refs ...string) []queue.Item {
 	out := make([]queue.Item, 0, len(refs))
 	for _, ref := range refs {

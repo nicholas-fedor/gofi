@@ -26,7 +26,7 @@ type Recorder interface {
 // ItemOpener opens queue items for decoding.
 type ItemOpener interface {
 	// Open returns a decoder for item. The controller closes it when done. A live stream's
-	// decoder carries the stream's [audio.LiveFeed] in Live.
+	// decoder has the stream's [audio.LiveFeed] in Live.
 	Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error)
 	// OpenAt opens item partway through, for seeking in a track that cannot seek in place, such
 	// as a song a media server streams. It returns a decoder that starts at offset, or as near
@@ -52,8 +52,8 @@ type Opener struct {
 // The opener opens the controller's items as its jobs ask.
 var _ ItemOpener = (*Opener)(nil)
 
-// New returns an opener of the items of srcs, decoding through ff where gofi has no native
-// decoder.
+// New returns an opener of the items of the registered sources, decoding through ffmpeg where
+// gofi has no native decoder.
 //
 // Parameters:
 //   - srcs: the registered sources.
@@ -101,8 +101,8 @@ func (o *Opener) Live(item *queue.Item) bool {
 // decodes ahead of the audio thread, so a server that stalls plays silence rather than holding
 // up the device. A live stream, such as an internet radio station's, also redials when its
 // connection ends. What a live stream says about itself is recorded before the decoder is
-// returned, so the snapshot that shows it comes after the record. The decoder carries the
-// stream's feed.
+// returned, so the snapshot that shows it comes after the record. The decoder has the stream's
+// feed.
 func (o *Opener) Open(ctx context.Context, item *queue.Item) (*decode.Decoded, error) {
 	player, err := o.sources.Lookup(item.Source)
 	if err != nil {
@@ -149,8 +149,8 @@ func (o *Opener) Unavailable(item *queue.Item) bool {
 	return err == nil && player.Warm != nil && player.Warm.Unavailable(item.Ref)
 }
 
-// ahead has a stream from anywhere but a local file decoded ahead of the audio thread, so the
-// device never waits on the network. A live stream redials when its connection ends. Any other
+// ahead has a stream from anywhere but a local file decoded ahead of the audio thread, since the
+// device must not wait on the network. A live stream redials when its connection ends. Any other
 // remote stream waits for its first frames before it is returned, so it starts at once. A local
 // file decodes as the device reads it, since the sink reads it ahead from the disk.
 //

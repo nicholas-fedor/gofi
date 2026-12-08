@@ -88,7 +88,7 @@ func (s stallingSource) Open(context.Context, string) (*audio.Stream, error) {
 	}, nil
 }
 
-// fixture returns the absolute path of the named file in the audio package's testdata.
+// fixture returns the absolute path of a file in the audio package's testdata.
 func fixture(t *testing.T, name string) string {
 	t.Helper()
 
@@ -99,8 +99,8 @@ func fixture(t *testing.T, name string) string {
 }
 
 // TestOpenerOpen covers resolving an item to its registered source and decoding it. It also
-// covers the errors for an unknown source, a failing source, undecodable data and an unsupported
-// codec.
+// covers the errors for an unknown source, a failing source, data that does not decode and an
+// unsupported codec.
 func TestOpenerOpen(t *testing.T) {
 	t.Parallel()
 
@@ -278,7 +278,7 @@ func TestOpenerRemoteStallPlaysSilence(t *testing.T) {
 	}
 }
 
-// isSilent reports whether frames hold only silence. No frames are not silence, since the device
+// isSilent reports whether every frame is silence. No frames are not silence, since the device
 // pulled nothing.
 func isSilent(frames [][2]float64) bool {
 	if len(frames) == 0 {

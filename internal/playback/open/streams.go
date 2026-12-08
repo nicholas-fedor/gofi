@@ -48,8 +48,8 @@ func (s *Streams) Of(item *queue.Item) (audio.OnAir, audio.Live) {
 	return s.onAir[key], s.details[key]
 }
 
-// Record keeps what the stream of item said about itself as it opened. It drops what the
-// streams no entry of queued plays said.
+// Record keeps what the stream of an item said about itself as it opened. It drops what was
+// kept for the streams whose entries are not in the queue.
 //
 // Parameters:
 //   - item: the item whose stream opened.
@@ -62,8 +62,8 @@ func (s *Streams) Record(item *queue.Item, live audio.Live, queued *queue.Queue)
 
 // Take records what the loaded tracks' live streams set on air since the last look. A stream that
 // opens while the entry before it plays its last frames sets what is on air before its entry is
-// current, and it shows once the entry is. When something came, it drops what the streams no
-// entry of queued plays said.
+// current, and it shows once the entry is. When something came, it drops what was kept for the
+// streams whose entries are not in the queue.
 //
 // Parameters:
 //   - tracks: each loaded track with the entry it plays.
@@ -96,7 +96,7 @@ func (s *Streams) Take(tracks iter.Seq2[*engine.Track, uint64], queued *queue.Qu
 	return came
 }
 
-// drop drops the details and what is on air of the streams no entry of queued plays.
+// drop drops the details and what is on air of the streams whose entries are not in the queue.
 //
 // Parameters:
 //   - queued: the queue.

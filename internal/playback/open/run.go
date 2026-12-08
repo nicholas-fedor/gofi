@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// openJob is what an open's goroutine needs. It is copied off the controller's goroutine, so the
-// goroutine reads no state of the jobs or the controller.
+// openJob is what an open's goroutine needs, copied on the controller's goroutine. The open's
+// goroutine does not read the state of the jobs or of the controller.
 type openJob struct {
 	// opener opens the item.
 	opener ItemOpener
@@ -23,7 +23,7 @@ type openJob struct {
 	resumer queue.Resumer
 	// entry is the entry, whose item is opened.
 	entry queue.Entry
-	// offset is where to start, unless resumer says where the item resumes.
+	// offset is where to start, unless the job starts the item where it resumes.
 	offset time.Duration
 	// partway reports whether the opener can open the item partway through.
 	partway bool
@@ -75,9 +75,9 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*decode.Dec
 	}
 }
 
-// resumeOffset returns where the job's entry starts. That is where its item resumes, when the
-// job starts it there and the controller's [queue.Resumer] says it resumes. Otherwise it is the
-// job's offset. It runs on the open's goroutine.
+// resumeOffset returns where the job's entry starts. For a job that starts its entry where the
+// item resumes, it is the position the controller's [queue.Resumer] gives, or 0 when the item
+// does not resume. For any other job it is the job's offset. It runs on the open's goroutine.
 //
 // Parameters:
 //   - ctx: bounds the lookup.
@@ -152,7 +152,7 @@ func (j *openJob) run(ctx context.Context) (dec *decode.Decoded, start time.Dura
 //   - dec: the decoder, or nil.
 func closeDecoded(dec *decode.Decoded) {
 	if dec != nil {
-		// Nothing played from the decoder, so a failed close leaves nothing to recover.
+		// A failed close of a decoder that never played leaves nothing to recover.
 		_ = dec.Stream.Close()
 	}
 }
@@ -185,7 +185,7 @@ func openPanic(cause any) error {
 }
 
 // reopenGuarded opens an item partway through. It turns a panic of its source or its decoder
-// into the open's failure, so a malformed file fails the seek rather than gofi.
+// into the open's failure. A malformed file then fails the seek rather than gofi.
 //
 // Parameters:
 //   - ctx: bounds the open, and the stream for as long as it plays.
@@ -219,7 +219,7 @@ func reopenGuarded(
 //   - offset: where to move it.
 //
 // Returns:
-//   - error: [audio.ErrNotSeekable] for a decoder that cannot seek, or the seek's failure.
+//   - error: [audio.ErrNotSeekable] for a decoder that cannot seek, or the failure of the seek.
 func seekDecoded(dec *decode.Decoded, offset time.Duration) error {
 	if !dec.Seekable {
 		return audio.ErrNotSeekable

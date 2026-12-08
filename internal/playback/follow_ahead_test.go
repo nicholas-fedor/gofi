@@ -181,8 +181,8 @@ func TestGaplessNextResumes(t *testing.T) {
 }
 
 // TestLiveEntryOpensAfterTrackDecodes covers a live stream that follows a track. It connects only
-// once the track has decoded, so it holds no audio that goes stale while the track plays. It then
-// plays after the track's last frames.
+// once the track has decoded. A stream connected earlier would buffer audio that goes stale while
+// the track plays. The stream then plays after the track's last frames.
 func TestLiveEntryOpensAfterTrackDecodes(t *testing.T) {
 	t.Parallel()
 
@@ -219,8 +219,9 @@ func TestLiveEntryFailsToOpenAfterTrack(t *testing.T) {
 	require.ErrorIs(t, st.Err, errMissing)
 }
 
-// TestLiveEntryDoesNotFollowItself covers a repeating queue that holds only a live stream. The
-// stream never ends by itself, so it holds no second connection in case it does.
+// TestLiveEntryDoesNotFollowItself covers a repeating queue whose one entry is a live stream. The
+// stream never ends by itself, and the controller does not open a second connection in case it
+// does.
 func TestLiveEntryDoesNotFollowItself(t *testing.T) {
 	t.Parallel()
 
@@ -242,8 +243,8 @@ func TestLiveEntryDoesNotFollowItself(t *testing.T) {
 }
 
 // TestPauseInTrackTailReleasesLiveEntry covers pausing in the last frames of a track, once the
-// live stream after it decodes. Nothing should wait on that stream's connection, so the stream
-// becomes the paused entry, and resuming connects again.
+// live stream after it decodes. That stream's connection must not wait through the pause. The
+// stream becomes the paused entry, and resuming connects again.
 func TestPauseInTrackTailReleasesLiveEntry(t *testing.T) {
 	t.Parallel()
 

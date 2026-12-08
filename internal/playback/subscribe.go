@@ -40,8 +40,9 @@ type subscribers struct {
 // The controller is what its followers subscribe to.
 var _ Subscriber = (*Controller)(nil)
 
-// Subscribe returns a channel that always holds the latest snapshot. Intermediate snapshots are
-// dropped for slow readers. The channel is closed after ctx is canceled or the controller stops.
+// Subscribe returns a channel whose next value is always the latest snapshot. Intermediate
+// snapshots are dropped for slow readers. The channel is closed after ctx is canceled or the
+// controller stops.
 func (c *Controller) Subscribe(ctx context.Context) (<-chan State, error) {
 	var states <-chan State
 

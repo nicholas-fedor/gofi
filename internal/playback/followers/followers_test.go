@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// errLost stands in for a follower whose bus connection closed.
+// errLost is the failure of a follower whose bus connection closed.
 var errLost = errors.New("connection closed")
 
 // gate is a gate the test opens and closes.
@@ -285,9 +285,9 @@ func TestSuperviseStops(t *testing.T) {
 	})
 }
 
-// TestSuperviseGate covers a follower behind a gate. Nothing runs while it is closed. A run
-// starts as it opens and ends as it closes, with nothing logged. A run starts again at once as
-// the gate opens again. A gate that cannot be read counts as open.
+// TestSuperviseGate covers a follower behind a gate. The follower does not run while the gate is
+// closed. A run starts as it opens and ends as it closes, with nothing logged. A run starts again
+// at once as the gate opens again. A gate that cannot be read counts as open.
 func TestSuperviseGate(t *testing.T) {
 	t.Parallel()
 

@@ -15,10 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/mocks"
 )
 
-// errDNS stands in for a DNS failure.
+// errDNS is the failure that the tests' DNS lookups return.
 var errDNS = errors.New("server misbehaving")
 
-// TestDiscoverSRV covers the SRV record naming the servers at once:
+// TestDiscoverSRV covers the SRV record listing the servers at once:
 //   - names lose their final dot and repeats.
 //   - a port other than 443 stays in the URL.
 //   - a name outside radio-browser.info is left out.
@@ -43,9 +43,10 @@ func TestDiscoverSRV(t *testing.T) {
 	}, servers)
 }
 
-// TestDiscoverAddresses covers an SRV record that names no server leading to the addresses of
-// all.api.radio-browser.info, each looked up for its name. A server's IPv4 and IPv6 addresses
-// give one server. A name outside radio-browser.info and an address without a name are left out.
+// TestDiscoverAddresses covers an SRV record that lists no server. The addresses of
+// all.api.radio-browser.info are then each looked up for its name. A server's IPv4 and IPv6
+// addresses give one server. A name outside radio-browser.info and an address without a name are
+// left out.
 func TestDiscoverAddresses(t *testing.T) {
 	t.Parallel()
 

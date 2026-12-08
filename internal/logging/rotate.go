@@ -10,7 +10,8 @@ import (
 )
 
 // rotatingFile is the log file. It moves the file aside once it grows past 5 MiB and starts
-// anew. This way a gofi that runs for weeks keeps its log as small as one that starts every day.
+// anew. The log of a gofi that runs for weeks is then no larger than that of one that starts
+// every day.
 type rotatingFile struct {
 	// file is the log file being written.
 	file *os.File

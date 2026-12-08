@@ -81,9 +81,10 @@ func (d *delayOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decod
 	return d.fakeOpener.Open(ctx, item)
 }
 
-// TestRapidSkipsAreRaceFree skips and seeks while the device plays on another goroutine. Some
-// opens answer at once and some take a while, so commands land while entries open. Some entries'
-// items resume partway through, as podcast episodes do. Run with -race.
+// TestRapidSkipsAreRaceFree skips and seeks while the device plays on another goroutine. The
+// opens return at once in one subtest and after 3 ms in the other, where commands run while
+// entries open. Some entries' items resume partway through, as podcast episodes do. Run with
+// -race.
 func TestRapidSkipsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
@@ -222,7 +223,7 @@ func TestQueueEditsAreRaceFree(t *testing.T) {
 }
 
 // TestSnapshotSharesQueue covers snapshots sharing the queue while it is unchanged. It also
-// covers a subscriber reading a snapshot it holds while commands change the queue, which the
+// covers a subscriber reading an earlier snapshot while commands change the queue, which the
 // race detector checks.
 func TestSnapshotSharesQueue(t *testing.T) {
 	t.Parallel()
@@ -261,9 +262,9 @@ func TestSnapshotSharesQueue(t *testing.T) {
 	assert.Equal(t, want, refs(&held), "a held snapshot keeps its queue")
 }
 
-// TestSnapshotOutput covers the snapshot naming the device the output plays through. When the
+// TestSnapshotOutput covers the snapshot including the device the output plays through. When the
 // output reopens its device at another rate, as it does between tracks at different rates, the
-// next snapshot carries the new rate.
+// next snapshot has the new rate.
 func TestSnapshotOutput(t *testing.T) {
 	t.Parallel()
 
@@ -336,7 +337,7 @@ func (f runnerFunc) Run(ctx context.Context) error {
 func TestSupervise(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each runner's outcome with whether the log names the failure.
+	// tests lists each runner's outcome with whether the log has the failure.
 	tests := []struct {
 		err    error
 		name   string

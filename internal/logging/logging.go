@@ -47,7 +47,7 @@ func open(path, level string) (zerolog.Logger, io.Closer, error) {
 	return logger, file, nil
 }
 
-// rotate moves an oversized log aside, replacing the previous rotation.
+// rotate moves a log over 5 MiB aside, replacing the previous rotation.
 func rotate(path string) error {
 	info, err := os.Stat(path)
 

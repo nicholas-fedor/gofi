@@ -32,7 +32,7 @@ var lossless = audio.Live{
 }
 
 // TestRecordLive covers a stream's details showing once its track loads, while its entry is
-// current. Each stream keeps its own details across its opens.
+// current. Each stream shows its own details when it opens again after another stream.
 func TestRecordLive(t *testing.T) {
 	t.Parallel()
 
@@ -139,9 +139,9 @@ func TestTickTakesTitles(t *testing.T) {
 }
 
 // TestPauseReleasesLiveStream covers pausing a live stream, which ends its connection so that no
-// audio goes stale, and resuming it, which connects again. The entry stays current and paused
-// with what its stream said, and what the listener heard, in between. It holds for every way to
-// pause and resume.
+// audio goes stale, and resuming it, which connects again. Between the two, the entry is still
+// current and paused, with what its stream said and what the listener heard. It holds for every
+// way to pause and resume.
 func TestPauseReleasesLiveStream(t *testing.T) {
 	t.Parallel()
 
@@ -297,7 +297,7 @@ func TestPausedLiveEntryWaits(t *testing.T) {
 	})
 }
 
-// TestSeekReleasedLiveStream covers seeking in a paused live stream, which holds no connection. It
+// TestSeekReleasedLiveStream covers seeking in a paused live stream, which has no connection. It
 // is refused as a seek in a playing one is, not as though nothing were current.
 func TestSeekReleasedLiveStream(t *testing.T) {
 	t.Parallel()

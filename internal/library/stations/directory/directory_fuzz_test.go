@@ -14,8 +14,8 @@ import (
 
 // Fuzz limits.
 const (
-	// maxFuzzBody is the largest answer the fuzz targets read, which holds every seed and keeps
-	// each run fast.
+	// maxFuzzBody is the largest answer the fuzz targets read. Each seed fits within it, and it
+	// bounds the time of a run.
 	maxFuzzBody = 1 << 16
 	// maxCleanText is the most bytes of text that radio.CleanText keeps.
 	maxCleanText = 200
@@ -85,8 +85,8 @@ func FuzzDecodeStations(f *testing.F) {
 // failure moves on to the next server. It checks that every entry has a name safe to show, a code
 // without control characters and a station count of at least 0.
 //
-// The seed corpus holds the tag, country and language lists of the unit tests, with counts as
-// numbers and strings, and a language whose code is null.
+// The seeds are the tag, country and language lists of the unit tests, with counts as numbers
+// and strings, and a language whose code is null.
 func FuzzDecodeCounts(f *testing.F) {
 	for _, seed := range []string{
 		`[{"name": "jazz", "stationcount": 3}, {"name": "", "stationcount": 9},
@@ -154,7 +154,7 @@ func checkStation(t *testing.T, station *Station) {
 	checkList(t, station.Languages)
 }
 
-// checkList fails the test for a list of tags or languages that holds any of these:
+// checkList fails the test for a list of tags or languages that has any of these:
 //   - more than 20 items.
 //   - a blank item.
 //   - an item that repeats another but for case.
@@ -179,9 +179,9 @@ func checkList(t *testing.T, items []string) {
 	}
 }
 
-// checkText fails the test for text that radio.CleanText would not let through:
+// checkText fails the test for text that radio.CleanText never returns:
 //   - text that is not valid UTF-8.
-//   - text that holds a control character or edge spaces.
+//   - text with a control character or edge spaces.
 //   - text that passes 200 bytes.
 //
 // Parameters:

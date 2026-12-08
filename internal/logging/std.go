@@ -47,10 +47,10 @@ func QuietStd(level string, stderr io.Writer) {
 // stop runs. That keeps it off stderr, which the TUI draws on. Some libraries print with it. The
 // FLAC decoder warns with it once per frame of a track at 176.4 kHz or 24 kHz.
 //
-// Those calls come from the audio thread, so printing never blocks and never writes a file.
+// Those calls come from the audio thread, where printing must not block or write a file.
 // Each line goes over a 1-slot channel with a non-blocking send. A line is dropped while the
-// line before it waits. A goroutine writes each distinct line once at warn level, and only the
-// first 64 of them. One more warning says when later lines are left out.
+// line before it waits. A goroutine writes each of the first 64 distinct lines once at warn
+// level. One more warning says when later lines are left out.
 //
 // Parameters:
 //   - ctx: ends the goroutine when it is canceled, as stop does.
@@ -64,7 +64,7 @@ func captureStd(ctx context.Context, logger *zerolog.Logger) func() {
 	out, flags := log.Writer(), log.Flags()
 	writer := stdWriter{lines: make(chan string, 1)}
 
-	// The lines carry no time, which the log's entries have.
+	// The standard logger adds no time to its lines, since the log's entries have one.
 	log.SetFlags(0)
 	log.SetOutput(writer)
 
@@ -97,9 +97,9 @@ func (w stdWriter) Write(line []byte) (int, error) {
 	return len(line), nil
 }
 
-// writeStd writes each distinct line from lines to logger once, until ctx is canceled. The first
-// new line past the 64th writes one warning that later lines are left out, so a reader knows the
-// log is incomplete.
+// writeStd writes each distinct line to the log once, until the context is canceled. The first
+// new line after 64 distinct ones writes one warning that later lines are left out. The warning
+// shows a reader that the log is incomplete.
 //
 // Parameters:
 //   - ctx: ends the loop.

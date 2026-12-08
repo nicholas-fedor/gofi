@@ -87,8 +87,8 @@ const (
 	OrderClicks Order = "clickcount"
 )
 
-// idShape is the shape of a station's UUID, such as 9617a958-0601-11e8-ae97-52543be04c81: a
-// hex digit for each x.
+// idShape is the layout of a station's UUID, such as 9617a958-0601-11e8-ae97-52543be04c81, with
+// an x for each hex digit.
 const idShape = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 
 var (

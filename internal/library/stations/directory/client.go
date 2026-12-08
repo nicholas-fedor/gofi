@@ -44,9 +44,9 @@ type Client struct {
 
 // options configures a client: how it sends requests and finds the servers.
 type options struct {
-	// HTTP sends the requests, usually [httpx.NewClient].
+	// HTTP sends the requests, or is nil for [httpx.NewClient].
 	HTTP *http.Client
-	// Resolver finds the servers through DNS, usually [net.DefaultResolver].
+	// Resolver finds the servers through DNS, or is nil for [net.DefaultResolver].
 	Resolver Resolver
 	// Shuffle puts the servers in random order, or is nil for a random shuffle.
 	Shuffle func(servers []string)
@@ -181,7 +181,7 @@ func (e *retryError) Unwrap() error {
 //   - out: receives the decoded answer, or nil to read and drop it.
 //
 // Returns:
-//   - error: a server's request to slow down, an error carrying the status for a refusal, or a
+//   - error: a server's request to slow down, an error with the status for a refusal, or a
 //     *retryError for a failure of the server.
 func (c *Client) attempt(ctx context.Context, server, path string, query url.Values, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, attemptTimeout)
@@ -220,7 +220,7 @@ func (c *Client) attempt(ctx context.Context, server, path string, query url.Val
 	}
 }
 
-// forget drops the servers, so the next request finds them again.
+// forget drops the servers. The next request finds them again.
 func (c *Client) forget() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -228,8 +228,8 @@ func (c *Client) forget() {
 	c.servers = nil
 }
 
-// getJSON asks the servers in turn for path with query, until one answers. It decodes the JSON
-// answer into out. These servers make way for the next:
+// getJSON asks one server after another for a path with a query, until one answers. It decodes
+// that server's JSON answer for the caller. These servers make way for the next:
 //   - a server that cannot be reached.
 //   - a server that fails.
 //   - a server whose answer does not decode.
@@ -245,8 +245,8 @@ func (c *Client) forget() {
 //   - out: receives the decoded answer, or nil to read and drop it.
 //
 // Returns:
-//   - error: the failure to find a server, a server's request to slow down, an error carrying the
-//     status, or a failure saying no server answered, with each server's failure.
+//   - error: the failure to find a server, a server's request to slow down, an error with the
+//     status of a refusal, or, once each server has failed, an error with each server's failure.
 func (c *Client) getJSON(ctx context.Context, path string, query url.Values, out any) error {
 	servers, err := c.serverList(ctx)
 	if err != nil {
@@ -290,7 +290,7 @@ func (c *Client) known() []string {
 	return slices.Clone(c.servers)
 }
 
-// prefer moves server to the front of the servers, so the next request goes to it first.
+// prefer moves a server to the front of the servers. The next request goes to it first.
 //
 // Parameters:
 //   - server: the server that answered.

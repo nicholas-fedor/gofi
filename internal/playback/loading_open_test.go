@@ -18,7 +18,7 @@ const atOnce = time.Second
 
 // TestCommandsAbandonOpen covers each command that changes what plays while the entry to play
 // opens. Such a command abandons the open, and the decoder that comes late is closed. Clear
-// keeps the current entry, so it lets the entry open.
+// leaves the current entry in the queue and lets it open.
 func TestCommandsAbandonOpen(t *testing.T) {
 	t.Parallel()
 

@@ -61,7 +61,7 @@ const (
 	pauseGrowth = 2
 )
 
-// integrationKey is the log key naming the follower.
+// integrationKey is the log key for the follower's name.
 const integrationKey = "integration"
 
 // ErrUnavailable marks what a follower needs and this system lacks, such as a session bus.
@@ -79,7 +79,7 @@ var AlwaysOn Gate = alwaysOn{}
 //
 // Parameters:
 //   - ctx: cancellation for every run.
-//   - sub: the snapshots, usually the playback controller.
+//   - sub: the snapshots, such as the playback controller.
 //   - gate: whether the follower runs, such as [AlwaysOn].
 //   - follower: the follower.
 //   - log: receives the failures.
@@ -129,8 +129,8 @@ func (s *supervisor) open(ctx context.Context) bool {
 	return on
 }
 
-// runs runs the follower again after each failure until it is done or ctx ends. It also stops
-// when the follower is unavailable at its first run.
+// runs starts the follower again after each failure until it is done or the context ends. It also
+// stops when the follower is unavailable at its first run.
 //
 // Parameters:
 //   - ctx: cancellation for the runs, which also ends when the gate closes.

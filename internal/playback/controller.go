@@ -58,10 +58,10 @@ type command struct {
 	readOnly bool
 }
 
-// Controller is the single owner of playback state.
+// Controller is the one owner of playback state.
 //
-// All state lives on the goroutine running [Controller.Run]. Other goroutines call the
-// controller's methods, which run on that goroutine and wait for the result.
+// Only the goroutine running [Controller.Run] reads and writes the state. Other goroutines call
+// the controller's methods, which run on that goroutine and wait for the result.
 type Controller struct {
 	sink   output.DeviceSink
 	opener Opener
@@ -130,7 +130,7 @@ var _ Runner = (*Controller)(nil)
 // New returns a controller. Call [Controller.Run] to start it.
 //
 // Params:
-//   - sink: the audio output, which must pull frames from engine. Each snapshot names its device.
+//   - sink: the audio output, which must pull frames from the engine. Each snapshot has its device.
 //   - eng: the audio engine.
 //   - opener: opens queue items.
 //   - opts: optional settings.
@@ -212,8 +212,8 @@ func (c *Controller) Run(ctx context.Context) error {
 	}
 }
 
-// Saved returns the part of the current snapshot that outlives the process: the queue in the
-// order it was added, the play order and the current entry, as [State.Saved] gives it.
+// Saved returns the part of the current snapshot that is restored on the next start: the queue in
+// the order it was added, the play order and the current entry, as [State.Saved] gives it.
 //
 // Parameters:
 //   - ctx: bounds the wait for the snapshot.
@@ -259,15 +259,15 @@ func Supervise(ctx context.Context, ctrl Runner, log *zerolog.Logger) {
 	}
 }
 
-// changed brings the state up to date after something changed it, and publishes it.
+// changed brings the state up to date after a change to it, and publishes it.
 func (c *Controller) changed() {
 	c.syncGain()
 	c.refresh()
 	c.publish()
 }
 
-// do runs fn on the controller goroutine, then publishes a snapshot. It returns the error from
-// fn. ctx bounds only the wait. fn receives the controller's own context.
+// do runs a function on the controller goroutine with the controller's own context, then
+// publishes a snapshot. It returns the function's error. The caller's context bounds only the wait.
 func (c *Controller) do(ctx context.Context, fn func(ctx context.Context) error) error {
 	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: false})
 }
@@ -325,8 +325,7 @@ func (c *Controller) onTick(ctx context.Context) {
 	titled := c.streams.Take(c.tracks.All(), c.queue)
 	timed := !c.state.Sleep.At.IsZero()
 
-	// A timer for a time counts down while playback is paused too, so its subscribers hear of
-	// each tick.
+	// A timer for a time counts down while playback is paused too, and each tick is published.
 	if c.refresh() || titled || timed {
 		c.publish()
 	}
@@ -350,7 +349,7 @@ func (c *Controller) retime(ticker *time.Ticker, every time.Duration) time.Durat
 	return want
 }
 
-// send hands cmd to the controller goroutine and waits for its result.
+// send passes a command to the controller goroutine and waits for its result.
 func (c *Controller) send(ctx context.Context, cmd command) error {
 	// A select with several ready cases picks one at random, so check cancellation first.
 	err := ctx.Err()
@@ -394,7 +393,7 @@ func (c *Controller) shutdown() {
 	c.subs.closeAll()
 }
 
-// view runs fn on the controller goroutine without publishing a snapshot.
+// view runs a function on the controller goroutine without publishing a snapshot.
 func (c *Controller) view(ctx context.Context, fn func(ctx context.Context) error) error {
 	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: true})
 }

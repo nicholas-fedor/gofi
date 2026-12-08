@@ -96,8 +96,8 @@ func TestSnapshotAudible(t *testing.T) {
 	}
 }
 
-// TestLengthOf covers the decoder's length winning over the item's, and the item's standing in
-// while the decoder does not know it.
+// TestLengthOf covers the decoder's length being used in place of the item's, and the item's
+// being used while the decoder's is unknown.
 func TestLengthOf(t *testing.T) {
 	t.Parallel()
 

@@ -27,8 +27,8 @@ func TestSeekAnsweredOnce(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		// end ends the seeks, given the first seek's answers, and returns the answers of every
-		// seek it made.
+		// end ends the seeks, given the answers of the first seek, and returns the answers of
+		// every seek it made.
 		end func(t *testing.T, h *harness, remote *remoteOpener, first chan error) []chan error
 		// name names the case.
 		name string
@@ -104,7 +104,7 @@ func TestSeekAnsweredOnce(t *testing.T) {
 //   - pos: the position to seek to.
 //
 // Returns:
-//   - chan error: the seek's answers.
+//   - chan error: the answers of the seek.
 func seekCounted(t *testing.T, h *harness, pos time.Duration) chan error {
 	t.Helper()
 
@@ -122,11 +122,11 @@ func seekCounted(t *testing.T, h *harness, pos time.Duration) chan error {
 	return reply
 }
 
-// answer returns a seek's first answer, and fails the test when none comes within 5 seconds.
+// answer returns the first answer of a seek, and fails the test when none comes within 5 seconds.
 //
 // Parameters:
 //   - t: the test.
-//   - reply: the seek's answers.
+//   - reply: the answers of the seek.
 //
 // Returns:
 //   - error: the answer.
