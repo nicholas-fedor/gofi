@@ -242,8 +242,10 @@ func TestHLSStationReconnects(t *testing.T) {
 	station := &hlsStation{failOnce: map[string]bool{"/seg2.mp3": true}, playlist: growingPlaylist}
 	server := newHLSStation(t, station)
 
+	// The wait before the redial is 300 ms. The loop below looks every 5 ms, so it sees the stream
+	// reconnecting even when a busy machine delays its looks.
 	src := NewSource(httpx.NewClient())
-	src.backoff = backoff{first: 10 * time.Millisecond, limit: 20 * time.Millisecond, giveUp: 5 * time.Second, stall: time.Second, headers: time.Second}
+	src.backoff = backoff{first: 300 * time.Millisecond, limit: 300 * time.Millisecond, giveUp: 5 * time.Second, stall: time.Second, headers: time.Second}
 
 	registry := source.NewRegistry()
 	registry.Register(source.RadioKey, source.Player{Open: src})
