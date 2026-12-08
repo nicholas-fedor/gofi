@@ -22,7 +22,7 @@ type cellKind int
 // highlight is how a row of a column stands out.
 type highlight int
 
-// gapKind is why a line of a column holds no row.
+// gapKind is why a line of a column shows no row.
 type gapKind int
 
 // CellPlace is where one value of a row goes in a column of the Artists view, and how it is
@@ -43,7 +43,7 @@ type CellPlace struct {
 type Line struct {
 	// Cells are the row's values, in the order of the column's cells.
 	Cells []string
-	// Gap is the note the line shows in place of a row, or none for a line that holds a row. A
+	// Gap is the note the line shows in place of a row, or none for a line that shows a row. A
 	// line with a note never takes the cursor highlight.
 	Gap gapKind
 	// Playing marks the track being heard.
@@ -69,7 +69,7 @@ type Column struct {
 	Cells []CellPlace
 	// Lines are the visible lines, from the top one down.
 	Lines []Line
-	// Area holds the column's cells, from its header down to the last row its divider reaches.
+	// Area is the column's cells, from its header down to the last row its divider is drawn in.
 	Area layout.Rect
 	// First is the place in the column's listing of the row the first line shows.
 	First int
@@ -105,7 +105,7 @@ const (
 
 // Notes a line shows in place of a row.
 const (
-	// GapNone is a line that holds a row.
+	// GapNone is a line that shows a row.
 	GapNone gapKind = iota
 	// GapLoading says the column's first rows are loading.
 	GapLoading
@@ -138,7 +138,7 @@ const (
 //   - the failure note in place of the first row that did not load.
 //   - a dim ellipsis for each row still loading.
 //
-// A listing that holds nothing shows no line.
+// An empty listing shows no line.
 var ListGaps = list.Gaps[Line]{
 	Loading: GapLine(GapLoading),
 	Failed:  GapLine(GapFailed),
@@ -150,7 +150,7 @@ var ListGaps = list.Gaps[Line]{
 // DrawColumn draws one column of the Artists view: its header with the count at the right, the
 // rule below it, its lines and its scrollbar. The header and the rule of the column in focus take
 // the accent color. The rule and the cursor row stop short of the last column, where the
-// scrollbar runs while the listing holds more rows than show.
+// scrollbar runs while the listing has more rows than show.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

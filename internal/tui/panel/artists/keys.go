@@ -19,7 +19,7 @@ import (
 // loader loads the tracks of what a key acts on, such as an album, as queue items.
 type loader func(ctx context.Context, browser source.Browser) ([]queue.Item, error)
 
-// actFunc hands the items a key loaded to the controller, such as to play them.
+// actFunc passes the items a key loaded to the controller, which plays or queues them.
 type actFunc func(ctx context.Context, items []queue.Item) error
 
 // act handles enter, a and A in the column in focus:
@@ -27,7 +27,7 @@ type actFunc func(ctx context.Context, items []queue.Item) error
 //   - enter on an album plays it.
 //   - enter on a track plays its album from that track.
 //   - A adds the artist's albums one at a time, the album, or the album of the track.
-//   - a adds the same, except that on a track it adds just the track.
+//   - a adds the same, except that on a track it adds the track alone.
 //
 // Parameters:
 //   - key: keymap.Enter, keymap.Add, keymap.AddAlbum or keymap.AddAlbumShift.
@@ -62,7 +62,7 @@ func (s *State) act(key string) tea.Cmd {
 	}
 }
 
-// forward moves the focus one column right, when the column there holds a row to land on.
+// forward moves the focus one column right, when the column there has at least one row.
 func (s *State) forward() {
 	switch s.focus {
 	case paneArtists:
@@ -93,8 +93,8 @@ func (s *State) forward() {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key is the view's. Other keys are left to the TUI, such as the tab keys
-//     or the playback keys. So is esc in the Artists column. While the source menu shows, it
-//     takes every key but the quit keys.
+//     or the playback keys. In the Artists column, esc is left to the TUI too. While the source
+//     menu shows, it takes every key but the quit keys.
 func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	if s.pickers.Menu() {
 		return s.pickers.Key(key)
@@ -132,8 +132,9 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	}
 }
 
-// load runs fn outside the update loop through the caller's load, as the Albums tab does. The
-// load reports how loading and the controller call went, so the outcome sets the source's status.
+// load runs a loader outside the update loop through the caller's load, as the Albums tab does.
+// The load reports how loading and the controller call went, and that outcome sets the source's
+// status.
 //
 // Parameters:
 //   - fn: loads the items.

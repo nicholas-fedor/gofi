@@ -54,7 +54,7 @@ func noteColumn(title, loading string, gap gapKind) *Column {
 	}
 }
 
-// TestDrawColumnScrollbar covers a column whose listing holds more rows than show. The rule stops
+// TestDrawColumnScrollbar covers a column whose listing has more rows than show. The rule stops
 // a cell short of the column's right edge, and the scrollbar runs in that last column beside the
 // rows.
 func TestDrawColumnScrollbar(t *testing.T) {

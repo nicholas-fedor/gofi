@@ -27,13 +27,13 @@ import (
 	viewmocks "github.com/nicholas-fedor/gofi/internal/tui/panel/view/mocks"
 )
 
-// fixedReports holds one report.
+// fixedReports is a reporter with one fixed report.
 type fixedReports struct {
 	// report is the report.
 	report scrobble.Report
 }
 
-// The fake stands in for the scrobbler.
+// The fake takes the place of the scrobbler.
 var _ Reporter = fixedReports{report: scrobble.Report{Stream: "", Services: nil, Entry: 0}}
 
 // Report returns the report.
@@ -65,7 +65,7 @@ func partOf(t *testing.T, st *playback.State, player view.Player) *State {
 }
 
 // TestPart covers the view as a part of the TUI:
-//   - it shows once shown and hides once closed, and a nil view never shows.
+//   - it shows once shown and hides once closed. A nil view does not show.
 //   - the row the shared keys act on is what plays, and there is none while nothing does.
 //   - each snapshot's output is kept, but for one that reports none.
 //   - it opens, fits and types nothing, and shows no menu.
@@ -145,8 +145,8 @@ func TestHelp(t *testing.T) {
 	}}, s.Help())
 }
 
-// TestPartPointer covers the pointer: a double-click on an up next entry plays it, and nothing
-// else of the view takes a click, a double-click or the wheel.
+// TestPartPointer covers the pointer. A double-click on an up next entry plays it. The rest of
+// the view takes no click, double-click or wheel.
 func TestPartPointer(t *testing.T) {
 	t.Parallel()
 

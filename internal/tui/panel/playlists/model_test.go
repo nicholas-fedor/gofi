@@ -177,10 +177,10 @@ func (f favoriteRefs) Track(track *catalog.Track) bool {
 	return f[track.Ref]
 }
 
-// Cover returns no cover, so the placeholder shows.
+// Cover returns no cover, and the placeholder shows in its place.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
-// open opens the view on its first source and lands the pages it asks for.
+// open opens the view on its first source and delivers the pages it requests.
 //
 // Returns:
 //   - []tea.Msg: the messages the view did not take.
@@ -190,7 +190,7 @@ func (r *rig) open(t *testing.T) []tea.Msg {
 	return settle(t, r.s, r.s.Open())
 }
 
-// openAt puts the list's cursor on a row and opens its detail with enter. Then it lands the
+// openAt puts the list's cursor on a row and opens its detail with enter. Then it delivers the
 // detail's tracks.
 func (r *rig) openAt(t *testing.T, row int) {
 	t.Helper()
@@ -388,8 +388,8 @@ func testLoad(t *testing.T) func(
 	}
 }
 
-// settle runs cmd and every command it leads to and hands each message to the view. So the pages
-// and the tracks it asks for land.
+// settle runs a command and every command it leads to, and passes each message to the view. The
+// view then has the pages and the tracks it requested.
 //
 // Returns:
 //   - []tea.Msg: the messages the view did not take.
@@ -600,7 +600,7 @@ func twoSourcesRig(t *testing.T) *rig {
 
 // TestSources covers the source side of the view's pickers. It offers the sources that keep
 // playlists, each with its status mark and its count or status word as the source menu draws them.
-// It names the one listed, and a pick or a step lists another in the view alone.
+// It reports which one is listed, and a pick or a step lists another in the view alone.
 func TestSources(t *testing.T) {
 	t.Parallel()
 

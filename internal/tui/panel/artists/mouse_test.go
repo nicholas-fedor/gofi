@@ -22,9 +22,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestClick covers a click on a row moving the focus to its column and selecting it. That lists
-// what the row holds in the next column. A click on a zone that is not the view's is left to
-// the caller.
+// TestClick covers a click on a row moving the focus to its column and selecting it. The next
+// column then lists the row's albums or tracks. A click on a zone that is not the view's is left
+// to the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -123,7 +123,7 @@ func TestScroll(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestScrollTo covers each column's scrollbar showing the window it asks for, kept within the
+// TestScrollTo covers each column showing the window its scrollbar scrolls to, kept within the
 // column's rows, with the column's cursor and the focus left where they are. Another list's
 // scrollbar is left to the caller.
 func TestScrollTo(t *testing.T) {
@@ -200,8 +200,8 @@ func TestMarkColumn(t *testing.T) {
 
 // TestArtistsSourceMenu covers the Artists view's source menu. ctrl+s and a click on the source
 // picker open it, and it shows under the picker. While it shows, it takes the keys and the clicks,
-// and the wheel elsewhere does nothing. A source picked asks the TUI to make it active, and a
-// panel with no room or the view opening again closes the menu.
+// and the wheel elsewhere does nothing. Picking a source sends the TUI a request to make it
+// active, and a panel with no room or the view opening again closes the menu.
 func TestArtistsSourceMenu(t *testing.T) {
 	t.Parallel()
 

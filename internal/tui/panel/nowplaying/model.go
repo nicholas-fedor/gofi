@@ -82,8 +82,8 @@ type State struct {
 
 // The pages of the view.
 const (
-	// pageDetails shows the track's details and what plays next. It is the zero value, so the view
-	// opens on it.
+	// pageDetails shows the track's details and what plays next. It is the zero value, which is the
+	// page the view opens on.
 	pageDetails page = iota
 	// pageLyrics shows the track's lyrics.
 	pageLyrics
@@ -100,7 +100,7 @@ var _ view.NowPlaying = (*State)(nil)
 // Parameters:
 //   - rt: the player a double-click on the up next list drives, how its calls run and the
 //     latest playback snapshot.
-//   - deps: what names the sources and the scrobbling services, and the scrobbler's report.
+//   - deps: the names of the sources and the scrobbling services, and the scrobbler's report.
 //
 // Returns:
 //   - *State: the view.

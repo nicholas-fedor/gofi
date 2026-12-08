@@ -36,13 +36,13 @@ type failMsg struct {
 	err error
 }
 
-// artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each
-// knowing where it sits on the album.
+// artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each with
+// its place on the album.
 func artistsMezzanineItems() []queue.Item {
 	return queue.Of(library.MezzanineTracks())
 }
 
-// pressArtists sends key presses to the view and settles what each starts.
+// pressArtists sends key presses to the view and runs every command each one starts.
 //
 // Parameters:
 //   - t: the test.
@@ -119,7 +119,7 @@ func TestArtistsKeyClaims(t *testing.T) {
 // TestArtistsFocusKeys covers the keys that move the focus:
 //   - right moves into a column only once it holds rows.
 //   - left and esc move back.
-//   - the ends stay put.
+//   - left in the first column and right in the last move nothing.
 func TestArtistsFocusKeys(t *testing.T) {
 	t.Parallel()
 
@@ -231,9 +231,9 @@ func TestArtistsAdd(t *testing.T) {
 	})
 }
 
-// TestArtistsKeyFailures covers the controller refusing tracks a key hands it, which comes
-// back as the call's failure. It also covers a failure to load an album, which comes back from
-// the load.
+// TestArtistsKeyFailures covers the controller refusing the tracks a key passes to it, which
+// comes back as the call's failure. It also covers a failure to load an album, which comes back
+// from the load.
 func TestArtistsKeyFailures(t *testing.T) {
 	t.Parallel()
 

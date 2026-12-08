@@ -25,9 +25,9 @@ type lyricsMsg struct {
 	entry uint64
 }
 
-// fetch asks for the current track's lyrics while the lyrics page shows and the view holds no
-// lyrics of its queue entry. A source without lyrics gives the track none at once, with no request,
-// and a track its server no longer has gets none too.
+// fetch requests the current track's lyrics while the lyrics page shows and the view has no
+// lyrics for its queue entry. A source without lyrics gives the track none at once, with no
+// request, and a track its server no longer has gets none too.
 //
 // Returns:
 //   - tea.Cmd: the fetch, which delivers a lyricsMsg, or nil.

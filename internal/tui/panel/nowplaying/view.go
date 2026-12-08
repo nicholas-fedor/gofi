@@ -98,12 +98,12 @@ const (
 
 // Draw draws the Now playing view in the main panel's place:
 //   - the current track's cover over the cover art placeholder.
-//   - its title, artist and album with where it sits on the album.
+//   - its title, artist and album with its place on the album.
 //   - on the details page, its format, ReplayGain, source and the audio output, how the scrobbler
 //     stands with it, and the entries that play next.
 //   - on the lyrics page, its lyrics.
 //
-// Nothing draws past the inside of the panel's border.
+// It draws only inside the panel's border.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -124,7 +124,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 //   - st: the playback state to show.
 //   - covers: the covers drawn so far, or nil.
 //   - size: the size of the cover in the panel.
-//   - pal: the styles to draw with, whose background the cover sits on.
+//   - pal: the styles to draw with, whose background the cover is drawn on.
 //
 // Returns:
 //   - Look: what the view draws.
@@ -161,7 +161,7 @@ func (s *State) lookOf(st *playback.State, covers view.Covers, size artwork.Tile
 //   - cv: the canvas to draw on.
 //   - area: where the panel goes, including its border.
 //   - st: the playback state to show.
-//   - state: the view, which names the audio output and holds the page and the lyrics.
+//   - state: the view, with the audio output, the page and the lyrics.
 //   - look: the cover, the source's name and the scrobbler's report.
 //   - pal: the styles to draw with.
 func draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *extras, pal *style.Palette) {
@@ -258,7 +258,7 @@ func drawArt(
 
 // drawInfo draws the current track's title in bold and its artist in the accent. Its album, year
 // and place on the album follow, muted. The artist and the album line link to them where the
-// track's source names their refs. Without a current track it says that nothing is playing, as
+// track's source gives their refs. Without a current track it says that nothing is playing, as
 // the player does.
 //
 // Parameters:
@@ -283,8 +283,8 @@ func drawInfo(cv *canvas.Canvas, inside *layout.Rect, st *playback.State, pal *s
 
 	lines := caption.TrackLines(&item, pal)
 
-	// The artist and the album stand out more here than in the player. The album line says
-	// where the track sits on the album, which the player leaves out.
+	// The artist and the album stand out more here than in the player. The album line shows the
+	// track's place on the album, which the player leaves out.
 	lines[1].Style, lines[2].Style = pal.Accent, pal.Muted
 	lines[2].Text = format.Join(lines[2].Text, caption.TrackPlace(item.Disc, item.Number, item.TrackCount))
 
@@ -297,8 +297,8 @@ func drawInfo(cv *canvas.Canvas, inside *layout.Rect, st *playback.State, pal *s
 	return item, true
 }
 
-// drawUpNext draws the up next header and at most 6 entries below it, as far as the panel
-// reaches. Each entry shows its number, its title and its length at the right. The title of the
+// drawUpNext draws the up next header and at most 6 entries below it, as many as the panel has
+// rows for. Each entry shows its number, its title and its length at the right. The title of the
 // entry that plays next is bold. The header opens the Queue view, and a double-click on an entry
 // plays it. An empty list draws nothing.
 //

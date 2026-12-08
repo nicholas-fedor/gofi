@@ -50,7 +50,8 @@ func boardLook(pal *style.Palette, source string) *look {
 // drawPanel draws the view in a canvas the size of the full layout's main panel, with the panel at
 // its top left.
 //
-// It draws in the playback state of the YouTube boards, with no favorites and no covers.
+// It draws in the playback state of the YouTube boards, with an empty set of favorites and
+// placeholders for the covers.
 func drawPanel(t *testing.T, s *State, drawn *look) (*canvas.Canvas, style.Panel, bool) {
 	t.Helper()
 
@@ -63,7 +64,7 @@ func drawPanel(t *testing.T, s *State, drawn *look) (*canvas.Canvas, style.Panel
 	return cv, spec, listed
 }
 
-// zoneTags returns the tags of the zones a canvas holds.
+// zoneTags returns the tags of the zones marked on a canvas.
 func zoneTags(cv *canvas.Canvas) map[any]bool {
 	found := map[any]bool{}
 	for _, zone := range cv.Zones() {
@@ -148,9 +149,9 @@ func TestDrawZones(t *testing.T) {
 	assert.Contains(t, open.Plain(), widget.BackHint)
 }
 
-// TestEnds covers the rows of the listing that hold no playlist: the loading row, which names the
-// source, the row of a listing that holds none, and the row that creates a playlist after the
-// last of gofi's own.
+// TestEnds covers the rows of the listing that show no playlist: the loading row, which includes
+// the source's name, the row of a listing that has none, and the row that creates a playlist after
+// the last of gofi's own.
 func TestEnds(t *testing.T) {
 	t.Parallel()
 
@@ -283,8 +284,8 @@ func TestPlaylistRows(t *testing.T) {
 	assert.Equal(t, "64 tracks", cardRow(&server, &queue.Item{}, kinds).Cells[2], "a server's playlist counts tracks")
 }
 
-// TestCountsAndLengths covers the counts no board shows: an unknown count, and the count column's
-// title for each kind of source, as the kind declares whether it plays videos.
+// TestCountsAndLengths covers the counts missing from the boards: an unknown count, and the count
+// column's title for each kind of source, as the kind declares whether it plays videos.
 func TestCountsAndLengths(t *testing.T) {
 	t.Parallel()
 

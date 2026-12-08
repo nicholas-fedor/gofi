@@ -19,13 +19,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Toasts is the stack of toasts as the cover hands it a key.
+// Toasts is the stack of toasts as the cover uses it, by passing it a key.
 type Toasts interface {
 	// Key dismisses the toasts on esc while any show, and reports whether it took the key.
 	Key(key string) bool
 }
 
-// AddTo is the Add to playlist menu as the Search view's keys reach it.
+// AddTo is the Add to playlist menu as the cover uses it, by passing it the Search view's keys.
 type AddTo interface {
 	// Showing reports whether the menu is open.
 	Showing() bool
@@ -42,7 +42,7 @@ type ContextMenu interface {
 
 // Deps is what a [Cover] shows and reaches outside itself through.
 type Deps struct {
-	// Log receives the failures of the rescan the Settings view asks for.
+	// Log receives the failures of the rescan the Settings view requests.
 	Log *zerolog.Logger
 	// Run turns work into a command that runs outside the update loop.
 	Run ask.Run
@@ -145,8 +145,8 @@ func (c *Cover) CloseCovers() {
 
 // CountKind returns what the sidebar counts for each source while the main panel shows.
 //
-// That is what the open tab counts, or albums while a view shows in its place, such as Search, Now
-// playing and Settings.
+// The sidebar counts what the open tab counts, or albums while a view shows in its place, such as
+// Search, Now playing and Settings.
 //
 // Returns:
 //   - sourcelist.CountKind: what to count.
@@ -277,8 +277,8 @@ func (c *Cover) ShownPart() view.View { //nolint:ireturn // The views are of man
 // TabHidden reports whether the Search, the Now playing or the Settings view or the first run
 // shows in place of the open tab.
 //
-// The tab strip and the sidebar then select no tab, and the keys that reach the TUI skip the
-// hidden tab's view.
+// The tab strip and the sidebar then select no tab, and the keys the TUI handles skip the hidden
+// tab's view.
 //
 // Returns:
 //   - bool: whether the open tab is hidden.

@@ -271,8 +271,9 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// ScrollTo shows the window a press or a drag on a scrollbar asks for: playlists on the list's or
-// the grid's, or tracks on the open detail's. The cursor stays on its row.
+// ScrollTo shows the window a press or a drag on a scrollbar scrolls to. The window is of
+// playlists on the list's or the grid's scrollbar, or of tracks on the open detail's. The cursor
+// is left on its row.
 //
 // Parameters:
 //   - to: the window.

@@ -50,7 +50,7 @@ type noFavorites struct{}
 // favoriteRefs marks the rows whose Refs it holds as favorites.
 type favoriteRefs map[string]bool
 
-// Both stand in for the caller's favorites.
+// Both take the place of the caller's favorites.
 var (
 	_ view.Marks = noFavorites{}
 	_ view.Marks = favoriteRefs{}
@@ -126,7 +126,8 @@ func artistsCanvas(t *testing.T, s *State, st *playback.State) *canvas.Canvas {
 }
 
 // artistsCanvasWith draws the Artists panel alone at the canvas origin, at the size of the full
-// layout's main panel at 120x36, with the board's source picker and favs marking the favorites.
+// layout's main panel at 120x36, with the board's source picker and the marks passed in marking
+// the favorites.
 func artistsCanvasWith(t *testing.T, s *State, st *playback.State, favs view.Marks) *canvas.Canvas {
 	t.Helper()
 
@@ -237,7 +238,7 @@ func TestDrawArtistsStyles(t *testing.T) {
 		assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text), tt.name)
 	}
 
-	// cells lists cells the text search cannot reach: the rules, the dividers and the fills.
+	// cells lists cells the text search cannot find: the rules, the dividers and the fills.
 	cells := []struct {
 		name     string
 		style    canvas.Style

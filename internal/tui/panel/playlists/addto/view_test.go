@@ -62,7 +62,7 @@ func TestDrawAddTo(t *testing.T) {
 
 // TestDrawAddToPlaces covers where the menu goes.
 //
-// It goes over the row when the panel holds no room under it. It goes at the panel's top when the
+// It goes over the row when the panel has no room under it. It goes at the panel's top when the
 // view marked no row, as the Now playing view does. It is cut to a short panel's room, and goes
 // nowhere in a panel too small for it.
 func TestDrawAddToPlaces(t *testing.T) {

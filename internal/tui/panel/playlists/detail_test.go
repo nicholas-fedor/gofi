@@ -163,7 +163,7 @@ func TestDetailFails(t *testing.T) {
 }
 
 // TestReloadDetail covers loading the open detail's tracks again: nothing while no detail shows
-// or once the view's source is gone, and the rows dropped until the answer lands.
+// or once the view's source is gone, and the rows dropped until the answer arrives.
 func TestReloadDetail(t *testing.T) {
 	t.Parallel()
 
@@ -187,7 +187,7 @@ func TestReloadDetail(t *testing.T) {
 }
 
 // TestRefreshDetail covers asking again for the rows of a detail of gofi's own lists, which
-// keeps the rows it shows until the answer lands, and nothing for another source's playlist.
+// keeps the rows it shows until the answer arrives, and nothing for another source's playlist.
 func TestRefreshDetail(t *testing.T) {
 	t.Parallel()
 
@@ -230,7 +230,7 @@ func TestDeletedPlaylist(t *testing.T) {
 }
 
 // TestRows covers where a source keeps the rows of its playlist details: gofi's built-in lists
-// and its own playlists for gofi's own lists, and only the source's playlists for another.
+// and its own playlists for gofi's own lists, and the source's playlists alone for another.
 func TestRows(t *testing.T) {
 	t.Parallel()
 

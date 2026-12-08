@@ -21,7 +21,7 @@ import (
 )
 
 // TestFocused covers the row under the cursor of the column in focus: an album, then an artist,
-// then a track. There is none past a column's end or in a column the view does not have.
+// then a track. The view reports none past a column's end or in a column it does not have.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 
@@ -73,9 +73,9 @@ func TestListing(t *testing.T) {
 	assert.Empty(t, fresh.source, "the view lists no source before it first opens")
 }
 
-// TestMarked covers the keys the view asks the favorites about: the loaded artists and albums near
-// the ones their columns show, in listing order, and the picked album's tracks, each by its kind's
-// key.
+// TestMarked covers the keys the view gives its caller to look up in the favorites. They are the
+// loaded artists and albums near the ones their columns show, in listing order, and the picked
+// album's tracks, each by its kind's key.
 func TestMarked(t *testing.T) {
 	t.Parallel()
 
@@ -99,12 +99,13 @@ func TestMarked(t *testing.T) {
 }
 
 // TestArtistOrders covers the Artists view's orders on a source that lists its artists in each:
-//   - the sort menu offers Name, Albums and Recently added, Name in use.
+//   - the sort menu offers "Name", "Albums" and "Recently added", with "Name" in use.
 //   - choosing an order lists again from the top in it, with the Artists column in focus.
 //   - choosing the order in use again runs it the other way.
-//   - the Artists column's title carries an arrow while the artists list by name, and a click on
+//   - the Artists column's title shows an arrow while the artists list by name, and a click on
 //     it sorts by name or turns that order around.
-//   - a source that offers no order lists by name alone, with no menu and no title to click.
+//   - a source that offers no order lists by name alone. It shows no sort menu, and its title
+//     takes no click.
 func TestArtistOrders(t *testing.T) {
 	t.Parallel()
 

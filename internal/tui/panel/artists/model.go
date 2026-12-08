@@ -27,8 +27,8 @@ type pane int
 
 // pick is the row of a column whose listing the next column shows, with the requests made for
 // it. An example is the artist whose albums the Albums column lists. Each pick counts as a new
-// one, so the answers to the requests of an earlier pick can be dropped. This holds even when
-// the earlier pick picked the same row.
+// one, even a pick of the same row. That lets the view drop the answers to the requests of an
+// earlier pick.
 type pick struct {
 	// ctx bounds the requests made for the pick, or is nil before the first pick. It ends when
 	// another pick or a drop replaces the pick.
@@ -37,15 +37,15 @@ type pick struct {
 	cancel context.CancelFunc
 	// ref is the Ref of the picked row, or "" while nothing is picked.
 	ref string
-	// seq counts the picks and drops, which the answers carry.
+	// seq counts the picks and drops. Each answer has the count of the pick it is for.
 	seq uint64
 }
 
 // State is the state of the Artists view: the artists of the active source, the albums of the
 // artist under the artist cursor, and the tracks of the album under the album cursor. The
 // artists load page by page under the lineup's generation. The albums and the tracks follow
-// the cursors, each under a pick of its own. So moving a cursor cancels what the move leaves
-// behind without touching the generation.
+// the cursors, each under a pick of its own. Moving a cursor replaces a pick, which cancels the
+// requests of the pick before it and leaves the generation alone.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
@@ -53,7 +53,7 @@ type State struct {
 	browser source.Browser
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
-	// rt is how the view reaches the sources, the player and the TUI.
+	// rt is the view's access to the sources, the player and the TUI.
 	rt *view.Runtime
 	// albumOrder returns the order of one artist's albums as the Albums tab's sort menu keeps it.
 	// The Albums column lists in that order.
@@ -64,7 +64,8 @@ type State struct {
 	// generation. Its key and generation are the listed source's, or "" and 0 before the view
 	// first opens.
 	artists *list.List[catalog.Artist]
-	// albums lists the albums of the picked artist, under the artist pick, whose key it carries.
+	// albums lists the albums of the picked artist, under the artist pick. Its key includes that
+	// pick.
 	albums *list.List[catalog.Album]
 	// source is the display name of the listed source, such as "Local".
 	source string
@@ -162,8 +163,8 @@ func (s *State) Crumbs() []string {
 	return []string{title, artist.Name}
 }
 
-// Help returns a group with no entries, so the help overlay lists only the global groups over
-// the view.
+// Help returns a group with no entries. Over the view, the help overlay then lists only the
+// global groups.
 //
 // Returns:
 //   - keymap.Group: the empty group.
@@ -246,8 +247,8 @@ func (s *State) live(gen uint64, key string) bool {
 	return gen == s.artists.Gen() && key == s.artists.Key()
 }
 
-// reset drops the listing and lists src from the top in generation gen, with the Artists
-// column in focus. The picks are dropped, which cancels their requests.
+// reset drops the listing and lists a source from the top in the lineup's generation, with the
+// Artists column in focus. The picks are dropped, which cancels their requests.
 //
 // Parameters:
 //   - src: the source to list.
@@ -314,9 +315,9 @@ func (p *pick) choose(parent context.Context, ref string) {
 	p.ctx, p.cancel = context.WithCancel(parent)
 }
 
-// drop picks nothing and cancels the requests of the current pick. It counts a new pick, so the
-// answers to the current pick are dropped when they land. The context stays, ended, until the
-// next pick.
+// drop picks nothing and cancels the requests of the current pick. It counts a new pick, and the
+// answers to the current pick are then dropped when they arrive. The ended context is kept until
+// the next pick.
 func (p *pick) drop() {
 	if p.cancel != nil {
 		p.cancel()

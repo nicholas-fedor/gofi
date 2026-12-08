@@ -64,7 +64,7 @@ const (
 //   - its source.
 //   - the audio output once it is known.
 //
-// A detail with nothing to say takes no row, so the ones below it move up.
+// A detail with nothing to show takes no row, and the details below it move up.
 //
 // Parameters:
 //   - item: the current track.
@@ -135,7 +135,7 @@ func drawDetails(cv *canvas.Canvas, inside *layout.Rect, details []detail, pal *
 //
 // Parameters:
 //   - report: the scrobbler's latest report.
-//   - st: the playback state, which names the play on now.
+//   - st: the playback state, with the queue entry and the stream title of the play on now.
 //   - name: names a service, such as Last.fm.
 //
 // Returns:
@@ -170,7 +170,7 @@ func scrobbleMarks(report *scrobble.Report, st *playback.State, name func(servic
 //   - the half circle in the accent of a call in flight for a play that goes out now.
 //   - the check in the success color for a play the service recorded, as the board shows it.
 //   - the triangle in the warning color for a play that waits after a failed submission.
-//   - the cross in the error color for a play the service refused for good.
+//   - the cross in the error color for a play the service refused permanently.
 //
 // Parameters:
 //   - play: how the play stands.
@@ -193,7 +193,7 @@ func scrobbleLook(play scrobble.PlayState) markLook {
 	}
 }
 
-// drawScrobble draws the Scrobble row on a row of the panel, as far as the panel reaches. Its
+// drawScrobble draws the Scrobble row on a row of the panel, cut where the panel ends. Its
 // label is dim. Each service's mark follows in its color, with the service's name muted after
 // it. The row opens the Settings view at Scrobbling. A row with no service draws nothing.
 //

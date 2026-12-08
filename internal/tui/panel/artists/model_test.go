@@ -57,7 +57,7 @@ var (
 	_ source.Browser = (*albumsBrowser)(nil)
 )
 
-// errWindowLoad stands in for a source that cannot be reached.
+// errWindowLoad is the failure of a source that cannot be reached.
 var errWindowLoad = errors.New("connection refused")
 
 // Albums records the query and returns no albums.
@@ -231,7 +231,7 @@ func lineupOf(s *State) *fakeLineup {
 //   - browsers: the browsers of the sources, in display order.
 //
 // Returns:
-//   - *State: the view, showing rows rows in each column.
+//   - *State: the view, showing that many rows in each column.
 //   - *viewmocks.MockPlayer: the player mock.
 func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State, *viewmocks.MockPlayer) {
 	t.Helper()
@@ -356,8 +356,8 @@ func TestArtistsReopen(t *testing.T) {
 	assert.Len(t, files.ArtistQueries, 2)
 }
 
-// TestArtistsUnlisted covers a source that cannot list its artists: the view asks it for
-// nothing and says so.
+// TestArtistsUnlisted covers a source that cannot list its artists. The view requests nothing
+// from it and marks the source as unlisted.
 func TestArtistsUnlisted(t *testing.T) {
 	t.Parallel()
 

@@ -24,13 +24,13 @@ import (
 
 // TestZones covers the zones of the board's view, each from the info column as far as its text:
 //   - the title, whose right click opens the menu of what plays.
-//   - the artist and the album line, which link to them when the track's source names their refs.
+//   - the artist and the album line, which link to them when the track's source gives their refs.
 //     The album's link puts the cursor on the track.
 //   - the Source and Scrobble rows, from their labels to their ends.
 //   - the up next heading, and each up next entry's row to the panel's end, holding the entry's ID
 //     so a double-click plays it.
 //
-// A track whose source names no refs links neither its artist nor its album.
+// A track whose source gives no refs links neither its artist nor its album.
 func TestZones(t *testing.T) {
 	t.Parallel()
 
@@ -40,7 +40,7 @@ func TestZones(t *testing.T) {
 	zones := nowViewCanvas(t, nowViewBoardWidth, nowViewBoardHeight, &st).Zones()
 	next := st.UpNext()
 
-	// tests lists each row of a link with the zone it holds and how wide it is.
+	// tests lists each row of a link with its zone and how wide the zone is.
 	tests := []struct {
 		// tag is the zone's tag.
 		tag any
@@ -86,8 +86,8 @@ func TestZones(t *testing.T) {
 	}
 }
 
-// TestClick covers what a click on each link asks the TUI to open, and a click on any other zone
-// asking nothing.
+// TestClick covers what a click on each link requests the TUI to open, and a click on any other
+// zone requesting nothing.
 func TestClick(t *testing.T) {
 	t.Parallel()
 

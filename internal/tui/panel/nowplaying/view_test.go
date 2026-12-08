@@ -138,7 +138,7 @@ func nowViewBoard(t *testing.T) []string {
 }
 
 // nowViewWords returns the words of a plain row from the info column to the right border, one
-// space apart, so a check reads what a row says without its exact spacing.
+// space apart. A check can then compare a row's text without its exact spacing.
 func nowViewWords(row string) string {
 	runes := []rune(row)
 
@@ -216,7 +216,7 @@ func TestNowPlayingViewColors(t *testing.T) {
 //   - a source the sidebar does not list.
 //   - a track without a format.
 //   - a track on an album of several discs.
-//   - an output that cannot tell its backend.
+//   - an output that does not report its backend.
 //   - no output.
 //   - the last entry.
 //   - a short up next list.
@@ -423,7 +423,7 @@ func TestNowPlayingViewFits(t *testing.T) {
 	}
 }
 
-// TestNowPlayingViewTiny covers panels too small for the view, which keep their border whole
+// TestNowPlayingViewTiny covers panels too small for the view, whose whole border is drawn
 // below the title:
 //   - one with room for part of the art and none for the text.
 //   - one with no room for the art either.

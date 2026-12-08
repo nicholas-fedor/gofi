@@ -41,7 +41,8 @@ func (s *State) KeepsOwn() bool {
 }
 
 // OpenBuiltin lists gofi's own playlists and opens the detail of one of its built-in lists, as the
-// sidebar's row for it does. While the listing loads, the detail opens once the list's row lands.
+// sidebar's row for it does. While the listing loads, the detail opens once the list's row has
+// loaded.
 //
 // Parameters:
 //   - ref: [library.FavoritesRef] or [library.RecentRef].
@@ -88,8 +89,8 @@ func (s *State) landDetail(msg *detail.TracksMsg) {
 	s.noted(msg.Key, msg.Err)
 }
 
-// openDetail opens the detail of the playlist under the cursor and asks its source for the
-// playlist's tracks, under the view's generation.
+// openDetail opens the detail of the playlist under the cursor and requests the playlist's tracks
+// from its source, under the view's generation.
 //
 // Returns:
 //   - tea.Cmd: the command that loads the tracks, or nil when the cursor is on no loaded playlist.
@@ -137,7 +138,7 @@ func (s *State) openWaiting() tea.Cmd {
 // askDetail asks the view's source for the tracks of its open playlist detail, under the view's
 // generation.
 //
-// [detail.Detail.Reload] shows the detail's loading row until the tracks land.
+// [detail.Detail.Reload] shows the detail's loading row until the tracks arrive.
 // [detail.Detail.Refresh] keeps the rows it shows, which keeps the cursor in range, and asks only
 // for a detail of one of gofi's own lists.
 //

@@ -45,7 +45,7 @@ import (
 // listsRig is the whole TUI at 120x36 over the design albums as the local files'.
 //
 // A database of its own keeps gofi's own playlists, the favorites and the plays. Every design
-// album holds the album detail's tracks.
+// album has the album detail's tracks.
 type listsRig struct {
 	// r is the TUI.
 	r *rig.Rig
@@ -128,13 +128,14 @@ func newListsRig(t *testing.T, wrap func(*library.AlbumsBrowser) source.Browser)
 // filesRig builds the TUI over a browser as the local files' and sizes it to the 120x36 board.
 //
 // The local files show as connected and search nothing. Its Sources view lists no servers. The
-// rig holds the toasts' timers, so the toasts the commands raise still show. It is called inside a
-// synctest bubble.
+// rig does not run the toasts' timers, and the toasts the commands raise still show. It is called
+// inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
 //   - browser: the local files' browser.
-//   - keep: changes the options the TUI is built from, such as to hand it what gofi keeps.
+//   - keep: changes the options the TUI is built from, which is how a test gives it what gofi
+//     keeps.
 //
 // Returns:
 //   - *rig.Rig: the TUI.
@@ -158,7 +159,7 @@ func filesRig(t *testing.T, browser source.Browser, keep func(opts *assembly.Opt
 	return r
 }
 
-// designFiles returns a browser of the design albums, every one of which holds the album detail's
+// designFiles returns a browser of the design albums, every one of which has the album detail's
 // tracks.
 //
 // Returns:
@@ -435,8 +436,8 @@ func TestAddToClick(t *testing.T) {
 	})
 }
 
-// TestAddToWheelElsewhere covers the wheel outside the open Add to playlist menu, which goes
-// nowhere: the menu stays open and the view under it keeps its cursor.
+// TestAddToWheelElsewhere covers the wheel outside the open Add to playlist menu, which does
+// nothing. The menu is still open and the view under it has the same cursor.
 func TestAddToWheelElsewhere(t *testing.T) {
 	t.Parallel()
 
@@ -676,7 +677,7 @@ func TestAddToFails(t *testing.T) {
 		assert.Nil(t, bare.Update(bare.Key(keymap.AddTo)), "a TUI whose gofi keeps no playlists lists none")
 		assert.False(t, menuShows(bare))
 
-		// The playlists P lists land once the add source menu shows.
+		// The playlists that "P" lists arrive once the menu of sources to add shows.
 		listing := r.Update(r.Key(keymap.AddTo))
 		require.NotNil(t, listing)
 

@@ -78,7 +78,8 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 //   - playlist: the playlist's row, as the dialog showed it.
 //
 // Returns:
-//   - tea.Cmd: the change, which the view lands, or nil while gofi keeps no playlists.
+//   - tea.Cmd: the change, which delivers a [detail.EditedMsg], or nil while gofi keeps no
+//     playlists.
 func (s *State) delete(playlist *catalog.Album) tea.Cmd {
 	lib := s.deps.Library
 	if lib == nil {
@@ -104,7 +105,8 @@ func (s *State) delete(playlist *catalog.Album) tea.Cmd {
 // loadFrom loads the tracks of a playlist from its source and hands them to act.
 //
 // It runs outside the update loop, under the lineup's generation. The outcome comes back as the
-// caller's own through the Load dependency, which names the playlist when its tracks do not load.
+// caller's own through the Load dependency. When the tracks do not load, the failure shows as
+// "Could not load playlist".
 //
 // Parameters:
 //   - src: the playlist's source.
@@ -129,7 +131,7 @@ func (s *State) loadFrom(src *listedSource, ref string, act act) tea.Cmd {
 
 // askDelete asks before one of gofi's own playlists is deleted.
 //
-// The question names the playlist's track count, 0 tracks for an empty one, and its length.
+// The question shows the playlist's track count, 0 tracks for an empty one, and its length.
 //
 // Parameters:
 //   - playlist: the playlist's row.
@@ -143,7 +145,8 @@ func (s *State) askDelete(playlist catalog.Album) tea.Cmd {
 	})
 }
 
-// builtins returns gofi's built-in lists when src is gofi's own playlists, which list them.
+// builtins returns gofi's built-in lists when the source is gofi's own playlists, which list
+// them.
 //
 // Parameters:
 //   - src: the source.
@@ -166,7 +169,7 @@ func (s *State) builtins(src *listedSource) detail.Builtins {
 //   - change: the change.
 //
 // Returns:
-//   - tea.Cmd: the change, which the view lands.
+//   - tea.Cmd: the change, which delivers a [detail.EditedMsg].
 func (s *State) edit(change func(ctx context.Context) error) tea.Cmd {
 	return s.rt.Run(func(ctx context.Context) tea.Msg {
 		return detail.EditedMsg{Err: change(ctx)}

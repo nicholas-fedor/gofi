@@ -78,8 +78,8 @@ func TestArtistsAlbumOrder(t *testing.T) {
 	assert.Equal(t, catalog.SortName, lastSort(), "the next pick asks in the order chosen")
 }
 
-// TestArtistsAskCanceled covers the requests for a pick running under the pick's context, so a
-// new pick cancels the requests of the one before it.
+// TestArtistsAskCanceled covers the requests for a pick running under the pick's context. A new
+// pick cancels the requests of the one before it.
 func TestArtistsAskCanceled(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +93,9 @@ func TestArtistsAskCanceled(t *testing.T) {
 	assert.ErrorIs(t, tracks.err, context.Canceled)
 }
 
-// settleArtists runs cmd and every command the messages it delivers start, until no command is
-// left. It feeds the Artists view's own messages to s. It unpacks batches, as the program would.
+// settleArtists runs a command and every command that the delivered messages start, until no
+// command is left. It gives the Artists view its own messages. It unpacks batches, as the program
+// would.
 //
 // Parameters:
 //   - t: the test.
@@ -137,7 +138,7 @@ func settleArtists(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 }
 
 // TestArtistsStaleAnswers covers answers from an older generation, another source or an
-// earlier pick being dropped, so they never land in the listing or fail it.
+// earlier pick being dropped. The listing is unchanged and reports no failure.
 func TestArtistsStaleAnswers(t *testing.T) {
 	t.Parallel()
 

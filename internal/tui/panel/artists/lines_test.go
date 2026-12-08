@@ -74,7 +74,7 @@ func TestArtistsEmptyCountWhileListing(t *testing.T) {
 
 // TestMarkLines covers the favorite's mark in each column's marker cell:
 //   - in the accent, or in the selection's text on the cursor row of the column in focus.
-//   - the playing marker wins on the playing track.
+//   - the playing track shows the playing marker in place of the mark.
 //   - no mark for a row not loaded or a column the view does not have.
 func TestMarkLines(t *testing.T) {
 	t.Parallel()

@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestArtistsNotes covers the lines that hold no row:
+// TestArtistsNotes covers the lines that show no row:
 //   - the loading note while the first page of artists loads.
 //   - the failure note where it failed.
 //   - the note for a source that cannot list its artists.

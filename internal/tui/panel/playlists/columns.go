@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// columnZone is the title of a column of the playlists table that names an order the listed
-// source offers. A click lists in that order, or runs it the other way when it is in use.
+// columnZone is the title of a column of the playlists table whose order the listed source
+// offers. A click lists in that order, or runs it the other way when it is in use.
 type columnZone struct {
 	// Order is the order the column names.
 	Order catalog.PlaylistSort
@@ -38,8 +38,8 @@ func (s *State) arrowed(columns []table.Column) []table.Column {
 	return table.Arrowed(columns, at, (inUse == catalog.PlaylistTracks) != s.order.Reversed())
 }
 
-// markColumns marks the titles of the playlists table's columns that name an order the listed
-// source offers, so a click lists in it.
+// markColumns marks the titles of the playlists table's columns whose order the listed source
+// offers. A click on a marked title lists in its order.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -64,7 +64,7 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, listed *men
 //
 // Returns:
 //   - catalog.PlaylistSort: the order.
-//   - bool: whether the column names an order.
+//   - bool: whether the column has an order.
 func columnOrder(column int) (catalog.PlaylistSort, bool) {
 	switch column {
 	case cellName:

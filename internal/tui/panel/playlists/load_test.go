@@ -28,7 +28,7 @@ import (
 
 // TestOpen covers the view opening on the first source it lists and asking for its first page.
 // The page sets the source's status under the lineup's generation and its count of playlists.
-// Opening again with the pages loaded asks nothing. Opening once the source it listed is gone
+// Opening again with the pages loaded requests nothing. Opening once the source it listed is gone
 // lists the first source again.
 func TestOpen(t *testing.T) {
 	t.Parallel()
@@ -102,8 +102,9 @@ func TestStep(t *testing.T) {
 	assert.Nil(t, sources{state: r.s}.Step(1), "one source steps nowhere")
 }
 
-// TestStalePages covers pages that no longer belong to the listing: a page asked for in an older
-// generation of the view, or of another source, is dropped without a status or a count.
+// TestStalePages covers pages that no longer belong to the listing. A page requested in an older
+// generation of the view, or of another source, is dropped, and the source's status and count are
+// unchanged.
 func TestStalePages(t *testing.T) {
 	t.Parallel()
 
@@ -149,8 +150,8 @@ func TestFailedPage(t *testing.T) {
 }
 
 // TestRefresh covers ctrl+r. The source drops what it keeps and lists again from its first
-// playlist. The open detail stays open and loads its tracks again. The pages and tracks asked for
-// before the refresh never land.
+// playlist. The detail remains open and loads its tracks again. The pages and tracks requested
+// before the refresh are dropped.
 func TestRefresh(t *testing.T) {
 	t.Parallel()
 
@@ -341,8 +342,8 @@ func TestUpdateChanged(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestUpdateTabKey covers a tab's key closing the playlist detail, so the Playlists key goes back
-// to the listing.
+// TestUpdateTabKey covers a tab's key closing the playlist detail, which makes the Playlists key
+// go back to the listing.
 func TestUpdateTabKey(t *testing.T) {
 	t.Parallel()
 

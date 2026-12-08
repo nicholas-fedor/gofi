@@ -92,7 +92,7 @@ func TestLyricsNotes(t *testing.T) {
 		name string
 		// want is the note.
 		want string
-		// shown is what the view holds.
+		// shown is the lyrics the view has for the track.
 		shown words
 	}{
 		{name: "loading", shown: words{entry: 1, loaded: false}, want: "◐ loading lyrics"},
@@ -114,8 +114,8 @@ func TestLyricsNotes(t *testing.T) {
 	assert.Empty(t, nowViewWords(rows[7]), "nothing playing shows no note")
 }
 
-// TestRowsOf covers lines wrapped to the page's width, each piece naming its line, and a break
-// between verses taking one blank row.
+// TestRowsOf covers lines wrapped to the page's width, each piece with the index of its line,
+// and a break between verses taking one blank row.
 func TestRowsOf(t *testing.T) {
 	t.Parallel()
 

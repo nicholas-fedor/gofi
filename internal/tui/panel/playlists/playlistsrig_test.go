@@ -274,7 +274,7 @@ func ownModel(t *testing.T) (*rig.Rig, *playlists.Library) {
 // queuedEntries returns the entries of the tests' gofi playlist as gofi's own playlist with an ID
 // queues them.
 //
-// Each entry names the playlist as where it was queued from.
+// Each entry has the playlist as where it was queued from.
 //
 // Parameters:
 //   - id: the playlist's ID.
@@ -360,7 +360,7 @@ func TestOwnPlaylistPlay(t *testing.T) {
 
 // TestOwnPlaylistAdd covers a on the Playlists view's list of gofi's own playlists.
 //
-// It queues the entries that can still play. Each keeps its own album and names the playlist as
+// It queues the entries that can still play. Each has the album of its track, and the playlist as
 // where it was queued from.
 func TestOwnPlaylistAdd(t *testing.T) {
 	t.Parallel()

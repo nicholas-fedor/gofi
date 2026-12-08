@@ -38,8 +38,8 @@ const (
 	// helpTitle heads the view's keys in the help overlay.
 	helpTitle = "PLAYLISTS"
 	// countCells is how many cells the playlist count keeps free in the title. It is the cells the
-	// album count keeps, less the three Playlists is longer than Albums. So the toolbar keeps its
-	// place, as the boards show.
+	// album count keeps, less the three that "Playlists" is longer than "Albums". That way the
+	// toolbar keeps its place, as the boards show.
 	countCells = 3
 	// videosWidth is the width of the track or video count column, which holds 1,287 under its
 	// title.
@@ -54,7 +54,7 @@ const (
 	// loadingCopy follows style.GlyphLoading while the first playlists load, before the name of
 	// the source. No board shows it.
 	loadingCopy = " loading playlists from "
-	// noPlaylistsCopy is the one row of a listing that holds no playlists, such as gofi's before
+	// noPlaylistsCopy is the one row of a listing that has no playlists, such as gofi's before
 	// the first playlist or YouTube's with no account.
 	noPlaylistsCopy = "No playlists yet"
 )
@@ -71,7 +71,7 @@ const (
 //
 // It draws the playlist detail while it is open. Otherwise it draws the grid while it is on, or the
 // list, with the list and grid toggle and the source and sort pickers in the top border, and the
-// open menu over the panel. The sort picker names the order the source lists in. It changes
+// open menu over the panel. The sort picker shows the order the source lists in. It changes
 // nothing in the state: the update loop keeps the scroll position, and drawing only makes sure the
 // cursor row shows. A click on a row or a card selects it and a double-click opens it. A click on
 // the toggle shows the list or the grid, and one on a picker opens its menu.
@@ -110,7 +110,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 //
 // Returns:
 //   - style.Panel: the listing's panel as drawn, whose menus hold the pickers.
-//   - bool: whether the listing shows, rather than the detail.
+//   - bool: true when the listing shows and false when the detail does.
 func (s *State) panel(
 	cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, drawn *look, pal *style.Palette,
 ) (style.Panel, bool) {
@@ -225,10 +225,10 @@ func head(look *look, gridOn bool) *grid.Head {
 	return &grid.Head{Title: title, Menus: look.menus, CountCells: countCells, Grid: gridOn}
 }
 
-// ends returns the rows the view's listing shows where it holds no playlist.
+// ends returns the rows the view's listing shows where it has no playlist.
 //
-// They are the loading row, which names the source, and the row of a listing that holds none. The
-// row that creates a playlist after the last of gofi's own is one too.
+// They are the loading row, which includes the source's name, and the row of a listing that has
+// none. The row that creates a playlist after the last of gofi's own is one too.
 //
 // Parameters:
 //   - state: the view.
@@ -249,9 +249,9 @@ func ends(state *State) *grid.Ends {
 
 // columnsOf lays out the columns of the playlists table across the inside of a panel.
 //
-// The playlist and its owner sit as the Albums table lays out the album and the artist. The track
-// or video count and the length sit at the right edge, two cells apart. The length ends one cell
-// before the border. The playlist takes half the width left of the length, up to
+// The playlist and its owner are placed as the Albums table lays out the album and the artist. The
+// track or video count and the length are at the right edge, two cells apart. The length ends one
+// cell before the border. The playlist takes half the width left of the length, up to
 // [table.AlbumMaxWidth], and the owner follows it, up to [table.ArtistMaxWidth].
 //
 // Parameters:

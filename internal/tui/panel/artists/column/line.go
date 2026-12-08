@@ -50,7 +50,7 @@ func drawLine(cv *canvas.Canvas, col *Column, i int, pal *style.Palette) {
 	case line.Favorite:
 		cv.Text(area.Col, row, style.GlyphFavorite, markStyle(mark, pal), 1)
 	default:
-		// The marker cell stays blank.
+		// The marker cell is left blank.
 	}
 
 	for j, cell := range col.Cells[:min(len(col.Cells), len(line.Cells))] {
@@ -124,7 +124,7 @@ func drawNote(cv *canvas.Canvas, col, row, width int, note []style.Segment) {
 }
 
 // noteOf returns the note a line shows in place of a row. The loading note is the glyph and what
-// loads, as the Albums tab's is. The failure note names the key that loads the source again. The
+// loads, as the Albums tab's is. The failure note shows the key that loads the source again. The
 // notes for a source that cannot list its artists and for one that has none are dim, as a source
 // out of search is in the Search view.
 //
@@ -134,7 +134,7 @@ func drawNote(cv *canvas.Canvas, col, row, width int, note []style.Segment) {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []style.Segment: the note, or nil for a line that holds a row.
+//   - []style.Segment: the note, or nil for a line that shows a row.
 func noteOf(gap gapKind, loading string, pal *style.Palette) []style.Segment {
 	switch gap {
 	case GapLoading:

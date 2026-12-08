@@ -43,10 +43,10 @@ type fakeLineup struct {
 // The fake serves the add.
 var _ view.Lineup = (*fakeLineup)(nil)
 
-// errWindowLoad stands in for a source that cannot be reached.
+// errWindowLoad is the failure of a source that cannot be reached.
 var errWindowLoad = errors.New("connection refused")
 
-// Copy and sizes of the Artists board, which the add's progress shares the top border with.
+// Copy and sizes of the Artists board, whose top border also shows the progress of an add.
 const (
 	// boardAlbums is how many albums Massive Attack has on the Artists board.
 	boardAlbums = 5
@@ -104,8 +104,8 @@ func lineupOf(a *State) *fakeLineup {
 	return lineup
 }
 
-// addingTest returns an add over the Artists board's local files, in generation 1, where Massive
-// Attack's five albums each hold one track of their own.
+// addingTest returns an add over the Artists board's local files, in generation 1, where each of
+// Massive Attack's five albums has one track of its own.
 //
 // Returns:
 //   - *State: the add.
@@ -161,7 +161,7 @@ func pressKey(t *testing.T, a *State, files *library.ArtistsBrowser, row int) te
 	return a.StartAdd(&files.ArtistList[row], source.LocalKey, files, catalog.SortYear)
 }
 
-// step runs cmd, which must be one command, and returns its message without handing it on.
+// step runs a command, which must be one command, and returns its message without passing it on.
 //
 // Parameters:
 //   - t: the test.
@@ -177,7 +177,7 @@ func step(t *testing.T, cmd tea.Cmd) tea.Msg {
 	return cmd()
 }
 
-// land hands msg, which must be one of the add's answers, to the add.
+// land passes a message to the add, and fails the test unless it is an answer for the add.
 //
 // Parameters:
 //   - t: the test.
@@ -234,8 +234,8 @@ func progress(t *testing.T, a *State, width int) string {
 }
 
 // TestArtistAddSteps covers an artist's albums joining the queue one at a time, each once its
-// tracks load, in the order the Albums column lists them. The progress names the album being
-// added, and clears once the last has joined, with no message of its end.
+// tracks load, in the order the Albums column lists them. The progress shows which album is
+// being added. It clears once the last has joined, with no message of its end.
 func TestArtistAddSteps(t *testing.T) {
 	t.Parallel()
 

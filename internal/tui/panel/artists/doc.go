@@ -6,6 +6,7 @@
 // under the album cursor. They load page by page as the cursors move. Its keys and clicks move
 // between the columns and play an album or an album from a track. They also add an artist's
 // albums, an album or a track to the queue. It lists under the lineup's generation and reports
-// how each request went to it. It loads what a key acts on through the load its caller gives,
-// so the outcome sets the source's status. The caller draws the source picker's menu over it.
+// how each request went to it. It loads what a key acts on through the load its caller gives.
+// The outcome of that load sets the source's status. The caller draws the source picker's menu
+// over it.
 package artists

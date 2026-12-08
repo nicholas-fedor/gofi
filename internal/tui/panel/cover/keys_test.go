@@ -14,7 +14,7 @@ import (
 )
 
 // TestCoverKeySets covers the keys that close the Now playing and Settings views, and the keys
-// that reach the TUI past them.
+// those views leave to the TUI.
 func TestCoverKeySets(t *testing.T) {
 	t.Parallel()
 

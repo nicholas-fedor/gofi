@@ -20,13 +20,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// errLyrics stands in for a server that fails to give a track's lyrics.
+// errLyrics is the failure of a server that does not give a track's lyrics.
 var errLyrics = errors.New("lyrics refused")
 
 // sourcesOf finds the connections of a test, by key.
 type sourcesOf map[string]source.Connection
 
-// The fake stands in for the source list.
+// The fake takes the place of the source list.
 var _ Sources = sourcesOf(nil)
 
 // ByKey returns the connection with a key.
@@ -83,8 +83,8 @@ func settle(s *State, cmd tea.Cmd) {
 }
 
 // TestFetch covers the lyrics' fetch:
-//   - it waits for the lyrics page, and the details page asks for none.
-//   - the page asks once per track, and snapshots of the same track ask nothing more.
+//   - it waits for the lyrics page and does not start on the details page.
+//   - the page fetches once per track, and more snapshots of the same track start no fetch.
 //   - a new current track is asked for at its first snapshot.
 //   - lyrics that land after the track changed are dropped.
 func TestFetch(t *testing.T) {
@@ -131,12 +131,14 @@ func TestFetch(t *testing.T) {
 	assert.Equal(t, 2, asked)
 }
 
-// TestFetchOutcomes covers what the page holds after a fetch: a source without lyrics gives none
-// at once, a track its server no longer has gets none, and a failure is kept to show.
+// TestFetchOutcomes covers what the page has after a fetch:
+//   - a source without lyrics gives none at once.
+//   - a track its server no longer has gets none.
+//   - a failure is kept to show.
 func TestFetchOutcomes(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each source's answer with what the page holds.
+	// tests lists each source's answer with what the page then has.
 	tests := []struct {
 		// give answers the fetch, or is nil for a source without lyrics.
 		give func(context.Context, *catalog.Track) (catalog.Lyrics, error)
@@ -144,7 +146,7 @@ func TestFetchOutcomes(t *testing.T) {
 		wantErr error
 		// name names the case.
 		name string
-		// asks is how many fetches reach the source.
+		// asks is how many fetches the source receives.
 		asks int
 	}{
 		{name: "no lyrics capability", give: nil, wantErr: nil, asks: 0},

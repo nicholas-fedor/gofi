@@ -37,9 +37,10 @@ type columnBar struct {
 }
 
 // Click acts on a click of one of the Artists view's zones. A row moves the focus to its column
-// and selects it. That lists what the row holds in the next column, as moving the cursor there
-// does. A click on a picker opens its menu, which takes every click while it shows. A click on the
-// Artists column's title lists the artists by name, or runs that order the other way.
+// and selects it. The next column then lists the row's albums or tracks, as it does when the
+// cursor moves there. A click on a picker opens its menu, which takes every click while it shows.
+// A click on the Artists column's title lists the artists by name, or runs that order the other
+// way.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -184,7 +185,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}
 }
 
-// ScrollTo shows the window a press or a drag on a column's scrollbar asks for. The column's
+// ScrollTo shows the window a press or a drag on a column's scrollbar scrolls to. The column's
 // cursor and the focus stay where they are.
 //
 // Parameters:

@@ -26,7 +26,7 @@ import (
 
 // TestListKeys covers the keys of the list.
 //
-// The list keys move the cursor and load the pages it reaches. Enter opens the detail of the
+// The list keys move the cursor and load the pages it moves to. Enter opens the detail of the
 // playlist under the cursor. The view toggle key shows the grid, whose keys move between its cards.
 // The detail takes the keys while it shows, and esc closes it.
 func TestListKeys(t *testing.T) {
@@ -92,8 +92,8 @@ func TestRefreshKey(t *testing.T) {
 // TestAddFromList covers a and A on the list, which add the tracks of the playlist under the cursor
 // under the lineup's generation.
 //
-// Each names the playlist as where it was queued from. Nothing is added on a row still loading or
-// once the source is gone.
+// Each add records the playlist as where the tracks were queued from. The keys add nothing on a
+// row still loading or once the source is gone.
 func TestAddFromList(t *testing.T) {
 	t.Parallel()
 
@@ -300,8 +300,8 @@ func TestDelete(t *testing.T) {
 	assert.Nil(t, newRig(t, nil).s.delete(&row), "gofi keeps no playlists")
 }
 
-// assertDeleteAsk checks that msgs is the one ask before a playlist is deleted, naming the playlist
-// with its track count and length.
+// assertDeleteAsk checks that the messages are the one ask before a playlist is deleted, with the
+// playlist's title, track count and length.
 //
 // Parameters:
 //   - t: the test.

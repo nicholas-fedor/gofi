@@ -74,7 +74,8 @@ func (m *Menu) Open(rows []view.Row) tea.Cmd {
 // Land handles the outcomes of the menu's listing and adds.
 //
 // The listing of gofi's own playlists opens the menu while no other menu or dialog shows, or a
-// toast says it failed. A toast names an add, which also has gofi's own playlists listed again.
+// toast says it failed. An add shows a toast with its outcome, and one that went through also has
+// gofi's own playlists listed again.
 //
 // Parameters:
 //   - msg: the message.
@@ -191,8 +192,9 @@ func (m *Menu) request(row *view.Row) (addRequest, bool) {
 	}
 }
 
-// rowsRequest returns what the menu adds for rows: one row's request, or for several rows the
-// tracks of each in turn. A station and a station Browse found add nothing among several rows.
+// rowsRequest returns what the menu adds for rows. For one row it is the row's request. For
+// several rows it is the tracks of each row, in row order. A station and a station Browse found
+// add nothing among several rows.
 //
 // Parameters:
 //   - rows: the rows.

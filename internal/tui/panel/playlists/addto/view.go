@@ -29,8 +29,8 @@ const (
 	// addToTitleChrome is how many cells of the top border hold no title: the corners, the dash
 	// and the space on either side of it.
 	addToTitleChrome = 6
-	// addToRowChrome is how many cells of a row hold no name: the borders and a space on either
-	// side of it.
+	// addToRowChrome is how many cells of a row are not for the name: the borders and a space on
+	// either side of the name.
 	addToRowChrome = 4
 	// addToFixedRows is how many rows the menu takes beside its playlists: the borders, the rule
 	// and the row that creates a playlist.
@@ -39,7 +39,7 @@ const (
 
 // Draw draws the open menu under the row under the cursor, with its rows from the row's title.
 //
-// When the panel holds no room under the row, the menu goes over it. The menu holds the
+// When the panel has no room under the row, the menu goes over it. The menu lists the
 // playlists, a rule, and the row that creates a playlist in text-dim. It hides the cells under
 // it, and the cursor's row shows in the selection colors. A click on a row chooses it, and the
 // wheel moves the cursor.
@@ -135,12 +135,12 @@ func drawAddToRow(cv *canvas.Canvas, box *layout.Rect, line, index int, addTo *M
 // it.
 //
 // Parameters:
-//   - cv: the canvas the view drew on.
+//   - cv: the canvas, which the open view has drawn and marked.
 //   - panel: the main panel, including its border.
 //
 // Returns:
 //   - layout.Rect: the title's cell.
-//   - bool: whether the panel holds room for a menu.
+//   - bool: whether the panel has room for a menu.
 func cursorAnchor(cv *canvas.Canvas, panel *layout.Rect) (layout.Rect, bool) {
 	if panel.Width <= style.BorderCells+addToRowChrome || panel.Height <= style.BorderCells+addToFixedRows {
 		return layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}, false

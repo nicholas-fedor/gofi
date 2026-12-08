@@ -51,7 +51,7 @@ const (
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - position: how far the current track has played.
-//   - shown: the lyrics the view holds.
+//   - shown: the lyrics the view has for the track.
 //   - pal: the styles to draw with.
 func drawLyrics(cv *canvas.Canvas, inside *layout.Rect, position time.Duration, shown *words, pal *style.Palette) {
 	page := lyricsPage(inside)

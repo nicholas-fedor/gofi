@@ -76,8 +76,8 @@ func (s *State) noArtists() bool {
 }
 
 // emptyCount returns the count the Albums and Tracks headers show while nothing is picked in the
-// column left of them. It is 0 for a source without artists, so every header counts its column.
-// It is nothing otherwise.
+// column left of them. For a source without artists it is 0, and every header then shows the
+// count of its column. Otherwise it is nothing.
 //
 // Returns:
 //   - string: "0" or "".

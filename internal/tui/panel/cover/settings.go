@@ -119,7 +119,7 @@ func (c *Cover) openSettings(width, height int) tea.Cmd {
 // settingsLanded takes in what the Settings view read and wrote and the desktop check it ran.
 //
 // It also takes in a change of the scrobble links, which the view reads again. The view's failures
-// are logged whether it still shows or not. Each message lands in the view while it shows.
+// are logged whether it still shows or not. Each message is passed to the view while it shows.
 //
 // Parameters:
 //   - msg: the message.
@@ -148,7 +148,7 @@ func (c *Cover) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 
 // settingsAct opens the Sources view or scans the music folders, as a section asked.
 //
-// The dialog specs do what the sections ask that opens a dialog, such as the first run shown
+// The dialog specs handle the section actions that open a dialog, such as showing the first run
 // again.
 //
 // Parameters:

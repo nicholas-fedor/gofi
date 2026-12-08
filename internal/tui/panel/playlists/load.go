@@ -57,7 +57,7 @@ func (s *State) Choose(key string) tea.Cmd {
 //
 // The first time it opens, and when the source it listed is gone, it lists the first source of its
 // source menu. That is gofi's own playlists when gofi keeps them. Otherwise it keeps its listing
-// and asks for the pages still missing. It opens with the source and sort menus closed.
+// and requests the pages still missing. It opens with the source and sort menus closed.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
@@ -107,10 +107,10 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 
 // Update handles the messages of the Playlists view: the pages of playlists, the tracks of the
 // open detail, and how a change to gofi's own playlists went, which arrive whether the view shows
-// or not. A change that failed asks the TUI for a toast that points at the log. Either way the
-// view lists gofi's own playlists again, as it does after the playlists, the favorites or the plays
-// changed. A tab's key closes the playlist detail. Play next has the detail's track under the
-// cursor play right after what plays.
+// or not. A change that failed sends the TUI a request for a toast that points at the log. Either
+// way the view lists gofi's own playlists again, as it does after the playlists, the favorites or
+// the plays changed. A tab's key closes the playlist detail. Play next has the detail's track under
+// the cursor play right after what plays.
 //
 // Parameters:
 //   - msg: the message.

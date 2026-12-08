@@ -46,7 +46,8 @@ type Deps struct {
 	Toasts Notifier
 	// Log records the failures the toasts point at.
 	Log *zerolog.Logger
-	// Changed tells the TUI that a library changed, so the views that list it list it again.
+	// Changed returns the command that reports a library's change to the TUI. The views that show
+	// that library then list it again.
 	Changed func(kind changes.Kind) tea.Cmd
 	// Covered reports whether another menu or a dialog shows, which the menu does not open over.
 	Covered func() bool

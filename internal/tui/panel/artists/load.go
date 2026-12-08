@@ -24,7 +24,7 @@ type pageMsg struct {
 }
 
 // albumsMsg delivers one page of the picked artist's albums, or why it could not be loaded. Its
-// key carries the artist pick it was asked for.
+// key includes the artist pick the page was requested for.
 type albumsMsg struct {
 	list.PageMsg[catalog.Album]
 }
@@ -80,7 +80,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// askTracks returns the command that asks the listed source for the picked album's tracks,
+// askTracks returns the command that requests the picked album's tracks from the listed source,
 // under the pick's context.
 //
 // Returns:
@@ -235,7 +235,7 @@ func (s *State) loadArtists() tea.Cmd {
 
 // pickAlbum picks the album under the album cursor once it has loaded, and asks for its
 // tracks. A new pick empties the Tracks column and cancels the requests of the one before it.
-// The pick's requests derive from the artist pick's, so a new artist cancels them too.
+// A new artist cancels them too, since the pick's context derives from the artist pick's.
 //
 // Returns:
 //   - tea.Cmd: the command for the tracks, or nil when the pick stays or nothing is picked.
@@ -315,7 +315,8 @@ func (s *State) renew() tea.Cmd {
 		return nil
 	}
 
-	// The picks' requests ended with the generation before, so each pick asks under this one.
+	// The picks' requests ended with the generation before. Each pick makes its requests under
+	// this one.
 	s.artist.renew(ctx)
 	s.albums.Refresh(gen, func(held, album *catalog.Album) bool { return held.Ref == album.Ref })
 
@@ -354,8 +355,8 @@ func artistPager(lister source.ArtistBrowser, sort catalog.ArtistSort, reversed 
 	}
 }
 
-// pickKey returns the key the Albums column's listing carries: the source's key and the artist
-// pick. A page asked for an earlier pick is dropped, even one of the same artist.
+// pickKey returns the key of the Albums column's listing, which is made of the source's key and
+// the artist pick. A page requested for an earlier pick is dropped, even one of the same artist.
 //
 // Parameters:
 //   - key: the key of the listed source.

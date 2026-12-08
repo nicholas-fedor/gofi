@@ -22,14 +22,14 @@ import (
 
 // State is the Artists view's add of an artist's albums, which runs one add at a time.
 //
-// The albums join the queue one at a time, each once its tracks load. They join under a context
-// of the add's own, which a source switch or a stop ends. The fields of an add stay after it ends
-// until the next add starts.
+// The albums join the queue one at a time, each once its tracks load. Each add runs under its own
+// context, which a source switch or a stop ends. The fields of an add stay after it ends until the
+// next add starts.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
-	// ctx bounds the add's requests. It ends when the add stops or the generation changes. It is
-	// nil before the first add.
+	// ctx bounds the requests of the add. It ends when the add stops or the generation changes. It
+	// is nil before the first add.
 	ctx context.Context //nolint:containedctx // The add's steps stop together when it stops.
 	// browser lists the artist's albums and their tracks.
 	browser source.Browser
@@ -51,8 +51,8 @@ type State struct {
 	gen uint64
 	// added is how many albums have joined the queue.
 	added int
-	// seq counts the adds, which their answers carry, so the answers to an add that ended are
-	// dropped.
+	// seq counts the adds. Each answer has the count of the add it is for, and an answer for an add
+	// that ended is dropped.
 	seq uint64
 }
 
@@ -86,7 +86,7 @@ const (
 	addedCopy = " albums added"
 )
 
-// Copy of the artist add's progress, from the Artists adding board.
+// Copy of the progress of an artist's add, from the Artists adding board.
 const (
 	// addingCopy starts the progress, before the album being added.
 	addingCopy = "adding "
@@ -115,8 +115,8 @@ func New(lineup view.Lineup, player view.Player) *State {
 	}
 }
 
-// AddMenus returns the menus of the panel's top border with an add's progress before them, in
-// the accent and parted from them by a dim separator. The progress reads the album being added
+// AddMenus returns the menus of the panel's top border with the progress of an add before them,
+// in the accent and parted from them by a dim separator. The progress reads the album being added
 // and how many the artist has, as in "◐ adding 1 of 5 albums". Where that is too long for the
 // border, it reads "◐ 1 of 5", then "◐" alone. It shows once the artist's albums are listed.
 //
@@ -172,7 +172,7 @@ func (a *State) AddMenus(
 //   - msg: how the album's add went.
 //
 // Returns:
-//   - tea.Cmd: the add of the next album, or the add's end, or nil.
+//   - tea.Cmd: the add of the next album, or the end of the add, or nil.
 func (a *State) LandAdded(msg *AddedMsg) tea.Cmd {
 	if a.cancel == nil || msg.seq != a.seq {
 		return nil
@@ -201,15 +201,15 @@ func (a *State) LandAdded(msg *AddedMsg) tea.Cmd {
 	return a.addNext()
 }
 
-// LandListed takes in an add's albums and starts adding the first. An answer for an add that
-// stopped is dropped. The listing sets the source's status. A failure to list them ends the add,
-// and an artist with no albums ends it with nothing to tell.
+// LandListed takes in the albums of an add and starts adding the first. An answer for an add
+// that stopped is dropped. The listing sets the source's status. A failure to list them ends the
+// add, and an artist with no albums ends it with nothing to tell.
 //
 // Parameters:
 //   - msg: the albums, or why they could not be listed.
 //
 // Returns:
-//   - tea.Cmd: the add of the first album, or the add's end, or nil.
+//   - tea.Cmd: the add of the first album, or the end of the add, or nil.
 func (a *State) LandListed(msg *AddListedMsg) tea.Cmd {
 	if a.cancel == nil || msg.seq != a.seq {
 		return nil
@@ -274,7 +274,7 @@ func (a *State) StartAdd(
 	})
 }
 
-// addNext loads the tracks of the add's next album and hands them to the controller. An album
+// addNext loads the tracks of the next album to add and passes them to the controller. An album
 // with no tracks counts as added without a call.
 //
 // Returns:
@@ -304,7 +304,7 @@ func (a *State) addNext() tea.Cmd {
 	}
 }
 
-// endAdd ends the add on its way, which keeps the albums it added.
+// endAdd ends the add that is running. The albums it added remain in the queue.
 //
 // Parameters:
 //   - err: why it ended, or nil for a stop.
@@ -330,8 +330,8 @@ func (a *State) endAdd(err error) tea.Cmd {
 	return func() tea.Msg { return ended }
 }
 
-// failAdd ends the add after err. A failure that came from the add's own end, as a source switch
-// cancels it, is a stop.
+// failAdd ends the add after a failure. A failure that came from the end of the add itself, as
+// when a source switch cancels it, counts as a stop.
 //
 // Parameters:
 //   - err: why the add could not go on.

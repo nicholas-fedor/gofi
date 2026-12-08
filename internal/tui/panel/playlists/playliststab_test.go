@@ -35,7 +35,7 @@ const (
 	listLabel = "≡ List"
 	// gridLabel is the toolbar's button that shows the playlists as a grid of cards.
 	gridLabel = "▦ Grid"
-	// otherToast is the title of a toast a test asks for, which asks for no dialog.
+	// otherToast is the title of a toast a test sends, which requests no dialog.
 	otherToast = "Other news"
 	// renameTitle is the title of the Rename playlist dialog.
 	renameTitle = "Rename playlist"
@@ -122,7 +122,7 @@ func TestPlaylistDetailButtons(t *testing.T) {
 }
 
 // TestPlaylistDetailPlayNext covers Play next in the context menu of a playlist's video, which
-// has that video play right after what plays, as an item that names the playlist.
+// has that video play right after what plays, as an item queued from the playlist.
 func TestPlaylistDetailPlayNext(t *testing.T) {
 	t.Parallel()
 
@@ -235,8 +235,8 @@ func TestOwnLists(t *testing.T) {
 // TestFoundPlaylist covers a playlist the search found, which loads from its own source through the
 // TUI's playlist load.
 //
-// It names the playlist when its tracks do not load. The search reaches each source by key, and no
-// source for a key the TUI does not list.
+// When its tracks do not load, the toast reads "Could not load playlist". The load finds each
+// source by key, and finds none for a key the TUI does not list.
 func TestFoundPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -272,10 +272,10 @@ func TestFoundPlaylist(t *testing.T) {
 	})
 }
 
-// TestPlaylistsMsgs covers the view's dialog asks the TUI routes.
+// TestPlaylistsMsgs covers the TUI routing the view's requests for a dialog.
 //
-// A message that asks for no dialog is left to the others. A toast is such a message, and it shows
-// until its timer runs. An ask while gofi keeps no playlists opens no dialog.
+// A message that requests no dialog is left to the others. A toast is such a message, and it shows
+// until its timer runs. A request while gofi keeps no playlists opens no dialog.
 func TestPlaylistsMsgs(t *testing.T) {
 	t.Parallel()
 

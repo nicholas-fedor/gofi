@@ -130,7 +130,7 @@ func (s *State) Typing() bool {
 	return false
 }
 
-// close closes the playlist detail, so the listing shows again.
+// close closes the playlist detail, which shows the listing again.
 func (s *State) close() {
 	s.detail = nil
 }
@@ -177,7 +177,8 @@ func (s *State) tracks() iter.Seq[catalog.Track] {
 }
 
 // keepRow gives the open playlist detail the playlist's row as a new listing gives it, such as a
-// gofi playlist renamed by a command. So the detail's title and the breadcrumb follow.
+// gofi playlist renamed by a command. The detail's title and the breadcrumb then follow the new
+// row.
 func (s *State) keepRow() {
 	open := s.detail
 	if open == nil {

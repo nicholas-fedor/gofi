@@ -79,7 +79,7 @@ func newFakeLister() *fakeLister {
 // playlistsRig builds a 120x36 rig over the board's local albums and a YouTube source that lists
 // playlists alone.
 //
-// The local files are active, with their first page landed. Both search through a searcher that
+// The local files are active, with their first page loaded. Both search through a searcher that
 // finds nothing. It is called inside a synctest bubble.
 //
 // Parameters:
@@ -97,7 +97,7 @@ func playlistsRig(t *testing.T, lister *fakeLister) *rig.Rig {
 // playlistsRigWith builds a 120x36 rig over the local files, more sources and gofi's own
 // playlists, with the kinds of source the drivers declare.
 //
-// The local files are active, with their first page landed. It is called inside a synctest bubble.
+// The local files are active, with their first page loaded. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -280,13 +280,13 @@ func playlistTitles(lister *fakeLister) []string {
 
 // detailed reports whether the Playlists view shows a playlist's detail.
 //
-// The detail's breadcrumb names the playlist after the view.
+// The detail's breadcrumb shows the playlist after the view.
 //
 // Parameters:
 //   - r: the rig.
 //
 // Returns:
-//   - bool: whether the breadcrumb names a playlist.
+//   - bool: whether the breadcrumb shows a playlist.
 func detailed(r *rig.Rig) bool {
 	return strings.Contains(r.Lines()[0], "gofi › Playlists › ")
 }
@@ -398,7 +398,7 @@ func selected(t *testing.T, r *rig.Rig, texts ...string) []string {
 //   - fg: the color.
 //
 // Returns:
-//   - bool: whether the cell's foreground is fg.
+//   - bool: whether the cell's foreground is that color.
 func drawnIn(t *testing.T, r *rig.Rig, col, row int, fg color.Color) bool {
 	t.Helper()
 

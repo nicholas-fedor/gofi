@@ -34,7 +34,7 @@ func (c *Cover) LeaveSearch() {
 //
 // The Albums, Artists and Tracks views find albums, artists and tracks of the active source alone.
 // The Playlists view finds playlists of the source it lists. gofi's own playlists have no find,
-// since no search reaches them. Every other view has none either.
+// since no search covers them. Every other view has none either.
 //
 // Returns:
 //   - bool: whether the open view has a find, which opened.
@@ -62,7 +62,7 @@ func (c *Cover) OpenSearch() {
 
 // SearchMsg handles the key presses and the pastes while the Search view shows.
 //
-// The view's other messages reach it as one of the TUI's views.
+// The view receives its other messages as one of the TUI's views.
 //
 // Parameters:
 //   - msg: the message.
@@ -133,7 +133,8 @@ func (c *Cover) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 }
 
-// findKind returns the kind of match a find in a view asks for, which is the kind the view lists.
+// findKind returns the kind of match a find in a view searches for, which is the kind the view
+// lists.
 //
 // Parameters:
 //   - open: the open view.

@@ -26,7 +26,7 @@ import (
 
 // listedSource is a source the Playlists view lists: its key, its display name and its playlists.
 type listedSource struct {
-	// Lists lists the source's playlists and their tracks.
+	// Lists is the browser of the source's playlists and their tracks.
 	Lists source.PlaylistBrowser
 	// Warm knows which of the source's tracks cannot play, or is nil for a source that never
 	// finds out ahead of playing.
@@ -71,8 +71,8 @@ type Deps struct {
 	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
 	// update loop: items loads them as queue items, and act hands them to the controller.
 	//
-	// The command reports how both went for the source with key in the lineup's generation gen. It
-	// names the playlist when its tracks do not load.
+	// The command reports how both went for the source with key in the lineup's generation gen.
+	// When the tracks do not load, the failure shows as "Could not load playlist".
 	Load view.Loader
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
 	SourceName func(key string) string
@@ -96,7 +96,7 @@ type State struct {
 	deps Deps
 	// ctx bounds the requests of the current generation.
 	ctx context.Context //nolint:containedctx // A generation's requests stop together when the next one starts.
-	// rt is how the view reaches the lineup, the player, the clock and the TUI.
+	// rt is the view's access to the lineup, the player, the clock and the TUI.
 	rt *view.Runtime
 	// cancel ends ctx.
 	cancel context.CancelFunc
@@ -310,7 +310,7 @@ func (s *State) bump() {
 //
 // Returns:
 //   - [context.Context]: bounds the generation's requests. It ends at the next bump.
-//   - uint64: the generation, which answers carry so stale ones can be dropped.
+//   - uint64: the generation, which each answer includes so that stale ones can be dropped.
 func (s *State) generation() (context.Context, uint64) {
 	return s.ctx, s.gen
 }
@@ -331,8 +331,8 @@ func (s *State) name(src *listedSource) {
 	s.playlists.Trail(trail)
 }
 
-// noted sets the status of a source from the outcome of a call the view made for it. The call
-// runs under the view's own generation, so the status goes in under the lineup's current
+// noted sets the status of a source from the outcome of a call the view made for it. Since the
+// call runs under the view's own generation, the status is reported under the lineup's current
 // generation.
 //
 // Parameters:
@@ -344,8 +344,9 @@ func (s *State) noted(key string, err error) {
 	s.rt.Lineup.Report(gen, key, err)
 }
 
-// show lists another source from its first playlist. It names the source and empties the
-// listing, the cursor and the scroll position. It closes the detail and starts a new generation.
+// show lists another source from its first playlist. It records the source's key and name and
+// empties the listing, the cursor and the scroll position. It closes the detail and starts a new
+// generation.
 // gofi's own playlists end with the row that creates one.
 //
 // Parameters:

@@ -120,12 +120,13 @@ func (s *State) columnOf(pane pane, area *layout.Rect, playing *queue.Item) colu
 
 // Draw draws the Artists panel. Side by side, it shows the artists of the source, the albums of
 // the artist under the artist cursor and the tracks of the album under the album cursor. The top
-// border holds the source picker once the view lists a source, after an artist's add's progress
-// while one runs. The column in focus has the accent header and rule and the selection on its
-// cursor row. The columns left of it keep their cursor row on the alternate surface, and the
-// columns right of it show no cursor. It changes nothing in state: drawing only makes sure each
-// cursor row shows. A click on a row selects it in its column, a double-click acts on it as enter
-// does, and a click on the source picker opens the source menu, which hangs over the panel.
+// border shows the source picker once the view lists a source. While an artist's add runs, its
+// progress comes before the picker. The column in focus has the accent header and rule and the
+// selection on its cursor row. The columns left of it keep their cursor row on the alternate
+// surface, and the columns right of it show no cursor. It changes nothing in state: drawing only
+// makes sure each cursor row shows. A click on a row selects it in its column, a double-click
+// acts on it as enter does, and a click on the source picker opens the source menu, which hangs
+// over the panel.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -283,7 +283,7 @@ func TestNowPlayingInModel(t *testing.T) {
 
 		assert.Nil(t, pressed(t, r, keymap.Right), "right seeks")
 
-		// The mock expects no Add, so a key that reached the hidden tab fails the test.
+		// The mock expects no Add. A key that the hidden tab handled would fail the test.
 		assert.Nil(t, pressed(t, r, "a"))
 
 		r.Press(keymap.Esc)
@@ -434,7 +434,7 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 		r.Press(panelview.TabSources.Key(), "j", "x")
 		require.Contains(t, r.Frame(), removeTitle)
 
-		// The toast's timer is left unrun, so only a key could take the toast away.
+		// The toast's timer does not run here. Only a key could take the toast away.
 		r.Update(ask.ToastMsg{Err: nil, Title: ask.PlayTitle, Body: ask.LogBody, Kind: ask.Error})
 		require.Equal(t, 1, strings.Count(r.Frame(), ask.PlayTitle))
 

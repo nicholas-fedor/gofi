@@ -54,8 +54,8 @@ func TestListingAccessors(t *testing.T) {
 	assert.False(t, r.s.detailed())
 }
 
-// TestMarked covers the keys the view asks the favorites about: none before a detail opens, then
-// the detail's tracks.
+// TestMarked covers the keys the view gives its caller to look up in the favorites. It gives none
+// before a detail opens, then the detail's tracks.
 func TestMarked(t *testing.T) {
 	t.Parallel()
 
@@ -102,8 +102,8 @@ func TestPlace(t *testing.T) {
 
 // TestFocused covers the row under the detail's cursor that the favorite and add to playlist keys
 // act on. It is a playlist's track, a favorite of Favorites with its kind, or a play of Recently
-// played. A play is a station's for a station. There is none on the listing or past the loaded
-// rows.
+// played. A play is a station's for a station. The view reports none on the listing or past the
+// loaded rows.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 
@@ -152,7 +152,7 @@ func TestFocused(t *testing.T) {
 	assert.Equal(t, "Teardrop", row.Play.Title)
 }
 
-// TestAlbumOf covers the row a playlist lands as: its title, its owner in the artist's place,
+// TestAlbumOf covers the row a playlist lists as: its title, its owner in the artist's place,
 // and its count and length in the album's.
 func TestAlbumOf(t *testing.T) {
 	t.Parallel()
@@ -229,7 +229,7 @@ func lastSort(t *testing.T, lister *playlists.PlaylistLister) catalog.PlaylistSo
 //     takes the count column's title, Tracks or Videos.
 //   - a choice lists the source again from the top in the order chosen, in a new generation that
 //     drops the pages of the order before. Choosing the order in use again runs it the other way
-//     and back, and the source's own order never turns around.
+//     and back. The source's own order does not turn around.
 //   - a source that does not offer the order chosen lists in its default. One that offers it
 //     lists in it, and the choice stays for the session.
 //   - the menu offers nothing while the playlist detail shows, which leaves ctrl+o to the TUI.

@@ -102,8 +102,8 @@ func TestListZones(t *testing.T) {
 	}
 }
 
-// TestScrollTo covers a press or a drag on the list's scrollbar, which shows the window it asks
-// for with the cursor left on its playlist. The window of another bar is not the view's, and while a
+// TestScrollTo covers a press or a drag on the list's scrollbar, which shows the window it scrolls
+// to with the cursor left on its playlist. The window of another bar is not the view's, and while a
 // detail shows, a window of the list's bar goes to the detail, which does not take it.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
@@ -128,8 +128,8 @@ func TestScrollTo(t *testing.T) {
 }
 
 // TestScrollToGrid covers a press or a drag on the grid's scrollbar, in a panel one card row tall.
-// The grid shows the card rows from the one nearest the row the bar asks for, and the cursor stays
-// on its playlist.
+// The grid shows the card rows from the one nearest the row the bar scrolls to, and the cursor is
+// left on its playlist.
 func TestScrollToGrid(t *testing.T) {
 	t.Parallel()
 

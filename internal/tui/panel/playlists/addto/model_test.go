@@ -161,9 +161,9 @@ func TestAddToPlaylist(t *testing.T) {
 	assert.Equal(t, "Dummy · 11 tracks", msg.Body)
 }
 
-// TestAddToNewPlaylist covers picking the row that creates a playlist, which asks for the New
-// playlist dialog with what follows it: the add of the request, so the playlist it creates takes
-// the track.
+// TestAddToNewPlaylist covers picking the row that creates a playlist. The pick requests the New
+// playlist dialog with the step that follows it, which adds the request to the playlist the dialog
+// creates.
 func TestAddToNewPlaylist(t *testing.T) {
 	t.Parallel()
 
@@ -183,8 +183,8 @@ func TestAddToNewPlaylist(t *testing.T) {
 	assert.Equal(t, "Late Night", added.Name, "the new playlist takes the track")
 }
 
-// TestAddFails covers an add that does not go through: the items that do not load, and the
-// playlist that does not take them, each of which the outcome carries.
+// TestAddFails covers an add that does not go through, when the items do not load and when the
+// playlist does not take them. The outcome has the failure of each.
 func TestAddFails(t *testing.T) {
 	t.Parallel()
 
@@ -211,7 +211,7 @@ func TestAddFails(t *testing.T) {
 // TestLandListed covers the playlists landing for the menu.
 //
 // Playlists that do not list show the failure's toast. Playlists that list while another menu or a
-// dialog covers the screen open nothing. A menu over no library adds nothing on enter.
+// dialog covers the screen open nothing. Enter in a menu that has no library adds nothing.
 func TestLandListed(t *testing.T) {
 	t.Parallel()
 

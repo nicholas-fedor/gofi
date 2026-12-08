@@ -84,7 +84,8 @@ func (c *Cover) playingListKey(key string) (tea.Cmd, bool) {
 //
 // The view takes its own keys. Esc with no preview to put back and the settings key close it. The
 // keys that open another view close it too and put back a preview that was not kept. Then they
-// open that view. The global and playback keys reach the TUI, and every other key does nothing.
+// open that view. The global and playback keys are left to the TUI, and every other key does
+// nothing.
 //
 // Parameters:
 //   - key: the key press.
@@ -115,9 +116,10 @@ func (c *Cover) settingsKey(key string, width, height int) (tea.Cmd, bool) {
 
 // nowPlayingKey handles a key press for the Now playing view.
 //
-// The view key opens the view, and while it shows, the view key and esc close it. Only the global
-// and playback keys reach the TUI past the open view, so the hidden tab's list keys do nothing.
-// The keys that open another view or the source menu close the view first and then reach the TUI.
+// The view key opens the view, and while it shows, the view key and esc close it. The open view
+// leaves only the global and playback keys to the TUI, and the hidden tab's list keys do nothing.
+// The keys that open another view or the source menu close the view first and are then left to
+// the TUI.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -164,8 +166,8 @@ func coverLeaves(key string) bool {
 	}
 }
 
-// coverPasses reports whether a key reaches the TUI while the Now playing or the Settings view
-// covers the open tab, as the keymap board's global and playback keys do.
+// coverPasses reports whether a key is left to the TUI while the Now playing or the Settings view
+// covers the open tab, as the keymap board's global and playback keys are.
 //
 // Parameters:
 //   - key: the key press.

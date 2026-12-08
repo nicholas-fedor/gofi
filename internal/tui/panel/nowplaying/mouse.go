@@ -60,7 +60,7 @@ type pageZone struct {
 }
 
 // Click acts on a click on a link or a page button of the view. A page button shows its page, and
-// a link asks the TUI to open what it names:
+// a link sends the TUI a request to open what it links to:
 //   - the artist opens the artist's albums, and the album line the album's detail on the track.
 //   - the Source row opens the Sources view on the source's card.
 //   - the Scrobble row opens the Settings view at Scrobbling.
@@ -173,8 +173,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 }
 
 // markInfo marks the current track's title with the zone whose right click opens the menu of what
-// plays, and its artist and album lines with the links that open them, when its source names their
-// refs.
+// plays, and its artist and album lines with the links that open them, when its source gives
+// their refs.
 //
 // Parameters:
 //   - cv: the canvas to mark.

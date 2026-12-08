@@ -24,7 +24,7 @@ import (
 //   - a track gain the clip limit lowered.
 //   - a fallback gain with no peak.
 //   - a gain cut before the panel's end.
-//   - no row while ReplayGain is off, so the rows below it move up.
+//   - no row while ReplayGain is off, and the rows below it move up.
 func TestNowPlayingViewGain(t *testing.T) {
 	t.Parallel()
 
@@ -280,10 +280,10 @@ func TestNowPlayingViewScrobbleColors(t *testing.T) {
 	}
 }
 
-// TestScrobbleLegend covers the Scrobble row in each state the scrobble legend board draws, with
-// both services in the one state:
+// TestScrobbleLegend covers the Scrobble row in each state drawn on the board of the scrobble
+// legend, with both services in the one state:
 //   - the mark in its color.
-//   - the label dim twelve cells before the first mark.
+//   - the dim label, which starts twelve cells before the first mark.
 //   - each name muted one cell after its mark.
 //   - two cells between a name and the next mark.
 func TestScrobbleLegend(t *testing.T) {

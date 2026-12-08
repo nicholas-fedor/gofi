@@ -64,7 +64,7 @@ var controls = map[string]int{
 
 // TestNowViewSource covers the source line of the Now playing view.
 //
-// Each case names one of these sources:
+// Each case has one of these sources:
 //   - a server the sidebar lists with its host.
 //   - a source the sidebar lists without a host, such as the local files.
 //   - a source the sidebar does not list, such as a radio station, which shows its kind.
@@ -112,7 +112,7 @@ func TestNowViewSource(t *testing.T) {
 //
 // A key the view takes leaves the TUI as it was before the key. A key the view passes on leaves
 // the TUI as the same key leaves it without the view. Each key acts on the TUI without the view,
-// so the two outcomes differ.
+// which makes the two outcomes differ.
 //
 // The Search and Settings views cover the main panel and its title. Once the covering view closes
 // again, the frame matches the one a TUI without the Now playing view shows, so a Now playing view
@@ -212,13 +212,13 @@ func TestNowPlayingKey(t *testing.T) {
 	}
 }
 
-// TestFollowOutput covers the device a snapshot names reaching the Output row of the Now playing
-// view while Settings is open.
+// TestFollowOutput covers the Output row of the Now playing view taking the device of a snapshot
+// that arrives while Settings is open.
 //
-// A switch to another rate, as an output that follows the tracks' rates makes, reaches it too. A
-// snapshot that names no device leaves it as it is.
+// The row takes a switch to another rate too, as an output that follows the tracks' rates makes. A
+// snapshot without a device leaves the row as it is.
 //
-// The open Settings view names the device on its own Output row. Opened again, it names the
+// The open Settings view shows the device on its own Output row. Opened again, it shows the
 // device the Now playing view keeps for its Output row.
 func TestFollowOutput(t *testing.T) {
 	t.Parallel()
@@ -245,7 +245,7 @@ func TestFollowOutput(t *testing.T) {
 	})
 }
 
-// menuSources returns the sources the source menu boards list.
+// menuSources returns the sources listed on the boards of the source menu.
 //
 // The sources stand as follows:
 //   - the local files, connected.
@@ -298,7 +298,7 @@ func menuSources() []source.Connection {
 //   - j moves to the next album.
 //   - a adds an album to the queue.
 //   - a second source, which ] switches to.
-//   - the controller answers every call.
+//   - the controller accepts every call.
 //
 // Parameters:
 //   - t: the test, inside a synctest bubble.
@@ -356,15 +356,15 @@ func press(r *rig.Rig, key string) bool {
 	return quit
 }
 
-// noteQuit returns a command that runs cmd and sets quit when cmd or a command it batches quits
-// the TUI.
+// noteQuit returns a command that runs another command and sets a flag when that command, or one
+// it batches, quits the TUI.
 //
 // Parameters:
 //   - cmd: the command, or nil.
 //   - quit: set when the command quits.
 //
 // Returns:
-//   - tea.Cmd: the wrapping command, or nil when cmd is nil.
+//   - tea.Cmd: the wrapping command, or nil for a nil command.
 func noteQuit(cmd tea.Cmd, quit *bool) tea.Cmd {
 	if cmd == nil {
 		return nil
