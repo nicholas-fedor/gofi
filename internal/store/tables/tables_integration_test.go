@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package store_test
+package tables_test
 
 import (
 	"io/fs"
@@ -81,7 +81,7 @@ func TestTablesHaveOwners(t *testing.T) {
 func TestTablesQueriedByOwners(t *testing.T) {
 	t.Parallel()
 
-	root, err := filepath.Abs("..")
+	root, err := filepath.Abs(filepath.Join("..", ".."))
 	require.NoError(t, err)
 
 	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
