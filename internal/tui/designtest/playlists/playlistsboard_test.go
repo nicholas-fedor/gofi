@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
@@ -40,7 +41,40 @@ func TestPlaylistsBoards(t *testing.T) {
 	assert.Equal(t, liked[PlayingVideo].Ref, item.Ref)
 	assert.Equal(t, LikedRef, item.From.Ref)
 
-	for _, entry := range ServerPlaylistPlayback().Queue {
+	for _, entry := range TripHopPlayback(designtest.ServerKey).Queue {
 		assert.Equal(t, tripHopRef, entry.Item.From.Ref)
 	}
+
+	assert.Equal(t, roadTripRef, server[4].Ref)
+	assert.Equal(t, []string{"Sunday Morning", "Road Trip 2026", "Kitchen Disco", "Running", starredJazz},
+		readOnlyTitles(server), "sarah's playlists and the smart one are read-only")
+
+	plex := PlexPlaylistRows("plex:2")
+	require.Len(t, plex, ServerPlaylists)
+	assert.Empty(t, plex[0].Owner, "Plex names no owners")
+	assert.True(t, plex[7].Smart)
+	assert.True(t, plex[10].Smart)
+
+	road := RoadTripTracks()
+	require.Len(t, road, RoadTripCount)
+	assert.Equal(t, designtest.ServerKey, road[0].Source)
+
+	road2026 := RoadTripPlayback()
+	item, ok = road2026.CurrentItem()
+	require.True(t, ok)
+	assert.Equal(t, road[PlayingVideo].Ref, item.Ref)
+	assert.Equal(t, catalog.Origin{Source: designtest.ServerKey, Ref: roadTripRef}, item.From)
+}
+
+// readOnlyTitles returns the titles of the read-only playlists among rows, in order.
+func readOnlyTitles(rows []catalog.Playlist) []string {
+	var titles []string
+
+	for i := range rows {
+		if rows[i].ReadOnly {
+			titles = append(titles, rows[i].Title)
+		}
+	}
+
+	return titles
 }

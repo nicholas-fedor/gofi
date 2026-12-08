@@ -82,6 +82,9 @@ const (
 	Unavailable = "unavailable"
 )
 
+// tagGap is the space between a row's first value and its tag.
+const tagGap = 2
+
 // DrawValue draws a value in the column on a row, cut to the column's width and right-aligned
 // within it when the column is.
 //
@@ -99,6 +102,30 @@ func (c Column) DrawValue(cv *canvas.Canvas, row int, text string, paint canvas.
 	}
 
 	cv.Text(start, row, text, paint, c.Width)
+}
+
+// drawTagged draws a value in the column on a row with a tag two cells after it.
+//
+// Where both do not fit, the value is cut short with an ellipsis and the tag shows in full. A
+// column too narrow for the tag draws the value alone.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - row: the row.
+//   - text: the value.
+//   - tag: the tag.
+//   - paint: the value's style.
+//   - tagPaint: the tag's style.
+func (c Column) drawTagged(cv *canvas.Canvas, row int, text, tag string, paint, tagPaint canvas.Style) {
+	room := c.Width - tagGap - canvas.Width(tag)
+	if room <= 0 {
+		c.DrawValue(cv, row, text, paint)
+
+		return
+	}
+
+	written := cv.Text(c.Col, row, canvas.Fit(text, room), paint, room)
+	cv.Text(c.Col+written+tagGap, row, tag, tagPaint, c.Width-written-tagGap)
 }
 
 // Draw draws the header, the rule and the visible rows of a table inside an area. A right-aligned

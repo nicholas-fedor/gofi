@@ -120,6 +120,35 @@ func TestDrawTitle(t *testing.T) {
 	assert.Equal(t, "Mezza… *", cv.Plain())
 }
 
+// TestDrawMeta covers the meta row in text-muted, then its mark in text-dim after the row's
+// separator. A row with no meta shows the mark alone, and one with no mark shows the meta alone.
+func TestDrawMeta(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+
+	for _, tc := range []struct {
+		name, meta, mark, want string
+	}{
+		{name: "both", meta: "88 tracks", mark: "read-only", want: "88 tracks  ·  read-only "},
+		{name: "mark alone", meta: "", mark: "smart", want: "smart                   "},
+		{name: "meta alone", meta: "88 tracks", mark: "", want: "88 tracks               "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cv := canvas.New(24, 1, pal.Base)
+			drawMeta(cv, 0, 0, 24, &Page{Meta: tc.meta, Mark: tc.mark}, pal)
+			assert.Equal(t, tc.want, cv.Plain())
+		})
+	}
+
+	cv := canvas.New(24, 1, pal.Base)
+	drawMeta(cv, 0, 0, 24, &Page{Meta: "88 tracks", Mark: "read-only"}, pal)
+	assert.Equal(t, pal.Muted, cv.StyleAt(11, 0), "the separator is the meta's")
+	assert.Equal(t, pal.Dim, cv.StyleAt(14, 0), "the mark is dim")
+}
+
 // TestTile covers the size of a detail's cover, from the board.
 func TestTile(t *testing.T) {
 	t.Parallel()

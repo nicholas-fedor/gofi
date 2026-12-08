@@ -190,7 +190,7 @@ After you switch source or refresh, the first key only lists the new tracks, so 
 
 `4` opens Playlists, the playlists of one source: gofi's own lists, a Navidrome, Subsonic, Jellyfin or Plex server's, or a YouTube or SoundCloud account's. The first time it opens, it shows gofi's own: [Favorites](#favorites) and [Recently played](#recently-played) first, then your own [playlists](/playback/playlists/), then `+ New playlist`. The panel's title counts them, such as `Playlists 14`, and its bottom border shows which rows are in view. Neither counts `+ New playlist`.
 
-The list has the columns **Playlist**, **Owner**, **Tracks** and **Length**, with **Videos** in place of **Tracks** for YouTube. A playlist whose count or length the source does not give leaves that cell blank. Favorites counts its favorite tracks and their length, and Recently played its plays. A `▶` marks the playlist that is playing. The grid, on `v` or the **Grid** button, shows each playlist's cover with its count below, such as `412 videos`. `ctrl+o`, or a click on the sort picker, opens the sort menu. It offers only the orders the open source can list in, and its first entry is the default:
+The list has the columns **Playlist**, **Owner**, **Tracks** and **Length**, with **Videos** in place of **Tracks** for YouTube. A playlist whose count or length the source does not give leaves that cell blank. Favorites counts its favorite tracks and their length, and Recently played its plays. A `▶` marks the playlist that is playing. A server's playlist that you cannot change has a mark after its name, in dim text. A Plex smart playlist reads `smart`, since Plex fills it by its rules. A playlist another user owns, or a Navidrome smart playlist, reads `read-only`. The grid, on `v` or the **Grid** button, shows each playlist's cover with its count below, such as `412 videos`, or its mark in place of the count. `ctrl+o`, or a click on the sort picker, opens the sort menu. It offers only the orders the open source can list in, and its first entry is the default:
 
 | Source                                         | Orders                                              |
 |------------------------------------------------|-----------------------------------------------------|
@@ -233,7 +233,7 @@ A server's, YouTube's or SoundCloud's playlists are read live and read-only. gof
 
 ## Playlist Detail
 
-`enter` on a playlist opens its detail, with its cover, its name, its owner, its count and its length in hours and minutes, such as `412 videos  ·  27 h 48 min`, the **▶ Play**, **⇄ Shuffle** and **+ Add to queue** buttons, and its tracks with their artists, or a YouTube playlist's videos with their channels. The header reads `gofi › Playlists ›` and the playlist's name, and the bottom border the range in view, such as `1–15 of 412`.
+`enter` on a playlist opens its detail, with its cover, its name, its owner, its count and its length in hours and minutes, such as `412 videos  ·  27 h 48 min`, and its mark after them, as in `88 tracks  ·  5 h 56 min  ·  read-only`, the **▶ Play**, **⇄ Shuffle** and **+ Add to queue** buttons, and its tracks with their artists, or a YouTube playlist's videos with their channels. The header reads `gofi › Playlists ›` and the playlist's name, and the bottom border the range in view, such as `1–15 of 412`.
 
 | Key      | Does                                                                    |
 |----------|-------------------------------------------------------------------------|

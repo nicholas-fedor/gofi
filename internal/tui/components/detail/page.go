@@ -36,6 +36,9 @@ type Page struct {
 	ArtistLink any
 	// Meta is the meta row, such as the year, the genre, the track count and the length.
 	Meta string
+	// Mark ends the meta row after its separator, in text-dim, such as a playlist's read-only
+	// mark, or is "" for none.
+	Mark string
 	// Encoding is the format the tracks share, as [caption.Encoding] names it.
 	Encoding string
 	// Hint names the keys of the detail at the right of the title row, ending with BackHint.
@@ -165,7 +168,7 @@ func drawHead(cv *canvas.Canvas, inner *layout.Rect, page *Page, pal *style.Pale
 		cv.Mark(col, inner.Row+artistRow, written, 1, page.ArtistLink)
 	}
 
-	cv.Text(col, inner.Row+metaRow, canvas.Fit(page.Meta, end-col), pal.Muted, -1)
+	drawMeta(cv, col, inner.Row+metaRow, end-col, page, pal)
 	cv.Text(col, inner.Row+formatRow, canvas.Fit(page.Encoding, end-col), pal.Dim, -1)
 
 	buttons := []style.Segment{
@@ -207,6 +210,25 @@ func drawTitle(cv *canvas.Canvas, col, row, width int, page *Page, pal *style.Pa
 
 	written := cv.Text(col, row, canvas.Fit(page.Title, width-layout.Margin), pal.Title, -1)
 	cv.Text(col+written+1, row, style.GlyphFavorite, pal.Accent, 1)
+}
+
+// drawMeta draws a detail's meta row in text-muted, then its mark in text-dim.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the row's first column.
+//   - row: the canvas row.
+//   - width: the most cells the row may take.
+//   - page: the page, whose meta and mark show.
+//   - pal: the styles to draw with.
+func drawMeta(cv *canvas.Canvas, col, row, width int, page *Page, pal *style.Palette) {
+	line := page.Meta
+	if line != "" && page.Mark != "" {
+		line += MetaSeparator
+	}
+
+	written := cv.Text(col, row, canvas.Fit(line, width), pal.Muted, -1)
+	cv.Text(col+written, row, canvas.Fit(page.Mark, width-written), pal.Dim, -1)
 }
 
 // Art returns the art tile of a detail's cover, which loads for the main panel's background.

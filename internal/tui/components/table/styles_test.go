@@ -36,8 +36,8 @@ func TestCursorStyles(t *testing.T) {
 
 	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), styles.Primary)
 	assert.Equal(t, Styles{
-		Primary: styles.Primary, Secondary: selected, Other: selected, Marker: selected, Favorite: selected,
-		Failed: selected, Selected: selected,
+		Primary: styles.Primary, Secondary: selected, Other: selected, Tag: selected, Marker: selected,
+		Favorite: selected, Failed: selected, Selected: selected,
 	}, styles)
 }
 
@@ -120,7 +120,7 @@ func TestFailedStyles(t *testing.T) {
 	dim := pal.Style(theme.TextDim, theme.Background, false)
 
 	assert.Equal(t, Styles{
-		Primary: dim, Secondary: dim, Other: dim, Marker: dim, Favorite: dim,
+		Primary: dim, Secondary: dim, Other: dim, Tag: dim, Marker: dim, Favorite: dim,
 		Failed: pal.Style(theme.Error, theme.Background, false), Selected: dim,
 	}, FailedStyles(pal))
 }

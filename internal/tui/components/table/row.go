@@ -14,6 +14,10 @@ import (
 type Row struct {
 	// Cells are the values, one per column. The first is the primary column.
 	Cells []string
+	// Tag follows the first cell's value two cells on, in its own style, such as the read-only
+	// mark of a playlist, or is "" for none. Where both do not fit, the value is cut short and
+	// the tag shows in full.
+	Tag string
 	// Note is a message drawn from the first column in place of the cells, such as a loading or
 	// an error row. A row with a note never takes the cursor highlight.
 	Note []style.Segment
@@ -66,6 +70,12 @@ func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) 
 			break
 		}
 
+		if i == 0 && data.Tag != "" {
+			col.drawTagged(cv, row, data.Cells[i], data.Tag, styles.cell(i, tbl.Others), styles.Tag)
+
+			continue
+		}
+
 		col.DrawValue(cv, row, data.Cells[i], styles.cell(i, tbl.Others))
 	}
 }
@@ -110,7 +120,7 @@ func DrawMarker(cv *canvas.Canvas, col, row int, data *Row, styles *Styles) {
 func EmptyRow(note string, pal *style.Palette) Row {
 	return Row{
 		Cells: nil, Note: []style.Segment{{Style: pal.Style(theme.TextDim, theme.Background, false), Text: note}},
-		Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false,
+		Tag: "", Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false,
 	}
 }
 
@@ -122,7 +132,7 @@ func EmptyRow(note string, pal *style.Palette) Row {
 // Returns:
 //   - Row: the row, which shows the key that loads the listing again.
 func FailedRow(pal *style.Palette) Row {
-	return Row{Cells: nil, Note: []style.Segment{
+	return Row{Cells: nil, Tag: "", Note: []style.Segment{
 		{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + FailedCopy},
 		{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.Separator},
 		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: keymap.Refresh},

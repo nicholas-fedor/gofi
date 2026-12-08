@@ -19,6 +19,15 @@ const discSeparator = "-"
 // videoNoun counts a playlist's videos, as in 412 videos.
 const videoNoun = "video"
 
+// Marks of a playlist the user cannot change, from the Navidrome and Plex boards of the Playlists
+// view.
+const (
+	// markReadOnly marks a playlist whose source refuses the user's changes.
+	markReadOnly = "read-only"
+	// markSmart marks a playlist its source fills by rules of its own.
+	markSmart = "smart"
+)
+
 // Copy for a track's place on its album, from the Now playing view's 120x36 board.
 const (
 	// placeDisc comes before a track's disc on an album of several discs, as in disc 2.
@@ -135,4 +144,25 @@ func PlaylistCount(key string, count int, kinds accounts.Declarer) string {
 	}
 
 	return format.Tracks(count)
+}
+
+// PlaylistMark returns the mark a playlist shows after its title when the user cannot change it.
+//
+// A smart playlist reads smart even where its source also refuses changes, since its rules
+// decide its entries.
+//
+// Parameters:
+//   - playlist: the playlist.
+//
+// Returns:
+//   - string: smart, read-only, or "" for a playlist the user can change.
+func PlaylistMark(playlist *catalog.Playlist) string {
+	switch {
+	case playlist.Smart:
+		return markSmart
+	case playlist.ReadOnly:
+		return markReadOnly
+	default:
+		return ""
+	}
 }

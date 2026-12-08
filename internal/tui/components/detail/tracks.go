@@ -26,6 +26,7 @@ import (
 func TrackRow(number string, track *catalog.Track, playing bool) table.Row {
 	return table.Row{
 		Cells:    []string{number, track.Title, format.Length(track.Duration)},
+		Tag:      "",
 		Note:     nil,
 		Playing:  playing,
 		Pending:  false,
@@ -55,15 +56,15 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 	if data.Selected {
 		return table.Styles{
 			Primary: favorite, Secondary: pal.Style(theme.Accent, theme.Background, data.Playing), Other: favorite,
-			Marker: pal.Style(theme.Playing, theme.Background, false), Favorite: favorite,
+			Tag: pal.Dim, Marker: pal.Style(theme.Playing, theme.Background, false), Favorite: favorite,
 			Failed: pal.Style(theme.Error, theme.Background, false), Selected: favorite,
 		}
 	}
 
 	if data.Pending {
 		return table.Styles{
-			Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim, Favorite: favorite, Failed: pal.Dim,
-			Selected: favorite,
+			Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Tag: pal.Dim, Marker: pal.Dim, Favorite: favorite,
+			Failed: pal.Dim, Selected: favorite,
 		}
 	}
 
@@ -71,6 +72,7 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 		Primary:   pal.Dim,
 		Secondary: title,
 		Other:     pal.Muted,
+		Tag:       pal.Dim,
 		Marker:    pal.Style(theme.Playing, theme.Background, false),
 		Favorite:  favorite,
 		Failed:    pal.Style(theme.Error, theme.Background, false),
@@ -218,7 +220,7 @@ func noteOf(page *Page, pal *style.Palette) []style.Segment {
 //   - table.Styles: the row's styles, by column.
 func cursorStyles(pal *style.Palette) table.Styles {
 	return table.Styles{
-		Primary: pal.Cursor, Secondary: pal.CursorBold, Other: pal.Cursor, Marker: pal.Cursor, Favorite: pal.Cursor,
-		Failed: pal.Cursor, Selected: pal.Cursor,
+		Primary: pal.Cursor, Secondary: pal.CursorBold, Other: pal.Cursor, Tag: pal.Cursor, Marker: pal.Cursor,
+		Favorite: pal.Cursor, Failed: pal.Cursor, Selected: pal.Cursor,
 	}
 }

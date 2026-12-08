@@ -17,6 +17,8 @@ type Styles struct {
 	Secondary canvas.Style
 	// Other styles the columns from the table's others on.
 	Other canvas.Style
+	// Tag styles the tag after the first column's value.
+	Tag canvas.Style
 	// Marker styles the playing marker.
 	Marker canvas.Style
 	// Favorite styles the favorite's mark.
@@ -43,6 +45,7 @@ func PlainStyles(data *Row, pal *style.Palette) Styles {
 		Primary:   pal.Style(theme.Text, theme.Background, false),
 		Secondary: pal.Style(theme.Text, theme.Background, false),
 		Other:     pal.Style(theme.TextMuted, theme.Background, false),
+		Tag:       pal.Style(theme.TextDim, theme.Background, false),
 		Marker:    pal.Style(theme.Playing, theme.Background, false),
 		Favorite:  accent,
 		Failed:    pal.Style(theme.Error, theme.Background, false),
@@ -78,6 +81,7 @@ func CursorStyles(pal *style.Palette) Styles {
 		Primary:   pal.Style(theme.SelectionFg, theme.SelectionBg, true),
 		Secondary: selected,
 		Other:     selected,
+		Tag:       selected,
 		Marker:    selected,
 		Favorite:  selected,
 		Failed:    selected,
@@ -97,7 +101,7 @@ func FailedStyles(pal *style.Palette) Styles {
 	dim := pal.Style(theme.TextDim, theme.Background, false)
 
 	return Styles{
-		Primary: dim, Secondary: dim, Other: dim, Marker: dim, Favorite: dim,
+		Primary: dim, Secondary: dim, Other: dim, Tag: dim, Marker: dim, Favorite: dim,
 		Failed: pal.Style(theme.Error, theme.Background, false), Selected: dim,
 	}
 }

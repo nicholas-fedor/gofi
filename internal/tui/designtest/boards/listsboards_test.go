@@ -5,6 +5,7 @@ package boards
 
 import (
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -40,10 +41,22 @@ func listsBoards(board string) (boardBuild, bool) {
 		// The menu offers the orders of a Google account's playlists, YouTube's own first.
 		return youtubeListsBoard(keymap.SortMenu), true
 	case "playlist-detail-120x36":
-		return youtubeListsBoard(keymap.Enter), true
+		// The board highlights Man Next Door, the seventh video.
+		return youtubeListsBoard(append([]string{keymap.Enter}, slices.Repeat([]string{keymap.Down}, 6)...)...), true
 	case "playlists-120x36-navidrome":
 		// The board highlights Sunday Morning, the third playlist.
 		return listsBoard(playlistsSources, []string{"YouTube", boardServerName}, keymap.Down, keymap.Down), true
+	case "playlists-120x36-plex":
+		// The board highlights Sunday Morning, the third playlist.
+		return listsBoard(plexListsSources, []string{"YouTube", boardServerName, "Plex"}, keymap.Down, keymap.Down),
+			true
+	case "playlist-detail-120x36-read-only":
+		// The detail opens on Road Trip 2026, the fifth playlist, and highlights Man Next Door, the
+		// seventh track.
+		keys := append(slices.Repeat([]string{keymap.Down}, 4), keymap.Enter)
+		keys = append(keys, slices.Repeat([]string{keymap.Down}, 6)...)
+
+		return listsBoard(playlistsSources, []string{"YouTube", boardServerName}, keys...), true
 	case "playlists-120x36-soundcloud":
 		// The board highlights Late Night Drive, the third playlist.
 		return listsBoard(soundcloudListsSources, []string{"SoundCloud", boardServerName, "SoundCloud"}, keymap.Down,
@@ -126,6 +139,19 @@ func playlistsSources() []source.Connection {
 	return append(serverListsSources(), youtube)
 }
 
+// plexListsSources returns the design boards' sources with Navidrome keeping its 11 playlists,
+// and Plex signed in to and keeping the same 11.
+//
+// Returns:
+//   - []source.Connection: the sources.
+func plexListsSources() []source.Connection {
+	srcs := playlistsSources()
+	srcs[3].Status, srcs[3].PlaylistSorts = source.StatusConnected, datedSorts()
+	srcs[3].Lists = &playlists.PlaylistLister{Listing: playlists.PlexPlaylistRows(boardPlexKey)}
+
+	return srcs
+}
+
 // soundcloudListsSources returns the design boards' sources with Navidrome keeping its 11
 // playlists.
 //
@@ -144,14 +170,17 @@ func soundcloudListsSources() []source.Connection {
 
 // serverListsSources returns the design boards' sources, each server keeping playlists.
 //
-// Navidrome keeps 11, in the orders a Subsonic server's list in, and Jellyfin and Plex keep none.
+// Navidrome keeps 11, in the orders a Subsonic server's list in, each holding Road Trip 2026's
+// tracks. Jellyfin and Plex keep none.
 //
 // Returns:
 //   - []source.Connection: the sources.
 func serverListsSources() []source.Connection {
 	srcs := designSources()
 	srcs[1].Lists = &playlists.PlaylistLister{}
-	srcs[2].Lists = &playlists.PlaylistLister{Listing: playlists.ServerPlaylistRows()}
+	srcs[2].Lists = &playlists.PlaylistLister{
+		Listing: playlists.ServerPlaylistRows(), Tracks: playlists.RoadTripTracks(),
+	}
 	srcs[2].PlaylistSorts = datedSorts()
 	srcs[3].Lists = &playlists.PlaylistLister{}
 

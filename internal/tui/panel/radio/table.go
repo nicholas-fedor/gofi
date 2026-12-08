@@ -191,7 +191,7 @@ func stationStream(station *listedStation) audio.Live {
 //   - rowStyles: the row's styles.
 func plainStyles(station *listedStation, playing *queue.Item, pal *style.Palette) rowStyles {
 	plain := table.PlainStyles(&table.Row{
-		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, station.URL), Pending: false,
+		Cells: nil, Tag: "", Note: nil, Playing: stations.PlaysStream(playing, station.URL), Pending: false,
 		Favorite: station.Favorite, Failed: false, Selected: false,
 	}, pal)
 
@@ -219,7 +219,7 @@ func rowLook(
 ) (table.Row, rowStyles) {
 	plays := stations.PlaysStream(playing, station.URL)
 	marks := table.Row{
-		Cells: nil, Note: nil, Playing: plays, Pending: false, Favorite: station.Favorite,
+		Cells: nil, Tag: "", Note: nil, Playing: plays, Pending: false, Favorite: station.Favorite,
 		Failed: !plays && failed[station.URL], Selected: false,
 	}
 

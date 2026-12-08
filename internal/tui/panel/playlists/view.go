@@ -280,7 +280,8 @@ func columnsOf(area *layout.Rect, count string) []table.Column {
 // playlistRow returns the table row of a loaded playlist, with its cells in the order of the
 // playlists table's columns: the playlist, its owner, the track or video count and the length.
 //
-// An unknown count or length shows nothing.
+// An unknown count or length shows nothing. A playlist the user cannot change tags its title
+// with its mark, such as read-only.
 //
 // Parameters:
 //   - playlist: the playlist's row.
@@ -293,6 +294,7 @@ func playlistRow(playlist *catalog.Playlist, playing *queue.Item) table.Row {
 		Cells: []string{
 			playlist.Title, playlist.Owner, videosText(playlist.Count), format.Length(playlist.Duration),
 		},
+		Tag:      caption.PlaylistMark(playlist),
 		Note:     nil,
 		Playing:  playing.IsFrom(playlist.Origin()),
 		Pending:  false,
@@ -303,7 +305,8 @@ func playlistRow(playlist *catalog.Playlist, playing *queue.Item) table.Row {
 // cardRow returns the row of a playlist's card in the grid: its title, its owner, and its count
 // with its noun.
 //
-// The count reads as in 412 videos or 42 tracks, on the line an album's year takes.
+// The count reads as in 412 videos or 42 tracks, on the line an album's year takes. A playlist
+// the user cannot change shows its mark there in place of the count, such as read-only.
 //
 // Parameters:
 //   - playlist: the playlist's row.
@@ -313,10 +316,14 @@ func playlistRow(playlist *catalog.Playlist, playing *queue.Item) table.Row {
 // Returns:
 //   - table.Row: the row, marked when the current item plays from the playlist.
 func cardRow(playlist *catalog.Playlist, playing *queue.Item, kinds accounts.Declarer) table.Row {
-	count := caption.PlaylistCount(playlist.Source, playlist.Count, kinds)
+	last := caption.PlaylistMark(playlist)
+	if last == "" {
+		last = caption.PlaylistCount(playlist.Source, playlist.Count, kinds)
+	}
 
 	return table.Row{
-		Cells:    []string{playlist.Title, playlist.Owner, count},
+		Cells:    []string{playlist.Title, playlist.Owner, last},
+		Tag:      "",
 		Note:     nil,
 		Playing:  playing.IsFrom(playlist.Origin()),
 		Pending:  false,
@@ -364,7 +371,7 @@ func videosText(count int) string {
 //   - table.Row: the row.
 func newPlaylistRow() table.Row {
 	return table.Row{
-		Cells: []string{addto.NewPlaylistCopy}, Note: nil, Playing: false, Pending: true, Favorite: false,
+		Cells: []string{addto.NewPlaylistCopy}, Tag: "", Note: nil, Playing: false, Pending: true, Favorite: false,
 		Failed: false, Selected: false,
 	}
 }

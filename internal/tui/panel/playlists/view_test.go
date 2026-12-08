@@ -256,8 +256,8 @@ func TestColumns(t *testing.T) {
 // length in hours.
 //
 // The row shows nothing where the count or the length is unknown. The test also covers the
-// playlist's card in the grid, which counts its videos with their noun, and the playing marker of
-// both.
+// playlist's card in the grid, which counts its videos with their noun, the playing marker of
+// both, and the mark of a playlist the user cannot change.
 func TestPlaylistRows(t *testing.T) {
 	t.Parallel()
 
@@ -281,6 +281,14 @@ func TestPlaylistRows(t *testing.T) {
 
 	server := catalog.Playlist{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Owner: "nick", Count: 64}
 	assert.Equal(t, "64 tracks", cardRow(&server, &queue.Item{}, kinds).Cells[2], "a server's playlist counts tracks")
+	assert.Empty(t, playlistRow(&server, &playing).Tag, "a playlist the user can change has no mark")
+
+	server.ReadOnly = true
+	assert.Equal(t, "read-only", playlistRow(&server, &playing).Tag)
+	assert.Equal(t, "read-only", cardRow(&server, &queue.Item{}, kinds).Cells[2], "the mark takes the count's place")
+
+	server.Smart = true
+	assert.Equal(t, "smart", playlistRow(&server, &playing).Tag)
 }
 
 // TestCountsAndLengths covers the counts missing from the boards: an unknown count, and the count

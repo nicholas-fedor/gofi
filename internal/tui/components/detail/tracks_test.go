@@ -60,7 +60,7 @@ func TestTrackStyles(t *testing.T) {
 
 	styles = trackStyles(&table.Row{Pending: true}, pal)
 	assert.Equal(t, table.Styles{
-		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim,
+		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Tag: pal.Dim, Marker: pal.Dim,
 		Favorite: pal.Style(theme.Accent, theme.Background, false), Failed: pal.Dim,
 		Selected: pal.Style(theme.Accent, theme.Background, false),
 	}, styles)

@@ -164,6 +164,7 @@ func albumRow(album *catalog.Album, playing *queue.Item, now time.Time) table.Ro
 			album.Title, album.Artist, format.Year(album.Year), format.AlbumLength(album.Duration),
 			tracksText(album.Tracks), album.Genre, format.AddedAgo(album.Added, now),
 		},
+		Tag:      "",
 		Note:     nil,
 		Playing:  playing.IsOfAlbum(album),
 		Pending:  false,

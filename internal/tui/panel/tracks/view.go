@@ -216,6 +216,7 @@ func rowsOf(
 func trackRow(track *catalog.Track, playing *queue.Item) table.Row {
 	return table.Row{
 		Cells:    []string{track.Title, track.Artist, track.Album, format.Length(track.Duration)},
+		Tag:      "",
 		Note:     nil,
 		Playing:  playing.IsTrack(track),
 		Pending:  false,
@@ -232,7 +233,7 @@ func trackRow(track *catalog.Track, playing *queue.Item) table.Row {
 // Returns:
 //   - table.Row: the row.
 func loadingRow(source string, pal *style.Palette) table.Row {
-	return table.Row{Cells: nil, Note: []style.Segment{
+	return table.Row{Cells: nil, Tag: "", Note: []style.Segment{
 		{Style: pal.Style(theme.Accent, theme.Background, false), Text: style.GlyphLoading},
 		{
 			Style: pal.Style(theme.TextMuted, theme.Background, false),
@@ -251,7 +252,7 @@ func loadingRow(source string, pal *style.Palette) table.Row {
 // Returns:
 //   - table.Row: the row.
 func unlistedRow(source string, pal *style.Palette) table.Row {
-	return table.Row{Cells: nil, Note: []style.Segment{
+	return table.Row{Cells: nil, Tag: "", Note: []style.Segment{
 		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: unlistedCopy + source},
 	}, Playing: false, Pending: false, Favorite: false, Failed: false, Selected: false}
 }

@@ -57,7 +57,7 @@ func (l *List[T]) Rows(first, visible int, row func(item *T) table.Row, ends *En
 		Loading: ends.Loading,
 		Failed:  ends.Failed,
 		Pending: table.Row{
-			Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false,
+			Cells: []string{style.GlyphPending}, Tag: "", Note: nil, Playing: false, Pending: true, Favorite: false,
 			Failed: false, Selected: false,
 		},
 		Empty: []table.Row{ends.Empty},

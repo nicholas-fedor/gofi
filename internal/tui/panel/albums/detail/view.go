@@ -65,6 +65,7 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 		Artist:     album.Artist,
 		ArtistLink: link,
 		Meta:       detailMeta(album, list),
+		Mark:       "",
 		Encoding:   caption.Encoding(detail.SharedFormat(list.Tracks)),
 		Hint:       detail.BackHint,
 		Loading:    table.LoadingTracks,

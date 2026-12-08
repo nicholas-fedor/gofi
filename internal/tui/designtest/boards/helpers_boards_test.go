@@ -10,6 +10,8 @@ const (
 	// boardServerHost is the host of the Navidrome server's address, as the Sources board shows
 	// it in https://music.home.lan.
 	boardServerHost = "music.home.lan"
+	// boardPlexKey is the key of the Plex server the boards list.
+	boardPlexKey = "plex:2"
 	// menuLocalCount is the count the source menu boards show for the local files.
 	menuLocalCount = 1046
 	// menuServerCount is the count the source menu boards show for the Navidrome server.

@@ -59,6 +59,48 @@ func TestDrawRow(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(10, 0), "from others on")
 }
 
+// TestDrawRowTag covers a tag two cells after the first value, in text-dim away from the cursor
+// and in the cursor's style on it. A value too long for both is cut short and the tag shows in
+// full. A column too narrow for the tag shows the value alone.
+func TestDrawRowTag(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	data := Row{Cells: []string{"Road Trip 2026"}, Tag: "read-only"}
+
+	for _, tc := range []struct {
+		name  string
+		width int
+		want  string
+	}{
+		{name: "room for both", width: 30, want: "Road Trip 2026  read-only     "},
+		{name: "value cut short", width: 15, want: "Roa…  read-only"},
+		{name: "no room for the tag", width: 10, want: "Road Trip…"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			tbl := Table{Columns: []Column{{Title: "", Col: 0, Width: tc.width, AlignRight: false}}, Cursor: -1}
+			styles := PlainStyles(&data, pal)
+			cv := canvas.New(tc.width, 1, pal.Base)
+
+			DrawRow(cv, 0, &tbl, &data, &styles)
+			assert.Equal(t, tc.want, cv.Plain())
+		})
+	}
+
+	tbl := Table{Columns: []Column{{Title: "", Col: 0, Width: 30, AlignRight: false}}, Cursor: -1}
+	plain, cursor := PlainStyles(&data, pal), CursorStyles(pal)
+	cv := canvas.New(30, 2, pal.Base)
+
+	DrawRow(cv, 0, &tbl, &data, &plain)
+	DrawRow(cv, 1, &tbl, &data, &cursor)
+	assert.Equal(t, pal.Style(theme.Text, theme.Background, false), cv.StyleAt(0, 0))
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), cv.StyleAt(16, 0), "the tag is dim")
+	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, false), cv.StyleAt(16, 1),
+		"on the cursor the tag takes the selection's text, at weight 400")
+}
+
 // TestDrawMarker covers the marker cell:
 //   - the playing marker before the failed mark.
 //   - the failed mark before the selection mark.

@@ -110,6 +110,7 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 		Artist:     d.playlist.Owner,
 		ArtistLink: nil,
 		Meta:       meta(d),
+		Mark:       caption.PlaylistMark(&d.playlist),
 		Encoding:   caption.Encoding(detail.SharedFormat(d.list.Tracks)),
 		Hint:       detailHint(d),
 		Loading:    loadingText(d),

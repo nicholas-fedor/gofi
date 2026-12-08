@@ -253,7 +253,7 @@ func designSources() []source.Connection {
 			rig.ListingBrowser(designtest.ServerKey, menuServerCount, menuServerCount), designtest.ServerKey,
 			boardServerName, boardServerHost, catalog.AlbumSorts(), source.StatusConnected,
 		),
-		designSource(&library.AlbumsBrowser{}, "plex:2", "Plex", "", catalog.AlbumSorts(), source.StatusSignIn),
+		designSource(&library.AlbumsBrowser{}, boardPlexKey, "Plex", "", catalog.AlbumSorts(), source.StatusSignIn),
 	}
 }
 

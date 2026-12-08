@@ -208,7 +208,11 @@ func stateFor(file string) playback.State {
 	case strings.HasPrefix(board, "radio-120x36"), board == "help-overlay-120x36-radio":
 		return radiotest.ScreenPlayback()
 	case board == "playlists-120x36-navidrome":
-		return playlists.ServerPlaylistPlayback()
+		return playlists.TripHopPlayback(designtest.ServerKey)
+	case board == "playlists-120x36-plex":
+		return playlists.TripHopPlayback(boardPlexKey)
+	case board == "playlist-detail-120x36-read-only":
+		return playlists.RoadTripPlayback()
 	case board == "playlists-120x36-soundcloud", board == "search-120x36-soundcloud":
 		return soundcloudBoardPlayback()
 	case strings.Contains(board, "youtube"), strings.HasPrefix(board, "playlist"),

@@ -126,3 +126,26 @@ func TestPlaylistCount(t *testing.T) {
 	assert.Empty(t, PlaylistCount("youtube:4", 0, kinds))
 	assert.Equal(t, "4 tracks", PlaylistCount("youtube:4", 4, nil))
 }
+
+// TestPlaylistMark covers the mark after a playlist's title: smart for a smart playlist, even a
+// read-only one, read-only for a playlist its source refuses changes to, and none for any other.
+func TestPlaylistMark(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name     string
+		playlist catalog.Playlist
+		want     string
+	}{
+		{name: "smart", playlist: catalog.Playlist{Smart: true}, want: "smart"},
+		{name: "smart and read-only", playlist: catalog.Playlist{Smart: true, ReadOnly: true}, want: "smart"},
+		{name: "read-only", playlist: catalog.Playlist{ReadOnly: true}, want: "read-only"},
+		{name: "editable", playlist: catalog.Playlist{}, want: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.want, PlaylistMark(&tc.playlist))
+		})
+	}
+}

@@ -125,7 +125,7 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *Browser, offset int, 
 
 		plays := stations.PlaysStream(shown.playing, found.StreamURL())
 		mark := table.Row{
-			Cells: nil, Note: nil, Playing: plays, Pending: false, Favorite: favorite(&found, shown.streams),
+			Cells: nil, Tag: "", Note: nil, Playing: plays, Pending: false, Favorite: favorite(&found, shown.streams),
 			Failed: !plays && shown.failed[found.StreamURL()], Selected: false,
 		}
 
@@ -214,7 +214,7 @@ func offline(pal *style.Palette) []style.Segment {
 //   - rowStyles: the row's styles.
 func plainStyles(found *directory.Station, playing *queue.Item, pal *style.Palette) rowStyles {
 	plain := table.PlainStyles(&table.Row{
-		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, found.StreamURL()), Pending: false,
+		Cells: nil, Tag: "", Note: nil, Playing: stations.PlaysStream(playing, found.StreamURL()), Pending: false,
 		Favorite: false, Failed: false, Selected: false,
 	}, pal)
 

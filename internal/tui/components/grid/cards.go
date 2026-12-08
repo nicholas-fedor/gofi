@@ -276,6 +276,7 @@ func cardStyles(data *table.Row, pal *style.Palette) table.Styles {
 		Primary:   title,
 		Secondary: pal.Style(theme.TextMuted, theme.Background, false),
 		Other:     pal.Style(theme.TextDim, theme.Background, false),
+		Tag:       pal.Style(theme.TextDim, theme.Background, false),
 		Marker:    pal.Style(theme.Playing, theme.Background, false),
 		Favorite:  pal.Style(theme.Accent, theme.Background, false),
 		Failed:    pal.Style(theme.Error, theme.Background, false),
