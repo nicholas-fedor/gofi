@@ -42,7 +42,7 @@ func TestEnclosurePublic(t *testing.T) {
 
 // TestEnclosurePrivate covers a private feed's episodes, whose audio addresses are found by
 // their GUIDs:
-//   - the add's fetch gives them to its library.
+//   - the fetch that adds the podcast gives them to its library.
 //   - another library fetches the whole feed once for the first of them. It finds the next in
 //     memory, the one without a GUID of its own too.
 func TestEnclosurePrivate(t *testing.T) {
@@ -202,7 +202,7 @@ func TestParseRef(t *testing.T) {
 //   - an episode never started.
 //   - an episode finished.
 //   - an episode that is gone.
-//   - a ref that names no episode.
+//   - a ref that is not an episode's ID.
 //   - an item of another source.
 func TestResumeAt(t *testing.T) {
 	t.Parallel()

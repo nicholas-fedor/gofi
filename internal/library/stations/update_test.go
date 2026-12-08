@@ -23,7 +23,7 @@ const fipUUID = "56f6bfc1-0b2c-4c7f-a7b4-1d6b2a0c3e01"
 // TestUpdateKeepsTheStream covers a change of the name, the genre and the country alone:
 //   - the change reads back through Find.
 //   - the details the stream reported and the directory's ID stay.
-//   - the old name names no station.
+//   - the old name finds no station.
 //   - an emptied genre is unknown again.
 //   - a logo given replaces the directory's, and an emptied one clears it.
 func TestUpdateKeepsTheStream(t *testing.T) {
@@ -66,8 +66,8 @@ func TestUpdateKeepsTheStream(t *testing.T) {
 }
 
 // TestUpdateNewStream covers a change of the stream URL. The old stream's codec, bitrate and
-// description and the directory's ID are forgotten, so the new stream fills them. The homepage
-// stays, and a play of the new stream tells the directory nothing.
+// description and the directory's ID are forgotten, which leaves them for the new stream to fill.
+// The homepage stays, and a play of the new stream tells the directory nothing.
 func TestUpdateNewStream(t *testing.T) {
 	t.Parallel()
 
@@ -187,9 +187,9 @@ func TestAddListedDetails(t *testing.T) {
 	assert.Equal(t, "https://www.radiofrance.fr/fip.png", found.Logo, "the listed logo stays")
 }
 
-// TestVariableWithoutCodec covers whether a bitrate varies staying unknown without a codec, so
-// the stream's report fills it. That is unless the station is known to vary, as an HLS stream
-// does.
+// TestVariableWithoutCodec covers a station added without a codec. Whether its bitrate varies is
+// unknown until the stream's report fills it. That is unless the station is known to vary, as an
+// HLS stream does.
 func TestVariableWithoutCodec(t *testing.T) {
 	t.Parallel()
 

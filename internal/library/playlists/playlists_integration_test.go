@@ -36,7 +36,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// privateFeed is a private podcast's feed, whose cover art and episode addresses carry the
+// privateFeed is a private podcast's feed, whose cover art and episode addresses include the
 // token. %[1]s becomes the host's address and %[2]s the token.
 const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
@@ -50,9 +50,9 @@ const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 // TestPrivateEpisodeStoresNoAddress covers rule 9 for a playlist holding a private podcast's
 // episode:
 //   - the entry keeps the episode's ID as its ref.
-//   - a radio station and an address ref carrying the token are left out.
-//   - once the database is closed, no file in its directory holds the token: the database, its WAL,
-//     its shared memory or a backup.
+//   - a radio station and an address ref that includes the token are left out.
+//   - once the database is closed, the token is in none of the files in its directory: the
+//     database, its WAL, its shared memory or a backup.
 func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	t.Parallel()
 
@@ -165,7 +165,7 @@ func TestRemovedPodcastLeavesEntries(t *testing.T) {
 	assert.Equal(t, 1, skipped)
 }
 
-// randomToken returns a token no test text holds by chance.
+// randomToken returns a random token, too long to appear in a test's text by chance.
 //
 // Parameters:
 //   - t: the test.

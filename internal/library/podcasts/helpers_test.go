@@ -181,7 +181,7 @@ type privateHost struct {
 const testToken = "tok-7f3a91c2e5"
 
 // privateFeed is a private podcast's feed. It has cover art and two episodes, newest first,
-// whose addresses carry the token. The older episode has no GUID of its own.
+// whose addresses include the token. The older episode has no GUID of its own.
 const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
   <title>Members Only</title><itunes:author>Gofi Radio</itunes:author>
@@ -193,7 +193,7 @@ const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 </channel></rss>`
 
 // newPrivateHost starts a fake host of a private podcast, closed when the test ends. It serves a
-// feed with cover art and two episodes whose addresses carry the token.
+// feed with cover art and two episodes whose addresses include the token.
 //
 // Parameters:
 //   - t: the test.

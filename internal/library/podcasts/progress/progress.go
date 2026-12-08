@@ -52,7 +52,7 @@ const (
 	// finishShare caps the margin of a short episode at this share of its length, as in one in
 	// ten.
 	finishShare = 10
-	// moveTolerance is the least move of the position worth saving.
+	// moveTolerance is the least move of the position that is saved.
 	moveTolerance = time.Second
 	// finalTimeout bounds the save made once the subscription closes.
 	finalTimeout = 2 * time.Second
@@ -104,7 +104,8 @@ func Follow(ctx context.Context, sub playback.Subscriber, db *store.Store, log *
 		follow.observe(ctx, &state)
 	}
 
-	// The subscription closes when ctx ends, so the last save needs a deadline of its own.
+	// The subscription closes when the context ends. The last save runs after that, under a
+	// deadline of its own.
 	final, cancel := context.WithTimeout(context.WithoutCancel(ctx), finalTimeout)
 	defer cancel()
 
@@ -166,8 +167,8 @@ func (p *progress) nearEnd() bool {
 
 // observe takes in a snapshot. It leaves the episode followed when another entry plays or
 // playback stops. It follows the current entry when it is an episode. An episode still opening
-// is followed once it opens, so a slow open saves nothing over where it stopped. An episode that
-// opens again keeps the position heard before it did.
+// is followed once it opens. A slow open then saves nothing over where the episode stopped. An
+// episode that opens again keeps the position heard before it did.
 //
 // Parameters:
 //   - ctx: bounds the saves.
@@ -203,8 +204,9 @@ func (p *progress) observe(ctx context.Context, state *playback.State) {
 }
 
 // ranOut reports whether playback ran out of queue after the episode followed played to its end.
-// That is when playback stopped with no entry current and no failure, while the episode's entry
-// is still queued. Removing the entry is not that. Nor is a stop, which keeps the entry current.
+// That is a stop that did not fail and left the current entry unset, while the episode's entry is
+// still queued. Removing the entry is not that. Nor is a stop, after which the entry is still
+// current.
 //
 // Parameters:
 //   - state: the snapshot.
@@ -269,7 +271,7 @@ func (p *progress) track(id int64, state *playback.State, item *queue.Item) {
 //   - int64: the episode's ID. It is 0 for an entry that is no episode, and when playback
 //     stopped or the entry still opens.
 //   - *queue.Item: the entry's item, or nil.
-//   - bool: whether the episode plays, rather than being paused.
+//   - bool: whether the episode plays. It is false for a paused episode.
 func currentEpisode(state *playback.State) (int64, *queue.Item, bool) {
 	idx := state.Index()
 	if idx < 0 || state.Status == playback.StatusStopped || state.Loading {

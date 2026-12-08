@@ -27,9 +27,9 @@ const entryInsert = `INSERT INTO playlist_entries (playlist_id, ` + entryColumns
 	VALUES (?, ?, ` + store.TrackValues + `, ?, ?)`
 
 // Entries returns one page of the entries of the playlist whose ID is id, in playlist order. Each
-// comes with whether it can still play. Its item names the playlist as where it is queued from, as
-// [Origin] names it. A page shorter than its limit ends the listing, and an offset at or past the
-// end returns an empty page.
+// comes with whether it can still play. Its item has the playlist as the list it is queued from,
+// which is the playlist's [Origin]. A page shorter than its limit ends the listing, and an offset
+// at or past the end returns an empty page.
 //
 // Parameters:
 //   - ctx: bounds the queries and the check.
@@ -82,7 +82,7 @@ func Origin(id int64) catalog.Origin {
 }
 
 // Items returns the items that play the playlist whose ID is id, in playlist order. Each is under
-// its own source and ref, as the queue plays it. Each names the playlist as where it is queued
+// its own source and ref, as the queue plays it. Each has the playlist as the list it is queued
 // from. Entries that cannot play, such as those of a removed server, are left out and counted.
 //
 // Parameters:

@@ -26,13 +26,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
-// TestSeal covers moving a private feed's address out of a row that still holds it:
+// TestSeal covers moving a private feed's address out of a row that still has it:
 //   - the secrets store keeps the full address.
 //   - the row keeps what a private podcast's does.
 //   - the episode keeps its details and how far it played, with a hash for its GUID.
 //   - a public podcast stays as it is.
 //   - the episode still plays, found in a fresh fetch of the feed.
-//   - neither the database file nor its log holds the token, while the store is still open.
+//   - the token is absent from the database file and its log, while the store is still open.
 //
 // Sealing again moves nothing.
 func TestSeal(t *testing.T) {
@@ -110,8 +110,8 @@ func TestSealWithoutStore(t *testing.T) {
 	assert.Equal(t, full, podcast.FeedURL, "the row is left as it was")
 }
 
-// TestSealWritesOnce covers sealing several podcasts at once, whose addresses the secrets store
-// takes in one write, so the secrets file seals itself once rather than once a podcast.
+// TestSealWritesOnce covers sealing several podcasts at once. The secrets store takes their
+// addresses in one write, which seals the secrets file once for them all.
 func TestSealWritesOnce(t *testing.T) {
 	t.Parallel()
 

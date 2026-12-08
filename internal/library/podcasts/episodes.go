@@ -74,7 +74,7 @@ func EpisodeByID(ctx context.Context, db *store.Store, id int64) (Episode, error
 }
 
 // Kept returns which of a set of episodes gofi keeps, by the refs their queue items have. It makes
-// one query however many there are. A ref that names no episode is kept by none.
+// one query for the whole set. A ref that belongs to no episode is left out of the map.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -99,7 +99,7 @@ func Kept(ctx context.Context, db *store.Store, refs []string) (map[string]bool,
 		return kept, nil
 	}
 
-	// One JSON array holds every ID, however many there are.
+	// The IDs are passed as one JSON array, which takes any number of them.
 	found, err := store.Rows(ctx, db.Read(), func(rows *sql.Rows) (int64, error) {
 		var id int64
 
@@ -127,7 +127,7 @@ func Kept(ctx context.Context, db *store.Store, refs []string) (map[string]bool,
 //   - ctx: bounds the query.
 //   - db: the database.
 //   - podcastID: the podcast's ID.
-//   - limit: the most episodes to return, or 0 or less for all of them.
+//   - limit: the most episodes to return, or 0 or less for every episode.
 //
 // Returns:
 //   - []Episode: the episodes.
@@ -171,8 +171,8 @@ func MarkFinished(ctx context.Context, db *store.Store, id int64) error {
 //
 // Returns:
 //   - Episode: the episode.
-//   - error: [ErrNoEpisode], a refusal naming the episodes that match when more than one does, or
-//     the query failure.
+//   - error: [ErrNoEpisode], a refusal that lists the episodes that match when more than one
+//     does, or the query failure.
 func pickEpisode(ctx context.Context, db *store.Store, podcast *Podcast, name string) (Episode, error) {
 	all, err := Episodes(ctx, db, podcast.ID, 0)
 	if err != nil {

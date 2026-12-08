@@ -165,8 +165,8 @@ func TestPlayCountOutlivesPlays(t *testing.T) {
 }
 
 // TestAlbumPlays covers a source's album totals: the counts of each album's tracks added together.
-// A track's later play that names no album keeps it under the album it had. A track of no album
-// and the albums of another source are left out.
+// A track's later play without an album keeps the track under the album it had. A track of no
+// album and the albums of another source are left out.
 func TestAlbumPlays(t *testing.T) {
 	t.Parallel()
 

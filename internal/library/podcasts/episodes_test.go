@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestEpisodesLimit covers listing a podcast's episodes newest first, all of them or up to a
+// TestEpisodesLimit covers listing a podcast's episodes newest first, every one or up to a
 // limit.
 func TestEpisodesLimit(t *testing.T) {
 	t.Parallel()

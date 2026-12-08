@@ -39,7 +39,8 @@ func Sorts() []catalog.PlaylistSort {
 //
 // Returns:
 //   - catalog.PlaylistSort: the order.
-//   - error: [ErrBadSort] for a name no order of [Sorts] has, which names the orders it takes.
+//   - error: [ErrBadSort] for a name that belongs to none of the orders of [Sorts]. The error lists
+//     the names of those orders.
 func ParseSort(name string) (catalog.PlaylistSort, error) {
 	wanted := strings.ToLower(strings.TrimSpace(name))
 

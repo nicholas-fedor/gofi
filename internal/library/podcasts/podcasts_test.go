@@ -104,8 +104,8 @@ func TestUnixTime(t *testing.T) {
 	assert.Equal(t, int64(1000), unixSeconds(unixTime(1000)))
 }
 
-// TestShareable covers the feeds a list holds by default, which are the public podcasts'. A
-// private podcast and a row that still holds an address with credentials are left out and
+// TestShareable covers the feeds a list has by default, which are the public podcasts'. A
+// private podcast and a row that still has an address with credentials in it are left out and
 // counted.
 func TestShareable(t *testing.T) {
 	t.Parallel()
@@ -123,7 +123,7 @@ func TestShareable(t *testing.T) {
 
 // TestRevealed covers a list the user asks to hold the private feeds:
 //   - each private podcast's feed gets its full address from the secrets store.
-//   - a row that holds its own address keeps it.
+//   - a podcast whose row has its own address keeps it.
 //   - the podcasts given stay as they were.
 //   - a missing item fails, naming the podcast without an address.
 func TestRevealed(t *testing.T) {

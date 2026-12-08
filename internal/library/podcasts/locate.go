@@ -27,8 +27,8 @@ type places struct {
 	audio map[string]string
 }
 
-// memory keeps the places of the private feeds the library fetched, by podcast. It keeps them
-// for as long as the library lives.
+// memory keeps the places found in the library's fetches of private feeds, by podcast. It keeps
+// them for as long as the library exists.
 type memory struct {
 	// byPodcast holds the places by podcast ID.
 	byPodcast map[int64]*places
@@ -36,8 +36,8 @@ type memory struct {
 	mu sync.Mutex
 }
 
-// ErrNotInFeed is returned for an episode of a private feed that the feed does not list anymore,
-// so the address of its audio is not known.
+// ErrNotInFeed is returned for a private feed's episode that the feed does not list anymore. The
+// address of its audio is then not known.
 var ErrNotInFeed = errors.New("the feed no longer lists the episode")
 
 // ErrBadRef is returned for a queue item's ref that is no episode's ID.
@@ -95,8 +95,8 @@ func (l *Library) Enclosure(ctx context.Context, episode *Episode) (string, erro
 //   - every item that is no episode.
 //   - an episode whose progress cannot be read.
 //
-// The controller asks on the goroutine that opens the item. The episode then resumes there
-// however it starts: from a command, from the queue, or by playing on into it.
+// The controller asks on the goroutine that opens the item. The episode then resumes there in
+// each way it can start: from a command, from the queue, or by playing on into it.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -231,7 +231,7 @@ func (m *memory) remember(podcastID int64, found *places) {
 }
 
 // episodeItem returns the queue item that plays an episode. Its ref is the episode's ID, which
-// holds no address. Its album is the podcast, and its artist is the podcast's author.
+// has no address in it. Its album is the podcast, and its artist is the podcast's author.
 //
 // Parameters:
 //   - podcast: the episode's podcast.

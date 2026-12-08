@@ -53,8 +53,9 @@ func PlaysStream(item *queue.Item, rawURL string) bool {
 }
 
 // PlaysNamed reports whether a queue item plays the station with a name. A favorite or a play
-// names a station this way, by the ID the item does not carry. The item plays it when it is a
-// radio item titled by the station's name, as [Item] titles it.
+// has its station's ID, which the item does not have, and is matched to the item by the station's
+// name. The item plays it when it is a radio item titled by the station's name, as [Item] titles
+// it.
 //
 // Parameters:
 //   - item: the item, such as the current one.
@@ -73,7 +74,7 @@ func PlaysNamed(item *queue.Item, name string) bool {
 //
 // Returns:
 //   - []string: the stations' stream addresses, in the error's order.
-//   - bool: whether the error names an entry, and every entry it names is a station still in the
+//   - bool: whether the error lists an entry, and every entry it lists is a station still in the
 //     queue.
 func Failed(st *playback.State) ([]string, bool) {
 	ids := queue.Failed(st.Err)
@@ -165,7 +166,7 @@ func NewRecorder(db *store.Store, log *zerolog.Logger) *Recorder {
 
 // Record fills the unknown details of the stations whose stream item plays, when item is a
 // station. It fills them from what its stream said as it opened. It runs before the stream's
-// details reach the playback state. A station list read again on the snapshot that shows them
+// details are in the playback state. A station list read again on the snapshot that shows them
 // then shows them too. A failed fill is logged and leaves the details unknown. The stream plays
 // either way.
 //

@@ -72,8 +72,8 @@ func (l *Log) Length(ctx context.Context) (time.Duration, error) {
 }
 
 // PlayCount returns how many of an item's plays counted and when the last of them started. The
-// count covers every play since the history was last cleared, the plays past the newest 10000 the
-// history keeps among them.
+// count covers each play since the history was last cleared, including the plays past the newest
+// 10000 the history keeps.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -99,8 +99,8 @@ func (l *Log) PlayCount(ctx context.Context, key Key) (catalog.PlayCount, error)
 }
 
 // AlbumPlays returns how many plays of each of a source's albums the history counted: the counts of
-// the album's tracks added together. It covers every play since the history was last cleared, and
-// leaves out the albums no counted play names.
+// the album's tracks added together. It covers each play since the history was last cleared, and
+// leaves out an album that has no counted play.
 //
 // Parameters:
 //   - ctx: bounds the query.

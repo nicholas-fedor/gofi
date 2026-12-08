@@ -96,8 +96,8 @@ func TestSealGUID(t *testing.T) {
 }
 
 // TestSafeName covers a name sent to the running gofi. A title and a public address stay. An
-// address with credentials becomes the address its private podcast's row keeps, which names the
-// same podcast.
+// address with credentials becomes the address its private podcast's row keeps, which identifies
+// the same podcast.
 func TestSafeName(t *testing.T) {
 	t.Parallel()
 
@@ -143,7 +143,7 @@ func TestFeedItem(t *testing.T) {
 }
 
 // TestCheckPrivate covers the private addresses gofi keeps: an http or https address up to the
-// most one secrets store item holds.
+// largest value one item of a secrets store accepts.
 func TestCheckPrivate(t *testing.T) {
 	t.Parallel()
 

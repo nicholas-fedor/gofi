@@ -70,7 +70,7 @@ func snapshot(
 	}
 }
 
-// oneEpisode adds a podcast with one episode of the given length and returns its item.
+// oneEpisode adds a podcast with one episode and returns its item.
 //
 // Parameters:
 //   - t: the test.
@@ -177,8 +177,8 @@ func TestProgressSaves(t *testing.T) {
 	assert.Zero(t, follow.episode)
 }
 
-// TestProgressWhileOpening covers an episode that takes a while to open, paused before it opens:
-// nothing is saved over where it stopped until it opens and plays.
+// TestProgressWhileOpening covers an episode that is slow to open and is paused before it opens.
+// The follower saves over where it stopped only once it opens and plays.
 func TestProgressWhileOpening(t *testing.T) {
 	t.Parallel()
 

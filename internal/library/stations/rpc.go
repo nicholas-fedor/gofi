@@ -178,8 +178,8 @@ func (r Remote) AddStation(ctx context.Context, name, rawURL string, details Det
 	return added, nil
 }
 
-// ImportStations adds the stations of a playlist to the running gofi. It leaves out each whose
-// name a station has.
+// ImportStations adds the stations of a playlist to the running gofi. It leaves out each one
+// whose name is taken already.
 //
 // Parameters:
 //   - ctx: bounds the call.

@@ -40,13 +40,13 @@ type play struct {
 //     stop, or starting over from its last seconds, as repeat one does. Any other seek within the
 //     entry, back to its start included, is no new start.
 //   - Only time heard counts: the moves of the position between two snapshots while the first was
-//     heard. A heard snapshot played, had opened and was not redialing a dropped stream. Nothing
-//     counts while the entry is loading. A move further than the time between the snapshots is a
-//     seek, which adds nothing.
+//     heard. A heard snapshot played, had opened and was not redialing a dropped stream. The time
+//     an entry spends loading does not count. A move further than the time between the snapshots is
+//     a seek, which adds nothing.
 //   - A play counts once it was heard for 30 seconds. An entry shorter than that counts once it was
 //     heard to its end, within a second. An entry of unknown length, such as a station, needs 30
 //     seconds.
-//   - A play counts once per start, so a seek never counts it again.
+//   - A play counts once per start. A seek never counts it again.
 //   - When the entry stops or another takes its place while it was heard, the time since the last
 //     snapshot was heard too. That time runs up to the entry's end, so the last tick of a short
 //     track still counts it.

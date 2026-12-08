@@ -64,7 +64,7 @@ func TestCountShortTrack(t *testing.T) {
 		p.play(18500 * time.Millisecond)
 		assert.Equal(t, []string{"Intro"}, p.plays())
 
-		// The rest of Outro plays with no snapshot, and Angel follows it.
+		// The rest of "Outro" plays with no snapshot, and "Angel" follows it.
 		time.Sleep(1500 * time.Millisecond)
 		p.open(3, 0, 0)
 		assert.Equal(t, []string{"Intro", "Outro"}, p.plays(), "heard to its end before Angel")
@@ -96,8 +96,8 @@ func TestCountSeek(t *testing.T) {
 	})
 }
 
-// TestCountLoading covers an entry that is loading, which never counts however long it takes. Nor
-// does the jump to where it opens count, such as an episode resuming.
+// TestCountLoading covers an entry that is loading. The time it loads never counts, here two
+// minutes of it. Nor does the jump to where it opens count, such as an episode resuming.
 func TestCountLoading(t *testing.T) {
 	t.Parallel()
 
@@ -130,7 +130,7 @@ func TestCountLoading(t *testing.T) {
 }
 
 // TestCountStation covers a station, which counts once per start after 30 seconds. The play keeps
-// the stream title on air then, however often the title changes.
+// the stream title on air then, whichever titles come before and after it.
 func TestCountStation(t *testing.T) {
 	t.Parallel()
 

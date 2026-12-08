@@ -27,8 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// memoryFeeds answers feed requests from memory, without a network, so the refresher runs in a
-// synctest bubble. It records when each feed was asked for.
+// memoryFeeds answers feed requests from memory, without a network, which lets the refresher run
+// in a synctest bubble. It records when each feed was asked for.
 type memoryFeeds struct {
 	// feeds maps a host to its feed.
 	feeds map[string]string

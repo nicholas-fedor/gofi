@@ -131,7 +131,7 @@ func audioKind(kind, raw string) bool {
 	return (kind == "" || kind == "application/octet-stream") && audioFile(raw)
 }
 
-// audioFile reports whether an address names an audio file by its extension.
+// audioFile reports whether an address has the extension of an audio file.
 //
 // Parameters:
 //   - raw: the address.
@@ -239,7 +239,7 @@ func parseDuration(raw string) time.Duration {
 	var seconds float64
 
 	for i, part := range parts {
-		// The comparison refuses NaN too, and only the seconds may have a fraction.
+		// The comparison refuses NaN too. A part before the seconds must be a whole number.
 		value, err := strconv.ParseFloat(strings.TrimSpace(part), 64)
 		if err != nil || !(value >= 0) || (i < len(parts)-1 && value != math.Trunc(value)) {
 			return 0

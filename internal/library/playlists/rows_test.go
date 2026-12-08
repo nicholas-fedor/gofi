@@ -102,7 +102,7 @@ func TestItemsRoundTrip(t *testing.T) {
 }
 
 // TestEntriesPages covers paging the entries:
-//   - a page holds at most its limit from its offset.
+//   - a page has at most its limit of entries from its offset.
 //   - the total is the playlist's count.
 //   - an offset past the end returns an empty page.
 //   - a playlist nothing has is refused.

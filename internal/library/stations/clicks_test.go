@@ -33,7 +33,7 @@ const (
 	plainURL = "https://radio.example/plain"
 )
 
-// errClick stands in for a directory that cannot be reached.
+// errClick is the failure of a directory that cannot be reached.
 var errClick = errors.New("no radio-browser server answered")
 
 // playing returns a snapshot of a queue of a local track and two stations, with entry current
@@ -77,7 +77,8 @@ func TestSendClicks(t *testing.T) {
 	_, err = NewLibrary(db).AddStation(ctx, "Plain", plainURL, Details{})
 	require.NoError(t, err)
 
-	// Every snapshot is queued before the clicks start, so the channel holds them all.
+	// Every snapshot is queued before the clicks start, which takes a channel with room for them
+	// all.
 	states := make(chan playback.State, 16)
 	opening := playing(2, playback.StatusPlaying)
 	opening.Loading = true

@@ -104,7 +104,7 @@ func TestLibraryEdits(t *testing.T) {
 
 // TestLibraryImport covers importing a playlist:
 //   - reading one named under ~, as the Import dialog takes it.
-//   - adding its stations, with the ones whose names a station has left out.
+//   - adding its stations, except those whose name an added station already has.
 //   - a missing file.
 //   - a read after its context ended.
 func TestLibraryImport(t *testing.T) {
@@ -113,7 +113,7 @@ func TestLibraryImport(t *testing.T) {
 	lib := NewLibrary(openStore(t))
 	ctx := t.Context()
 
-	// The playlist sits in the test home, so a ~ path names it. Each test gets its own.
+	// The playlist is in the test home, where a ~ path finds it. Each test gets its own.
 	name := "stations-" + t.Name() + ".m3u"
 	path := filepath.Join(xdg.Home, name)
 	playlist := "#EXTM3U\n#EXTINF:-1,FIP\nhttps://icecast.radiofrance.fr/fip-hifi.aac\n" +

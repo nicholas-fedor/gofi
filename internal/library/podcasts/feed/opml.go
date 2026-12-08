@@ -59,7 +59,7 @@ type opmlBody struct {
 //
 //nolint:tagliatelle // The attribute names are OPML's.
 type opmlOutline struct {
-	// Type is rss for a feed.
+	// Type is "rss" for a feed.
 	Type string `xml:"type,attr,omitempty"`
 	// Text is the outline's text, which apps show.
 	Text string `xml:"text,attr"`
@@ -83,12 +83,12 @@ const (
 	opmlTitle = "gofi podcasts"
 	// feedType is the outline type of a feed.
 	feedType = "rss"
-	// fileMode keeps a subscription list file readable by the owner only. A list can hold the
-	// private feeds' credentials. An address of a public feed can still carry something private.
+	// fileMode lets only the owner read a subscription list file. A list can include the private
+	// feeds' credentials. An address of a public feed can still have something private in it.
 	fileMode = 0o600
 )
 
-// ErrNoFeeds is returned for a subscription list that names no feed gofi fetches, the caller's
+// ErrNoFeeds is returned for a subscription list without a feed that gofi fetches, the caller's
 // mistake.
 var ErrNoFeeds = refusal.New("the list names no podcast feeds")
 
@@ -270,7 +270,7 @@ func WriteOPML(out io.Writer, feeds []Outline, now time.Time) error {
 // Parameters:
 //   - outlines: the outlines of one level.
 //   - depth: the level, 0 at the top.
-//   - found: receives each outline that names a feed.
+//   - found: receives each outline that has a feed address.
 func collect(outlines []opmlOutline, depth int, found func(outline *opmlOutline)) {
 	if depth >= maxDepth {
 		return

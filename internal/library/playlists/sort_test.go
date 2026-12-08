@@ -27,8 +27,8 @@ func TestSorts(t *testing.T) {
 	assert.Equal(t, DefaultSort, Sorts()[0])
 }
 
-// TestParseSort covers reading each order by its name in any case, and the refusal of a name no
-// order gofi offers has. The refusal names the orders it takes.
+// TestParseSort covers reading each order by its name in any case, and the refusal of a name that
+// belongs to none of the orders gofi offers. The refusal lists the names of those orders.
 func TestParseSort(t *testing.T) {
 	t.Parallel()
 

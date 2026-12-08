@@ -24,7 +24,7 @@ import (
 
 // Tally counts what adding the feeds of a subscription list did.
 type Tally struct {
-	// Failed are the feeds that could not be added, each failure naming its feed.
+	// Failed are the failures of the feeds not added, each starting with its feed's name.
 	Failed []error
 	// Added is how many podcasts were added.
 	Added int
@@ -361,7 +361,7 @@ func (r *refresher) untilDue(ctx context.Context, interval time.Duration) (time.
 // gives. When the setting did not read or is under 1 hour, it returns the default of 6 hours.
 //
 // Parameters:
-//   - ctx: tells whether the refresher is ending, when a failed read is not worth a warning.
+//   - ctx: tells whether the refresher is ending, when a failed read is not logged.
 //   - reading: the reading of podcasts.refresh_hours.
 //   - log: receives a failed read.
 //

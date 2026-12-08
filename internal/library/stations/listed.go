@@ -24,7 +24,7 @@ const (
 
 var (
 	// ErrNotAdded is returned for a stream URL no station the user added has, such as a station
-	// played from Browse. It never names the URL, which may carry a credential.
+	// played from Browse. Its message leaves the URL out, since a URL may include a credential.
 	ErrNotAdded = refusal.New("that stream is not one of your stations")
 	// ErrGone is returned for an ID no station the user keeps has, such as one a play or a
 	// favorite names after the station was removed.
@@ -38,9 +38,9 @@ var (
 //   - whether its bitrate varies, as an HLS or FLAC stream's does.
 //   - its UUID, so a play of it tells the directory.
 //
-// What gofi would refuse is left out, so the station still adds. A name is cut to fit. A country
-// code that is not two letters, a codec gofi does not know, and a homepage or a logo that is not a
-// web address are left unknown.
+// What gofi would refuse is left out, which lets the station still be added. A name is cut to
+// fit. A country code that is not two letters, a codec gofi does not know, and a homepage or a logo
+// that is not a web address are left unknown.
 //
 // Parameters:
 //   - found: the station, as the directory lists it.
@@ -106,11 +106,11 @@ func countryOf(code string) string {
 // as AAC,H.264, is labeled by its audio.
 //
 // Parameters:
-//   - codec: the codec, such as MP3, AAC+, OGG or UNKNOWN.
+//   - codec: the codec, such as "MP3", "AAC+", "OGG" or "UNKNOWN".
 //
 // Returns:
-//   - string: the label, such as MP3, AAC or VORBIS, or "" for a codec neither gofi nor ffmpeg
-//     is known to decode, which the stream's report fills.
+//   - string: the label, such as "MP3", "AAC" or "VORBIS". It is "" for a codec that gofi and
+//     ffmpeg are not known to decode, which the stream's report fills.
 func codecOf(codec string) string {
 	audioCodec, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(codec)), ",")
 

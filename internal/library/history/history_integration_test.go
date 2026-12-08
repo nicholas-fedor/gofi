@@ -35,7 +35,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// privateFeed is a private podcast's feed, whose cover art and episode addresses carry the
+// privateFeed is a private podcast's feed, whose cover art and episode addresses include the
 // token. %[1]s becomes the host's address and %[2]s the token.
 const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
@@ -47,8 +47,8 @@ const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 </channel></rss>`
 
 // TestNoAddressStored covers rule 9 for the favorites and the history. A station the user added
-// with a stream address that carries a token is a favorite by its ID and plays as its ID. So no row
-// of either table holds its address, which only its own station row keeps. Two more leave their
+// with a token in its stream address is a favorite by its ID and plays as its ID. Its address is
+// stored in its own station row only, and in no row of either table. Two more leave their
 // tokens in no file of the database once it is closed: a private podcast's episode, played and
 // marked, and a station played from a directory, never added. Those files are the database, its
 // WAL, its shared memory and a backup.
@@ -119,7 +119,7 @@ func mark(t *testing.T, favs *favorites.Library, item *queue.Item) {
 }
 
 // privateEpisode adds a private podcast, served by a test server, whose feed and episode addresses
-// carry token. It returns its episode's queue item.
+// include the token. It returns its episode's queue item.
 //
 // Parameters:
 //   - t: the test.
@@ -235,7 +235,7 @@ func holding(t *testing.T, dir, text string) []string {
 	return found
 }
 
-// randomToken returns a token no fixture holds by chance.
+// randomToken returns a random token, too long to appear in a fixture by chance.
 //
 // Parameters:
 //   - t: the test.

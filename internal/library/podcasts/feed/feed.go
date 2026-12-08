@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
-// Validators are what a server sent with a feed, so a later fetch asks for the feed only when
-// it changed. Each is "" when the server sent none.
+// Validators are what a server sent with a feed. A later fetch sends them back, and the server
+// returns the feed only when it changed. Each is "" when the server sent none.
 type Validators struct {
 	// ETag is the feed's entity tag.
 	ETag string
@@ -59,11 +59,11 @@ const (
 	cdataStart = "<![CDATA["
 	// cdataEnd closes a CDATA section.
 	cdataEnd = "]]>"
-	// maxTags is the most tags a feed may hold. The parser keeps maps for every element it does
+	// maxTags is the most tags a feed may have. The parser keeps maps for every element it does
 	// not know, so a feed of tiny empty elements would take far more memory than its bytes. A
-	// feed of thousands of episodes holds a few hundred thousand tags.
+	// feed of thousands of episodes has a few hundred thousand tags.
 	maxTags = 512 << 10
-	// maxItems is the most episodes a feed may hold. The parser builds a whole item for each,
+	// maxItems is the most episodes a feed may have. The parser builds a whole item for each,
 	// which costs many times its tags. A feed of tiny empty items would take hundreds of
 	// megabytes even within the tag limit.
 	maxItems = 25_000
@@ -74,8 +74,8 @@ const (
 // itemNameEnds are the bytes that can follow an element's name in its start tag.
 var itemNameEnds = []byte(">/ \t\r\n")
 
-// Errors about a feed, each the caller's mistake: an address that names no podcast feed gofi
-// fetches.
+// Errors about a feed. Each is the caller's mistake, since gofi cannot fetch a podcast feed from
+// the address.
 var (
 	// ErrNotFeed is returned for an address that does not answer with a podcast feed.
 	ErrNotFeed = refusal.New("the address is not a podcast feed")
@@ -287,7 +287,7 @@ func startsItem(tag []byte) bool {
 	return false
 }
 
-// parse parses an RSS or Atom feed with its iTunes tags, keeping the items that have audio.
+// parse parses an RSS or Atom feed with its iTunes tags and keeps the items that have audio.
 //
 // Parameters:
 //   - body: the feed.

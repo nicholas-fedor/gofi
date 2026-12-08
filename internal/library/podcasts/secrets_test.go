@@ -37,7 +37,7 @@ type writingStore struct {
 	db *store.Store
 }
 
-// secretsLimit is the longest private feed address gofi keeps, in bytes.
+// secretsLimit is the longest address gofi keeps for a private feed, in bytes.
 const secretsLimit = 2560
 
 // errStoreBroken is the failure of a secrets store that cannot keep an item.
@@ -49,7 +49,7 @@ var errLockedStore = errors.New("store locked")
 // TestAddPrivate covers subscribing to a private podcast. Its token is in the query string or the
 // user info, which Add tells by itself, or in the path, which AddPrivate is told. It covers:
 //   - the full address is one item of the secrets store.
-//   - the row keeps the address shown, with no cover art address and no audio addresses.
+//   - the row keeps the address shown, without the addresses of the cover art and the audio.
 //   - a GUID that is an address is kept as a hash.
 //   - no row holds the token.
 //   - adding the same feed again is refused without fetching it.
@@ -112,7 +112,7 @@ func TestAddPrivate(t *testing.T) {
 }
 
 // TestAddPrivateFailsClosed covers a private feed with no secrets store to keep its address. A
-// library given none, a store that does not open and one that is down all refuse the feed before
+// library without one, a store that does not open and one that is down all refuse the feed before
 // it is fetched. They leave no podcast behind.
 func TestAddPrivateFailsClosed(t *testing.T) {
 	t.Parallel()
@@ -157,7 +157,7 @@ func TestAddPrivateStoreFails(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// set is the store's Set, given the cancel of the add's context.
+		// set is the store's Set, built from the cancel function of the context the add runs under.
 		set func(cancel context.CancelFunc) func(ctx context.Context, items map[string]secrets.Secret) error
 		// want is the failure the add returns.
 		want error
@@ -252,7 +252,7 @@ func (s *writingStore) Set(ctx context.Context, items map[string]secrets.Secret)
 }
 
 // TestCountPrivate covers counting the private podcasts. One whose address is in the secrets
-// store and one whose row still holds its credentials count. A public one does not.
+// store and one whose row still has its credentials count. A public one does not.
 func TestCountPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -347,7 +347,7 @@ func TestRemovePrivate(t *testing.T) {
 
 // TestFindPrivate covers naming a private podcast by its full address, which finds it. The name
 // [private.SafeName] sends to the running gofi in its place finds it too. An address with
-// credentials that names no podcast is refused without them.
+// credentials that matches no podcast is refused, and the refusal leaves the credentials out.
 func TestFindPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -371,13 +371,13 @@ func TestFindPrivate(t *testing.T) {
 	assert.NotContains(t, err.Error(), testToken)
 }
 
-// TestPrivateLeaks covers every failure around private feeds, whose token is in the query
+// TestPrivateLeaks covers the failures around private feeds, whose token is in the query
 // string, the user info or the path:
 //   - a refused refresh and the refresher's log of it.
 //   - a host that is gone, for a refresh, a play and an add.
 //   - a name that matches nothing.
 //
-// No error and no log line holds the token, and neither does any row.
+// The token is absent from each error, each log line and each row.
 func TestPrivateLeaks(t *testing.T) {
 	t.Parallel()
 
@@ -492,9 +492,9 @@ func insertLegacy(t *testing.T, db *store.Store, rawURL string, enclosures ...st
 }
 
 // TestStart covers readying the podcasts at startup:
-//   - a row that still holds a private feed's address moves to the secrets store startup opened.
+//   - a private feed's address that is still in a row moves to the secrets store startup opened.
 //   - the log counts it without the address.
-//   - without private podcasts, no store is opened or asked for.
+//   - without private podcasts, Start returns without opening a store.
 //   - a store that cannot be opened turns the private podcasts off with a warning.
 func TestStart(t *testing.T) {
 	t.Parallel()

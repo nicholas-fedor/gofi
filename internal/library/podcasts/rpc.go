@@ -156,8 +156,9 @@ var (
 )
 
 // Serve registers the podcast methods of the running gofi. They keep the podcasts of lib and play
-// an episode through player. A private feed that arrives is refused with [private.ErrPrivateFeed], which
-// does not repeat its address. Nothing the methods answer holds a feed's or an episode's address.
+// an episode through player. A private feed's address that arrives is refused with
+// [private.ErrPrivateFeed], which does not repeat it. The methods return results without a feed's
+// or an episode's address.
 //
 // Parameters:
 //   - srv: the server.
@@ -263,8 +264,8 @@ func refreshFeeds(ctx context.Context, lib *Library, name string) (refreshResult
 	return result, nil
 }
 
-// playEpisode replaces the queue with an episode and plays it where it stopped. The controller
-// asks the podcasts where the episode resumes as it opens it, so the episode opens at that
+// playEpisode replaces the queue with an episode and plays it where it stopped. As the controller
+// opens the episode, it reads where the episode resumes from the podcasts and opens it at that
 // point. One that cannot start partway through plays from its start.
 //
 // Parameters:
@@ -303,9 +304,9 @@ func resultOf(podcast *Podcast) podcastResult {
 	return podcastResult{Title: podcast.Title, Author: podcast.Author, Episodes: podcast.Episodes}
 }
 
-// resumedAt returns where an episode a play started resumed. That is where the state its open
-// ended in shows it, once that is at or past where the user stopped it. These started from their
-// start, which is 0:
+// resumedAt returns where an episode a play started resumed. It returns the position in the state
+// the episode's open ended in, once that position is at or past where the user stopped it. These
+// started from their start, which is 0:
 //   - an episode never started.
 //   - an episode finished.
 //   - an episode that cannot start partway through.

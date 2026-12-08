@@ -25,7 +25,7 @@ import (
 // grooveURL is the stream URL of the stations the tests add.
 const grooveURL = "https://ice.somafm.com/groovesalad-128-mp3"
 
-// errUnreachable stands in for a station that does not answer.
+// errUnreachable is the failure of a station that does not answer.
 var errUnreachable = errors.New("404 Not Found")
 
 // The recorder is what the open path records live streams through.

@@ -122,8 +122,8 @@ func (r *rpcRig) saved(context.Context) (queue.Saved, error) {
 	return r.queue, r.queueErr
 }
 
-// setQueue makes the rig's queue hold the songs titled by names, in that order, with the one at
-// current playing.
+// setQueue fills the rig's queue with the songs of some titles, in that order. The song at the
+// current index is the one playing.
 //
 // Parameters:
 //   - current: the index of the current song, or -1 for none.

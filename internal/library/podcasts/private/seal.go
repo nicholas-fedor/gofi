@@ -33,7 +33,7 @@ type Sealed struct {
 
 // guidRow is an episode's ID and GUID, as a private podcast's move reads them.
 type guidRow struct {
-	// guid is the GUID the row holds.
+	// guid is the GUID stored in the row.
 	guid string
 	// id is the episode's ID.
 	id int64
@@ -48,12 +48,12 @@ type guidRow struct {
 //
 // The episodes keep their details and how far they played. The rows are rewritten with SQLite's
 // secure_delete on, which zeroes what they held. Then the database file is rebuilt and its log
-// truncated, so the addresses leave the free space that earlier writes left them in. The backups
-// taken before migrations, the *.bak files beside the database, still hold them.
+// truncated, which removes the addresses from the free space that earlier writes left them in. The
+// backups taken before migrations, the *.bak files beside the database, still have them.
 //
-// The store takes every address in one write, so the secrets file seals itself once. When the
-// rows then fail to change, the store gets back what each item held before, so it keeps no
-// address of a podcast whose row still holds it.
+// The store takes every address in one write, which seals the secrets file once. When the rows
+// then fail to change, the store gets back the value each item had before. The store then keeps no
+// address of a podcast whose row still has that address.
 //
 // Parameters:
 //   - ctx: bounds the store's calls, the write and the rebuild.
@@ -119,8 +119,8 @@ func sealable(open []Feed) ([]Feed, map[string]secrets.Secret, []error) {
 }
 
 // sealRows rewrites the rows of podcasts whose addresses the secrets store keeps now. The
-// secure_delete setting is on for the length of the write, so SQLite zeroes the space the old
-// values held.
+// secure_delete setting is on for the length of the write, which makes SQLite zero the space the
+// old values took.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -156,8 +156,8 @@ func sealRows(ctx context.Context, tx *sql.Tx, moving []Feed) error {
 }
 
 // sealPodcast rewrites one podcast's row and its episodes' rows as a private podcast's. Another
-// episode of the podcast can already have an episode's sealed GUID. To a private feed that is the
-// same episode, as a refresh would find it, so its row goes.
+// episode of the podcast can already have an episode's sealed GUID. A refresh of a private feed
+// would find the two as one episode, and the row being sealed is deleted.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -183,7 +183,8 @@ func sealPodcast(ctx context.Context, tx *sql.Tx, podcast *Feed) error {
 		return err
 	}
 
-	// The GUIDs that keep their value are taken first, so no new one lands on them.
+	// The GUIDs that keep their value are taken first, which stops a sealed GUID from duplicating
+	// one of them.
 	seen := make(map[string]bool, len(rows))
 	for _, row := range rows {
 		if SealGUID(row.guid) == row.guid {

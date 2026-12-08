@@ -52,7 +52,7 @@ var _ Clicker = (*directory.Client)(nil)
 //   - ctx: ends the clicks.
 //   - db: the database whose stations hold their UUIDs.
 //   - player: the playback controller.
-//   - clicker: tells the directory, usually a [directory.Client].
+//   - clicker: tells the directory, such as a [directory.Client].
 //   - picks: the stations played from the directory without being added, or nil for none.
 //   - cfg: the settings, whose radio.report_clicks says whether to tell the directory.
 //   - log: the logger for clicks that fail.
@@ -77,8 +77,8 @@ func SendClicks(
 		case state.Status == playback.StatusStopped:
 			started = 0
 		case !state.Heard() || state.Current == 0 || state.Current == started:
-			// Nothing started. Playback is paused or the entry still opens. Or the same entry
-			// plays on.
+			// This snapshot is not a start. Playback is paused or the entry still opens. Or the
+			// same entry plays on.
 		default:
 			started = state.Current
 

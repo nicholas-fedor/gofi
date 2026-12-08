@@ -62,7 +62,7 @@ type Library struct {
 	changed func()
 	// saved reads the queue an add of the current item or the queue takes from.
 	saved func(ctx context.Context) (queue.Saved, error)
-	// most is the most entries a playlist holds.
+	// most is the most entries a playlist has.
 	most int
 }
 
@@ -70,7 +70,7 @@ type Library struct {
 const (
 	// maxName is the longest playlist name, in characters.
 	maxName = 100
-	// maxEntries is the most entries a playlist holds.
+	// maxEntries is the most entries a playlist has.
 	maxEntries = 100_000
 )
 
@@ -92,7 +92,7 @@ var (
 	// ErrNotKept is returned for an add whose every item is one a playlist does not keep, such as a
 	// radio station. A radio station's ref is its stream's address.
 	ErrNotKept = refusal.New("radio stations are not kept in playlists")
-	// errFull is returned for an add past the most entries a playlist holds.
+	// errFull is returned for an add past the most entries a playlist has.
 	errFull = refusal.New("a playlist holds at most 100000 entries")
 	// errNothingToPlay is returned for a playlist with no entry that can play.
 	errNothingToPlay = refusal.New("nothing in the playlist can play")
@@ -117,8 +117,8 @@ func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, e
 	}
 }
 
-// Check tells which of a set of items can still play, as the library tells it of its entries. So a
-// list of items kept elsewhere, such as the plays of the history, shows the same.
+// Check tells which of a set of items can still play, as the library tells it of its entries. A
+// list of items kept elsewhere, such as the plays of the history, uses it to show the same.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -177,7 +177,8 @@ func (l *Library) List(ctx context.Context, order catalog.PlaylistSort) ([]Playl
 }
 
 // OnChange names what hears of each change the library makes, such as the TUI. The TUI lists the
-// playlists again. It is set before the library is used, and a library given none tells nothing.
+// playlists again. It is set before the library is used. A library that was never passed one makes
+// its changes without reporting them.
 //
 // Parameters:
 //   - changed: hears of each change.
@@ -314,7 +315,7 @@ func Clean(name string) string {
 
 // foldKey returns the form of a name that two names differing only in case share, as
 // [strings.EqualFold] compares them. Each letter becomes the least rune of its case-folding orbit.
-// So Ä and ä share a key, and so do K and the Kelvin sign.
+// Ä and ä share a key that way, and so do K and the Kelvin sign.
 //
 // Parameters:
 //   - name: the cleaned name.

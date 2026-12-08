@@ -31,14 +31,14 @@ type Station struct {
 	Genre string
 	// Codec labels the stream's codec as [audio.Codec.String] does, such as MP3.
 	Codec string
-	// Country is the station's two-letter country code in upper case, such as US.
+	// Country is the station's two-letter country code in upper case, such as "US".
 	Country string
 	// Description is the station's description, such as Ambient beats & grooves.
 	Description string
 	// Homepage is the station's web site.
 	Homepage string
 	// Logo is the link to the station's logo, as radio-browser.info lists it, which shows in the
-	// cover's place while the station's stream names no art.
+	// cover's place while the station's stream gives no art.
 	Logo string
 	// UUID is the station's ID in radio-browser.info, in lower case, for a station added from
 	// there. A play of it tells radio-browser it was started.
@@ -47,8 +47,8 @@ type Station struct {
 	ID int64
 	// Kbps is the stream's bitrate in kilobits per second.
 	Kbps int
-	// Variable reports whether the bitrate follows the music, as a lossless stream's does. Kbps
-	// is then only approximate.
+	// Variable reports whether the bitrate follows the music, as a lossless stream's does. The
+	// bitrate in kilobits per second is then only approximate.
 	Variable bool
 }
 
@@ -58,7 +58,7 @@ type Station struct {
 type Details struct {
 	// Genre is the station's genre, such as Ambient / downtempo.
 	Genre string
-	// Country is the station's two-letter country code, such as US, in any case.
+	// Country is the station's two-letter country code, such as "US", in any case.
 	Country string
 	// Codec labels the stream's codec as [audio.Codec.String] does, such as MP3.
 	Codec string
@@ -166,7 +166,7 @@ func (l *Library) add(ctx context.Context, name, rawURL string, details Details)
 			return fmt.Errorf("%w: %s", ErrExists, name)
 		}
 
-		// A detail left out stays NULL, so the stream's report can fill it.
+		// A detail left out is stored as NULL, which the stream's report can fill.
 		insertErr := tx.QueryRowContext(ctx, `INSERT INTO radio_stations
 				(name, url, added, genre, country, codec, kbps, variable, homepage, logo, uuid)
 			VALUES (?, ?, ?, nullif(?, ''), nullif(?, ''), nullif(?, ''), nullif(?, 0), ?, nullif(?, ''),
@@ -186,8 +186,8 @@ func (l *Library) add(ctx context.Context, name, rawURL string, details Details)
 	return added, nil
 }
 
-// checkURL reports whether rawURL can be a stream URL. The failure names the URL without its
-// query string, where a station can carry a listener key.
+// checkURL reports whether rawURL can be a stream URL. The failure shows the URL without its
+// query string, where a station can have a listener key.
 //
 // Parameters:
 //   - rawURL: the URL.

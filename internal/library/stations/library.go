@@ -47,7 +47,7 @@ const maxPlaylist = 1 << 20
 // another.
 const maxPicks = 256
 
-// NewLibrary returns the library of the stations db holds.
+// NewLibrary returns the library of the stations stored in a database.
 //
 // Parameters:
 //   - db: the open store.
@@ -143,7 +143,8 @@ func (l *Library) Keep(ctx context.Context, entry *Entry, details Details) (Stat
 }
 
 // OnChange names what hears of each change the library makes, such as the TUI, which lists the
-// stations again. It is set before the library is used. A library given none tells nothing.
+// stations again. It is set before the library is used. A library that was never passed one makes
+// its changes without reporting them.
 //
 // Parameters:
 //   - changed: hears of each change.

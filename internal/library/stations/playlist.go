@@ -35,7 +35,7 @@ type Tally struct {
 // byteOrderMark starts some playlists written on Windows.
 const byteOrderMark = "\xef\xbb\xbf"
 
-// ErrNoEntries is returned for a playlist that names no streams.
+// ErrNoEntries is returned for a playlist without a stream URL.
 var ErrNoEntries = errors.New("the playlist holds no stream URLs")
 
 // ReadPlaylist reads stations from an M3U or PLS playlist, telling them apart by the content.
@@ -92,7 +92,7 @@ func readM3U(lines []string) []Entry {
 		case strings.HasPrefix(line, "#EXTINF:"):
 			_, title, _ = strings.Cut(line, ",")
 		case line == "" || strings.HasPrefix(line, "#"):
-			// Comments and blank lines carry nothing.
+			// Comments and blank lines are skipped.
 		default:
 			entries = appendEntry(entries, strings.TrimSpace(title), line)
 			title = ""

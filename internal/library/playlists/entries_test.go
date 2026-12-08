@@ -93,7 +93,7 @@ func TestAdd(t *testing.T) {
 	assert.Equal(t, []string{"A", "B", "C"}, titles(t, lib, "Mix"))
 }
 
-// TestAddFull covers the most entries a playlist holds: an add past it is refused whole.
+// TestAddFull covers the most entries a playlist has. An add past it is refused whole.
 func TestAddFull(t *testing.T) {
 	t.Parallel()
 
@@ -210,8 +210,8 @@ func TestChangesAreTransactions(t *testing.T) {
 	assert.Equal(t, testNow.Unix(), found.Updated.Unix())
 }
 
-// TestOutside covers the failure of a position outside a playlist, which names the first
-// position outside it from 1, as the CLI counts.
+// TestOutside covers the failure of a position outside a playlist. Its message gives the first
+// position outside the playlist, counted from 1 as the CLI counts.
 func TestOutside(t *testing.T) {
 	t.Parallel()
 

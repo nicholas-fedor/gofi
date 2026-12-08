@@ -55,8 +55,8 @@ func newStore(t *testing.T) *store.Store {
 	return db
 }
 
-// testLibrary returns a library of a fresh database, which tells the time as 09:30 UTC on
-// 13 October 2026 and takes every entry for available.
+// testLibrary returns a library of a fresh database. Its clock reads 09:30 UTC on October 13, 2026,
+// and its checker reports every entry as available.
 //
 // Parameters:
 //   - t: the test.
@@ -73,7 +73,7 @@ func testLibrary(t *testing.T, saved func(ctx context.Context) (queue.Saved, err
 	return lib
 }
 
-// song returns a remote song's queue item with every metadata field set, so a round trip shows
+// song returns a remote song's queue item with every metadata field set. A round trip of it shows
 // what the library loses.
 //
 // Parameters:

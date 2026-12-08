@@ -11,8 +11,8 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Limits on what a feed says, in bytes. A feed's text reaches the screen and the database, so it
-// is bounded first.
+// Limits on what a feed says, in bytes. A feed's text is shown on the screen and stored in the
+// database, and is bounded before either.
 const (
 	// maxTitle is the longest title, author or GUID kept.
 	maxTitle = 300
@@ -28,7 +28,7 @@ var blockTags = map[string]bool{"p": true, "br": true, "div": true, "li": true, 
 
 // cleanText makes text from a feed safe to show and store. The text it returns:
 //   - is valid UTF-8.
-//   - has no control characters, such as the escapes that would drive a terminal.
+//   - has no control characters, such as the escape sequences a terminal would act on.
 //   - has its runs of blanks joined.
 //   - is at most limit bytes, cut between runes.
 //

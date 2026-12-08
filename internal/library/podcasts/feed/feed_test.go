@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// atomFeed is an Atom feed whose entries carry their audio as enclosure links.
+// atomFeed is an Atom feed whose entries give their audio as enclosure links.
 const atomFeed = `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Atom Cast</title>
@@ -64,7 +64,7 @@ func TestParseFeedAtom(t *testing.T) {
 	assert.Equal(t, "Plain text", episode.Description)
 }
 
-// TestParseFeedFallbacks covers what stands in for what a feed leaves out:
+// TestParseFeedFallbacks covers what the parser uses in place of what a feed leaves out:
 //   - an item without a GUID is known by its enclosure address.
 //   - an item without a title is known by its file name.
 //   - a feed without an iTunes image shows its own image.

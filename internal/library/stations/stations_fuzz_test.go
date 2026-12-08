@@ -15,8 +15,8 @@ import (
 // and an address a station may have, with no address twice. It also checks that the reader fails
 // only with [ErrNoEntries] when it reads none.
 //
-// The seed corpus holds an extended M3U, a PLS, one with a byte order mark and Windows line
-// ends, and lists that name file, relative and duplicate addresses.
+// The seed corpus has an extended M3U, a PLS, one with a byte order mark and Windows line
+// ends, and lists with file, relative and duplicate addresses.
 func FuzzReadPlaylist(f *testing.F) {
 	for _, seed := range []string{
 		"#EXTM3U\n#EXTINF:-1,Groove Salad\nhttps://ice1.somafm.com/groovesalad-128-mp3\n",

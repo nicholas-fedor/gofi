@@ -136,7 +136,8 @@ func (l *Log) Clear(ctx context.Context) (int, error) {
 }
 
 // OnChange names what hears of each change the log makes, such as the TUI. The TUI lists the plays
-// again. It is set before the log is used, and a log given none tells nothing.
+// again. It is set before the log is used. A log that was never passed one makes its changes
+// without reporting them.
 //
 // Parameters:
 //   - changed: hears of each change.
@@ -184,8 +185,8 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 		}
 
 		if ref != "" {
-			// A play that names its album files the count under it, and one that names none keeps the
-			// album the count has.
+			// A play with an album ref files the count under that album. A play without one leaves
+			// the count under the album it has.
 			_, execErr = tx.ExecContext(ctx, `INSERT INTO play_counts (source, ref, plays, last, album_ref)
 				VALUES (?, ?, 1, ?, ?)
 				ON CONFLICT (source, ref) DO UPDATE SET plays = plays + 1, last = max(last, excluded.last),
@@ -196,7 +197,8 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 			}
 		}
 
-		// The newest plays stay: every play at or below the first one past the most kept goes.
+		// Only the newest plays remain. The statement deletes the first play past the most kept and
+		// each play with a lower ID.
 		_, execErr = tx.ExecContext(ctx, `DELETE FROM plays
 			WHERE id <= (SELECT id FROM plays ORDER BY id DESC LIMIT 1 OFFSET ?)`, l.keep)
 		if execErr != nil {

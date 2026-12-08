@@ -74,7 +74,7 @@ func (l *Library) Add(ctx context.Context, name string, items []queue.Item) (Add
 }
 
 // Move moves the entry at position from to position to. The entries between move by one place to
-// make room, so the positions stay dense.
+// make room, which leaves the positions dense.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -116,7 +116,7 @@ func (l *Library) Move(ctx context.Context, name string, from, to int) (Playlist
 }
 
 // Remove removes the entries at positions from the playlist named name. The entries after them move
-// up, so the positions stay dense. A position named twice removes one entry.
+// up, which leaves the positions dense. A position named twice removes one entry.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -222,8 +222,8 @@ func sized(ctx context.Context, tx *sql.Tx, name string) (int64, int, error) {
 
 // renumber numbers a playlist's entries from 0 in their order, closing the gaps a removal left.
 // SQLite checks a unique position as it updates each row, so an entry moving onto a position
-// another entry still holds would fail. So each entry first takes its new position p as -1-p, which
-// no entry holds. Then a second update turns every such position back into p.
+// another entry still holds would fail. To avoid that, each entry first takes its new position p as
+// -1-p, which no entry has. Then a second update turns every such position back into p.
 //
 // Parameters:
 //   - ctx: bounds the writes.

@@ -65,7 +65,7 @@ func TestAdd(t *testing.T) {
 //   - a server that refuses it.
 //   - a page that is not a feed.
 //
-// None of them leaves a podcast behind.
+// The library adds a podcast for none of them.
 func TestAddRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -96,8 +96,8 @@ func TestAddRefuses(t *testing.T) {
 	assert.Len(t, all, 1)
 }
 
-// TestAddRedacts covers a feed whose address carries a token: a failure to reach it leaves the
-// token out of the error.
+// TestAddRedacts covers a feed whose address includes a token. When the fetch cannot connect, its
+// error leaves the token out.
 func TestAddRedacts(t *testing.T) {
 	t.Parallel()
 

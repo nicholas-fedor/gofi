@@ -43,7 +43,7 @@ type Podcast struct {
 	ID int64
 	// Episodes is how many episodes gofi keeps of the podcast.
 	Episodes int
-	// Private reports whether the feed's full address is in the secrets store, so the database
+	// Private reports whether the feed's full address is in the secrets store. The database then
 	// keeps no address from the feed.
 	Private bool
 }
@@ -66,7 +66,7 @@ var (
 )
 
 // Find returns the podcast a command names: the one whose title is name, ignoring case, else
-// the only one whose title holds name. A name that is a feed address names the podcast of that
+// the only one whose title holds name. A name that is a feed address finds the podcast of that
 // feed. That holds for a private feed too, whose full address only the secrets store keeps. A
 // failure shows only the address's scheme and host, since the rest can be a private feed's
 // token.
@@ -78,8 +78,8 @@ var (
 //
 // Returns:
 //   - Podcast: the podcast.
-//   - error: [ErrNoPodcast], a refusal naming the podcasts that match when more than one does, or
-//     the query failure.
+//   - error: [ErrNoPodcast], a refusal that lists the podcasts that match when more than one
+//     does, or the query failure.
 func Find(ctx context.Context, db *store.Store, name string) (Podcast, error) {
 	name = strings.TrimSpace(name)
 
@@ -175,8 +175,8 @@ func remove(ctx context.Context, db *store.Store, id int64) error {
 //
 // Returns:
 //   - T: the item.
-//   - error: none when no item matches, or a refusal naming the items that match when more than
-//     one does.
+//   - error: none when no item matches, or a refusal that lists the items that match when more
+//     than one does.
 //
 //nolint:ireturn // T is the caller's own element type.
 func pick[T any](items []T, name string, text func(item *T) string, none error) (T, error) {
@@ -289,9 +289,9 @@ func unixSeconds(at time.Time) int64 {
 	return at.Unix()
 }
 
-// Shareable returns the feeds a subscription list holds by default: the public ones. A private
-// feed's address is either in the secrets store or still carries its credentials, so the list
-// leaves it out.
+// Shareable returns the feeds a subscription list has by default, which are the public ones. A
+// private feed's address is either in the secrets store or still has its credentials in it, and
+// the list leaves it out.
 //
 // Parameters:
 //   - all: the podcasts.
@@ -321,7 +321,7 @@ func Shareable(all []Podcast) ([]feed.Outline, int) {
 //
 // Returns:
 //   - []feed.Outline: the feeds, in the order of all.
-//   - error: the store failure, which names the podcast by title.
+//   - error: the store failure, which gives the podcast's title.
 func Revealed(ctx context.Context, creds secrets.Store, all []Podcast) ([]feed.Outline, error) {
 	revealed := make([]feed.Outline, 0, len(all))
 

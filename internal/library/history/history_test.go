@@ -19,8 +19,8 @@ import (
 // testStart is when the tests' first play starts.
 var testStart = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)
 
-// record keeps a play of an item that started n minutes after 09:00 UTC on 13 October 2026, when
-// the tests' first play starts, failing the test on error.
+// record keeps a play of an item that started some minutes after 09:00 UTC on October 13, 2026,
+// when the tests' first play starts. It fails the test on error.
 //
 // Parameters:
 //   - t: the test.
@@ -73,7 +73,7 @@ func TestRecordPrunes(t *testing.T) {
 
 // TestRecordStation covers a station's play. The station the user added keeps its ID and the name
 // the user gave it, with the stream title it counted with. A station the user did not add keeps no
-// ref. Neither keeps its address, nor does a track whose ref is one.
+// ref. Neither keeps its address. A track whose ref is an address does not keep it either.
 func TestRecordStation(t *testing.T) {
 	t.Parallel()
 

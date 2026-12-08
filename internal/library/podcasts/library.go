@@ -41,7 +41,7 @@ type Library struct {
 	creds secrets.Store
 	// places are where the private feeds' audio and cover art are.
 	places *memory
-	// mu guards open and creds.
+	// mu guards the function that opens the secrets store and the store it opened.
 	mu sync.Mutex
 }
 
@@ -53,7 +53,8 @@ type Refreshed struct {
 	Podcast Podcast
 	// New is how many episodes the refresh added.
 	New int
-	// Changed reports whether the server sent the feed, rather than saying it had not changed.
+	// Changed reports whether the server sent the feed. It is false when the server answered that
+	// the feed had not changed.
 	Changed bool
 }
 
@@ -66,7 +67,7 @@ const maxEpisodes = 5000
 //
 // Parameters:
 //   - db: the database.
-//   - client: the HTTP client, usually [httpx.NewClient].
+//   - client: the HTTP client, such as one from [httpx.NewClient].
 //
 // Returns:
 //   - *Library: the library.
@@ -78,8 +79,8 @@ func NewLibrary(db *store.Store, client *http.Client) *Library {
 }
 
 // Add subscribes to the podcast whose feed is at rawURL: it fetches the feed and records the
-// podcast with its episodes. A feed whose address carries credentials, as [private.Is] tells, is
-// added as [Library.AddPrivate] adds it.
+// podcast with its episodes. A feed whose address has credentials in it, as [private.Is] reports,
+// is added as [Library.AddPrivate] adds it.
 //
 // Parameters:
 //   - ctx: bounds the fetch and the write.
@@ -321,15 +322,15 @@ func (l *Library) save(
 	return after - before, nil
 }
 
-// newest returns the newest limit episodes of a feed, by when they were published, or all of them
-// when there are no more.
+// newest returns the newest episodes of a feed up to a limit, by when they were published. It
+// returns every episode when the feed has no more than the limit.
 //
 // Parameters:
 //   - episodes: the episodes.
 //   - limit: the most to return.
 //
 // Returns:
-//   - []feed.Item: the newest episodes, in no particular order.
+//   - []feed.Item: the newest episodes, in any order.
 func newest(episodes []feed.Item, limit int) []feed.Item {
 	if len(episodes) <= limit {
 		return episodes

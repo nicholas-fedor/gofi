@@ -57,7 +57,7 @@ func serveStations(t *testing.T, db *store.Store) *ipc.Client {
 }
 
 // TestRPCStations covers radio.add, radio.import and radio.remove crossing the socket:
-//   - the station and every detail the user gave or radio-browser lists reach the library.
+//   - the library receives the station and every detail the user gave or radio-browser lists.
 //   - the name it was added under comes back.
 //   - the playlist's stations are added, with a name taken left out.
 //   - a station is removed.

@@ -44,8 +44,8 @@ func TestListed(t *testing.T) {
 	assert.True(t, hls.Variable)
 }
 
-// TestListedLeavesOut covers what gofi would refuse being left unknown, so the station still
-// adds:
+// TestListedLeavesOut covers what gofi would refuse being left unknown, which lets the station
+// still be added:
 //   - a long name, cut to fit.
 //   - a country code that is not two letters.
 //   - a codec gofi does not know.

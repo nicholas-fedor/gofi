@@ -3,11 +3,11 @@
 
 // Package podcasts keeps the podcasts the user subscribed to and their episodes. It fetches each
 // podcast's feed through package feed, which asks the server only for a feed that changed since
-// the last fetch. It records each episode with how far the user played it, so an episode resumes
-// where it stopped. It imports the feeds of OPML subscription lists and gives the feeds a list
+// the last fetch. It records each episode with how far the user played it, which is where the
+// episode resumes. It imports the feeds of OPML subscription lists and gives the feeds a list
 // exports. It refreshes the feeds on a timer while gofi runs.
 //
-// A private feed's address carries credentials in its user info, its query string or its path.
+// A private feed's address has credentials in its user info, its query string or its path.
 // Such a feed keeps its full address in the secrets store, one item per podcast. The database
 // keeps only the address without the credentials. The database keeps no other address from such
 // a feed, neither of its episodes' audio nor of its cover art. The library finds them in the feed
