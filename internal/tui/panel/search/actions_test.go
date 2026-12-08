@@ -143,9 +143,10 @@ func heldState(t *testing.T, gone func(key, ref string) catalog.Availability, rt
 }
 
 // TestEnterAndAdd covers enter and a on each kind of match. A track plays or joins the queue
-// through the player. An album's tracks load from its own source and play or join the queue. An
-// artist asks the caller to open the artist's albums on enter and adds nothing. No match does
-// nothing, and neither does an album of a source no longer listed.
+// through the player. An album's tracks load from its own source and play or join the queue. Enter
+// on an artist sends the caller the message that opens the artist's albums, and an artist is not
+// added to the queue. No match does nothing, and neither does an album of a source no longer
+// listed.
 func TestEnterAndAdd(t *testing.T) {
 	t.Parallel()
 

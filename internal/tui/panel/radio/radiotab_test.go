@@ -33,12 +33,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// errEditor stands in for a station the editor refuses.
+// errEditor is the error of an editor that refuses a station.
 var errEditor = errors.New("the station editor refused")
 
-// TestRadioKeysOpenDialogs covers n, e and i opening their dialogs over the Radio view.
+// TestRadioKeysOpenDialogs covers "n", "e" and "i" opening their dialogs over the Radio view.
 //
-// The dialogs are Add station, Edit station and Import. e opens on the station under the cursor.
+// The dialogs are Add station, Edit station and Import. "e" opens on the station under the cursor.
 // The dialogs' esc closes them.
 func TestRadioKeysOpenDialogs(t *testing.T) {
 	t.Parallel()
@@ -67,10 +67,10 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 	})
 }
 
-// TestRadioKeysWithoutEditor covers a TUI with no station editor and no directory.
+// TestRadioKeysWithoutEditor covers a TUI that lacks a station editor and a directory.
 //
-// n, e and i ask for dialogs the TUI does not open but go no further, so n does not skip the
-// track. b offers no Browse.
+// "n", "e" and "i" ask for dialogs the TUI does not open but go no further, which stops "n" from
+// skipping the track. "b" offers no Browse.
 func TestRadioKeysWithoutEditor(t *testing.T) {
 	t.Parallel()
 
@@ -201,7 +201,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 
 // TestRadioBrowseTyping covers the search field taking every key but ctrl+c while it has focus.
 //
-// The playback and view keys type. ? types rather than opening the help. A paste lands in the
+// The playback and view keys type. ? types rather than opening the help. A paste goes into the
 // field. Esc gives the focus back, after which ? opens the help.
 func TestRadioBrowseTyping(t *testing.T) {
 	t.Parallel()
@@ -249,7 +249,7 @@ func TestRadioBrowseTyping(t *testing.T) {
 
 // TestRadioTypingElsewhere covers the search field's focus left behind when another view opens.
 //
-// The field takes no key there, so the help key opens the help. Back in the Radio view, the field
+// The field takes no key there, and the help key opens the help. Back in the Radio view, the field
 // still has the focus.
 func TestRadioTypingElsewhere(t *testing.T) {
 	t.Parallel()
@@ -290,7 +290,7 @@ func TestRadioButtonClicks(t *testing.T) {
 	})
 }
 
-// TestRadioZones covers the Radio view through the whole TUI with no station editor and no
+// TestRadioZones covers the Radio view through a whole TUI that lacks a station editor and a
 // directory.
 //
 // A click selects a station, and the wheel leaves the cursor on it. A double-click plays a

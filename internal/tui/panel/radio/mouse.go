@@ -30,8 +30,8 @@ type buttonZone struct {
 type listBar struct{}
 
 // Click acts on a click of one of the Radio view's zones. While a picker's menu of Browse shows,
-// the menu takes every click. A row selects its station, keeping the stations that show where
-// they are. A button does what its key does. A zone of Browse acts on Browse.
+// the menu takes every click. A row selects its station and does not scroll the list. A button
+// does what its key does. A zone of Browse acts on Browse.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -200,8 +200,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// ScrollTo shows the window a press or a drag on a scrollbar asks for: of the stations, or of
-// Browse's results while Browse shows. The cursor stays on its station.
+// ScrollTo shows the window that a press or a drag on a scrollbar selects. The window is of the
+// stations, or of Browse's results while Browse shows. The cursor stays on its station.
 //
 // Parameters:
 //   - to: the window.

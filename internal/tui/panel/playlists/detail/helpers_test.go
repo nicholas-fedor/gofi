@@ -98,7 +98,7 @@ func (f favoriteRefs) Track(track *catalog.Track) bool {
 	return f[track.Ref]
 }
 
-// Cover returns no cover, so the placeholder shows.
+// Cover returns no cover, which makes the placeholder show.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
 // playlistRow returns the row the Playlists view gives a playlist, which the detail shows.
@@ -163,7 +163,7 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	}
 }
 
-// settled runs cmd and every command it leads to, and returns the messages they deliver.
+// settled runs a command and every command it leads to, and returns the messages they deliver.
 func settled(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 
@@ -210,7 +210,7 @@ func testDeps(t *testing.T, lib Library, kept StationFinder) *Deps {
 }
 
 // newRig returns the detail of a playlist fitted to the full layout's main panel, with its rows
-// loaded from rows and landed.
+// loaded and stored.
 func newRig(t *testing.T, playlist *catalog.Album, rows *Rows, deps *Deps) *rig {
 	t.Helper()
 

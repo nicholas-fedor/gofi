@@ -72,8 +72,8 @@ func drawnRowsFrom(
 	return cv, strings.Split(cv.Plain(), "\n")
 }
 
-// TestBrowseRowNotes covers the rows that hold no station:
-//   - the first stations on their way.
+// TestBrowseRowNotes covers the rows without a station:
+//   - the first stations loading.
 //   - a query that found none.
 //   - a directory that did not answer.
 //   - a station still loading below the loaded ones.
@@ -174,7 +174,7 @@ func TestBrowseRowFailed(t *testing.T) {
 }
 
 // asking starts an empty listing of Browse's stations under a new query number. Its first page
-// is asked for, as a query's is before its first page lands.
+// is requested and not yet delivered, as a new query's is.
 //
 // Parameters:
 //   - t: the test.
@@ -190,7 +190,7 @@ func asking(t *testing.T, bs *Browser) {
 	_ = bs.results.Load(t.Context(), bs.gen)
 }
 
-// deliver lands one page of stations in Browse's listing, as the page of its query.
+// deliver gives Browse's listing one page of stations, as the page of its query.
 //
 // Parameters:
 //   - bs: Browse's state.

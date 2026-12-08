@@ -214,7 +214,8 @@ func (s *Browser) openMenu(kind filters.Picker) tea.Cmd {
 }
 
 // play replaces the queue with the station under the cursor and plays it, as the Radio view's
-// enter does. Its radio-browser.info ID is noted first, so its start tells the directory.
+// enter does. Its radio-browser.info ID is noted first, which lets its start be counted in the
+// directory.
 //
 // Returns:
 //   - tea.Cmd: the play, which reports its failure, or nil when no station is under the cursor.

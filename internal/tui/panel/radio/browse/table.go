@@ -75,7 +75,7 @@ const (
 	tagsShare = 13
 	// hlsCopy names the codec of a stream sent over HLS, whose codec the directory does not know.
 	hlsCopy = "HLS"
-	// unknownCodec is how the directory names a codec it does not know.
+	// unknownCodec is the directory's value for a codec it does not know.
 	unknownCodec = "UNKNOWN"
 	// tagsJoin joins a station's tags.
 	tagsJoin = ", "
@@ -153,7 +153,7 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *Browser, offset int, 
 // rowNote returns what a row of the list shows where no station has loaded:
 //   - that the directory did not answer.
 //   - that the query found none.
-//   - that the first stations are on their way.
+//   - that the first stations are loading.
 //   - a dim ellipsis for a station still loading.
 //
 // Parameters:
@@ -186,7 +186,7 @@ func rowNote(state *Browser, index int, pal *style.Palette) ([]style.Segment, bo
 	}
 }
 
-// offline returns the note that says the directory did not answer, with the key that asks it
+// offline returns the note that says the directory did not answer, with the key that queries it
 // again.
 //
 // Parameters:

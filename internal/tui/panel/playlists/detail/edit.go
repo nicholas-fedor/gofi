@@ -74,7 +74,7 @@ func (d *Detail) editKey(key string) (tea.Cmd, bool) {
 			return wrapped("remove entry", err)
 		}), true
 	case keymap.MoveDown, keymap.MoveDownShift, keymap.MoveUp, keymap.MoveUpShift:
-		// The places move, so the entries picked are dropped.
+		// The selection is cleared because the move changes the places it records.
 		d.list.Selection.Clear()
 
 		return d.moveEntry(key), true

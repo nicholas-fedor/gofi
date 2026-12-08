@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// The station the fake stations hold.
+// The one station of the fake stations.
 const (
 	// boardStation is its name.
 	boardStation = "Groove Salad"
@@ -32,13 +32,13 @@ const (
 	boardStationURL = "https://groove.example/stream"
 )
 
-// fakeStations holds one station, under one ID.
+// fakeStations finds one station, under one ID.
 type fakeStations struct {
-	// ref is the ID of the station it holds, or "" for none.
+	// ref is the station's ID, or "" for no station.
 	ref string
 }
 
-// Find returns the station the fake holds when ref is its ID.
+// Find returns the fake's station for the station's ID.
 //
 // Parameters:
 //   - _: unused.
@@ -101,7 +101,7 @@ func TestFavoritesKeys(t *testing.T) {
 	r := builtinRig(t, 0)
 	favs := playliststest.BoardFavorites()
 
-	// tests lists the rows with the key pressed on each and the ask it gives.
+	// tests lists the rows with the key pressed on each and the message the key delivers.
 	tests := []struct {
 		want tea.Msg
 		name string

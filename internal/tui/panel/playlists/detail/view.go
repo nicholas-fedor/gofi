@@ -48,7 +48,7 @@ const (
 const (
 	// playedTitle heads the column of when each play started.
 	playedTitle = "Played"
-	// playedWidth is the width of the Played column, which holds 14 Aug 2025.
+	// playedWidth is the width of the Played column, which fits a date such as "14 Aug 2025".
 	playedWidth = 11
 	// playsNoun counts the plays in the detail's meta row, as in 1,204 plays.
 	playsNoun = "play"
@@ -74,8 +74,8 @@ func (d *Detail) heldBack() bool {
 // Draw draws the playlist detail panel as the album detail draws an album.
 //
 // The playlist's thumbnail, its owner and its videos or tracks go in the album's places, and the
-// range of the tracks that show goes in the bottom border. The rows of gofi's own lists name their
-// sources, and Favorites and Recently played show each row's kind and say when they hold nothing.
+// range of the tracks that show goes in the bottom border. The rows of gofi's own lists show their
+// sources. Favorites and Recently played show each row's kind, and say when they are empty.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -145,11 +145,11 @@ func meta(open *Detail) string {
 //
 // The number, the title and the length are as the album detail lays them out. The track's artist
 // goes between the title and the length, 34 cells wide, or half the room between them in a narrower
-// panel. The artist's column reads Channel for a YouTube playlist, whose videos name their
-// channels, and Artist for any other. One of gofi's own playlists, Favorites and Recently played
-// add a Source column between the artist and the length. It names each row's source and takes its
-// room from the artist. Favorites and Recently played head the # column with nothing, since it
-// shows each row's icon. Recently played says when each play started in place of the length.
+// panel. The artist's column reads "Channel" for a YouTube playlist, whose videos have channels,
+// and "Artist" for any other. One of gofi's own playlists, Favorites and Recently played add a
+// Source column between the artist and the length. It shows each row's source and takes its room
+// from the artist. Favorites and Recently played head the # column with nothing, since it shows
+// each row's icon. Recently played says when each play started in place of the length.
 //
 // Parameters:
 //   - area: the part of the panel the table takes.
@@ -267,7 +267,7 @@ func detailOrigin(open *Detail, at int) string {
 	return open.origins[at]
 }
 
-// footer describes the tracks of a playlist's detail that show, such as 1–15 of 412, for its
+// footer describes the tracks of a playlist's detail that show, such as "1–15 of 412", for its
 // bottom border.
 //
 // Parameters:

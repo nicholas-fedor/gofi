@@ -33,8 +33,8 @@ type toolZone struct {
 	Key string
 }
 
-// Click acts on a click of one of the Queue view's zones. A row selects its entry, keeping the
-// entries that show where they are. A toolbar button does what its key does.
+// Click acts on a click of one of the Queue view's zones. A row selects its entry and does not
+// scroll the list. A toolbar button does what its key does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

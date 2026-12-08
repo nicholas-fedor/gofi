@@ -31,8 +31,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// fakeLineup is a lineup that holds a fixed list of search participants and records the
-// outcomes the searches report, by source key.
+// fakeLineup is a lineup with a fixed list of search participants that records the outcomes the
+// searches report, by source key.
 type fakeLineup struct {
 	// ctx is the context of the current generation.
 	ctx context.Context //nolint:containedctx // The fake hands out the test's context.
@@ -104,7 +104,7 @@ func newState(t *testing.T, members []search.Participant) *State {
 
 // newStateWith returns a closed Search view over fixed sources, with the player, the check of
 // the tracks that do not play in full, the calls and the loads rt gives, or none for a nil rt.
-// The view asks the sources itself.
+// The view searches the sources itself.
 func newStateWith(t *testing.T, members []search.Participant, rt *view.Runtime) *State {
 	t.Helper()
 
@@ -381,7 +381,7 @@ func TestMain(m *testing.M) {
 }
 
 // TestMembersLive covers the sources a search asks being read from the lineup at each query, in
-// the design's order. So a source that joins the lineup is asked from the next query.
+// the design's order. A source that joins the lineup is searched from the next query on.
 func TestMembersLive(t *testing.T) {
 	t.Parallel()
 
@@ -445,8 +445,8 @@ func TestShowAndHide(t *testing.T) {
 	assert.Equal(t, catalog.KindAll, s.kind)
 }
 
-// TestResize covers the panel's height reaching the results, which a page down moves by. In a
-// panel 15 lines tall, a page down from the artist moves 14 rows, to Track 11. In one 5 lines
+// TestResize covers the results taking the panel's height, which sets how far a page down moves.
+// In a panel 15 lines tall, a page down from the artist moves 14 rows, to Track 11. In one 5 lines
 // tall, it moves 4 rows, to the first track.
 func TestResize(t *testing.T) {
 	t.Parallel()

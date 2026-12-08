@@ -107,8 +107,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return s.enter(), true
 }
 
-// Scroll acts on a step of the wheel over a row: it moves the focus to the results and scrolls
-// them 3 lines, leaving the cursor on its result.
+// Scroll acts on a step of the wheel over a row. It moves the focus to the results and scrolls
+// them 3 lines, and the cursor remains on its result.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -128,7 +128,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// ScrollTo shows the window a press or a drag on the results' scrollbar asks for. The cursor
+// ScrollTo shows the window that a press or a drag on the results' scrollbar selects. The cursor
 // stays on its result.
 //
 // Parameters:

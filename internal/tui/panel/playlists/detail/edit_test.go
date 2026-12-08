@@ -20,7 +20,7 @@ import (
 //
 // J and K move the entry under the cursor down and up with the cursor, unless it is last or first.
 // x removes it at once. e asks to rename the playlist, and X asks before deleting it. Each change
-// runs as an edit, whose outcome the view lands.
+// runs as an edit, whose outcome is delivered to the view.
 func TestDetailEditKeys(t *testing.T) {
 	t.Parallel()
 

@@ -23,7 +23,7 @@ import (
 type columns struct {
 	// marker is the cell of the playing marker.
 	marker int
-	// indexEnd is the column just right of the entry numbers.
+	// indexEnd is the first column right of the entry numbers.
 	indexEnd int
 	// title is the first column of the titles.
 	title int
@@ -37,7 +37,7 @@ type columns struct {
 	album int
 	// albumWidth is the width of the albums.
 	albumWidth int
-	// lengthEnd is the column just right of the lengths.
+	// lengthEnd is the first column right of the lengths.
 	lengthEnd int
 }
 
@@ -62,8 +62,8 @@ type cellStyles struct {
 
 // Queue list layout, from the design board.
 const (
-	// indexDigits is the fewest cells the entry numbers take, so short queues line up with the
-	// board.
+	// indexDigits is the fewest cells the entry numbers take, which puts a short queue's columns
+	// where the board has them.
 	indexDigits = 3
 	// markerCells is the cell left of the entry numbers that holds the playing marker.
 	markerCells = 1
@@ -122,7 +122,7 @@ func (c *columns) drawEntry(cv *canvas.Canvas, row, at int, item *queue.Item, le
 // first cell, and the entry numbers end three cells later, or further for a queue of a thousand
 // entries or more. The title follows after a gap, and the length ends one cell before the
 // border, as the rule below the header does. The title takes two fifths of the room between
-// them. The artist and the album split the rest. That lands every column where the 120-column
+// them. The artist and the album split the rest. That puts every column where the 120-column
 // board has it.
 //
 // Parameters:
@@ -208,7 +208,7 @@ func rowStyles(where role, pal *style.Palette) cellStyles {
 
 // goneStyles returns the styles of a row away from the cursor whose entry its source found
 // cannot play. The row is dim throughout, as a YouTube playlist's detail draws such a video.
-// The playing marker and the favorite's mark keep their own colors.
+// The playing marker and the favorite's mark are drawn in their usual colors.
 //
 // Parameters:
 //   - pal: the styles to draw with.

@@ -22,7 +22,8 @@ import (
 
 // radioRig is the whole TUI at 120x36 with the mouse on, showing the Radio view's board stations.
 //
-// Its station editor, directory and noter record what they are asked.
+// Its fakes record what they are asked: the station editor, the directory and what notes the
+// stations played from Browse.
 type radioRig struct {
 	*rig.Rig
 
@@ -42,7 +43,7 @@ type stationLister struct {
 	listed []stations.Station
 }
 
-// The lister stands in for the stations library the Radio view lists.
+// The lister takes the place of the stations library the Radio view lists.
 var _ radio.StationLister = (*stationLister)(nil)
 
 // Stations returns the stations.
@@ -97,7 +98,7 @@ func newRadioRig(t *testing.T) *radioRig {
 	return r
 }
 
-// radioRigModel builds the whole TUI on the Radio view with the editor, directory and noter in radioOpts.
+// radioRigModel builds the whole TUI on the Radio view with what its dialogs and Browse work with.
 //
 // The TUI lists the local files of the albums board. Its Radio view lists the Radio board's
 // stations in their order through a lister that takes the place of any lister radioOpts holds.

@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// boardArea returns where the Queue panel sits on the 120x36 board, border included.
+// boardArea returns the Queue panel's area on the 120x36 board, border included.
 func boardArea() layout.Rect {
 	return layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
 }
@@ -80,7 +80,7 @@ func (boardMarks) Track(*catalog.Track) bool { return false }
 //   - bool: whether the board marks it.
 func (boardMarks) Queued(item *queue.Item) bool { return boardFavorite(item) }
 
-// repeatZone stands in for the caller's zone of the repeat button.
+// repeatZone takes the place of the caller's zone of the repeat button.
 type repeatZone struct{}
 
 // boardState returns the Queue view state the board shows: opened on the playing entry, then
@@ -167,7 +167,7 @@ func TestDrawMatchesBoard(t *testing.T) {
 }
 
 // TestDrawCompact covers the same queue drawn in the main panel of the compact layout at
-// 80x24, 80 cells wide and 17 rows high. No 80x24 Queue board exists, so the expected rows
+// 80x24, 80 cells wide and 17 rows high. The design has no 80x24 Queue board. The expected rows
 // follow the 120-column board's rules:
 //   - the title, artist and album narrow.
 //   - the toolbar and the lengths keep their places from the right edge.
@@ -215,7 +215,8 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	state := New(&view.Runtime{Player: nil, Call: nil, State: func() *playback.State { return &st }, Gone: nil})
 	state.Resize(layout.Rect{Col: 0, Row: 0, Width: 0, Height: area.Height})
 
-	// A click on the last entry keeps the list scrolled to the top, so the draw scrolls to it.
+	// A click on the last entry leaves the list scrolled to the top. The draw then scrolls to the
+	// entry.
 	state.cursor.Point(&st, len(st.Queue)-1)
 
 	got := drawn(t, area.Width, area.Height, &area, &st, state)
@@ -223,7 +224,7 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	assert.Contains(t, got[8], " 18  All I Need")
 
 	// The last key scrolls the list to the last six entries. A queue cut to three entries then
-	// shows all of them from the top, whatever offset the list had.
+	// shows the three from the top, whatever offset the list had.
 	_, handled := state.Key(keymap.ListBottom, "")
 	require.True(t, handled)
 
@@ -235,7 +236,7 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	assert.Equal(t, "│"+strings.Repeat(" ", area.Width-2)+"│", got[6])
 }
 
-// TestDrawToolbar covers the toolbar naming the repeat mode, and a panel too narrow for it
+// TestDrawToolbar covers the toolbar showing the repeat mode, and a panel too narrow for it
 // showing the title alone.
 func TestDrawToolbar(t *testing.T) {
 	t.Parallel()

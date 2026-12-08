@@ -35,7 +35,7 @@ import (
 // listsRig is a rig over a database of its own that keeps gofi's own playlists, the favorites and
 // the plays, with the local files' design albums, at 120x36.
 //
-// The rig holds timers, so a toast stays on the frame.
+// The rig holds timers, which leaves a toast on the frame.
 type listsRig struct {
 	// r is the rig.
 	r *rig.Rig
@@ -131,7 +131,7 @@ func TestSearchFavoriteTyping(t *testing.T) {
 // TestSearchAddTo covers the add to playlist key in the Search view's results.
 //
 // The artist opens no menu. An album opens the menu with all its tracks. The menu takes the keys
-// while it shows, so the results' cursor stays. A track opens the menu with the track.
+// while it shows, and the results' cursor does not move. A track opens the menu with the track.
 //
 // What each menu would add shows once enter adds it to the one playlist. The album's menu adds the
 // album's tracks, loaded from its source. The track's menu adds the track.
@@ -190,8 +190,8 @@ func TestSearchAddTo(t *testing.T) {
 // TestSearchMarksLoad covers the Search view asking which of its results are favorites as they
 // land.
 //
-// An album and a track marked before the search show their marks in the gutter. The artist and the
-// other rows show none.
+// An album and a track marked before the search show their marks in their rows' gutter cells. The
+// artist and the other rows show none.
 func TestSearchMarksLoad(t *testing.T) {
 	t.Parallel()
 
@@ -255,7 +255,7 @@ func newListsRig(t *testing.T) *listsRig {
 	return &listsRig{r: r, own: own, favs: favs, files: files, searcher: searcher}
 }
 
-// favSearchRig returns the lists rig with the search for boards landed.
+// favSearchRig returns the lists rig with the results of the search for "boards" loaded.
 //
 // The local files find the Search board's artist, albums and tracks. The results are in focus on
 // the artist. It is called inside a synctest bubble.

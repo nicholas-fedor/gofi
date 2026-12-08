@@ -39,8 +39,8 @@ const (
 	filterRow = 1
 	// tableRow is the row of the list header, below the filters and a blank row.
 	tableRow = 3
-	// head is how many rows inside the panel hold no station: the search field, the filters, the
-	// blank row, the header and the rule.
+	// head is how many rows inside the panel are above the stations: the search field, the filters,
+	// the blank row, the header and the rule.
 	head = tableRow + table.HeaderRows
 	// searchWidth is the width of the search field's fill.
 	searchWidth = 32
@@ -290,7 +290,7 @@ func drawFilters(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *st
 }
 
 // drawMenu draws the open picker's menu under its picker, as the sort menu hangs under the Albums
-// panel's sort picker. The menu holds any and the choices. Each tag, country and language shows
+// panel's sort picker. The menu lists "any" and the choices. Each tag, country and language shows
 // its count of stations.
 //
 // Parameters:

@@ -167,7 +167,7 @@ func (d *Detail) openRow(row *view.Row) (tea.Cmd, bool) {
 // playStation plays the station a row of Favorites or Recently played names, found by its ID among
 // the stations the user added.
 //
-// A failure reaches the TUI as the runtime's calls report it.
+// The runtime reports a failure as it does for each of its calls.
 //
 // Parameters:
 //   - ref: the station's ID.
@@ -200,7 +200,7 @@ func (d *Detail) playStation(ref string) tea.Cmd {
 // unfavor asks to unmark the favorites of rows of Favorites at once.
 //
 // Parameters:
-//   - rows: the rows. A row that holds no favorite is left out.
+//   - rows: the rows. A row without a favorite is left out.
 //
 // Returns:
 //   - tea.Cmd: the ask, or nil when no row holds a favorite.

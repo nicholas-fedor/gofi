@@ -23,9 +23,9 @@ import (
 // TestDetailLoads covers the loader asking for the playlist's own Ref under the context it is
 // given.
 //
-// Land keeps only the answer for the open playlist in the latest generation, with the entries,
-// favorites and plays it carries. A YouTube playlist's videos name no sources. A failed answer
-// lands with its error and no tracks.
+// Land keeps only the answer for the open playlist in the latest generation, with its entries,
+// favorites and plays. A YouTube playlist's videos have no origins. A failed answer is kept with
+// its error and no tracks.
 func TestDetailLoads(t *testing.T) {
 	t.Parallel()
 
@@ -92,7 +92,7 @@ func TestDetailLoads(t *testing.T) {
 	assert.Empty(t, s.list.Tracks)
 }
 
-// TestEmptyTracks covers the answer that holds no tracks yet, for its playlist and generation.
+// TestEmptyTracks covers the answer that has no tracks yet, for its playlist and generation.
 func TestEmptyTracks(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +108,8 @@ func TestEmptyTracks(t *testing.T) {
 // TestBuiltinDetails covers the details of gofi's own lists.
 //
 // Favorites and Recently played load their rows from the source's built-in lists. Late Night loads
-// its entries from gofi's own playlists. Each row names its source as the sidebar does, or why it
-// cannot play.
+// its entries from gofi's own playlists. Each row shows its source's name as the sidebar lists
+// it, or why it cannot play.
 func TestBuiltinDetails(t *testing.T) {
 	t.Parallel()
 
@@ -132,7 +132,7 @@ func TestBuiltinDetails(t *testing.T) {
 // TestLoadEntries covers loading every entry of one of gofi's own playlists for its detail, one
 // track per entry.
 //
-// It covers the failures: a Ref that names no playlist, and a playlist the library does not hold.
+// It covers the failures: a Ref that is no playlist's, and a playlist that is not in the library.
 func TestLoadEntries(t *testing.T) {
 	t.Parallel()
 

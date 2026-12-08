@@ -26,7 +26,7 @@ import (
 )
 
 // TestUpdate covers the messages the view handles. A tick starts the requests of its generation,
-// and an answer lands in its group. Any other message is left to the caller.
+// and an answer is added to its group. Any other message is left to the caller.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -173,8 +173,8 @@ func TestRestartOrder(t *testing.T) {
 }
 
 // TestSearchDebounce covers typing. Each change of the query starts a 200 ms debounce whose tick
-// carries its generation. A tick of an older generation asks nothing. The current tick asks each
-// source once with the latest query. Nothing is asked before the debounce ends.
+// has its generation. A tick of an older generation starts no request. The current tick sends the
+// latest query to each source once. The sources receive no query before the debounce ends.
 func TestSearchDebounce(t *testing.T) {
 	t.Parallel()
 
@@ -230,7 +230,7 @@ func TestSearchAnswers(t *testing.T) {
 		reply func(ctx context.Context) (catalog.Results, error)
 		// err is an error the group's error should wrap, or nil for none.
 		err error
-		// results are the matches the group should hold.
+		// results are the matches the group should have.
 		results catalog.Results
 		// status is the group's status.
 		status string

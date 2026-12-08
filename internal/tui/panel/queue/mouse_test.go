@@ -162,8 +162,8 @@ func TestScroll(t *testing.T) {
 	assert.Equal(t, top+3, state.cursor.Top(&st, rows))
 }
 
-// TestScrollTo covers the Queue view's scrollbar showing the window it asks for with the cursor
-// left on its entry, and another list's scrollbar left to the caller.
+// TestScrollTo covers the Queue view's scrollbar showing the window a press selects with the
+// cursor left on its entry, and another list's scrollbar left to the caller.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
 

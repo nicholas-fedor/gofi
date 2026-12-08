@@ -137,7 +137,7 @@ func TestPaste(t *testing.T) {
 
 // TestSearchScope covers searching one source. Only its group shows. It is asked at once with up
 // to 50 matches of each kind, even when it is out of search. A name works as well as a key. The
-// scope cycles through every source and back, and a scope change with no query asks nothing.
+// scope cycles through every source and back, and a scope change with no query starts no search.
 func TestSearchScope(t *testing.T) {
 	t.Parallel()
 
@@ -224,7 +224,7 @@ func TestSearchStop(t *testing.T) {
 }
 
 // TestSearchTyping covers adding text to the query and deleting from its end, by whole
-// characters. A query that becomes blank clears the results and asks nothing.
+// characters. A query that becomes blank clears the results and starts no search.
 func TestSearchTyping(t *testing.T) {
 	t.Parallel()
 

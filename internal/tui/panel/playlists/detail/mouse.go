@@ -156,7 +156,7 @@ func (d *Detail) Scroll(tag any, key string) bool {
 	return true
 }
 
-// ScrollTo shows the window of tracks a press or a drag on the detail's scrollbar asks for.
+// ScrollTo shows the window of tracks that a press or a drag on the detail's scrollbar selects.
 //
 // Parameters:
 //   - to: the window.

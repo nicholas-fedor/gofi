@@ -88,12 +88,12 @@ type State struct {
 	pending int
 	// gen is the current generation.
 	gen uint64
-	// kind is the one kind of match a find asks for, or [catalog.KindAll] for a search of every
+	// kind is the one kind of match a find searches for, or [catalog.KindAll] for a search of every
 	// kind.
 	kind catalog.Kind
 	// shown reports whether the Search view shows in place of the open view.
 	shown bool
-	// typing reports whether the search input has focus, rather than the results.
+	// typing reports whether the search input has focus. The results have it otherwise.
 	typing bool
 }
 
@@ -156,7 +156,7 @@ func (s *State) FocusInput() {
 	s.typing = true
 }
 
-// Help returns a group with no entries, so the help overlay lists only the global groups over
+// Help returns a group with no entries. The help overlay then lists only the global groups over
 // the view.
 //
 // Returns:
@@ -181,8 +181,8 @@ func (s *State) Open() tea.Cmd {
 	return nil
 }
 
-// Resize fits the view to the panel, whose lines inside the border decide how the results are
-// cut and scrolled.
+// Resize fits the view to the panel. The results are cut and scrolled by how many lines are
+// inside the panel's border.
 //
 // Parameters:
 //   - area: the panel, border included.
@@ -195,7 +195,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	return nil
 }
 
-// Resume shows the results the search still holds again, with the results in focus.
+// Resume shows again the results the search still has, with the results in focus.
 func (s *State) Resume() {
 	s.shown, s.typing = true, false
 	s.list.Follow()

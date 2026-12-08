@@ -104,8 +104,8 @@ func TestHelp(t *testing.T) {
 }
 
 // TestResize covers the visible rows following the panel height, as a page down shows them on a
-// queue of 30 entries. A 29-row panel shows 25 entries below its header, so a page down from the
-// first entry lands on the 26th. A panel too low for any row pages by none.
+// queue of 30 entries. A 29-row panel shows 25 entries below its header. A page down from the
+// first entry then moves the cursor to entry 26. A panel too low for any row pages by none.
 func TestResize(t *testing.T) {
 	t.Parallel()
 
@@ -174,8 +174,8 @@ func TestWarms(t *testing.T) {
 	}, state.Warms())
 }
 
-// TestMarked covers the keys the view asks the favorites about: a track's as a track, and a radio
-// stream's under its address.
+// TestMarked covers the keys of the queue's entries: a track's as a track, and a radio stream's
+// under its address.
 func TestMarked(t *testing.T) {
 	t.Parallel()
 

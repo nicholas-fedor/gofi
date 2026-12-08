@@ -99,8 +99,8 @@ func TestRadioFocused(t *testing.T) {
 
 // TestStationRows covers the stored stations becoming the Radio view's rows, the favorites first
 // and then the others in the stations' order. The details the user gave and the stream reported
-// are filled in, and the rest are blank. The decoder follows the codec. A closed store or a
-// favorites query that fails fails the listing. Without a lister, none are listed.
+// are filled in, and the rest are blank. The decoder follows the codec. The listing fails with a
+// closed store or a failed favorites query. Without a lister, none are listed.
 func TestStationRows(t *testing.T) {
 	t.Parallel()
 

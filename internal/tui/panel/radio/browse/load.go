@@ -91,8 +91,8 @@ func (s *Browser) land(msg *pageMsg) tea.Cmd {
 }
 
 // landAdded takes in the outcome of adding a station Browse found, whether Browse still shows or
-// not: the views that list the stations list them again, and a toast names it. A station the
-// stations hold already says so. Another failure asks for the failure's toast.
+// not: the views that list the stations list them again, and a toast names it. A station the user
+// keeps already gets a toast that says so. Another failure asks for the failure's toast.
 //
 // Parameters:
 //   - msg: the outcome.

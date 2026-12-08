@@ -85,7 +85,7 @@ type clock struct {
 // errRadio is the failure the fakes report.
 var errRadio = errors.New("radio fake failed")
 
-// The fakes stand in for the controller, the stations and the favorites.
+// The fakes are the test's controller, stations and favorites.
 var (
 	_ view.Player      = (*fakePlayer)(nil)
 	_ StationLister    = (*fakeLister)(nil)
@@ -279,7 +279,7 @@ func panelOf(rows int) layout.Rect {
 }
 
 // browsingRadio returns a Radio view over the board's stations with Browse open on the Browse
-// board's stations, its first page landed. Its player records the plays, and its editor the
+// board's stations, its first page loaded. Its player records the plays, and its editor the
 // stations Browse adds.
 //
 // Parameters:
@@ -344,8 +344,8 @@ func browsingWith(t *testing.T, found []directory.Station) (*State, *radio.Direc
 	return s, dir, editor
 }
 
-// settleView runs cmd and every command the messages it delivers start in the Radio view, until
-// none is left. Timers are not run, so a pause in Browse's typing never ends on its own.
+// settleView runs a command and every command the messages it delivers start in the Radio view,
+// until none is left. Timers are not run, so a pause in Browse's typing never ends on its own.
 //
 // Parameters:
 //   - t: the test.
@@ -418,8 +418,8 @@ func loaded(t *testing.T, s *State, cmd tea.Cmd) {
 	require.True(t, ok, "the load delivers the stations")
 }
 
-// radioWith returns a Radio view over player that has loaded the board's stations, with rows
-// rows inside its panel.
+// radioWith returns a Radio view over a controller, sized to a panel and with the board's stations
+// loaded.
 //
 // Parameters:
 //   - t: the test.
@@ -518,7 +518,8 @@ func reportingPlayback() playback.State {
 	return st
 }
 
-// TestListed covers a stored station becoming a row with its details and decoder, no favorite.
+// TestListed covers a stored station becoming a row with its details and decoder, not marked as a
+// favorite.
 func TestListed(t *testing.T) {
 	t.Parallel()
 
@@ -627,7 +628,7 @@ func TestRadioObserve(t *testing.T) {
 }
 
 // TestRadioObserveReloads covers the stations loading again when the current stream says
-// something new about itself, so the details it filled in show. They do not load again when:
+// something new about itself, which shows the details it filled in. They do not load again when:
 //   - the stream says nothing new.
 //   - the stream says nothing at all.
 //   - the view has not loaded the stations yet.
@@ -658,8 +659,8 @@ func TestRadioObserveReloads(t *testing.T) {
 	assert.Nil(t, s.observe(&quiet), "a stream that stops saying anything fills nothing")
 }
 
-// TestRadioLoadFailureReported covers a failure to list the stations reaching the lineup as the
-// radio's.
+// TestRadioLoadFailureReported covers a failure to list the stations being reported to the lineup
+// as the radio's.
 func TestRadioLoadFailureReported(t *testing.T) {
 	t.Parallel()
 

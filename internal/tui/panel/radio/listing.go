@@ -150,7 +150,7 @@ func stationRow(station *stations.Station, decoder ffmpeg.Support) listedStation
 }
 
 // stationRows returns the stations the user keeps as the view lists them. The favorites come
-// first and then the others, each group in the order the stations come. Each row holds what
+// first and then the others, each group in the order the stations come. Each row has what
 // decodes its stream, which follows its codec. Without a lister of the stations, it lists none.
 //
 // Parameters:

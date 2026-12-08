@@ -20,14 +20,14 @@ import (
 // list takes its keys:
 //   - the list keys move the cursor.
 //   - enter plays the station under it.
-//   - a adds it to the queue.
+//   - "a" adds it to the queue.
 //   - ctrl+r loads the stations again.
-//   - n, e and i ask the caller to open the Add station dialog, the Edit station dialog of the
-//     station under the cursor and the Import M3U/PLS dialog.
-//   - b opens Browse in the list's place.
+//   - "n", "e" and "i" ask the caller to open the Add station dialog, the Edit station dialog of
+//     the station under the cursor and the Import M3U/PLS dialog.
+//   - "b" opens Browse in the list's place.
 //
-// The view takes n, e, i and b even when nothing opens, so n does not skip the track while the
-// Radio view shows.
+// The view takes "n", "e", "i" and "b" even when nothing opens. That stops "n" from skipping the
+// track while the Radio view shows.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -61,17 +61,17 @@ func (s *State) Key(key, text string) (tea.Cmd, bool) {
 }
 
 // askKey handles a key that opens something:
-//   - n opens the Add station dialog.
-//   - e opens the Edit station dialog of the station under the cursor.
-//   - i opens the Import M3U/PLS dialog.
-//   - b opens Browse.
+//   - "n" opens the Add station dialog.
+//   - "e" opens the Edit station dialog of the station under the cursor.
+//   - "i" opens the Import M3U/PLS dialog.
+//   - "b" opens Browse.
 //
 // Parameters:
 //   - key: the key press.
 //
 // Returns:
-//   - tea.Cmd: the command that asks, or nil for e on an empty list.
-//   - bool: whether the key asks for something.
+//   - tea.Cmd: the command that asks, or nil for "e" on an empty list.
+//   - bool: whether the key is one that opens something.
 func (s *State) askKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.New:
@@ -136,13 +136,14 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// withStation hands the station under the cursor to fn as a queue item, outside the update loop.
+// withStation runs a function on the station under the cursor as a queue item, outside the update
+// loop.
 //
 // Parameters:
 //   - fn: what to do with the station.
 //
 // Returns:
-//   - tea.Cmd: the command, which reports fn's failure, or nil when the list is empty.
+//   - tea.Cmd: the command, which reports the function's failure, or nil when the list is empty.
 func (s *State) withStation(fn action) tea.Cmd {
 	if s.pos.Cursor >= len(s.stations) {
 		return nil

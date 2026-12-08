@@ -35,7 +35,7 @@ const youtubeKey = accountstest.YouTubeKey
 // TestSearchOpenAndClose covers / opening the Search view over the open tab with the input in focus
 // and no tab highlighted.
 //
-// Esc closes it back to that tab and stops the search, so the view opens empty the next time.
+// Esc closes it back to that tab and stops the search. The view then opens empty the next time.
 func TestSearchOpenAndClose(t *testing.T) {
 	t.Parallel()
 
@@ -67,7 +67,7 @@ func TestSearchOpenAndClose(t *testing.T) {
 	})
 }
 
-// TestSearchCompactOnly covers the Search view living in the compact layout only.
+// TestSearchCompactOnly covers the Search view being available in the compact layout only.
 //
 // The / key does nothing in the mini layout, and a resize out of the compact layout stops the
 // search. The mini layout shows no header, so what / did there shows once the window is compact
@@ -97,7 +97,7 @@ func TestSearchCompactOnly(t *testing.T) {
 
 // TestModelSearchDebounce covers typing through to results.
 //
-// Each key restarts the debounce, and a replaced query asks nothing. The last query is asked of
+// Each key restarts the debounce, and a replaced query is not sent. The last query is asked of
 // each source in search once, for 10 matches of each kind. The source out of search is never asked.
 // The answers stream into their groups and set each source's status.
 //
@@ -157,8 +157,8 @@ func TestModelSearchDebounce(t *testing.T) {
 // TestSearchSeeAll covers the see all key.
 //
 // In a search of every source, the right arrow scopes the search to the source of the group under
-// the cursor. That search asks the source for 50 matches of each kind. The left arrow goes back to
-// every source. Neither does anything where it does not apply.
+// the cursor. That search requests 50 matches of each kind from the source. The left arrow goes
+// back to every source. Each arrow does nothing where it does not apply.
 func TestSearchSeeAll(t *testing.T) {
 	t.Parallel()
 
@@ -192,8 +192,8 @@ func TestSearchSeeAll(t *testing.T) {
 // from its own source, which need not be the active one. Then it plays or joins the queue. An
 // artist adds nothing, and the active source and the Search view stay.
 //
-// Each play and add ends with no error toast, which the rig holds on the frame. The active source
-// shows on the Albums view once the Search view closes.
+// Each play and add ends with no error toast, which the rig would leave on the frame. The active
+// source shows on the Albums view once the Search view closes.
 func TestSearchPlayAndAdd(t *testing.T) {
 	t.Parallel()
 
@@ -265,7 +265,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 // and video counts. Enter and a on a playlist load its videos from its own source, which need not
 // be the active one. Then they play the videos or add them to the queue.
 //
-// Each play and add ends with no error toast, which the rig holds on the frame.
+// Each play and add ends with no error toast, which the rig would leave on the frame.
 func TestSearchPlaylists(t *testing.T) {
 	t.Parallel()
 

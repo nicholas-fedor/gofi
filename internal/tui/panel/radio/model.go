@@ -34,9 +34,9 @@ type listedStation struct {
 	URL string
 	// Genre is the station's genre, or "".
 	Genre string
-	// Codec labels the stream's codec as [audio.Codec.String] does, such as MP3 or VORBIS, or "".
+	// Codec labels the stream's codec as [audio.Codec.String] does, such as "MP3" or "VORBIS", or "".
 	Codec string
-	// Country is the station's country code, such as US, or "".
+	// Country is the station's country code, such as "US", or "".
 	Country string
 	// Logo is the link to the station's logo, which shows in the cover's place, or "".
 	Logo string
@@ -99,7 +99,7 @@ type State struct {
 	deps Deps
 	// err is why the stations could not be loaded, or nil.
 	err error
-	// title is the stream title last seen, keyed by the entry that carried it.
+	// title is the stream title last seen, with the queue entry it was seen on.
 	title streamKey
 	// stations are the stations, in display order.
 	stations []listedStation
@@ -120,8 +120,8 @@ type State struct {
 	streaming bool
 }
 
-// streamKey identifies a stream title by the queue entry that carried it, so the same title on
-// another entry counts as a change.
+// streamKey identifies a stream title with the queue entry it was seen on, which makes the same
+// title on another entry count as a change.
 type streamKey struct {
 	// title is the stream title.
 	title string
@@ -148,7 +148,7 @@ var (
 
 // NewDeps returns what the Radio view lists from and changes.
 //
-// The caller hands each of favs, dir, noter and adder in as a nil interface when it has none,
+// The caller passes a nil interface for each of the four optional dependencies it does not have,
 // since the view tells a missing one by its nil.
 //
 // Parameters:
@@ -294,10 +294,10 @@ func (s *State) move(key string) {
 }
 
 // observe takes in a playback snapshot. It notes whether a radio station is current. It also
-// notes when its stream title last changed, since the snapshot carries no time for it. When the
-// current stream says something new about itself, the loaded stations load again. So the
-// details the report filled in show in the list. The stations the snapshot's error names are
-// marked as failing to play, until each plays.
+// notes when its stream title last changed, since the snapshot has no time for it. When the
+// current stream says something new about itself, the loaded stations load again, which shows in
+// the list the details the report filled in. The stations the snapshot's error names are marked
+// as failing to play, until each plays.
 //
 // Parameters:
 //   - st: the snapshot.

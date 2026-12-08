@@ -47,7 +47,7 @@ type backZone struct{}
 //   - a row selects its station.
 //   - the search field takes the focus, as / does.
 //   - a picker opens its menu.
-//   - the back hint closes Browse, as esc does.
+//   - the "esc back" hint closes Browse, as esc does.
 //
 // A zone of Browse does nothing once Browse has closed, as a click that arrives late does.
 //
@@ -163,8 +163,8 @@ func (s *Browser) Scroll(tag any, key string) (tea.Cmd, bool) {
 	}), true
 }
 
-// ScrollTo shows the window a press or a drag on the results' scrollbar asks for. The cursor stays
-// on its station.
+// ScrollTo shows the window that a press or a drag on the results' scrollbar selects. The cursor
+// stays on its station.
 //
 // Parameters:
 //   - to: the window.

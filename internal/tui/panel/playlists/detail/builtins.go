@@ -108,7 +108,7 @@ func (d *Detail) own() bool {
 	return d.album.Source == source.PlaylistsKey && !library.BuiltIn(d.album.Ref)
 }
 
-// sourced reports whether the detail's rows name their sources, as the rows of gofi's own lists do.
+// sourced reports whether the detail's rows show their sources, as the rows of gofi's own lists do.
 //
 // Those rows play under their own sources.
 //
@@ -316,7 +316,7 @@ func favoriteOrigins(favs []favorites.Favorite, name func(key string) string) []
 
 // favoritePlays reports whether the current item is a favorite track or plays a favorite station.
 //
-// A radio item names the station by its name.
+// A radio item is matched to the station by the station's name.
 //
 // Parameters:
 //   - fav: the favorite.

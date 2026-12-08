@@ -30,9 +30,9 @@ type answerMsg struct {
 	gen uint64
 }
 
-// Find starts a find: an empty search scoped to one source that asks it for one kind of match.
-// The scope of the search before the find is kept, and comes back as the find ends. A find
-// started while another holds its results keeps the scope from before the first.
+// Find starts a find, which is an empty search of one source for one kind of match. The scope of
+// the search before the find is kept, and comes back as the find ends. A find started while
+// another holds its results keeps the scope from before the first.
 //
 // Parameters:
 //   - scope: the Key of the source to search.
@@ -89,7 +89,7 @@ func (s *State) answer(msg *answerMsg) {
 	}
 }
 
-// endFind ends a find, so the search asks for every kind again.
+// endFind ends a find, which returns the search to every kind of match.
 //
 // The search goes back to the scope it had before the find. A search that is no find keeps its
 // scope.
@@ -131,7 +131,8 @@ func (s *State) land(msg *answerMsg) {
 	}
 
 	if msg.answer.ReportsStatus() {
-		// The search has its own generations, so the report carries the lineup's.
+		// The report is made under the lineup's generation, because the search's generations are
+		// its own.
 		_, gen := s.deps.Lineup.Generation()
 		s.deps.Lineup.Report(gen, msg.key, msg.answer.Err)
 	}

@@ -46,7 +46,7 @@ const (
 	importButton = " Import M3U/PLS "
 	// browseButton browses a station directory.
 	browseButton = " Browse › "
-	// noStationsCopy is the one row of a list that holds no stations. No board shows it.
+	// noStationsCopy is the one row of a list with no stations. No board shows it.
 	noStationsCopy = "No stations yet"
 )
 
@@ -153,8 +153,8 @@ func stationCount(state *State) string {
 }
 
 // drawButtons draws the station buttons over the right of the panel's top border, ending next
-// to its corner as the board does. Buttons that would reach the title are left out, the last one
-// first. A click on a button does what its key does.
+// to its corner as the board does. Buttons with no room after the title are left out, the last
+// one first. A click on a button does what its key does.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

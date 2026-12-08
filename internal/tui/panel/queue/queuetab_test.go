@@ -314,8 +314,8 @@ func queueRig(t *testing.T, avail source.AvailabilityChecker) (*rig.Rig, *kept, 
 
 // keptRig returns a rig at 120x36 over libraries in a database of the test's own.
 //
-// Groove Salad is a station the user added. The rig holds timers, so a toast stays up while the
-// test reads the frame. It is called inside a synctest bubble.
+// Groove Salad is a station the user added. The rig holds timers, which leaves a toast up while
+// the test reads the frame. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.

@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// errDirectory stands in for a directory that does not answer.
+// errDirectory is the error of a directory that does not answer.
 var errDirectory = errors.New("no radio-browser server answered")
 
 // newState returns the filter row over a directory with no lists, whose requests run at once.
@@ -36,7 +36,7 @@ func newState(t *testing.T) (*State, *radio.Directory) {
 	return New(dir, designtest.Run(t)), dir
 }
 
-// settle runs cmd, the request for a picker's list, and lands the list it delivers.
+// settle runs the request for a picker's list and gives the filter row the list it delivers.
 //
 // Parameters:
 //   - t: the test.
@@ -56,7 +56,7 @@ func settle(t *testing.T, st *State, cmd tea.Cmd) {
 }
 
 // TestStationBrowsePickerLists covers a picker's list:
-//   - loading while it is on its way.
+//   - loading until it arrives.
 //   - asked for once and kept.
 //   - a country without a code left out.
 //   - a failed list asked for again when the picker opens again.

@@ -47,8 +47,8 @@ type TracksMsg struct {
 //   - msg: the tracks, or why they could not be loaded.
 //
 // Returns:
-//   - bool: whether the answer belonged to the open playlist and its generation, so the caller
-//     reports it as the source's status.
+//   - bool: whether the answer belonged to the open playlist and its generation. The caller
+//     reports such an answer as the source's status.
 func (d *Detail) Land(msg *TracksMsg) bool {
 	if msg.Gen != d.list.Gen || msg.Key != d.album.Source || msg.Ref != d.album.Ref {
 		return false
@@ -80,11 +80,11 @@ func (d *Detail) Land(msg *TracksMsg) bool {
 
 // Refresh asks again for the rows of a detail of gofi's own lists in a generation.
 //
-// It keeps the rows it shows until the answer lands, which keeps the cursor in range.
+// It keeps the rows it shows until the answer arrives, which keeps the cursor in range.
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which the answer must carry to land.
+//   - gen: the generation, which an answer must match to be kept.
 //   - rows: where the source the detail opened on keeps its rows.
 //
 // Returns:
@@ -103,14 +103,14 @@ func (d *Detail) Refresh(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 	return nil
 }
 
-// Reload asks for the detail's rows in a generation, and shows its loading row until they land.
+// Reload asks for the detail's rows in a generation, and shows its loading row until they arrive.
 //
 // These are the rows of Favorites or Recently played, or the entries of one of gofi's own
 // playlists, each with whether it can still play. For another source, they are its tracks.
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which the answer must carry to land.
+//   - gen: the generation, which an answer must match to be kept.
 //   - rows: where the source the detail opened on keeps its rows.
 //
 // Returns:
@@ -133,11 +133,11 @@ func (d *Detail) Reload(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 
 // load asks for the playlist's tracks in a generation.
 //
-// It drops the tracks loaded so far, so the detail shows its loading row until the answer lands.
+// It drops the tracks loaded so far. The detail shows its loading row until the answer arrives.
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which the answer must carry to land.
+//   - gen: the generation, which an answer must match to be kept.
 //   - loader: lists the tracks of a playlist of the playlist's source.
 //
 // Returns:
@@ -165,7 +165,7 @@ func (d *Detail) openList() *library.OpenList {
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which the answer carries.
+//   - gen: the generation, which the answer includes.
 //   - loader: lists the tracks of a playlist of the playlist's source.
 //   - playlist: the playlist's row.
 //
@@ -195,7 +195,7 @@ func loadTracks(ctx context.Context, gen uint64, loader tracksLoader, playlist *
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which the answer carries.
+//   - gen: the generation, which the answer includes.
 //   - lib: gofi's own playlists.
 //   - playlist: the playlist's row.
 //
@@ -237,7 +237,7 @@ func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *catalog
 //
 // Parameters:
 //   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which the answer carries.
+//   - gen: the generation, which the answer includes.
 //   - lists: gofi's own lists.
 //   - playlist: the list's row.
 //

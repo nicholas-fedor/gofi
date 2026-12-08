@@ -137,8 +137,8 @@ func TestRadioBrowseContext(t *testing.T) {
 // TestBrowseZonesClosed covers the zones of Browse once it has closed, or before it opens.
 //
 // A click on a found station or a filter is the view's but does nothing, as do a double-click and
-// the wheel over a station, and Browse stays closed. A view without a directory has no Browse, so
-// it leaves those zones to the caller.
+// the wheel over a station, and Browse is still closed. A view without a directory has no Browse,
+// so it leaves those zones to the caller.
 func TestBrowseZonesClosed(t *testing.T) {
 	t.Parallel()
 

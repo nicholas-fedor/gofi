@@ -27,8 +27,8 @@ type Directory interface {
 	Search(ctx context.Context, query *directory.Query) ([]directory.Station, error)
 }
 
-// Noter remembers the radio-browser.info ID of a station played straight from Browse. So its
-// start tells the directory, as the start of a station added from there does.
+// Noter remembers the radio-browser.info ID of a station played straight from Browse. Its start
+// is then counted in the directory, as the start of a station added from there is.
 type Noter interface {
 	// Note remembers the ID of the station a stream URL plays.
 	Note(rawURL, id string)
@@ -77,7 +77,7 @@ type Browser struct {
 	adder Adder
 	// cancel ends the requests of the current query, or is nil before the first query.
 	cancel context.CancelFunc
-	// filters holds the filters and the sort the query asks for, and the picker whose menu is open.
+	// filters has the query's filters and sort, and the picker whose menu is open.
 	filters *filters.State
 	// results lists the stations of the current query, under the query's number.
 	results *list.List[directory.Station]
@@ -85,7 +85,7 @@ type Browser struct {
 	asked string
 	// query is the search text as typed.
 	query form.Input
-	// gen numbers the queries, so the answers to an older one are dropped.
+	// gen numbers the queries, which lets Browse drop the answers to an older one.
 	gen uint64
 	// typed numbers the edits of the search text, so only the pause after the last one starts a
 	// query.
@@ -102,8 +102,9 @@ var (
 	_ Noter     = (*stations.Picks)(nil)
 )
 
-// New returns Browse closed, with no search text, no filter, the most popular stations
-// first and nothing loaded. Without a directory there is no Browse.
+// New returns Browse closed, with an empty search and nothing loaded. Its filters match every
+// station and its sort puts the most popular stations first. Without a directory there is no
+// Browse.
 //
 // Parameters:
 //   - rt: the player that plays the stations Browse finds, the context its requests derive from
@@ -169,8 +170,8 @@ func (s *Browser) Open() tea.Cmd {
 	return tea.Batch(s.fetch(), s.start())
 }
 
-// Resize takes how many rows the inside of the Radio panel holds, which Browse shows its search
-// field, its filters and as many stations as fit below them in.
+// Resize takes how many rows the inside of the Radio panel has. Browse shows its search field,
+// its filters and as many stations as fit below them in those rows.
 //
 // Parameters:
 //   - rows: the rows inside the panel's border.
@@ -202,8 +203,8 @@ func (s *Browser) halt() {
 	}
 }
 
-// move moves the cursor for a list key and keeps it in view. It asks for the stations the cursor
-// reaches.
+// move moves the cursor for a list key and keeps it in view. It asks for the missing stations
+// around the cursor's new place.
 //
 // Parameters:
 //   - key: the list key.

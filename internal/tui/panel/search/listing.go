@@ -27,7 +27,7 @@ func (s *State) Box() view.SearchBox {
 	}
 }
 
-// Holds reports whether the search holds a query and its results, so they can show again.
+// Holds reports whether the search has a query and its results, which can show again.
 //
 // Returns:
 //   - bool: whether the search has a query.
@@ -88,7 +88,7 @@ func (s *State) Crumbs() []string {
 	return []string{Title}
 }
 
-// Marked appends the keys of the albums and then the tracks the results hold, group by group.
+// Marked appends the keys of the albums and then of the tracks in the results, group by group.
 //
 // Parameters:
 //   - keys: the keys so far.

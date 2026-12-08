@@ -53,7 +53,7 @@ type failMsg struct {
 // errRadio is the failure the fakes report.
 var errRadio = errors.New("browse fake failed")
 
-// The fakes stand in for the controller and the lineup.
+// The fakes are the test's controller and lineup.
 var (
 	_ view.Player  = (*fakePlayer)(nil)
 	_ view.Catalog = (*fakeLineup)(nil)

@@ -71,7 +71,7 @@ func TestRadioCells(t *testing.T) {
 
 // TestRadioStyles covers the styles of the station rows:
 //   - the playing station's name takes the playing color.
-//   - the other columns stay muted or dim.
+//   - the other columns are muted or dim.
 //   - the cursor row takes the selection colors throughout.
 func TestRadioStyles(t *testing.T) {
 	t.Parallel()

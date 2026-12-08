@@ -96,12 +96,12 @@ func (s *State) cycleScope(step int) tea.Cmd {
 //   - text: the text to add.
 //
 // Returns:
-//   - tea.Cmd: the debounce of the new query, or nil when the query stays blank.
+//   - tea.Cmd: the debounce of the new query, or nil when the query is still blank.
 func (s *State) insert(text string) tea.Cmd {
 	return s.setQuery(s.query + text)
 }
 
-// kindName names the kind of match a find asks for, which the search box shows after the scope.
+// kindName names the kind of match a find searches for, which the search box shows after the scope.
 //
 // Returns:
 //   - string: the kind, such as albums, or "" for a search of every kind.
@@ -193,7 +193,7 @@ func (s *State) setQuery(query string) tea.Cmd {
 }
 
 // setScope searches one source, or every source in search, and restarts the search without a
-// debounce. A Name is kept as its source's Key, so the scope cycles on from that source.
+// debounce. A Name is kept as its source's Key, which lets the scope cycle on from that source.
 //
 // Parameters:
 //   - scope: the Key or Name of the source to search, or "" for every source in search.
@@ -218,8 +218,8 @@ func (s *State) setScope(scope string) tea.Cmd {
 
 // stop ends the search and keeps scope for the next one.
 //
-// It cancels the requests in flight and clears the query. So answers that arrive later are
-// dropped and the view opens empty next time. A find's kind stays.
+// It cancels the requests in flight and clears the query. Answers that arrive later are then
+// dropped, and the view opens empty next time. A find's kind stays.
 //
 // Parameters:
 //   - scope: the Key of the one source the next search asks, or "" for every source in search.

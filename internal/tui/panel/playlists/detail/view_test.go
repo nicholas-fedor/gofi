@@ -31,8 +31,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// detailRows draws a detail in a canvas the size of the full layout's main panel, with no
-// playback, no covers and the favorites marks holds, and returns its rows.
+// detailRows draws a detail in a canvas the size of the full layout's main panel and returns its
+// rows. It draws a frame without playback or covers, with the favorite marks passed in.
 func detailRows(t *testing.T, s *Detail, marks view.Marks) []string {
 	t.Helper()
 
@@ -49,8 +49,8 @@ func detailRows(t *testing.T, s *Detail, marks view.Marks) []string {
 //
 // Beside the sidebar, as the 120x36 board shows them, the channel takes its full width before the
 // length. In the compact layout it takes half the room between the title and the length, so the
-// title and the channel never overlap. A server's playlist names its artists, and one of gofi's own
-// lists adds the source before the length.
+// title and the channel never overlap. A server's playlist heads the column "Artist", and one of
+// gofi's own lists adds the source before the length.
 func TestTrackTable(t *testing.T) {
 	t.Parallel()
 
@@ -112,9 +112,9 @@ func TestTrackTable(t *testing.T) {
 // TestDetailText covers a playlist's detail:
 //   - Each video's row shows its channel before its length.
 //   - The meta row counts the videos and the length in hours, leaving out what is not known.
-//   - The loading row names videos.
+//   - The loading row reads " loading videos".
 //   - The footer gives the range of the videos that show.
-//   - The queue items name the playlist as where they were queued from and keep their own albums.
+//   - Each queue item records the playlist as where it was queued from and has its video's album.
 //   - The playing marker shows only for an item queued from the playlist.
 func TestDetailText(t *testing.T) {
 	t.Parallel()
@@ -154,9 +154,12 @@ func TestDetailText(t *testing.T) {
 		style.GlyphLoading+loadingVideosCopy+style.GlyphPending)
 }
 
-// TestDrawDetail covers a playlist's detail drawn as an album: its title and owner, its meta row,
-// its videos with their channels, the range of the videos that show in the bottom border, and a
-// title that never takes the favorite's mark.
+// TestDrawDetail covers a playlist's detail drawn as an album:
+//   - its title and owner.
+//   - its meta row.
+//   - its videos with their channels.
+//   - the range of the videos that show, in the bottom border.
+//   - its title without the favorite's mark.
 func TestDrawDetail(t *testing.T) {
 	t.Parallel()
 
@@ -238,8 +241,8 @@ func TestDetailRows(t *testing.T) {
 	assert.Equal(t, "unavailable", blocked.Cells[2])
 }
 
-// TestAvailabilityOf covers how much of a track its source lets gofi play: all of it without a
-// check, and what the check says otherwise.
+// TestAvailabilityOf covers how much of a track its source lets gofi play: the whole track
+// without a check, and what the check says otherwise.
 func TestAvailabilityOf(t *testing.T) {
 	t.Parallel()
 
@@ -307,7 +310,7 @@ func TestHeldBack(t *testing.T) {
 	assert.False(t, open.heldBack(), "enter plays from the next video that can play")
 }
 
-// TestPlayOrigins covers the source each play names, as a favorite names its source.
+// TestPlayOrigins covers the origin of each play, which is found as a favorite's is.
 //
 // A play whose availability is not known is taken as one that can play.
 func TestPlayOrigins(t *testing.T) {

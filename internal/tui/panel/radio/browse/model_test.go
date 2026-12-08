@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
-// browseRig is a Browse with a directory, a player, a noter and an editor that record what they
+// browseRig is a Browse with a directory, a player, a [Noter] and an editor that record what they
 // are asked.
 type browseRig struct {
 	// bs is Browse.
@@ -37,9 +37,9 @@ type browseRig struct {
 
 // Errors the fakes report.
 var (
-	// errDirectory stands in for a directory that does not answer.
+	// errDirectory is the error of a directory that does not answer.
 	errDirectory = errors.New("no radio-browser server answered")
-	// errPlayer stands in for a controller that refuses a play.
+	// errPlayer is the error of a controller that refuses a play.
 	errPlayer = errors.New("the player refused")
 )
 
@@ -67,8 +67,8 @@ func newBrowseRig(t *testing.T) *browseRig {
 	return r
 }
 
-// settle runs cmd and every command the messages it delivers start in Browse, until none is
-// left. Timers are not run, so a pause in typing never ends on its own.
+// settle runs a command and every command the messages it delivers start in Browse, until none
+// is left. Timers are not run, so a pause in typing never ends on its own.
 //
 // Parameters:
 //   - t: the test.
@@ -145,7 +145,7 @@ func TestBrowseOpen(t *testing.T) {
 //   - a page of 100 from the start.
 //   - the first page enough for the rows that show, with the end of the listing unknown.
 //
-// A second start asks nothing.
+// A second start sends no query.
 func TestStationBrowseStart(t *testing.T) {
 	t.Parallel()
 
@@ -217,8 +217,8 @@ func TestStationBrowseStaleAnswers(t *testing.T) {
 	assert.Equal(t, catalog.DefaultPageSize, length)
 }
 
-// TestStationBrowseFailure covers a page that fails: the failure stays until ctrl+r asks again, and
-// nothing more is asked meanwhile.
+// TestStationBrowseFailure covers a page that fails. The failure remains until ctrl+r loads the
+// listing again, and moving the cursor loads nothing until then.
 func TestStationBrowseFailure(t *testing.T) {
 	t.Parallel()
 

@@ -31,11 +31,11 @@ import (
 // failedEntry is the queue entry of a station that would not play.
 const failedEntry = 900
 
-// errUnreachable stands in for a station that does not answer.
+// errUnreachable is the error of a station that does not answer.
 var errUnreachable = errors.New("404 Not Found")
 
-// TestRadioLoad covers the stations arriving in the lister's order and a failure keeping none.
-// It also covers the count the title shows for each.
+// TestRadioLoad covers the stations arriving in the order the lister gives them and a failure
+// keeping none. It also covers the count the title shows for each.
 func TestRadioLoad(t *testing.T) {
 	t.Parallel()
 
@@ -60,7 +60,7 @@ func TestRadioLoad(t *testing.T) {
 	assert.Equal(t, "1 station", stationCount(failing))
 }
 
-// TestRadioLandKeepsCursor covers the cursor staying on its station when the stations land in a
+// TestRadioLandKeepsCursor covers the cursor staying on its station when the stations arrive in a
 // new order, as a change to the favorites moves them. When its station is gone, the cursor
 // stays in range.
 func TestRadioLandKeepsCursor(t *testing.T) {
@@ -116,7 +116,7 @@ func TestRadioChanged(t *testing.T) {
 
 // TestRadioUpdateRoutes covers the messages the view takes besides its stations:
 //   - a playback snapshot, which it follows whether it shows or not.
-//   - pasted text, only while Browse's search field has the focus, which lands in the field.
+//   - pasted text, which goes into Browse's search field and only while the field has the focus.
 //   - Browse's own messages, which a view without a directory leaves.
 func TestRadioUpdateRoutes(t *testing.T) {
 	t.Parallel()
@@ -159,7 +159,7 @@ func TestRadioUpdateRoutes(t *testing.T) {
 }
 
 // TestRadioActions covers playing a station in place of the queue, from its start, and adding
-// one to the queue. Each one's failure names what failed.
+// one to the queue. Each one's error is wrapped with what failed.
 func TestRadioActions(t *testing.T) {
 	t.Parallel()
 
@@ -203,9 +203,9 @@ func failedPlayback(st *playback.State, name, stream string) playback.State {
 	return failed
 }
 
-// TestRadioNoteFailures covers the stations the view marks: a station that fails stays marked
-// while it opens again and while it redials, and is unmarked once it is heard. The marks it hands
-// out are its own copy.
+// TestRadioNoteFailures covers the stations the view marks. A station that fails is still marked
+// while it opens again and while it redials, and is unmarked once it is heard. The marks the view
+// gives out are a copy of its own.
 func TestRadioNoteFailures(t *testing.T) {
 	t.Parallel()
 

@@ -110,7 +110,7 @@ func (s *State) Help() keymap.Group {
 	)}
 }
 
-// Marked appends the keys of the entries the queue holds: a radio stream's under its address, as
+// Marked appends the keys of the queue's entries: a radio stream's under its address, as
 // [favorites.StreamKey] gives it, and a track's as a track.
 //
 // Parameters:
@@ -143,7 +143,7 @@ func (s *State) Menu() bool {
 }
 
 // Open puts the cursor on the playing entry, or on the first entry when nothing plays. It
-// scrolls so the cursor sits in the middle of the list where the queue allows.
+// scrolls to put the cursor in the middle of the list where the queue allows.
 //
 // Returns:
 //   - tea.Cmd: always nil.

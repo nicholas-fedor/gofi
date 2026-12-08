@@ -21,7 +21,7 @@ import (
 
 // TestStationBrowsePlay covers enter playing the station under the cursor from its resolved
 // stream, titled with its name and with its codec and bitrate. Enter first notes the station's
-// ID, so its start tells the directory. Enter on no loaded station does nothing.
+// ID, which lets its start be counted in the directory. Enter on no loaded station does nothing.
 func TestStationBrowsePlay(t *testing.T) {
 	t.Parallel()
 
@@ -199,8 +199,7 @@ func TestStationBrowseCountryQuery(t *testing.T) {
 //   - other keys wait.
 //   - esc closes the menu.
 //   - the quit keys quit.
-//   - enter on a new choice starts a query that asks for it, and enter on the choice in use asks
-//     nothing.
+//   - enter on a new choice starts a query with it, and enter on the choice in use starts none.
 func TestBrowsePickKey(t *testing.T) {
 	t.Parallel()
 

@@ -39,7 +39,7 @@ type State struct {
 	lists map[Picker]*choiceList
 	// run turns a list's request into a command that runs outside the update loop.
 	run ask.Run
-	// filters are the tag, country, language, codec and sort the query asks for.
+	// filters are the tag, country, language, codec and sort of the query.
 	filters Filters
 	// picker is the picker whose menu is open, if any.
 	picker PickerMenu
@@ -83,8 +83,8 @@ func New(dir Lister, run ask.Run) *State {
 
 // Choices returns the entries of a picker's menu.
 //
-// A filter's menu holds any and the filter's choices, with a row that says the list is loading or
-// failed while it has not loaded. The sort's menu holds the sorts.
+// A filter's menu lists "any" and the filter's choices, with a row that says the list is loading
+// or failed while it has not loaded. The sort's menu lists the sorts.
 //
 // Parameters:
 //   - kind: the picker.
@@ -154,7 +154,7 @@ func (s *State) Close() {
 	s.picker.Open = false
 }
 
-// Filters returns the filters and the sort a query asks for.
+// Filters returns the filters and the sort of a query.
 //
 // Returns:
 //   - Filters: the filters.
@@ -262,8 +262,8 @@ func (s *State) listChoices(kind Picker) []Choice {
 	}
 }
 
-// load asks for the tag, country or language list a picker offers, unless it has loaded or is on
-// its way.
+// load asks for the tag, country or language list a picker offers, unless it has loaded or is
+// loading.
 //
 // Parameters:
 //   - kind: the picker.

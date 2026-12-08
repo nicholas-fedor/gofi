@@ -118,8 +118,8 @@ func (s *State) seeAll() tea.Cmd {
 	return s.setScope(row.Key)
 }
 
-// withAlbum loads the tracks of an album a source found and hands them to fn, outside the update
-// loop. An album of a source no longer listed loads nothing.
+// withAlbum loads the tracks of an album a source found and runs a function that queues them,
+// outside the update loop. An album of a source no longer listed loads nothing.
 //
 // Parameters:
 //   - album: the album.
@@ -146,8 +146,9 @@ func (s *State) withAlbum(album *catalog.Album, fn view.Enqueue) tea.Cmd {
 	}, func(ctx context.Context, items []queue.Item) error { return fn(ctx, ctrl, items) })
 }
 
-// withPlaylist loads the tracks of a playlist a source found and hands them to fn, outside the
-// update loop. A playlist of a source no longer listed, or that lists no playlists, loads nothing.
+// withPlaylist loads the tracks of a playlist a source found and runs a function that queues
+// them, outside the update loop. A playlist of a source no longer listed, or that lists no
+// playlists, loads nothing.
 //
 // Parameters:
 //   - playlist: the playlist.
@@ -170,16 +171,16 @@ func (s *State) withPlaylist(playlist *catalog.Playlist, fn view.Enqueue) tea.Cm
 	}, func(ctx context.Context, items []queue.Item) error { return fn(ctx, ctrl, items) })
 }
 
-// withTrack hands a track to fn as a queue item through the controller, outside the update loop.
-// A track its source found cannot play is not handed on.
+// withTrack runs a function that queues a track through the controller, outside the update loop.
+// A track its source found cannot play is not queued.
 //
 // Parameters:
 //   - track: the track.
 //   - fn: how the track joins the queue.
 //
 // Returns:
-//   - tea.Cmd: the command, which reports fn's failure, or nil for a track that does not play in
-//     full.
+//   - tea.Cmd: the command, which reports the function's failure, or nil for a track that does not
+//     play in full.
 func (s *State) withTrack(track *catalog.Track, fn view.Enqueue) tea.Cmd {
 	if s.gone(track) {
 		return nil

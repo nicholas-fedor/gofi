@@ -77,10 +77,9 @@ func TestContext(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestDoubleClickAndScroll covers a double-click on a row, which selects and opens its result,
-// and the wheel over a row, which moves the focus to the results and scrolls them, leaving the
-// cursor on its result.
-// Other zones are left to the caller.
+// TestDoubleClickAndScroll covers a double-click on a row, which selects and opens its result.
+// It also covers the wheel over a row, which moves the focus to the results and scrolls them with
+// the cursor left on its result. Other zones are left to the caller.
 func TestDoubleClickAndScroll(t *testing.T) {
 	t.Parallel()
 

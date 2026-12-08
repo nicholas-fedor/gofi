@@ -85,16 +85,16 @@ type Rows struct {
 	// Own is gofi's own playlists, whose entries a detail of one of them lists, or nil unless the
 	// source is gofi's own lists.
 	Own Library
-	// Lists lists the tracks of any other playlist of the source.
+	// Lists returns the tracks of any other playlist of the source.
 	Lists source.PlaylistBrowser
 }
 
 // Detail is the playlist detail, which the Playlists view shows in place of its listing.
 //
-// It holds one playlist, shown as an album, with its tracks or videos once they load and the
-// cursor on them. Or it holds one of gofi's own lists and its entries. The tracks load under the
-// Playlists view's generation. So an answer for a playlist that is no longer open, or one asked
-// for before a refresh, is dropped.
+// It has one playlist, shown as an album, with its tracks or videos once they load and the cursor
+// on them. Or it has one of gofi's own lists and its entries. The tracks load under the Playlists
+// view's generation. That generation lets the detail drop an answer for a playlist that has
+// closed, or one asked for before a refresh.
 //
 // It holds no lock, so only the update loop may use it.
 type Detail struct {
@@ -124,11 +124,11 @@ type Detail struct {
 	// entries are the entries of one of gofi's own playlists, one per track, each with whether it
 	// can still play, or nil for any other playlist.
 	entries []playlists.Entry
-	// origins name the source of each entry of one of gofi's own playlists or each row of Favorites
-	// or Recently played. For a row that cannot play, its origin says why instead. origins are nil
-	// for any other playlist.
+	// origins are the source names of the entries of one of gofi's own playlists, or of the rows of
+	// Favorites or Recently played. For a row that cannot play, its origin says why instead. origins
+	// are nil for any other playlist.
 	origins []string
-	// favorites are the favorites the Favorites detail lists, one per track, or nil for any other
+	// favorites are the favorites of the Favorites detail, one per track, or nil for any other
 	// detail.
 	favorites []favorites.Favorite
 	// album is the playlist's row, which shows it as an album.
@@ -204,8 +204,9 @@ func (d *Detail) Resize(height int) {
 	d.list.Resize(height)
 }
 
-// SetAlbum gives the detail the playlist's row as a new listing gives it, such as a gofi playlist
-// renamed by a command, so the detail's title follows.
+// SetAlbum gives the detail the playlist's row as a new listing gives it.
+//
+// The detail's title then follows a change such as a gofi playlist renamed by a command.
 //
 // Parameters:
 //   - playlist: the playlist's row.
@@ -223,11 +224,11 @@ func (d *Detail) Tracks() []catalog.Track {
 
 // start readies the detail for tracks asked for in a generation.
 //
-// It drops the tracks, entries, favorites and plays loaded so far, so the detail shows its loading
-// row until the answer lands. It puts the cursor on the first track.
+// It drops the tracks, entries, favorites and plays loaded so far. The detail shows its loading
+// row until the answer arrives. It puts the cursor on the first track.
 //
 // Parameters:
-//   - gen: the generation, which the answer must carry to land.
+//   - gen: the generation, which an answer must match to be kept.
 func (d *Detail) start(gen uint64) {
 	d.list.Start(gen)
 

@@ -36,8 +36,8 @@ func TestResultsListed(t *testing.T) {
 	assert.Empty(t, newState(t, nil).Marked(nil))
 }
 
-// TestMarked covers the keys the view asks the favorites about: the albums and the tracks the
-// results hold, and no artist.
+// TestMarked covers the keys of the results: those of the albums and the tracks, and none for an
+// artist.
 func TestMarked(t *testing.T) {
 	t.Parallel()
 

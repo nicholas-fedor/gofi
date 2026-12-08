@@ -22,7 +22,7 @@ import (
 //   - a click on a picker opens its menu.
 //   - the pointer over an entry of the menu puts the menu's cursor on it.
 //   - a click on an entry of the menu picks it.
-//   - a click on the back hint closes Browse.
+//   - a click on the "esc back" hint closes Browse.
 func TestBrowseZoneClicks(t *testing.T) {
 	t.Parallel()
 

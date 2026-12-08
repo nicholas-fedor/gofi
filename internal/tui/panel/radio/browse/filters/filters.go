@@ -60,7 +60,7 @@ type choiceList struct {
 	err error
 	// choices are the entries, most stations first.
 	choices []Choice
-	// loading reports whether the list is on its way.
+	// loading reports whether a request for the list is running.
 	loading bool
 }
 
@@ -98,7 +98,7 @@ const (
 	clickedCopy = "Most clicked"
 	// nameCopy names the sort by name, as the Name field of the station dialogs does.
 	nameCopy = form.NameCopy
-	// listLoadingCopy is the entry of a menu whose list is on its way.
+	// listLoadingCopy is the entry of a menu whose list is still loading.
 	listLoadingCopy = style.GlyphLoading + " loading…"
 	// listFailedCopy is the entry of a menu whose list could not be loaded.
 	listFailedCopy = style.GlyphFailed + " " + OfflineCopy
@@ -114,7 +114,7 @@ func anyChoice() Choice {
 	return Choice{Name: anyCopy, Value: "", Count: 0, Note: false}
 }
 
-// shows reports whether a choice is the one a picker shows, so its menu opens on it.
+// shows reports whether a choice is the one a picker shows, which is the one its menu opens on.
 //
 // Parameters:
 //   - current: what the picker shows, as [Filters.Value] gives it.
@@ -143,7 +143,7 @@ func (o sortOrder) name() string {
 	}
 }
 
-// order returns how the directory names a sort.
+// order returns the directory's order for a sort.
 //
 // Returns:
 //   - directory.Order: the order.
@@ -201,7 +201,7 @@ func (k Picker) Step(by int) Picker {
 // Parameters:
 //   - name: the search text, or "" for every name.
 //   - offset: how many stations come before the page.
-//   - limit: the most stations the page holds.
+//   - limit: the most stations the page has.
 //
 // Returns:
 //   - directory.Query: the query.

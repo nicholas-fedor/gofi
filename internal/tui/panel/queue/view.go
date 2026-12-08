@@ -93,13 +93,13 @@ func toolbarSegments(st *playback.State, pal *style.Palette) []style.Segment {
 }
 
 // drawToolbar draws the toolbar into the top border, ending 7 cells from the right edge, with a
-// space either side. A panel too narrow to keep a short rule between the title and
-// the toolbar shows no toolbar.
+// space either side. A panel too narrow for a short rule between the title and the toolbar
+// shows no toolbar.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: the panel area.
-//   - titleEnd: the column just right of the title, its count and the space after them.
+//   - titleEnd: the first column right of the title, its count and the space after them.
 //   - toolbar: the buttons and the rules between them.
 //   - pal: the styles to draw with.
 //
@@ -196,7 +196,7 @@ func drawList(
 		case favorite(item):
 			cv.Text(cols.marker, row, style.GlyphFavorite, styles.favorite, 1)
 		default:
-			// The marker cell stays blank.
+			// The marker cell is left blank.
 		}
 
 		cols.drawEntry(cv, row, at, item, length, &styles)

@@ -99,7 +99,7 @@ func (s *State) entriesBetween(from, to uint64) []uint64 {
 //   - key: keymap.Up or keymap.Down.
 //
 // Returns:
-//   - uint64: the ID of the entry the cursor lands on, or 0 for an empty queue.
+//   - uint64: the ID of the entry the cursor moves to, or 0 for an empty queue.
 func (s *State) moveCursor(key string) uint64 {
 	s.cursor.Key(key)
 
