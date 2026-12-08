@@ -232,8 +232,8 @@ func TestCountStop(t *testing.T) {
 	})
 }
 
-// TestCountPodcast covers a podcast episode, which is no music play. It is not reported, however
-// long it plays. The track after it counts as usual.
+// TestCountPodcast covers a podcast episode, which is no music play. It is not reported even
+// when it plays for a long time. The track after it counts as usual.
 func TestCountPodcast(t *testing.T) {
 	t.Parallel()
 
@@ -255,7 +255,8 @@ func TestCountPodcast(t *testing.T) {
 
 // TestCountRadio covers a live stream. Each title of the form Artist - Title is a play. It counts
 // when the station replaces it after 30 s of it were heard, or after 4 minutes. It does not count
-// when the listener leaves it early or late. A title without an artist is no play.
+// when the listener leaves the station within those 4 minutes. A title without an artist is no
+// play.
 func TestCountRadio(t *testing.T) {
 	t.Parallel()
 
@@ -293,8 +294,8 @@ func TestCountRadio(t *testing.T) {
 	})
 }
 
-// TestCountReconnecting covers a station that redials a dropped connection. The silence it plays
-// meanwhile is not heard, so the title counts only once 30 s of it were heard.
+// TestCountReconnecting covers a station that redials a dropped connection. The time the redial
+// takes does not count as heard. The title counts only once 30 s of it were heard.
 func TestCountReconnecting(t *testing.T) {
 	t.Parallel()
 

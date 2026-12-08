@@ -3,8 +3,8 @@
 
 package refusal
 
-// refused is a failure that is the caller's mistake. Two refusals of the same message are the
-// same error, so [errors.Is] matches a refusal against its sentinel by value.
+// refused is a failure that is the caller's mistake. Refusals with the same message are the same
+// error, so [errors.Is] matches a refusal against its sentinel by value.
 type refused string
 
 // New returns the refusal with message.

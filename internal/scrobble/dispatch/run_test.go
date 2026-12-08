@@ -107,7 +107,7 @@ func TestRun(t *testing.T) {
 	})
 }
 
-// TestRunCanceled covers canceling the scrobbler, which returns while the subscription stays
+// TestRunCanceled covers canceling the scrobbler, which returns while the subscription is still
 // open.
 func TestRunCanceled(t *testing.T) {
 	t.Parallel()
@@ -124,8 +124,8 @@ func TestRunCanceled(t *testing.T) {
 	require.NoError(t, <-done)
 }
 
-// startDeps returns a scrobbler's dependencies over a fresh database with nothing linked, whose
-// secrets holder holds no store and fails to open one with [secrets.ErrLocked].
+// startDeps returns a scrobbler's dependencies over a fresh database with nothing linked. Its
+// secrets holder has no store and fails to open one with [secrets.ErrLocked].
 //
 // Parameters:
 //   - t: the test.

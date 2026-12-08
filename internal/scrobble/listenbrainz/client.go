@@ -82,7 +82,7 @@ type additionalInfo struct {
 	DurationMS int64 `json:"duration_ms,omitempty"`
 }
 
-// validation is the answer to validate-token.
+// validation is the answer to "validate-token".
 type validation struct {
 	//nolint:tagliatelle // The ListenBrainz wire format names it so.
 	UserName string `json:"user_name"`
@@ -108,7 +108,7 @@ const (
 
 // Listen types.
 const (
-	// typePlayingNow is a listen that started just now.
+	// typePlayingNow is a listen that is playing now.
 	typePlayingNow = "playing_now"
 	// typeSingle is one listen that counts.
 	typeSingle = "single"
@@ -135,7 +135,7 @@ var (
 // Parameters:
 //   - rawURL: the API root, such as [DefaultURL].
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
-//     request carries the token.
+//     request includes the token.
 //
 // Returns:
 //   - *Client: the client.
@@ -180,7 +180,7 @@ func (c *apiClient) playingNow(ctx context.Context, token secrets.Secret, now *t
 // Returns:
 //   - error: the call failure.
 func (c *apiClient) post(ctx context.Context, token secrets.Secret, body submission) error {
-	// A submission holds only strings and numbers, so it always encodes.
+	// A submission consists of strings and numbers alone, so it always encodes.
 	raw, _ := json.Marshal(body)
 
 	resp, err := c.send(ctx, http.MethodPost, "submit-listens", token, raw)
@@ -235,7 +235,7 @@ func (c *apiClient) send(
 	return resp, nil
 }
 
-// submit records listens that count, one as a single listen and several as an import.
+// submit records listens that count, one with the listen type "single" and several with "import".
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -316,10 +316,10 @@ func statusError(status int) error {
 // for one listen.
 //
 // The listen gives a length of at most 24 days and takes at most 10,240 bytes of JSON. These are
-// the documented bounds, not what the server checks. The server measures the whole submission,
-// so a listen sent alone may be refused a little below 10,240 bytes. ListenBrainz also documents an
-// earliest start, 1 October 2002. No play gofi sends starts that early, since the queue drops a
-// play 14 days after it is heard.
+// the documented bounds. The server's own check measures the whole submission, so a listen sent
+// alone may be refused a little below 10,240 bytes. ListenBrainz also documents an earliest
+// start, October 1, 2002. Every play gofi sends starts later, since the queue drops a play 14
+// days after it is heard.
 //
 // Parameters:
 //   - one: the listen.
@@ -332,7 +332,7 @@ func withinBounds(one *trackPlay) bool {
 		return false
 	}
 
-	// A listen holds only strings and numbers, so it always encodes.
+	// A listen consists of strings and numbers alone, so it always encodes.
 	raw, _ := json.Marshal(entry)
 
 	return len(raw) <= maxListenSize

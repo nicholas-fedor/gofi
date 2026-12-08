@@ -37,7 +37,7 @@ import (
 type lockedBuffer struct {
 	// buf holds what was written.
 	buf bytes.Buffer
-	// mu guards buf.
+	// mu guards the buffer.
 	mu sync.Mutex
 }
 
@@ -46,7 +46,8 @@ type lockedBuffer struct {
 type rig struct {
 	// deps is what the scrobbler gets.
 	deps *Deps
-	// players holds the players of the servers the test connects, which deps looks them up in.
+	// players is the registry of the servers the test connects, where the scrobbler looks their
+	// players up.
 	players *source.Registry
 	// creds is the secrets store.
 	creds *secretstest.Memory
@@ -190,9 +191,9 @@ func named(t *testing.T, name string) scrobble.Service {
 	return service
 }
 
-// newRig returns a world with both services linked to fakes. In-memory clients reach the fakes,
-// so the rig works in a synctest bubble. It must be made in the bubble. The fakes' servers come
-// from fakes made outside it.
+// newRig returns a world with both services linked to fakes. Its requests go to the fakes
+// through in-memory clients, which lets the rig work in a synctest bubble. It must be made in the
+// bubble. The fakes' servers come from fakes made outside it.
 //
 // Parameters:
 //   - t: the test.
@@ -430,10 +431,10 @@ func (p *player) events() []string {
 	return names
 }
 
-// pause pauses, and keeps showing the paused track for d.
+// pause pauses, and keeps showing the paused track for a time.
 //
 // Parameters:
-//   - d: how long the track stays paused.
+//   - d: how long the pause lasts.
 func (p *player) pause(d time.Duration) {
 	p.st.Status = playback.StatusPaused
 	p.show()

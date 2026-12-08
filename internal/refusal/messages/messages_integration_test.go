@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestMessagesUnique covers every refusal gofi declares having a message of its own. Two
-// refusals of one message would be the same error, so a check for one would match the other. It
+// TestMessagesUnique covers that the refusals gofi declares each have a message of their own.
+// Refusals with one message would be the same error, so a check for one would match the other. It
 // reads the source of every package under internal for calls to the refusal package's New, each
 // of which must pass a string literal so its message can be read.
 func TestMessagesUnique(t *testing.T) {

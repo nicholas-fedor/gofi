@@ -136,8 +136,8 @@ func TestIsFrom(t *testing.T) {
 
 // TestQueueFrom covers the queue that plays a list from a row:
 //   - the rows that cannot play are left out.
-//   - the row played from lands where it sits among the rest.
-//   - the first playable row after it stands in for one that cannot play.
+//   - the row played from starts at its index among the rows that can play.
+//   - a row that cannot play starts at the first playable row after it.
 //   - a row past every playable one starts past the end.
 func TestQueueFrom(t *testing.T) {
 	t.Parallel()
@@ -155,7 +155,7 @@ func TestQueueFrom(t *testing.T) {
 		want []string
 		// from is the row played from.
 		from int
-		// start is where it lands.
+		// start is the index of the item to play first.
 		start int
 	}{
 		{name: "playable row", want: []string{"a", "c"}, from: 2, start: 1},
@@ -186,8 +186,8 @@ func TestQueueFrom(t *testing.T) {
 }
 
 // TestQueueOf covers the queue items of the album detail board's tracks. The items keep the
-// tracks' order, sources, refs and metadata, and each track's number. Every item carries the
-// album's count of 11, with no disc on an album of one disc.
+// tracks' order, sources, refs and metadata, and each track's number. Each item has the album's
+// count of 11, and no disc, since the album has one disc.
 func TestQueueOf(t *testing.T) {
 	t.Parallel()
 
@@ -277,8 +277,8 @@ func TestQueueOfPlaces(t *testing.T) {
 	}
 }
 
-// TestListQueue covers the queue items of a list's tracks: each keeps its own album and ref and
-// names the list as where it was queued from.
+// TestListQueue covers the queue items of a list's tracks. Each has its track's album and ref,
+// and records the list as where it was queued from.
 func TestListQueue(t *testing.T) {
 	t.Parallel()
 
@@ -303,8 +303,8 @@ func minSec(minutes, seconds int) time.Duration {
 	return time.Duration(minutes)*time.Minute + time.Duration(seconds)*time.Second
 }
 
-// detailTracks returns the eleven tracks of Mezzanine the album detail board lists, from the
-// local files as 16-bit FLAC at 44.1 kHz.
+// detailTracks returns the eleven tracks of Mezzanine as the board of the album detail lists
+// them, from the local files as 16-bit FLAC at 44.1 kHz.
 func detailTracks() []catalog.Track {
 	// rows lists the board's track titles and lengths, in album order.
 	rows := []struct {

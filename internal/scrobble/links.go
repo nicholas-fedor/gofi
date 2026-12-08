@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Status is what gofi scrobble status reports of one service.
+// Status is what "gofi scrobble status" reports of one service.
 type Status struct {
 	// Setting is the setting that turns the service on and off.
 	Setting settings.Key[bool]
@@ -157,9 +157,9 @@ func RefuseLink(ctx context.Context, db *store.Store, service string) error {
 	return nil
 }
 
-// IsServer reports whether a source names a music server by a source key, such as subsonic:3.
-// Local files, radio and streaming services hear of no plays. A streaming service's key, such as
-// youtube:7 or soundcloud:8, looks like a server's but names no music server.
+// IsServer reports whether a source key, such as subsonic:3, is that of a music server. Local
+// files, radio and streaming services hear of no plays. A streaming service's key, such as
+// youtube:7 or soundcloud:8, looks like a server's but belongs to no music server.
 //
 // Parameters:
 //   - key: the track's source.
@@ -267,7 +267,7 @@ func Unlink(ctx context.Context, db *store.Store, creds secrets.Store, unlinked 
 // Link stores a sign-in's credentials and records the service's link, replacing any earlier one and its
 // refused sign-in. The plays waiting for an earlier link stay, since they are the same user's,
 // and are due at once. When the link cannot be recorded, the secrets store gets back what it
-// held, so an earlier link keeps its credentials and a new one leaves none.
+// held. An earlier link then has its credentials again, and a new link leaves none behind.
 //
 // Parameters:
 //   - ctx: bounds the writes.

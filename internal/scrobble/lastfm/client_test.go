@@ -82,7 +82,7 @@ func TestSign(t *testing.T) {
 	assert.Equal(t, lastfmtest.Sign(batch, "mysecret"), client.sign(batch))
 }
 
-// TestAuthorizeURLNeverLogs covers the authorization page, which must carry the API key. Every
+// TestAuthorizeURLNeverLogs covers the authorization link, which must include the API key. Every
 // way of logging, printing or encoding the link shows the redaction marker, with neither the key
 // nor the request token. Only Reveal gives the address the user opens.
 func TestAuthorizeURLNeverLogs(t *testing.T) {
@@ -116,7 +116,7 @@ func TestAuthorizeURLNeverLogs(t *testing.T) {
 
 // TestSignIn covers the desktop sign-in, step by step:
 //   - a request token.
-//   - the authorization page that names the API key and the token.
+//   - the authorization page, whose address has the API key and the token.
 //   - a session refused until the user allows the token.
 //   - the session key and the account's name.
 func TestSignIn(t *testing.T) {
@@ -159,8 +159,8 @@ func TestSignInRefused(t *testing.T) {
 }
 
 // TestTrackCalls covers now playing and a batch of scrobbles. Each sends the track, its album
-// and its length in seconds. The scrobbles send their start times too. There is one ignored code
-// per scrobble, whether Last.fm answers with one outcome or a list.
+// and its length in seconds. The scrobbles send their start times too. Each scrobble gets one
+// ignored code, whether Last.fm answers with one outcome or a list.
 func TestTrackCalls(t *testing.T) {
 	t.Parallel()
 
@@ -202,7 +202,7 @@ func TestTrackCalls(t *testing.T) {
 //   - an offline service and a rate limit may pass.
 //   - refused parameters never will.
 //
-// None of them carries a credential.
+// The failures contain no credential.
 func TestTrackErrors(t *testing.T) {
 	t.Parallel()
 
@@ -294,7 +294,7 @@ const redirectRefusal = "refused a redirect that would take credentials to anoth
 
 // TestRedirectsKeepTheKeys covers a server that redirects every call to another server with a
 // 307 or a 308. Those send the form body with the API key, the signature and the session key
-// again, over plain http or from https to plain http. Each call fails with a refusal naming
+// again, over plain http or from https to plain http. Each call fails with a refusal that gives
 // both addresses. The other server hears nothing, and no error holds a key.
 func TestRedirectsKeepTheKeys(t *testing.T) {
 	t.Parallel()
@@ -324,7 +324,8 @@ func TestRedirectsKeepTheKeys(t *testing.T) {
 
 			assert.Empty(t, rec.Requests(), "the other server hears nothing")
 
-			// The same redirect without the guard carries the keys over, so the test can fail.
+			// The same redirect without the guard sends the keys to the other server, which shows
+			// that the test can fail.
 			leaks := httpxtest.NewRecorder(t)
 			leaky := start(t, leaks.URL(), status)
 

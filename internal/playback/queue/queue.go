@@ -27,7 +27,7 @@ type Queue struct {
 	Shuffle bool
 }
 
-// New returns an empty queue that shuffles with rng.
+// New returns an empty queue that shuffles with the random number generator passed in.
 func New(rng *rand.Rand) *Queue {
 	return &Queue{rng: rng, Entries: nil, Order: nil, played: nil, nextID: 0, Version: 0, Shuffle: false}
 }
@@ -145,7 +145,7 @@ func (q *Queue) Move(id uint64, offset int) bool {
 }
 
 // Ordered returns the entries in play order. The slice is built once per change to the queue
-// and shared until the next, so callers must not modify it. Its capacity is its length, so an
+// and shared until the next, so callers must not write to it. Its capacity is its length, so an
 // append by a caller copies it rather than writing past its end.
 func (q *Queue) Ordered() []Entry {
 	if q.played != nil {
@@ -298,8 +298,8 @@ func (q *Queue) reorder(current uint64) {
 	}
 }
 
-// touch records a change to the entries or the play order, so the next ordered builds them
-// again into a new slice and the queue has a new version.
+// touch records a change to the entries or the play order. The queue gets a new version, and
+// the next call for the entries in play order builds them into a new slice.
 func (q *Queue) touch() {
 	q.played = nil
 	q.Version++

@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
-// Status is the playback state as the protocol carries it.
+// Status is the playback state as it is sent over the socket.
 type Status struct {
 	// Entry is the entry being heard, or nil when none is. queue.list lists the rest.
 	Entry *Entry `json:"entry,omitempty"`
@@ -52,8 +52,8 @@ type Status struct {
 	Loading bool `json:"loading,omitempty"`
 }
 
-// Entry is one queue entry. It carries display metadata only, never the reference a source
-// opens, so nothing that could hold credentials crosses the socket.
+// Entry is one queue entry. It has display metadata only, never the reference a source opens.
+// Nothing that could contain credentials is sent over the socket.
 type Entry struct {
 	// Source names the source the entry comes from.
 	Source string `json:"source"`
@@ -215,7 +215,7 @@ func entryOf(entry *queue.Entry) Entry {
 //
 // Returns:
 //   - queue.Repeat: the mode.
-//   - error: a failure naming the unknown mode for any other name.
+//   - error: for any other name, a failure that quotes it.
 func ParseRepeat(name string) (queue.Repeat, error) {
 	for _, mode := range []queue.Repeat{queue.RepeatOff, queue.RepeatAll, queue.RepeatOne} {
 		if mode.String() == name {

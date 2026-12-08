@@ -16,7 +16,7 @@ import (
 type tracker struct {
 	// at is when the play started.
 	at time.Time
-	// states holds how the play stands with each service that takes it.
+	// states maps each service that takes the play to how the play stands with it.
 	states map[string]scrobble.PlayState
 	// rows holds the ID of the play's queue row for each service it waits for.
 	rows map[string]int64
@@ -36,7 +36,7 @@ func newTracker() tracker {
 	}
 }
 
-// queued records that the play waits in the queue for service, in the row with the ID id.
+// queued records that the play waits in the queue for a service, in the row with an ID.
 //
 // Parameters:
 //   - service: the service.
@@ -65,13 +65,13 @@ func (t *tracker) see(ev *event, taking []string) {
 	}
 }
 
-// settled records what became of the play's row in a submission to service: sent, refused for
-// good, or put off. A submission without the play's row changes nothing.
+// settled records what became of the play's row in a submission to a service. The row was sent,
+// refused permanently or put off. A submission without the play's row changes nothing.
 //
 // Parameters:
 //   - service: the service.
 //   - done: the plays the service recorded.
-//   - dropped: the plays the service refused for good.
+//   - dropped: the plays the service refused permanently.
 //   - later: the plays to send again later.
 func (t *tracker) settled(service string, done, dropped, later []queue.Entry) {
 	id, ok := t.rows[service]

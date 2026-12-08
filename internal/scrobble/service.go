@@ -18,11 +18,11 @@ import (
 )
 
 // Service is a scrobbling service the user links to an account of theirs, such as ListenBrainz
-// or Last.fm. The dispatcher sends each play to every service that takes it and is linked and
+// or Last.fm. The dispatcher sends each play to the services that take it and are linked and
 // on.
 type Service interface {
 	// Name names the service in the scrobble queue, its link and the commands, such as
-	// listenbrainz. It never changes.
+	// "listenbrainz". It never changes.
 	Name() string
 	// Label names the service as the user reads it, such as ListenBrainz.
 	Label() string
@@ -40,11 +40,11 @@ type Service interface {
 	// Methods lists the ways to sign in to the service, the usual one first.
 	Methods() []signin.Method
 	// Begin starts a sign-in with one of the methods. The flow ends in a [signin.Done] whose
-	// result names the account and holds the credentials by item, as [Link] stores them.
+	// result has the account's name and the credentials by item, as [Link] stores them.
 	Begin(ctx context.Context, method string, in *signin.Inputs, client *http.Client) (signin.Flow, error)
 }
 
-// Services lists the scrobbling services gofi links.
+// Services lists the scrobbling services that gofi can link.
 type Services []Service
 
 // Sender reports plays to one service.
@@ -54,7 +54,7 @@ type Sender interface {
 	Playing(ctx context.Context, play *Play) error
 	// Submit sends queued plays that count. On a failure, the outcomes cover the plays before
 	// the one that failed, and the error stands for the rest. A failure matching [ErrRejected]
-	// drops them for good. One matching [ErrSignIn] keeps them for a new login.
+	// drops them permanently. One matching [ErrSignIn] keeps them for a new login.
 	Submit(ctx context.Context, plays []Play) ([]Outcome, error)
 }
 
@@ -73,7 +73,7 @@ type Outcome int
 const (
 	// OutcomeSent is a play the service recorded.
 	OutcomeSent Outcome = iota + 1
-	// OutcomeDropped is a play the service refused for good.
+	// OutcomeDropped is a play the service refused permanently.
 	OutcomeDropped
 	// OutcomeRetry is a play to send again later.
 	OutcomeRetry
@@ -92,7 +92,7 @@ var (
 // Named returns the service with a name.
 //
 // Parameters:
-//   - name: the service's name, such as listenbrainz.
+//   - name: the service's name, such as "listenbrainz".
 //
 // Returns:
 //   - Service: the service.

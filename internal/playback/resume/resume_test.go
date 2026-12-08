@@ -73,7 +73,7 @@ func newPlayer(t *testing.T) *player {
 	return &player{ctrl: ctrl, sink: sink}
 }
 
-// fixtures returns local queue items for the named files in the audio package testdata.
+// fixtures returns a local queue item for each file name in the audio package testdata.
 func fixtures(t *testing.T, names ...string) []queue.Item {
 	t.Helper()
 
@@ -165,8 +165,8 @@ func TestRestoreContinuesWhereSaved(t *testing.T) {
 	}, refs(&unshuffled), "turning shuffle off returns to the added order")
 }
 
-// TestRestoreKeepsArrangedOrder covers that a play order arranged by hand with shuffle off
-// survives a save and restore, and stays unshuffled.
+// TestRestoreKeepsArrangedOrder covers that a play order arranged by hand with shuffle off is
+// the same after a save and restore, with shuffle still off.
 func TestRestoreKeepsArrangedOrder(t *testing.T) {
 	t.Parallel()
 

@@ -108,8 +108,8 @@ func startDispatcher(t *testing.T, r *rig) *mailbox {
 }
 
 // TestRetryBackoff covers a service that fails for a while. The play waits a minute after the
-// first failure, then two, then four. It goes out early at none of those times. It leaves the
-// queue once it goes out.
+// first failure, then two, then four. It does not go out before any of those waits ends. It
+// leaves the queue once it goes out.
 func TestRetryBackoff(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +142,7 @@ func TestRetryBackoff(t *testing.T) {
 }
 
 // TestWakeKeepsDueTime covers events that arrive while a play waits to try again. The play still
-// goes out when its wait ends, rather than a whole minute after the last event.
+// goes out when its wait ends. An event does not restart the wait.
 func TestWakeKeepsDueTime(t *testing.T) {
 	t.Parallel()
 
@@ -258,7 +258,8 @@ func TestRefused(t *testing.T) {
 }
 
 // TestSettingsOff covers turning a service off. Plays that count are not queued for it. Those
-// queued before wait while it is off, and they go once it is on again. Nothing plays now on it.
+// queued before wait while it is off, and they go once it is on again. It is not told what plays
+// now.
 func TestSettingsOff(t *testing.T) {
 	t.Parallel()
 
@@ -287,8 +288,9 @@ func TestSettingsOff(t *testing.T) {
 	assert.Zero(t, r.queued(t, scrobble.ListenBrainz))
 }
 
-// TestNotLinked covers services that are not linked, or whose credentials went missing. No play
-// is queued for one that is not linked. Plays wait quietly for missing credentials.
+// TestNotLinked covers services that are not linked, or whose credentials are missing. No play
+// is queued for one that is not linked. Plays wait for missing credentials, and the log reports
+// no failure.
 func TestNotLinked(t *testing.T) {
 	t.Parallel()
 
@@ -379,8 +381,8 @@ func TestSecretsSwitched(t *testing.T) {
 }
 
 // TestSignInRefused covers a service that refuses the sign-in, as ListenBrainz does for a revoked
-// token. The status says to sign in again, the plays stay queued, and gofi calls the service no
-// more, however long they wait. A new login sends them at the next flush.
+// token. The status says to sign in again. The plays remain in the queue, and gofi calls the
+// service no more for as long as they wait. A new login sends them at the next flush.
 func TestSignInRefused(t *testing.T) {
 	t.Parallel()
 
@@ -457,9 +459,9 @@ func TestFinish(t *testing.T) {
 }
 
 // TestOffServiceWaits covers plays queued for a service that is off. They stay queued. The
-// dispatcher looks at them again only after the first retry's wait of a minute, rather than over
-// and over. The test runs in real time, because a dispatcher that kept looking would never let the
-// clock of a synctest bubble move. The test would then hang instead of failing.
+// dispatcher looks at them again only after a minute, the wait before a first retry, rather than
+// over and over. The test runs in real time, because a dispatcher that kept looking would never
+// let the clock of a synctest bubble move. The test would then hang instead of failing.
 func TestOffServiceWaits(t *testing.T) {
 	t.Parallel()
 
@@ -520,8 +522,8 @@ func (brokenSettings) Get(context.Context, string) (settings.Value, error) {
 }
 
 // TestLastfmSignInRefused covers Last.fm refusing the session as a play starts, which pauses it
-// until a new login. Its status says to sign in again, and a play that counts later stays queued
-// without a call to Last.fm.
+// until a new login. Its status says to sign in again, and a play that counts later waits in the
+// queue without a call to Last.fm.
 func TestLastfmSignInRefused(t *testing.T) {
 	t.Parallel()
 

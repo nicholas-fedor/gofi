@@ -60,9 +60,9 @@ type candidate struct {
 const (
 	// ModeOff plays every track as it is.
 	ModeOff Mode = iota
-	// ModeTrack plays each track's own gain, so every track plays at the same loudness.
+	// ModeTrack plays each track's own gain, which gives every track the same loudness.
 	ModeTrack
-	// ModeAlbum plays each album's gain, so an album keeps its own dynamics.
+	// ModeAlbum plays each album's gain, which preserves the album's dynamics.
 	ModeAlbum
 	// ModeAuto plays album gain while the queue plays tracks of one album in a row, and track
 	// gain otherwise.
@@ -77,7 +77,7 @@ const (
 	SourceTrack
 	// SourceAlbum means the album gain applies.
 	SourceAlbum
-	// SourceFallback means the track has no gain, so the fallback gain applies.
+	// SourceFallback means the fallback gain applies, because the track has no gain.
 	SourceFallback
 )
 
@@ -85,11 +85,11 @@ const (
 const (
 	// decibelsPerDecade converts between dB and an amplitude ratio.
 	decibelsPerDecade = 20
-	// unknownName is what a String method returns for a value that names nothing it knows.
+	// unknownName is what a String method returns for a value that is none of its type's constants.
 	unknownName = "unknown"
 )
 
-// errUnknownMode is returned for a ReplayGain setting that names no mode.
+// errUnknownMode is returned for a ReplayGain setting whose value is not the name of a mode.
 var errUnknownMode = errors.New("unknown ReplayGain mode")
 
 // parseMode returns the mode a name names.

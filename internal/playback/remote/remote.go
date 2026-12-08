@@ -13,7 +13,8 @@ import (
 )
 
 // Remote is the running gofi's playback and queue over the socket, as the commands drive them.
-// It is the client it calls through, so the client's own calls, such as Quit, are its too.
+// It embeds the client it calls through, which makes the client's own methods, such as Quit, its
+// methods too.
 type Remote struct {
 	*ipc.Client
 }
@@ -49,17 +50,17 @@ func (r Remote) Clear(ctx context.Context) error {
 	return err //nolint:wrapcheck // The call says what failed.
 }
 
-// Follow calls fn with the playback state now and after every change. It runs until ctx is
-// canceled or fn fails. It also stops when the instance hangs up. A change of position alone
-// arrives at most once a second. The connection serves nothing else afterwards.
+// Follow calls a function with the playback state now and after every change. It runs until the
+// context is canceled or the function fails. It also stops when the instance hangs up. A change
+// of position alone arrives at most once a second. The connection serves nothing else afterwards.
 //
 // Parameters:
 //   - ctx: bounds the stream. Canceling it closes the connection.
 //   - fn: receives each state.
 //
 // Returns:
-//   - error: nil when ctx was canceled, the failure of fn, [ipc.ErrClosed] when the instance
-//     hung up, or the transport failure.
+//   - error: nil when the context was canceled, the failure of the function, [ipc.ErrClosed]
+//     when the instance hung up, or the transport failure.
 func (r Remote) Follow(ctx context.Context, fn func(st *Status) error) error {
 	return ipc.Follow(ctx, r.Client, subscribeState, fn) //nolint:wrapcheck // Follow says what failed.
 }
@@ -177,7 +178,8 @@ func (r Remote) Prev(ctx context.Context) error {
 }
 
 // Queue returns the whole queue in play order. It reads the queue a page at a time and starts
-// over when the queue changes between pages, so the entries all come from one version of it.
+// over when the queue changes between pages. The entries it returns all come from one version of
+// the queue.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -226,7 +228,7 @@ func (r Remote) Remove(ctx context.Context, id uint64) error {
 	return err //nolint:wrapcheck // The call says what failed.
 }
 
-// Reshuffle shuffles the queue entries up next once, keeping the shuffle mode.
+// Reshuffle shuffles the queue entries up next once and leaves the shuffle mode as it is.
 //
 // Parameters:
 //   - ctx: bounds the call.

@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
-// PlayError reports a queue entry that would not play: it failed to open, or its stream failed
-// while it played. Title is the entry's display title from its queue item, never error text,
-// so a caller can name the entry to the listener.
+// PlayError reports a queue entry that would not play. Either it failed to open, or its stream
+// failed while it played. Title is the entry's display title from its queue item, never error
+// text. A caller can show it to the listener to identify the entry.
 type PlayError struct {
 	// Err is the failure.
 	Err error
@@ -44,8 +44,9 @@ func (e *PlayError) Unwrap() error {
 	return e.Err
 }
 
-// Failed returns the entries an error names as failing to open or play, such as the error of a
-// playback state, which names each entry that failed on the way to the current one.
+// Failed returns the entries that an error reports as failing to open or play. The error of a
+// playback state is one such error. It reports each entry that failed on the way to the current
+// one.
 //
 // Parameters:
 //   - err: the error, or nil.

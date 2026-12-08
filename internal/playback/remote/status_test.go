@@ -15,9 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
-// TestStatusOf covers the wire form carrying the current entry's display metadata, the queue's
-// length and version, the error text and the sleep timer while it is set. It never carries the reference a source opens. An
-// entry that opens carries its status beside loading.
+// TestStatusOf covers the wire form having the current entry's display metadata, the queue's
+// length and version, the error text and the sleep timer while it is set. It never has the
+// reference a source opens. For an entry that is opening, it has the status together with the
+// loading flag.
 func TestStatusOf(t *testing.T) {
 	t.Parallel()
 
@@ -68,7 +69,7 @@ func TestStatusOf(t *testing.T) {
 	assert.Equal(t, st.Sleep, statusOf(&st).Sleep.Timer(), "a timer for the end of the track reads back")
 }
 
-// TestParseRepeat covers every mode name and an unknown one.
+// TestParseRepeat covers the name of each repeat mode and an unknown name.
 func TestParseRepeat(t *testing.T) {
 	t.Parallel()
 

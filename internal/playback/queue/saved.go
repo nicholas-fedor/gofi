@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
-// Saved is the playback state that outlives the process.
+// Saved is the playback state that gofi stores for its next run.
 type Saved struct {
 	// Items are the queue entries in the order they were added.
 	Items []Item

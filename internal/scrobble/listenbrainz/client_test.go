@@ -68,7 +68,8 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, "https://api.listenbrainz.org", client.base.String())
 }
 
-// TestValidate covers a token that works, which names its account, and one that does not.
+// TestValidate covers a token that works, whose check returns its account's name, and one that
+// does not work.
 func TestValidate(t *testing.T) {
 	t.Parallel()
 
@@ -84,7 +85,7 @@ func TestValidate(t *testing.T) {
 
 // TestSubmit covers what each listen type sends:
 //   - playing now, without a time.
-//   - one listen as a single listen, with the time it started.
+//   - one listen with the listen type "single", with the time it started.
 //   - several as an import.
 //
 // Each names gofi as the player and gives the track's length.
@@ -128,7 +129,7 @@ func TestWithinBounds(t *testing.T) {
 	// sized returns angel with a title that brings its JSON to size bytes.
 	sized := func(size int) trackPlay {
 		one := angel
-		// A listen holds only strings and numbers, so it always encodes.
+		// A listen consists of strings and numbers alone, so it always encodes.
 		raw, _ := json.Marshal(wire(&one))
 
 		one.Title += strings.Repeat("a", size-len(raw))
@@ -176,7 +177,7 @@ func TestWithinBounds(t *testing.T) {
 //   - an unexpected status.
 //   - a server that cannot be reached.
 //
-// None of them carries the token.
+// The failures do not contain the token.
 func TestSubmitErrors(t *testing.T) {
 	t.Parallel()
 
@@ -219,7 +220,7 @@ const redirectRefusal = "refused a redirect that would take credentials to anoth
 
 // TestRedirectsKeepTheToken covers a server that redirects every request, body included, to
 // another server over plain http or from https to plain http. A check of the token and a
-// submission each fail with a refusal naming both addresses. The other server hears nothing,
+// submission each fail with a refusal that gives both addresses. The other server hears nothing,
 // and no error holds the token.
 func TestRedirectsKeepTheToken(t *testing.T) {
 	t.Parallel()
@@ -249,7 +250,8 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 
 		assert.Empty(t, rec.Requests(), "the other server hears nothing")
 
-		// The same redirect without the guard carries the token over, so the test can fail.
+		// The same redirect without the guard sends the token to the other server, which shows
+		// that the test can fail.
 		leaks := httpxtest.NewRecorder(t)
 		leaky := start(t, leaks.URL(), http.StatusTemporaryRedirect)
 

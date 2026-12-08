@@ -36,8 +36,9 @@ func NewTracks(settings Settings) *Tracks {
 	return &Tracks{applied: make(map[*engine.Track]trackGain), settings: settings.sanitized()}
 }
 
-// For works out the gain entry id plays at under the current settings and queue. In auto mode,
-// album gain plays while an entry of the same album plays beside it, and track gain otherwise.
+// For works out the gain that a queue entry plays at under the current settings and queue. In
+// auto mode, album gain plays while an entry of the same album plays beside it, and track gain
+// otherwise.
 //
 // Parameters:
 //   - queued: the queue.

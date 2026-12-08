@@ -20,7 +20,7 @@ import (
 //   - a track's format.
 //   - the refs of the albums local and server tracks belong to.
 //   - the playlist a server track was queued from.
-//   - where a track sits on its album.
+//   - a track's place on its album.
 //   - gain data with every value given and with some missing.
 //   - every player setting.
 //

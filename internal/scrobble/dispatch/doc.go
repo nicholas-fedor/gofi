@@ -19,9 +19,9 @@
 // so no service hears of it.
 //
 // A dispatcher goroutine does the I/O. When a play starts, each service hears of it as playing
-// now. When it counts, it waits in the scrobble queue for each service that takes it. Then it
+// now. When it counts, it waits in the scrobble queue for the services that take it. Then it
 // goes out at once, in batches. A submission that fails waits and tries again, as the queue puts
-// it off. A play a service refuses for good is dropped and logged once.
+// it off. A play that a service refuses permanently is dropped and logged once.
 //
 // The dispatcher hands [Deps.Report] a report when it starts and when plays start and count. It
 // hands one after each submission too. The running gofi passes the reports to the TUI, which
@@ -29,6 +29,6 @@
 //
 // The settings scrobble.listenbrainz, scrobble.lastfm and scrobble.servers turn each kind of
 // service on and off, and are read before each submission. A service that is not linked, or
-// whose credentials are missing, is skipped quietly. A service that refused the sign-in hears
-// nothing more until the user links it again, and its plays wait for that.
+// whose credentials are missing, is skipped without a log entry. A service that refused the
+// sign-in hears nothing more until the user links it again, and its plays wait for that.
 package dispatch

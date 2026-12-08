@@ -20,15 +20,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Deps is what the scrobbler reaches the outside world through.
+// Deps is what the scrobbler uses of the world outside it.
 type Deps struct {
 	// Store holds the scrobble queue, the linked services and the music servers.
 	Store *store.Store
 	// Settings holds the scrobble settings, read before each submission.
 	Settings settings.Reader
 	// Secrets holds the credential store of the running gofi. The scrobbler reads the
-	// credentials from the store it holds before each submission, so a store the TUI unlocks
-	// or switches to reaches the scrobbler too.
+	// credentials from that store before each submission, so a store the TUI unlocks or
+	// switches to reaches the scrobbler too.
 	Secrets *secrets.Holder
 	// HTTP sends the requests.
 	HTTP *http.Client
@@ -66,7 +66,7 @@ const (
 
 // serverBatch is the most plays of a music server one read of the queue takes.
 //
-// A server hears of each play in a call of its own, so the batch only bounds the read.
+// A server hears of each play in a call of its own. The batch only bounds the read.
 const serverBatch = 50
 
 // waitsForSecrets is the log message for a scrobbler that cannot open the secrets store at start.
@@ -150,7 +150,7 @@ func (d *Deps) batch(name string) int {
 //
 // Returns:
 //   - scrobble.Service: the service.
-//   - bool: whether a service has the name. A music server's source key names none.
+//   - bool: whether a service has the name. It is false for the source key of a music server.
 //
 //nolint:ireturn // Each service has its own type.
 func (d *Deps) service(name string) (scrobble.Service, bool) {

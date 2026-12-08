@@ -10,8 +10,8 @@ import (
 
 // Memory limits.
 const (
-	// memoryLimitEnv names the variable that sets the Go runtime's memory limit, which wins over
-	// gofi's own.
+	// memoryLimitEnv is the variable that sets the Go runtime's memory limit. When it is set, gofi
+	// sets no limit of its own.
 	memoryLimitEnv = "GOMEMLIMIT"
 	// defaultMemoryLimit is the soft limit of 512 MiB gofi sets when GOMEMLIMIT sets none. It is
 	// many times what playing and browsing take.

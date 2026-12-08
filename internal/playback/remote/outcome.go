@@ -14,8 +14,9 @@ import (
 )
 
 // Play replaces the queue with items and plays the one at start. It waits until the entry opens
-// or nothing does, so the caller hears of a play that failed. The controller answers once the
-// open starts and shows how it ended in its state. So the wait follows the state, bounded by ctx.
+// or nothing does, so the caller hears of a play that failed. The controller returns once the
+// open starts, and shows how the open ended only in its state. The wait follows that state until
+// the context ends.
 //
 // Parameters:
 //   - ctx: cancellation for the call and the wait.
@@ -93,7 +94,7 @@ func (d Deps) playLinks(ctx context.Context, params linksParams) (ipc.None, erro
 // Parameters:
 //   - ctx: bounds the wait.
 //   - states: the controller's snapshots.
-//   - after: the state just after the play.
+//   - after: the first state read after the play.
 //
 // Returns:
 //   - playback.State: the state the wait ended on.

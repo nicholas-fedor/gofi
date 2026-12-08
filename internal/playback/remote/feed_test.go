@@ -363,7 +363,7 @@ func TestStateFilter(t *testing.T) {
 //   - ms: the time in milliseconds.
 //
 // Returns:
-//   - string: the time, such as 1.1s.
+//   - string: the time, such as "1.1s".
 func clockOf(ms int64) string {
 	return (time.Duration(ms) * time.Millisecond).String()
 }

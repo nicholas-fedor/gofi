@@ -20,8 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
-// queuedState returns a state with n local tracks queued at queue version version, and the
-// first one current.
+// queuedState returns a state with local tracks queued and the first one current.
 //
 // Parameters:
 //   - n: how many tracks to queue.

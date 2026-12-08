@@ -10,7 +10,7 @@ type PlayState int
 
 // Report is what the scrobbler says of ListenBrainz and Last.fm, for the TUI to show. It says
 // whether each is linked and on and how the current play stands with it. It counts the plays that
-// wait for each. It holds no account name and no credential.
+// wait for each. It has no account name or credential.
 type Report struct {
 	// Stream is the stream title the current play is for, or "" for a track.
 	Stream string
@@ -87,7 +87,7 @@ const (
 	PlaySent
 	// PlayQueued is a play whose submission failed, which waits to go later.
 	PlayQueued
-	// PlayRefused is a play the service refused for good.
+	// PlayRefused is a play the service refused permanently.
 	PlayRefused
 )
 

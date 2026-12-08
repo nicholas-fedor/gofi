@@ -19,10 +19,10 @@ func (q *Queue) Add(items []Item) []uint64 {
 	return ids
 }
 
-// AddAfter adds items to play right after the entry with id, in the order given, whether or not
-// the queue shuffles, and returns their entry IDs. When id is not queued, such as 0 for no entry,
-// they play first. Turning shuffle off later puts them back in added order, after every entry
-// already queued.
+// AddAfter adds items to play right after an entry, in the order given, with shuffle on or off,
+// and returns their entry IDs. When that entry is not queued, such as 0 for no entry, they play
+// first. Turning shuffle off later puts them back in added order, after every entry already
+// queued.
 func (q *Queue) AddAfter(items []Item, id uint64) []uint64 {
 	at := q.position(id) + 1
 
@@ -96,7 +96,8 @@ func (q *Queue) newEntries(items []Item) ([]uint64, []int) {
 	return ids, added
 }
 
-// isPermutation reports whether order holds each of 0 to count-1 exactly once.
+// isPermutation reports whether the order lists each index from 0 to one below the count
+// exactly once.
 func isPermutation(order []int, count int) bool {
 	if len(order) != count {
 		return false

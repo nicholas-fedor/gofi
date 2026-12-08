@@ -49,7 +49,7 @@ type subscription chan playback.State
 type syncBuffer struct {
 	// buf holds what was written.
 	buf bytes.Buffer
-	// mu guards buf.
+	// mu guards the buffer.
 	mu sync.Mutex
 }
 
@@ -198,14 +198,15 @@ func link(
 	}
 }
 
-// TestSecretsNeverLeak covers every credential of a run in which each service fails at least
+// TestSecretsNeverLeak covers the credentials of a run in which each service fails at least
 // once:
 //   - ListenBrainz is busy.
 //   - Last.fm refuses the session.
 //   - the music server cannot be reached by a URL whose query holds its API key.
 //
-// None of the credentials turns up in the database files, the write-ahead log among them. None
-// turns up in the log, the status or the report the TUI shows. The plays and the failures do.
+// The credentials appear nowhere in the database files, the write-ahead log among them. They
+// appear nowhere in the log, the status or the report the TUI shows. The plays and the failures
+// do appear.
 func TestSecretsNeverLeak(t *testing.T) {
 	t.Parallel()
 
@@ -268,7 +269,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 			reported = report
 		}
 
-		// The holder holds the store, so the scrobbler opens it without asking.
+		// The holder already has the store, which the scrobbler gets without unlocking one.
 		run := dispatch.Start(ctx, states, &dispatch.Deps{
 			Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log, Players: players,
 			Secrets:  secrets.NewHolder(creds, nil, nil),

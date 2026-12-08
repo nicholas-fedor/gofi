@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Empty reads a queue with no items and no current entry, for a test that reads no queue.
+// Empty reads a queue without items or a current entry, for a test that reads no queue.
 //
 // Parameters:
 //   - _: unused.

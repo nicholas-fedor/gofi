@@ -51,7 +51,7 @@ const (
 // Parameters:
 //   - ctx: cancellation for the load and the restore.
 //   - ctrl: the controller to restore into.
-//   - db: the store that holds the saved queue.
+//   - db: the store with the saved queue.
 //
 // Returns:
 //   - error: the load or restore failure.
@@ -77,7 +77,7 @@ func Restore(ctx context.Context, ctrl *playback.Controller, db *store.Store) er
 // Parameters:
 //   - ctx: cancellation for the saver.
 //   - sub: the playback controller, whose queue is saved.
-//   - db: the store that holds the saved queue.
+//   - db: the store with the saved queue.
 //   - log: the logger for save failures.
 func Follow(ctx context.Context, sub playback.Subscriber, db *store.Store, log *zerolog.Logger) {
 	err := run(ctx, sub, db, defaultInterval)
@@ -123,7 +123,8 @@ func run(ctx context.Context, sub playback.Subscriber, db *store.Store, interval
 		return nil
 	}
 
-	// The subscription closes when ctx is canceled, so the last save needs its own deadline.
+	// The subscription closes when the context is canceled. The last save needs a deadline of its
+	// own.
 	final, cancel := context.WithTimeout(context.WithoutCancel(ctx), finalSaveTimeout)
 	defer cancel()
 

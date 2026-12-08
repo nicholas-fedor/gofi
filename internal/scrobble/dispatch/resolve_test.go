@@ -37,7 +37,7 @@ import (
 type navidrome struct {
 	// server is the HTTP server.
 	server *httptest.Server
-	// calls holds each scrobble call's query, in order.
+	// calls lists the query of each scrobble call, in order.
 	calls []url.Values
 	// mu guards calls.
 	mu sync.Mutex
@@ -173,8 +173,9 @@ func TestServerReports(t *testing.T) {
 	assert.Zero(t, r.queued(t, key))
 }
 
-// TestServerGone covers plays that cannot reach their server. The plays of an unknown track and
-// of a removed server are dropped and logged. With servers off, no play is queued for them.
+// TestServerGone covers plays that cannot be sent to their server. The plays of an unknown track
+// and of a removed server are dropped and logged. Turning the servers off stops plays from being
+// queued for them.
 func TestServerGone(t *testing.T) {
 	t.Parallel()
 

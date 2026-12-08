@@ -33,14 +33,14 @@ var _ scrobble.Sender = serverSender{server: nil}
 
 var (
 	// errNotLinked is matched for a service that is not linked or whose credentials are
-	// missing. Such a service is skipped quietly.
+	// missing. Such a service is skipped without a log entry.
 	errNotLinked = errors.New("not linked")
 	// errGone is returned for a server whose source was removed, so its plays can never go.
 	errGone = fmt.Errorf("%w: the music server was removed", scrobble.ErrRejected)
-	// errNotConnected is returned for a server gofi has not connected, so its plays wait.
+	// errNotConnected is returned for a server gofi has not connected, whose plays wait.
 	errNotConnected = errors.New("the music server is not connected")
-	// errPaused is returned for a service that refused the sign-in, so its plays wait quietly
-	// for a new login.
+	// errPaused is returned for a service that refused the sign-in. Its plays wait for a new
+	// login, and the failure is not logged.
 	errPaused = errors.New("waits for a new sign-in")
 )
 
@@ -64,8 +64,8 @@ func newResolver(deps *Deps) *resolver {
 //
 // Returns:
 //   - []secrets.Secret: the credentials, in the order of items.
-//   - error: a failure that skips the service quietly, for a service without a link or a
-//     credential or one that refused the sign-in, or the secrets failure.
+//   - error: a failure that skips the service without a log entry, or the secrets failure. The
+//     service is skipped when it lacks its link or a credential, or refused the sign-in.
 func (r *resolver) credentials(ctx context.Context, service string, items ...string) ([]secrets.Secret, error) {
 	state, err := scrobble.LinkOf(ctx, r.deps.Store, service)
 	if err != nil {
@@ -112,8 +112,9 @@ func (r *resolver) credentials(ctx context.Context, service string, items ...str
 //
 // Returns:
 //   - scrobble.Sender: the sender.
-//   - error: a failure that skips the service quietly when it is not linked, a refusal for a
-//     removed music server, whose plays can never go, or the secrets or connection failure.
+//   - error: a failure that skips the service without a log entry when it is not linked, a
+//     refusal for a removed music server, whose plays can never go, or the secrets or connection
+//     failure.
 //
 //nolint:ireturn // Each service has its own sender.
 func (r *resolver) sender(ctx context.Context, name string) (scrobble.Sender, error) {
@@ -131,8 +132,8 @@ func (r *resolver) sender(ctx context.Context, name string) (scrobble.Sender, er
 }
 
 // server returns the sender of the music server with a source key: the reporter of the server
-// gofi connected for the source. The sources are listed each time, so a removed server reports
-// nothing more. A server gofi has not connected keeps its plays waiting.
+// gofi connected for the source. The sources are listed each time, which stops the reports to a
+// removed server. A server gofi has not connected keeps its plays waiting.
 //
 // Parameters:
 //   - ctx: bounds the reads.

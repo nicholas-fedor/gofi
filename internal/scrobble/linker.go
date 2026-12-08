@@ -26,8 +26,8 @@ type Linker struct {
 	services Services
 }
 
-// NewLinker returns a linker that keeps the links in db and the credentials in the store creds
-// holds.
+// NewLinker returns a linker that keeps the links in a database and the credentials in the
+// secrets store of a holder.
 //
 // Parameters:
 //   - db: the open store.
@@ -65,9 +65,9 @@ func (l *Linker) Begin(ctx context.Context, service, method string, in *signin.I
 }
 
 // Link opens the secrets store, takes the rest of a sign-in's steps, which wait on the service,
-// and stores the sign-in through [Link]. Nothing is stored unless the service took the sign-in. The store runs under a
-// context that canceling ctx does not stop, so a sign-in the service took is kept. The flow is
-// closed either way.
+// and stores the sign-in through [Link]. It stores a sign-in only when the service took it. The
+// store runs under a context that the caller's cancellation does not stop, so a sign-in the
+// service took is kept. The flow is closed either way.
 //
 // Parameters:
 //   - ctx: bounds the wait. The dialog cancels it as it closes.

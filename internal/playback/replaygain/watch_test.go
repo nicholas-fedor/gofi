@@ -115,7 +115,7 @@ type fakeSettings struct {
 	changes chan struct{}
 	// fail is the key whose reads fail.
 	fail string
-	// failures is how many more reads of fail fail.
+	// failures is how many more reads of the failing key fail.
 	failures int
 	// mu guards failures.
 	mu sync.Mutex
@@ -186,7 +186,7 @@ func TestReadFailures(t *testing.T) {
 }
 
 // TestWatchAppliesLive covers the watch handing the settings to the player when it starts, and
-// again the moment a ReplayGain setting changes, so the change applies without a restart. A
+// again the moment a ReplayGain setting changes, which applies the change without a restart. A
 // change to another setting, or one that sets a value already applied, hands nothing on. The
 // watch ends with its context.
 func TestWatchAppliesLive(t *testing.T) {

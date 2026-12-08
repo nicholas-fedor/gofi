@@ -24,11 +24,12 @@ type snapshot struct {
 
 var _ playback.Subscriber = (*snapshot)(nil)
 
-// Save leaves saved in db as the saved queue, as [resume.Follow] saves the queue of a controller
-// that shows it.
+// Save stores a queue in the database as the saved queue, as [resume.Follow] saves the queue of
+// a controller that shows it.
 //
-// The controller shows each of saved's items once, in saved's order. Its current entry, position,
-// volume, repeat and shuffle are saved's. Save fails the test when the save fails.
+// The controller shows each of the queue's items once, in the queue's play order. Its current
+// entry, position, volume, repeat and shuffle are the queue's. Save fails the test when the save
+// fails.
 //
 // Parameters:
 //   - t: the test.
@@ -37,8 +38,8 @@ var _ playback.Subscriber = (*snapshot)(nil)
 func Save(t *testing.T, db *store.Store, saved *queue.Saved) {
 	t.Helper()
 
-	// Each item's entry ID is its place in saved's items, from 1, so the saved items keep their
-	// order.
+	// Each item's entry ID is its place among the queue's items, from 1. The saved items are
+	// then in the same order.
 	ids := make([]uint64, 0, len(saved.Items))
 
 	var next uint64

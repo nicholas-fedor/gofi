@@ -82,8 +82,9 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 	}
 }
 
-// settle removes the plays a submission sent or the service refused for good. It puts the others
-// off and records what became of the current play. Refused plays are logged once for the batch.
+// settle removes the plays a submission sent or the service refused permanently. It puts the
+// others off and records what became of the current play. Refused plays are logged once for the
+// batch.
 // dispatcher.failed logs a failure, and dispatcher.refused a refused sign-in.
 //
 // Parameters:
@@ -94,7 +95,8 @@ func (d *dispatcher) send(ctx context.Context, service string, now time.Time) {
 //   - err: the submission's failure, which stands for the plays past the outcomes, or nil.
 //
 // Returns:
-//   - bool: whether every play was settled for good, so the next batch may go.
+//   - bool: whether every play was sent or dropped and the queue was written, so the next batch
+//     may go.
 func (d *dispatcher) settle(
 	ctx context.Context, service string, plays []queue.Entry, outcomes []scrobble.Outcome, err error,
 ) bool {
@@ -127,8 +129,8 @@ func (d *dispatcher) settle(
 }
 
 // split sorts the plays of a submission by what became of them. The plays past the outcomes
-// share the submission's failure: dropped when the service refused them for good, and put off
-// otherwise.
+// share the submission's failure. They are dropped when the service refused them permanently,
+// and put off otherwise.
 //
 // Parameters:
 //   - plays: the plays the submission sent.
@@ -137,7 +139,7 @@ func (d *dispatcher) settle(
 //
 // Returns:
 //   - done: the plays the service recorded.
-//   - dropped: the plays the service refused for good.
+//   - dropped: the plays the service refused permanently.
 //   - later: the plays to send again later.
 //
 //nolint:nonamedreturns // Same-type returns need names.
@@ -162,7 +164,7 @@ func split(plays []queue.Entry, outcomes []scrobble.Outcome, err error) (done, d
 	return done, dropped, append(later, rest...)
 }
 
-// asPlays returns the plays of queue entries, as a sender takes them. Each track holds what the
+// asPlays returns the plays of queue entries, as a sender takes them. Each track has what the
 // queue keeps of it, with the service's own Ref for a server.
 //
 // Parameters:

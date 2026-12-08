@@ -36,8 +36,8 @@ type Warmers interface {
 	Warmer(key string) (source.Warmer, bool)
 }
 
-// Step is work the warms hand out: a dwell's wait or a warm. It blocks, so the caller runs it
-// outside its own loop and hands what it returns to [Warms.Land].
+// Step is work the warms return, either the wait of a dwell or a warm. It blocks. The caller
+// runs it outside its own loop and passes what it returns to [Warms.Land].
 type Step func() Landed
 
 // Landed is the end of a dwell or of a warm, which [Warms.Land] takes in. The zero Landed ends
@@ -49,10 +49,10 @@ type Landed struct {
 	warmed *warmed
 }
 
-// Warms keeps the warms in step with what the frame shows. A cursor that moves on cancels the
-// dwell and the warm of the row it left, so a burst of moves warms the last row alone. A detail
-// that closes cancels the warm of its first entry. A warm's outcome only redraws the rows, since
-// an item found unavailable then dims.
+// Warms starts and cancels the warms as what the frame shows changes. A cursor that moves on
+// cancels the dwell and the warm of the row it left, so a burst of moves warms the last row
+// alone. A detail that closes cancels the warm of its first entry. The outcome of a warm only
+// redraws the rows, since an item found unavailable then dims.
 //
 // It holds no lock, so only the caller's loop may use it.
 type Warms struct {
@@ -84,7 +84,7 @@ type run struct {
 
 // due ends a dwell.
 type due struct {
-	// gen is the dwell's number.
+	// gen is the number of the dwell.
 	gen uint64
 }
 
@@ -115,10 +115,10 @@ func New(ctx context.Context, warmers Warmers) *Warms {
 	}
 }
 
-// Follow keeps the warms in step with what the frame shows, after every message. It warms the
-// first entry of a playlist whose detail just loaded and cancels that warm once the detail closes.
-// It starts the dwell of the row under the cursor when it changed, canceling the warm of the row
-// it left.
+// Follow updates the warms to what the frame shows, after every message. It warms the first
+// entry of a playlist once its detail has loaded and cancels that warm once the detail closes. It
+// starts the dwell of the row under the cursor when it changed, canceling the warm of the row it
+// left.
 //
 // Parameters:
 //   - shown: what the frame shows.
@@ -232,8 +232,8 @@ func (w *Warms) followRow(row Target, now time.Time) Step {
 	return dwell(w.ctx, w.gen, dwellTime)
 }
 
-// landDue takes in the end of a dwell. It warms the dwell's row when the cursor still rests on it
-// and has rested there for 400 ms, and otherwise waits the rest of the time.
+// landDue takes in the end of a dwell. It warms the row of the dwell when the cursor still rests
+// on it and has rested there for 400 ms, and otherwise waits the rest of the time.
 //
 // Parameters:
 //   - ended: the end of the dwell.
@@ -282,16 +282,16 @@ func (w *Warms) start(slot *run, target Target) Step {
 	}
 }
 
-// dwell waits before a dwell's end is checked. The wait ends early, with nothing landed, once
-// the warms' context ends.
+// dwell waits before the end of a dwell is checked. Once the warms' context ends, the wait ends
+// at once, and its result ends nothing.
 //
 // Parameters:
 //   - ctx: the warms' context.
-//   - gen: the dwell's number.
+//   - gen: the number of the dwell.
 //   - wait: how long to wait.
 //
 // Returns:
-//   - Step: the wait, which lands the dwell's end.
+//   - Step: the wait, which returns the end of the dwell.
 func dwell(ctx context.Context, gen uint64, wait time.Duration) Step {
 	return func() Landed {
 		timer := time.NewTimer(wait)

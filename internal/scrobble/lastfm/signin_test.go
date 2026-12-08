@@ -43,7 +43,7 @@ func accountInputs(key, secret string) *signin.Inputs {
 //     token for an hour.
 //   - the next step goes on while the user has not allowed gofi, and ends once the fake allows
 //     the token.
-//   - the result names the account and holds the API account and the session key by item.
+//   - the result has the account's name, with the API account and the session key by item.
 func TestLastfmSignIn(t *testing.T) {
 	t.Parallel()
 

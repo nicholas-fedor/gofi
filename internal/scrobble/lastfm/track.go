@@ -30,7 +30,8 @@ type trackPlay struct {
 }
 
 // scrobbleResult is the answer to track.scrobble. Last.fm sends one scrobble as an object and
-// several as a list, so the scrobbles stay raw until scrobbleResult.ignored reads them.
+// several as a list. The scrobbles are kept as raw JSON until their ignored codes are read, which
+// accepts either form.
 type scrobbleResult struct {
 	// Scrobbles holds the outcome of each scrobble.
 	Scrobbles scrobbleBody `json:"scrobbles"`
@@ -139,7 +140,7 @@ func (c *apiClient) scrobble(ctx context.Context, session secrets.Secret, plays 
 //
 // Returns:
 //   - []int: each scrobble's ignored code, in order.
-//   - error: a failure when the answer does not hold one outcome per scrobble.
+//   - error: a failure when the answer does not have one outcome per scrobble.
 func (r *scrobbleResult) ignored(want int) ([]int, error) {
 	var outcomes []outcome
 

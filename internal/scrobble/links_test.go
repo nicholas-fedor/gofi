@@ -24,7 +24,7 @@ import (
 
 // TestLinks covers linking and unlinking:
 //   - the credentials go to the secrets store, one item each, in one write a link.
-//   - the link names the account.
+//   - the link records the account.
 //   - the status counts the waiting plays of each service, and of the servers together.
 //   - unlinking removes the credentials, the link and the plays, in one write.
 func TestLinks(t *testing.T) {

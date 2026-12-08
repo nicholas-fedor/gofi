@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestClientEditsTheQueue covers the queue edits reaching the controller with their arguments,
-// and an unknown entry coming back as a server error that says what failed.
+// TestClientEditsTheQueue covers that the controller receives the queue edits with their
+// arguments, and that an unknown entry is returned as a server error that says what failed.
 func TestClientEditsTheQueue(t *testing.T) {
 	t.Parallel()
 

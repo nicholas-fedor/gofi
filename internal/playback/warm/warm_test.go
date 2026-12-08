@@ -104,15 +104,15 @@ func rowAt(ref string) *Shown {
 	return &Shown{Row: Target{Source: "tube", Ref: ref}, Opened: Target{}, First: Target{}, Loaded: false}
 }
 
-// dueOf returns the end of the dwell numbered gen, as its step lands it.
+// dueOf returns the end of the dwell with a number, as the step of that dwell returns it.
 func dueOf(gen uint64) Landed {
 	return Landed{due: &due{gen: gen}, warmed: nil}
 }
 
 // TestDwell covers a burst of cursor moves warming the last row alone, once it has rested for
-// 400 ms. A dwell's step waits that long before it lands. The dwells of the rows the cursor left
-// end with nothing, a row that has not rested long waits the rest, and the warm's end frees its
-// slot. The zero Landed ends nothing.
+// 400 ms. The step of a dwell waits that long before it returns. The dwells of the rows the
+// cursor left end with nothing. A row that has not rested long waits the rest. The end of the
+// warm frees its slot. The zero Landed ends nothing.
 func TestDwell(t *testing.T) {
 	t.Parallel()
 

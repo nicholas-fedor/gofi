@@ -77,7 +77,7 @@ const (
 	codeTemporary = 16
 	// codeSuspendedKey means the API key was suspended.
 	codeSuspendedKey = 26
-	// codeRateLimited means too many calls came too quickly.
+	// codeRateLimited means too many calls came in a short time.
 	codeRateLimited = 29
 )
 
@@ -105,8 +105,7 @@ var (
 //   - key: the API key.
 //   - secret: the shared secret.
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
-//     call carries the API key and its signature in its body. Most calls carry the session key
-//     too.
+//     call has the API key and its signature in its body. Most calls have the session key too.
 //
 // Returns:
 //   - *Client: the client.

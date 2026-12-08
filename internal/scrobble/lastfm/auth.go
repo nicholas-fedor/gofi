@@ -64,10 +64,10 @@ func (c *apiClient) token(ctx context.Context) (string, error) {
 	return result.Token, nil
 }
 
-// authorizeURL returns the page where the user allows gofi to scrobble with token. The page
-// needs the API key to know which application asks, so the link comes as a [secrets.Secret].
-// Every way of logging, printing or encoding it shows [secrets.Redacted]. Only the prompt that
-// shows it to the user reveals it.
+// authorizeURL returns the address of the page where the user allows gofi to scrobble with a
+// request token. The address includes the API key, which identifies the application to Last.fm,
+// and is a [secrets.Secret] for that reason. Every way of logging, printing or encoding it shows
+// [secrets.Redacted]. Only the prompt that shows it to the user reveals it.
 //
 // Parameters:
 //   - token: the request token Last.fm handed out.

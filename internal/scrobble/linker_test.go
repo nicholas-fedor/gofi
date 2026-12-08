@@ -22,9 +22,10 @@ import (
 // linkPoll is how long the tests wait for a sign-in that waits on the user.
 const linkPoll = 10 * time.Millisecond
 
-// testLinker returns the linker of a fresh database whose sign-ins reach a fake service named as
-// ListenBrainz, done at once, and one named as Last.fm, which shows a page and waits for the user.
-// The credentials go to creds. When creds is nil, the linker has no secrets store at all.
+// testLinker returns the linker of a fresh database. Its sign-ins go to a fake service named as
+// ListenBrainz, done at once, and to one named as Last.fm, which shows a page and waits for the
+// user. The credentials go to the secrets store passed in. Without one, the linker has no secrets
+// store at all.
 //
 // Parameters:
 //   - t: the test.

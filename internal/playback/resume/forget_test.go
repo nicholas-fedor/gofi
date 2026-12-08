@@ -166,8 +166,8 @@ func TestWithoutNothingToDrop(t *testing.T) {
 	assert.Equal(t, saved, kept)
 }
 
-// TestForget covers dropping a source's entries from the saved queue, which keeps the rest and
-// the current entry. A store without them is left unwritten. A closed store fails.
+// TestForget covers dropping a source's entries from the saved queue. The other entries remain,
+// with the same current entry. A store without them is left unwritten. A closed store fails.
 func TestForget(t *testing.T) {
 	t.Parallel()
 

@@ -22,8 +22,8 @@ const queueTries = 5
 // errQueueChanging is returned by [Remote.Queue] when the queue kept changing while it was read.
 var errQueueChanging = errors.New("the queue kept changing while it was read")
 
-// Serve gives srv the playback and queue methods and the state subscription, which drive and
-// read deps' controller.
+// Serve registers the playback and queue methods and the state subscription with a server. They
+// drive and read the controller that Serve is passed.
 //
 // Parameters:
 //   - srv: the server.
@@ -140,7 +140,7 @@ func (d Deps) playStation(ctx context.Context, params stationParams) (ipc.None, 
 	return ipc.None{}, err
 }
 
-// queueList returns the page of the queue the params ask for.
+// queueList returns the requested page of the queue.
 //
 // Parameters:
 //   - ctx: cancellation for the call.

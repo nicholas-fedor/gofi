@@ -12,7 +12,7 @@
 // its own tracks' plays through the reporter of the source gofi connected.
 //
 // [Link] stores a sign-in's credentials and records the link, and [Unlink] removes them with the
-// plays that wait for the service. The queue holds what each service needs to record a play,
+// plays that wait for the service. The queue stores what each service needs to record a play,
 // never a credential.
 //
 // A [Report] is what the scrobbler says of the services. It says:

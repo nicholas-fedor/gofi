@@ -79,7 +79,7 @@ const (
 const (
 	// minPlayed is the least a play must play to count, and the shortest track that counts.
 	minPlayed = 30 * time.Second
-	// capPlayed is how long a play plays before it counts, however long its track.
+	// capPlayed is the longest a play has to play before it counts, whatever the length of its track.
 	capPlayed = 4 * time.Minute
 	// seekTolerance is how far back the position must jump for a new play to begin, so a
 	// position that wavers never starts the track over.
@@ -134,8 +134,8 @@ func (c *counter) observe(st *playback.State, now time.Time) []event {
 }
 
 // newPlay returns a play of the current entry of a snapshot. It returns nil for a live stream
-// whose title does not name an artist and a title. It returns nil for a podcast episode too,
-// which is no music play.
+// whose stream title lacks an artist or a title. It returns nil for a podcast episode too, which
+// is no music play.
 //
 // Parameters:
 //   - snap: the snapshot, with a current entry.

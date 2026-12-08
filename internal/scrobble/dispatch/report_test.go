@@ -131,7 +131,7 @@ func TestTracker(t *testing.T) {
 // TestDispatcherReports covers the reports through plays' lives:
 //   - both services linked and on, with nothing playing.
 //   - a play that starts and is sent to both.
-//   - one that plays again after a stop and stays sent.
+//   - one that plays again after a stop and is still reported as sent.
 //   - one that ListenBrainz fails and queues while Last.fm records it.
 //   - one ListenBrainz refuses.
 //   - a batch in which a play counts and the next starts, which the report follows.

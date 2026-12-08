@@ -14,8 +14,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// TestUndumpable covers the process refusing to be traced once undumpable runs, while its own
-// files under /proc stay readable to it.
+// TestUndumpable covers that the PR_SET_DUMPABLE flag of the process is cleared, which refuses
+// tracing, and that the process can still read its own files under /proc.
 func TestUndumpable(t *testing.T) {
 	t.Parallel()
 

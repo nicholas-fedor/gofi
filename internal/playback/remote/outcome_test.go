@@ -38,9 +38,9 @@ func expectOpened(ctrl *mocks.MockController, plays, taken int) {
 }
 
 // TestPlayWaitsForOpen covers play waiting for the entry to open. It answers once the state shows
-// the entry playing. When nothing opened, it reports the failures and names the entry, even when
-// the open ended before the play's state was read. A state from before the play is not taken for
-// the outcome.
+// the entry playing. When nothing opened, it reports the failures with the entry's title, even
+// when the open ended before the play's state was read. A state from before the play is not taken
+// for the outcome.
 func TestPlayWaitsForOpen(t *testing.T) {
 	t.Parallel()
 
@@ -53,7 +53,7 @@ func TestPlayWaitsForOpen(t *testing.T) {
 	failed.Loading, failed.Status, failed.Err, failed.Version = false, playback.StatusStopped, failure, 7
 	before := playback.State{Status: playback.StatusStopped, Version: 3}
 
-	// tests lists the state just after the play and the snapshots that follow it.
+	// tests lists the first state read after the play and the snapshots that follow it.
 	tests := []struct {
 		err   error
 		name  string

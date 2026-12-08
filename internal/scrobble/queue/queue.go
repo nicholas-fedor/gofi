@@ -271,7 +271,7 @@ func (q *Queue) each(ctx context.Context, plays []Entry, statement string, args 
 	return nil
 }
 
-// Counts counts the plays waiting for each service.
+// Counts returns how many plays wait for each service.
 //
 // Parameters:
 //   - ctx: bounds the query.

@@ -49,7 +49,7 @@ type FolderExpander interface {
 	Expand(ctx context.Context, paths []string) ([]string, error)
 }
 
-// PathResolver turns the file paths clients name into the tracks that play them.
+// PathResolver turns the paths of the files that clients name into the tracks that play them.
 type PathResolver interface {
 	// FileTracks returns a track for each path, in order.
 	FileTracks(ctx context.Context, paths []string) ([]catalog.Track, error)
@@ -61,7 +61,7 @@ type StationResolver interface {
 	Station(ctx context.Context, name string) (queue.Item, error)
 }
 
-// LinkResolver reads what the links clients name hold, as the source registry does.
+// LinkResolver reads the tracks behind the links that clients name, as the source registry does.
 type LinkResolver interface {
 	// Links returns the tracks the links name, such as a YouTube video or the videos of a
 	// playlist, in order, and the index of the one to play first.

@@ -56,7 +56,7 @@ func TestQueueFollowingAndPreceding(t *testing.T) {
 //   - shuffling puts the current entry first and keeps every entry.
 //   - added entries play last.
 //   - remove reports unknown IDs.
-//   - unshuffling restores the added order.
+//   - turning shuffle off restores the added order.
 func TestQueueShuffleKeepsEveryEntry(t *testing.T) {
 	t.Parallel()
 
@@ -123,8 +123,8 @@ func TestQueueMove(t *testing.T) {
 	})
 }
 
-// TestQueueKeep covers that keep leaves only the given entry with its ID. Later entries play
-// after it with new IDs. For an entry that is not queued, keep empties the queue.
+// TestQueueKeep covers that keep leaves only the entry it is passed, with its ID. Entries added
+// later play after it with new IDs. For an entry that is not queued, keep empties the queue.
 func TestQueueKeep(t *testing.T) {
 	t.Parallel()
 
@@ -148,8 +148,8 @@ func TestQueueKeep(t *testing.T) {
 }
 
 // TestQueueRemoveSource covers removing one source's entries from a shuffled queue. The other
-// entries keep their play order, and the entry kept stays even though it is the source's. A
-// source with no entries changes nothing.
+// entries keep their play order. The entry to leave is not removed, though it is the source's.
+// A source with no entries changes nothing.
 func TestQueueRemoveSource(t *testing.T) {
 	t.Parallel()
 
@@ -203,8 +203,8 @@ func TestQueueShuffleAfter(t *testing.T) {
 	assert.Equal(t, all, queueRefs(q), "nothing follows the last entry")
 }
 
-// TestQueueSetShuffleUnchanged covers that setting the shuffle mode it already has keeps the
-// play order, so a moved or reshuffled order survives a redundant call.
+// TestQueueSetShuffleUnchanged covers that setting the shuffle mode the queue already has
+// leaves the play order as it is. A moved or shuffled order is the same after a redundant call.
 func TestQueueSetShuffleUnchanged(t *testing.T) {
 	t.Parallel()
 
@@ -315,7 +315,7 @@ func queueRefs(q *Queue) []string {
 	return out
 }
 
-// items returns queue items from the test source for the given refs.
+// items returns one queue item from the test source for each ref.
 func items(refs ...string) []Item {
 	out := make([]Item, 0, len(refs))
 	for _, ref := range refs {

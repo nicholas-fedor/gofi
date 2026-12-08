@@ -29,8 +29,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestClientDrivesTheController covers every client call reaching the controller with the
-// arguments it was given.
+// TestClientDrivesTheController covers that the controller receives the client's calls with the
+// arguments they were given.
 func TestClientDrivesTheController(t *testing.T) {
 	t.Parallel()
 

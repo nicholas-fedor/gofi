@@ -66,7 +66,7 @@ func (d *dispatcher) enabled(ctx context.Context, service string) bool {
 	return on
 }
 
-// enqueue queues a play that counts for each service that takes it and is on. A scrobbling
+// enqueue queues a play that counts for the services that take it and are on. A scrobbling
 // service takes it only when linked. It then follows the play as it waits there.
 //
 // Parameters:
@@ -104,8 +104,8 @@ func (d *dispatcher) enqueue(ctx context.Context, ev *event) {
 }
 
 // failed logs a service's failure. The first failure since the service last worked is logged at
-// Info, and the ones after at Debug, so a service that stays down is logged once. A service that
-// is not linked, or that waits for a new sign-in, fails quietly.
+// Info, and the ones after at Debug, so a service that stays down is logged once. The failure of
+// a service that is not linked, or that waits for a new sign-in, is not logged.
 //
 // Parameters:
 //   - service: the service.
@@ -178,7 +178,7 @@ func (d *dispatcher) handle(ctx context.Context, events []event) {
 	d.flush(ctx)
 }
 
-// playing tells each service that takes the play and is on that it started. Nothing is queued,
+// playing tells each service that takes the play and is on that it started. It queues nothing,
 // since what plays now is soon out of date.
 //
 // Parameters:
@@ -212,7 +212,7 @@ func (d *dispatcher) playing(ctx context.Context, ev *event) {
 }
 
 // refused records that a service refused the sign-in, and logs it once, since gofi calls the
-// service no more until a new login. The service's plays stay queued.
+// service no more until a new login. The service's plays remain in the queue.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -299,8 +299,8 @@ func (d *dispatcher) stopped(ctx context.Context, ev *event) {
 // timer returns a channel that receives when the next queued play is due, or nil when none is
 // queued. The timer is armed right after a flush. A play still due then cannot go yet, because
 // its service is off or the queue could not be written. Such plays are looked at again after a
-// minute, the first retry's wait, rather than at once, over and over. A play due later is looked
-// at when it falls due.
+// minute, the wait before a first retry, rather than at once, over and over. A play due later is
+// looked at when it falls due.
 //
 // Parameters:
 //   - ctx: bounds the query.
