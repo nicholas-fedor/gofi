@@ -44,9 +44,8 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, time.Second, cache.timeout)
 }
 
-// TestDecodeWaitsForRoom covers a decode waiting while the covers being decoded hold every pixel
-// of the room. It gives up when its context ends, decodes once room frees, and gives its own room
-// back.
+// TestDecodeWaitsForRoom covers a decode waiting while the covers being decoded leave it no room.
+// It gives up when its context ends, decodes once room frees, and gives its own room back.
 func TestDecodeWaitsForRoom(t *testing.T) {
 	t.Parallel()
 
@@ -71,7 +70,7 @@ func TestDecodeWaitsForRoom(t *testing.T) {
 }
 
 // TestRoom covers the room an image takes while it decodes: its pixels, at least one for bytes
-// that are no image, and all of the room for an image of more pixels than the room holds.
+// that are no image, and the whole room for an image of more pixels than fit in the room.
 func TestRoom(t *testing.T) {
 	t.Parallel()
 

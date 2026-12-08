@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestEncoderPool covers an empty pool leaving the encoder to allocate, and buffers put back
-// being handed out again.
+// TestEncoderPool covers an empty pool leaving the encoder to make its buffers, and buffers put
+// back being handed out again.
 func TestEncoderPool(t *testing.T) {
 	t.Parallel()
 

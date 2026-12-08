@@ -23,14 +23,14 @@ type Runner interface {
 // homePattern names the temporary home directory the tests run in.
 const homePattern = "gofi-test-"
 
-// busAddress is the variable that names the desktop's session bus.
+// busAddress is the variable with the address of the desktop's session bus.
 const busAddress = "DBUS_SESSION_BUS_ADDRESS"
 
 // RunIsolated runs the tests with HOME, the XDG base directories, the music folder and the
 // Windows application data folders pointed at a fresh temporary directory. It also clears the
-// session bus address. This way no test reaches the real home directory or the desktop's bus.
-// None of the directories it names exist until a test makes them. The temporary directory is
-// removed once the tests finish.
+// session bus address. The tests then run away from the real home directory and the desktop's
+// bus. The directories the variables point at do not exist until a test makes them. The temporary
+// directory is removed once the tests finish.
 //
 // Parameters:
 //   - tests: the package's tests, the [testing.M] of its TestMain.
@@ -56,7 +56,7 @@ func RunIsolated(tests Runner) int {
 // address and makes xdg read the new variables.
 //
 // Parameters:
-//   - home: the directory that stands in for the home directory.
+//   - home: the directory used as the home directory.
 func isolate(home string) {
 	for key, dir := range variables(home) {
 		_ = os.Setenv(key, dir)
@@ -70,7 +70,7 @@ func isolate(home string) {
 // variables returns the directory variables isolate sets, each under home.
 //
 // Parameters:
-//   - home: the directory that stands in for the home directory.
+//   - home: the directory used as the home directory.
 //
 // Returns:
 //   - map[string]string: each variable's value.

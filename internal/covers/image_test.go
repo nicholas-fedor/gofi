@@ -230,7 +230,7 @@ func TestShrink(t *testing.T) {
 	}
 }
 
-// TestShrinkForPicture covers a cover kept for a picture of another shape: the part at the
+// TestShrinkForPicture covers a cover kept for a picture of another aspect ratio: the part at the
 // cover's center fills the picture, at the picture's size, and the cover's two ends are left out.
 func TestShrinkForPicture(t *testing.T) {
 	t.Parallel()

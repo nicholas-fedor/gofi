@@ -94,7 +94,7 @@ const (
 
 // Copy of the tray menu and tooltip, from their boards.
 const (
-	// nothingCopy stands in for what plays while nothing does.
+	// nothingCopy shows in place of what plays while nothing does.
 	nothingCopy = "Nothing playing"
 	// pausedCopy starts the tooltip's first line while paused.
 	pausedCopy = "Paused · "

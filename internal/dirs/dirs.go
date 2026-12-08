@@ -36,7 +36,7 @@ type Dirs struct {
 const (
 	// appName names gofi's subdirectory in each base directory.
 	appName = build.Name
-	// privateMode keeps gofi's directories readable by the owner only.
+	// privateMode makes gofi's directories readable by the owner only.
 	privateMode = 0o700
 )
 
@@ -71,7 +71,7 @@ func Resolve(dataOverride string) (Dirs, error) {
 	return resolved, nil
 }
 
-// Art returns the directory of the cover art cache. It sits inside the cache directory, because
+// Art returns the directory of the cover art cache. It is inside the cache directory, because
 // every file in it can be fetched again.
 //
 // Returns:
@@ -88,7 +88,7 @@ func (d *Dirs) Database() string {
 // Ensure creates any missing directories with owner-only permissions. Existing directories keep
 // their permissions, since the data directory may be one the user set up and chose with
 // --data-dir. The database and the secrets file in it are readable by the owner only on their
-// own. When the socket lives in Temp, Ensure also creates that directory and checks that it is
+// own. When the socket is in Temp, Ensure also creates that directory and checks that it is
 // a private directory of this user's own.
 //
 // Returns:
@@ -105,7 +105,8 @@ func (d *Dirs) Ensure() error {
 	return d.ensureSocketDir()
 }
 
-// Lock returns the single-instance lock file path. It sits next to the database it protects.
+// Lock returns the path of the single-instance lock file. The file is next to the database it
+// protects.
 func (d *Dirs) Lock() string {
 	return filepath.Join(d.Data, "gofi.lock")
 }
@@ -118,9 +119,9 @@ func (d *Dirs) Log() string {
 	return filepath.Join(d.State, "gofi.log")
 }
 
-// RadioSearch returns the file that keeps the station IDs of the last radio-browser.info search,
-// so a short ID from it names a station. It sits inside the cache directory, because a search
-// can run again.
+// RadioSearch returns the file that keeps the station IDs of the last radio-browser.info search.
+// A short ID from that search identifies a station through it. The file is inside the cache
+// directory, because a search can run again.
 //
 // Returns:
 //   - string: the file, such as $XDG_CACHE_HOME/gofi/radio-search.json.

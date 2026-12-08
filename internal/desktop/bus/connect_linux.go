@@ -30,8 +30,8 @@ const (
 // It never starts a bus.
 //
 // Parameters:
-//   - ctx: bounds the handshake. The connection outlives it, so the caller can release its names
-//     after ctx ends. The caller closes the connection when done.
+//   - ctx: bounds the handshake. The connection is still open after the context ends, which
+//     lets the caller release its names then. The caller closes the connection when done.
 //
 // Returns:
 //   - *dbus.Conn: the connection, ready for calls.
@@ -48,7 +48,7 @@ func Connect(ctx context.Context) (*dbus.Conn, error) {
 // dial opens a private connection to the bus at address and says hello.
 //
 // Parameters:
-//   - ctx: bounds the handshake. The connection outlives it.
+//   - ctx: bounds the handshake. The connection is still open after the context ends.
 //   - address: the bus address, such as unix:path=/run/user/1000/bus.
 //
 // Returns:
@@ -60,7 +60,7 @@ func dial(ctx context.Context, address string) (*dbus.Conn, error) {
 		return nil, fmt.Errorf("%w: %w", errUnreachable, err)
 	}
 
-	// Closing the connection ends a handshake that ctx outlives.
+	// Closing the connection ends a handshake that is still running when the context ends.
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
 
@@ -87,7 +87,8 @@ func dial(ctx context.Context, address string) (*dbus.Conn, error) {
 //
 // Returns:
 //   - string: the bus address.
-//   - error: a failure wrapping [followers.ErrUnavailable] when neither names a bus.
+//   - error: a failure wrapping [followers.ErrUnavailable] when the environment gives no address
+//     and the runtime directory has no bus socket.
 func locate(env, runtimeDir string) (string, error) {
 	if env != "" {
 		return env, nil

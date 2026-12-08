@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// names names sources by key, as accounts.Names does.
+// names maps each source's key to its name, as accounts.Names does.
 type names map[string]string
 
 // Name returns the name of the source with key.
@@ -118,8 +118,8 @@ func TestAnchored(t *testing.T) {
 		"a paused position stands")
 }
 
-// TestFollowExtension covers what the extension tells clients: a seek moves its anchor, which
-// PropertiesChanged on the extension carries with the new position.
+// TestFollowExtension covers what the extension tells clients. A seek moves its anchor, and
+// PropertiesChanged on the extension has the anchor with the new position.
 func TestFollowExtension(t *testing.T) {
 	t.Parallel()
 

@@ -91,9 +91,9 @@ type fakeSender struct {
 
 // syncBuffer is a log destination that the watcher and the test can share.
 type syncBuffer struct {
-	// buf holds the log.
+	// buf is the log's text.
 	buf bytes.Buffer
-	// mu guards buf.
+	// mu guards the buffer.
 	mu sync.Mutex
 }
 
@@ -238,7 +238,7 @@ func (b *syncBuffer) String() string {
 // startService runs a fake notification service with caps on the bus at address.
 //
 // Parameters:
-//   - t: the test that owns the service.
+//   - t: the test the service belongs to.
 //   - address: the bus address.
 //   - caps: the capabilities the service reports.
 //

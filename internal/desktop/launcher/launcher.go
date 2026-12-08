@@ -49,7 +49,7 @@ type Launcher struct {
 	stop func()
 	// gofi is the gofi binary the terminal runs.
 	gofi string
-	// opened counts the terminals opened, which names their units.
+	// opened counts the terminals opened. The count is part of each terminal's unit name.
 	opened atomic.Uint64
 }
 
@@ -181,7 +181,7 @@ func (l *Launcher) command(choice string) ([]string, error) {
 // word.
 //
 // Parameters:
-//   - choice: the command, such as konsole -e, which is not empty.
+//   - choice: the command, such as "konsole -e", which is not empty.
 //
 // Returns:
 //   - []string: the command line.

@@ -88,7 +88,7 @@ func TestRootMethods(t *testing.T) {
 	assert.Equal(t, errNotSupported, dbusErr.Name)
 }
 
-// TestRootMethodsApp covers the root methods of gofi serve's player:
+// TestRootMethodsApp covers the root methods of the player that gofi serve runs:
 //   - Raise opens the TUI and tells the client when that failed.
 //   - Quit stops gofi serve.
 //   - both are offered.
@@ -196,7 +196,7 @@ func TestSetPosition(t *testing.T) {
 }
 
 // TestGetProperties covers reading properties from the latest snapshot, one at a time and all
-// at once. It also covers the errors for names the object does not have.
+// at once. It also covers the errors for a property and an interface the object does not have.
 func TestGetProperties(t *testing.T) {
 	t.Parallel()
 

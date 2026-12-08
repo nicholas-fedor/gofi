@@ -19,11 +19,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Cache keeps album covers on disk. It keeps an album's whole cover scaled down to at most
+// Cache stores album covers on disk. It stores an album's whole cover scaled down to at most
 // [source.ArtSize] pixels a side, and a copy at each smaller size a caller draws it at, so a
-// screen of small pictures reads small files. It fetches a cover once however many callers ask
-// for it at the same time, and remembers the albums without a cover for [Options.MissTTL]. A
-// Cache is safe for concurrent use.
+// screen of small pictures reads small files. Callers that load the same cover together share one
+// fetch. The cache remembers the albums without a cover for [Options.MissTTL]. A Cache is safe for
+// concurrent use.
 type Cache struct {
 	// encoder writes the kept covers, reusing its buffers from one cover to the next.
 	encoder png.Encoder
@@ -35,16 +35,16 @@ type Cache struct {
 	// decodes holds the pixels of the covers being decoded or scaled, up to 16 million at once,
 	// which bounds the memory they take whatever their sizes.
 	decodes *semaphore.Weighted
-	// fetches holds a slot for each cover being fetched from its source, so the covers waiting
-	// their turn hold no bytes.
+	// fetches has a slot for each cover being fetched from its source. A cover waiting for a slot
+	// takes no memory for its bytes.
 	fetches chan struct{}
 	// dir is the cache directory.
 	dir string
 	// wg tracks the fetches in progress.
 	wg sync.WaitGroup
-	// budget is the most bytes the cached files may hold.
+	// budget is the most bytes the cached files may take.
 	budget int64
-	// used is how many bytes the cached files hold, as the last sweep found them and the writes
+	// used is how many bytes the cached files take, as the last sweep found them and the writes
 	// since added to it.
 	used atomic.Int64
 	// missTTL is how long an album without a cover is remembered.
@@ -61,7 +61,7 @@ type Cache struct {
 type Options struct {
 	// Dir is the cache directory, such as [dirs.Dirs.Art]. It is created on the first write.
 	Dir string
-	// Budget is the most bytes the cached files may hold, or 0 for 256 MiB. The least
+	// Budget is the most bytes the cached files may take, or 0 for 256 MiB. The least
 	// recently used covers are removed to stay within it.
 	Budget int64
 	// MissTTL is how long an album without a cover is remembered, or 0 for a day.
@@ -81,11 +81,11 @@ const (
 	// defaultTimeout bounds one fetch by default.
 	defaultTimeout = 15 * time.Second
 	// decodePixels is how many pixels the covers being decoded or scaled may hold together. A
-	// decoded pixel takes up to 4 bytes, so they take about 64 MiB at most. Eight covers of two
-	// million pixels decode at once, and one of more pixels than this decodes alone.
+	// decoded pixel takes up to 4 bytes, so they take about 64 MiB at most. Covers of two million
+	// pixels decode eight at a time, and a cover of more pixels than this limit decodes alone.
 	decodePixels = 16 << 20
-	// maxFetches is how many covers are fetched from their sources at once. A fetched cover holds
-	// its whole encoded image, up to 16 MiB, until it has decoded.
+	// maxFetches is how many covers are fetched from their sources at once. A fetched cover takes
+	// memory for its whole encoded image, up to 16 MiB, until it has decoded.
 	maxFetches = 8
 )
 
@@ -98,9 +98,10 @@ var (
 	// [Cache.Load] returns it wrapped with [source.ErrNoArt] and remembers the album as one without
 	// a cover, because fetching it again gives the same bytes.
 	errBadImage = errors.New("the cover is not an image gofi decodes")
-	// errPanic is returned when a fetch panics, so its waiters still get an answer.
+	// errPanic is returned when a fetch panics. Without it, the waiters of the fetch would get no
+	// answer.
 	errPanic = errors.New("the cover fetch panicked")
-	// errNotCached is returned when the cache holds no answer for a cover.
+	// errNotCached is returned for a cover the cache has neither stored nor marked as missing.
 	errNotCached = errors.New("the cover is not cached")
 )
 
@@ -134,12 +135,12 @@ func New(opts Options) (*Cache, error) {
 	}, nil
 }
 
-// Load returns an album's cover for a picture of a given size. It answers from the disk when the
-// cache holds the cover for that picture or remembers that the album has none. Otherwise it makes
-// the cover from the album's whole cover, when the cache holds that, or fetches the cover from src
-// and scales it down. Then it keeps it. Callers asking for the same cover at the same time share
-// one fetch, which ends once every one of them has gone. A cover that cannot be written to disk
-// is still returned, and fetched again next time.
+// Load returns an album's cover for a picture of one size. It takes the result from the disk when
+// the cache has stored the cover for that picture or remembers that the album has none. Otherwise
+// it makes the cover from the album's whole cover, when the cache has stored that, or fetches the
+// cover from the album's source and scales it down. Then it stores the cover. Callers that load
+// the same cover together share one fetch, which ends once every one of them has gone. A cover
+// that cannot be written to disk is still returned, and fetched again next time.
 //
 // Parameters:
 //   - ctx: bounds the wait. The fetch runs for as long as any caller waits, within the timeout.
@@ -170,7 +171,7 @@ func (c *Cache) Load(
 	case !errors.Is(err, errNotCached):
 		return nil, err
 	default:
-		// The cache holds no answer, so the cover is made or the source is asked.
+		// The cover is not cached. It is made from the whole cover or fetched from the source.
 	}
 
 	cover, err := c.fetched(ctx, src, &want)
@@ -181,8 +182,8 @@ func (c *Cache) Load(
 	return cover.img, nil
 }
 
-// Picture returns an album's cover for a picture of a given size as the PNG file the cache keeps
-// of it, which a caller that shows PNG images needs no pixels for. It finds the cover as
+// Picture returns an album's cover for a picture of one size, as the PNG file the cache stores of
+// it. A caller that shows PNG images needs no pixels for the cover. Picture finds the cover as
 // [Cache.Load] does.
 //
 // Parameters:
@@ -211,7 +212,7 @@ func (c *Cache) Picture(
 	case !errors.Is(err, errNotCached):
 		return nil, err
 	default:
-		// The cache holds no answer, so the cover is made or the source is asked.
+		// The cover is not cached. It is made from the whole cover or fetched from the source.
 	}
 
 	cover, err := c.fetched(ctx, src, &want)
@@ -257,8 +258,8 @@ func (c *Cache) Wait() {
 	c.wg.Wait()
 }
 
-// fetched returns a cover the cache holds no answer for, from the fetch its callers share. A
-// caller whose context ends first leaves the fetch.
+// fetched returns a cover that is not cached, from the fetch its callers share. A caller whose
+// context ends first leaves the fetch.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -267,7 +268,7 @@ func (c *Cache) Wait() {
 //
 // Returns:
 //   - *kept: the cover.
-//   - error: the fetch's failure or ctx's error.
+//   - error: the failure of the fetch, or the context's error.
 func (c *Cache) fetched(ctx context.Context, src source.ArtFetcher, want *wanted) (*kept, error) {
 	fetch := c.join(ctx, src, want)
 

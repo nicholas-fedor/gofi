@@ -101,7 +101,7 @@ func newSettings(t *testing.T) *settings.Settings {
 	return settings.New(st, settings.Builtin())
 }
 
-// watchUnit runs Watch over cfg and unit until the test ends.
+// watchUnit runs Watch over the settings and the unit until the test ends.
 func watchUnit(t *testing.T, cfg settings.Watcher, unit Unit, log *zerolog.Logger) {
 	t.Helper()
 
@@ -117,7 +117,7 @@ func watchUnit(t *testing.T, cfg settings.Watcher, unit Unit, log *zerolog.Logge
 	})
 }
 
-// waitUnit waits until cond holds for the unit, failing the test after a while.
+// waitUnit waits until the condition is true of the unit, failing the test after 5 seconds.
 func waitUnit(t *testing.T, unit *fakeUnit, what string, cond func(u *fakeUnit) bool) {
 	t.Helper()
 
@@ -129,7 +129,7 @@ func waitUnit(t *testing.T, unit *fakeUnit, what string, cond func(u *fakeUnit) 
 	}, 5*time.Second, 5*time.Millisecond, what)
 }
 
-// TestWatch covers the setting reaching the unit. On at startup enables a unit left disabled.
+// TestWatch covers the unit following the setting. On at startup enables a unit left disabled.
 // Off disables it. A failed disable is tried again on the next change of the setting.
 func TestWatch(t *testing.T) {
 	t.Parallel()
@@ -162,8 +162,8 @@ func TestWatch(t *testing.T) {
 	assert.Equal(t, "enable", unit.made()[0])
 }
 
-// TestWatchUnset covers a setting left off. At startup it leaves a unit enabled by hand as it
-// is. It disables the unit once the setting goes on and off again.
+// TestWatchUnset covers a setting left off. At startup a unit enabled by hand is left enabled.
+// The unit is disabled once the setting goes on and off again.
 func TestWatchUnset(t *testing.T) {
 	t.Parallel()
 

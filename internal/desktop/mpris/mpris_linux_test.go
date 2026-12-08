@@ -27,8 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// fakeCovers stands in for the art cache: find names the files of the covers it keeps, and
-// stored tells of a cover it stores.
+// fakeCovers is the art cache in the tests. Its find function returns the files of the covers it
+// keeps, and its stored channel receives once it stores a cover.
 type fakeCovers struct {
 	// find returns the file of an album's cover, as [Covers.Path] does.
 	find func(source, album string) (string, bool)
@@ -48,10 +48,9 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestFollowSignals covers what clients hear as snapshots arrive. PropertiesChanged carries the
-// properties that changed and never the position. Seeked comes when the controller counts a
-// seek. A
-// snapshot that only moves the position signals nothing, so the next signal belongs to the
+// TestFollowSignals covers the signals clients receive as snapshots arrive. PropertiesChanged
+// has the properties that changed and never the position. Seeked comes when the controller counts
+// a seek. A snapshot that only moves the position sends no signal. The next signal belongs to the
 // snapshot after it.
 func TestFollowSignals(t *testing.T) {
 	t.Parallel()
@@ -251,8 +250,8 @@ func TestServeFailures(t *testing.T) {
 }
 
 // TestRun covers the whole player on the shared session connection, which serves until its
-// context ends. The connection stays open after it, with the name released and the player taken
-// off it, so a later run serves on the same connection.
+// context ends. After that the connection is still open, with the name released and the player
+// taken off it. A later run serves on the same connection.
 func TestRun(t *testing.T) {
 	t.Parallel()
 
@@ -315,7 +314,7 @@ func TestRunNoBus(t *testing.T) {
 //
 // Returns:
 //   - string: the cover's path.
-//   - bool: whether a file holds the cover.
+//   - bool: whether the cover is in a file.
 func (c fakeCovers) Path(source, album string) (string, bool) {
 	return c.find(source, album)
 }
@@ -360,8 +359,8 @@ func withAlbum(ref string) *playback.State {
 }
 
 // TestArtURL covers the cover's file URL. It is the escaped file URL of the file the finder
-// names for the current entry's album. There is no URL without a finder, a current entry, an
-// album ref, a kept cover or an absolute path.
+// returns for the current entry's album. The function returns no URL without a finder, a current
+// entry, an album ref, a kept cover or an absolute path.
 func TestArtURL(t *testing.T) {
 	t.Parallel()
 
@@ -405,8 +404,8 @@ func TestArtURL(t *testing.T) {
 	}
 }
 
-// TestPlayerArt covers the player properties clients read:
-//   - the metadata names the cover's file once the art cache keeps it.
+// TestPlayerArt covers the properties clients read of the player:
+//   - the metadata has the URL of the cover's file once the art cache keeps the cover.
 //   - every other property stays as the snapshot gives it.
 //   - an entry without a kept cover, such as a radio station, has metadata without one.
 func TestPlayerArt(t *testing.T) {

@@ -186,9 +186,9 @@ func (p properties) Set(iface, name string, value dbus.Variant) *dbus.Error {
 }
 
 // interfaces returns the player object's interfaces, each described from what it serves: the
-// methods from the values that serve them, and the properties from the maps a read answers
-// from, each read-write when the setter takes it. Position is marked as never in
-// PropertiesChanged, as the spec has it.
+// methods from the values that serve them, and the properties from the maps that serve reads,
+// each read-write when the setter takes it. Position is marked as never in PropertiesChanged, as
+// the spec has it.
 //
 // Returns:
 //   - []bus.Interface: the interfaces, for [bus.Export].

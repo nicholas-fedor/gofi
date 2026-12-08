@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// BenchmarkKeepCover measures keeping a new cover in a cache that already holds 2,000 within its
+// BenchmarkKeepCover measures keeping a new cover in a cache that already stores 2,000 within its
 // budget, as browsing a large library fills it. It measures the write and what keeping the cache
 // within its budget costs.
 func BenchmarkKeepCover(b *testing.B) {

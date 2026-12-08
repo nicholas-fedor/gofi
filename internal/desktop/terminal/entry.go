@@ -16,7 +16,7 @@ import (
 type Entry struct {
 	// execArg is the argument before a command, or nil when the entry names none.
 	execArg *string
-	// ID is the entry's desktop file ID, such as org.kde.konsole.desktop.
+	// ID is the entry's desktop file ID, such as "org.kde.konsole.desktop".
 	ID string
 	// Name is the terminal's name, such as Konsole.
 	Name string
@@ -170,7 +170,7 @@ func readGroup(r io.Reader) (map[string]string, error) {
 //
 // Parameters:
 //   - keys: the values by key.
-//   - line: the line, such as Exec=konsole.
+//   - line: the line, such as "Exec=konsole".
 func keep(keys map[string]string, line string) {
 	key, value, ok := strings.Cut(line, "=")
 

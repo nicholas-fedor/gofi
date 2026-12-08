@@ -15,7 +15,7 @@ import (
 )
 
 // playingState returns a snapshot of Dissolved Girl by Massive Attack from Mezzanine, in the
-// given status.
+// status passed in.
 func playingState(status playback.Status) playback.State {
 	item := queue.Item{Title: "Dissolved Girl", Artist: "Massive Attack", Album: "Mezzanine"}
 

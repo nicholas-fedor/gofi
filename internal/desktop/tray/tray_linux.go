@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// tray is gofi serve's StatusNotifierItem and its menu, following the playback snapshots.
+// tray is the StatusNotifierItem of gofi serve and its menu, following the playback snapshots.
 type tray struct {
 	// ctx bounds the commands the tray starts.
 	ctx context.Context //nolint:containedctx // Each D-Bus call the host makes runs under the tray's lifetime.
@@ -51,7 +51,7 @@ type tray struct {
 	volume float64
 	// revision counts the menus.
 	revision uint32
-	// shown reports whether the item holds its bus name.
+	// shown reports whether the bus has granted the item its name.
 	shown bool
 	// mu guards items, tip, volume and revision.
 	mu sync.Mutex
@@ -66,8 +66,8 @@ const (
 	// commandTimeout bounds a command the tray starts.
 	commandTimeout = 5 * time.Second
 	// signalBuffer holds the bus signals the loop has not taken yet. godbus drops a signal that
-	// finds the channel full. The tray hears only of its watcher's owner, which changes rarely,
-	// so a few slots are enough.
+	// finds the channel full. The tray hears only of its watcher's owner, which changes when the
+	// desktop's tray starts or stops, so a few slots are enough.
 	signalBuffer = 4
 	// zeroWidthSpace follows each < of a tooltip, so a host that reads markup finds no tag.
 	zeroWidthSpace = "\u200b"
@@ -75,9 +75,9 @@ const (
 
 // Run shows gofi serve in the desktop's system tray, on the shared session bus connection, until
 // states closes or ctx is canceled. It shows gofi's icon and a tooltip of what plays. Its menu
-// holds the playback controls, shuffle and repeat, Open gofi and Quit gofi. The item registers
+// has the playback controls, shuffle and repeat, Open gofi and Quit gofi. The item registers
 // again with a tray that starts after it. When it stops, it takes its objects, its name and its
-// watch off the connection, which stays open for the other integrations.
+// watch off the connection, which it leaves open for the other integrations.
 //
 // Parameters:
 //   - ctx: cancellation for the tray.
@@ -266,7 +266,7 @@ func (t *tray) loop(ctx context.Context, states <-chan playback.State, owners <-
 	}
 }
 
-// toolTip returns the tooltip of a text. A host such as Plasma reads a tooltip that holds a tag
+// toolTip returns the tooltip of a text. A host such as Plasma reads a tooltip with a tag in it
 // as markup, so a title such as <a href="…"> would become a link. The text keeps its lines but
 // no control characters. A zero-width space after each < keeps it from starting a tag, while
 // the < still shows.

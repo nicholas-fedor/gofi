@@ -15,10 +15,10 @@ import (
 )
 
 // Session is the process's one connection to the session bus, which every desktop integration
-// shares. It dials the bus when an integration first asks for it, and again once the connection
-// closed, such as after the bus daemon restarted. Each integration exports its own objects, owns
-// its own names and registers its own signal channels on it, and takes them back when it stops.
-// The composition root closes it once every integration has stopped.
+// shares. It dials the bus when an integration first requests the connection, and again once the
+// connection closed, such as after the bus daemon restarted. Each integration exports its own
+// objects, takes its own names and registers its own signal channels on it, and undoes all three
+// when it stops. The composition root closes it once every integration has stopped.
 //
 // A Session is safe for concurrent use.
 type Session struct {
@@ -87,7 +87,7 @@ func (s *Session) Close() error {
 // The connection belongs to the session: an integration never closes it.
 //
 // Parameters:
-//   - ctx: bounds a dial. The connection outlives it.
+//   - ctx: bounds a dial. The connection is still open after the context ends.
 //
 // Returns:
 //   - *dbus.Conn: the connection, ready for calls.

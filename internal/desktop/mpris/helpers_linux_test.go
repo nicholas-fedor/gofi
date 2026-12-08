@@ -50,7 +50,7 @@ const waitTimeout = 5 * time.Second
 // startPlayer serves a player whose first snapshot is first, on a private bus.
 //
 // Parameters:
-//   - t: the test that owns the player.
+//   - t: the test the player belongs to.
 //   - first: the snapshot the subscription starts with.
 //
 // Returns:
@@ -65,7 +65,7 @@ func startPlayer(t *testing.T, first *playback.State) *fixture {
 // first snapshot is first.
 //
 // Parameters:
-//   - t: the test that owns the player.
+//   - t: the test the player belongs to.
 //   - first: the snapshot the subscription starts with.
 //   - app: raises and quits gofi serve, or nil for a gofi that runs its own TUI.
 //
@@ -97,7 +97,7 @@ func startApp(t *testing.T, first *playback.State, app App) *fixture {
 // signals.
 //
 // Parameters:
-//   - t: the test that owns the fixture.
+//   - t: the test the fixture belongs to.
 //   - address: the bus address.
 //   - first: the snapshot the subscription starts with.
 //

@@ -65,14 +65,15 @@ func (s *execSplitter) flush() {
 	}
 }
 
-// take reads the byte at i of line.
+// take reads the byte at one place of the Exec value, and the next byte too after a backslash
+// inside quotes.
 //
 // Parameters:
 //   - line: the Exec value.
 //   - i: the byte's place.
 //
 // Returns:
-//   - int: the place of the last byte read, past i after an escape.
+//   - int: the place of the last byte read.
 //   - error: a refusal of a backslash that ends the line inside quotes.
 func (s *execSplitter) take(line string, i int) (int, error) {
 	char := line[i]

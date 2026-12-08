@@ -18,9 +18,9 @@ type menu struct {
 
 // The types below are the structs of the dbusmenu interface. godbus builds a struct's D-Bus
 // signature from the order of its fields, so their order is the signature's and must not change.
-// Each struct carries betteralign's ignore marker, so betteralign never reorders its fields.
+// Each struct has betteralign's ignore marker, so betteralign never reorders its fields.
 
-// menuLayout is a menu item and the items below it, (ia{sv}av).
+// menuLayout is a menu item and the items below it, with the signature "(ia{sv}av)".
 type menuLayout struct { // betteralign:ignore
 	// ID is the item's id.
 	ID int32
@@ -30,7 +30,7 @@ type menuLayout struct { // betteralign:ignore
 	Children []dbus.Variant
 }
 
-// menuProperties is a menu item's properties, (ia{sv}).
+// menuProperties is a menu item's properties, with the signature "(ia{sv})".
 type menuProperties struct { // betteralign:ignore
 	// ID is the item's id.
 	ID int32
@@ -38,7 +38,7 @@ type menuProperties struct { // betteralign:ignore
 	Properties map[string]dbus.Variant
 }
 
-// menuEvent is an event on a menu item, (isvu).
+// menuEvent is an event on a menu item, with the signature "(isvu)".
 type menuEvent struct { // betteralign:ignore
 	// ID is the item's id.
 	ID int32
@@ -282,7 +282,7 @@ func properties(it *menuItem) map[string]dbus.Variant {
 	return props
 }
 
-// walk calls fn for every item, top down, submenus included.
+// walk calls a function for every item, top down, submenus included.
 //
 // Parameters:
 //   - items: the items.

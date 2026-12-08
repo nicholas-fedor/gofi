@@ -65,8 +65,8 @@ func (s *server) quit() *dbus.Error {
 }
 
 // command runs a controller command for a client. A command with nothing to act on does
-// nothing, as the spec has it. Other failures reach the client without their detail, which the
-// log keeps.
+// nothing, as the spec has it. Other failures are returned to the client without their detail,
+// which is logged.
 //
 // Parameters:
 //   - ctx: bounds the command.
@@ -84,7 +84,7 @@ func (s *server) command(ctx context.Context, method string, run func(context.Co
 	return bus.Failed(err, method, s.log)
 }
 
-// props returns the properties of iface.
+// props returns the properties of an interface.
 //
 // Parameters:
 //   - iface: the interface name.
@@ -156,7 +156,7 @@ func (s *server) setPosition(ctx context.Context, track dbus.ObjectPath, positio
 	return s.command(ctx, "SetPosition", func(ctx context.Context) error { return s.ctrl.Seek(ctx, target) })
 }
 
-// set changes a writable player property through the controller. The change reaches clients
+// set changes a writable player property through the controller. Clients are told of the change
 // with the snapshot that follows, as the controller made it.
 //
 // Parameters:
@@ -227,8 +227,8 @@ func (s *server) setter(name string, value any) (func(context.Context) error, *d
 	return run, nil
 }
 
-// setRate pauses for a rate of 0, as the spec has it. gofi plays at the normal rate only, so
-// every other rate changes nothing.
+// setRate pauses for a rate of 0, as the spec has it. Every other rate changes nothing, because
+// gofi plays at the normal rate only.
 //
 // Parameters:
 //   - ctx: bounds the command.

@@ -46,8 +46,8 @@ func TestSocket(t *testing.T) {
 	assert.Equal(t, noTemp.Runtime, filepath.Dir(noTemp.Socket()), "without Temp the socket stays")
 }
 
-// TestEnsureSocketDir covers Ensure creating the private directory in Temp when the socket lives
-// there, and leaving Temp alone when the socket lives in the runtime directory.
+// TestEnsureSocketDir covers Ensure creating the private directory in Temp when the socket is
+// there, and leaving Temp alone when the socket is in the runtime directory.
 func TestEnsureSocketDir(t *testing.T) {
 	t.Parallel()
 

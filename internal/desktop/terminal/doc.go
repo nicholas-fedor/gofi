@@ -4,6 +4,7 @@
 // Package terminal finds the terminal gofi opens its TUI in, as the freedesktop Default Terminal
 // Execution Specification proposes. The terminals are the desktop entries of the
 // TerminalEmulator category. The xdg-terminals.list files in the XDG config and data folders
-// name the preferred ones. Each terminal's entry says how it runs a command. Where nothing names
-// one, a terminal of the current desktop comes first. It reads files alone and runs nothing.
+// list the preferred ones. Each terminal's entry says how it runs a command. Without a preferred
+// terminal, one of the current desktop comes first. The package reads files alone and runs
+// nothing.
 package terminal

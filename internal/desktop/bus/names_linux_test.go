@@ -16,7 +16,7 @@ import (
 
 // Names and paths the tests export and own.
 const (
-	// testName is the name the tests own.
+	// testName is the name the tests take.
 	testName = "org.example.gofi.Test"
 	// testFallback is the name owned once testName is taken.
 	testFallback = "org.example.gofi.Test.instance2"
@@ -26,7 +26,7 @@ const (
 	testIface = "org.example.gofi.Test"
 )
 
-// TestOwnRelease covers owning the first name the bus grants, the fallback once another
+// TestOwnRelease covers taking the first name the bus grants, the fallback once another
 // connection owns it, no name when both are taken, and a released name another connection can
 // then own.
 func TestOwnRelease(t *testing.T) {

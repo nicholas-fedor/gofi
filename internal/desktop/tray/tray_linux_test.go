@@ -75,7 +75,7 @@ type rig struct {
 	app *fakeApp
 	// client is a connection of the test's own.
 	client *dbus.Conn
-	// watcherConn is the connection that owns the watcher's name.
+	// watcherConn is the connection with the watcher's name.
 	watcherConn *dbus.Conn
 	// signals receives what the tray signals.
 	signals chan *dbus.Signal
@@ -106,7 +106,7 @@ func (w *fakeWatcher) registered() []string {
 	return slices.Clone(w.items)
 }
 
-// Subscribe returns a subscription that holds the latest snapshot, closed once ctx ends.
+// Subscribe returns a subscription with the latest snapshot in it, closed once the context ends.
 func (c *fakeCtrl) Subscribe(ctx context.Context) (<-chan playback.State, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -438,7 +438,7 @@ func TestTrayFollows(t *testing.T) {
 	r.waitRegistered(t, 3)
 }
 
-// TestTrayUpdateClosed covers a snapshot that reaches a tray whose connection closed, as when the
+// TestTrayUpdateClosed covers a tray whose connection closed receiving a snapshot, as when the
 // bus daemon stopped. The new menu and tooltip cannot be signaled, which is logged. Setting the
 // tooltip, which emits nothing itself, does not panic.
 func TestTrayUpdateClosed(t *testing.T) {
@@ -502,7 +502,7 @@ func TestTrayLostBus(t *testing.T) {
 }
 
 // TestWireSignatures covers the D-Bus signatures of the item's and the menu's structs, which
-// godbus builds from the order of their fields, so a reordered field fails here.
+// godbus builds from the order of their fields. A reordered field fails here.
 func TestWireSignatures(t *testing.T) {
 	t.Parallel()
 

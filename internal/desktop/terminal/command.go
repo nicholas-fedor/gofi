@@ -52,7 +52,7 @@ func (e *Entry) commandArg() string {
 }
 
 // appendOption appends an option with its value. They go in one argument when the option ends
-// with = and in two otherwise. Nothing is appended when the terminal has no such option.
+// with = and in two otherwise. It appends nothing when the terminal has no such option.
 //
 // Parameters:
 //   - cmd: the command line so far.

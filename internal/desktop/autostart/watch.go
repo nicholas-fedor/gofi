@@ -61,8 +61,8 @@ func Watch(ctx context.Context, cfg settings.Watcher, unit Unit, log *zerolog.Lo
 
 // apply takes a reading of the setting. When it differs from the value applied last, apply
 // enables or disables the unit to match it. A first read of the setting unset applies nothing,
-// and a unit that is not installed is left alone. A failure leaves the value unapplied, so the
-// next change tries again.
+// and a unit that is not installed is left alone. After a failure the value is not recorded as
+// applied, and the next change of the setting tries again.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -146,7 +146,7 @@ func (w *watcher) run(ctx context.Context, change func(ctx context.Context) erro
 	return true
 }
 
-// state asks whether the unit is installed and enabled.
+// state reads whether the unit is installed and enabled.
 //
 // Parameters:
 //   - ctx: bounds the calls.

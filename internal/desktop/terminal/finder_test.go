@@ -91,7 +91,7 @@ func ids(entries []Entry) []string {
 	return out
 }
 
-// TestDefaultFallback covers a system no list speaks for:
+// TestDefaultFallback covers a system without a list:
 //   - the current desktop's own terminal first, then the others by name.
 //   - a terminal for other desktops alone, or without its program, left out.
 //   - none at all.

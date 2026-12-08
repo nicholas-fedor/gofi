@@ -27,7 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings/mocks"
 )
 
-// watching runs a watcher in the test's bubble, with notifications on unless cfg says otherwise.
+// watching runs a watcher in the test's bubble, with notifications on unless the settings say
+// otherwise.
 //
 // Parameters:
 //   - t: the test, inside a synctest bubble.
@@ -60,8 +61,8 @@ func watching(
 // TestWatchRateLimit covers the rate limit:
 //   - the first snapshot shows nothing.
 //   - a new track shows at once.
-//   - tracks within two seconds of a notification wait for the gap to end, and only the one
-//     playing then shows.
+//   - tracks within two seconds of a notification wait for the gap to end. The one playing at
+//     its end shows, and the others do not.
 //   - the same track never shows twice.
 func TestWatchRateLimit(t *testing.T) {
 	t.Parallel()
@@ -134,8 +135,8 @@ func TestWatchPausedInGap(t *testing.T) {
 	})
 }
 
-// TestWatchLoading covers a track that takes a while to open. It shows nothing while it opens,
-// and shows when it starts playing.
+// TestWatchLoading covers a track that is slow to open. It shows nothing while it opens, and shows
+// when it starts playing.
 func TestWatchLoading(t *testing.T) {
 	t.Parallel()
 
@@ -271,7 +272,7 @@ func TestWatchSendFailure(t *testing.T) {
 
 // TestWatchEnds covers the ends of a watch:
 //   - a subscription closed before its first snapshot.
-//   - a context that ends while the subscription stays open.
+//   - a context that ends while the subscription is still open.
 //   - a bus connection that closes, which ends the watch with an error so its supervisor
 //     connects again.
 func TestWatchEnds(t *testing.T) {

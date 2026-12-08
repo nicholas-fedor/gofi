@@ -8,14 +8,14 @@ import (
 	"sync"
 )
 
-// encoderPool keeps the buffers of a PNG encoder between covers, so each one does not allocate
-// a compressor of its own.
+// encoderPool keeps the buffers of a PNG encoder between covers, so each cover does not need a
+// compressor of its own.
 type encoderPool struct {
 	// pool holds the buffers.
 	pool sync.Pool
 }
 
-// Get returns buffers to encode with, or nil for the encoder to allocate them.
+// Get returns buffers to encode with, or nil for the encoder to make its own.
 //
 // Returns:
 //   - *[png.EncoderBuffer]: the buffers, or nil.

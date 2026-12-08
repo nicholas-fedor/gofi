@@ -21,25 +21,25 @@ type MediaControls struct {
 	ctrl playback.Transport
 	// art holds the covers, or is nil to show none.
 	art Covers
-	// names names the sources, or is nil to name none.
+	// names gives each source its name, or is nil to name none.
 	names Names
 	// app raises and quits gofi serve, or is nil for a gofi that runs its own TUI.
 	app App
-	// log receives the failures no client hears of.
+	// log receives the failures that clients are not told of.
 	log *zerolog.Logger
 }
 
 // Covers are the album covers the art cache keeps, as the media controls show them.
 type Covers interface {
-	// Path returns the file that holds the cover of an album, once the cover is kept on disk.
-	// It never fetches anything, so it may be called on every snapshot. source is the key of the
-	// album's source, such as "local" or "subsonic:3", and album its ref in that source.
+	// Path returns the file of an album's cover, once the cover is kept on disk. It never
+	// fetches anything, so it may be called on every snapshot. It takes the key of the album's
+	// source, such as "local" or "subsonic:3", and the album's ref in that source.
 	Path(source, album string) (string, bool)
 	// Stored tells of each cover the cache stores from now on, until ctx ends.
 	Stored(ctx context.Context) <-chan struct{}
 }
 
-// Names names a source as gofi shows it on the desktop, such as accounts.Names does.
+// Names gives a source the name gofi shows for it on the desktop, as accounts.Names does.
 type Names interface {
 	// Name returns the display name of the source with key, such as Navidrome for subsonic:3.
 	Name(key string) string
@@ -64,7 +64,7 @@ var _ followers.Follower = (*MediaControls)(nil)
 //   - art: holds the covers, such as the art cache, or nil to show none.
 //   - names: names the sources, or nil to name none.
 //   - app: raises and quits gofi serve, or nil for a gofi that runs its own TUI.
-//   - log: receives the failures no client hears of.
+//   - log: receives the failures that clients are not told of.
 //
 // Returns:
 //   - *MediaControls: the media controls, which [followers.Supervise] runs.

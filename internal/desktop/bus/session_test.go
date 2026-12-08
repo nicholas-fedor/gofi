@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
-// errNoDial stands in for a dial that fails.
+// errNoDial is the error a failing dial returns in the tests.
 var errNoDial = errors.New("no bus here")
 
 // newTestSession returns a session over a private bus daemon, which counts its dials.
@@ -83,8 +83,8 @@ func TestSessionShares(t *testing.T) {
 	assert.NoError(t, failing.Close(), "a session that never dialed closes")
 }
 
-// TestErrUnreachable covers a session without a bus marking an integration unavailable, so its
-// supervisor leaves it off instead of retrying.
+// TestErrUnreachable covers a session without a bus marking an integration unavailable. The
+// integration's supervisor then leaves it off instead of retrying.
 func TestErrUnreachable(t *testing.T) {
 	t.Parallel()
 

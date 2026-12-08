@@ -15,8 +15,8 @@ import (
 
 // Socket limits.
 const (
-	// MaxSocketPath is the longest socket path every OS gofi runs on can bind: macOS allows 104
-	// bytes in sun_path, including the terminating NUL.
+	// MaxSocketPath is the longest socket path every OS gofi runs on can bind. macOS allows 104
+	// bytes in sun_path, including the NUL that ends the path.
 	MaxSocketPath = 103
 	// socketIDBytes is how many bytes of the data directory hash name its socket.
 	socketIDBytes = 8
@@ -31,9 +31,9 @@ var errUnsafeDir = errors.New("the socket directory is not a private directory o
 
 // Socket returns the control socket path of the data directory. Each data directory gets its
 // own socket named after a hash of its path, so instances with different data directories do
-// not collide. The socket lives in the runtime directory unless that path is longer than
-// [MaxSocketPath], as under a deep XDG_RUNTIME_DIR. Then it lives in Temp, so the instance and
-// the commands that look for it still agree on a path that binds.
+// not collide. The socket is in the runtime directory unless that path is longer than
+// [MaxSocketPath], as under a deep XDG_RUNTIME_DIR. Then it is in Temp, so the instance and the
+// commands that look for it still agree on a path that binds.
 //
 // Returns:
 //   - string: the socket path.
@@ -49,7 +49,7 @@ func (d *Dirs) Socket() string {
 	return filepath.Join(d.Temp, name)
 }
 
-// ensureSocketDir creates the socket's directory in Temp when the socket lives there. It checks
+// ensureSocketDir creates the socket's directory in Temp when the socket is there. It checks
 // that the directory is this user's own and closed to everyone else, because the temporary
 // directory is shared with every user.
 //
@@ -65,13 +65,13 @@ func (d *Dirs) ensureSocketDir() error {
 	return privateDir(dir, os.Getuid())
 }
 
-// privateDir creates dir with owner-only permissions when it is missing. It then checks that dir
-// is a directory rather than a symbolic link and that uid owns it. Last, it takes away any
-// permissions the group or other users have on it.
+// privateDir creates a directory with owner-only permissions when it is missing. It then checks
+// that it is a directory rather than a symbolic link and that it belongs to the user. Last, it
+// takes away any permissions the group or other users have on it.
 //
 // Parameters:
 //   - dir: the directory.
-//   - uid: the user who must own it.
+//   - uid: the user the directory must belong to.
 //
 // Returns:
 //   - error: a refusal of a directory that is not private, or the failure to create, check or

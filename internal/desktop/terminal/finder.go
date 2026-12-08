@@ -55,7 +55,7 @@ const (
 	listDir = "xdg-terminal-exec"
 	// execArgDirective sets the execution argument of a terminal whose entry names none.
 	execArgDirective = "/execarg_default:"
-	// defaultExecArg is the execution argument of a terminal nothing names one for.
+	// defaultExecArg is the execution argument of a terminal without one of its own.
 	defaultExecArg = "-e"
 	// executableBits are the mode bits of a file anyone may run.
 	executableBits = 0o111
@@ -64,9 +64,9 @@ const (
 // errNotFound is returned when no terminal is found, or the program asked for is not.
 var errNotFound = errors.New("terminal not found")
 
-// knownExecArgs are the execution arguments of terminals whose entries name none yet: the ones
-// the reference implementation of the specification ships with, and WezTerm's, whose start
-// command takes a program after --.
+// knownExecArgs are the execution arguments of terminals whose entries name none yet. They are
+// the ones the reference implementation of the specification includes, and WezTerm's, whose
+// start command takes a program after "--".
 var knownExecArgs = map[string]string{
 	"com.raggesilver.BlackBox.desktop": "-c", "contour.desktop": "execute", "deepin-terminal.desktop": "-x",
 	"io.elementary.terminal.desktop": "-x", "org.codeberg.dnkl.foot.desktop": "--",
@@ -81,7 +81,7 @@ var knownExcluded = []string{
 	"org.kde.yakuake.desktop", "kitty-open.desktop", "foot-server.desktop", "footclient.desktop",
 }
 
-// NewFinder returns a finder that looks in dirs.
+// NewFinder returns a finder that looks in the folders it is given.
 //
 // Parameters:
 //   - dirs: where it looks.
@@ -158,7 +158,7 @@ func (f *Finder) Terminals() []Entry {
 // first runnable file of that name on the search path.
 //
 // Parameters:
-//   - name: the program, such as konsole or /usr/bin/konsole.
+//   - name: the program, such as "konsole" or "/usr/bin/konsole".
 //
 // Returns:
 //   - string: the program's absolute path.
@@ -184,7 +184,7 @@ func (f *Finder) Which(name string) (string, error) {
 }
 
 // entries reads every desktop entry of the data folders that parses, by ID. When two folders
-// hold the same ID, the one that comes first wins.
+// have an entry of the same ID, the entry of the folder that comes first is used.
 //
 // Returns:
 //   - map[string]Entry: the entries.
@@ -232,8 +232,8 @@ func (f *Finder) fallback(entries map[string]Entry, prefs *preferences) []Entry 
 	return terminals
 }
 
-// installed reports whether an entry's programs are installed: its TryExec, when it names one,
-// and the program its Exec starts.
+// installed reports whether an entry's programs are installed: its TryExec program, when it has
+// one, and the program its Exec starts.
 //
 // Parameters:
 //   - entry: the entry.
@@ -266,7 +266,7 @@ func (f *Finder) native(entry *Entry) bool {
 	})
 }
 
-// nativeFirst puts the current desktop's own terminals first, keeping the order otherwise.
+// nativeFirst puts the current desktop's own terminals first. The order is otherwise unchanged.
 //
 // Parameters:
 //   - terminals: the terminals.

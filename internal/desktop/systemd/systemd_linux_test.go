@@ -34,8 +34,8 @@ type fakeManager struct {
 	enabled bool
 }
 
-// wireProperty is a transient unit's property as systemd's StartTransientUnit signature, (sv),
-// spells it, so the fake refuses properties in another order.
+// wireProperty is a transient unit's property as the signature of systemd's StartTransientUnit,
+// "(sv)", spells it. With it the fake refuses properties in another order.
 type wireProperty struct {
 	// Name is the property's name.
 	Name string
@@ -43,7 +43,7 @@ type wireProperty struct {
 	Value dbus.Variant
 }
 
-// wireAux is an auxiliary unit as the signature, (sa(sv)), spells it.
+// wireAux is an auxiliary unit as the signature, "(sa(sv))", spells it.
 type wireAux struct {
 	// Name is the unit's name.
 	Name string
@@ -51,7 +51,7 @@ type wireAux struct {
 	Properties []wireProperty
 }
 
-// errNoBus is the failure of a session that reaches no bus.
+// errNoBus is the failure of a session without a bus.
 var errNoBus = errors.New("no session bus")
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -252,7 +252,7 @@ func TestStartTransient(t *testing.T) {
 }
 
 // TestUser covers the user service on a shared session, whose every call goes over the one
-// connection it dials, and a session that reaches no bus.
+// connection it dials, and a session without a bus.
 func TestUser(t *testing.T) {
 	t.Parallel()
 
@@ -303,7 +303,7 @@ func TestUser(t *testing.T) {
 }
 
 // TestWireSignatures covers the D-Bus signatures of the manager's structs, which godbus builds
-// from the order of their fields, so a reordered field fails here.
+// from the order of their fields. A reordered field fails here.
 func TestWireSignatures(t *testing.T) {
 	t.Parallel()
 

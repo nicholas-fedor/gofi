@@ -50,7 +50,7 @@ Name=Other
 }
 
 // TestParseEntryDefaults covers:
-//   - an entry that names no execution argument, which takes -e.
+//   - an entry that sets no execution argument, which takes -e.
 //   - one with an empty one, which takes none.
 //   - a missing name.
 //   - the entries that are no terminals.

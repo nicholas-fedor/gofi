@@ -39,7 +39,7 @@ type kept struct {
 type flight struct {
 	// cover is the cover, set before done closes.
 	cover *kept
-	// err is the fetch's failure, set before done closes.
+	// err is the failure of the fetch, set before done closes.
 	err error
 	// done closes when the fetch ends.
 	done chan struct{}
@@ -87,9 +87,9 @@ func (c *Cache) take(ctx context.Context) (func(), error) {
 	}
 }
 
-// room waits until the covers being decoded or scaled leave room for an image of a size, so the
-// pixels held at once stay within 16 million. An image of more pixels than that waits for all of
-// the room.
+// room waits until the covers being decoded or scaled leave room for an image of a size. The
+// pixels in memory at once are then at most 16 million. An image of more pixels than that waits
+// until no other cover is being decoded or scaled.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -145,7 +145,7 @@ func (c *Cache) decode(ctx context.Context, data []byte, size image.Point) (imag
 // Returns:
 //   - *kept: the scaled cover.
 //   - error: [source.ErrNoArt] for an album remembered as having no cover, ctx's error, or a
-//     failure when the cache holds no whole cover.
+//     failure when the whole cover is not cached.
 func (c *Cache) derive(ctx context.Context, want *wanted) (*kept, error) {
 	done, err := c.room(ctx, source.ArtSize*source.ArtSize)
 	if err != nil {
@@ -187,7 +187,7 @@ func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, want *wanted) 
 		case !errors.Is(err, errNotCached):
 			return nil, err
 		default:
-			// The cache holds no whole cover, so the source is asked.
+			// The whole cover is not cached. The cover is fetched from the source.
 		}
 	}
 
@@ -195,9 +195,9 @@ func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, want *wanted) 
 }
 
 // fromSource fetches a cover from its source, scales it down and keeps it, once a slot is free.
-// Eight covers are fetched at a time, and the ones waiting hold nothing. The timeout counts from
-// the slot. An album without a cover, or with one that does not decode, is remembered as such.
-// Any other failure is not, so the next call asks again.
+// Covers are fetched eight at a time, and a cover waiting for a slot takes no memory. The timeout
+// counts from the slot. An album without a cover, or with one that does not decode, is remembered
+// as having no cover. Any other failure is not remembered, and the next call fetches again.
 //
 // Parameters:
 //   - ctx: ends the fetch.
@@ -249,7 +249,7 @@ func (c *Cache) fromSource(ctx context.Context, src source.ArtFetcher, want *wan
 }
 
 // join adds the caller to the fetch of a cover, starting the fetch when none is in progress.
-// The fetch keeps none of the caller's cancellation, so it outlives a caller that leaves while
+// The fetch takes none of the caller's cancellation. It continues when a caller leaves while
 // others still wait.
 //
 // Parameters:
@@ -280,7 +280,7 @@ func (c *Cache) join(ctx context.Context, src source.ArtFetcher, want *wanted) *
 }
 
 // leave takes a caller off a fetch it stops waiting on, and ends the fetch when no caller is
-// left. A fetch that ended so is dropped at once, so the next caller starts a new one.
+// left. A fetch ended this way is dropped at once, and the next caller starts a new one.
 //
 // Parameters:
 //   - name: the cache file name.

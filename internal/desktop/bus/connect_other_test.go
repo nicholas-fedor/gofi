@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
-// TestConnect covers a system without the Linux desktop integrations reaching no bus.
+// TestConnect covers a connect failing on a system without the Linux desktop integrations.
 //
-// The failure marks the integrations unavailable, so their supervisors leave them off.
+// The failure marks the integrations unavailable. Their supervisors then leave them off.
 func TestConnect(t *testing.T) {
 	t.Parallel()
 

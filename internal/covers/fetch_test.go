@@ -24,7 +24,7 @@ import (
 // TestLoadSized covers an album's cover asked for a small picture:
 //   - it is fetched from the source, kept as the part at its center that fills the picture, at
 //     the picture's size, under a name of its own and without the whole cover.
-//   - the second load for that picture answers from the disk.
+//   - the second load for that picture is read from the disk.
 //   - the whole cover is fetched once more, and is the file the desktop's media controls show.
 //   - a cover for another small picture is then made from the whole cover, with no fetch.
 //   - a picture with a side over the whole cover's is the whole cover.
@@ -72,8 +72,8 @@ func TestLoadSized(t *testing.T) {
 
 // TestPicture covers an album's cover asked for as the PNG file the cache keeps:
 //   - a cover the cache does not hold is fetched, and its file is the picture a load returns.
-//   - the second call answers from the disk with the same file.
-//   - an album without a cover is remembered as such.
+//   - the second call returns the same file from the disk.
+//   - an album without a cover is remembered as having none.
 //   - a caller whose context ends leaves the fetch.
 func TestPicture(t *testing.T) {
 	t.Parallel()
@@ -167,7 +167,7 @@ func TestLoadFetchesFewAtOnce(t *testing.T) {
 
 	require.Eventually(t, func() bool { return src.calls.Load() == maxFetches }, time.Second, time.Millisecond)
 
-	// The covers waiting for a turn would ask the source within this time if nothing held them.
+	// Without the limit, the covers waiting for a turn would call the source within this time.
 	time.Sleep(50 * time.Millisecond)
 	assert.Equal(t, int32(maxFetches), src.calls.Load(), "the rest wait for a turn")
 

@@ -15,8 +15,8 @@ import (
 
 // tempDir returns the private directory in the system's temporary directory that holds the
 // control socket when the runtime directory is too deep for one. It is named for the user, such
-// as /tmp/gofi-1000. Linux and macOS have one, because there the commands that reach the socket
-// also check that the instance at its other end is the same user's.
+// as /tmp/gofi-1000. Linux and macOS have one, because there the commands that connect to the
+// socket also check that the instance at its other end is the same user's.
 //
 // Returns:
 //   - string: the directory.
@@ -24,7 +24,7 @@ func tempDir() string {
 	return filepath.Join(os.TempDir(), appName+"-"+strconv.Itoa(os.Getuid()))
 }
 
-// ownerOf returns the user who owns a file.
+// ownerOf returns the owner of a file.
 //
 // Parameters:
 //   - info: the file's information, from [os.Lstat].

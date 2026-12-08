@@ -26,11 +26,10 @@ type item struct {
 
 // The types below are the structs of the StatusNotifierItem interface. godbus builds a struct's
 // D-Bus signature from the order of its fields, so their order is the signature's and must not
-// change. Each struct carries betteralign's ignore marker, so betteralign never reorders its
-// fields.
+// change. Each struct has betteralign's ignore marker, so betteralign never reorders its fields.
 
 // pixmap is an icon picture: its width and height, and its pixels as ARGB32 in network byte
-// order, (iiay).
+// order, with the signature "(iiay)".
 type pixmap struct { // betteralign:ignore
 	// Width is the picture's width in pixels.
 	Width int32
@@ -152,7 +151,7 @@ func itemProperties(tip toolTip, pixmaps []pixmap) map[string]*prop.Prop {
 	}
 }
 
-// iconPixmaps returns gofi's icon at every size the package holds, as ARGB32 pictures.
+// iconPixmaps returns gofi's icon at each size the package embeds, as ARGB32 pictures.
 //
 // Returns:
 //   - []pixmap: the pictures.

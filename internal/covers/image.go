@@ -33,11 +33,11 @@ type codec struct {
 const (
 	// maxSide is the widest and tallest image decoded.
 	maxSide = 8192
-	// maxPixels is the most pixels an image decoded may hold, in a model of 8 bits a channel.
+	// maxPixels is the most pixels a decoded image may have, in a model of 8 bits a channel.
 	maxPixels = 32 << 20
-	// maxWidePixels is the most pixels an image in a model of 16 bits a channel may hold.
+	// maxWidePixels is the most pixels an image in a model of 16 bits a channel may have.
 	maxWidePixels = maxPixels / 2
-	// maxCMYKPixels is the most pixels a CMYK image may hold.
+	// maxCMYKPixels is the most pixels a CMYK image may have.
 	maxCMYKPixels = maxPixels / 4
 )
 
@@ -61,12 +61,12 @@ const (
 )
 
 // decodeImage decodes a cover by its leading bytes, whatever media type its source gave. It
-// reads the image's size from its header first and refuses an image too large to decode, so
-// corrupt or crafted bytes cost little. A decoder that panics on them is a failure too.
+// reads the image's size from its header first and refuses an image too large to decode, before
+// corrupt or crafted bytes take much memory. A decoder that panics on them is a failure too.
 //
 // Parameters:
 //   - data: the encoded image.
-//   - limit: the most bytes the image may hold.
+//   - limit: the largest the encoded image may be, in bytes.
 //
 // Returns:
 //   - [image.Image]: the image, with at least one pixel.
@@ -151,9 +151,9 @@ func decodable(cfg image.Config) bool {
 		width*height <= pixelLimit(cfg.ColorModel)
 }
 
-// pixelLimit returns the most pixels an image of a color model may hold. A model that takes
-// more memory a pixel may hold fewer. A CMYK JPEG keeps four components in full. A model of 16
-// bits a channel takes twice the memory of one of 8.
+// pixelLimit returns the most pixels an image of a color model may have. An image in a model
+// that takes more memory a pixel may have fewer. A CMYK JPEG keeps four components in full. A
+// model of 16 bits a channel takes twice the memory of one of 8.
 //
 // Parameters:
 //   - model: the image's color model.
@@ -179,7 +179,8 @@ func pixelLimit(model color.Model) int {
 //
 // Returns:
 //   - [image.Image]: the decoded image.
-//   - error: the decode's failure, or the failure of a cover gofi cannot decode when it panicked.
+//   - error: the failure of the decode, or the failure of a cover gofi cannot decode when it
+//     panicked.
 func safely(name string, decode func() (image.Image, error)) (image.Image, error) {
 	var (
 		img image.Image
@@ -256,11 +257,12 @@ func framed(bounds image.Rectangle, size image.Point) (image.Rectangle, image.Po
 // RGBA.
 //
 // The filter keeps 32 bytes for each pixel of a buffer as wide as its result and as tall as its
-// source, which is 58 MiB for a cover of 3,000 pixels a side. So shrink scales the width first,
-// a strip of 64 rows at a time, and then the height, a strip of 16 columns at a time. A strip
-// scaled along one side alone takes nothing from its neighbors, and the buffer is the size of one
-// strip. The image between the two sides holds 8 bits a channel, so a result can differ by a few
-// levels from one pass over the whole image, most where the filter overshoots black or white.
+// source, which is 58 MiB for a cover of 3,000 pixels a side. To use a smaller buffer, shrink
+// scales the width first, a strip of 64 rows at a time, and then the height, a strip of 16 columns
+// at a time. A strip scaled along one side alone takes nothing from its neighbors, and the buffer
+// is the size of one strip. The image between the two sides has 8 bits a channel, so a result can
+// differ by a few levels from one pass over the whole image, most where the filter overshoots
+// black or white.
 //
 // Parameters:
 //   - img: the image.

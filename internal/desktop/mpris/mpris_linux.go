@@ -29,13 +29,13 @@ type server struct {
 	ctrl playback.Transport
 	// conn is the bus connection.
 	conn *dbus.Conn
-	// log receives the failures no client hears of.
+	// log receives the failures that clients are not told of.
 	log *zerolog.Logger
 	// app raises and quits gofi serve, or is nil for a gofi that runs its own TUI.
 	app App
 	// art holds the covers, or is nil to show none.
 	art Covers
-	// names names the sources, or is nil to name none.
+	// names gives each source its name, or is nil to name none.
 	names Names
 	// latest is the latest snapshot, which every property is read from.
 	latest atomic.Pointer[playback.State]
@@ -47,14 +47,14 @@ type server struct {
 
 // Bus names, paths and interfaces.
 const (
-	// busName is the name a single gofi owns.
+	// busName is the MPRIS name gofi takes when no other gofi on the bus has it.
 	busName = "org.mpris.MediaPlayer2.gofi"
 	// extensionName is gofi's well-known name on the session bus and the interface of the
 	// extension beside MPRIS, which the Plasma widget reads.
 	//
 	// The D-Bus activation file and the systemd unit name it too.
 	extensionName = "com.nickfedor.Gofi1"
-	// objectPath is where the player lives.
+	// objectPath is the path of the player object.
 	objectPath dbus.ObjectPath = "/org/mpris/MediaPlayer2"
 	// ifaceRoot is the MPRIS root interface.
 	ifaceRoot = "org.mpris.MediaPlayer2"
@@ -66,14 +66,14 @@ const (
 	ifaceIntrospect = "org.freedesktop.DBus.Introspectable"
 )
 
-// propArtURL is the metadata entry that names the current entry's cover.
+// propArtURL is the metadata entry with the URL of the current entry's cover.
 const propArtURL = "mpris:artUrl"
 
 // Run puts gofi in the desktop's media controls on the shared session bus connection until states
 // closes or ctx is canceled.
 //
-// Then it releases the bus name and takes the player off the connection, which stays open for the
-// other integrations.
+// Then it releases the bus name and takes the player off the connection, which it leaves open for
+// the other integrations.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
@@ -230,7 +230,7 @@ func (s *server) player(st *playback.State) map[string]dbus.Variant {
 //   - st: the snapshot.
 //
 // Returns:
-//   - map[string]map[string]dbus.Variant: st's properties, which clients now know.
+//   - map[string]map[string]dbus.Variant: the snapshot's properties, which clients now know.
 func (s *server) tell(props map[string]map[string]dbus.Variant, st *playback.State) map[string]map[string]dbus.Variant {
 	next := s.told(st)
 
@@ -259,7 +259,7 @@ func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
 }
 
 // artURL returns the file URL of the current entry's cover, from the file the art cache keeps
-// it in. It is never a server's URL, which would carry the server's address or its credentials.
+// it in. It is never a server's URL, which would contain the server's address or its credentials.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -268,7 +268,7 @@ func (s *server) told(st *playback.State) map[string]map[string]dbus.Variant {
 // Returns:
 //   - string: the file URL.
 //   - bool: whether the current entry's cover is kept in a file. It is also false without a
-//     current entry, covers or a cover, as for a radio station that names no art.
+//     current entry, covers or a cover, as for a radio station that has no art.
 func artURL(st *playback.State, covers Covers) (string, bool) {
 	key, ref := st.Cover()
 	if covers == nil || ref == "" {

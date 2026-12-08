@@ -6,8 +6,9 @@
 //
 // It is a subscriber of the playback controller. Every property is read from the latest
 // snapshot. Every method and property change is a controller command. PropertiesChanged and
-// Seeked follow the snapshots. Properties never carry a stream URL or a credential, and a file
-// path only as the file URL of a local track or of the cover the art cache keeps on disk.
+// Seeked follow the snapshots. Properties never contain a stream URL or a credential. They
+// contain a file path only as the file URL of a local track or of the cover the art cache keeps
+// on disk.
 //
 // MPRIS is a Linux desktop interface. On other systems [Run] returns at once.
 package mpris

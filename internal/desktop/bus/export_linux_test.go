@@ -149,8 +149,8 @@ func TestExportRefused(t *testing.T) {
 	assert.Nil(t, undo)
 }
 
-// TestEmit covers a signal reaching a listener on the bus, and one a closed connection cannot
-// send, which is logged and dropped.
+// TestEmit covers a listener on the bus receiving a signal, and a signal a closed connection
+// cannot send, which is logged and dropped.
 func TestEmit(t *testing.T) {
 	t.Parallel()
 

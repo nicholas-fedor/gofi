@@ -13,22 +13,23 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// How gofi owns a bus name.
+// How gofi takes a bus name.
 const (
-	// nameTimeout bounds owning a name, and releasing it.
+	// nameTimeout bounds a request for a name, and its release.
 	nameTimeout = 2 * time.Second
 	// logName is the key of a bus name.
 	logName = "name"
 )
 
-// errNameTaken is returned when other processes own every name an integration asks for.
+// errNameTaken is returned when other processes own every name an integration requests.
 var errNameTaken = errors.New("the bus name is taken")
 
-// Own owns the first of names the bus grants at once.
+// Own takes the first of the names that the bus grants at once.
 //
-// It never queues for a name another process owns, and it asks for the names in order, so the later
-// ones are fallbacks, such as the instance name MPRIS allows. The requests run for at most 2
-// seconds and outlive ctx, so a name the bus grants is always known and can be released.
+// It never queues for a name another process owns, and it requests the names in order. The later
+// names are fallbacks, such as the instance name MPRIS allows. The requests run for at most 2
+// seconds, even after the context ends. A name the bus grants is then always known and can be
+// released.
 //
 // Parameters:
 //   - ctx: the caller's context, whose values the requests keep.

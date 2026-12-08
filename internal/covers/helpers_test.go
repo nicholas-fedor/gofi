@@ -18,17 +18,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// fakeFetcher is a source whose covers a test sets. It counts its fetches, and holds each one
-// until the test closes gate or the fetch's context ends. Its fields are set before the first
-// fetch and not changed while one runs.
+// fakeFetcher is a source whose covers a test sets. It counts its fetches, and blocks each one
+// until the test closes the gate or the context of the fetch ends. Its fields are set before the
+// first fetch and not changed while one runs.
 type fakeFetcher struct {
-	// err, when set, is every fetch's failure.
+	// err, when set, is the failure of every fetch.
 	err error
-	// covers holds each album's encoded cover, by album ref. An album without one has no art.
+	// covers maps each album's ref to its encoded cover. An album without one has no art.
 	covers map[string][]byte
-	// gate, when not nil, holds each fetch until it closes.
+	// gate, when not nil, blocks each fetch until it closes.
 	gate chan struct{}
-	// ended records each held fetch whose context ended before gate closed.
+	// ended records each blocked fetch whose context ended before gate closed.
 	ended atomic.Int32
 	// calls counts the fetches.
 	calls atomic.Int32

@@ -18,9 +18,9 @@ import (
 )
 
 // TestIntrospection covers the description clients read from the player object. It lists the
-// methods the spec names on each interface and every property a read answers, the extension's
-// among them, with its D-Bus type. The properties clients can write read readwrite, Position is never in
-// PropertiesChanged, and Seeked carries the position.
+// methods the spec names on each interface and every property a read returns, the extension's
+// among them, with its D-Bus type. The properties clients can write have the access "readwrite",
+// Position is never in PropertiesChanged, and Seeked has the position as its argument.
 func TestIntrospection(t *testing.T) {
 	t.Parallel()
 
@@ -89,7 +89,7 @@ func TestIntrospection(t *testing.T) {
 	assert.Equal(t, []introspect.Arg{{Name: "Position", Type: "x", Direction: ""}}, ifaces[ifacePlayer].Signals[0].Args)
 }
 
-// typesOf returns the D-Bus type of each property.
+// typesOf returns each property's D-Bus type.
 //
 // Parameters:
 //   - props: the properties, as a read answers them.

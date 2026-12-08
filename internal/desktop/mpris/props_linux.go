@@ -146,7 +146,7 @@ func metadata(st *playback.State) map[string]dbus.Variant {
 		meta["xesam:album"] = dbus.MakeVariant(item.Album)
 	}
 
-	// The year alone is an ISO 8601 date of reduced precision, which xesam's Date/Time takes.
+	// The year alone is an ISO 8601 date of reduced precision, which "xesam:contentCreated" takes.
 	if item.Year > 0 {
 		meta["xesam:contentCreated"] = dbus.MakeVariant(strconv.Itoa(item.Year))
 	}

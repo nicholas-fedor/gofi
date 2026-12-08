@@ -22,8 +22,8 @@ type Interface struct {
 	// Renamed maps a method's Go name to the name it has on the bus, for a method whose bus name
 	// Go cannot use, such as one that would read as the io.Seeker method, or nil.
 	Renamed map[string]string
-	// Introspection describes the interface by the methods' Go names. Its Name names the
-	// interface.
+	// Introspection describes the interface by the methods' Go names. Its Name field is the
+	// interface's name.
 	Introspection introspect.Interface
 }
 
@@ -132,8 +132,8 @@ func Emit(conn *dbus.Conn, path dbus.ObjectPath, signal string, log *zerolog.Log
 	}
 }
 
-// unexport takes an object's interfaces off the connection, so the connection can outlive the
-// integration that exported them.
+// unexport takes an object's interfaces off the connection, which other integrations may still
+// use after the one that exported them stops.
 //
 // Parameters:
 //   - conn: the bus connection.

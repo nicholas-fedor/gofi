@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// TestRootProps covers the fixed root properties: a player with no window, no track list and no
-// URIs to open.
+// TestRootProps covers the fixed root properties: a player without a window, a track list or URIs
+// to open.
 func TestRootProps(t *testing.T) {
 	t.Parallel()
 
@@ -116,7 +116,7 @@ func TestPlayerProps(t *testing.T) {
 }
 
 // TestMetadata covers the metadata of the current entry:
-//   - a local file carries its file URL, and a remote track none.
+//   - a local file has its file URL, and a remote track has none.
 //   - a live stream shows its title with the station as the artist.
 //   - the length falls back to the item's.
 func TestMetadata(t *testing.T) {
