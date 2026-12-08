@@ -14,9 +14,9 @@ import (
 // Window holds a listing a frontend loads lazily, one page at a time, such as the albums of a
 // source.
 //
-// It is pure data. The caller fetches the pages Missing and Next name and reports each one back
-// through Store or Fail. It drops the arrivals of an older generation itself. Pages go in flight
-// only through Missing and Next, and Store and Fail drop any other arrival.
+// It is pure data. The caller fetches the pages Missing names and reports each one back through
+// Store or Fail. It drops the arrivals of an older generation itself. Pages go in flight only
+// through Missing, and Store and Fail drop any other arrival.
 type Window[T any] struct {
 	// pages holds the loaded pages by index. Page i holds the rows from i*size up to i*size+size.
 	pages map[int][]T
@@ -30,6 +30,9 @@ type Window[T any] struct {
 	// total is how many rows the listing holds, or [TotalUnknown] until a page reports
 	// it or a short page ends the listing.
 	total int
+	// reached is the end of the furthest page that has loaded since the last reset, which a
+	// listing of unknown length holds at least, also once Trim dropped that page.
+	reached int
 }
 
 // Paging is how a source's listings load page by page. Its zero value pages by
@@ -80,6 +83,7 @@ func NewWindow[T any](size int) *Window[T] {
 		err:     nil,
 		size:    size,
 		total:   TotalUnknown,
+		reached: 0,
 	}
 }
 
@@ -169,6 +173,7 @@ func (w *Window[T]) Store(index int, page Page[T]) {
 	rows := slices.Clone(page.Items[:min(len(page.Items), w.size)])
 
 	w.pages[index] = rows
+	w.reached = max(w.reached, index*w.size+len(rows))
 
 	if page.Total >= 0 {
 		w.limit(page.Total)
@@ -269,20 +274,15 @@ func (w *Window[T]) All() iter.Seq[T] {
 // Length returns how many rows the list holds, as far as the window knows.
 //
 // Returns:
-//   - int: the total once it is known, or else the rows up to the end of the furthest loaded
-//     page.
+//   - int: the total once it is known, or else the rows up to the end of the furthest page that
+//     has loaded.
 //   - bool: whether more rows may follow, which holds while the total is unknown.
 func (w *Window[T]) Length() (int, bool) {
 	if w.total != TotalUnknown {
 		return w.total, false
 	}
 
-	extent := 0
-	for index, rows := range w.pages {
-		extent = max(extent, index*w.size+len(rows))
-	}
-
-	return extent, true
+	return w.reached, true
 }
 
 // Bound returns how many rows a list of the listing scrolls through. Once the total is known,
@@ -311,7 +311,29 @@ func (w *Window[T]) Reset() {
 	clear(w.loading)
 
 	w.err = nil
-	w.total = TotalUnknown
+	w.total, w.reached = TotalUnknown, 0
+}
+
+// Loaded returns how many pages the window holds.
+//
+// Returns:
+//   - int: the loaded pages.
+func (w *Window[T]) Loaded() int {
+	return len(w.pages)
+}
+
+// Trim drops the loaded pages keep does not report, so a listing scrolled from end to end holds
+// only the rows its frontend still shows or acts on. A dropped page loads again once Missing
+// names it. The listing's length stays as it is.
+//
+// Parameters:
+//   - keep: reports whether the page with an index stays.
+func (w *Window[T]) Trim(keep func(index int) bool) {
+	for index := range w.pages {
+		if !keep(index) {
+			delete(w.pages, index)
+		}
+	}
 }
 
 // Err returns the last failure to load a page since the last reset.

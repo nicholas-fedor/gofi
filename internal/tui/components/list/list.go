@@ -94,9 +94,14 @@ type List[T any] struct {
 	gen uint64
 }
 
-// nearRows is how many rows beyond a window on each side count as near what shows, as far as a
-// listing loads ahead of the cursor.
-const nearRows = 50
+const (
+	// nearRows is how many rows beyond a window on each side count as near what shows, as far as a
+	// listing loads ahead of the cursor.
+	nearRows = 50
+	// keptRows is how many rows on each side of what shows a list keeps loaded, so a listing
+	// scrolled from end to end holds about twice that many rows at once.
+	keptRows = 5_000
+)
 
 // New returns a list that lists nothing until it is reset to a source.
 //
@@ -256,6 +261,8 @@ func (l *List[T]) LoadAround(ctx context.Context, gen uint64, visible int) tea.C
 		around = l.pos.Offset
 	}
 
+	l.trim(around)
+
 	pages := l.Missing(around, visible)
 
 	// Once every page around the cursor has landed without the held row, the row is not near
@@ -354,4 +361,32 @@ func (l *List[T]) page(pages catalog.Paging) {
 		l.Window = catalog.NewWindow[T](pages.PageRows())
 		l.startOver()
 	}
+}
+
+// trim drops the loaded pages far from what shows: those more than 5,000 rows from a row, but for
+// the cursor's page with the one before and after it, and the pages of the rows the user picked.
+// It does nothing while the list holds no more pages than those around the row.
+//
+// Parameters:
+//   - around: the row the list shows, such as the cursor or the window's first row.
+func (l *List[T]) trim(around int) {
+	size := l.Size()
+	reach := max(keptRows/size, 1)
+
+	if l.Loaded() <= 2*reach+1 {
+		return
+	}
+
+	picked := map[int]struct{}{}
+	for _, row := range l.Selection.Keys() {
+		picked[row/size] = struct{}{}
+	}
+
+	shown, cursor := around/size, l.pos.Cursor/size
+
+	l.Trim(func(index int) bool {
+		_, held := picked[index]
+
+		return held || max(index-shown, shown-index) <= reach || max(index-cursor, cursor-index) <= 1
+	})
 }

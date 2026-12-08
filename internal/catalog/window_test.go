@@ -318,6 +318,45 @@ func TestWindowReset(t *testing.T) {
 	assert.Equal(t, []int{0, 1}, win.Missing(0, testVisible), "the total is unknown again, two pages at a time")
 }
 
+// TestWindowTrim covers dropping loaded pages. The pages kept stay loaded, a dropped page is asked
+// for again, and the listing keeps its length, also while its total is unknown.
+func TestWindowTrim(t *testing.T) {
+	t.Parallel()
+
+	win := loadedWindow(950, 950, 0, 2, 9)
+	require.Equal(t, 3, win.Loaded())
+
+	win.Trim(func(index int) bool { return index == 9 })
+
+	assert.Equal(t, 1, win.Loaded())
+
+	_, ok := win.Row(0)
+	assert.False(t, ok, "a dropped page holds no row")
+
+	_, ok = win.Row(900)
+	assert.True(t, ok)
+
+	length, more := win.Length()
+	assert.Equal(t, 950, length)
+	assert.False(t, more)
+	assert.Equal(t, []int{0}, win.Missing(0, testVisible), "a dropped page is asked for again")
+
+	uncounted := NewWindow[int](DefaultPageSize)
+	require.Equal(t, []int{0, 1}, uncounted.Missing(0, testVisible+DefaultPageSize))
+	uncounted.Store(0, sourcePage(0, 450, TotalUnknown))
+	uncounted.Store(1, sourcePage(1, 450, TotalUnknown))
+	uncounted.Trim(func(int) bool { return false })
+
+	length, more = uncounted.Length()
+	assert.Equal(t, 200, length, "the rows that loaded count once their pages are dropped")
+	assert.True(t, more)
+
+	uncounted.Reset()
+
+	length, _ = uncounted.Length()
+	assert.Zero(t, length)
+}
+
 // TestWindowRow covers row lookups. Rows on loaded pages are found, including a short last page.
 // The rows before the start, on a page not loaded yet and past the end are not loaded.
 func TestWindowRow(t *testing.T) {

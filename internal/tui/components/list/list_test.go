@@ -352,3 +352,45 @@ func TestFollow(t *testing.T) {
 	l.Land(&PageMsg[int]{Err: errPage, Key: "a", Page: catalog.Page[int]{}, Index: 0, Gen: 2}, 2)
 	require.ErrorIs(t, l.Err(), errPage)
 }
+
+// TestTrim covers a listing scrolled from end to end: the list keeps the rows within 5,000 of what
+// shows, the cursor's rows and the rows the user picked, and drops the rest. A dropped row loads
+// again once the list shows it, and the listing keeps its length.
+func TestTrim(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	l := newList(100_000, 10, &asked)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+
+	l.Point(150)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	l.SelectKey("t")
+
+	l.ScrollTo(20_050, 10)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	l.Point(20_050)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+
+	for first := 0; first < 100_000; first += 500 {
+		l.ScrollTo(first, 10)
+		landAll(t, l, 1, l.Load(t.Context(), 1))
+	}
+
+	assert.LessOrEqual(t, len(slices.Collect(l.All())), 2*keptRows+500, "about 5,000 rows on each side of what shows")
+	assert.Equal(t, "100,000", l.Count())
+
+	for row, kept := range map[int]bool{150: true, 20_050: true, 99_005: true, 50_000: false, 3_000: false} {
+		_, ok := l.Row(row)
+		assert.Equal(t, kept, ok, "row %d", row)
+	}
+
+	assert.Equal(t, []int{150}, l.Picked(), "the picked row stays loaded")
+
+	l.ScrollTo(50_000, 10)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+
+	_, ok := l.Row(50_000)
+	assert.True(t, ok, "a dropped row loads again once the list shows it")
+}
