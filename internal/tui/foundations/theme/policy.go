@@ -114,7 +114,7 @@ func policy() []Rule {
 //
 // Returns:
 //   - *Theme: the adjusted copy, or a copy of the theme when every pair passes.
-//   - [][Adjustment]: the changes, in policy order.
+//   - []Adjustment: the changes, in policy order.
 func Adjust(t *Theme) (*Theme, []Adjustment) {
 	adjusted := &Theme{colors: maps.Clone(t.colors), ID: t.ID, Name: t.Name, Appearance: t.Appearance}
 
@@ -248,7 +248,7 @@ func (t *Theme) meets(rules []Rule) bool {
 //   - changes: the changes so far.
 //
 // Returns:
-//   - [][Adjustment]: the changes, with the background's.
+//   - []Adjustment: the changes, with the background's.
 func (t *Theme) moveFill(rule Rule, changes []Adjustment) []Adjustment {
 	before, ok := t.ratio(rule)
 	if !ok || before >= rule.Min {
