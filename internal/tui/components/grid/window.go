@@ -31,7 +31,7 @@ func (g *State) ScrollTo(to scrollbar.To, rows *list.List[catalog.Album]) bool {
 		return false
 	}
 
-	g.hold(int(math.Round(float64(to.First)/cardHeight)), rows.Bound())
+	g.hold(int(math.Round(float64(to.First)/cardHeight)), rows)
 
 	return true
 }
@@ -46,23 +46,26 @@ func (g *State) Wheel(key string, rows *list.List[catalog.Album]) {
 
 	switch key {
 	case keymap.Up:
-		g.hold(top-1, rows.Bound())
+		g.hold(top-1, rows)
 	case keymap.Down:
-		g.hold(top+1, rows.Bound())
+		g.hold(top+1, rows)
 	default:
 		// Only up and down scroll the card rows.
 	}
 }
 
 // hold shows the card rows from one card row, within the card rows there are, whether or not they
-// show the cursor.
+// show the cursor. It scrolls the rows' own window to the first card shown, so the rows load
+// around the cards in view and not around the cursor.
 //
 // Parameters:
 //   - top: the first card row to show.
-//   - bound: how many cards there are, as [catalog.Window.Bound] gives it.
-func (g *State) hold(top, bound int) {
-	g.top = max(min(top, paging.CardRows(bound, g.size.cols)-g.size.rows), 0)
+//   - rows: the rows the grid shows.
+func (g *State) hold(top int, rows *list.List[catalog.Album]) {
+	g.top = max(min(top, paging.CardRows(rows.Bound(), g.size.cols)-g.size.rows), 0)
 	g.free = true
+
+	rows.ScrollTo(g.top*g.size.cols, g.Visible())
 }
 
 // shownTop returns the first card row a grid of a size shows. A window a scrollbar or the wheel
