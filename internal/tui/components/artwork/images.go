@@ -4,6 +4,7 @@
 package artwork
 
 import (
+	"context"
 	"fmt"
 	"image"
 	"image/color"
@@ -13,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 )
@@ -215,6 +217,49 @@ func (a *Artwork) release() tea.Cmd {
 	}
 
 	return tea.Raw(deletes)
+}
+
+// loadCover loads a tile's cover and draws it into the tile. A tile that shows a kitty graphics
+// image sends the PNG file the art cache keeps of its cover as it is, when that file is the
+// tile's own picture. Nothing is decoded or drawn for such a tile. Any other cover is loaded as
+// pixels and drawn.
+//
+// Parameters:
+//   - ctx: bounds the load.
+//   - loader: loads the covers.
+//   - src: the album's source.
+//   - key: the tile.
+//   - size: the picture the cover is loaded for, in pixels, or the zero point for the album's
+//     whole cover.
+//   - id: the image ID, for kitty graphics.
+//   - term: where gofi runs.
+//
+// Returns:
+//   - *Tile: the tile.
+//   - string: the kitty graphics upload, or "".
+//   - error: the failure to load the cover or to encode it.
+func loadCover(
+	ctx context.Context, loader CoverLoader, src source.ArtFetcher, key *tileKey, size image.Point, id graphics.ID,
+	term graphics.Terminal,
+) (*Tile, string, error) {
+	if key.protocol == graphics.Kitty && size != (image.Point{}) {
+		file, err := loader.Picture(ctx, src, key.source, key.album, size)
+		if err != nil {
+			return nil, "", err //nolint:wrapcheck // The loader's failure says what it is.
+		}
+
+		upload, ok := graphics.UploadPicture(id, file, size, key.size.Cols, key.size.Rows, term)
+		if ok {
+			return &Tile{ink: inkOf(id, key.profile), sixel: "", cells: nil, size: key.size, image: id}, upload, nil
+		}
+	}
+
+	img, err := loader.Load(ctx, src, key.source, key.album, size)
+	if err != nil {
+		return nil, "", err //nolint:wrapcheck // The loader's failure says what it is.
+	}
+
+	return paintCover(img, key, id, term)
 }
 
 // paintCover draws a loaded cover into its tile. For blocks it draws half-block cells. Otherwise

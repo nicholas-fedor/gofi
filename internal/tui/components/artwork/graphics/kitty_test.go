@@ -173,6 +173,75 @@ func TestUploadInTmux(t *testing.T) {
 	assertUpload(t, chunks(t, upload, true), 42, img)
 }
 
+// TestUploadPicture covers a PNG file sent as it is:
+//   - an opaque file of the placement's size goes in chunks that join into the same bytes, placed
+//     virtually over the tile's cells under the image's ID.
+//   - inside tmux each chunk passes through on its own.
+//   - a file that fits one chunk says nothing of chunks.
+//   - a file of another size, one that is not opaque and bytes that are no PNG image have to be
+//     drawn first.
+func TestUploadPicture(t *testing.T) {
+	t.Parallel()
+
+	encode := func(img image.Image) []byte {
+		var file bytes.Buffer
+
+		require.NoError(t, png.Encode(&file, img))
+
+		return file.Bytes()
+	}
+	joined := func(cmds []chunk) []byte {
+		var data strings.Builder
+
+		for _, cmd := range cmds {
+			data.WriteString(cmd.payload)
+		}
+
+		raw, err := base64.StdEncoding.DecodeString(data.String())
+		require.NoError(t, err)
+
+		return raw
+	}
+
+	img := picture(160, 160)
+	file := encode(img)
+	size := image.Pt(160, 160)
+
+	for _, muxed := range []bool{false, true} {
+		upload, ok := UploadPicture(0x123456, file, size, 16, 8, Terminal{Tmux: muxed, Hidden: false})
+		require.True(t, ok)
+
+		cmds := chunks(t, upload, muxed)
+		assertUpload(t, cmds, 0x123456, img)
+		assert.Equal(t, file, joined(cmds), "the file's own bytes are sent")
+		assert.Contains(t, cmds[len(cmds)-1].opts, "m=0", "the last chunk says none follow")
+	}
+
+	plain := image.NewRGBA(image.Rect(0, 0, 160, 160))
+	for i := 3; i < len(plain.Pix); i += 4 {
+		plain.Pix[i] = 0xFF
+	}
+
+	upload, ok := UploadPicture(7, encode(plain), size, 16, 8, Terminal{Tmux: false, Hidden: false})
+	require.True(t, ok)
+
+	one := chunks(t, upload, false)
+	require.Len(t, one, 1, "a plain picture fits one chunk")
+	assert.NotContains(t, one[0].opts, "m=")
+
+	_, ok = UploadPicture(7, file, image.Pt(144, 152), 16, 8, Terminal{Tmux: false, Hidden: false})
+	assert.False(t, ok, "a file of another size is drawn first")
+
+	seeThrough := picture(160, 160)
+	seeThrough.Pix[3] = 0x80
+
+	_, ok = UploadPicture(7, encode(seeThrough), size, 16, 8, Terminal{Tmux: false, Hidden: false})
+	assert.False(t, ok, "a file that is not opaque is drawn first")
+
+	_, ok = UploadPicture(7, []byte("no image"), size, 16, 8, Terminal{Tmux: false, Hidden: false})
+	assert.False(t, ok)
+}
+
 // TestDelete covers deleting an image and its data quietly, and passing the delete through tmux.
 func TestDelete(t *testing.T) {
 	t.Parallel()

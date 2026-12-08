@@ -4,9 +4,14 @@
 package artwork
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
 	"slices"
 	"strings"
 	"testing"
@@ -122,7 +127,7 @@ func localFetcher(src source.ArtFetcher) func(string) source.ArtFetcher {
 //   - a: the covers.
 //   - key: the tile.
 func awaited(a *Artwork, key tileKey) {
-	a.pending[key] = loading{cancel: func() {}, serial: 0, sent: false}
+	a.pending[key] = loading{cancel: func() {}, serial: 0}
 }
 
 // TestArtworkLoad covers a load. It marks its tile in flight. It loads the cover from the
@@ -147,7 +152,6 @@ func TestArtworkLoad(t *testing.T) {
 	assert.Equal(t, a.gen, msg.gen)
 	assert.Equal(t, cellTile(render.Render(coverstest.Quadrants(), nowViewSize.Cols, nowViewSize.Rows, render.TrueColor, panelColor)),
 		msg.tile)
-	assert.Empty(t, msg.upload)
 	assert.Zero(t, msg.image)
 	assert.Equal(t, []string{"local/" + coverstest.CoverRef}, covers.Loads)
 	assert.Equal(t, []source.ArtFetcher{src}, covers.Srcs)
@@ -182,7 +186,7 @@ func TestArtworkLand(t *testing.T) {
 
 	awaited(a, drawn)
 
-	assert.True(t, taken(a.land(&coverMsg{err: nil, tile: tile, upload: "", key: drawn, gen: a.gen, image: 0})))
+	assert.True(t, a.land(&coverMsg{err: nil, tile: tile, key: drawn, gen: a.gen, image: 0}))
 	assert.NotContains(t, a.pending, drawn)
 
 	kept, ok := a.memo.get(drawn)
@@ -192,7 +196,7 @@ func TestArtworkLand(t *testing.T) {
 	bare := memoKey(2)
 	awaited(a, bare)
 
-	assert.True(t, taken(a.land(&coverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: bare, gen: a.gen, image: 0})))
+	assert.True(t, a.land(&coverMsg{err: source.ErrNoArt, tile: nil, key: bare, gen: a.gen, image: 0}))
 
 	_, ok = a.memo.get(bare)
 	assert.True(t, ok, "an album without a cover is not asked again")
@@ -203,7 +207,7 @@ func TestArtworkLand(t *testing.T) {
 	failed := memoKey(4)
 	awaited(a, failed)
 
-	assert.True(t, taken(a.land(&coverMsg{err: errOffline, tile: nil, upload: "", key: failed, gen: a.gen, image: 0})))
+	assert.True(t, a.land(&coverMsg{err: errOffline, tile: nil, key: failed, gen: a.gen, image: 0}))
 
 	_, ok = a.memo.get(failed)
 	assert.False(t, ok, "a failed load keeps no tile")
@@ -220,7 +224,7 @@ func TestArtworkLand(t *testing.T) {
 	left := memoKey(5)
 	a.images.live[7] = true
 
-	assert.True(t, taken(a.land(&coverMsg{err: nil, tile: tile, upload: "", key: left, gen: a.gen, image: 7})))
+	assert.True(t, a.land(&coverMsg{err: nil, tile: tile, key: left, gen: a.gen, image: 7}))
 
 	_, ok = a.memo.get(left)
 	assert.False(t, ok, "a load the frame stopped waiting for keeps no tile")
@@ -231,7 +235,7 @@ func TestArtworkLand(t *testing.T) {
 
 	a.bump()
 
-	assert.False(t, taken(a.land(&coverMsg{err: nil, tile: tile, upload: "", key: stale, gen: old, image: 0})))
+	assert.False(t, a.land(&coverMsg{err: nil, tile: tile, key: stale, gen: old, image: 0}))
 
 	_, ok = a.memo.get(stale)
 	assert.False(t, ok, "a stale tile is dropped")
@@ -239,13 +243,16 @@ func TestArtworkLand(t *testing.T) {
 
 // TestArtworkKittyLoad covers loading a kitty graphics tile:
 //   - its key carries the terminal's cell size, or a default one before the terminal gives it.
-//   - the load takes an image ID and uploads the image when it lands.
-//   - a stale or failed load gives its ID back.
+//   - the load takes an image ID and comes back as a raw message, which prints as the image's
+//     upload. The tile is in flight until the program has written it, and drawn once it has.
+//   - an image written for an older generation is deleted from the terminal.
+//   - a failed load gives its ID back.
 //   - a screen of 256 colors with every 8-bit ID in use loads nothing.
 func TestArtworkKittyLoad(t *testing.T) {
 	t.Parallel()
 
-	a := truecolorArt(t, coverstest.Known())
+	covers := coverstest.Known()
+	a := truecolorArt(t, covers)
 	a.gfx.protocol = graphics.Kitty
 	src := sourcemocks.NewMockArtFetcher(t)
 
@@ -257,22 +264,18 @@ func TestArtworkKittyLoad(t *testing.T) {
 	key, _ = a.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	assert.Equal(t, graphics.Size{Width: 9, Height: 19}, key.cell)
 
-	msg, isCover := a.load(key, src, image.Point{})().(coverMsg)
-	require.True(t, isCover)
-	require.NoError(t, msg.err)
-	require.NotZero(t, msg.image)
-	assert.Contains(t, a.images.live, msg.image)
-
-	write, kept := a.land(&msg)
-	require.True(t, kept)
-
-	raw, isRaw := write().(tea.RawMsg)
+	raw, isRaw := a.load(key, src, image.Point{})().(tea.RawMsg)
 	require.True(t, isRaw)
-	assert.Equal(t, msg.upload, fmt.Sprint(raw.Msg), "the program writes the image's sequence")
+
+	sent, isUpload := raw.Msg.(upload)
+	require.True(t, isUpload)
+	require.NotZero(t, sent.tile.image)
+	assert.Contains(t, a.images.live, sent.tile.image)
+	assert.Contains(t, fmt.Sprint(raw.Msg), "\x1b_G", "the program writes the image's sequence")
 
 	_, drawn := a.memo.get(key)
 	assert.False(t, drawn, "the tile is not drawn before its image is written")
-	assert.True(t, a.pending[key].sent, "and stays in flight until then")
+	assert.Contains(t, a.pending, key, "and stays in flight until then")
 
 	_, taken := a.Update(raw)
 	require.True(t, taken, "the written image comes back to the covers")
@@ -284,13 +287,24 @@ func TestArtworkKittyLoad(t *testing.T) {
 	staleKey := key
 	staleKey.size = cardSize
 
-	stale, _ := a.load(staleKey, src, image.Point{})().(coverMsg)
-	require.NotZero(t, stale.image)
+	stale, _ := a.load(staleKey, src, image.Point{})().(tea.RawMsg)
+	old, _ := stale.Msg.(upload)
+	require.NotZero(t, old.tile.image)
 	a.bump()
 
-	_, kept = a.land(&stale)
-	assert.False(t, kept)
-	assert.NotContains(t, a.images.live, stale.image, "a stale load gives its ID back")
+	_, taken = a.Update(stale)
+	require.True(t, taken)
+	assert.NotContains(t, a.images.live, old.tile.image, "an image of an older generation gives its ID back")
+	assert.Contains(t, a.images.gone, old.tile.image, "and is deleted from the terminal")
+
+	key, _ = a.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
+	covers.Err = errOffline
+
+	failed, isCover := a.load(key, src, image.Point{})().(coverMsg)
+	require.True(t, isCover)
+	require.NotZero(t, failed.image)
+	assert.True(t, a.land(&failed))
+	assert.NotContains(t, a.images.live, failed.image, "a failed load gives its ID back")
 
 	narrow := truecolorArt(t, coverstest.Known())
 	narrow.depth(colorprofile.ANSI256)
@@ -303,6 +317,56 @@ func TestArtworkKittyLoad(t *testing.T) {
 	key, _ = narrow.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	assert.Nil(t, narrow.load(key, src, image.Point{}), "no 8-bit ID is free")
 	assert.NotContains(t, narrow.pending, key)
+}
+
+// TestLoadCoverPicture covers the cover of a kitty graphics tile that the art cache keeps as the
+// tile's own picture. The cache's PNG file is sent as it is, and no pixels are loaded. A file of
+// another size has its pixels loaded and drawn. So does every tile drawn from the whole cover.
+func TestLoadCoverPicture(t *testing.T) {
+	t.Parallel()
+
+	card := TileSize{Cols: 16, Rows: 8}
+	exact := image.NewRGBA(image.Rect(0, 0, 160, 160))
+	draw.Draw(exact, exact.Bounds(), image.NewUniform(color.RGBA{R: 200, G: 40, B: 40, A: 255}), image.Point{}, draw.Src)
+
+	covers := coverstest.Known()
+	covers.Covers["exact"] = exact
+
+	a := kittyArt(t, covers)
+	src := sourcemocks.NewMockArtFetcher(t)
+
+	key, ok := a.key(source.LocalKey, "exact", card, panelColor)
+	require.True(t, ok)
+	require.Equal(t, image.Pt(160, 160), key.picture())
+
+	var file bytes.Buffer
+	require.NoError(t, png.Encode(&file, exact))
+
+	raw, isRaw := a.load(key, src, key.picture())().(tea.RawMsg)
+	require.True(t, isRaw)
+	assert.Contains(t, fmt.Sprint(raw.Msg), base64.StdEncoding.EncodeToString(file.Bytes())[:64],
+		"the cache's file is sent as it is")
+	assert.Equal(t, []string{"local/exact"}, covers.Pictures)
+	assert.Empty(t, covers.Loads, "no pixels are loaded")
+
+	other, _ := a.key(source.LocalKey, coverstest.CoverRef, card, panelColor)
+
+	_, isRaw = a.load(other, src, other.picture())().(tea.RawMsg)
+	require.True(t, isRaw)
+	assert.Equal(t, []string{"local/" + coverstest.CoverRef}, covers.Loads, "a file of another size is drawn first")
+
+	_, isRaw = a.load(key, src, image.Point{})().(tea.RawMsg)
+	require.True(t, isRaw)
+	assert.Equal(t, []string{"local/exact", "local/" + coverstest.CoverRef}, covers.Pictures,
+		"a tile drawn from the whole cover asks for no file")
+	assert.Len(t, covers.Loads, 2)
+
+	covers.Err = errOffline
+	delete(a.pending, key)
+
+	failed, isCover := a.load(key, src, key.picture())().(coverMsg)
+	require.True(t, isCover)
+	require.ErrorIs(t, failed.err, errOffline)
 }
 
 // TestFetch covers loading the covers a frame shows:
@@ -372,12 +436,6 @@ func TestFetchCancelsLeftTiles(t *testing.T) {
 	}, covers.Loads, "the tile loads once a frame shows it again")
 	require.NoError(t, covers.CtxErrs[len(covers.CtxErrs)-1])
 	assert.Empty(t, a.pending)
-
-	sent := memoKey(9)
-	a.pending[sent] = loading{cancel: func() {}, serial: 0, sent: true}
-
-	a.keepLoading(map[tileKey]struct{}{})
-	assert.Contains(t, a.pending, sent, "a tile whose image is on its way to the terminal stays in flight")
 }
 
 // TestFetchAhead covers a tile the frame does not show yet, such as a card a scroll would bring

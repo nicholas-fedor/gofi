@@ -78,6 +78,15 @@ func (c boardCovers) Load(
 	return c.cover, nil
 }
 
+// Picture returns no file, since the style test draws cells.
+//
+// Returns:
+//   - []byte: nil.
+//   - error: [source.ErrNoArt].
+func (c boardCovers) Picture(context.Context, source.ArtFetcher, string, string, image.Point) ([]byte, error) {
+	return nil, source.ErrNoArt
+}
+
 // cutRows returns the part of each row inside box.
 //
 // The rows hold one cell per rune.

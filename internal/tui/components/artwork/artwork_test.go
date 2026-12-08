@@ -212,7 +212,7 @@ func TestArtworkDepth(t *testing.T) {
 
 			a := newArt(t, coverstest.Known())
 			first := a.ctx
-			a.pending[memoKey(1)] = loading{cancel: func() {}, serial: 0, sent: false}
+			a.pending[memoKey(1)] = loading{cancel: func() {}, serial: 0}
 
 			a.depth(tt.profile)
 			assert.Equal(t, tt.want, a.profile)
@@ -240,7 +240,7 @@ func TestArtworkReattach(t *testing.T) {
 
 	a := truecolorArt(t, coverstest.Known())
 	first, gen := a.ctx, a.gen
-	a.pending[memoKey(1)] = loading{cancel: func() {}, serial: 0, sent: false}
+	a.pending[memoKey(1)] = loading{cancel: func() {}, serial: 0}
 	a.gfx.settled, a.gfx.mode = true, graphics.ParseMode("sixel")
 	a.waits[coverAlbum{source: "local", album: "a"}] = time.Now()
 	a.ShowSixels(sixelPictures())
@@ -415,16 +415,16 @@ func TestTake(t *testing.T) {
 	awaited(a, memoKey(1))
 	awaited(a, memoKey(2))
 
-	assert.True(t, taken(a.Update(coverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: memoKey(1), gen: gen, image: 0})))
+	assert.True(t, taken(a.Update(coverMsg{err: source.ErrNoArt, tile: nil, key: memoKey(1), gen: gen, image: 0})))
 	assert.Empty(t, logs.String(), "an album without a cover is not a failure")
 
-	assert.True(t, taken(a.Update(coverMsg{err: errOffline, tile: nil, upload: "", key: memoKey(2), gen: gen, image: 0})))
+	assert.True(t, taken(a.Update(coverMsg{err: errOffline, tile: nil, key: memoKey(2), gen: gen, image: 0})))
 	assert.Contains(t, logs.String(), "could not load a cover")
 	assert.Contains(t, logs.String(), errOffline.Error())
 
 	logs.Reset()
 
-	assert.True(t, taken(a.Update(coverMsg{err: errOffline, tile: nil, upload: "", key: memoKey(3), gen: gen - 1, image: 0})))
+	assert.True(t, taken(a.Update(coverMsg{err: errOffline, tile: nil, key: memoKey(3), gen: gen - 1, image: 0})))
 	assert.Empty(t, logs.String(), "a stale failure is dropped unlogged")
 
 	assert.False(t, taken(a.Update(tea.WindowSizeMsg{Width: 80, Height: 24})))

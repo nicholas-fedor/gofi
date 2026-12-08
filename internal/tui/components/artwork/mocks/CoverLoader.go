@@ -136,3 +136,89 @@ func (_c *MockCoverLoader_Load_Call) RunAndReturn(run func(ctx context.Context, 
 	_c.Call.Return(run)
 	return _c
 }
+
+// Picture provides a mock function for the type MockCoverLoader
+func (_mock *MockCoverLoader) Picture(ctx context.Context, src source.ArtFetcher, key string, album string, size image.Point) ([]byte, error) {
+	ret := _mock.Called(ctx, src, key, album, size)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Picture")
+	}
+
+	var r0 []byte
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, source.ArtFetcher, string, string, image.Point) ([]byte, error)); ok {
+		return returnFunc(ctx, src, key, album, size)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, source.ArtFetcher, string, string, image.Point) []byte); ok {
+		r0 = returnFunc(ctx, src, key, album, size)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]byte)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, source.ArtFetcher, string, string, image.Point) error); ok {
+		r1 = returnFunc(ctx, src, key, album, size)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockCoverLoader_Picture_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Picture'
+type MockCoverLoader_Picture_Call struct {
+	*mock.Call
+}
+
+// Picture is a helper method to define mock.On call
+//   - ctx context.Context
+//   - src source.ArtFetcher
+//   - key string
+//   - album string
+//   - size image.Point
+func (_e *MockCoverLoader_Expecter) Picture(ctx any, src any, key any, album any, size any) *MockCoverLoader_Picture_Call {
+	return &MockCoverLoader_Picture_Call{Call: _e.mock.On("Picture", ctx, src, key, album, size)}
+}
+
+func (_c *MockCoverLoader_Picture_Call) Run(run func(ctx context.Context, src source.ArtFetcher, key string, album string, size image.Point)) *MockCoverLoader_Picture_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 source.ArtFetcher
+		if args[1] != nil {
+			arg1 = args[1].(source.ArtFetcher)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 image.Point
+		if args[4] != nil {
+			arg4 = args[4].(image.Point)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+		)
+	})
+	return _c
+}
+
+func (_c *MockCoverLoader_Picture_Call) Return(bytes []byte, err error) *MockCoverLoader_Picture_Call {
+	_c.Call.Return(bytes, err)
+	return _c
+}
+
+func (_c *MockCoverLoader_Picture_Call) RunAndReturn(run func(ctx context.Context, src source.ArtFetcher, key string, album string, size image.Point) ([]byte, error)) *MockCoverLoader_Picture_Call {
+	_c.Call.Return(run)
+	return _c
+}

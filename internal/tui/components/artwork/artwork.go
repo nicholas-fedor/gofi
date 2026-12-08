@@ -39,6 +39,20 @@ type CoverLoader interface {
 	//   - [image.Image]: the cover, which the caller must not change.
 	//   - error: [source.ErrNoArt] for an album without a cover, or the failure to load it.
 	Load(ctx context.Context, src source.ArtFetcher, key, album string, size image.Point) (image.Image, error)
+	// Picture returns the cover Load returns, as the PNG file the art cache keeps of it.
+	//
+	// Parameters:
+	//   - ctx: bounds the wait.
+	//   - src: the album's source.
+	//   - key: the source's key, such as "local" or "subsonic:3".
+	//   - album: the album's Ref in its source.
+	//   - size: the picture the cover is drawn in, in pixels, or the zero point for the whole
+	//     cover.
+	//
+	// Returns:
+	//   - []byte: the PNG file, which the caller must not change.
+	//   - error: [source.ErrNoArt] for an album without a cover, or the failure to load it.
+	Picture(ctx context.Context, src source.ArtFetcher, key, album string, size image.Point) ([]byte, error)
 }
 
 // Artwork holds the covers the TUI draws in its art tiles. It keeps:
@@ -270,9 +284,9 @@ func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case coverMsg:
-		write, _ := a.land(&msg)
+		a.land(&msg)
 
-		return write, true
+		return nil, true
 	case tea.RawMsg:
 		return nil, a.show(msg)
 	default:

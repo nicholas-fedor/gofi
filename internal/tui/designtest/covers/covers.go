@@ -4,9 +4,12 @@
 package covers
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"image"
 	"image/color"
+	"image/png"
 	"strings"
 	"testing"
 	"time"
@@ -40,6 +43,9 @@ type Loader struct {
 	// Sizes records the picture in pixels each load asked for, or the zero point for the whole
 	// cover, in order.
 	Sizes []image.Point
+	// Pictures records each call for a cover's PNG file as its source key, a slash and its album
+	// ref, in order.
+	Pictures []string
 }
 
 // Album refs the cover tests play and list.
@@ -87,6 +93,46 @@ func (f *Loader) Load(
 	return img, nil
 }
 
+// Picture returns an album's cover as a PNG file, whatever the size asked for, and records the
+// call. A caller that needs the file at the picture's own size loads the pixels when it is not.
+//
+// Parameters:
+//   - ctx: ends the call.
+//   - src: the album's source.
+//   - key: the source's key.
+//   - album: the album's ref.
+//   - size: the picture in pixels.
+//
+// Returns:
+//   - []byte: the cover as a PNG file.
+//   - error: the loader's failure, ctx's end, or [source.ErrNoArt] for an album without a cover.
+func (f *Loader) Picture(ctx context.Context, _ source.ArtFetcher, key, album string, _ image.Point) ([]byte, error) {
+	f.Pictures = append(f.Pictures, key+"/"+album)
+
+	err := ctx.Err()
+	if err != nil {
+		return nil, err //nolint:wrapcheck // The fake hands back the context's end, as a loader does.
+	}
+
+	if f.Err != nil {
+		return nil, f.Err
+	}
+
+	img, ok := f.Covers[album]
+	if !ok {
+		return nil, source.ErrNoArt
+	}
+
+	var file bytes.Buffer
+
+	err = png.Encode(&file, img)
+	if err != nil {
+		return nil, fmt.Errorf("encode cover: %w", err)
+	}
+
+	return file.Bytes(), nil
+}
+
 // Known returns a loader that knows the cover of Massive Attack's Mezzanine.
 //
 // The cover is the one [Quadrants] returns.
@@ -96,7 +142,7 @@ func (f *Loader) Load(
 func Known() *Loader {
 	return &Loader{
 		Err: nil, Covers: map[string]image.Image{CoverRef: Quadrants()}, Loads: nil, Srcs: nil, CtxErrs: nil,
-		Sizes: nil,
+		Sizes: nil, Pictures: nil,
 	}
 }
 

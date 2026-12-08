@@ -4,8 +4,12 @@
 package graphics
 
 import (
+	"bytes"
+	"encoding/base64"
 	"fmt"
 	"image"
+	"image/color"
+	"image/png"
 	"math"
 	"strconv"
 	"strings"
@@ -65,19 +69,13 @@ func (id ID) RGBA() (r, g, b, a uint32) {
 func Upload(id ID, img image.Image, cols, rows int, term Terminal) (string, error) {
 	var out strings.Builder
 
-	var chunk func(string) string
+	opts := placed(id, cols, rows)
+
+	opts.Chunk = true
 
 	if term.Tmux {
-		chunk = passthrough
+		opts.ChunkFormatter = passthrough
 	}
-
-	// The options are set one by one, leaving the rest zero, since the struct keeps a
-	// deprecated field a literal would have to name.
-	var opts kitty.Options
-
-	opts.Action, opts.Quiet, opts.ID = kitty.TransmitAndPut, 1, int(id)
-	opts.Format, opts.Transmission, opts.Chunk, opts.ChunkFormatter = kitty.PNG, kitty.Direct, true, chunk
-	opts.Columns, opts.Rows, opts.VirtualPlacement = cols, rows, true
 
 	err := kitty.EncodeGraphics(&out, img, &opts)
 	if err != nil {
@@ -85,6 +83,64 @@ func Upload(id ID, img image.Image, cols, rows int, term Terminal) (string, erro
 	}
 
 	return out.String(), nil
+}
+
+// UploadPicture returns the sequences that send a PNG file to the terminal as it is, as a kitty
+// graphics image under an ID with a virtual placement over cols by rows cells. Nothing is decoded
+// or drawn for it. It reports false for a file that has to be drawn first, which is any but an
+// opaque PNG image of exactly the placement's size in pixels. The terminal would fit an image of
+// another size into the cells in its own way, and would show the cells through an image that is
+// not opaque.
+//
+// Parameters:
+//   - id: the image's ID.
+//   - file: the PNG file.
+//   - size: the size of the placement in the terminal's pixels.
+//   - cols: the width of the placement in cells.
+//   - rows: the height of the placement in cells.
+//   - term: where gofi runs.
+//
+// Returns:
+//   - string: the sequences, to write to the terminal as they are.
+//   - bool: whether the file is sent as it is.
+func UploadPicture(id ID, file []byte, size image.Point, cols, rows int, term Terminal) (string, bool) {
+	if !fills(file, size) {
+		return "", false
+	}
+
+	var out strings.Builder
+
+	opts := placed(id, cols, rows)
+	payload := base64.StdEncoding.EncodeToString(file)
+
+	for start := 0; start < len(payload); start += kitty.MaxChunkSize {
+		end := min(start+kitty.MaxChunkSize, len(payload))
+
+		// The first chunk carries the image's options, and each later one repeats only that the
+		// terminal answers a failure alone.
+		keys := []string{"q=1"}
+		if start == 0 {
+			keys = opts.Options()
+		}
+
+		switch {
+		case end < len(payload):
+			keys = append(keys, "m=1")
+		case start > 0:
+			keys = append(keys, "m=0")
+		default:
+			// An image in one chunk says nothing of chunks.
+		}
+
+		seq := ansi.KittyGraphics([]byte(payload[start:end]), keys...)
+		if term.Tmux {
+			seq = passthrough(seq)
+		}
+
+		out.WriteString(seq)
+	}
+
+	return out.String(), true
 }
 
 // Delete returns the sequence that deletes a kitty graphics image and frees its data, passed
@@ -117,4 +173,42 @@ func Delete(id ID, term Terminal) string {
 //   - string: the cell's text.
 func Placeholder(row, col int) string {
 	return string(kitty.Placeholder) + string(kitty.Diacritic(row)) + string(kitty.Diacritic(col))
+}
+
+// placed returns the options of an image the terminal stores under an ID as a PNG image sent in
+// the sequence itself, with a virtual placement over cols by rows cells. The terminal answers
+// only a failure.
+//
+// Parameters:
+//   - id: the image's ID.
+//   - cols: the width of the placement in cells.
+//   - rows: the height of the placement in cells.
+//
+// Returns:
+//   - kitty.Options: the options.
+func placed(id ID, cols, rows int) kitty.Options {
+	// The options are set one by one, leaving the rest zero, since the struct keeps a
+	// deprecated field a literal would have to name.
+	var opts kitty.Options
+
+	opts.Action, opts.Quiet, opts.ID = kitty.TransmitAndPut, 1, int(id)
+	opts.Format, opts.Transmission = kitty.PNG, kitty.Direct
+	opts.Columns, opts.Rows, opts.VirtualPlacement = cols, rows, true
+
+	return opts
+}
+
+// fills reports whether a file is an opaque PNG image of exactly a placement's size, which the
+// terminal shows as the placement's picture without fitting it or showing the cells through it.
+//
+// Parameters:
+//   - file: the file.
+//   - size: the size of the placement in the terminal's pixels.
+//
+// Returns:
+//   - bool: whether the file is the placement's picture as it is.
+func fills(file []byte, size image.Point) bool {
+	cfg, err := png.DecodeConfig(bytes.NewReader(file))
+
+	return err == nil && cfg.Width == size.X && cfg.Height == size.Y && cfg.ColorModel == color.RGBAModel
 }
