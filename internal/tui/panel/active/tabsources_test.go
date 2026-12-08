@@ -159,8 +159,9 @@ func TestTabPlaylists(t *testing.T) {
 	assert.Equal(t, 11, count)
 }
 
-// TestAlbumsSourceSet covers the lineup as the Albums view lists under it: its generation, a
-// new one, the status an outcome gives a source, and a source's album count.
+// TestAlbumsSourceSet covers the lineup as the Albums view lists under it: its generation, the
+// one the lineup starts after it, the status an outcome gives a source, and a source's album
+// count.
 //
 // The local files list three albums.
 func TestAlbumsSourceSet(t *testing.T) {
@@ -175,7 +176,7 @@ func TestAlbumsSourceSet(t *testing.T) {
 	set := sources.ForTab(sourcelist.CountAlbums, nil, "")
 
 	_, gen := set.Generation()
-	set.Bump()
+	sources.Bump()
 
 	_, after := set.Generation()
 	assert.Equal(t, gen+1, after)

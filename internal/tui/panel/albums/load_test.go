@@ -284,7 +284,7 @@ func TestPageReports(t *testing.T) {
 
 			page := listingPage(library.AlbumListing(source.LocalKey, 150), 0, tt.total)
 			cmd, ok := s.Update(pageMsg{
-				Err: tt.err, Key: tt.key, Page: page, Index: 0, Gen: gen,
+				Err: tt.err, Key: tt.key, Page: page, Index: 0, Gen: gen, Run: s.albums.Run(),
 			})
 
 			require.True(t, ok)

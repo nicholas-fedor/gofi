@@ -94,9 +94,9 @@ func (s *State) listFavorites() tea.Cmd {
 // the artist's albums while the artist filter is set. The choice stays for the session, and every
 // album of the source lists again in place of its favorites alone. Choosing the order in use
 // again runs it the other way, where the source lists it so, and another order runs its own way
-// first. When the order in use or its direction changes,
-// the active source is listed again from the top in a new generation, as a source switch does.
-// The new generation cancels the requests made in the order before it. The artist filter stays.
+// first. When the order in use or its direction changes, the active source is listed again from
+// the top, which ends the requests made in the order before it. The artist filter stays, and so do
+// the other views' listings.
 //
 // Parameters:
 //   - chosen: the chosen order.
@@ -280,12 +280,12 @@ func (s *State) withFocused(start func(ctx context.Context, items []queue.Item) 
 	}, start)
 }
 
-// listAgain lists the active source again from the top in a new generation.
+// listAgain lists the active source again from the top, as in another order. The pages asked for
+// before it are dropped as they land.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.
 func (s *State) listAgain() tea.Cmd {
-	s.rt.Lineup.Bump()
 	s.Show()
 
 	return s.load()

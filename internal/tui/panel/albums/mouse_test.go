@@ -54,7 +54,7 @@ func TestClick(t *testing.T) {
 	require.True(t, ok)
 	settle(t, s, cmd)
 	assert.Equal(t, catalog.SortName, s.order.inUse(s.artist))
-	assert.Equal(t, uint64(2), lineup.gen)
+	assert.Equal(t, uint64(1), lineup.gen, "a new order stays in its generation")
 
 	cmd, ok = s.Click("other")
 	assert.False(t, ok)

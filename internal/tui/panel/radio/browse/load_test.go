@@ -69,6 +69,7 @@ func TestStationBrowseLand(t *testing.T) {
 
 	assert.Nil(t, r.bs.land(&pageMsg{
 		Err: errDirectory, Key: "", Page: catalog.Page[directory.Station]{}, Index: 0, Gen: r.bs.gen,
+		Run: r.bs.results.Run(),
 	}))
 	require.ErrorIs(t, r.bs.results.Err(), errDirectory)
 	assert.Nil(t, r.bs.move(keymap.Down), "a failed listing asks nothing more")

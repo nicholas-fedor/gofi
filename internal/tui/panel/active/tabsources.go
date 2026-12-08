@@ -83,11 +83,6 @@ func (t *TabSources) Albums(key string) (int, bool) {
 	return t.sources.follower.Total(key)
 }
 
-// Bump starts a new generation and cancels the requests of the current one.
-func (t *TabSources) Bump() {
-	t.sources.Bump()
-}
-
 // Choices returns the sources a source menu offers: every source that lists albums, artists and
 // tracks, each with how many albums it holds as far as gofi has counted. The sources that keep
 // playlists alone are left out, by their [source.Connection.PlaylistsOnly] flag.

@@ -229,7 +229,7 @@ func TestSortChoose(t *testing.T) {
 		assert.Equal(t, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortName},
 			lastQuery(t, files.AlbumsBrowser))
 		assert.Contains(t, r.Frame(), "Local ▾ · Name ▾")
-		require.Error(t, files.ctxs[asked-1].Err(), "the order lists in a new generation")
+		require.Error(t, files.ctxs[asked-1].Err(), "the order ends the requests of the listing before it")
 		assert.False(t, files.generationEnded(t))
 
 		r.Press("ctrl+o")
@@ -393,5 +393,36 @@ func TestRandomSample(t *testing.T) {
 		assert.Zero(t, lastQuery(t, server.AlbumsBrowser).Offset)
 		require.Error(t, server.ctxs[asked-1].Err(), "ctrl+r draws the sample in a new generation")
 		assert.False(t, server.generationEnded(t))
+	})
+}
+
+// TestSortKeepsOtherTabs covers a new order of the albums leaving the other views' listings as
+// they are: the Tracks view keeps its cursor on its track across the Albums view listing again.
+func TestSortKeepsOtherTabs(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		tracks := &library.TracksBrowser{
+			Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+			Queries: nil, Total: library.TracksTotal,
+		}
+
+		srcs := rig.Over(tracks)
+		srcs[0].Sorts = index.NewConnection(nil).Sorts
+
+		r := rig.New(t, &rig.Config{Sources: srcs})
+		r.Size(120, 36)
+
+		r.Press(panelview.TabTracks.Key(), keymap.Down, keymap.Down, keymap.Down)
+		require.Equal(t, 3, listCursor(t, r, "Tracks"))
+
+		asked := len(tracks.Queries)
+
+		r.Press(panelview.TabAlbums.Key(), "ctrl+o", "j", "enter")
+		require.Contains(t, r.Frame(), "sort Name ▾")
+
+		r.Press(panelview.TabTracks.Key())
+		assert.Equal(t, 3, listCursor(t, r, "Tracks"), "the tracks stay where they were")
+		assert.Len(t, tracks.Queries, asked, "and are not asked for again")
 	})
 }

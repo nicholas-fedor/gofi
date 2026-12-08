@@ -179,6 +179,32 @@ func (s *State) landTracks(msg *tracksMsg) {
 	s.trackList.Show(s.rows, len(s.tracks))
 }
 
+// listAlbums lists the picked artist's albums from the top, in the order the Albums tab keeps for
+// one artist's albums. It picks no album and empties the Tracks column.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages of albums, or nil when no artist is picked.
+func (s *State) listAlbums() tea.Cmd {
+	_, gen := s.rt.Lineup.Generation()
+
+	s.album.drop()
+	s.clearTracks()
+
+	var pager list.Pager[catalog.Album]
+
+	s.ordered = s.albumOrder()
+
+	if s.artist.ref != "" {
+		pager = view.AlbumPager(s.browser, catalog.AlbumQuery{
+			Artist: s.artist.ref, Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: s.ordered, Reversed: false,
+		})
+	}
+
+	s.albums.Reset(pickKey(s.artists.Key(), s.artist.seq), gen, pager, s.paging)
+
+	return s.loadAlbums()
+}
+
 // loadAlbums asks for the pages of the picked artist's albums missing around the album cursor,
 // under the artist pick's context.
 //
@@ -259,23 +285,11 @@ func (s *State) pickArtist() tea.Cmd {
 		return nil
 	}
 
-	ctx, gen := s.rt.Lineup.Generation()
+	ctx, _ := s.rt.Lineup.Generation()
 
 	s.artist.choose(ctx, ref)
-	s.album.drop()
-	s.clearTracks()
 
-	var pager list.Pager[catalog.Album]
-
-	if ref != "" {
-		pager = view.AlbumPager(s.browser, catalog.AlbumQuery{
-			Artist: ref, Genre: "", Decade: 0, Offset: 0, Limit: 0, Sort: s.albumOrder(), Reversed: false,
-		})
-	}
-
-	s.albums.Reset(pickKey(s.artists.Key(), s.artist.seq), gen, pager, s.paging)
-
-	return s.loadAlbums()
+	return s.listAlbums()
 }
 
 // renew lists the source again in place under the current generation, after its listing changed

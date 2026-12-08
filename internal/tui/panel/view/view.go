@@ -116,8 +116,10 @@ type Relist int
 // of, as a desktop list selects them.
 type Pick int
 
-// ListingMsg tells every view that the active source's listing starts over in a new generation,
-// and why, so a view that lists the active source while its tab is hidden lists it again.
+// ListingMsg tells every view that the active source's listing starts over, and why, so a view
+// that lists the active source while its tab is hidden lists it again. A dropped artist filter
+// starts the Albums view's listing over in the generation it was in. Every other reason comes with
+// a new generation.
 type ListingMsg struct {
 	// Why is why the listing starts over.
 	Why Relist

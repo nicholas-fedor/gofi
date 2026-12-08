@@ -380,12 +380,12 @@ func TestLineupByKey(t *testing.T) {
 	assert.False(t, set.Lists("gone"))
 	assert.True(t, set.Lists("s2"))
 	assert.False(t, set.Activate("gone"))
-	assert.True(t, set.Activate("s0"), "the active source starts a new generation")
+	assert.True(t, set.Activate("s0"), "the active source stays in its generation")
 	assert.True(t, set.Activate("s2"))
 	assert.Equal(t, 2, set.position())
 
 	_, after := set.Generation()
-	assert.Equal(t, gen+2, after)
+	assert.Equal(t, gen+1, after, "another source starts a new generation")
 }
 
 // position returns where the active source sits in display order.

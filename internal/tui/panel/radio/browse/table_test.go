@@ -197,7 +197,9 @@ func asking(t *testing.T, bs *Browser) {
 //   - index: the page's place in the listing.
 //   - page: the page.
 func deliver(bs *Browser, index int, page catalog.Page[directory.Station]) {
-	bs.results.Land(&list.PageMsg[directory.Station]{Err: nil, Key: "", Page: page, Index: index, Gen: bs.gen}, bs.gen)
+	bs.results.Land(&list.PageMsg[directory.Station]{
+		Err: nil, Key: "", Page: page, Index: index, Gen: bs.gen, Run: bs.results.Run(),
+	}, bs.gen)
 }
 
 // fail fails one page of Browse's listing, as the page of its query.
@@ -208,6 +210,7 @@ func deliver(bs *Browser, index int, page catalog.Page[directory.Station]) {
 func fail(bs *Browser, index int) {
 	bs.results.Land(&list.PageMsg[directory.Station]{
 		Err: errDirectory, Key: "", Page: catalog.Page[directory.Station]{}, Index: index, Gen: bs.gen,
+		Run: bs.results.Run(),
 	}, bs.gen)
 }
 

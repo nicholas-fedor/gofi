@@ -38,12 +38,17 @@ type PageMsg[T any] struct {
 	Index int
 	// Gen is the generation of the source set the page was asked for in.
 	Gen uint64
+	// Run counts the listings the list had asked pages for before the page's own, so a page of the
+	// listing before a new order or filter is dropped.
+	Run uint64
 }
 
 // List is a paged listing of one source under one generation: the rows that have loaded, the
 // cursor and the first visible row. Its pages load outside the update loop and come back as the
 // message its view wraps each [PageMsg] in, so no other view takes them. A page of another source
-// or generation is dropped, so the pages of an old listing never land in a new one.
+// or generation is dropped, and so is one asked for before the list started its rows over. So the
+// pages of an old listing never land in a new one, and a view lists again, as in another order,
+// without a new generation.
 //
 // It holds no lock, so only the update loop may use it.
 type List[T any] struct {
@@ -53,6 +58,9 @@ type List[T any] struct {
 	// pages land only through Load and Land.
 	*catalog.Window[T]
 
+	// asking bounds the requests of the pages this listing asked for, within the generation's
+	// context they were first asked under. It is nil while no page of this listing was asked for.
+	asking context.Context //nolint:containedctx // The listing's requests end together when its rows start over.
 	// pager asks for a page, or is nil while the listing lists nothing.
 	pager Pager[T]
 	// wrap makes the view's own message of a page.
@@ -60,6 +68,8 @@ type List[T any] struct {
 	// held reports whether a row is the one the cursor goes back to once it loads, after Refresh
 	// emptied the rows. It is nil while the cursor waits for no row.
 	held func(row *T) bool
+	// stop ends asking, or is nil.
+	stop context.CancelFunc
 	// Selection is the rows the user picked.
 	//
 	// The views read it and clear it. The list's keys and clicks pick the rows, since they move the
@@ -72,6 +82,9 @@ type List[T any] struct {
 	// paging is how the listed source's listings load: the rows a page holds and whether the
 	// source answers from this computer.
 	paging catalog.Paging
+	// run counts the listings the list has asked pages for before this one, which each page asked
+	// for carries.
+	run uint64
 	// rows is how many rows show at once, or 0 before the first resize.
 	rows int
 	// trail is how many rows follow the listing's last row once its end is known, which the
@@ -105,6 +118,9 @@ func New[T any](wrap func(page PageMsg[T]) tea.Msg) *List[T] {
 		gen:       0,
 		paging:    catalog.Paging{Rows: 0, Local: false},
 		held:      nil,
+		run:       0,
+		asking:    nil,
+		stop:      nil,
 	}
 }
 
@@ -128,6 +144,11 @@ func (l *List[T]) Count() string {
 //   - pager: asks the source for a page, or nil for a source that lists none.
 //   - pages: how the source's listings load.
 func (l *List[T]) Follow(key string, gen uint64, pager Pager[T], pages catalog.Paging) {
+	// The requests of another generation ended with it, and their pages are dropped by it.
+	if gen != l.gen {
+		l.endRequests()
+	}
+
 	l.key, l.gen, l.pager = key, gen, pager
 	l.page(pages)
 }
@@ -151,15 +172,6 @@ func (l *List[T]) Gen() uint64 {
 	return l.gen
 }
 
-// Holding reports whether the cursor still waits for the row [List.Refresh] held, so the row under
-// it is not yet the one it settles on.
-//
-// Returns:
-//   - bool: whether the cursor waits for its row.
-func (l *List[T]) Holding() bool {
-	return l.held != nil
-}
-
 // Key returns the key of the source listed.
 //
 // Returns:
@@ -169,7 +181,8 @@ func (l *List[T]) Key() string {
 }
 
 // Land takes in a page of the listing, as the current generation of the source set sees it. A
-// page of another source or generation, or any page while the listing lists nothing, is dropped.
+// page of another source or generation, one asked for before the rows started over, or any page
+// while the listing lists nothing, is dropped.
 // A page that failed marks the listing failed from its first row. A page that loaded keeps the
 // cursor within the rows now known, and puts it back on the row [List.Refresh] held once the page
 // holds that row.
@@ -181,7 +194,7 @@ func (l *List[T]) Key() string {
 // Returns:
 //   - bool: whether the page was the listing's, so the caller acts on its outcome.
 func (l *List[T]) Land(msg *PageMsg[T], gen uint64) bool {
-	if l.pager == nil || msg.Gen != gen || msg.Gen != l.gen || msg.Key != l.key {
+	if l.pager == nil || msg.Gen != gen || msg.Gen != l.gen || msg.Key != l.key || msg.Run != l.run {
 		return false
 	}
 
@@ -302,28 +315,6 @@ func (l *List[T]) Near() iter.Seq[T] {
 	}
 }
 
-// Refresh lists the same listing again in place under a generation, as after the source's rows
-// changed behind the view. It empties the rows and keeps the cursor and the window where they
-// are. The cursor goes back to the row it was on once that row loads among the rows around it,
-// since rows added or removed before it move it by a few rows. It drops the rows the user picked,
-// which are kept by their place in the listing.
-//
-// Parameters:
-//   - gen: the current generation of the source set.
-//   - same: reports whether a loaded row is the one the cursor was on.
-func (l *List[T]) Refresh(gen uint64, same func(held, row *T) bool) {
-	l.held = nil
-
-	if row, ok := l.Focused(); ok {
-		l.held = func(other *T) bool { return same(&row, other) }
-	}
-
-	l.gen = gen
-
-	l.Selection.Clear()
-	l.Window.Reset()
-}
-
 // Reset starts a new listing of a source under a generation: it empties the rows, drops the rows
 // the user picked and puts the cursor on the first one.
 //
@@ -338,25 +329,17 @@ func (l *List[T]) Reset(key string, gen uint64, pager Pager[T], pages catalog.Pa
 
 	l.Selection.Clear()
 	l.Window.Reset()
+	l.startOver()
 	l.page(pages)
 }
 
-// ask returns the command that asks the source for one page of the listing.
-//
-// Parameters:
-//   - ctx: the generation's context, which bounds the request.
-//   - index: the index of the page, which the answer carries.
+// Run returns the count each page asked for now carries: how many listings the list had asked
+// pages for before this one.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers the view's message of the page.
-func (l *List[T]) ask(ctx context.Context, index int) tea.Cmd {
-	gen, key, pager, size, wrap := l.gen, l.key, l.pager, l.Size(), l.wrap
-
-	return func() tea.Msg {
-		page, err := pager(ctx, index*size, size)
-
-		return wrap(PageMsg[T]{Err: err, Key: key, Page: page, Index: index, Gen: gen})
-	}
+//   - uint64: the count.
+func (l *List[T]) Run() uint64 {
+	return l.run
 }
 
 // page takes how the source's listings load. A page size other than the window's empties the
@@ -369,21 +352,6 @@ func (l *List[T]) page(pages catalog.Paging) {
 
 	if pages.PageRows() != l.Size() {
 		l.Window = catalog.NewWindow[T](pages.PageRows())
+		l.startOver()
 	}
-}
-
-// rejoin puts the cursor back on the row Refresh held, once a loaded row is that row.
-func (l *List[T]) rejoin() {
-	if l.held == nil {
-		return
-	}
-
-	index, ok := l.Find(l.held)
-	if !ok {
-		return
-	}
-
-	l.held = nil
-
-	l.Point(index)
 }

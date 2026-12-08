@@ -12,9 +12,10 @@ import (
 )
 
 // Sources holds which of the TUI's sources is active and the generation of the requests made for
-// it, over the [sourcelist.Follower] that holds the sources. A source switch or a refresh starts
-// a new generation, which cancels the requests of the one before it. Answers that come back for
-// an old generation are stale.
+// it, over the [sourcelist.Follower] that holds the sources. A source switch, a refresh or a
+// listing that changed behind the views starts a new generation, which cancels the requests of
+// the one before it. Answers that come back for an old generation are stale. A view that lists
+// the active source again on its own, as in another order, stays in the generation.
 //
 // Sources holds no lock, so only the update loop may use it. Work that runs outside the
 // loop takes the generation's context and number with it, and hands its outcome back to the
@@ -51,9 +52,9 @@ func NewSources(ctx context.Context, follower *sourcelist.Follower) *Sources {
 	return &Sources{parent: ctx, ctx: genCtx, cancel: cancel, follower: follower, index: 0, gen: 1}
 }
 
-// Activate makes the source with key active and starts a new generation, even when that source
-// is active already, so a new listing of it, such as one artist's albums, cancels the requests
-// of the listing before it.
+// Activate makes the source with key active. Another source than the active one starts a new
+// generation. The active one stays in its generation, so a new listing of it in one view, such as
+// one artist's albums, leaves the other views' listings as they are.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -66,8 +67,10 @@ func (s *Sources) Activate(key string) bool {
 		return false
 	}
 
-	s.index = index
-	s.Bump()
+	if index != s.index {
+		s.index = index
+		s.Bump()
+	}
 
 	return true
 }

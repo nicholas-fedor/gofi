@@ -435,3 +435,28 @@ func TestArtistsPick(t *testing.T) {
 	chosen.drop()
 	assert.ErrorIs(t, chosen.ctx.Err(), context.Canceled)
 }
+
+// TestArtistsOpenInNewAlbumOrder covers the view opening again after the Albums tab chose another
+// order for one artist's albums. The artists stay as they are, and the picked artist's albums list
+// again from the top in that order.
+func TestArtistsOpenInNewAlbumOrder(t *testing.T) {
+	t.Parallel()
+
+	s, _, files := artistsBoardState(t)
+	artistRow, artists, albums := s.artists.Cursor(), len(files.ArtistQueries), len(files.AlbumQueries)
+
+	settleArtists(t, s, openActive(s))
+	assert.Len(t, files.AlbumQueries, albums, "the same order lists nothing again")
+
+	s.albumOrder = func() catalog.AlbumSort { return catalog.SortName }
+
+	settleArtists(t, s, openActive(s))
+
+	assert.Len(t, files.ArtistQueries, artists, "the artists are not asked for again")
+	assert.Equal(t, artistRow, s.artists.Cursor())
+	require.Greater(t, len(files.AlbumQueries), albums)
+	assert.Equal(t, catalog.AlbumQuery{
+		Artist: "artist-14", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortName,
+	}, files.AlbumQueries[len(files.AlbumQueries)-1])
+	assert.Zero(t, s.albums.Cursor(), "the albums list from the top")
+}

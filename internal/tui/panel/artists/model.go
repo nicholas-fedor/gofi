@@ -84,6 +84,8 @@ type State struct {
 	trackList paging.Position
 	// paging is how the listed source's listings load.
 	paging catalog.Paging
+	// ordered is the order the Albums column lists the picked artist's albums in.
+	ordered catalog.AlbumSort
 	// rows is how many list rows each column shows.
 	rows int
 	// focus is the column the keys move in.
@@ -123,7 +125,8 @@ func New(rt *view.Runtime, order func() catalog.AlbumSort) *State {
 		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
 		pickers: menu.Pickers{}, order: menu.NewOrder(catalog.ArtistName),
 		source: "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0, Free: false}, rows: 0,
-		focus: paneArtists, tracksDone: false,
+		ordered: order(),
+		focus:   paneArtists, tracksDone: false,
 	}
 
 	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
@@ -171,10 +174,12 @@ func (s *State) Help() keymap.Group {
 // Open lists the active source, with the panel's menus closed. A listing from another source or an
 // older generation is dropped first, such as one from before a source switch or a refresh. The
 // cursors then go back to the top and the Artists column takes the focus. Otherwise the listing
-// stays as it is. No active source lists nothing.
+// stays as it is, but for the picked artist's albums, which list again from the top once the
+// Albums tab has chosen another order for one artist's albums. No active source lists nothing.
 //
 // Returns:
-//   - tea.Cmd: the commands for the pages of artists missing around the cursor, or nil.
+//   - tea.Cmd: the commands for the pages of artists missing around the cursor and for the picked
+//     artist's albums in a new order, or nil.
 func (s *State) Open() tea.Cmd {
 	s.pickers.Close()
 
@@ -185,6 +190,11 @@ func (s *State) Open() tea.Cmd {
 
 	if _, gen := s.rt.Lineup.Generation(); gen != s.artists.Gen() || src.Key != s.artists.Key() {
 		s.reset(&src, gen)
+	}
+
+	// The Albums tab chose another order for one artist's albums while this view was away.
+	if s.artist.ref != "" && s.ordered != s.albumOrder() {
+		return tea.Batch(s.loadArtists(), s.listAlbums())
 	}
 
 	return s.loadArtists()

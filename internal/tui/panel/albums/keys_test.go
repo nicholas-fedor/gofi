@@ -224,7 +224,8 @@ func TestDetailSourceKeys(t *testing.T) {
 }
 
 // TestSortBy covers choosing an order:
-//   - a new order lists the active source again from the top in a new generation.
+//   - a new order lists the active source again from the top, in the same generation, so the
+//     other views keep their listings.
 //   - the order in use does nothing.
 //   - an artist's albums keep an order of their own.
 //   - an order the source does not offer lists as the most recently added.
@@ -237,7 +238,7 @@ func TestSortBy(t *testing.T) {
 
 	settle(t, s, s.sortBy(catalog.SortName))
 
-	assert.Equal(t, uint64(2), lineup.gen, "a new order starts a new generation")
+	assert.Equal(t, uint64(1), lineup.gen, "a new order stays in its generation")
 	assert.Equal(t, 0, s.albums.Cursor())
 	assert.Equal(t, catalog.SortName, s.order.inUse(s.artist))
 	require.NotEmpty(t, files.Queries)
@@ -248,7 +249,7 @@ func TestSortBy(t *testing.T) {
 
 	settle(t, s, s.sortBy(catalog.SortPlays))
 	assert.Equal(t, catalog.SortAdded, s.order.inUse(s.artist), "an order the source does not offer lists as recently added")
-	assert.Equal(t, uint64(3), lineup.gen)
+	assert.Equal(t, uint64(1), lineup.gen)
 
 	s.filter(listedArtist{Ref: "ar-1", Name: "Air"})
 	assert.Nil(t, s.sortBy(catalog.SortYear), "an artist's albums list by year already")
@@ -278,7 +279,7 @@ func TestSortByFlips(t *testing.T) {
 	settle(t, s, s.sortBy(catalog.SortYear))
 	assert.True(t, s.order.reversed(s.artist), "the order in use runs the other way")
 	assert.True(t, files.Queries[len(files.Queries)-1].Reversed)
-	assert.Equal(t, uint64(3), lineup.gen)
+	assert.Equal(t, uint64(1), lineup.gen)
 
 	settle(t, s, s.sortBy(catalog.SortYear))
 	assert.False(t, s.order.reversed(s.artist), "and back")
@@ -308,7 +309,7 @@ func TestListFavorites(t *testing.T) {
 	settle(t, s, s.listFavorites())
 
 	assert.True(t, s.listsFavorites())
-	assert.Equal(t, uint64(2), lineup.gen)
+	assert.Equal(t, uint64(1), lineup.gen)
 	assert.Nil(t, s.listFavorites(), "the favorites list already")
 
 	length, _ := s.albums.Length()

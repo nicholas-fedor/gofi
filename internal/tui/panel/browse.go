@@ -265,8 +265,7 @@ func (p *Panel) showPlaying(st *playback.State) tea.Cmd {
 	return p.GoTo(view.TabQueue)
 }
 
-// leaveArtist drops the artist filter and lists every album of the active source again, in a new
-// generation.
+// leaveArtist drops the artist filter and lists every album of the active source again.
 //
 // When the search the artist was opened from still holds its results, the Search view shows them
 // again with the results in focus, over the albums that load under it.
@@ -274,8 +273,6 @@ func (p *Panel) showPlaying(st *playback.State) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the full list.
 func (p *Panel) leaveArtist() tea.Cmd {
-	p.sources.Bump()
-
 	listed := p.tabs.PartsAll(view.ListingMsg{Why: view.Unfiltered})
 
 	if p.cover.Search().Holds() {

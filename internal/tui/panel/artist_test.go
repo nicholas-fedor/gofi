@@ -217,8 +217,8 @@ func TestArtistViewBack(t *testing.T) {
 		assert.NotContains(t, r.Lines()[0], library.AlbumsArtist)
 		assert.NotContains(t, r.Lines()[0], "gofi › Search")
 		assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: catalog.DefaultPageSize}}, files.Queries[queries:])
-		assert.False(t, files.generationEnded(t), "the full list asks in a generation of its own")
-		require.Error(t, files.ctxs[queries-1].Err(), "leaving the artist starts a new generation")
+		assert.False(t, files.generationEnded(t), "the full list asks under requests of its own")
+		require.Error(t, files.ctxs[queries-1].Err(), "leaving the artist ends the requests of its listing")
 
 		text := r.Frame()
 		assert.Contains(t, text, "gofi › Albums      / Search artists")

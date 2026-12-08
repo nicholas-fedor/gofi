@@ -375,9 +375,9 @@ func TestArtistsAlbumOrder(t *testing.T) {
 		r.Put(&srcs[0])
 		r.Press(keymap.Esc)
 
-		// A new order starts a new generation, which lists the artists again.
+		// The Artists view kept its place, so the cursor moves on to the third artist.
 		assert.Equal(t, catalog.AlbumQuery{
-			Artist: "artist-1", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortAdded,
+			Artist: "artist-2", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortAdded,
 		}, listed(), "the local files keep no play counts")
 	})
 }
