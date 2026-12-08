@@ -244,15 +244,13 @@ tasks:
         fi
 
   prose:
-    desc: "Check the hand-written Markdown with Vale"
-    # The configuration also has rules for the comments in Go sources. Run vale on a Go file to
-    # apply them.
+    desc: "Check the hand-written Markdown and the comments in Go sources with Vale"
     preconditions:
       - sh: command -v vale
         msg: "prose: vale is not installed, see https://vale.sh/docs/install"
     cmds:
       - task: prose:sync
-      - git ls-files -co --exclude-standard -z '*.md' | xargs -0 vale
+      - git ls-files -co --exclude-standard -z '*.md' '*.go' | xargs -0 {{.NICE}} vale
 
   prose:sync:
     desc: "Download the style packages and the Go grammar the Vale configuration names, or again with --force"

@@ -59,7 +59,7 @@ task e2e
 5. `test`: every package with the race detector, and a gate of 80% total coverage.
 6. `lint`: `go mod tidy -diff`, golangci-lint with `build/golangci-lint/golangci-lint.yaml`, and betteralign. It must report 0 issues.
 7. `qmllint`: lints the Plasma widget's QML with Qt 6 `qmllint` on Linux.
-8. `prose`: checks the hand-written Markdown with Vale.
+8. `prose`: checks the hand-written Markdown and the comments in Go sources with Vale.
 9. `policy-check`: fails on a broken repository policy, such as a hand-written file over 400 lines or a doc link to an unexported name.
 10. `vuln`: govulncheck.
 
@@ -80,7 +80,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task mocks`            | Regenerates the mockery mocks                                                              |
 | `task generate`         | Regenerates the built-in themes and the docs site's theme colours from `design/tokens.json` |
 | `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures                     |
-| `task prose`            | Checks the hand-written Markdown with [Vale](https://vale.sh)                              |
+| `task prose`            | Checks the hand-written Markdown and the Go comments with [Vale](https://vale.sh)          |
 | `task bench`            | Runs the benchmarks                                                                        |
 | `task fuzz`             | Runs each fuzz target for 30 seconds, or `FUZZTIME`                                        |
 | `task release:snapshot` | Builds every release artifact locally, without signing or publishing                       |
@@ -88,7 +88,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 
 Run `task docs` after any change to a command's description, arguments, examples or flags, and commit the regenerated pages. `task test` fails while the committed pages differ from what the command tree generates. Run `task mocks` after changing an interface. Never edit the generated mocks, themes or CLI pages by hand.
 
-`task prose` downloads Vale's style packages into `build/vale/styles/` on its first run. The configuration is `.vale.ini`. gofi's own rules are in `build/vale/styles/Overrides/`, and the words it accepts are in `build/vale/styles/config/vocabularies/`. Each rule the configuration turns off has its reason beside it.
+`task prose` downloads Vale's style packages into `build/vale/styles/` on its first run. The configuration is `.vale.ini`. gofi's own rules are in `build/vale/styles/Overrides/`, and the words it accepts are in `build/vale/styles/config/vocabularies/`. Each rule the configuration turns off has its reason beside it. The comments in Go sources are read as Markdown. In them, the name that labels an item of a `Parameters:` or `Returns:` list is left alone, and so is a literal value in straight quotes.
 
 The documentation site in `docs/` is a Hugo site with the Hextra theme, pulled in as a Hugo module, so building it needs Hugo and Go. `hugo server --source docs` previews it, and `hugo --source docs` builds it into `docs/public/`.
 
