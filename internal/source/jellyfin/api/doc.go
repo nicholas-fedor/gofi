@@ -3,6 +3,6 @@
 
 // Package api is the client of the Jellyfin server API, with its wire types.
 //
-// Login trades the user's password for an access token, which is all gofi keeps. Requests carry
-// the token in the Authorization header, never in the URL. Errors never carry it.
+// Login trades the user's password for an access token, which is all gofi keeps. Requests send
+// the token in the Authorization header, never in the URL. Errors never contain it.
 package api

@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
-// keeps each run fast.
+// maxFuzzBody is the largest response body the fuzz target reads. It is larger than every seed
+// and small enough for each run to be fast.
 const maxFuzzBody = 1 << 16
 
 // FuzzDecode feeds arbitrary bytes to the response decoder as a listing, as any server can send.
@@ -18,7 +18,7 @@ const maxFuzzBody = 1 << 16
 // It checks that a failure says the answer is not Jellyfin's, and that the items of a listing it
 // decodes give their details without a panic.
 //
-// The seed corpus holds an album listing, a track listing with its streams, a stream whose
+// The seed corpus has an album listing, a track listing with its streams, a stream whose
 // bitrate is at the edge of an int, an empty listing, and bodies that are not listings.
 func FuzzDecode(f *testing.F) {
 	for _, seed := range []string{

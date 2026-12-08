@@ -31,8 +31,8 @@ func (s *server) Lyrics(ctx context.Context, track *catalog.Track) (catalog.Lyri
 
 	switch {
 	case errors.Is(err, api.ErrNotFound):
-		// The server answers an item without lyrics as it answers an item it does not have, so the
-		// item's user data tells the two apart.
+		// The server sends the same response for an item without lyrics as for an item it does not
+		// have. The item's user data tells the two apart.
 		_, err = s.client.UserData(ctx, s.userID, track.Ref)
 		if err != nil {
 			return catalog.Lyrics{}, source.UnknownTrack(err, api.ErrNotFound)

@@ -144,7 +144,7 @@ func (p pasted) Link(_ context.Context, raw string) ([]catalog.Track, int, error
 //   - the source in its place once it is signed in again.
 //   - the next one once it is removed.
 //   - never one that could not be built.
-//   - a link it cannot read, which names the link.
+//   - a link it cannot read, whose failure includes the link's place.
 func TestRegistryLinks(t *testing.T) {
 	t.Parallel()
 

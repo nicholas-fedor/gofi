@@ -36,8 +36,8 @@ const (
 // Returns:
 //   - sortBy: the SortBy parameter.
 //   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
-//   - err: [catalog.ErrUnsupportedSort] for a value that names no order, or the random order run
-//     the other way.
+//   - err: [catalog.ErrUnsupportedSort] for a value that is not an order, or the random order
+//     run the other way.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func albumOrder(page *catalog.AlbumQuery) (sortBy, sortOrder string, err error) {
@@ -95,7 +95,7 @@ func artistOrder(page *catalog.ArtistQuery) (sortBy, sortOrder string, err error
 // Returns:
 //   - sortBy: the SortBy parameter.
 //   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
-//   - err: [catalog.ErrUnsupportedSort] for a value that names no order.
+//   - err: [catalog.ErrUnsupportedSort] for a value that is not an order.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func trackOrder(page *catalog.TrackQuery) (sortBy, sortOrder string, err error) {
@@ -131,7 +131,7 @@ func trackOrder(page *catalog.TrackQuery) (sortBy, sortOrder string, err error) 
 // Returns:
 //   - sortBy: the SortBy parameter.
 //   - sortOrder: the SortOrder parameter, one direction for each SortBy field.
-//   - err: [catalog.ErrUnsupportedSort] for a value that names no order.
+//   - err: [catalog.ErrUnsupportedSort] for a value that is not an order.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func albumSortFields(sort catalog.AlbumSort) (sortBy, sortOrder string, err error) {

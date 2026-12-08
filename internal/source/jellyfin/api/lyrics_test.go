@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/jellyfintest"
 )
 
-// TestLyrics covers reading an item's lyrics: synced lines in ticks with an offset, unsynced
-// lines without a start, and a 404 for an item without lyrics.
+// TestLyrics covers reading an item's lyrics: synced lines in ticks with an offset, lines that
+// are not synced and have no start, and a 404 for an item without lyrics.
 func TestLyrics(t *testing.T) {
 	t.Parallel()
 
@@ -29,7 +29,7 @@ func TestLyrics(t *testing.T) {
 		item string
 		// body is the server's answer.
 		body string
-		// want is the lyrics Lyrics returns.
+		// want is what Lyrics returns.
 		want Lyrics
 	}{
 		{

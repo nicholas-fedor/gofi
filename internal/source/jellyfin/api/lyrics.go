@@ -25,7 +25,7 @@ type Lyrics struct {
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type LyricMetadata struct {
-	// Offset is the lyrics' offset against the audio in ticks of 100 ns.
+	// Offset is the lyrics' offset against the audio in ticks of 100 nanoseconds.
 	Offset *int64 `json:"Offset"`
 	// IsSynced reports whether each line's Start says when it is sung.
 	IsSynced *bool `json:"IsSynced"`
@@ -35,8 +35,8 @@ type LyricMetadata struct {
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type LyricLine struct {
-	// Start is how far into the item the line is sung in ticks of 100 ns, or nil when the lyrics
-	// are not synced.
+	// Start is how far into the item the line is sung in ticks of 100 nanoseconds, or nil when
+	// the lyrics are not synced.
 	Start *int64 `json:"Start"`
 	// Text is the line's words.
 	Text string `json:"Text"`

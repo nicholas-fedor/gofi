@@ -66,9 +66,9 @@ func (f itemFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 	return f.client.FileRange(ctx, f.id, first, last)
 }
 
-// transcodeAt opens an item that is not an MP3 transcoded from offset. A connection that drops
-// or sends nothing for 20 seconds asks for the rest of the transcode from the byte it reached. A
-// server that cannot send it fails the read.
+// transcodeAt opens an item that is not an MP3 transcoded from offset. When the connection drops
+// or sends nothing for 20 seconds, the stream requests the rest of the transcode from the first
+// byte it has not read. A server that cannot send it fails the read.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

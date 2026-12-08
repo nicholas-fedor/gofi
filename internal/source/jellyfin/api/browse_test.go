@@ -110,7 +110,7 @@ func TestAlbums(t *testing.T) {
 		want []string
 		// offset is how many albums come before the page.
 		offset int
-		// limit is the most albums the page holds.
+		// limit is the most albums on the page.
 		limit int
 		// total is how many albums the whole listing holds.
 		total int
@@ -139,7 +139,7 @@ func TestAlbums(t *testing.T) {
 }
 
 // TestAlbumShelves covers browsing the albums by genre and decade: a genre's or a decade's albums
-// ask /Items for its genre or its ten years, /Genres lists the genres the albums carry and
+// ask /Items for its genre or its ten years, /Genres lists the albums' genres and
 // /Items/Filters the years they come from.
 func TestAlbumShelves(t *testing.T) {
 	t.Parallel()
@@ -217,7 +217,7 @@ func TestAlbumsDecode(t *testing.T) {
 // TestAlbumsSorts covers the SortBy and SortOrder each album order sends, for every album and
 // for one album artist. SortName breaks every tie but the random order's. The server sorts an
 // album artist's albums too. The paging and the other parameters stay as the default order
-// sends them. A value that names no order is refused before any request.
+// sends them. A value that is not an order is refused before any request.
 func TestAlbumsSorts(t *testing.T) {
 	t.Parallel()
 
@@ -282,7 +282,7 @@ func TestAlbumsSorts(t *testing.T) {
 }
 
 // TestAlbumTracks covers listing an album's tracks through every folder below it in disc and
-// track order. Each track carries its numbers and artists.
+// track order. Each track has its numbers and artists.
 func TestAlbumTracks(t *testing.T) {
 	t.Parallel()
 
@@ -339,7 +339,7 @@ func TestAlbumTracks(t *testing.T) {
 
 // TestBrowseErrors covers the failures album and track listings report, each naming its
 // listing. They are a refused token, a server error, an item ID the server rejects, a body that
-// is not JSON and a context that has ended. The errors never carry the token.
+// is not JSON and a context that has ended. The errors never contain the token.
 func TestBrowseErrors(t *testing.T) {
 	t.Parallel()
 
@@ -497,8 +497,8 @@ func pagedLibrary(t *testing.T, items []Item) *httptest.Server {
 
 // TestListingQuery covers the exact request each listing sends. The artist listing sends no
 // Recursive, IncludeItemTypes or Fields, since an item type would make the server count every
-// artist's items. The track listing asks for the tracks' genres and not their streams, which
-// the server would look up for every track on the page.
+// artist's items. The track listing requests the tracks' genres and leaves out their streams,
+// which the server would look up for every track on the page.
 func TestListingQuery(t *testing.T) {
 	t.Parallel()
 
@@ -553,7 +553,7 @@ func TestListingQuery(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// One slot for the only request, so the handler never waits on the test.
+			// One slot takes the only request, which the handler sends without waiting on the test.
 			requests := make(chan *url.URL, 1)
 
 			server := jellyfintest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
@@ -581,7 +581,7 @@ func TestListingQuery(t *testing.T) {
 func TestListingPages(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each page, by the positions in the library of the items it holds.
+	// tests lists each page, by the positions in the library of its items.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -589,7 +589,7 @@ func TestListingPages(t *testing.T) {
 		want []int
 		// offset is how many items come before the page.
 		offset int
-		// limit is the most items the page holds.
+		// limit is the most items on the page.
 		limit int
 	}{
 		{name: "first page", want: []int{0, 1}, offset: 0, limit: 2},
@@ -620,8 +620,8 @@ func TestListingPages(t *testing.T) {
 	}
 }
 
-// TestListingEmpty covers an empty library, both as Jellyfin sends it and as a bare object with
-// no items and no total.
+// TestListingEmpty covers an empty library, both as Jellyfin sends it and as a bare object
+// without items or a total.
 func TestListingEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -719,9 +719,9 @@ func TestTracksDecode(t *testing.T) {
 }
 
 // TestListingErrors covers the failures each listing reports, each naming its listing. They are
-// a token the server refuses, a user the server forbids, a missing endpoint, a server error, a
-// body that is not JSON and a context that has ended. A failed listing returns no items and no
-// total, and its error never carries the token.
+// a token the server refuses, a user the server rejects with a 403, a missing endpoint, a server
+// error, a body that is not JSON and a context that has ended. A failed listing's items are
+// empty and its total is 0. Its error does not contain the token.
 func TestListingErrors(t *testing.T) {
 	t.Parallel()
 

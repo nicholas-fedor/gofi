@@ -144,8 +144,8 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 }
 
 // Albums returns one page of the user's albums in the order query.Sort names, one of
-// [AlbumSorts]. When query.Artist is set, the page holds only that album artist's albums, which
-// the server sorts in the same order. A random listing holds one sample, as
+// [AlbumSorts]. When the query's Artist is set, the page has only that album artist's albums,
+// which the server sorts in the same order. A random listing is one sample, as
 // [catalog.SortRandom] describes. The most played order reads each album's own play count.
 //
 // Parameters:
@@ -153,8 +153,8 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 //   - query: the page, whose Artist is an artist's item ID, or "" for every album.
 //
 // Returns:
-//   - catalog.Page[catalog.Album]: the albums, and how many the listing or a random sample
-//     holds.
+//   - catalog.Page[catalog.Album]: the albums, and how many are in the listing or in a random
+//     sample.
 //   - error: [catalog.ErrBadAlbumQuery] or [catalog.ErrUnsupportedSort] before any call, or the call
 //     failure.
 func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
@@ -202,12 +202,12 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	return accounts.KindJellyfin, nil
 }
 
-// Forget drops nothing, since the server answers each listing in one request and keeps no
+// Forget drops nothing, since the server reads each listing in one request and keeps no
 // lookups between requests.
 func (*server) Forget() {}
 
 // Marker returns how many albums and tracks the server holds with the newest of each, which
-// change when music is added or removed. The server names no time its library last changed, so a
+// change when music is added or removed. The server reports no time its library last changed, so a
 // change to the tags of music it already held leaves the marker as it is.
 //
 // Parameters:

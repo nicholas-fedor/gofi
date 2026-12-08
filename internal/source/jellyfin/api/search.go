@@ -22,7 +22,7 @@ type searchCall struct {
 	kind string
 	// path is the API path.
 	path string
-	// limit is the most matches kept, however many the server sends.
+	// limit is the most matches kept of those the server sends.
 	limit int
 }
 
@@ -45,7 +45,7 @@ const searchKinds = 3
 //
 // It sends only the requests of the kinds whose limit is above zero, such as the albums' request
 // alone for a search of albums. It sends those requests at once. The first to fail cancels the
-// others. Its error is the one returned, so the cancellations it causes never hide what went
+// others. Its error is the one returned. The cancellations it causes never hide what went
 // wrong.
 //
 // Parameters:
@@ -153,7 +153,7 @@ func (c *Client) searchAll(ctx context.Context, calls []searchCall) error {
 //   - items: receives the matches.
 //   - kind: names what the request finds, such as albums, for errors.
 //   - itemType: the item type, such as MusicAlbum.
-//   - fields: the extra fields each match carries.
+//   - fields: the extra fields of each match.
 //   - userID: the user whose library is searched.
 //   - term: the search text.
 //   - limit: the most matches.

@@ -18,7 +18,7 @@ import (
 )
 
 // barrier holds requests until a set number of them have arrived, which proves that they were
-// all in flight at the same time.
+// all in flight at once.
 type barrier struct {
 	// all is closed once every request has arrived.
 	all chan struct{}
@@ -42,7 +42,7 @@ const (
 // fails the test instead of stalling it.
 const hangGuard = 10 * time.Second
 
-// newBarrier returns a barrier for want requests.
+// newBarrier returns a barrier for a count of requests.
 //
 // Parameters:
 //   - want: how many requests to wait for.
@@ -118,8 +118,9 @@ func next[T any](t *testing.T, ch <-chan T) T {
 }
 
 // TestSearch covers a search sending one request per kind of match, all three in flight at
-// once. Each request carries the trimmed search text, the limit and the parameters that keep it
-// cheap. The search returns each kind's matches in their own slice.
+// once. Each request has the trimmed search text, the limit and the parameters that turn off the
+// total count, the images and the user data. The search returns each kind's matches in their own
+// slice.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -174,8 +175,8 @@ func TestSearch(t *testing.T) {
 
 // TestSearchFailure covers one request failing while the other two are in flight. The search
 // returns that failure, naming its kind. It cancels the other two rather than waiting for them.
-// Their cancellations stay out of the error, so a caller never mistakes the failure for its own
-// cancellation.
+// Their cancellations stay out of the error. A caller then never mistakes the failure for its
+// own cancellation.
 func TestSearchFailure(t *testing.T) {
 	t.Parallel()
 
@@ -183,7 +184,7 @@ func TestSearchFailure(t *testing.T) {
 	tests := []struct {
 		// want is the error the search should wrap.
 		want error
-		// failing is the kind of the request that fails, which also names the case.
+		// failing is the kind of the request that fails, and the name of the case.
 		failing string
 		// status is the HTTP status the failing request gets.
 		status int

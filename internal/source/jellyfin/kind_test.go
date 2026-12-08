@@ -52,7 +52,7 @@ func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, er
 	return accts, enlisted
 }
 
-// memoryOpener returns an opener of creds.
+// memoryOpener returns an opener of one secrets store.
 //
 // Parameters:
 //   - creds: the store to open.
@@ -189,9 +189,9 @@ func TestKindCheck(t *testing.T) {
 }
 
 // TestKindThroughManager covers the accounts manager signing in to Jellyfin servers. A Quick
-// Connect add names the server Jellyfin, and a password add names the second Jellyfin-2. The
-// token is all that is stored. A sign-in again keeps the server's ID and device. It also covers
-// a refused password and a server that is gone.
+// Connect add gives the server the name Jellyfin, and a password add gives the second the name
+// Jellyfin-2. The token is all that is stored. A sign-in again keeps the server's ID and device.
+// It also covers a refused password and a server that is gone.
 func TestKindThroughManager(t *testing.T) {
 	t.Parallel()
 
@@ -350,8 +350,8 @@ func TestKindConnect(t *testing.T) {
 	require.EqualError(t, conn.Err, "connect den: den: server URL must start with http:// or https://")
 }
 
-// storedFor returns a secrets store that holds fields for acct. It sets acct's Fields to their
-// names, as an add stores them.
+// storedFor returns a secrets store that holds an account's credential fields. It sets the
+// account's Fields to their names, as an add stores them.
 //
 // Parameters:
 //   - t: the test.
@@ -415,7 +415,7 @@ func methodNames(methods []signin.Method) []string {
 
 // TestKindDeclaration covers what a Jellyfin server tells the frontends: a server whose token
 // belongs to its user, the fields and methods an edit takes, and the credential item a sign-in
-// keeps, whose name must never change so the stored token stays readable.
+// keeps, whose name must never change, or the stored token could not be read.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 

@@ -66,8 +66,8 @@ var (
 //   - rawURL: the server address, such as https://jellyfin.example.com.
 //   - deviceID: a stable ID for this gofi, kept with the source.
 //   - token: the access token, or the zero Secret before login.
-//   - client: the HTTP client, usually [httpx.NewClient]. The client keeps a copy from
-//     [httpx.Guard], because requests carry the token, a password or a Quick Connect secret.
+//   - client: the HTTP client, such as one from [httpx.NewClient]. The client keeps a copy from
+//     [httpx.Guard], because requests include the token, a password or a Quick Connect secret.
 //
 // Returns:
 //   - *Client: the client.
@@ -99,7 +99,7 @@ func (c *Client) authorization() string {
 	return header
 }
 
-// do sends one request that asks for JSON and returns the response for the caller to read and
+// do sends one request that accepts JSON and returns the response for the caller to read and
 // close.
 //
 // Parameters:

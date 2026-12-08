@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin/api"
 )
 
-// maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
-// keeps each run fast.
+// maxFuzzBody is the largest response body the fuzz target reads. It is larger than every seed
+// and small enough for each run to be fast.
 const maxFuzzBody = 1 << 16
 
 // FuzzDecode feeds arbitrary bytes to the server as the body of a listing, as any server can
@@ -25,8 +25,8 @@ const maxFuzzBody = 1 << 16
 // albums, playlists and tracks. It checks that every converted track has a ref, a bitrate of at
 // least 0 and gain data a source may give.
 //
-// The seed corpus holds the album, track and search listings of the unit tests. It also holds
-// tracks whose streams hold no audio or a bitrate at the edge of an int. Last, it holds gains
+// The seed corpus has the album, track and search listings of the unit tests. It also has
+// tracks whose streams have no audio or a bitrate at the edge of an int. Last, it has gains
 // past their limits and bodies that are not listings.
 func FuzzDecode(f *testing.F) {
 	for _, seed := range []string{
@@ -103,7 +103,7 @@ func checkTrack(t *testing.T, track *catalog.Track) {
 	}
 }
 
-// plausibleGain reports whether gain data holds only values [audio.NewGain] keeps: a known
+// plausibleGain reports whether gain data has only values [audio.NewGain] keeps: a known
 // gain within 50 dB either way, a known peak above 0 and at most 10, and zero for the rest.
 //
 // Parameters:

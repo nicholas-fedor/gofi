@@ -9,7 +9,7 @@ import (
 )
 
 // OpenRegular opens a file for reading only when it is a regular file. It opens without
-// waiting. So a named pipe or a device is refused rather than holding up the open until
+// waiting. A named pipe or a device is then refused rather than holding up the open until
 // something writes to it. That holds for one in a music folder and for one put in a file's place
 // since the scan.
 //
@@ -29,7 +29,7 @@ func OpenRegular(path string) (*os.File, error) {
 }
 
 // OpenRegularIn opens a file in a folder for reading, confined to the folder. It opens without
-// waiting and keeps the file only when it is a regular file. So a named pipe or a device is
+// waiting and keeps the file only when it is a regular file. A named pipe or a device is then
 // refused rather than holding up the open.
 //
 // Parameters:

@@ -4,5 +4,5 @@
 // Package local is the source of the user's own music folders. It plays the files from the local
 // file system, and it holds the tracks the index keeps of them. Its index package lists and
 // searches the index as a catalog. Its tags package reads the files' tags. Its scan package
-// builds and refreshes the index, and its watch package keeps it current as the folders change.
+// builds and refreshes the index, and its watch package updates it as the folders change.
 package local

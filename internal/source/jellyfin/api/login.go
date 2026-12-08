@@ -115,7 +115,7 @@ func LogIn(
 }
 
 // StartQuickConnect starts a Quick Connect sign-in, whose code the user enters in
-// Jellyfin. No password reaches gofi.
+// Jellyfin. gofi never receives the password.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
@@ -299,7 +299,7 @@ func (c *Client) finishQuickConnect(ctx context.Context, qc *quickConnectCode) (
 }
 
 // initiateQuickConnect starts a Quick Connect sign-in, which the user approves by entering its
-// code in Jellyfin. No password reaches gofi.
+// code in Jellyfin. gofi never receives the password.
 //
 // Parameters:
 //   - ctx: bounds the calls.

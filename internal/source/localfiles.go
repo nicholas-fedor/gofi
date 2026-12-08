@@ -5,7 +5,7 @@ package source
 
 import "time"
 
-// WatchStatus is how the running gofi keeps the music folders current, as the Local card and
+// WatchStatus is how the running gofi follows changes in the music folders, as the Local card and
 // the Settings view's Library section show it.
 type WatchStatus struct {
 	// Folders holds how each music folder is kept current, in the order the settings list them,
@@ -16,12 +16,12 @@ type WatchStatus struct {
 	PollEvery time.Duration
 	// Watching reports whether gofi watches every music folder for changes.
 	Watching bool
-	// Missing reports whether a music folder is missing, such as a share that is not mounted.
-	// Its tracks are kept, and it is checked on a timer until it holds files again.
+	// Missing reports whether a music folder is missing, such as an unmounted share. gofi keeps
+	// its tracks and checks it on a timer until it has files again.
 	Missing bool
 }
 
-// WatchedFolder is how the running gofi keeps one music folder current.
+// WatchedFolder is how the running gofi follows changes in one music folder.
 type WatchedFolder struct {
 	// Root is the music folder, as the local.paths setting holds it.
 	Root string
@@ -36,9 +36,9 @@ type FolderState int
 type ScanResult struct {
 	// Errors holds the first per-file errors.
 	Errors []error
-	// Missing lists folders that could not be opened. It also lists folders that hold nothing at
-	// all while the index holds tracks under them, as the empty mount point of a share that is not
-	// mounted does. It lists folders where a file's read stalled too, as on a share that stopped
+	// Missing lists folders that could not be opened. It also lists folders that are empty while
+	// the index has tracks under them, as the mount point of a share that is not mounted is. It
+	// lists folders where a file's read stalled too, as on a share that stopped
 	// answering. Their tracks are kept, so an unmounted drive does not empty the library.
 	Missing []string
 	// Added is how many tracks the scan added.
@@ -62,14 +62,14 @@ type FileCount struct {
 	Files int
 }
 
-// How a music folder is kept current.
+// The ways gofi follows changes in a music folder.
 const (
 	// FolderWatched is a folder watched for changes.
 	FolderWatched FolderState = iota + 1
 	// FolderPolled is a folder gofi cannot watch, such as one on a network share. gofi checks it
 	// on a timer.
 	FolderPolled
-	// FolderMissing is a folder that is missing, such as a share that is not mounted. Its
-	// tracks are kept, and it is checked on a timer until it holds files again.
+	// FolderMissing is a folder that is missing, such as an unmounted share. gofi keeps its
+	// tracks and checks it on a timer until it has files again.
 	FolderMissing
 )

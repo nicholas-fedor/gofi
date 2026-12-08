@@ -28,7 +28,7 @@ type artistBrowser struct {
 	total int
 }
 
-// The fake stands in for a source's browser.
+// The fake implements a source's browser.
 var _ Browser = (*artistBrowser)(nil)
 
 // errAlbumRefused is the failure the artist browser reports when a test sets it.
@@ -186,7 +186,7 @@ func counted(browser *countedBrowser) *Connection {
 //   - a source that lists albums alone.
 //   - a source whose browser could list artists and tracks, but whose connection declares no
 //     such listing, which counts none.
-//   - a failure naming what it counted.
+//   - a failure that says which listing it was counting.
 func TestCountListings(t *testing.T) {
 	t.Parallel()
 

@@ -44,7 +44,7 @@ func TestAlbumOrderReversed(t *testing.T) {
 }
 
 // TestTrackOrder covers each track order either way: each ends with its tiebreak by name, and run
-// the other way only its first field flips. A value that names no order is refused.
+// the other way only its first field flips. A value that is not an order is refused.
 func TestTrackOrder(t *testing.T) {
 	t.Parallel()
 

@@ -42,7 +42,7 @@ var (
 	// 24-bit FLAC at 96 kHz and 2,304 kbps.
 	fakeFormat = audio.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2304}
 	// fakeGain is the gain data of every track on the fake server: its own normalization
-	// gain and its album's. It holds no peaks, which the server does not send.
+	// gain and its album's. It has no peaks, which the server does not send.
 	fakeGain = audio.Gain{TrackGain: -7.1, AlbumGain: -6.5, TrackGainKnown: true, AlbumGainKnown: true}
 )
 
@@ -51,11 +51,11 @@ var (
 //
 // Parameters:
 //   - t: the test.
-//   - served: what the server holds.
+//   - served: the fake server's catalog.
 //   - token: the access token to connect with.
 //
 // Returns:
-//   - *server: the connected server, keyed jellyfin:7.
+//   - *server: the connected server, keyed "jellyfin:7".
 //   - *counter: the requests sent.
 func connected(t *testing.T, served jellyfintest.Catalog, token string) (*server, *counter) {
 	t.Helper()
@@ -75,7 +75,7 @@ func connected(t *testing.T, served jellyfintest.Catalog, token string) (*server
 	return server, count
 }
 
-// sourceOf returns the playback source of the server at url, signed in as the user
+// sourceOf returns the playback source of the server at an address, signed in as the user
 // [jellyfintest.NewServer] knows with that server's token and device.
 //
 // Parameters:
@@ -84,7 +84,7 @@ func connected(t *testing.T, served jellyfintest.Catalog, token string) (*server
 //   - client: the HTTP client the source calls the server through.
 //
 // Returns:
-//   - *player: the source, as the server hands it out.
+//   - *player: the source, as the server provides it.
 func sourceOf(t *testing.T, url string, client *http.Client) *player {
 	t.Helper()
 
@@ -103,8 +103,8 @@ func sourceOf(t *testing.T, url string, client *http.Client) *player {
 	return played
 }
 
-// jellyfinFixture opens a database and adds one Jellyfin source for the server at url, as gofi
-// source add jellyfin would. The source is signed in as user-1 with token.
+// jellyfinFixture opens a database and adds one Jellyfin source for the server at an address, as
+// "gofi source add jellyfin" would. The source is signed in as user-1 with one access token.
 //
 // Parameters:
 //   - t: the test.
@@ -138,7 +138,7 @@ func jellyfinFixture(t *testing.T, url, token string) (*store.Store, *secretstes
 
 // counter is an HTTP transport that counts requests by path before sending them on, so tests
 // can check what an operation costs the server. It fails the requests to the paths it is told
-// to refuse, as a server that went away mid-operation would.
+// to refuse, as a server that stopped accepting connections mid-operation would.
 type counter struct {
 	// next sends the requests.
 	next http.RoundTripper

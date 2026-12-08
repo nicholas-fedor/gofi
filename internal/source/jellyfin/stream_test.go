@@ -24,7 +24,7 @@ import (
 // seekServer is a fake server's audio endpoints, which record their calls for the test. It
 // serves static streams with byte ranges and universal transcodes.
 type seekServer struct {
-	// files holds each item's file and media type, by ID.
+	// files maps each item's ID to its file and media type.
 	files map[string]rawFile
 	// ranges lists the Range header of each static stream call.
 	ranges []string
@@ -37,7 +37,7 @@ type seekServer struct {
 }
 
 // stalledTranscode answers every request in memory as a server transcoding as it sends does:
-// with status 200 whatever Range header it carries, 4 KiB of audio, and then nothing more.
+// with status 200 whatever its Range header, 4 KiB of audio, and then nothing more.
 type stalledTranscode struct {
 	// ranges lists the Range header of each request.
 	ranges []string
@@ -94,7 +94,7 @@ func (s *seekServer) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// RoundTrip records the request and answers with a body that stops sending after 4 KiB.
+// RoundTrip records the request and returns a response whose body stops sending after 4 KiB.
 //
 // Parameters:
 //   - req: the request.
@@ -120,7 +120,7 @@ func (s *stalledTranscode) RoundTrip(req *http.Request) (*http.Response, error) 
 	}, nil
 }
 
-// wav8 returns an 8-bit mono WAV file at 1 kHz of frames frames.
+// wav8 returns a mono WAV file with 8-bit samples at 1 kHz, as long as the frame count passed in.
 func wav8(frames int) []byte {
 	var out bytes.Buffer
 
@@ -169,8 +169,8 @@ func TestSourceOpenAtRange(t *testing.T) {
 }
 
 // TestSourceOpenAtTranscodes covers an item byte ranges cannot open partway through. It is
-// transcoded to MP3 through the universal endpoint from the offset in ticks. The request asks
-// for MP3 alone so the server transcodes rather than sending the file from its start.
+// transcoded to MP3 through the universal endpoint from the offset in ticks. The request accepts
+// MP3 alone so the server transcodes rather than sending the file from its start.
 func TestSourceOpenAtTranscodes(t *testing.T) {
 	t.Parallel()
 
@@ -205,9 +205,9 @@ func TestSourceOpenAtNoRanges(t *testing.T) {
 }
 
 // TestSourceTranscodeAtStalls covers a server that stops sending partway through a transcode
-// started at an offset. After 20 seconds with nothing the stream asks again for the rest from
-// the byte it reached. A server transcoding as it sends answers with the whole stream, so the
-// read fails rather than waiting for as long as the track plays.
+// started at an offset. After 20 seconds with nothing the stream requests the rest from the first
+// byte it has not read. A server transcoding as it sends returns the whole stream. The read then
+// fails rather than waiting for as long as the track plays.
 func TestSourceTranscodeAtStalls(t *testing.T) {
 	t.Parallel()
 

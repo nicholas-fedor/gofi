@@ -30,18 +30,18 @@ type NameID struct {
 type MediaStream struct {
 	// Type is the kind of stream, such as Audio or Lyric.
 	Type string `json:"Type"`
-	// Codec is the stream's codec, such as flac, or "".
+	// Codec is the stream's codec, such as "flac", or "".
 	Codec string `json:"Codec"`
 	// BitDepth is the number of bits per sample, or 0.
 	BitDepth int `json:"BitDepth"`
 	// SampleRate is the number of samples per second, or 0.
 	SampleRate int `json:"SampleRate"`
-	// BitRate is the stream's bitrate in bits per second, or 0. When the stream of an audio file
-	// names none, the server gives the file's average. A FLAC file's stream names none.
+	// BitRate is the stream's bitrate in bits per second, or 0. When an audio file's stream has no
+	// bitrate, the server gives the file's average. A FLAC file's stream has none.
 	BitRate int `json:"BitRate"`
 }
 
-// Item types the listings ask for.
+// Item types the listings request.
 const (
 	// typeAlbum is the item type of albums.
 	typeAlbum = "MusicAlbum"
@@ -52,21 +52,21 @@ const (
 	streamAudio = typeAudio
 )
 
-// Optional fields the requests ask for, beyond the ones the server sends unasked. Genres and
+// Optional fields the requests list, beyond the ones the server sends unasked. Genres and
 // DateCreated come from the item's own record. MediaStreams costs a lookup of each item's
-// streams, so only requests that return a bounded number of tracks ask for it.
+// streams, so only requests that return a bounded number of tracks list it.
 const (
 	// albumFields asks for an album's genres and when the server added it.
 	albumFields = "Genres,DateCreated"
 	// trackFields asks for a track's genres and its streams, which give its bit depth and sample
-	// rate. An album's tracks and a search's tracks ask for them.
+	// rate. The requests for an album's tracks and for a search's tracks list them.
 	trackFields = "Genres,MediaStreams"
 	// listedTrackFields asks for a track's genres only. A page of the whole track listing skips
-	// the streams, so its tracks name their container but no bit depth or sample rate.
+	// the streams. Its tracks have their container but no bit depth or sample rate.
 	listedTrackFields = "Genres"
 )
 
-// Albums returns one page of the user's albums in the order page.Sort names. The albums carry
+// Albums returns one page of the user's albums in the order page.Sort names. The albums have
 // their genres and when the server added them. The server sorts an album artist's albums too,
 // so page.Artist selects them in the same order, and so do page.Genre and page.Decade. A random
 // order is shuffled again on every call.
@@ -80,7 +80,7 @@ const (
 // Returns:
 //   - []Item: the albums, fewer than page.Limit only at the end of the listing.
 //   - int: how many albums the whole listing holds.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, or a random order
+//   - error: [catalog.ErrUnsupportedSort] for a value that is not an order, or a random order
 //     run the other way, which sends no request. Otherwise the call failure.
 func (c *Client) Albums(ctx context.Context, userID string, page catalog.AlbumQuery) ([]Item, int, error) {
 	sortBy, sortOrder, err := albumOrder(&page)
@@ -118,7 +118,7 @@ func (c *Client) Albums(ctx context.Context, userID string, page catalog.AlbumQu
 	return result.Items, result.TotalRecordCount, nil
 }
 
-// AlbumGenres returns the genres the user's albums carry, by name.
+// AlbumGenres returns the genres of the user's albums, by name.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -240,9 +240,9 @@ func userQuery(userID string) url.Values {
 }
 
 // AlbumArtists returns one page of the user's album artists in the page's order, by name or by
-// when the server added each, either way. The request asks for no item counts, which the server
-// would work out for every artist on the page. So [Item.AlbumCount] is 0 unless the server sends
-// it anyway.
+// when the server added each, either way. The request leaves out item counts, which the server
+// would work out for every artist on the page. [Item.AlbumCount] is then 0 unless the server
+// sends it anyway.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -274,9 +274,9 @@ func (c *Client) AlbumArtists(ctx context.Context, userID string, page *catalog.
 	return items, total, nil
 }
 
-// Tracks returns one page of the user's tracks in the query's order. The request asks for the
-// tracks' genres on top of the fields the server sends unasked. It does not ask for their streams,
-// so each track's format is its container alone.
+// Tracks returns one page of the user's tracks in the query's order. The request lists the
+// tracks' genres on top of the fields the server sends unasked. It leaves out their streams, so
+// each track's format is its container alone.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -286,7 +286,7 @@ func (c *Client) AlbumArtists(ctx context.Context, userID string, page *catalog.
 // Returns:
 //   - []Item: the tracks, fewer than the page's limit only at the end of the listing.
 //   - int: how many tracks the whole listing holds.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, or the call failure.
+//   - error: [catalog.ErrUnsupportedSort] for a value that is not an order, or the call failure.
 func (c *Client) Tracks(ctx context.Context, userID string, page *catalog.TrackQuery) ([]Item, int, error) {
 	sortBy, sortOrder, err := trackOrder(page)
 	if err != nil {
@@ -313,7 +313,7 @@ func (c *Client) Tracks(ctx context.Context, userID string, page *catalog.TrackQ
 //   - path: the API path of the listing.
 //   - query: the listing's parameters, which are changed.
 //   - offset: how many items of the listing come before the page.
-//   - limit: the most items the page holds.
+//   - limit: the most items on the page.
 //
 // Returns:
 //   - []Item: the items on the page.

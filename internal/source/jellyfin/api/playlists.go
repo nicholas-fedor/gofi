@@ -22,8 +22,8 @@ const (
 	// playlistFields asks for a playlist's entry count and length, which the server sends only
 	// when asked.
 	playlistFields = "ChildCount,CumulativeRunTimeTicks"
-	// itemPage is the most items one request of a whole listing asks for, such as a playlist's
-	// entries or every playlist.
+	// itemPage is the most items in one request of a whole listing, such as a playlist's entries
+	// or every playlist.
 	//
 	// A longer listing takes several requests.
 	itemPage = 500
@@ -33,9 +33,9 @@ const (
 // them in.
 //
 // Each comes with its entry count and length. Playlists of videos list too, because the entry
-// count covers every kind of entry. Jellyfin's item listing sorts by the ItemSortBy values its API
-// documents, at https://api.jellyfin.org/#tag/Items/operation/GetItems. Those hold DateCreated
-// and SortName, and no entry count.
+// count includes entries of any kind. Jellyfin's item listing sorts by the ItemSortBy values its
+// API documents, at https://api.jellyfin.org/#tag/Items/operation/GetItems. Those hold
+// DateCreated and SortName, and no entry count.
 //
 // Parameters:
 //   - ctx: bounds the call.

@@ -84,8 +84,9 @@ func TestSubscribe(t *testing.T) {
 	assert.False(t, open, "the channel closes once its context ends")
 }
 
-// TestSubscribeLatest covers a follower that falls behind, which gets only the latest listing. It
-// also covers followers that change the registry from several goroutines at once.
+// TestSubscribeLatest covers a follower that reads after several changes, which gets only the
+// latest listing. It also covers followers that change the registry from several goroutines at
+// once.
 func TestSubscribeLatest(t *testing.T) {
 	t.Parallel()
 

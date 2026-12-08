@@ -17,20 +17,20 @@ import (
 
 // Seeking an item partway through.
 const (
-	// TickDuration is the length of one of the 100 ns ticks the server counts time in.
+	// TickDuration is the length of one tick, the 100 nanoseconds the server counts time in.
 	TickDuration = time.Second / ticksPerSecond
-	// transcodeContainer is the one format a transcode from an offset asks for, so a file in any
-	// other format is transcoded rather than sent as it is from its start.
+	// transcodeContainer is the one format a request for a transcode from an offset accepts, so a
+	// file in any other format is transcoded rather than sent as it is from its start.
 	transcodeContainer = "mp3"
 	// anyType accepts any media type, as a file of any format may come back.
 	anyType = "*/*"
 )
 
-// FileRange opens part of an item's original file: the static stream with a Range header,
-// which the server answers with the bytes asked for.
+// FileRange opens part of an item's original file. It requests the static stream with a Range
+// header, and the server returns those bytes.
 //
 // Parameters:
-//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - ctx: bounds the whole stream, so it must last as long as the read.
 //   - id: the item ID.
 //   - first: the first byte.
 //   - last: the last byte, or a negative number for the end of the file.
@@ -47,12 +47,12 @@ func (c *Client) FileRange(ctx context.Context, id string, first, last int64) (*
 
 // StreamAt opens an item's audio transcoded to MP3 from offset, from byte first of that
 // transcode to its end. The server starts the transcode at the offset. It sends a file in a
-// format the request accepts as it is, from its start. So only items in another format than MP3
-// start partway through. A transcode it sends as it goes ignores the Range header and comes
-// whole, with status 200.
+// format the request accepts as it is, from its start. That format is MP3 alone, and an item in
+// any other format starts partway through. A transcode it sends as it goes ignores the Range
+// header and comes whole, with status 200.
 //
 // Parameters:
-//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - ctx: bounds the whole stream, so it must last as long as the read.
 //   - userID: the user playing the item.
 //   - id: the item ID.
 //   - offset: where the transcode starts.
@@ -71,7 +71,8 @@ func (c *Client) StreamAt(
 }
 
 // PrimaryImage downloads an item's primary image, such as an album's cover. It reads the image
-// whole so it outlives ctx. The token goes in the Authorization header, as on every call.
+// whole, which the caller can use after the context ends. The token goes in the Authorization
+// header, as on every call.
 //
 // Parameters:
 //   - ctx: bounds the call.

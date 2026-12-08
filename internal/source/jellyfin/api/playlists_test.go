@@ -144,8 +144,8 @@ func TestAllPlaylists(t *testing.T) {
 }
 
 // TestPlaylistTracks covers a playlist's entries being read in pages of 500 until a short page
-// ends the listing, whether or not the server counts the entries. The entries come in playlist
-// order, and only the audio entries are kept.
+// ends the listing, whether the server counts the entries or not. The entries come in playlist
+// order, and the ones that are not audio are dropped.
 func TestPlaylistTracks(t *testing.T) {
 	t.Parallel()
 

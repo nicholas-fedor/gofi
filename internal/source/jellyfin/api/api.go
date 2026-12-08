@@ -18,7 +18,7 @@ import (
 
 // Auth is the result of a password login.
 type Auth struct {
-	// Token is the access token that stands in for the password from now on.
+	// Token is the access token that later requests send in place of the password.
 	Token secrets.Secret
 	// UserID identifies the user on the server.
 	UserID string
@@ -35,7 +35,7 @@ type Info struct {
 }
 
 // Item is one item on the server: a track, an album, an artist, a playlist or an entry of a
-// playlist, which may be a video. Fields an item's kind does not have stay empty.
+// playlist, which may be a video. Fields an item's kind does not have are empty.
 //
 //nolint:tagliatelle // The Jellyfin wire format uses PascalCase.
 type Item struct {
@@ -56,32 +56,33 @@ type Item struct {
 	AlbumID string `json:"AlbumId"`
 	// AlbumArtist is the first album artist of a track or an album.
 	AlbumArtist string `json:"AlbumArtist"`
-	// Container is a track's file format, such as flac. It can also list the formats the file may
-	// be, such as mov,mp4,m4a.
+	// Container is a track's file format, such as "flac". It can also list the formats the file
+	// may be, such as "mov,mp4,m4a".
 	Container string `json:"Container"`
 	// DateCreated is when the server added the item in ISO 8601. The server sends it when the
-	// request asks for it. It stays text so that an odd date cannot fail the whole response.
+	// request lists the field. It stays text so that an odd date cannot fail the whole response.
 	DateCreated string `json:"DateCreated"`
 	// Type is the item's kind, such as Audio for a track or MusicVideo for a video. Every listing
 	// sends it.
 	Type string `json:"Type"`
 	// Artists names a track's artists.
 	Artists []string `json:"Artists"`
-	// Genres names the item's genres, when the request asks for them.
+	// Genres are the item's genres, when the request lists the field.
 	Genres []string `json:"Genres"`
-	// MediaStreams lists the streams of a track's file, when the request asks for them.
+	// MediaStreams are the streams of a track's file, when the request lists the field.
 	MediaStreams []MediaStream `json:"MediaStreams"`
 	// ArtistItems are a track's artists, with the IDs of their artist items.
 	ArtistItems []NameID `json:"ArtistItems"`
 	// AlbumArtists are the album artists of a track or an album, with the IDs of their artist
 	// items. An ID selects that artist's albums in [Client.Albums].
 	AlbumArtists []NameID `json:"AlbumArtists"`
-	// RunTimeTicks is the length in 100 ns ticks. An album's covers all its tracks.
+	// RunTimeTicks is the length in ticks of 100 nanoseconds. An album's is the sum of its tracks'
+	// lengths.
 	RunTimeTicks int64 `json:"RunTimeTicks"`
-	// CumulativeRunTimeTicks is a playlist's length in 100 ns ticks. It is 0 unless the request
-	// asks for it.
+	// CumulativeRunTimeTicks is a playlist's length in ticks of 100 nanoseconds. It is 0 unless
+	// the request lists the field.
 	CumulativeRunTimeTicks int64 `json:"CumulativeRunTimeTicks"`
-	// ChildCount is how many entries a playlist holds. It is 0 unless the request asks for it.
+	// ChildCount is how many entries a playlist has. It is 0 unless the request lists the field.
 	ChildCount int `json:"ChildCount"`
 	// IndexNumber is a track's number on its disc, or 0.
 	IndexNumber int `json:"IndexNumber"`
@@ -90,7 +91,7 @@ type Item struct {
 	// ProductionYear is the release year, or 0.
 	ProductionYear int `json:"ProductionYear"`
 	// AlbumCount is how many albums an artist has, or 0. The server counts them only for a
-	// request that asks for item counts, so it is usually 0.
+	// request that includes item counts, so most responses give 0.
 	AlbumCount int `json:"AlbumCount"`
 }
 
@@ -128,7 +129,7 @@ type authResult struct {
 type itemsResult struct {
 	// Items is the page of items.
 	Items []Item `json:"Items"`
-	// TotalRecordCount is how many items the whole listing holds, when the request asks for it.
+	// TotalRecordCount is how many items the whole listing has, when the request enables the count.
 	TotalRecordCount int `json:"TotalRecordCount"`
 }
 
@@ -147,14 +148,14 @@ const (
 	// StreamContainers lists the formats gofi decodes itself.
 	StreamContainers = "flac,mp3,wav,ogg|vorbis"
 	// FFmpegContainers adds the formats ffmpeg decodes while it is installed: Ogg of any codec,
-	// MP4 audio such as ALAC and AAC, AIFF, Monkey's Audio and WavPack. The server matches any of
-	// the names an item's container goes by.
+	// MP4 audio such as ALAC and AAC, AIFF, Monkey's Audio and WavPack. An item's container may
+	// list several formats, and the server matches any of them.
 	FFmpegContainers = "flac,mp3,wav,ogg,m4a,mp4,mov,aif,aiff,ape,wv"
 )
 
 // Unit conversions of the values the server sends.
 const (
-	// ticksPerSecond converts Jellyfin's 100 ns ticks.
+	// ticksPerSecond converts Jellyfin's ticks of 100 nanoseconds.
 	ticksPerSecond = 10_000_000
 	// bitsPerKilobit converts the bitrates the server sends in bits per second.
 	bitsPerKilobit = 1000
@@ -222,7 +223,7 @@ func (c *Client) Info(ctx context.Context) (Info, error) {
 // transcodes the rest to MP3.
 //
 // Parameters:
-//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - ctx: bounds the whole stream, so it must last as long as the read.
 //   - userID: the user playing the song.
 //   - id: the item ID.
 //   - containers: the formats to send as they are.
@@ -242,12 +243,12 @@ func (c *Client) Stream(ctx context.Context, userID, id, containers string) (*St
 	return &Stream{Body: resp.Body, ContentType: resp.Header.Get("Content-Type")}, nil
 }
 
-// StreamFrom asks again for a song's audio as [Client.Stream] opened it, from byte first to its
-// end. The server answers with those bytes when it sends the file as it is. A transcode it sends
-// as it goes cannot start partway, so it answers with the whole stream instead.
+// StreamFrom requests a song's audio again as [Client.Stream] opened it, from one byte to its
+// end. The server returns those bytes when it sends the file as it is. It returns the whole
+// stream for a transcode, which it sends as it goes and cannot start partway.
 //
 // Parameters:
-//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - ctx: bounds the whole stream, so it must last as long as the read.
 //   - userID: the user playing the song.
 //   - id: the item ID.
 //   - containers: the formats to send as they are, as Stream asked.
@@ -327,8 +328,7 @@ func (it *Item) AudioStream() MediaStream {
 }
 
 // Codec names a track's codec in upper case, such as FLAC. It is the audio stream's codec.
-// When the response lists no streams and the container names a single format, it is the
-// container.
+// When the response lists no streams and the container is one format, it is the container.
 //
 // Returns:
 //   - string: the name, or "" when unknown.
@@ -367,12 +367,12 @@ func (it *Item) Kbps() int {
 		return 0
 	}
 
-	// The remainder rounds up from half a kilobit. It adds nothing to bps, which can be the
-	// largest int a server sends.
+	// The bits past the whole kilobits round up from half a kilobit. Rounding them alone adds
+	// nothing to the bitrate, which can be the largest int a server sends.
 	return bps/bitsPerKilobit + bps%bitsPerKilobit/(bitsPerKilobit/halfRound)
 }
 
-// Length returns the item's length. An album's covers all its tracks.
+// Length returns the item's length. An album's is the sum of its tracks' lengths.
 //
 // Returns:
 //   - [time.Duration]: the length, or 0 when unknown, negative or too long for a duration.

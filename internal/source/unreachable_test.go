@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestUnreachable covers every listing and search of a server that could not be connected
-// failing with the reason, and finding nothing.
+// TestUnreachable covers the listings and the search of a server that could not be connected,
+// which fail with the reason and find nothing.
 func TestUnreachable(t *testing.T) {
 	t.Parallel()
 

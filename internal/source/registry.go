@@ -16,8 +16,8 @@ import (
 )
 
 // Registry holds the sources gofi lists by key, each with the player that plays it. It also
-// holds the players of the sources no list shows, such as the stations, by key. It is safe for
-// concurrent use, so a source the user adds while gofi runs joins it beside the controller's
+// holds the players of the sources that are not listed, such as the stations, by key. It is safe
+// for concurrent use, so a source the user adds while gofi runs joins it beside the controller's
 // opens. What follows the registry, such as the TUI, hears of each change.
 type Registry struct {
 	// players holds the players by key.
@@ -63,7 +63,7 @@ func (r *Registry) All() []Connection {
 //   - []catalog.Track: the tracks the links name, in order.
 //   - int: the index of the one to play first, as the first link names it.
 //   - error: an error while no source reads links, or the failure of the first link that cannot
-//     be read. That failure names the link's place.
+//     be read. That failure includes the link's place, counted from 1.
 func (r *Registry) Links(ctx context.Context, links []string) ([]catalog.Track, int, error) {
 	reader := r.linker()
 	if reader == nil {
@@ -98,7 +98,7 @@ func (r *Registry) Links(ctx context.Context, links []string) ([]catalog.Track, 
 //
 // Returns:
 //   - Player: the player.
-//   - error: a failure naming a key that plays nothing.
+//   - error: a failure that quotes the key, for a key with no player.
 func (r *Registry) Lookup(key string) (Player, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -151,7 +151,7 @@ func (r *Registry) Put(conn *Connection) {
 	r.players[conn.Key] = conn.Player
 }
 
-// Register adds the player of a source that no list shows, such as the stations, in place of
+// Register adds the player of a source that is not listed, such as the stations, in place of
 // any with its key.
 //
 // Parameters:
@@ -202,8 +202,8 @@ func (r *Registry) Rename(key, name string) {
 	}
 }
 
-// SetInSearch records whether a search of every source asks the listed source with key. A key
-// the registry does not list changes nothing.
+// SetInSearch records whether a search of every source includes one listed source. A key the
+// registry does not list changes nothing.
 //
 // Parameters:
 //   - key: the source's key.

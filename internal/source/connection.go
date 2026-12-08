@@ -15,7 +15,7 @@ import (
 
 // Connection is one source as the player browses and searches it: the local files, one account
 // of a server or service, or gofi's own playlists. Each capability field is nil when the source
-// lacks the capability, so a consumer checks the field and never asks the source what it is.
+// lacks the capability. A consumer checks the field and never asserts the source's type.
 type Connection struct {
 	// Player plays the source's items, as the [Registry] holds it under Key. It is the zero
 	// Player for a source that could not be built. It is also the zero Player for gofi's own
@@ -31,9 +31,9 @@ type Connection struct {
 	// Tracks lists every track of the source, or is nil for a source that cannot, such as a
 	// plain Subsonic server.
 	Tracks TrackBrowser
-	// Lists lists the source's playlists for the Playlists view, or is nil for a source that keeps
-	// none, such as the local files. A server that could not be connected lists them through a
-	// browser whose every call fails with Err, so it still shows in the Playlists view.
+	// Lists browses the source's playlists for the Playlists view, or is nil for a source that
+	// keeps none, such as the local files. A server that could not be connected lists them through
+	// a browser whose every call fails with Err, so it still shows in the Playlists view.
 	Lists PlaylistBrowser
 	// Searcher answers the source's searches, and every source has one.
 	//
@@ -43,7 +43,7 @@ type Connection struct {
 	// reads none.
 	Link Linker
 	// Art fetches the covers of the source's albums: the local files' catalog, or the server
-	// itself rather than its cached browser. A server that could not be connected has none, so
+	// itself rather than its cached browser. A server that could not be connected has none, and
 	// its albums show the art placeholder.
 	Art ArtFetcher
 	// Avail tells how much of each listed track the source lets gofi play, or is nil for a
@@ -63,7 +63,7 @@ type Connection struct {
 	// It reads files or asks a server, so callers fetch them off the audio thread. It is nil for a
 	// source that keeps no lyrics, such as internet radio or YouTube.
 	Lyrics func(ctx context.Context, track *catalog.Track) (catalog.Lyrics, error)
-	// Genres lists the genres the source's albums carry, in name order, for a source that lists
+	// Genres lists the genres of the source's albums, in name order, for a source that lists
 	// the albums of one genre when [catalog.AlbumQuery] names it. It is nil for a source that
 	// cannot.
 	Genres func(ctx context.Context) ([]string, error)
@@ -71,8 +71,8 @@ type Connection struct {
 	// year, such as 1990, for a source that lists the albums of one decade when
 	// [catalog.AlbumQuery] names it. It is nil for a source that cannot.
 	Decades func(ctx context.Context) ([]int, error)
-	// Refresh drops every answer kept for the source, so its next listings ask it again. It is
-	// nil for a source whose answers are not kept.
+	// Refresh drops every answer kept for the source. Its next listings are read from the source
+	// again. It is nil for a source whose answers are not kept.
 	Refresh func()
 	// Mirror is the server whose album and track listings gofi copies, asked without a cache, or
 	// nil for a source gofi keeps no copy of.
@@ -91,7 +91,8 @@ type Connection struct {
 	// Kind is the kind of source, such as "local" or "subsonic".
 	Kind string
 	// Label names the source's kind, such as Jellyfin, as its driver declares it, or as gofi
-	// names its built-in sources, such as [LocalLabel]. It is "" for a kind no driver declares.
+	// names its built-in sources, such as [LocalLabel]. It is "" for a kind without a driver's
+	// declaration.
 	Label string
 	// Host is the host name of a server, such as music.home.lan, without its scheme, port, path,
 	// user or query. It is "" for the local files and a server whose address names none.
@@ -114,13 +115,13 @@ type Connection struct {
 	// A source that names none lists in [catalog.PlaylistSourceOrder] alone, as
 	// [catalog.OfferedPlaylistSorts] reads it.
 	PlaylistSorts []catalog.PlaylistSort
-	// Paging is how the source's listings of albums, artists and tracks load: the rows a page
-	// holds and whether the source answers from this computer. [Connection.PlaylistPaging] is how
-	// its playlists load.
+	// Paging is how the source's listings of albums, artists and tracks load. It gives the rows
+	// of a page and whether the source returns a page from this computer.
+	// [Connection.PlaylistPaging] is how its playlists load.
 	Paging catalog.Paging
 	// Status is what the sidebar says about the source.
 	Status Status
-	// InSearch reports whether a search of every source asks this one.
+	// InSearch reports whether a search of every source includes this one.
 	InSearch bool
 	// PlaylistsOnly reports whether the source keeps playlists alone, as YouTube and gofi's own
 	// playlists do. The Albums, Artists and Tracks views and their source menus leave it out.
@@ -139,8 +140,8 @@ type Tested struct {
 }
 
 // Player plays the items of one source. The [Registry] holds it under the source's key, and the
-// source's [Connection] carries it. Each capability interface is nil when the source lacks it, so
-// playback checks the field and never asks the source what it is.
+// source's [Connection] has it. Each capability interface is nil when the source lacks it.
+// Playback checks the field and never asserts the source's type.
 type Player struct {
 	// Open opens an item from its start.
 	Open Source
@@ -235,8 +236,8 @@ func StatusOf(err error) Status {
 	case err == nil:
 		return StatusConnected
 	case errors.Is(err, ErrSignIn), errors.Is(err, secrets.ErrUnavailable):
-		// A keyring that cannot be reached holds the credentials, so signing in again keeps new
-		// ones where they can be reached.
+		// The credentials are in a keyring that is unavailable. Signing in again stores new ones
+		// where gofi can read them.
 		return StatusSignIn
 	case errors.Is(err, errors.ErrUnsupported), errors.Is(err, ErrNotAllowed):
 		// The server answered and only lacks the listing, such as tracks on a plain Subsonic

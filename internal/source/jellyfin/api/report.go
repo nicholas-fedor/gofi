@@ -76,8 +76,8 @@ func (c *Client) ReportStopped(ctx context.Context, itemID string, position time
 	return c.report(ctx, "/Sessions/Playing/Stopped", itemID, position)
 }
 
-// MarkPlayed counts one play of the item with itemID for the user, played at the given time.
-// Jellyfin adds one to the item's play count only when the request names the time.
+// MarkPlayed counts one play of an item for the user, with the time the play started. Jellyfin
+// adds one to the item's play count only when the request includes the time.
 //
 // Parameters:
 //   - ctx: bounds the request.

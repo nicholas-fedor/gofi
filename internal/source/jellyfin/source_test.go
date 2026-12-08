@@ -25,8 +25,9 @@ import (
 )
 
 // TestServerTrack covers an audio item becoming a listed track with its album item's ID as its
-// album ref and its album artist item's ID as its artist ref. The track joins several artists and falls back to the album artist. It names its
-// codec from its container when it has no streams. An item without an ID cannot play.
+// album ref and its album artist item's ID as its artist ref. The track joins several artists and
+// falls back to the album artist. Its codec comes from its container when it has no streams. An
+// item without an ID cannot play.
 func TestServerTrack(t *testing.T) {
 	t.Parallel()
 
@@ -151,9 +152,9 @@ func TestServerAlbums(t *testing.T) {
 	}
 }
 
-// TestServerAlbumsCarryKey covers an album item becoming an album that carries the source key,
+// TestServerAlbumsCarryKey covers an album item becoming an album that has the source key,
 // its first genre and when the server added it. The album falls back to its artists when it
-// names no album artist. It also covers a refused token.
+// has no album artist. It also covers a refused token.
 func TestServerAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -177,11 +178,11 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 	require.EqualError(t, err, "albums: /Items: the server refused the user name, password or token")
 }
 
-// TestServerAlbumsSorted covers every order of the whole listing and of one album artist's
+// TestServerAlbumsSorted covers each order of the whole listing and of one album artist's
 // albums. It checks the SortBy and SortOrder each order sends. The server's order comes back
 // unchanged with the listing's total. With 22 albums, names sort Album 10 before Album 2, and
-// Artist 10 before Artist 2. A random listing holds one sample that counts itself, and a page
-// past it or an order that names none costs no request.
+// Artist 10 before Artist 2. A random listing is one sample that counts itself, and a page
+// past it or a value that is not an order costs no request.
 func TestServerAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -291,8 +292,8 @@ func TestServerAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestServerAlbumTracks covers an album's tracks becoming tracks keyed by item ID. They carry
-// the source key, their album's ID and their disc and track numbers. They also carry their
+// TestServerAlbumTracks covers an album's tracks becoming tracks keyed by item ID. They have
+// the source key, their album's ID and their disc and track numbers. They also have their
 // genre, the format from their streams and normalization gains. It also covers an album the
 // server does not have and an empty album ID that sends no request. An item without an ID is
 // left out.

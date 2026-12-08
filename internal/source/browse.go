@@ -14,13 +14,13 @@ import (
 // Browser lists a source's albums and their tracks live, one page at a time. Every source that
 // can be browsed implements it.
 //
-// The refs it returns are opaque to callers and never carry credentials. A source attaches its
+// The refs it returns are opaque to callers and contain no credentials. A source attaches its
 // credentials only when [Source.Open] opens a stream.
 type Browser interface {
-	// Albums returns one page of the source's albums, in the order q.Sort names. When q.Artist
-	// is set, the page holds only the albums of the artist whose Ref it is, in the same order. A
+	// Albums returns one page of the source's albums, in the order q.Sort names. When the query
+	// has an artist's Ref, the page has only the albums of that artist, in the same order. A
 	// page shorter than q.Limit ends the listing, and an offset at or past the end returns an
-	// empty page. A [SortRandom] listing holds a single page, as [SortRandom] describes.
+	// empty page. A [SortRandom] listing has one page, as [SortRandom] describes.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.
@@ -46,9 +46,9 @@ type Browser interface {
 }
 
 // AvailabilityChecker is a source whose listings keep the tracks it cannot play in full, so the
-// TUI can show them dimmed. SoundCloud's listings, for example, keep a track it serves only as a
-// preview and one it blocks for the account. [Source.Open] refuses such a track. A source that
-// leaves those tracks out of its listings leaves the interface out.
+// TUI can show them dimmed. SoundCloud's listings keep a track it serves only as a preview and
+// one it blocks for the account. [Source.Open] refuses such a track. A source that leaves those
+// tracks out of its listings leaves the interface out.
 type AvailabilityChecker interface {
 	// Availability returns how much of a track the source lets gofi play, as its listings last
 	// said.
@@ -125,7 +125,7 @@ type TrackBrowser interface {
 // A source that keeps playlists implements it beside its [Browser]. YouTube does, since it is organized around
 // playlists rather than albums. The library servers do too, and list their playlists beside
 // their albums. A wrapper around a source's browser, such as a listing cache, implements it
-// exactly when the browser behind it does. A source hands it out as its [Connection]'s Lists.
+// exactly when the browser behind it does. A source provides it as the Lists of its [Connection].
 type PlaylistBrowser interface {
 	// Playlists returns one page of the playlists the source keeps for the user, in the order
 	// q.Sort names. A page shorter than q.Limit ends the listing, and an offset at or past the end
@@ -159,10 +159,11 @@ type PlaylistBrowser interface {
 // apart from [Browser], so a source can be browsed before it can be searched.
 type Searcher interface {
 	// Search returns up to limit matches of each kind for query, in the source's own order of
-	// relevance. Each match carries the source's key. It stops and returns an error once ctx is
-	// done. Its refs and errors never carry credentials. A kind other than [catalog.KindAll]
-	// narrows the search to that kind. A source whose service finds each kind apart asks it for
-	// that kind alone. Any other source may answer with every kind, and its caller keeps the one.
+	// relevance. Each match has the source's key as its Source. It stops and returns an error
+	// once the context is done. Its refs and errors contain no credentials. A kind other than
+	// [catalog.KindAll] narrows the search to that kind. A source whose service searches each
+	// kind separately requests that kind alone. Any other source may return every kind, and its
+	// caller keeps the one.
 	//
 	// Parameters:
 	//   - ctx: bounds the requests.
@@ -176,12 +177,12 @@ type Searcher interface {
 	Search(ctx context.Context, query string, kind catalog.Kind, limit int) (catalog.Results, error)
 }
 
-// Server is a library server gofi browses, searches and plays from live. It may be of any kind,
-// such as a Navidrome, Jellyfin or Plex server. Every artist, album, playlist and track it lists
-// carries the key of the server's account as its Source. Every kind of server keeps cover art and
-// lyrics, hears of the plays of its own tracks and counts them, so fetching art and lyrics,
-// reporting plays and reading play counts are part of the contract. A server may also be an
-// [ArtistBrowser], a [TrackBrowser] or a [PlaylistBrowser]. Its failures that signing in again
+// Server is a library server that gofi browses, searches and plays from live. It may be of any
+// kind, such as a Navidrome, Jellyfin or Plex server. Every artist, album, playlist and track it
+// lists carries the key of the server's account as its Source. Every kind of server keeps cover
+// art and lyrics, hears of the plays of its own tracks and counts them, so fetching art and
+// lyrics, reporting plays and reading play counts are part of the contract. A server may also be
+// an [ArtistBrowser], a [TrackBrowser] or a [PlaylistBrowser]. Its failures that signing in again
 // fixes match [ErrSignIn].
 //
 //nolint:iface,interfacebloat // Server is a plug-in contract, the whole of what each server driver meets.
@@ -193,12 +194,12 @@ type Server interface {
 	ArtFetcher
 	Reporter
 
-	// Describe checks the server and returns the software it runs, such as navidrome, or "".
+	// Describe checks the server and returns the software it runs, such as "navidrome", or "".
 	Describe(ctx context.Context) (string, error)
 	// Marker returns what the server says of its library now, as [Mirrored.Marker] does.
 	Marker(ctx context.Context) (string, error)
 	// Forget drops the lookups the server keeps between requests, such as its music sections or
-	// its artist index, so its next listings read them again. The connection's Refresh calls it.
+	// its artist index. Its next listings read them again. The connection's Refresh calls it.
 	Forget()
 	// PlayCount returns how many times the server counts its user played a track and when the
 	// last play was, as [Connection.PlayCount] does.
@@ -259,7 +260,7 @@ type Orders struct {
 // [Connection.Genres] and [Connection.Decades] hold them. Either is nil where the source cannot
 // list its albums that way.
 type Shelves struct {
-	// Genres lists the genres the source's albums carry, in name order.
+	// Genres lists the genres of the source's albums, in name order.
 	Genres func(ctx context.Context) ([]string, error)
 	// Decades lists the decades the source's albums come from, newest first, each by its first
 	// year.
@@ -285,8 +286,8 @@ const albumPage = 100
 // [errors.ErrUnsupported].
 var ErrNoTrackListing = fmt.Errorf("%w: listing every track needs an OpenSubsonic server", errors.ErrUnsupported)
 
-// ArtistAlbums lists every album of an artist in the given order, a page of 100 albums at a
-// time, as [catalog.Collect] reads a listing.
+// ArtistAlbums lists every album of an artist in the order the caller chooses, a page of 100
+// albums at a time, as [catalog.Collect] reads a listing.
 //
 // Parameters:
 //   - ctx: bounds the requests.

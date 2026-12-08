@@ -58,7 +58,7 @@ var (
 )
 
 // Begin starts signing in to a Jellyfin server with method. A sign-in to a server again ties its
-// token to the device the server's tokens are tied to, so the server keeps one device for gofi.
+// token to the device the server's tokens are tied to. The server then keeps one device for gofi.
 //
 // Parameters:
 //   - _: unused, since nothing is sent before the first step.
@@ -107,7 +107,7 @@ func (k Kind) Begin(
 
 // Check asks a Jellyfin server at the account's address about itself with the stored token,
 // which checks the token. The call runs within the API timeout. The server is only checked,
-// never played from, so the formats it sends do not matter.
+// never played from. The formats it sends do not matter here.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -174,7 +174,7 @@ func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
 //
 // Returns:
 //   - source.Connection: the server's source. When it could not be built, the source fails
-//     with [accounts.ErrMissingDetails], a bad URL or a token the store does not hold.
+//     with [accounts.ErrMissingDetails], a bad URL or a token that is not in the store.
 func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
@@ -391,7 +391,7 @@ func result(login *api.Login) signin.Result {
 //   - info: what the server reported.
 //
 // Returns:
-//   - string: the summary, or Jellyfin alone when the server names no version.
+//   - string: the summary, or Jellyfin alone when the server reports no version.
 func summary(info *api.Info) string {
 	return strings.TrimSpace(name + " " + info.Version)
 }

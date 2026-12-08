@@ -62,12 +62,12 @@ func TestServerShelves(t *testing.T) {
 }
 
 // TestServerListings covers pages of the album artists and of every track. Each page is one
-// request that carries the page and asks for the listing's total. It also covers the totals and
-// the refusals, which send nothing.
+// request that has the page's offset and limit and enables the listing's total. It also covers
+// the totals and the refusals, which send nothing.
 func TestServerListings(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each page asked of a server holding three albums by two album artists.
+	// tests lists each page asked of a server that has three albums by two album artists.
 	tests := []struct {
 		// list asks the server for the page and returns the Refs on it and the listing's total.
 		list func(t *testing.T, server *server, query catalog.ListQuery) ([]string, int, error)
@@ -141,10 +141,10 @@ func TestServerListings(t *testing.T) {
 	}
 }
 
-// TestServerListingsCarryKey covers a listed artist and a listed track carrying the source
-// key and their details. The track listing asks for no streams, so a track's format is the
-// codec its container names, without a bitrate. Its normalization gains need no streams, so it
-// carries them.
+// TestServerListingsCarryKey covers a listed artist and a listed track having the source key
+// and their details. The track listing leaves out the streams, so a track's format is the codec
+// of its container, without a bitrate. Its normalization gains need no streams, and the track
+// has them.
 func TestServerListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -164,7 +164,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 }
 
 // TestServerTrackOrders covers the server offering every track order either way, and refusing a
-// value that names no order before any request.
+// value that is not an order before any request.
 func TestServerTrackOrders(t *testing.T) {
 	t.Parallel()
 
@@ -227,10 +227,10 @@ func listTracks(t *testing.T, server *server, query catalog.ListQuery) ([]string
 	return trackRefs(page.Items), page.Total, err
 }
 
-// connectedPlaylists starts a fake Jellyfin server whose user has two albums and the given
-// playlists, and connects to it through a client that counts requests. Playlist jp0 holds album
-// 1's tracks, a music video, then album 0's tracks. It has a primary image. Playlist jp1 holds
-// nothing and has no image. Every other request goes to the albums.
+// connectedPlaylists starts a fake Jellyfin server whose user has two albums and the playlists
+// passed in, and connects to it through a client that counts requests. Playlist jp0 holds album
+// 1's tracks, a music video, then album 0's tracks. It has a primary image. Playlist jp1 is
+// empty and has no image. Every other request goes to the albums.
 //
 // The server pages the playlists by name, or the newest first, which lists them backwards.
 //
@@ -239,7 +239,7 @@ func listTracks(t *testing.T, server *server, query catalog.ListQuery) ([]string
 //   - lists: the playlists, in name order, made in that order.
 //
 // Returns:
-//   - *server: the connected server, keyed jellyfin:7.
+//   - *server: the connected server, keyed "jellyfin:7".
 //   - *counter: the requests sent.
 func connectedPlaylists(t *testing.T, lists []jellyfintest.Item) (*server, *counter) {
 	t.Helper()
@@ -374,7 +374,7 @@ func TestServerPlaylistOrders(t *testing.T) {
 		{ID: "jp2", Name: "Zen", Type: "Playlist", ChildCount: 1},
 	})
 
-	// tests lists each order with the refs it lists and the listing it asks for.
+	// tests lists each order with the refs it lists and the listing it requests.
 	tests := []struct {
 		// sortBy is the SortBy parameter the listing sends.
 		sortBy string
@@ -418,7 +418,7 @@ func TestServerPlaylistOrders(t *testing.T) {
 	assert.Equal(t, len(tests), count.total())
 }
 
-// TestServerPlaylistTracks covers a playlist's audio entries in playlist order. They carry the
+// TestServerPlaylistTracks covers a playlist's audio entries in playlist order. They have the
 // same refs, formats and gain data as the albums' tracks, and the music video in it is dropped.
 // It also covers an empty playlist and a playlist the server does not have.
 func TestServerPlaylistTracks(t *testing.T) {

@@ -17,7 +17,7 @@ import (
 // The Jellyfin server lists its playlists.
 var _ source.PlaylistBrowser = (*server)(nil)
 
-// Shelves returns the server's genre and decade listings: the genres its albums carry, and the
+// Shelves returns the server's genre and decade listings: the genres of its albums, and the
 // decades of the years they come from.
 //
 // Returns:
@@ -111,7 +111,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 //
 // Returns:
 //   - catalog.Page[catalog.Playlist]: the playlists, each with its entry count and length, and
-//     how many the listing holds. The count covers every entry, videos included.
+//     how many the listing holds. An entry count includes the videos.
 //   - error: [catalog.ErrBadListQuery] or [catalog.ErrUnsupportedSort] before any call, or the
 //     call failure.
 func (s *server) Playlists(
@@ -138,7 +138,7 @@ func (s *server) Playlists(
 }
 
 // PlaylistTracks returns a playlist's audio entries in playlist order, with the streams an
-// album's tracks carry. Videos in the playlist are left out. Each track's Ref is its item ID,
+// album's tracks have. Videos in the playlist are left out. Each track's Ref is its item ID,
 // as an album's tracks' are.
 //
 // Parameters:
@@ -243,7 +243,7 @@ func (s *server) decades(ctx context.Context) ([]int, error) {
 	return slices.Compact(decades), nil
 }
 
-// genres lists the genres the user's albums carry, in the order every genre menu lists them: by
+// genres lists the genres of the user's albums, in the order every genre menu lists them: by
 // name ignoring case, and then exactly, each name once.
 //
 // Parameters:

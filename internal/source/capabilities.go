@@ -21,7 +21,7 @@ import (
 //
 // The album refs it takes are the opaque refs [Browser.Albums] returns. A source attaches its
 // credentials only to the request it makes for the image, and never returns or keeps a URL that
-// carries them.
+// contains them.
 type ArtFetcher interface {
 	// Art returns the cover image of the album whose Ref is album, as the source stores it or
 	// scaled down to about [ArtSize] pixels a side. The caller closes the image.
@@ -99,17 +99,17 @@ type Seekable interface {
 	Seeker
 }
 
-// Warmer is a source whose items take a while to start, such as a YouTube video that yt-dlp
-// resolves first. It can do that part ahead of [Source.Open] for an item the listener is likely
-// to play. A warm plays nothing and keeps nothing on disk. It also learns which items the source
+// Warmer is a source whose items are slow to start, such as a YouTube video that yt-dlp
+// resolves first. It can do that part ahead of [Source.Open] for an item the listener may play
+// soon. A warm plays nothing and keeps nothing on disk. It also learns which items the source
 // cannot play at all, and reports them from then on. A list can then show them and skip them
 // without asking the source again.
 type Warmer interface {
-	// Warm readies ref so a later open starts sooner. Warms of the same ref at the same time
+	// Warm readies an item so a later open starts sooner. Concurrent warms of the same item
 	// share one run, and a source bounds how many run at once.
 	//
 	// Parameters:
-	//   - ctx: bounds the warm, which ends early when it is canceled.
+	//   - ctx: bounds the warm, which ends when it is canceled.
 	//   - ref: the item.
 	//
 	// Returns:
@@ -128,7 +128,7 @@ type Warmer interface {
 
 // Cover art limits that every [ArtFetcher] and the art cache share.
 const (
-	// ArtSize is the side in pixels a source asks its server to scale cover art to, and the
+	// ArtSize is the side in pixels of the cover art a source requests from its server, and the
 	// largest side the art cache keeps.
 	ArtSize = 600
 	// ArtLimit is the most bytes of one cover image a source downloads and the art cache reads.
@@ -136,7 +136,8 @@ const (
 )
 
 // ErrNoArt is returned by [ArtFetcher.Art] for an album that has no cover art, so callers can
-// remember the answer. Every other failure, such as a timeout, is worth asking again.
+// remember the answer. A caller may request the art again after any other failure, such as a
+// timeout.
 var ErrNoArt = errors.New("no cover art")
 
 // errNoLinks is returned for links while no listed source reads them.

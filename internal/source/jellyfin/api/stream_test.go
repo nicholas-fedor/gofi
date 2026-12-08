@@ -17,9 +17,9 @@ import (
 // jpegMagic is the start of every JPEG file, which the fake server sends as an album's cover.
 const jpegMagic = "\xff\xd8\xff\xe0"
 
-// TestPrimaryImage covers downloading an album's cover scaled to a size. The request carries the
-// token in the Authorization header and an Accept header that asks for an image. It also covers
-// the stored image when no size is asked for.
+// TestPrimaryImage covers downloading an album's cover scaled to a size. The request has the
+// token in the Authorization header and an Accept header for an image. It also covers the stored
+// image for a size of 0.
 func TestPrimaryImage(t *testing.T) {
 	t.Parallel()
 
@@ -49,7 +49,7 @@ func TestPrimaryImage(t *testing.T) {
 }
 
 // TestPrimaryImageFailures covers an item without a primary image, an empty ID, a refused
-// token, and a server that answers with a document in place of the image.
+// token, and a server that sends a document in place of the image.
 func TestPrimaryImageFailures(t *testing.T) {
 	t.Parallel()
 

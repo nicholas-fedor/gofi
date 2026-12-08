@@ -10,7 +10,7 @@ import (
 )
 
 // Unreachable is the browser and searcher of a server that could not be connected. Every call
-// fails with Err, so its listing shows an error row and its search group an error.
+// fails with Err. Its listing then shows an error row and its search group an error.
 type Unreachable struct {
 	// Err is why the server could not be connected.
 	Err error

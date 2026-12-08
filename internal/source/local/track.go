@@ -32,8 +32,8 @@ type Track struct {
 	AlbumArtist string
 	// Genre is the genre tag.
 	Genre string
-	// Codec names the decoder that plays the file, such as flac, or ffmpeg for the formats only
-	// ffmpeg decodes.
+	// Codec names the decoder that plays the file, such as "flac", or "ffmpeg" for the formats
+	// only ffmpeg decodes.
 	Codec string
 	// StreamCodec names the codec the file's stream header declares, in upper case, such as ALAC,
 	// or "" when the header was not recognized.
@@ -67,7 +67,7 @@ const (
 )
 
 // albumRefSep separates the artist from the title in an album ref. It is the ASCII unit
-// separator, a control character that tags do not hold.
+// separator, a control character that tags do not contain.
 const albumRefSep = "\x1f"
 
 // AlbumRef returns the ref of the album the catalog groups the track under, which the
@@ -93,7 +93,7 @@ func (t *Track) ArtistRef() string {
 	return cmp.Or(t.AlbumArtist, t.Artist)
 }
 
-// AsTrack returns the track that plays the track's file from its path, with all of its metadata:
+// AsTrack returns the track that plays the track's file from its path, with all its metadata:
 // the refs of its artist and album, its genre, disc and number, and its ReplayGain data.
 //
 // Returns:
@@ -152,7 +152,7 @@ func AlbumRef(artist, title string) string {
 // Returns:
 //   - artist: the album artist, which may be empty.
 //   - title: the album title.
-//   - ok: false when the ref holds no separator or no title, which no album's ref lacks.
+//   - ok: false when the ref lacks a separator or a title, which every album's ref has.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func SplitAlbumRef(ref string) (artist, title string, ok bool) {

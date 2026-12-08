@@ -17,7 +17,7 @@ import (
 )
 
 // TestStatusOf covers which errors ask the user to sign in again, and every other error
-// counting as offline, whether or not it is wrapped.
+// counting as offline, wrapped or not.
 func TestStatusOf(t *testing.T) {
 	t.Parallel()
 

@@ -110,7 +110,7 @@ func TestItemAlbumArtistID(t *testing.T) {
 }
 
 // TestItemCodec covers naming a track's codec from its audio stream, or from its container when
-// the response lists no streams. It names nothing for a container that lists several formats.
+// the response lists no streams. It gives no codec for a container that lists several formats.
 func TestItemCodec(t *testing.T) {
 	t.Parallel()
 
@@ -149,7 +149,7 @@ func TestItemCodec(t *testing.T) {
 func TestItemKbps(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each item and the bitrate Kbps should give.
+	// tests lists each item and the bitrate it should give in kilobits per second.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -177,8 +177,8 @@ func TestItemKbps(t *testing.T) {
 	}
 }
 
-// TestItemLength covers a run time in 100 ns ticks, and the run times that read as unknown: none,
-// a negative one, and one too long for a duration, which would otherwise wrap.
+// TestItemLength covers a run time in ticks of 100 nanoseconds, and the run times that read as
+// unknown: none, a negative one, and one too long for a duration, which would otherwise wrap.
 func TestItemLength(t *testing.T) {
 	t.Parallel()
 
@@ -216,7 +216,7 @@ func TestItemGenre(t *testing.T) {
 
 // TestStreamFrom covers asking again for a song's audio from a byte. It sends the universal
 // request a stream opens with, with the same query. It adds a Range header for the rest of the
-// file, which the server answers with those bytes.
+// file, and the server returns those bytes.
 func TestStreamFrom(t *testing.T) {
 	t.Parallel()
 

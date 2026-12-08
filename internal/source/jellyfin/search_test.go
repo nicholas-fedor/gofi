@@ -17,7 +17,7 @@ import (
 )
 
 // TestServerSearch covers the three searches finding album artists, albums and tracks that
-// carry the source key. Albums carry their genres and added dates, and tracks carry their
+// have the source key. Albums have their genres and added dates, and tracks have their
 // formats. A blank query sends nothing, and a refused token fails the search.
 func TestServerSearch(t *testing.T) {
 	t.Parallel()

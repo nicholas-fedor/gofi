@@ -72,8 +72,8 @@ func TestTrackArtistRef(t *testing.T) {
 }
 
 // TestSplitAlbumRef covers splitting an album ref into its artist and its title. A ref that
-// AlbumRef joined splits back into the same two, an empty artist included. A ref with no
-// separator or no title is no album's ref and does not split.
+// AlbumRef joined splits back into the same two, an empty artist included. A ref that lacks a
+// separator or a title is no album's ref and does not split.
 func TestSplitAlbumRef(t *testing.T) {
 	t.Parallel()
 
@@ -110,8 +110,8 @@ func TestSplitAlbumRef(t *testing.T) {
 }
 
 // TestTrackFormat covers the format a track shows. That is the codec its header names, such as
-// ALAC in an M4A file, with the bit depth and sample rate. When the header named no codec, it is
-// a name from its decoder or extension.
+// ALAC in an M4A file, with the bit depth and sample rate. When the header's codec was not
+// recognized, it is a name from its decoder or extension.
 func TestTrackFormat(t *testing.T) {
 	t.Parallel()
 
@@ -155,7 +155,7 @@ func TestTrackFormat(t *testing.T) {
 	}
 }
 
-// TestTrackAsTrack covers the track an indexed file plays as, with all of its metadata, as the
+// TestTrackAsTrack covers the track an indexed file plays as, with all its metadata, as the
 // catalog lists it.
 func TestTrackAsTrack(t *testing.T) {
 	t.Parallel()
@@ -184,7 +184,7 @@ func TestCodecName(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// codec is the codec the index holds.
+		// codec is the codec in the index.
 		codec string
 		// path is the file path.
 		path string
