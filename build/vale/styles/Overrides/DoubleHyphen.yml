@@ -10,6 +10,6 @@ extends: ai-tells.DoubleHyphen
 tokens:
   # A double hyphen that follows something other than a space or an opening
   # parenthesis.
-  - '(?<![\s(])--'
+  - '(?<=[^\s(])--'
   # A double hyphen that a lowercase letter does not follow.
   - '--(?![a-z])'

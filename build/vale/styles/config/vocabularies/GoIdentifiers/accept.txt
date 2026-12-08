@@ -7,3 +7,102 @@
 # The usual names of a context and an error, which label the items of a Parameters or Returns list.
 ctx
 err
+# The names of keys, as the TUI's help writes them.
+[Ee]sc
+ctrl
+pgup
+pgdown
+# Go's keywords, packages, tools and directory names that comments speak of.
+chan
+func
+fmt
+gofmt
+iotest
+ldflags
+synctest
+testdata
+# Libraries, system calls and system tools.
+ALSA
+btrfs
+dbusmenu
+fsnotify
+godbus
+inode
+inotify
+jsonrpc
+kqueue
+statfs
+systemctl
+umask
+Winsock
+# Terms of audio, containers, streams and pictures.
+codebooks?
+congruential
+demuxers?
+demuxes
+EBML
+filterbanks?
+ftyp
+metaint
+moof
+moov
+muxed
+Nyquist
+paletted
+premultiplie[ds]
+preroll
+redmean
+remux
+resampler
+SEEKTABLE
+sinc
+subframe
+syncsafe
+transcodings
+webm
+Widevine
+# Terms of systems and the web.
+basename
+copylocks
+fuzzer
+Introspectable
+keyrings
+localdomain
+mtime
+pragma
+Referer
+tty
+uid
+URNs
+uuid
+xdg
+# Plain words the dictionary lacks.
+audiobook
+downloader
+expiries
+favorited
+onwards
+underflows
+# The possessives of plain words and terms, which the dictionary does not form.
+(?:codebook|codec|downloader|encoding|executable|filesystem|footer|formatter|frontend|glyph|goroutine|parser|passphrase|redirect|resolver|scrollbar|struct|subcommand|submenu|systemd|upload)'s
+(?:ALSA|EBML|FLAC|HLS|LAME|OAuth|PIN|Subsonic|Tailscale|YAML)'s
+# Servers, terminals, services and encoders.
+Airsonic
+Alacritty
+Gonic
+LAME
+Naver
+Tailscale
+# Artists, albums, tracks and stations that the tests and their fixtures name.
+Aphex
+Arte
+Ellinikos
+FIP
+Geogaddi
+Homogenic
+Hyperballad
+OKNOTOK
+Portishead
+Risingson
+Roygbiv
+Sigur
