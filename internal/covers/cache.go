@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"image"
 	"image/png"
-	"io"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -18,9 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Cache keeps album covers on disk, scaled down to at most [source.ArtSize] pixels a side. It
-// fetches a cover once however many callers ask for it at the same time, and remembers the
-// albums without a cover for [Options.MissTTL]. A Cache is safe for concurrent use.
+// Cache keeps album covers on disk. It keeps an album's whole cover scaled down to at most
+// [source.ArtSize] pixels a side, and a copy at each smaller size a caller draws it at, so a
+// screen of small pictures reads small files. It fetches a cover once however many callers ask
+// for it at the same time, and remembers the albums without a cover for [Options.MissTTL]. A
+// Cache is safe for concurrent use.
 type Cache struct {
 	// encoder writes the kept covers, reusing its buffers from one cover to the next.
 	encoder png.Encoder
@@ -64,24 +65,11 @@ type Options struct {
 	Timeout time.Duration
 }
 
-// flight is one fetch in progress, which every caller asking for the same cover waits on.
-type flight struct {
-	// img is the cover, set before done closes.
-	img image.Image
-	// err is the fetch's failure, set before done closes.
-	err error
-	// done closes when the fetch ends.
-	done chan struct{}
-	// cancel ends the fetch, once its last waiter has left.
-	cancel context.CancelFunc
-	// waiters counts the callers waiting on the fetch.
-	waiters int
-}
-
 // Cache defaults.
 const (
-	// defaultBudget is the default size of the cache, enough for about six hundred covers of 600
-	// pixels a side.
+	// defaultBudget is the default size of the cache, enough for about six hundred whole covers of
+	// 600 pixels a side, or about six thousand kept at 160 pixels, the size of a grid's card in
+	// cells of 10 pixels.
 	defaultBudget = 256 << 20
 	// defaultMissTTL is how long an album without a cover is remembered by default.
 	defaultMissTTL = 24 * time.Hour
@@ -122,7 +110,8 @@ func New(opts Options) (*Cache, error) {
 	return &Cache{
 		flights:  map[string]*flight{},
 		watchers: map[chan struct{}]struct{}{},
-		// Each decode can take hundreds of megabytes at worst, so only a few run at once.
+		// Each decode holds the image as its source gives it, over a hundred megabytes at worst, so
+		// only a few run at once.
 		decodes: make(chan struct{}, maxDecodes),
 		dir:     opts.Dir,
 		wg:      sync.WaitGroup{},
@@ -136,28 +125,39 @@ func New(opts Options) (*Cache, error) {
 	}, nil
 }
 
-// Load returns an album's cover. It answers from the disk when the cache holds the cover or
-// remembers that the album has none. Otherwise it fetches the cover from src and scales it down,
-// then keeps it. Callers asking for the same cover at the same time share one fetch, which ends
-// once every one of them has gone. A cover that cannot be written to disk is still returned,
-// and fetched again next time.
+// Load returns an album's cover for a picture of a given size. It answers from the disk when the
+// cache holds the cover at that size or remembers that the album has none. Otherwise it makes the
+// cover from the album's whole cover, when the cache holds that, or fetches the cover from src
+// and scales it down. Then it keeps it. Callers asking for the same cover at the same time share
+// one fetch, which ends once every one of them has gone. A cover that cannot be written to disk
+// is still returned, and fetched again next time.
 //
 // Parameters:
 //   - ctx: bounds the wait. The fetch runs for as long as any caller waits, within the timeout.
 //   - src: the album's source.
 //   - key: the source's key, such as "local" or "subsonic:3".
 //   - album: the album's Ref in its source.
+//   - side: the side in pixels of the square picture the caller draws the cover in, or 0 for the
+//     whole cover. A side of [source.ArtSize] or more is the whole cover too.
 //
 // Returns:
-//   - [image.Image]: the cover, an [*image.RGBA] at most [source.ArtSize] pixels a side. The
-//     callers that share a fetch share the image, so none may change it.
+//   - [image.Image]: the cover, an [*image.RGBA]. The whole cover is at most [source.ArtSize]
+//     pixels a side. A cover for a smaller picture has its shorter side at the picture's, unless
+//     the source's own is smaller. The callers that share a fetch share the image, so none may
+//     change it.
 //   - error: [source.ErrNoArt] for an album without a cover. For one whose image does not
 //     decode, it also says the image does not decode. Otherwise the context's end or the source's
 //     failure.
-func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error) {
-	name := fileName(key, album)
+func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album string, side int) (image.Image, error) {
+	if side <= 0 || side > source.ArtSize {
+		side = source.ArtSize
+	}
 
-	img, err := c.lookup(name)
+	want := wanted{
+		album: album, name: fileName(side, key, album), whole: fileName(source.ArtSize, key, album), side: side,
+	}
+
+	img, err := c.lookup(want.name)
 
 	switch {
 	case err == nil:
@@ -165,10 +165,10 @@ func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album stri
 	case !errors.Is(err, errNotCached):
 		return nil, err
 	default:
-		// The cache holds no answer, so the source is asked.
+		// The cache holds no answer, so the cover is made or the source is asked.
 	}
 
-	fetch := c.join(ctx, src, name, album)
+	fetch := c.join(ctx, src, &want)
 
 	select {
 	case <-fetch.done:
@@ -178,7 +178,7 @@ func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album stri
 
 		return fetch.img, nil
 	case <-ctx.Done():
-		c.leave(name, fetch)
+		c.leave(want.name, fetch)
 
 		return nil, fmt.Errorf("load cover: %w", ctx.Err())
 	}
@@ -217,164 +217,6 @@ func (c *Cache) Stored(ctx context.Context) <-chan struct{} {
 // Wait blocks until every fetch in progress has ended, such as before the program exits.
 func (c *Cache) Wait() {
 	c.wg.Wait()
-}
-
-// decode decodes a cover and scales it down, once a decode slot is free.
-//
-// Parameters:
-//   - ctx: bounds the wait for a slot.
-//   - data: the encoded cover.
-//
-// Returns:
-//   - [image.Image]: the scaled cover.
-//   - error: the failure of a cover gofi cannot decode, or ctx's error.
-func (c *Cache) decode(ctx context.Context, data []byte) (image.Image, error) {
-	select {
-	case c.decodes <- struct{}{}:
-	case <-ctx.Done():
-		return nil, fmt.Errorf("decode cover: %w", ctx.Err())
-	}
-
-	defer func() { <-c.decodes }()
-
-	img, err := decodeImage(data, source.ArtLimit)
-	if err != nil {
-		return nil, err
-	}
-
-	return shrink(img), nil
-}
-
-// fetch fetches a cover from its source and scales it down, then keeps it. An album without a
-// cover, or with one that does not decode, is remembered as such. Any other failure is not, so
-// the next call asks again.
-//
-// Parameters:
-//   - ctx: bounds the fetch.
-//   - src: the album's source.
-//   - name: the cache file name.
-//   - album: the album's Ref.
-//
-// Returns:
-//   - [image.Image]: the scaled cover.
-//   - error: [source.ErrNoArt], the failure of a cover gofi cannot decode, or the fetch failure.
-func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, name, album string) (image.Image, error) {
-	body, mediaType, err := src.Art(ctx, album)
-	if err != nil {
-		if errors.Is(err, source.ErrNoArt) {
-			c.remember(name)
-		}
-
-		return nil, fmt.Errorf("fetch cover: %w", err)
-	}
-
-	defer func() { _ = body.Close() }()
-
-	data, err := io.ReadAll(io.LimitReader(body, source.ArtLimit+1))
-	if err != nil {
-		return nil, fmt.Errorf("read cover: %w", err)
-	}
-
-	small, err := c.decode(ctx, data)
-	if errors.Is(err, errBadImage) {
-		c.remember(name)
-
-		return nil, fmt.Errorf("%w: %w (%q)", source.ErrNoArt, err, mediaType)
-	}
-
-	if err != nil {
-		return nil, err
-	}
-
-	c.keep(name, small)
-
-	return small, nil
-}
-
-// join adds the caller to the fetch of a cover, starting the fetch when none is in progress.
-// The fetch keeps none of the caller's cancellation, so it outlives a caller that leaves while
-// others still wait.
-//
-// Parameters:
-//   - ctx: the caller's context, whose values the fetch keeps.
-//   - src: the album's source.
-//   - name: the cache file name.
-//   - album: the album's Ref.
-//
-// Returns:
-//   - *flight: the fetch to wait on.
-func (c *Cache) join(ctx context.Context, src source.ArtFetcher, name, album string) *flight {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if fetch, ok := c.flights[name]; ok {
-		fetch.waiters++
-
-		return fetch
-	}
-
-	fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.timeout)
-	fetch := &flight{img: nil, err: nil, done: make(chan struct{}), cancel: cancel, waiters: 1}
-
-	c.flights[name] = fetch
-
-	c.wg.Go(func() { c.run(fetchCtx, fetch, src, name, album) })
-
-	return fetch
-}
-
-// leave takes a caller off a fetch it stops waiting on, and ends the fetch when no caller is
-// left. A fetch that ended so is dropped at once, so the next caller starts a new one.
-//
-// Parameters:
-//   - name: the cache file name.
-//   - fetch: the fetch.
-func (c *Cache) leave(name string, fetch *flight) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	fetch.waiters--
-
-	if fetch.waiters > 0 {
-		return
-	}
-
-	fetch.cancel()
-
-	if c.flights[name] == fetch {
-		delete(c.flights, name)
-	}
-}
-
-// run fetches a cover for a flight and hands the answer to its waiters. A panic becomes the
-// flight's failure, so no waiter is left waiting and the terminal is never left broken.
-//
-// Parameters:
-//   - ctx: bounds the fetch.
-//   - fetch: the flight.
-//   - src: the album's source.
-//   - name: the cache file name.
-//   - album: the album's Ref.
-func (c *Cache) run(ctx context.Context, fetch *flight, src source.ArtFetcher, name, album string) {
-	defer func() {
-		if r := recover(); r != nil {
-			fetch.img, fetch.err = nil, fmt.Errorf("%w: %v", errPanic, r)
-		}
-
-		fetch.cancel()
-
-		c.mu.Lock()
-
-		if c.flights[name] == fetch {
-			delete(c.flights, name)
-		}
-
-		c.mu.Unlock()
-
-		close(fetch.done)
-	}()
-
-	fetch.img, fetch.err = c.fetch(ctx, src, name, album)
 }
 
 // tell tells every caller of [Cache.Stored] that a cover was stored, without waiting for any.

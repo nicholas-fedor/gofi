@@ -37,6 +37,8 @@ type Loader struct {
 	Srcs []source.ArtFetcher
 	// CtxErrs records the error of each load's context when it ran, in order.
 	CtxErrs []error
+	// Sides records the side in pixels each load asked for, or 0 for the whole cover, in order.
+	Sides []int
 }
 
 // Album refs the cover tests play and list.
@@ -54,12 +56,14 @@ const (
 //   - src: the album's source, which is recorded.
 //   - key: the source's key, which is recorded.
 //   - album: the album's ref, which is recorded.
+//   - side: the side in pixels the cover is asked for, which is recorded.
 //
 // Returns:
 //   - [image.Image]: the cover.
 //   - error: the context's error, Err, or [source.ErrNoArt] for an album without a cover.
-func (f *Loader) Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error) {
+func (f *Loader) Load(ctx context.Context, src source.ArtFetcher, key, album string, side int) (image.Image, error) {
 	f.Loads = append(f.Loads, key+"/"+album)
+	f.Sides = append(f.Sides, side)
 	f.Srcs = append(f.Srcs, src)
 	f.CtxErrs = append(f.CtxErrs, ctx.Err())
 
@@ -87,7 +91,10 @@ func (f *Loader) Load(ctx context.Context, src source.ArtFetcher, key, album str
 // Returns:
 //   - *Loader: the loader.
 func Known() *Loader {
-	return &Loader{Err: nil, Covers: map[string]image.Image{CoverRef: Quadrants()}, Loads: nil, Srcs: nil, CtxErrs: nil}
+	return &Loader{
+		Err: nil, Covers: map[string]image.Image{CoverRef: Quadrants()}, Loads: nil, Srcs: nil, CtxErrs: nil,
+		Sides: nil,
+	}
 }
 
 // Albums returns Mezzanine, Blue Lines and fillers, all local.

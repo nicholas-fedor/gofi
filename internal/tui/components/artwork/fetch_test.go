@@ -125,7 +125,7 @@ func TestArtworkLoad(t *testing.T) {
 	key, ok := a.key(source.LocalKey, coverstest.CoverRef, nowViewSize, panelColor)
 	require.True(t, ok)
 
-	cmd := a.load(key, src)
+	cmd := a.load(key, src, 0)
 	assert.True(t, a.pending[key])
 
 	msg, isCover := cmd().(coverMsg)
@@ -142,12 +142,12 @@ func TestArtworkLoad(t *testing.T) {
 
 	covers.Err = errOffline
 
-	msg, isCover = a.load(key, src)().(coverMsg)
+	msg, isCover = a.load(key, src, 0)().(coverMsg)
 	require.True(t, isCover)
 	require.ErrorIs(t, msg.err, errOffline)
 	assert.Nil(t, msg.tile)
 
-	stale := a.load(key, src)
+	stale := a.load(key, src, 0)
 	a.bump()
 
 	msg, isCover = stale().(coverMsg)
@@ -233,7 +233,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 	key, _ = a.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	assert.Equal(t, graphics.Size{Width: 9, Height: 19}, key.cell)
 
-	msg, isCover := a.load(key, src)().(coverMsg)
+	msg, isCover := a.load(key, src, 0)().(coverMsg)
 	require.True(t, isCover)
 	require.NoError(t, msg.err)
 	require.NotZero(t, msg.image)
@@ -249,7 +249,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 	staleKey := key
 	staleKey.size = cardSize
 
-	stale, _ := a.load(staleKey, src)().(coverMsg)
+	stale, _ := a.load(staleKey, src, 0)().(coverMsg)
 	require.NotZero(t, stale.image)
 	a.bump()
 
@@ -266,7 +266,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 	}
 
 	key, _ = narrow.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
-	assert.Nil(t, narrow.load(key, src), "no 8-bit ID is free")
+	assert.Nil(t, narrow.load(key, src, 0), "no 8-bit ID is free")
 	assert.NotContains(t, narrow.pending, key)
 }
 
@@ -303,6 +303,39 @@ func TestFetch(t *testing.T) {
 	assert.Len(t, covers.Loads, 2, "a source without covers keeps the placeholder")
 
 	assert.Nil(t, truecolorArt(t, nil).Fetch(th, playerWant(coverstest.CoverRef), fetcher))
+}
+
+// TestFetchSized covers the size each tile's cover is loaded at. A tile that asks for a sized
+// cover on a terminal that draws pictures loads it at the tile's longer side in pixels, here 16
+// cells of 10 pixels. A tile that does not ask loads the whole cover. So does every tile of
+// cells, whose colors are averaged from the whole cover.
+func TestFetchSized(t *testing.T) {
+	t.Parallel()
+
+	card := TileSize{Cols: 16, Rows: 8}
+	fetcher := localFetcher(sourcemocks.NewMockArtFetcher(t))
+	th := gofiTheme(t)
+	want := func(sized bool) []Want {
+		return []Want{{Source: source.LocalKey, Album: coverstest.CoverRef, BG: theme.Background, Size: card, Sized: sized}}
+	}
+
+	pictures := coverstest.Known()
+	kitty := kittyArt(t, pictures)
+
+	collect(t, kitty, kitty.Fetch(th, want(true), fetcher))
+	assert.Equal(t, []int{160}, pictures.Sides)
+
+	whole := coverstest.Known()
+	kitty = kittyArt(t, whole)
+
+	collect(t, kitty, kitty.Fetch(th, want(false), fetcher))
+	assert.Equal(t, []int{0}, whole.Sides)
+
+	cells := coverstest.Known()
+	blocks := truecolorArt(t, cells)
+
+	collect(t, blocks, blocks.Fetch(th, want(true), fetcher))
+	assert.Equal(t, []int{0}, cells.Sides)
 }
 
 // TestFetchRetriesFailedCover covers a cover that failed to load for another reason than the

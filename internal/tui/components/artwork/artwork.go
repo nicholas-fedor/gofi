@@ -26,18 +26,20 @@ import (
 // CoverLoader loads album covers, as the art cache does: from its disk, or else from the
 // album's source.
 type CoverLoader interface {
-	// Load returns an album's cover.
+	// Load returns an album's cover for a picture of a given size.
 	//
 	// Parameters:
 	//   - ctx: bounds the wait.
 	//   - src: the album's source.
 	//   - key: the source's key, such as "local" or "subsonic:3".
 	//   - album: the album's Ref in its source.
+	//   - side: the side in pixels of the square picture the cover is drawn in, or 0 for the
+	//     whole cover.
 	//
 	// Returns:
 	//   - [image.Image]: the cover, which the caller must not change.
 	//   - error: [source.ErrNoArt] for an album without a cover, or the failure to load it.
-	Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error)
+	Load(ctx context.Context, src source.ArtFetcher, key, album string, side int) (image.Image, error)
 }
 
 // Artwork holds the covers the TUI draws in its art tiles. It keeps:

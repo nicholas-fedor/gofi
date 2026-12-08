@@ -24,6 +24,10 @@ type Want struct {
 	BG theme.Token
 	// Size is the tile's size.
 	Size TileSize
+	// Sized asks for the cover as the art cache keeps it at the tile's own size, as a view that
+	// shows many covers at once does. Otherwise the tile is drawn from the album's whole cover,
+	// which the desktop's media controls show too.
+	Sized bool
 }
 
 // coverMsg delivers a tile a load drew, or why it drew none.
@@ -82,7 +86,12 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 			continue
 		}
 
-		cmds = append(cmds, a.load(key, src))
+		side := 0
+		if want.Sized {
+			side = key.pixels()
+		}
+
+		cmds = append(cmds, a.load(key, src, side))
 	}
 
 	return tea.Batch(append(cmds, a.release())...)
@@ -139,11 +148,12 @@ func (a *Artwork) land(msg *coverMsg) (tea.Cmd, bool) {
 // Parameters:
 //   - key: the tile, from key.
 //   - src: the album's source.
+//   - side: the side in pixels the cover is loaded for, or 0 for the album's whole cover.
 //
 // Returns:
 //   - tea.Cmd: the command, whose message is a CoverMsg, or nil when no image ID is free for a
 //     kitty graphics tile.
-func (a *Artwork) load(key tileKey, src source.ArtFetcher) tea.Cmd {
+func (a *Artwork) load(key tileKey, src source.ArtFetcher, side int) tea.Cmd {
 	ctx, gen, loader, term := a.ctx, a.gen, a.loader, a.gfx.term
 
 	var id graphics.ID
@@ -158,7 +168,7 @@ func (a *Artwork) load(key tileKey, src source.ArtFetcher) tea.Cmd {
 	a.pending[key] = true
 
 	return func() tea.Msg {
-		img, err := loader.Load(ctx, src, key.source, key.album)
+		img, err := loader.Load(ctx, src, key.source, key.album, side)
 		if err != nil {
 			return coverMsg{err: err, tile: nil, upload: "", key: key, gen: gen, image: id}
 		}

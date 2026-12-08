@@ -267,6 +267,55 @@ func TestPixmapSize(t *testing.T) {
 	assert.Equal(t, image.Rect(0, 0, 1, 1), Pixmap(img, 0, -3, bg).Bounds())
 }
 
+// TestPixmapSameSize covers a cover whose shorter side is the picture's, as the art cache keeps
+// it for a tile: the picture shows its pixels as they are, cropped about the center, with none
+// scaled. It holds for a square cover, a wide one, a tall one and a picture that is not square.
+func TestPixmapSameSize(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each cover's size and the picture's size.
+	tests := []struct {
+		// cover is the cover's size.
+		cover image.Point
+		// picture is the picture's size.
+		picture image.Point
+	}{
+		{cover: image.Pt(160, 160), picture: image.Pt(160, 160)},
+		{cover: image.Pt(200, 160), picture: image.Pt(160, 160)},
+		{cover: image.Pt(160, 200), picture: image.Pt(160, 160)},
+		{cover: image.Pt(160, 160), picture: image.Pt(144, 160)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.cover.String()+" in "+tt.picture.String(), func(t *testing.T) {
+			t.Parallel()
+
+			img := image.NewRGBA(image.Rectangle{Min: image.Point{}, Max: tt.cover})
+			state := uint32(1)
+
+			for i := range img.Pix {
+				// A linear congruential generator, whose upper bits vary most.
+				state = state*1664525 + 1013904223
+
+				img.Pix[i] = uint8(state >> 24)
+
+				if i%4 == 3 {
+					img.Pix[i] = 0xFF
+				}
+			}
+
+			pix := Pixmap(img, tt.picture.X, tt.picture.Y, opaque(0, 0, 0))
+			left, top := (tt.cover.X-tt.picture.X)/2, (tt.cover.Y-tt.picture.Y)/2
+
+			for y := range tt.picture.Y {
+				for x := range tt.picture.X {
+					require.Equal(t, img.RGBAAt(x+left, y+top), pix.RGBAAt(x, y), "pixel %d, %d", x, y)
+				}
+			}
+		})
+	}
+}
+
 // TestPixmapCrop covers a wide cover cropped about its center to a square picture: the bands at
 // its sides are left out, so the picture shows only the middle's color.
 func TestPixmapCrop(t *testing.T) {

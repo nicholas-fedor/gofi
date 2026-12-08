@@ -91,6 +91,15 @@ func (t *Tile) Sixel() string {
 	return t.sixel
 }
 
+// pixels returns the longer side of the tile in the terminal's pixels, which is the size its
+// cover is drawn at.
+//
+// Returns:
+//   - int: the side, or 0 for a tile of cells, which is drawn from the whole cover.
+func (k *tileKey) pixels() int {
+	return max(k.size.Cols*k.cell.Width, k.size.Rows*k.cell.Height)
+}
+
 // newTileMemo returns an empty memo that keeps 64 tiles.
 //
 // Returns:

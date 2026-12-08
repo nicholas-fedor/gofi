@@ -61,7 +61,7 @@ func TestArt(t *testing.T) {
 	require.Len(t, wanted, boardGrid.cols*boardGrid.rows)
 
 	first, _ := board.Row(0)
-	assert.Equal(t, artwork.Want{Source: first.Source, Album: first.Ref, BG: theme.Background, Size: CardTile()},
+	assert.Equal(t, artwork.Want{Source: first.Source, Album: first.Ref, BG: theme.Background, Size: CardTile(), Sized: true},
 		wanted[0])
 
 	board.Window.Reset()

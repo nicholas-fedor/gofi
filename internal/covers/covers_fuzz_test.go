@@ -61,7 +61,7 @@ func FuzzDecodeImage(f *testing.F) {
 			t.Fatalf("decoded an image of %v", bounds)
 		}
 
-		small := shrink(img).Bounds()
+		small := shrink(img, source.ArtSize).Bounds()
 		if small.Empty() || small.Dx() > source.ArtSize || small.Dy() > source.ArtSize {
 			t.Fatalf("shrank %v to %v", bounds, small)
 		}

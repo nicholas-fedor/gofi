@@ -50,19 +50,21 @@ const (
 	dirMode = 0o700
 )
 
-// fileName names an album's cache files by a hash of the size the cache keeps, the source key
-// and the album's ref, so no ref reaches the file system. The size goes first, so the covers
-// kept at another size are fetched again. The key's length goes next, so no two pairs hash
-// alike.
+// fileName names the cache files of an album's cover at one size by a hash of the size, the
+// source key and the album's ref, so no ref reaches the file system. The size goes first, so a
+// cover kept at one size is never taken for the cover at another. The key's length goes next, so
+// no two pairs hash alike.
 //
 // Parameters:
+//   - side: the side in pixels the cover is kept at, which is [source.ArtSize] for the whole
+//     cover.
 //   - key: the source's key.
 //   - album: the album's Ref.
 //
 // Returns:
 //   - string: the name, in hexadecimal, without an extension.
-func fileName(key, album string) string {
-	data := binary.AppendUvarint(nil, source.ArtSize)
+func fileName(side int, key, album string) string {
+	data := binary.AppendUvarint(nil, uint64(side)) //nolint:gosec // A side is between 1 and 600.
 
 	data = binary.AppendUvarint(data, uint64(len(key)))
 
@@ -74,8 +76,8 @@ func fileName(key, album string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Path returns the file that holds an album's cover once the cache keeps it. A desktop's media
-// controls show it, for example. It reads nothing and changes nothing, so it neither fetches
+// Path returns the file that holds an album's whole cover once the cache keeps it. A desktop's
+// media controls show it, for example. It reads nothing and changes nothing, so it neither fetches
 // the cover nor marks it as used. Eviction may remove the file after it returns.
 //
 // Parameters:
@@ -86,7 +88,7 @@ func fileName(key, album string) string {
 //   - string: the path of the cover, a PNG image.
 //   - bool: whether the cache keeps the cover now.
 func (c *Cache) Path(key, album string) (string, bool) {
-	path := filepath.Join(c.dir, fileName(key, album)+pngExt)
+	path := filepath.Join(c.dir, fileName(source.ArtSize, key, album)+pngExt)
 
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() {

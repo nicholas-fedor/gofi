@@ -19,6 +19,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/draw"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // The offsets of a PNG file's IHDR chunk, which holds the image's size.
@@ -219,13 +221,53 @@ func TestShrink(t *testing.T) {
 			src := image.NewRGBA(tt.bounds)
 			src.Set(tt.bounds.Min.X, tt.bounds.Min.Y, color.White)
 
-			out := shrink(src)
+			out := shrink(src, source.ArtSize)
 			assert.Equal(t, image.Rectangle{Min: image.Point{}, Max: tt.want}, out.Bounds())
 
 			if tt.want == tt.bounds.Size() {
 				assert.Equal(t, color.RGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}, out.RGBAAt(0, 0),
 					"a copy keeps its pixels")
 			}
+		})
+	}
+}
+
+// TestFitted covers the size a cover is kept at:
+//   - the whole cover has its longer side at 600 pixels, or its own size when it is smaller.
+//   - a cover for a small picture has its shorter side at the picture's, so it fills a square.
+//   - a cover smaller than the picture keeps its size.
+//   - a long cover for a small picture stays within the whole cover's size.
+//   - a side keeps at least one pixel.
+func TestFitted(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each cover's size, the side it is kept for and the size it is kept at.
+	tests := []struct {
+		// name names the case.
+		name string
+		// cover is the cover's size.
+		cover image.Point
+		// side is the side of the picture, or 600 for the whole cover.
+		side int
+		// want is the size kept.
+		want image.Point
+	}{
+		{name: "whole", cover: image.Pt(3000, 2000), side: source.ArtSize, want: image.Pt(600, 400)},
+		{name: "whole and small", cover: image.Pt(300, 200), side: source.ArtSize, want: image.Pt(300, 200)},
+		{name: "square", cover: image.Pt(1425, 1425), side: 160, want: image.Pt(160, 160)},
+		{name: "wide", cover: image.Pt(1000, 800), side: 160, want: image.Pt(200, 160)},
+		{name: "tall", cover: image.Pt(800, 1000), side: 160, want: image.Pt(160, 200)},
+		{name: "smaller than the picture", cover: image.Pt(120, 100), side: 160, want: image.Pt(120, 100)},
+		{name: "long", cover: image.Pt(4000, 400), side: 160, want: image.Pt(600, 60)},
+		{name: "thin", cover: image.Pt(8000, 2), side: 160, want: image.Pt(600, 1)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			width, height := fitted(image.Rectangle{Min: image.Point{}, Max: tt.cover}, tt.side)
+			assert.Equal(t, tt.want, image.Pt(width, height))
 		})
 	}
 }
@@ -254,7 +296,7 @@ func TestShrinkMatchesFilter(t *testing.T) {
 			t.Parallel()
 
 			src := noise(bounds)
-			out := shrink(src)
+			out := shrink(src, source.ArtSize)
 
 			want := image.NewRGBA(out.Bounds())
 			draw.CatmullRom.Scale(want, want.Bounds(), src, bounds, draw.Src, nil)
@@ -316,7 +358,7 @@ func TestShrinkMemory(t *testing.T) {
 		}
 	}()
 
-	out := shrink(src)
+	out := shrink(src, source.ArtSize)
 
 	close(done)
 

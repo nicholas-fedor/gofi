@@ -29,11 +29,11 @@ var errFill = errors.New("disk full")
 func TestFileName(t *testing.T) {
 	t.Parallel()
 
-	name := fileName("local", "Massive Attack\x1fMezzanine")
+	name := fileName(source.ArtSize, "local", "Massive Attack\x1fMezzanine")
 	assert.Len(t, name, 64)
-	assert.Equal(t, name, fileName("local", "Massive Attack\x1fMezzanine"))
-	assert.NotEqual(t, name, fileName("subsonic:3", "Massive Attack\x1fMezzanine"))
-	assert.NotEqual(t, fileName("a", "bc"), fileName("ab", "c"))
+	assert.Equal(t, name, fileName(source.ArtSize, "local", "Massive Attack\x1fMezzanine"))
+	assert.NotEqual(t, name, fileName(source.ArtSize, "subsonic:3", "Massive Attack\x1fMezzanine"))
+	assert.NotEqual(t, fileName(source.ArtSize, "a", "bc"), fileName(source.ArtSize, "ab", "c"))
 	assert.NotContains(t, name, "Mezzanine")
 }
 
@@ -51,12 +51,12 @@ func TestCachePath(t *testing.T) {
 	assert.False(t, ok, "a cover not loaded yet has no file")
 	assert.Zero(t, src.calls.Load(), "finding the file fetches nothing")
 
-	img, err := cache.Load(t.Context(), src, testKey, "a")
+	img, err := cache.Load(t.Context(), src, testKey, "a", 0)
 	require.NoError(t, err)
 
 	path, ok := cache.Path(testKey, "a")
 	require.True(t, ok)
-	assert.Equal(t, filepath.Join(dir, fileName(testKey, "a")+pngExt), path)
+	assert.Equal(t, filepath.Join(dir, fileName(source.ArtSize, testKey, "a")+pngExt), path)
 
 	file, err := os.Open(path)
 	require.NoError(t, err)
@@ -67,7 +67,7 @@ func TestCachePath(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, img.Bounds(), kept.Bounds())
 
-	_, err = cache.Load(t.Context(), src, testKey, "b")
+	_, err = cache.Load(t.Context(), src, testKey, "b", 0)
 	require.ErrorIs(t, err, source.ErrNoArt)
 
 	_, ok = cache.Path(testKey, "b")
@@ -90,15 +90,15 @@ func TestTrimEvictsLeastRecentlyUsed(t *testing.T) {
 
 		var encoded bytes.Buffer
 
-		require.NoError(t, png.Encode(&encoded, shrink(img)))
+		require.NoError(t, png.Encode(&encoded, shrink(img, source.ArtSize)))
 
 		kept := int64(encoded.Len())
 		cache, dir := newTestCache(t, Options{Budget: 2*kept + kept/2})
 		src := &fakeFetcher{covers: map[string][]byte{"a": cover, "b": cover, "c": cover}}
-		path := func(album string) string { return filepath.Join(dir, fileName(testKey, album)+pngExt) }
+		path := func(album string) string { return filepath.Join(dir, fileName(source.ArtSize, testKey, album)+pngExt) }
 
 		for _, album := range []string{"a", "b", "a", "c"} {
-			_, err = cache.Load(t.Context(), src, testKey, album)
+			_, err = cache.Load(t.Context(), src, testKey, album, 0)
 			require.NoError(t, err)
 
 			time.Sleep(time.Second)

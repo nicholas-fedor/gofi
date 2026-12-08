@@ -141,7 +141,7 @@ func (g *State) Art(rows *list.List[catalog.Album], area layout.Rect) []artwork.
 
 	for i := range shown {
 		wanted = append(wanted, artwork.Want{
-			Source: shown[i].Source, Album: shown[i].Ref, BG: theme.Background, Size: CardTile(),
+			Source: shown[i].Source, Album: shown[i].Ref, BG: theme.Background, Size: CardTile(), Sized: true,
 		})
 	}
 

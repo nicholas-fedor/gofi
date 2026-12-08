@@ -218,7 +218,7 @@ func drawTitle(cv *canvas.Canvas, col, row, width int, page *Page, pal *style.Pa
 // Returns:
 //   - artwork.Want: the tile.
 func Art(album *catalog.Album) artwork.Want {
-	return artwork.Want{Source: album.Source, Album: album.Ref, BG: theme.Background, Size: Tile()}
+	return artwork.Want{Source: album.Source, Album: album.Ref, BG: theme.Background, Size: Tile(), Sized: false}
 }
 
 // Tile returns the size of the cover in a detail, from the album detail board. A panel too narrow
