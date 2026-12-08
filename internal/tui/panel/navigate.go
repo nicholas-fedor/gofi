@@ -137,15 +137,30 @@ func (p *Panel) OpenList(ref string) tea.Cmd {
 }
 
 // TakeListing lists the sources as the registry lists them now. A removed active source makes the
-// first one active, and the views list it.
+// first one active, and the views list it. An active source that stays and lists in other orders
+// than before, as a server does once gofi has a copy of its listings, is listed again in place.
+// Its views then offer the new orders.
 //
 // Parameters:
 //   - msg: the registry's listing.
 //
 // Returns:
-//   - tea.Cmd: the listing of the new active source, or nil when the active source stays.
+//   - tea.Cmd: the listing of the active source, or nil when it stays as it was.
 func (p *Panel) TakeListing(msg *ask.ListedMsg) tea.Cmd {
-	return p.sourcesChanged(view.SourcesChangedMsg{Switched: p.sources.Take(&msg.Listing)})
+	before, listed := p.sources.Active()
+
+	if p.sources.Take(&msg.Listing) {
+		return p.sourcesChanged(view.SourcesChangedMsg{Switched: true})
+	}
+
+	after, _ := p.sources.Active()
+	offered, offers := before.Sorting(), after.Sorting()
+
+	if !listed || offered.Equal(&offers) {
+		return nil
+	}
+
+	return p.RelistChanged(after.Key)
 }
 
 // sourcesChanged takes in a change the Sources view made to the source list.

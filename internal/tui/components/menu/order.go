@@ -100,6 +100,24 @@ func (o *Order[S]) Offers(sort S) bool {
 	return slices.Contains(o.offered, sort)
 }
 
+// Reoffer takes other orders for a source whose listing shows, as [Order.Offer] does, and reports
+// whether the order in use or its direction changed.
+//
+// Parameters:
+//   - offered: the orders, in menu order, which are copied.
+//   - reversible: the offered orders the source also lists the other way, which are copied.
+//
+// Returns:
+//   - bool: whether the listing that shows is in another order than the one in use. The caller then
+//     lists the source again.
+func (o *Order[S]) Reoffer(offered, reversible []S) bool {
+	inUse, reversed := o.InUse(), o.Reversed()
+
+	o.Offer(offered, reversible)
+
+	return o.InUse() != inUse || o.Reversed() != reversed
+}
+
 // Reversed reports whether the listing runs its order the other way: the order chosen was turned
 // around, and the source lists the order in use the other way.
 //

@@ -58,10 +58,12 @@ const (
 	trackAlbumOrder = "t.album = '', t.album COLLATE NOCASE, t.album, t.disc_no, t.track_no, t.path"
 	// trackAlbumReversed sorts tracks by album from Z to A, each album's tracks by disc and number.
 	trackAlbumReversed = "t.album = '', t.album COLLATE NOCASE DESC, t.album DESC, t.disc_no, t.track_no, t.path"
-	// trackAddedOrder sorts tracks by when their file last changed, newest first.
+	// trackAddedOrder sorts tracks by the time in mtime, newest first, the tracks without one last.
+	// That time is when a local file last changed, or when a server added a track.
 	trackAddedOrder = "t.mtime DESC, t.path"
-	// trackAddedReversed sorts tracks by when their file last changed, oldest first.
-	trackAddedReversed = "t.mtime, t.path"
+	// trackAddedReversed sorts tracks by the time in mtime, oldest first, the tracks without one
+	// last.
+	trackAddedReversed = "t.mtime = 0, t.mtime, t.path"
 	// trackLengthOrder sorts tracks by length, shortest first, the tracks of no known length last.
 	trackLengthOrder = "t.duration_ms = 0, t.duration_ms, t.path"
 	// trackLengthReversed sorts tracks by length, longest first, the tracks of no known length last.

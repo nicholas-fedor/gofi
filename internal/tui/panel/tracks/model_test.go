@@ -714,6 +714,55 @@ func TestRenew(t *testing.T) {
 	assert.Zero(t, state.list.Cursor(), "a refresh lists from the top")
 }
 
+// TestRenewTakesNewOrders covers a source that lists in more orders than before as its listing
+// changes behind the view, as a server does once gofi holds a copy of its tracks. The sort menu
+// offers them, and the cursor keeps its place while the order in use stays. An order chosen before
+// the source offered it comes into use, and its listing starts from the top.
+func TestRenewTakesNewOrders(t *testing.T) {
+	t.Parallel()
+
+	files := listingTracks(t, "server:1", 30, 30)
+	state, lineup, _ := newTestTracks(t, boardRows, trackSource("server:1", "Attic", files))
+
+	landTrackPages(t, state, openActive(state))
+
+	for range 5 {
+		_, ok := press(state, "j")
+		require.True(t, ok)
+	}
+
+	require.Equal(t, []catalog.TrackSort{catalog.TrackArtist}, state.order.Menu())
+
+	lineup.list[0].TrackSorts = catalog.TrackSorts()
+	lineup.Bump()
+
+	_, ok := state.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	landTrackPages(t, state, openActive(state))
+	assert.Equal(t, catalog.TrackSorts(), state.order.Menu())
+	assert.Equal(t, 5, state.list.Cursor(), "the same order keeps the cursor on its track")
+
+	// The title order was chosen on a source that lists in it, and this one did not until now.
+	lineup.list[0].TrackSorts = nil
+	lineup.Bump()
+	landTrackPages(t, state, openActive(state))
+	state.order.Set(catalog.TrackTitle)
+
+	_, ok = press(state, "j")
+	require.True(t, ok)
+	require.Equal(t, catalog.TrackArtist, state.order.InUse())
+
+	lineup.list[0].TrackSorts = catalog.TrackSorts()
+	lineup.Bump()
+
+	_, ok = state.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	landTrackPages(t, state, openActive(state))
+	assert.Equal(t, catalog.TrackTitle, state.order.InUse())
+	assert.Zero(t, state.list.Cursor(), "another order lists from the top")
+	assert.Equal(t, catalog.TrackTitle, files.Queries[len(files.Queries)-1].Sort)
+}
+
 // TestRenewElsewhere covers a listing that changed while the view lists another source or none:
 // the view starts over as it opens.
 func TestRenewElsewhere(t *testing.T) {

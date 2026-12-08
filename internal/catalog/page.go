@@ -5,6 +5,7 @@ package catalog
 
 import (
 	"context"
+	"time"
 )
 
 // Page is one page of a listing, such as a page of a source's albums.
@@ -15,6 +16,16 @@ type Page[T any] struct {
 	// Total is how many entries the whole listing holds, or [TotalUnknown] when the source does
 	// not say.
 	Total int
+}
+
+// DatedTrack is a listed track and when its source added it, which a copy of the source's track
+// listing stores to sort by. A [Track] has no such time, since the queue and the playlists store
+// whole tracks and never sort by it.
+type DatedTrack struct {
+	// Added is when the source added the track, or the zero time when the source does not say.
+	Added time.Time
+	// Track is the listed track.
+	Track Track
 }
 
 // collectMost is the most entries [Collect] reads of one listing, as many as a playlist of gofi's
@@ -89,6 +100,48 @@ func Playable[From any](items []From, convert func(*From) (Track, bool)) []Track
 		if ok {
 			tracks = append(tracks, track)
 		}
+	}
+
+	return tracks
+}
+
+// PlayableDated converts the tracks the server can play in order, each with when the server added
+// it, and leaves out the rest.
+//
+// Parameters:
+//   - items: the tracks as the server sent them.
+//   - convert: turns one track into a [Track], and reports whether it can be played.
+//   - added: returns when the server added one track, or the zero time when it does not say.
+//
+// Returns:
+//   - []DatedTrack: the playable tracks, in a new slice.
+func PlayableDated[From any](
+	items []From, convert func(*From) (Track, bool), added func(*From) time.Time,
+) []DatedTrack {
+	tracks := make([]DatedTrack, 0, len(items))
+
+	for i := range items {
+		track, ok := convert(&items[i])
+		if ok {
+			tracks = append(tracks, DatedTrack{Added: added(&items[i]), Track: track})
+		}
+	}
+
+	return tracks
+}
+
+// Undated returns the tracks of dated tracks, in order, without their times.
+//
+// Parameters:
+//   - dated: the tracks with when their source added them.
+//
+// Returns:
+//   - []Track: the tracks, in a new slice.
+func Undated(dated []DatedTrack) []Track {
+	tracks := make([]Track, 0, len(dated))
+
+	for i := range dated {
+		tracks = append(tracks, dated[i].Track)
 	}
 
 	return tracks

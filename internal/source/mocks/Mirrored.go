@@ -116,6 +116,72 @@ func (_c *MockMirrored_Albums_Call) RunAndReturn(run func(ctx context.Context, q
 	return _c
 }
 
+// DatedTracks provides a mock function for the type MockMirrored
+func (_mock *MockMirrored) DatedTracks(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error) {
+	ret := _mock.Called(ctx, q)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DatedTracks")
+	}
+
+	var r0 catalog.Page[catalog.DatedTrack]
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error)); ok {
+		return returnFunc(ctx, q)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) catalog.Page[catalog.DatedTrack]); ok {
+		r0 = returnFunc(ctx, q)
+	} else {
+		r0 = ret.Get(0).(catalog.Page[catalog.DatedTrack])
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.ListQuery) error); ok {
+		r1 = returnFunc(ctx, q)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockMirrored_DatedTracks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DatedTracks'
+type MockMirrored_DatedTracks_Call struct {
+	*mock.Call
+}
+
+// DatedTracks is a helper method to define mock.On call
+//   - ctx context.Context
+//   - q catalog.ListQuery
+func (_e *MockMirrored_Expecter) DatedTracks(ctx any, q any) *MockMirrored_DatedTracks_Call {
+	return &MockMirrored_DatedTracks_Call{Call: _e.mock.On("DatedTracks", ctx, q)}
+}
+
+func (_c *MockMirrored_DatedTracks_Call) Run(run func(ctx context.Context, q catalog.ListQuery)) *MockMirrored_DatedTracks_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 catalog.ListQuery
+		if args[1] != nil {
+			arg1 = args[1].(catalog.ListQuery)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockMirrored_DatedTracks_Call) Return(page catalog.Page[catalog.DatedTrack], err error) *MockMirrored_DatedTracks_Call {
+	_c.Call.Return(page, err)
+	return _c
+}
+
+func (_c *MockMirrored_DatedTracks_Call) RunAndReturn(run func(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error)) *MockMirrored_DatedTracks_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Marker provides a mock function for the type MockMirrored
 func (_mock *MockMirrored) Marker(ctx context.Context) (string, error) {
 	ret := _mock.Called(ctx)
@@ -172,72 +238,6 @@ func (_c *MockMirrored_Marker_Call) Return(s string, err error) *MockMirrored_Ma
 }
 
 func (_c *MockMirrored_Marker_Call) RunAndReturn(run func(ctx context.Context) (string, error)) *MockMirrored_Marker_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Tracks provides a mock function for the type MockMirrored
-func (_mock *MockMirrored) Tracks(ctx context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
-	ret := _mock.Called(ctx, q)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Tracks")
-	}
-
-	var r0 catalog.Page[catalog.Track]
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.TrackQuery) (catalog.Page[catalog.Track], error)); ok {
-		return returnFunc(ctx, q)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.TrackQuery) catalog.Page[catalog.Track]); ok {
-		r0 = returnFunc(ctx, q)
-	} else {
-		r0 = ret.Get(0).(catalog.Page[catalog.Track])
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.TrackQuery) error); ok {
-		r1 = returnFunc(ctx, q)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockMirrored_Tracks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Tracks'
-type MockMirrored_Tracks_Call struct {
-	*mock.Call
-}
-
-// Tracks is a helper method to define mock.On call
-//   - ctx context.Context
-//   - q catalog.TrackQuery
-func (_e *MockMirrored_Expecter) Tracks(ctx any, q any) *MockMirrored_Tracks_Call {
-	return &MockMirrored_Tracks_Call{Call: _e.mock.On("Tracks", ctx, q)}
-}
-
-func (_c *MockMirrored_Tracks_Call) Run(run func(ctx context.Context, q catalog.TrackQuery)) *MockMirrored_Tracks_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 catalog.TrackQuery
-		if args[1] != nil {
-			arg1 = args[1].(catalog.TrackQuery)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockMirrored_Tracks_Call) Return(page catalog.Page[catalog.Track], err error) *MockMirrored_Tracks_Call {
-	_c.Call.Return(page, err)
-	return _c
-}
-
-func (_c *MockMirrored_Tracks_Call) RunAndReturn(run func(ctx context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error)) *MockMirrored_Tracks_Call {
 	_c.Call.Return(run)
 	return _c
 }

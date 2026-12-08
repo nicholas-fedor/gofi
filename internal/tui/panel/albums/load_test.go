@@ -483,6 +483,37 @@ func TestUpdateListing(t *testing.T) {
 	assert.True(t, s.albums.Holding(), "a scan goes back to the cursor's album once it lands")
 }
 
+// TestRescanTakesNewOrders covers a source that lists in more orders than before as its listing
+// changes behind the view, as a server does once gofi holds a copy of its albums. The sort menu
+// offers them, and the cursor keeps its album while the order in use stays. An order chosen before
+// the source offered it comes into use, and its listing starts from the top.
+func TestRescanTakesNewOrders(t *testing.T) {
+	t.Parallel()
+
+	s, lineup := boardState(t)
+	copied := append(localSorts(), catalog.SortGenre)
+
+	lineup.list[0].Sorts, lineup.list[0].Reversible = copied, copied
+
+	_, ok := s.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	assert.Equal(t, copied, s.order.all.Menu())
+	assert.True(t, s.albums.Holding(), "the same order goes back to the cursor's album")
+
+	s, lineup = boardState(t)
+	s.order.all.Set(catalog.SortGenre)
+	require.Equal(t, catalog.SortAdded, s.order.inUse(s.artist), "the source lists no genre order yet")
+
+	lineup.list[0].Sorts, lineup.list[0].Reversible = copied, copied
+
+	cmd, ok := s.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	assert.NotNil(t, cmd, "the first pages load")
+	assert.Equal(t, catalog.SortGenre, s.order.inUse(s.artist))
+	assert.False(t, s.albums.Holding(), "another order lists from the top")
+	assert.Zero(t, s.albums.Cursor())
+}
+
 // TestUpdateHandOffs covers what the TUI hands the Albums view alone or every view: a tab's key
 // closes the album detail, and an artist to open lists the artist's albums with the detail closed.
 func TestUpdateHandOffs(t *testing.T) {

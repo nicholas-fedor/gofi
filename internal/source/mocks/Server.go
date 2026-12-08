@@ -461,6 +461,72 @@ func (_c *MockServer_CreatePlaylist_Call) RunAndReturn(run func(ctx context.Cont
 	return _c
 }
 
+// DatedTracks provides a mock function for the type MockServer
+func (_mock *MockServer) DatedTracks(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error) {
+	ret := _mock.Called(ctx, q)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DatedTracks")
+	}
+
+	var r0 catalog.Page[catalog.DatedTrack]
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error)); ok {
+		return returnFunc(ctx, q)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, catalog.ListQuery) catalog.Page[catalog.DatedTrack]); ok {
+		r0 = returnFunc(ctx, q)
+	} else {
+		r0 = ret.Get(0).(catalog.Page[catalog.DatedTrack])
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, catalog.ListQuery) error); ok {
+		r1 = returnFunc(ctx, q)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_DatedTracks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DatedTracks'
+type MockServer_DatedTracks_Call struct {
+	*mock.Call
+}
+
+// DatedTracks is a helper method to define mock.On call
+//   - ctx context.Context
+//   - q catalog.ListQuery
+func (_e *MockServer_Expecter) DatedTracks(ctx any, q any) *MockServer_DatedTracks_Call {
+	return &MockServer_DatedTracks_Call{Call: _e.mock.On("DatedTracks", ctx, q)}
+}
+
+func (_c *MockServer_DatedTracks_Call) Run(run func(ctx context.Context, q catalog.ListQuery)) *MockServer_DatedTracks_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 catalog.ListQuery
+		if args[1] != nil {
+			arg1 = args[1].(catalog.ListQuery)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_DatedTracks_Call) Return(page catalog.Page[catalog.DatedTrack], err error) *MockServer_DatedTracks_Call {
+	_c.Call.Return(page, err)
+	return _c
+}
+
+func (_c *MockServer_DatedTracks_Call) RunAndReturn(run func(ctx context.Context, q catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error)) *MockServer_DatedTracks_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DeletePlaylist provides a mock function for the type MockServer
 func (_mock *MockServer) DeletePlaylist(ctx context.Context, playlist string) error {
 	ret := _mock.Called(ctx, playlist)

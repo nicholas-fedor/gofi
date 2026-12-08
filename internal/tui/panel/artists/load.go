@@ -309,6 +309,14 @@ func (s *State) renew() tea.Cmd {
 		return nil
 	}
 
+	// A server offers more orders once gofi holds a copy of its listings. When that changes the
+	// order in use, the listing starts from the top, as after a choice in the sort menu.
+	if s.order.Reoffer(src.ArtistSorts, src.ArtistSorts) {
+		s.reset(&src, gen)
+
+		return s.loadArtists()
+	}
+
 	s.artists.Refresh(gen, func(held, artist *catalog.Artist) bool { return held.Ref == artist.Ref })
 
 	if s.artist.ref == "" {

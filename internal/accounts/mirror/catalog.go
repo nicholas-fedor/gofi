@@ -216,6 +216,32 @@ func (c *Catalog) artistAlbums(
 	return catalog.Page[catalog.Album]{Items: albums, Total: total}, nil
 }
 
+// copied returns the generation of the copy the source's album listings read, which changes with
+// each new copy of the albums.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//
+// Returns:
+//   - int64: the generation.
+//   - error: [ErrNoCopy] while the mirror has no whole copy of the albums, or the query failure.
+func (c *Catalog) copied(ctx context.Context) (int64, error) {
+	var held int64
+
+	err := c.db.View(ctx, func(tx *sql.Tx) error {
+		var genErr error
+
+		held, genErr = c.gen(ctx, tx, Albums)
+
+		return genErr
+	})
+	if err != nil {
+		return 0, fmt.Errorf("read the copy of %s: %w", c.source, err)
+	}
+
+	return held, nil
+}
+
 // everyAlbum returns one page of a listing of every album of the source, from the kept listing.
 //
 // Parameters:

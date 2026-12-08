@@ -293,16 +293,16 @@ func (f *Fill) Done(ctx context.Context, marker, digest string) error {
 //
 // Parameters:
 //   - ctx: bounds the write.
-//   - tracks: the tracks, in any order.
+//   - tracks: the tracks, in any order, each with when the server added it.
 //
 // Returns:
 //   - error: the write failure.
-func (f *Fill) Tracks(ctx context.Context, tracks []catalog.Track) error {
+func (f *Fill) Tracks(ctx context.Context, tracks []catalog.DatedTrack) error {
 	err := f.store.db.Write(ctx, func(tx *sql.Tx) error {
 		//nolint:gosec // The statement holds the store's own columns and placeholders.
 		insert, err := tx.PrepareContext(ctx, `
-			INSERT INTO mirror_tracks (gen, `+store.TrackColumns+`, genre)
-			VALUES (?, `+store.TrackValues+`, ?)`)
+			INSERT INTO mirror_tracks (gen, `+store.TrackColumns+`, genre, added)
+			VALUES (?, `+store.TrackValues+`, ?, ?)`)
 		if err != nil {
 			return err //nolint:wrapcheck // The wrap below names the write.
 		}
@@ -310,13 +310,13 @@ func (f *Fill) Tracks(ctx context.Context, tracks []catalog.Track) error {
 		defer func() { _ = insert.Close() }()
 
 		for i := range tracks {
-			track := tracks[i]
+			track := tracks[i].Track
 
 			track.Source = f.source
 
 			args := append([]any{f.gen}, store.TrackArgs(&track)...)
 
-			_, err = insert.ExecContext(ctx, append(args, track.Genre)...)
+			_, err = insert.ExecContext(ctx, append(args, track.Genre, addedOf(tracks[i].Added))...)
 			if err != nil {
 				return err //nolint:wrapcheck // The wrap below names the write.
 			}

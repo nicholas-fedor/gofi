@@ -274,6 +274,40 @@ func TestArtistsPlayNext(t *testing.T) {
 	assert.Nil(t, cmd, "an artist plays nothing next")
 }
 
+// TestArtistsRenewTakesNewOrders covers a source that lists its artists in more orders than before
+// as its listing changes behind the view, as a server does once gofi holds a copy of its albums.
+// The cursor keeps its artist while the order in use stays. An order chosen before the source
+// offered it comes into use, and the artists list from the top with nothing picked.
+func TestArtistsRenewTakesNewOrders(t *testing.T) {
+	t.Parallel()
+
+	s, _, _ := artistsBoardState(t)
+	lineup := lineupOf(s)
+	row := s.artists.Cursor()
+
+	lineup.list[0].ArtistSorts = []catalog.ArtistSort{catalog.ArtistName}
+	lineup.Bump()
+
+	cmd, ok := s.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	settleArtists(t, s, tea.Batch(cmd, openActive(s)))
+	assert.Equal(t, row, s.artists.Cursor(), "the same order keeps the cursor on its artist")
+	require.NotEmpty(t, s.artist.ref)
+
+	s.order.Set(catalog.ArtistAlbums)
+	require.Equal(t, catalog.ArtistName, s.order.InUse(), "the source lists no album count order yet")
+
+	lineup.list[0].ArtistSorts = catalog.ArtistSorts()
+	lineup.Bump()
+
+	cmd, ok = s.Update(view.ListingMsg{Why: view.Rescanned})
+	require.True(t, ok)
+	settleArtists(t, s, tea.Batch(cmd, openActive(s)))
+	assert.Equal(t, catalog.ArtistAlbums, s.order.InUse())
+	assert.Zero(t, s.artists.Cursor(), "another order lists from the top")
+	assert.Equal(t, paneArtists, s.focus)
+}
+
 // TestArtistsRenew covers the source's listing changing behind the view, as a scan of the local
 // files or a new copy of a server's listings changes it. The view lists it again in place: the
 // artist cursor follows its artist to the row the artist moved to, the album cursor stays on its

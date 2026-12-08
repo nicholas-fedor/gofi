@@ -71,7 +71,7 @@ The grid shows each album as its cover with the title, artist and year below. `�
 
 ### Sorting
 
-`ctrl+o` opens the sort menu. Your music folders and the music servers offer **Recently added**, **Name**, **Artist**, **Year** and **Most played**. The servers also offer **Random**, and your music folders offer **Genre**, **Tracks** and **Length**. SoundCloud lists albums by **Recently added** alone:
+`ctrl+o` opens the sort menu. Your music folders and the music servers offer **Recently added**, **Name**, **Artist**, **Year**, **Most played**, **Genre**, **Tracks** and **Length**. The servers also offer **Random**. A server offers Genre, Tracks and Length once gofi's first copy of its lists is finished. SoundCloud lists albums by **Recently added** alone:
 
 | Order          | Lists                                                               |
 |----------------|---------------------------------------------------------------------|
@@ -85,7 +85,7 @@ The grid shows each album as its cover with the title, artist and year below. `�
 | Tracks         | The albums with the most tracks first                               |
 | Length         | The longest albums first                                            |
 
-Choosing the order in use again runs it the other way: oldest first, Z to A, or the newest year first. A click on the title of the column the list is ordered by does the same, and a click on another column's title orders the list by it. That column's title shows an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Year↑` or `↓Added`. In your music folders, the **Genre**, **Trk** and **Length** columns order the list too. Your music folders, Jellyfin and Plex run every order but Random both ways, and Navidrome and other Subsonic servers run Year both ways. A Plex server runs each music library the other way and keeps the libraries in their order. Albums without a title, an artist, a year, a genre or a known length come last in the order that sorts by it, whichever way it runs, in your music folders and where a server keeps them last.
+Choosing the order in use again runs it the other way: oldest first, Z to A, or the newest year first. A click on the title of the column the list is ordered by does the same, and a click on another column's title orders the list by it. That column's title shows an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Year↑` or `↓Added`. On a source that offers those orders, the **Genre**, **Trk** and **Length** columns order the list too. Your music folders run every order both ways. A server does too once gofi's first copy of its lists is finished, apart from Random, and apart from Most played on Navidrome and other Subsonic servers. Until then, Jellyfin and Plex run every order but Random both ways. Navidrome and other Subsonic servers run Year both ways. A Plex server runs each music library the other way and keeps the libraries in their order. Albums without a title, an artist, a year, a genre or a known length come last in the order that sorts by it, whichever way it runs. That holds in your music folders, in gofi's copy of a server's lists, and where a server keeps them last.
 
 An artist's albums, opened from a search, have their own order, **Year** by default. Both choices last until gofi quits. When you switch to a source without the chosen order, the list falls back to Recently added, and the order comes back on a source that has it.
 
@@ -95,7 +95,7 @@ Below a rule, the menu offers **Favorites only**, which lists the source's favor
 
 Below Favorites only, the menu offers **Genre…** and **Decade…** on a source that can list its albums that way: the local files, Navidrome and other Subsonic servers, Jellyfin, and Plex. YouTube and SoundCloud list their albums in their orders alone. Genre… asks the source for its genres and shows them in the sort menu's place, with **Any genre** first. Decade… does the same with the decades the source's albums come from, newest first, such as `1990s`. Choosing one lists the albums of that genre or decade in the order chosen, and the breadcrumb ends with it, such as `gofi › Albums › Trip hop`. `esc` lists every album again, and Any does the same from the menu.
 
-One filter applies at a time: a genre, a decade or an artist's albums replaces the one before, and Favorites only lists every favorite album again. In the local files an album takes one genre, the last in name order among its tracks' genres, and the year of its latest track. A Subsonic server lists a genre's or a decade's albums in its own order, whatever the sort menu chose. It lists no years. Its decade menu runs from this decade back to the 1950s, and a decade without albums lists none. A Plex server lists the genres Plex gives its albums, which can be fewer than its tracks have. It lists a genre's or a decade's albums one music library after another, as it lists every album.
+One filter applies at a time: a genre, a decade or an artist's albums replaces the one before, and Favorites only lists every favorite album again. In the local files an album takes one genre, the last in name order among its tracks' genres, and the year of its latest track. A Subsonic server lists a genre's or a decade's albums in its own order, whatever the sort menu chose. It lists no years. Its decade menu runs from this decade back to the 1950s, and a decade without albums lists none. Jellyfin and Plex list a genre's or a decade's albums in the order chosen. For Genre, Tracks and Length, which those servers do not sort by, gofi reads that genre's or decade's albums and sorts them itself. A Plex server lists the genres Plex gives its albums, which can be fewer than its tracks have. It lists a genre's or a decade's albums one music library after another, as it lists every album.
 
 ### Loading
 
@@ -144,13 +144,15 @@ Each column marks its favorites with a `*` at its left edge. A source that canno
 
 `ctrl+o`, or a click on the sort picker, opens the sort menu with the orders the source offers:
 
-| Order          | Lists                                    | Offered by                                               |
-|----------------|------------------------------------------|----------------------------------------------------------|
-| Name           | By name, A to Z                          | Every source                                             |
-| Albums         | The artists with the most albums first   | Your music folders, Navidrome and other Subsonic servers |
-| Recently added | The artists with the newest albums first | Your music folders, Jellyfin and Plex                    |
+| Order          | Lists                                    | Offered by                               |
+|----------------|------------------------------------------|------------------------------------------|
+| Name           | By name, A to Z                          | Every source                             |
+| Albums         | The artists with the most albums first   | Your music folders and the music servers |
+| Recently added | The artists with the newest albums first | Your music folders and the music servers |
 
-Choosing the order in use again runs it the other way. While the artists list by name, the **Artists** column's title shows an arrow, `Artists↑` from A to Z and `Artists↓` from Z to A, and a click on it does the same. A source without the chosen order lists by name, and the choice lasts until gofi quits. A Subsonic server lists by name in its own order, which skips a leading The, and runs it the other way.
+A server offers all three once gofi's first copy of its lists is finished. Until then, Navidrome and other Subsonic servers offer Name and Albums, and Jellyfin and Plex offer Name and Recently added.
+
+Choosing the order in use again runs it the other way. While the artists list by name, the **Artists** column's title shows an arrow, `Artists↑` from A to Z and `Artists↓` from Z to A, and a click on it does the same. A source without the chosen order lists by name, and the choice lasts until gofi quits. Until the first copy is finished, a Subsonic server sorts by its own name order, which skips a leading The, and runs it the other way.
 
 An artist's albums join the queue one at a time, each as soon as its tracks load, and the panel's top border reads `◐ adding 2 of 5 albums` meanwhile. Switching the source, refreshing it, or adding another artist stops the add and keeps the albums already added, and a toast says how many joined. An album that fails to load stops the add the same way.
 
@@ -170,17 +172,17 @@ A `*` marks each favorite where the `▶` of the track playing shows.
 
 ### Sorting Tracks
 
-`ctrl+o`, or a click on the sort picker, opens the sort menu. Your music folders, Jellyfin and Plex offer every order, and other sources list by artist alone:
+`ctrl+o`, or a click on the sort picker, opens the sort menu. Your music folders, Jellyfin and Plex offer every order. So do Navidrome and other Subsonic servers once gofi's first copy of their tracks is finished, and they list by artist alone until then:
 
-| Order          | Lists                                                       |
-|----------------|-------------------------------------------------------------|
-| Artist         | By artist, then album, disc and track number                |
-| Title          | By title, A to Z                                            |
-| Album          | By album, A to Z, each album's tracks by disc and number    |
-| Recently added | The newest first                                            |
-| Length         | The shortest first                                          |
+| Order          | Lists                                                                        |
+|----------------|------------------------------------------------------------------------------|
+| Artist         | By artist, then album, disc and track number                                 |
+| Title          | By title, A to Z                                                             |
+| Album          | By album, A to Z, each album's tracks by disc and number                     |
+| Recently added | The newest first, by when a file last changed or when a server added a track |
+| Length         | The shortest first                                                           |
 
-Choosing the order in use again runs it the other way, and so does a click on the title of the column the list is ordered by. A click on another column's title orders the list by it. That column's title shows an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Artist↑`. In your music folders, tracks without what the order sorts by come last, whichever way it runs. A Plex server sorts each music library and keeps the libraries in their order. The choice lasts until gofi quits, and a source without the chosen order lists by artist.
+Choosing the order in use again runs it the other way, and so does a click on the title of the column the list is ordered by. A click on another column's title orders the list by it. That column's title shows an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Artist↑`. In your music folders and in gofi's copy of a server's lists, tracks without what the order sorts by come last, whichever way it runs. Until the first copy is finished, a Plex server sorts each music library and keeps the libraries in their order. The choice lasts until gofi quits, and a source without the chosen order lists by artist.
 
 While gofi keeps favorites, the menu offers **Favorites only** below a rule, which lists the source's favorite tracks alone, newest first, and counts them.
 

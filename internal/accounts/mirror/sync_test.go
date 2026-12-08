@@ -93,22 +93,25 @@ func (l *library) Marker(context.Context) (string, error) {
 	return l.marker, l.markerErr
 }
 
-// Tracks returns a page of the tracks, with their count unless the listing leaves it out.
+// DatedTracks returns a page of the tracks, each with when the server added it, with their count
+// unless the listing leaves it out.
 //
 // Parameters:
 //   - query: the page.
 //
 // Returns:
-//   - catalog.Page[catalog.Track]: the page.
+//   - catalog.Page[catalog.DatedTrack]: the page.
 //   - error: the failure the test set.
-func (l *library) Tracks(_ context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
+func (l *library) DatedTracks(
+	_ context.Context, query catalog.ListQuery,
+) (catalog.Page[catalog.DatedTrack], error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	l.trackPages++
 
 	if l.tracksErr != nil {
-		return catalog.Page[catalog.Track]{}, l.tracksErr
+		return catalog.Page[catalog.DatedTrack]{}, l.tracksErr
 	}
 
 	total := len(l.tracks)
@@ -116,7 +119,9 @@ func (l *library) Tracks(_ context.Context, query catalog.TrackQuery) (catalog.P
 		total = catalog.TotalUnknown
 	}
 
-	return catalog.Page[catalog.Track]{Items: paged(l.tracks, query.Offset, query.Limit), Total: total}, nil
+	return catalog.Page[catalog.DatedTrack]{
+		Items: paged(datedOf(l.tracks), query.Offset, query.Limit), Total: total,
+	}, nil
 }
 
 // asked returns how many requests of each kind the server answered.

@@ -60,6 +60,8 @@ type Song struct {
 	Suffix string `json:"suffix"`
 	// ContentType is the file's media type.
 	ContentType string `json:"contentType"`
+	// Created is when the server added the song in ISO 8601.
+	Created string `json:"created"`
 	// Size is the file size in bytes.
 	Size int64 `json:"size"`
 	// Duration is the length in seconds.

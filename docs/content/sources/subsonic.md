@@ -41,9 +41,9 @@ The TUI's dialog shows `× Not encrypted · use https` under the address instead
 
 ## Browsing and Playing
 
-- **Albums** come in pages, in the orders Recently added, Name, Artist, Year, Most played and Random.
-- **Artists** list the server's artists, by name or by album count.
-- **Tracks** need a server with OpenSubsonic support, and come by artist alone. Other Subsonic servers show `no track listing on` and the server's name.
+- **Albums** come in pages, in the orders Recently added, Name, Artist, Year, Most played and Random. Once gofi has copied the server's lists, they also come by Genre, Tracks and Length.
+- **Artists** list the server's artists, by name or by album count, and by recently added once gofi has copied the server's lists.
+- **Tracks** need a server with OpenSubsonic support. They come by artist until gofi has copied them, and in every sort order after that: Artist, Title, Album, Recently added and Length. Other Subsonic servers show `no track listing on` and the server's name.
 - **Songs** stream as the original file, without transcoding. [Seeking](/playback/seeking/#server-songs) uses byte ranges, or the server's transcoding from a time offset for formats it cannot open partway through.
 - **Covers** come from the server.
 - **ReplayGain** comes from the OpenSubsonic `replayGain` fields, when the server sends them.

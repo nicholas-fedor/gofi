@@ -538,7 +538,7 @@ func TestListingQuery(t *testing.T) {
 				"Recursive":        {"true"},
 				"SortBy":           {"AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName"},
 				"SortOrder":        {"Ascending,Ascending,Ascending,Ascending,Ascending"},
-				"Fields":           {"Genres"},
+				"Fields":           {"Genres,DateCreated"},
 			},
 			call: func(c *Client, ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
 				return c.Tracks(ctx, userID, &catalog.TrackQuery{

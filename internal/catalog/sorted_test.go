@@ -141,6 +141,63 @@ func TestSortedPage(t *testing.T) {
 	}
 }
 
+// TestSortedPageByDetail covers the orders gofi applies by what an album contains, to a listing a
+// server sends whole:
+//   - by genre from A to Z, each genre's albums by artist, the albums without a genre last.
+//   - the most tracks first.
+//   - the longest first, the albums of no known length last.
+//   - each of those the other way, with the albums missing the value still last.
+func TestSortedPageByDetail(t *testing.T) {
+	t.Parallel()
+
+	albums := func() []PlayedAlbum {
+		return []PlayedAlbum{
+			{Album: Album{
+				Ref: "a1", Title: "Mezzanine", Artist: "Massive Attack", Genre: "Trip Hop", Tracks: 11,
+				Duration: 63 * time.Minute,
+			}},
+			{Album: Album{
+				Ref: "a2", Title: "Dummy", Artist: "Portishead", Genre: "trip hop", Tracks: 11,
+				Duration: 49 * time.Minute,
+			}},
+			{Album: Album{
+				Ref: "a3", Title: "Blue Train", Artist: "John Coltrane", Genre: "Jazz", Tracks: 5,
+				Duration: 42 * time.Minute,
+			}},
+			{Album: Album{Ref: "a4", Title: "Bootleg", Artist: "Unknown", Genre: "", Tracks: 2, Duration: 0}},
+		}
+	}
+
+	// tests lists each order and the refs it lists, in order.
+	tests := []struct {
+		// name names the case.
+		name string
+		// want are the refs, in order.
+		want []string
+		// sort is the order.
+		sort AlbumSort
+		// reversed runs the order the other way.
+		reversed bool
+	}{
+		{name: "genre", sort: SortGenre, want: []string{"a3", "a1", "a2", "a4"}},
+		{name: "genre reversed", sort: SortGenre, reversed: true, want: []string{"a2", "a1", "a3", "a4"}},
+		{name: "tracks", sort: SortTracks, want: []string{"a2", "a1", "a3", "a4"}},
+		{name: "tracks reversed", sort: SortTracks, reversed: true, want: []string{"a4", "a3", "a2", "a1"}},
+		{name: "length", sort: SortLength, want: []string{"a1", "a2", "a3", "a4"}},
+		{name: "length reversed", sort: SortLength, reversed: true, want: []string{"a3", "a2", "a1", "a4"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			page, err := SortedPage(albums(), AlbumQuery{Offset: 0, Limit: 10, Sort: tt.sort, Reversed: tt.reversed})
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, refs(page.Items))
+		})
+	}
+}
+
 // TestSortedPageRandom covers a random order of a whole listing. It is one sample of up to the
 // limit, with each album at most once, and it counts only itself.
 func TestSortedPageRandom(t *testing.T) {

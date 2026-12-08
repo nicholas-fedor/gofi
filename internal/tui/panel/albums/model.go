@@ -184,8 +184,19 @@ func (s *State) listsFavorites() bool {
 
 // rescan lists the active source again with the cursor and the scroll position kept, as after a
 // scan listed the local files again or gofi copied a server's listings anew. The cursor goes back
-// to its album once the album's row loads. The caller loads in the new generation.
+// to its album once the album's row loads. It takes the orders the source offers now, as a
+// server offers more once gofi holds a copy of its listings. When that changes the order in use,
+// the listing starts from the top, as after a choice in the sort menu. The caller loads in the
+// new generation.
 func (s *State) rescan() {
+	src, _ := s.rt.Lineup.Active()
+
+	if s.order.reoffer(src.Sorts, src.Reversible, s.artist) {
+		s.Show()
+
+		return
+	}
+
 	_, gen := s.rt.Lineup.Generation()
 
 	s.albums.Refresh(gen, func(held, album *catalog.Album) bool { return held.Ref == album.Ref })
@@ -243,6 +254,27 @@ func (o *order) of(filter listedArtist) *menu.Order[catalog.AlbumSort] {
 func (o *order) offer(orders, reversible []catalog.AlbumSort) {
 	o.all.Offer(orders, reversible)
 	o.artist.Offer(orders, reversible)
+}
+
+// reoffer takes the orders the active source lists albums in now, as offer does, while one of its
+// listings shows.
+//
+// Parameters:
+//   - orders: the source's orders, in menu order, which are copied.
+//   - reversible: the orders the source also lists the other way, which are copied.
+//   - filter: the artist filter of the listing that shows.
+//
+// Returns:
+//   - bool: whether the order of the listing that shows, or its direction, is another than before.
+func (o *order) reoffer(orders, reversible []catalog.AlbumSort, filter listedArtist) bool {
+	shown := o.of(filter)
+	all, artist := o.all.Reoffer(orders, reversible), o.artist.Reoffer(orders, reversible)
+
+	if shown == &o.artist {
+		return artist
+	}
+
+	return all
 }
 
 // reversed reports whether a listing runs its order the other way: the order chosen for it was

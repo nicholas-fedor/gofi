@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // catalogResult is what one search3 call found, each kind in album order.
@@ -97,12 +98,27 @@ func CatalogSongs(number int) []Song {
 			},
 			ID: songIDPrefix + id, Title: "Song " + id, Album: "Album " + strconv.Itoa(number),
 			AlbumID: CatalogAlbumID(number), Artist: "Artist " + strconv.Itoa(number/albumsPerArtist),
-			DisplayAlbumArtist: "", Genre: "Trip Hop", Suffix: "flac", ContentType: "", Size: 0, Duration: 60,
+			DisplayAlbumArtist: "", Genre: "Trip Hop", Suffix: "flac", ContentType: "",
+			Created: CatalogSongAdded(number, track).Format(time.RFC3339), Size: 0, Duration: 60,
 			Track: track, DiscNumber: 1, Year: 2000, BitDepth: 16, SamplingRate: 44100, BitRate: 1011,
 		})
 	}
 
 	return songs
+}
+
+// CatalogSongAdded returns when a fake server says it added a song of a numbered album. Each album
+// came a day after the one before it, and each track an hour after the one before it. The last
+// song of the last album is the newest.
+//
+// Parameters:
+//   - number: the album's number.
+//   - track: the song's track number.
+//
+// Returns:
+//   - [time.Time]: the time, in UTC.
+func CatalogSongAdded(number, track int) time.Time {
+	return time.Date(2025, time.January, 1+number, track, 0, 0, 0, time.UTC)
 }
 
 // CatalogCover returns the bytes a fake server sends as an album's cover. They are the start of a

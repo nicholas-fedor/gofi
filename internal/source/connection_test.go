@@ -89,13 +89,13 @@ func (copiedServer) Marker(context.Context) (string, error) {
 	return "", nil
 }
 
-// Tracks lists no track.
+// DatedTracks lists no track.
 //
 // Returns:
-//   - catalog.Page[catalog.Track]: an empty page.
+//   - catalog.Page[catalog.DatedTrack]: an empty page.
 //   - error: always nil.
-func (copiedServer) Tracks(context.Context, catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
-	return catalog.Page[catalog.Track]{}, nil
+func (copiedServer) DatedTracks(context.Context, catalog.ListQuery) (catalog.Page[catalog.DatedTrack], error) {
+	return catalog.Page[catalog.DatedTrack]{}, nil
 }
 
 // TestPlaylistPaging covers how a source's playlists load: as its other listings do, but never

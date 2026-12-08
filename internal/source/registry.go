@@ -32,6 +32,19 @@ type Registry struct {
 	mu sync.RWMutex
 }
 
+// Sorting is the orders a listed source lists in, as its [Connection.Sorts],
+// [Connection.Reversible], [Connection.ArtistSorts] and [Connection.TrackSorts] hold them.
+type Sorting struct {
+	// Albums are the album orders, in the sort menu's order.
+	Albums []catalog.AlbumSort
+	// Reversible are the album orders the source also lists the other way.
+	Reversible []catalog.AlbumSort
+	// Artists are the artist orders, each either way, in menu order.
+	Artists []catalog.ArtistSort
+	// Tracks are the track orders, each either way, in menu order.
+	Tracks []catalog.TrackSort
+}
+
 // NewRegistry returns an empty registry.
 func NewRegistry() *Registry {
 	return &Registry{
@@ -126,6 +139,33 @@ func (r *Registry) Named(key string) (string, bool) {
 	conn, ok := r.listed[key]
 
 	return conn.Name, ok
+}
+
+// Offer gives the listed source with key the orders it lists in, and leaves the rest of it as it
+// is. The source does not count as built again. A key the registry does not list changes nothing,
+// and neither do the orders the source lists in already.
+//
+// Parameters:
+//   - key: the source's key.
+//   - orders: the orders, which Offer copies.
+func (r *Registry) Offer(key string, orders *Sorting) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	conn, ok := r.listed[key]
+	if !ok {
+		return
+	}
+
+	if offered := conn.Sorting(); offered.Equal(orders) {
+		return
+	}
+
+	conn.Sorts, conn.Reversible = slices.Clone(orders.Albums), slices.Clone(orders.Reversible)
+	conn.ArtistSorts, conn.TrackSorts = slices.Clone(orders.Artists), slices.Clone(orders.Tracks)
+	r.listed[key] = conn
+
+	r.publish()
 }
 
 // Put lists a source in place of any with its key. Its player plays the source's items. A
@@ -298,4 +338,16 @@ func boolOrder(a, b bool) int {
 	default:
 		return -1
 	}
+}
+
+// Equal reports whether two sets of orders list the same orders in the same menu order.
+//
+// Parameters:
+//   - other: the other orders.
+//
+// Returns:
+//   - bool: whether they do.
+func (s *Sorting) Equal(other *Sorting) bool {
+	return slices.Equal(s.Albums, other.Albums) && slices.Equal(s.Reversible, other.Reversible) &&
+		slices.Equal(s.Artists, other.Artists) && slices.Equal(s.Tracks, other.Tracks)
 }

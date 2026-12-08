@@ -98,6 +98,40 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 	return catalog.Page[catalog.Track]{Items: catalog.Playable(items, s.track), Total: total}, nil
 }
 
+// DatedTracks returns one page of the user's tracks by album artist, each with when the server
+// added it. Each track's Ref is its item ID.
+//
+// Parameters:
+//   - ctx: bounds the call, within the API timeout.
+//   - query: the page.
+//
+// Returns:
+//   - catalog.Page[catalog.DatedTrack]: the playable tracks, and how many the listing holds. A
+//     track the server sends no date for has the zero time.
+//   - error: [catalog.ErrBadListQuery], or the call failure.
+func (s *server) DatedTracks(
+	ctx context.Context, query catalog.ListQuery,
+) (catalog.Page[catalog.DatedTrack], error) {
+	err := catalog.CheckListQuery(query)
+	if err != nil {
+		return catalog.Page[catalog.DatedTrack]{}, err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+	defer cancel()
+
+	items, total, err := s.client.Tracks(ctx, s.userID, &catalog.TrackQuery{
+		Offset: query.Offset, Limit: query.Limit, Sort: catalog.TrackArtist, Reversed: false,
+	})
+	if err != nil {
+		return catalog.Page[catalog.DatedTrack]{}, err
+	}
+
+	return catalog.Page[catalog.DatedTrack]{
+		Items: catalog.PlayableDated(items, s.track, (*api.Item).Added), Total: total,
+	}, nil
+}
+
 // Playlists returns one page of the playlists the user may play, in the query's order.
 //
 // The server sorts and pages them the newest first or by name. It sorts by no entry count, so for

@@ -113,7 +113,8 @@ func TestLocalSortMenu(t *testing.T) {
 	}, suite.ScreenTimeout)
 }
 
-// TestServerSortMenu covers the sort menu over a Subsonic server. ctrl+o lists all six orders.
+// TestServerSortMenu covers the sort menu over a Subsonic server. ctrl+o lists the server's six
+// orders and, once gofi has copied the server's albums, the three orders only a copy lists in.
 // Choosing Year lists the server's albums again oldest first, in place of the newest first. The
 // order comes from the copy gofi made of the server's albums, so the server is not asked for it.
 func TestServerSortMenu(t *testing.T) {
@@ -144,8 +145,10 @@ func TestServerSortMenu(t *testing.T) {
 	}, suite.ScreenTimeout, 10*time.Millisecond, "gofi copies the server's albums")
 
 	tui.Press("ctrl+o")
-	tui.WaitForFunc(t, "the server's orders",
-		suite.ContainsAll(sortAdded, sortName, sortArtist, sortYear, sortPlays, sortRandom), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the server's orders and the copy's",
+		suite.ContainsAll(
+			sortAdded, sortName, sortArtist, sortYear, sortPlays, sortGenre, sortTracks, sortLength, sortRandom,
+		), suite.ScreenTimeout)
 
 	tui.Press("j", "j", "j", "enter")
 	tui.WaitForFunc(t, "the albums by year", func(screen []string) bool {

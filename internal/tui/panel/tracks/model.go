@@ -212,16 +212,24 @@ func (s *State) load() tea.Cmd {
 	return s.list.Load(ctx, gen)
 }
 
-// renew lists the source again in place under the current generation, after its listing changed
-// behind the view as a scan of the local files or a new copy of a server's listings changes it.
-// The cursor and the scroll position stay, and the cursor goes back to its track once the track's
-// row loads. The rows load as the view opens. A view that lists another source, or none, starts
-// over as it opens instead.
+// renew lists the active source again in place under the current generation, after its listing
+// changed behind the view as a scan of the local files or a new copy of a server's listings
+// changes it. The cursor and the scroll position stay, and the cursor goes back to its track once
+// the track's row loads. The rows load as the view opens. It takes the orders the source offers
+// now, as a server offers more once gofi holds a copy of its tracks. When that changes the order
+// in use, the listing starts from the top, as after a choice in the sort menu. A view that lists
+// another source, or none, starts over as it opens instead.
 func (s *State) renew() {
 	_, gen := s.rt.Lineup.Generation()
 
 	src, ok := s.rt.Lineup.Active()
 	if !ok || src.Key != s.list.Key() || !s.list.Lists() {
+		return
+	}
+
+	if s.order.Reoffer(src.TrackSorts, src.TrackSorts) {
+		s.sync()
+
 		return
 	}
 

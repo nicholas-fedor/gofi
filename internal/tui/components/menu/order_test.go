@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
@@ -72,4 +73,30 @@ func TestOrderFallsToFirst(t *testing.T) {
 	assert.True(t, order.Choose(catalog.PlaylistName))
 	assert.True(t, order.Choose(catalog.PlaylistName))
 	assert.True(t, order.Reversed())
+}
+
+// TestOrderReoffer covers a source's orders taken again while its listing shows. The listing is
+// another only when the order in use or its direction changes: an order chosen before comes into
+// use once the source offers it, and an order turned around runs its own way once the source no
+// longer lists it both ways.
+func TestOrderReoffer(t *testing.T) {
+	t.Parallel()
+
+	server := []catalog.AlbumSort{catalog.SortAdded, catalog.SortName}
+	copied := []catalog.AlbumSort{catalog.SortAdded, catalog.SortName, catalog.SortGenre}
+
+	order := NewOrder(catalog.SortAdded)
+	order.Offer(server, nil)
+	assert.False(t, order.Reoffer(copied, copied), "more orders leave the one in use as it is")
+
+	order.Choose(catalog.SortGenre)
+	order.Offer(server, nil)
+	assert.Equal(t, catalog.SortAdded, order.InUse(), "the server lists no genre order")
+	assert.True(t, order.Reoffer(copied, copied), "the order chosen comes into use")
+	assert.Equal(t, catalog.SortGenre, order.InUse())
+
+	order.Choose(catalog.SortGenre)
+	require.True(t, order.Reversed())
+	assert.True(t, order.Reoffer(copied, nil), "an order the source lists one way only stops running the other way")
+	assert.False(t, order.Reoffer(copied, nil))
 }

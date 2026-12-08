@@ -23,15 +23,17 @@ type trackListing struct {
 
 const (
 	// listedTracks selects the tracks of a source's copy under the names the track orders sort by,
-	// given the source and the generation.
+	// given the source and the generation. The time the order by when a track was added sorts by
+	// is when the server added the track, or 0 for a track the server gave no time for.
 	listedTracks = `(SELECT id, title, artist, album, disc AS disc_no, track_number AS track_no, duration_ms,
-		ref AS path FROM mirror_tracks WHERE source = ? AND gen = ?) t`
+		added AS mtime, ref AS path FROM mirror_tracks WHERE source = ? AND gen = ?) t`
 	// trackRow lists the columns of a track row: the snapshot the store scans, then the genre.
 	trackRow = store.TrackColumns + ", genre"
 )
 
-// Tracks returns one page of the source's tracks in the query's order, either way. A copy does not
-// keep when the server added each track, so it does not list by that.
+// Tracks returns one page of the source's tracks in the query's order, either way. By when they
+// were added, the tracks come by when the server added each, and the tracks the server gave no
+// time for come last, whichever way the order runs.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -39,17 +41,12 @@ const (
 //
 // Returns:
 //   - catalog.Page[catalog.Track]: the tracks, and how many the listing holds.
-//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for [catalog.TrackAdded],
-//     [ErrNoCopy] while the mirror has no copy of the tracks, or the query failure.
+//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for a value that is no
+//     order, [ErrNoCopy] while the mirror has no copy of the tracks, or the query failure.
 func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	err := catalog.CheckTrackQuery(query)
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, err
-	}
-
-	if query.Sort == catalog.TrackAdded {
-		return catalog.Page[catalog.Track]{},
-			fmt.Errorf("%w: a copy keeps no %s order", catalog.ErrUnsupportedSort, query.Sort)
 	}
 
 	listed := catalog.Page[catalog.Track]{Items: nil, Total: 0}

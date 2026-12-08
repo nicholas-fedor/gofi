@@ -84,7 +84,7 @@ func (c *Client) SearchWithin(
 	}
 
 	if limits.Albums > 0 {
-		calls = append(calls, itemsCall(&albums, "albums", typeAlbum, albumFields, userID, term, limits.Albums))
+		calls = append(calls, itemsCall(&albums, "albums", typeAlbum, listedFields, userID, term, limits.Albums))
 	}
 
 	if limits.Tracks > 0 {

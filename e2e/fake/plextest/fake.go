@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // Fake plays plex.tv and one Plex Media Server, serving the same address for both. Its server
@@ -78,6 +79,18 @@ const (
 	// trackSize is every generated file's size.
 	trackSize = 42
 )
+
+// AlbumAdded returns when a fake server says it added the album with a number and each of its
+// tracks: a second earlier for each album after the first.
+//
+// Parameters:
+//   - number: the album's number in its library.
+//
+// Returns:
+//   - [time.Time]: the time.
+func AlbumAdded(number int) time.Time {
+	return time.Unix(int64(trackAdded-number), 0)
+}
 
 // New starts a fake whose sign-in is approved after pending claims, closed when the test ends.
 //

@@ -227,6 +227,36 @@ func listTracks(t *testing.T, server *server, query catalog.ListQuery) ([]string
 	return trackRefs(page.Items), page.Total, err
 }
 
+// TestServerDatedTracks covers the user's tracks listed with when the server added each. The
+// request lists the date among its fields, the listing counts every track, and a bad page sends nothing.
+func TestServerDatedTracks(t *testing.T) {
+	t.Parallel()
+
+	server, count := connected(t, jellyfintest.Catalog{Albums: 2}, jellyfintest.CatalogToken)
+
+	page, err := server.DatedTracks(t.Context(), catalog.ListQuery{Offset: 1, Limit: 2})
+	require.NoError(t, err)
+	assert.Equal(t, 4, page.Total)
+	require.Len(t, page.Items, 2)
+
+	assert.Equal(t, "t0-2", page.Items[0].Track.Ref)
+	assert.Equal(t, serverKey, page.Items[0].Track.Source)
+	assert.True(t, jellyfintest.CatalogTrackAdded(0, 2).Equal(page.Items[0].Added))
+	assert.Equal(t, "t1-1", page.Items[1].Track.Ref)
+	assert.True(t, jellyfintest.CatalogTrackAdded(1, 1).Equal(page.Items[1].Added))
+
+	sent := count.total()
+
+	_, err = server.DatedTracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 0})
+	require.ErrorIs(t, err, catalog.ErrBadListQuery)
+	assert.Equal(t, sent, count.total(), "a refused page sends nothing")
+
+	refused, _ := connected(t, jellyfintest.Catalog{Albums: 2}, "wrong")
+
+	_, err = refused.DatedTracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 2})
+	require.Error(t, err)
+}
+
 // connectedPlaylists starts a fake Jellyfin server whose user has two albums and the playlists
 // passed in, and connects to it through a client that counts requests. Playlist jp0 holds album
 // 1's tracks, a music video, then album 0's tracks. It has a primary image. Playlist jp1 is

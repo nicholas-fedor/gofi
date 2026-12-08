@@ -13,11 +13,13 @@ import (
 )
 
 // TestTracks covers the track listing of a copy:
-//   - it lists by artist, title, album and length, either way, a page at a time, with the total.
-//   - it refuses to list by when the tracks were added, which a copy does not keep.
+//   - it lists by artist, title, album, when the server added each track and length, either way,
+//     a page at a time, with the total.
 //   - a page deep in the listing has the same tracks as the listing read whole.
 //   - each track comes back as the server gave it, with its format, gain and genre.
 //   - an album's tracks come by disc and number.
+//   - by when they were added, the newest comes first, or the oldest the other way, and the tracks
+//     the server gave no time for come last either way.
 func TestTracks(t *testing.T) {
 	t.Parallel()
 
@@ -28,7 +30,7 @@ func TestTracks(t *testing.T) {
 
 	c := s.Catalog(server)
 
-	for _, sort := range []catalog.TrackSort{catalog.TrackArtist, catalog.TrackTitle, catalog.TrackAlbum, catalog.TrackLength} {
+	for _, sort := range catalog.TrackSorts() {
 		for _, reversed := range []bool{false, true} {
 			whole, err := c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 500, Sort: sort, Reversed: reversed})
 			require.NoError(t, err)
@@ -50,6 +52,27 @@ func TestTracks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Song 1 of Album 00", byTitle.Items[0].Title)
 
-	_, err = c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackAdded})
-	require.ErrorIs(t, err, catalog.ErrUnsupportedSort, "a copy does not keep when a track was added")
+	// Every fifth track of the 36 has no time, which leaves 29 with one.
+	undated := func(listed []catalog.Track) []catalog.Track { return listed[29:] }
+
+	newest, err := c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 500, Sort: catalog.TrackAdded})
+	require.NoError(t, err)
+	assert.Equal(t, tracks[35], newest.Items[0], "the track the server added last comes first")
+	assert.Equal(t, tracks[0], newest.Items[28])
+
+	oldest, err := c.Tracks(t.Context(), catalog.TrackQuery{
+		Offset: 0, Limit: 500, Sort: catalog.TrackAdded, Reversed: true,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, tracks[0], oldest.Items[0], "the other way, the track the server added first does")
+	assert.Equal(t, tracks[35], oldest.Items[28])
+
+	for _, listed := range [][]catalog.Track{undated(newest.Items), undated(oldest.Items)} {
+		assert.ElementsMatch(t, []catalog.Track{
+			tracks[4], tracks[9], tracks[14], tracks[19], tracks[24], tracks[29], tracks[34],
+		}, listed, "the tracks without a time come last either way")
+	}
+
+	_, err = c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 1, Sort: catalog.TrackSort(99)})
+	require.ErrorIs(t, err, catalog.ErrUnsupportedSort, "a value that names no order")
 }

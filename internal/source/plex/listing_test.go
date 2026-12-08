@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/e2e/fake/plextest"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
@@ -224,6 +225,40 @@ func TestServerArtistOrders(t *testing.T) {
 	_, err = server.Artists(ctx, catalog.ArtistQuery{Offset: 0, Limit: 10, Sort: catalog.ArtistAlbums})
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 	assert.Equal(t, []catalog.ArtistSort{catalog.ArtistName, catalog.ArtistAdded}, server.Orders().Artists)
+}
+
+// TestServerDatedTracks covers the tracks of every music library listed with when the server
+// added each, across the libraries in the server's order: each playable track has the time
+// its library gives, the listing counts every library's tracks, and a bad page sends nothing.
+func TestServerDatedTracks(t *testing.T) {
+	t.Parallel()
+
+	server, count, _ := countedServer(t, [2]int{2, 1})
+
+	page, err := server.DatedTracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
+	require.NoError(t, err)
+	assert.Equal(t, 6, page.Total)
+	require.Len(t, page.Items, 6)
+
+	// want lists the number in its library of the album each track is on.
+	want := []int{0, 0, 1, 1, 0, 0}
+
+	for i, album := range want {
+		assert.Equal(t, plexKey, page.Items[i].Track.Source)
+		assert.NotEmpty(t, page.Items[i].Track.Ref)
+		assert.True(t, plextest.AlbumAdded(album).Equal(page.Items[i].Added), "track %d", i)
+	}
+
+	sent := count.total()
+
+	_, err = server.DatedTracks(t.Context(), catalog.ListQuery{Offset: -1, Limit: 10})
+	require.ErrorIs(t, err, catalog.ErrBadListQuery)
+	assert.Equal(t, sent, count.total(), "a refused page sends nothing")
+
+	count.refuse(plexSecond)
+
+	_, err = server.DatedTracks(t.Context(), catalog.ListQuery{Offset: 0, Limit: 10})
+	require.ErrorContains(t, err, "list tracks")
 }
 
 // TestServerListingFailures covers a library that cannot be listed failing the whole page, with

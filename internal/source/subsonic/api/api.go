@@ -112,6 +112,9 @@ type Song struct {
 	ContentType string `json:"contentType"`
 	// Played is when the user last played the song in ISO 8601, from OpenSubsonic servers, or "".
 	Played string `json:"played"`
+	// Created is when the server added the song in ISO 8601, or "". It stays text so that a
+	// server's odd date cannot fail the whole response.
+	Created string `json:"created"`
 	// AlbumArtists are the song's album artists, from OpenSubsonic servers, of which only the IDs
 	// and names are read.
 	AlbumArtists []Artist `json:"albumArtists"`
@@ -156,6 +159,15 @@ type Stream struct {
 	Body io.ReadCloser
 	// ContentType is the media type the server sent.
 	ContentType string
+}
+
+// Added returns when the server added the song.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time when the server did not say or sent a date that
+//     is not RFC 3339.
+func (s *Song) Added() time.Time {
+	return parseDate(s.Created)
 }
 
 // AlbumArtistID returns the ID of the song's album artist, as the artist listings name it: the

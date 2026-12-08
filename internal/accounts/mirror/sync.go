@@ -159,13 +159,11 @@ func (s *Store) copyTracks(
 	}
 
 	err = copyPages(
-		func(offset int) (catalog.Page[catalog.Track], error) {
-			return server.Tracks(ctx, catalog.TrackQuery{
-				Offset: offset, Limit: pageRows, Sort: catalog.TrackArtist, Reversed: false,
-			})
+		func(offset int) (catalog.Page[catalog.DatedTrack], error) {
+			return server.DatedTracks(ctx, catalog.ListQuery{Offset: offset, Limit: pageRows})
 		},
-		func(track *catalog.Track) string { return track.Ref },
-		func(tracks []catalog.Track) error { return fill.Tracks(ctx, tracks) },
+		func(track *catalog.DatedTrack) string { return track.Track.Ref },
+		func(tracks []catalog.DatedTrack) error { return fill.Tracks(ctx, tracks) },
 	)
 
 	switch {

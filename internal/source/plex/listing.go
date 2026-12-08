@@ -79,6 +79,39 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 	return catalog.Page[catalog.Track]{Items: catalog.Playable(listed.Items, s.track), Total: listed.Total}, nil
 }
 
+// DatedTracks returns one page of the tracks of every music library, each with when the server
+// added it, and every page walks the libraries afresh. Each library's tracks come by album
+// artist, album, disc and track, and the libraries come in the server's order. Each track's Ref
+// is its rating key, and tracks without a file are left out.
+//
+// Parameters:
+//   - ctx: bounds the calls, each within its own timeout.
+//   - query: the page.
+//
+// Returns:
+//   - catalog.Page[catalog.DatedTrack]: the playable tracks, and how many the libraries hold
+//     together. A track the server sends no time for has the zero time.
+//   - error: [catalog.ErrBadListQuery], or the call failure.
+func (s *server) DatedTracks(
+	ctx context.Context, query catalog.ListQuery,
+) (catalog.Page[catalog.DatedTrack], error) {
+	err := catalog.CheckListQuery(query)
+	if err != nil {
+		return catalog.Page[catalog.DatedTrack]{}, err
+	}
+
+	order := catalog.TrackQuery{Offset: 0, Limit: 0, Sort: catalog.TrackArtist, Reversed: false}
+
+	listed, err := s.walk(ctx, "tracks", listerOf((*pms.MediaServer).AllTracks, order), query)
+	if err != nil {
+		return catalog.Page[catalog.DatedTrack]{}, err
+	}
+
+	return catalog.Page[catalog.DatedTrack]{
+		Items: catalog.PlayableDated(listed.Items, s.track, (*pms.Metadata).Added), Total: listed.Total,
+	}, nil
+}
+
 // musicSections lists the server's music libraries, renewing the token once when the server
 // refuses it. It keeps them between listings, and the pages of a listing request them once.
 //

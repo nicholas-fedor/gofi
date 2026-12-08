@@ -243,9 +243,10 @@ func (c Catalog) matches(text string, counts map[string]int) catalogResult {
 			result.Album = append(result.Album, album)
 		}
 
-		for _, song := range CatalogSongs(number) {
-			if len(result.Song) < counts[countSongs] && strings.Contains(strings.ToLower(song.Title), text) {
-				result.Song = append(result.Song, song)
+		songs := CatalogSongs(number)
+		for i := range songs {
+			if len(result.Song) < counts[countSongs] && strings.Contains(strings.ToLower(songs[i].Title), text) {
+				result.Song = append(result.Song, songs[i])
 			}
 		}
 	}

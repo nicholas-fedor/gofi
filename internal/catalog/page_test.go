@@ -9,6 +9,7 @@ import (
 	"math"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -123,6 +124,35 @@ func TestConverters(t *testing.T) {
 	assert.Equal(t, "1", tracks[0].Ref)
 	assert.Equal(t, "3", tracks[1].Ref)
 	assert.Empty(t, Playable([]int(nil), odd))
+}
+
+// TestDatedTracks covers the tracks a server lists with when it added each: the ones it can play
+// keep their order and their times, the rest are left out, and the tracks come back without their
+// times in the same order.
+func TestDatedTracks(t *testing.T) {
+	t.Parallel()
+
+	// sent is one track as a server sent it.
+	type sent struct {
+		// id identifies the track, or is "" for one that cannot be played.
+		id string
+		// added is when the server added the track.
+		added time.Time
+	}
+
+	day := time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
+	items := []sent{{id: "t1", added: day}, {id: "", added: day}, {id: "t2", added: time.Time{}}}
+
+	dated := PlayableDated(items,
+		func(item *sent) (Track, bool) { return Track{Ref: item.id}, item.id != "" },
+		func(item *sent) time.Time { return item.added })
+
+	assert.Equal(t, []DatedTrack{
+		{Added: day, Track: Track{Ref: "t1"}},
+		{Added: time.Time{}, Track: Track{Ref: "t2"}},
+	}, dated)
+	assert.Equal(t, []Track{{Ref: "t1"}, {Ref: "t2"}}, Undated(dated))
+	assert.Empty(t, Undated(nil))
 }
 
 // TestCollect covers a listing read whole. A short page ends it, and so does reaching the total a

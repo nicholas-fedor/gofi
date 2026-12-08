@@ -56,14 +56,13 @@ const (
 // DateCreated come from the item's own record. MediaStreams costs a lookup of each item's
 // streams, so only requests that return a bounded number of tracks list it.
 const (
-	// albumFields asks for an album's genres and when the server added it.
-	albumFields = "Genres,DateCreated"
+	// listedFields requests an item's genres and when the server added it. The album listings
+	// request them, and so does a page of the whole track listing. That page skips the streams. Its
+	// tracks have their container but no bit depth or sample rate.
+	listedFields = "Genres,DateCreated"
 	// trackFields asks for a track's genres and its streams, which give its bit depth and sample
 	// rate. The requests for an album's tracks and for a search's tracks list them.
 	trackFields = "Genres,MediaStreams"
-	// listedTrackFields asks for a track's genres only. A page of the whole track listing skips
-	// the streams. Its tracks have their container but no bit depth or sample rate.
-	listedTrackFields = "Genres"
 )
 
 // Albums returns one page of the user's albums in the order page.Sort names. The albums have
@@ -94,7 +93,7 @@ func (c *Client) Albums(ctx context.Context, userID string, page catalog.AlbumQu
 	query.Set("StartIndex", strconv.Itoa(page.Offset))
 	query.Set("Limit", strconv.Itoa(page.Limit))
 	query.Set("EnableTotalRecordCount", "true")
-	query.Set("Fields", albumFields)
+	query.Set("Fields", listedFields)
 
 	if page.Artist != "" {
 		query.Set("AlbumArtistIds", page.Artist)
@@ -275,8 +274,8 @@ func (c *Client) AlbumArtists(ctx context.Context, userID string, page *catalog.
 }
 
 // Tracks returns one page of the user's tracks in the query's order. The request lists the
-// tracks' genres on top of the fields the server sends unasked. It leaves out their streams, so
-// each track's format is its container alone.
+// tracks' genres and when the server added each, on top of the fields the server sends unasked.
+// It leaves out their streams, so each track's format is its container alone.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -296,7 +295,7 @@ func (c *Client) Tracks(ctx context.Context, userID string, page *catalog.TrackQ
 	query := listQuery(userID, typeAudio)
 	query.Set("SortBy", sortBy)
 	query.Set("SortOrder", sortOrder)
-	query.Set("Fields", listedTrackFields)
+	query.Set("Fields", listedFields)
 
 	items, total, err := c.page(ctx, "/Items", query, page.Offset, page.Limit)
 	if err != nil {

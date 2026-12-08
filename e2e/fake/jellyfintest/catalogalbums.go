@@ -22,6 +22,20 @@ const (
 	trackLength = time.Minute
 )
 
+// CatalogTrackAdded returns when a fake server says it added a track of a numbered album: a day
+// later for each album and an hour later for each track. The last track of the last album is the
+// newest. The server sends it only in reply to a request whose fields list DateCreated.
+//
+// Parameters:
+//   - album: the album's number.
+//   - track: the track's number on the album.
+//
+// Returns:
+//   - [time.Time]: the time, in UTC.
+func CatalogTrackAdded(album, track int) time.Time {
+	return time.Date(2025, time.January, 1+album, track, 0, 0, 0, time.UTC)
+}
+
 // TrackItems returns an album's tracks in order, or every album's.
 //
 // Parameters:
@@ -48,7 +62,8 @@ func (c Catalog) TrackItems(number int) []Item {
 				NormalizationGain: new(-7.1), AlbumNormalizationGain: new(-6.5), ID: trackIDPrefix + id,
 				Name:  "Song " + id,
 				Album: "Album " + strconv.Itoa(album), AlbumID: CatalogAlbumID(album), AlbumArtist: artist,
-				Container: "flac", DateCreated: "", Type: "", Artists: []string{artist}, Genres: []string{"Trip Hop"},
+				Container: "flac", DateCreated: CatalogTrackAdded(album, track).Format(time.RFC3339), Type: "",
+				Artists: []string{artist}, Genres: []string{"Trip Hop"},
 				MediaStreams: []MediaStream{
 					{Type: typeAudio, Codec: "flac", BitDepth: 24, SampleRate: 96000, BitRate: 2304123},
 				},

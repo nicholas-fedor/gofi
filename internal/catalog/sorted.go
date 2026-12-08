@@ -148,6 +148,17 @@ func albumKey(sort AlbumSort) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum)
 	case SortPlays:
 		return func(a, b *PlayedAlbum) int { return cmp.Compare(b.Plays, a.Plays) },
 			func(*PlayedAlbum) bool { return false }, nil
+	case SortGenre:
+		return func(a, b *PlayedAlbum) int {
+				return cmp.Or(compareNames(a.Album.Genre, b.Album.Genre), compareNames(a.Album.Artist, b.Album.Artist))
+			},
+			func(a *PlayedAlbum) bool { return a.Album.Genre == "" }, nil
+	case SortTracks:
+		return func(a, b *PlayedAlbum) int { return cmp.Compare(b.Album.Tracks, a.Album.Tracks) },
+			func(*PlayedAlbum) bool { return false }, nil
+	case SortLength:
+		return func(a, b *PlayedAlbum) int { return cmp.Compare(b.Album.Duration, a.Album.Duration) },
+			func(a *PlayedAlbum) bool { return a.Album.Duration == 0 }, nil
 	default:
 		return nil, nil, fmt.Errorf("%w: %s", ErrUnsupportedSort, sort)
 	}

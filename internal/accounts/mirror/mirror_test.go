@@ -95,6 +95,33 @@ func tracksOf(albums []catalog.Album) []catalog.Track {
 	return tracks
 }
 
+// added is when the server of the tests added its first track.
+var added = time.Date(2026, time.March, 1, 12, 0, 0, 0, time.UTC)
+
+// datedOf returns tracks with when their server added each: a minute later for each track.
+// The last track is the newest. Every fifth track has no time, as a track a server names
+// none for.
+//
+// Parameters:
+//   - tracks: the tracks.
+//
+// Returns:
+//   - []catalog.DatedTrack: the tracks with their times.
+func datedOf(tracks []catalog.Track) []catalog.DatedTrack {
+	dated := make([]catalog.DatedTrack, 0, len(tracks))
+
+	for i := range tracks {
+		when := added.Add(time.Duration(i) * time.Minute)
+		if i%5 == 4 {
+			when = time.Time{}
+		}
+
+		dated = append(dated, catalog.DatedTrack{Added: when, Track: tracks[i]})
+	}
+
+	return dated
+}
+
 // copied writes whole copies of a source's albums and tracks into the mirror. It hands the albums
 // over last first, as a server lists its newest albums first.
 //
@@ -117,7 +144,7 @@ func copied(t *testing.T, s *Store, source string, albums []catalog.Album, track
 
 	fill, err = s.Fill(t.Context(), source, Tracks)
 	require.NoError(t, err)
-	require.NoError(t, fill.Tracks(t.Context(), tracks))
+	require.NoError(t, fill.Tracks(t.Context(), datedOf(tracks)))
 	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
 }
 
@@ -264,7 +291,7 @@ func TestClosedStore(t *testing.T) {
 	require.Error(t, err)
 
 	require.Error(t, fill.Albums(t.Context(), albums))
-	require.Error(t, fill.Tracks(t.Context(), tracksOf(albums)))
+	require.Error(t, fill.Tracks(t.Context(), datedOf(tracksOf(albums))))
 	require.Error(t, fill.Done(t.Context(), "", ""))
 	require.Error(t, s.Drop(t.Context(), server))
 }

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -627,7 +628,8 @@ func TestSongs(t *testing.T) {
 	teardrop := Song{
 		ID: "s1", Title: "Teardrop", Album: "Mezzanine", Artist: "Massive Attack",
 		DisplayAlbumArtist: "Massive Attack", Genre: "Trip-Hop", Suffix: "flac", ContentType: "audio/flac",
-		Size: 41_234_567, Duration: 330, Track: 3, DiscNumber: 1, Year: 1998, BitRate: 1000,
+		Created: "2024-05-01T10:00:00Z",
+		Size:    41_234_567, Duration: 330, Track: 3, DiscNumber: 1, Year: 1998, BitRate: 1000,
 	}
 	angel := Song{
 		ID: "s2", Title: "Angel", Album: "Mezzanine", Artist: "Massive Attack",
@@ -692,6 +694,9 @@ func TestSongs(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+
+	assert.Equal(t, time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC), teardrop.Added())
+	assert.True(t, angel.Added().IsZero(), "a song the server sends no date for has no time")
 }
 
 // TestSongsErrors covers Songs passing on the Subsonic error envelope, a refused login, an HTTP

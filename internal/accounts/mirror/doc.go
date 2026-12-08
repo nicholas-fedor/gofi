@@ -14,5 +14,7 @@
 // [Store.Sync] brings a server's copies up to date with as few requests as it can, and
 // [Store.Resync] makes them again whatever the server says. A [Keeper] runs both while gofi runs:
 // it follows the sources gofi lists, and [Keeper.Serve] puts the copies in front of a server's
-// own listings, which still answer what the copies cannot.
+// own listings, which still answer what the copies cannot. Once a copy is whole, the keeper tells
+// the registry that the server's source lists in every order a copy does, as [Store.Sorting]
+// gives them.
 package mirror

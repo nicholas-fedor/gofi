@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
@@ -287,4 +288,15 @@ func (c *Connection) PlaylistPaging() catalog.Paging {
 	}
 
 	return pages
+}
+
+// Sorting returns the orders the source lists in.
+//
+// Returns:
+//   - Sorting: the orders, which share nothing with the connection.
+func (c *Connection) Sorting() Sorting {
+	return Sorting{
+		Albums: slices.Clone(c.Sorts), Reversible: slices.Clone(c.Reversible),
+		Artists: slices.Clone(c.ArtistSorts), Tracks: slices.Clone(c.TrackSorts),
+	}
 }

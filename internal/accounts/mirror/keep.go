@@ -27,6 +27,9 @@ import (
 //
 // A server that scans its library is asked again a minute later. The keeper deletes the copies of
 // a source that is no longer listed.
+//
+// It also tells the registry which orders each server's source lists in, as [Store.Sorting] gives
+// them: the server's own until a first copy is whole, and every order a copy lists in from then on.
 type Keeper struct {
 	// store holds the copies.
 	store *Store
@@ -51,6 +54,9 @@ type following struct {
 	// builds counts the times each listed source was built, by source key. It is nil until the
 	// first listing.
 	builds map[string]uint64
+	// own holds the orders each listed server itself lists in, as its source named them when it
+	// was built, by source key.
+	own map[string]source.Sorting
 	// due holds how to bring each server that waits for it up to date, by source key.
 	due map[string]plan
 }
@@ -116,7 +122,15 @@ func (k *Keeper) Run(ctx context.Context, registry *source.Registry, changed fun
 
 	retry.Stop()
 
-	known := following{servers: map[string]source.Mirrored{}, builds: nil, due: map[string]plan{}}
+	known := following{
+		servers: map[string]source.Mirrored{}, builds: nil, own: map[string]source.Sorting{}, due: map[string]plan{},
+	}
+
+	// The registry hears of a source's orders before the listings are told to read its new copy.
+	copied := func(key string) {
+		k.offer(ctx, registry, &known, key)
+		changed(key)
+	}
 
 	for {
 		select {
@@ -128,6 +142,10 @@ func (k *Keeper) Run(ctx context.Context, registry *source.Registry, changed fun
 			}
 
 			k.follow(ctx, &known, &listing)
+
+			for key := range known.servers {
+				k.offer(ctx, registry, &known, key)
+			}
 		case <-every.C:
 			known.wait(maps.Keys(known.servers), check)
 		case <-retry.C:
@@ -135,7 +153,7 @@ func (k *Keeper) Run(ctx context.Context, registry *source.Registry, changed fun
 			known.wait(maps.Keys(k.takeAsked()), again)
 		}
 
-		if k.copyDue(ctx, &known, changed) {
+		if k.copyDue(ctx, &known, copied) {
 			retry.Reset(busyRetry)
 		}
 	}
@@ -225,6 +243,33 @@ func (k *Keeper) follow(ctx context.Context, known *following, listing *source.L
 	}
 }
 
+// offer tells the registry which orders a server's source lists in, with the copies the mirror
+// has of its listings now. A failure to read the copies is logged, and the source keeps the
+// orders it had.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - registry: lists the source.
+//   - known: the listed servers, with the orders each lists in itself.
+//   - key: the key of the server's source.
+func (k *Keeper) offer(ctx context.Context, registry *source.Registry, known *following, key string) {
+	own, listed := known.own[key]
+	if !listed {
+		return
+	}
+
+	orders, err := k.store.Sorting(ctx, key, &own)
+	if err != nil {
+		if ctx.Err() == nil {
+			k.log.Warn().Err(err).Str("source", key).Msg("could not read the orders of a server's copies")
+		}
+
+		return
+	}
+
+	registry.Offer(key, &orders)
+}
+
 // takeAsked returns the sources asked for since the last call.
 //
 // Returns:
@@ -252,6 +297,7 @@ func (k *Keeper) takeAsked() map[string]struct{} {
 func (f *following) take(listing *source.Listing) []string {
 	servers := make(map[string]source.Mirrored, len(f.servers))
 	builds := make(map[string]uint64, len(listing.Sources))
+	own := make(map[string]source.Sorting, len(f.servers))
 
 	var stale []string
 
@@ -272,9 +318,13 @@ func (f *following) take(listing *source.Listing) []string {
 		}
 
 		servers[conn.Key] = conn.Mirror
+		own[conn.Key] = f.own[conn.Key]
 
+		// A source offers its server's own orders when it is built. Later listings offer the orders
+		// the keeper told the registry.
 		if rebuilt || !followed {
 			f.due[conn.Key] = max(f.due[conn.Key], check)
+			own[conn.Key] = conn.Sorting()
 		}
 	}
 
@@ -284,7 +334,7 @@ func (f *following) take(listing *source.Listing) []string {
 		}
 	}
 
-	f.servers, f.builds = servers, builds
+	f.servers, f.builds, f.own = servers, builds, own
 
 	return stale
 }

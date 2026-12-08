@@ -6,7 +6,9 @@ package source
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -114,6 +116,86 @@ func TestRegistryListed(t *testing.T) {
 	_, err = registry.Lookup("subsonic:1")
 	require.ErrorIs(t, err, errUnknownSource)
 	assert.Equal(t, []string{LocalKey, "plex:4", "subsonic:2"}, keysOf(registry.All()))
+}
+
+// TestRegistryOffer covers the orders a listed source is given while it stays listed:
+//   - its followers hear of them, and it does not count as built again.
+//   - the same orders again, and a key the registry does not list, change nothing.
+//   - the registry stores a copy of the orders, which a later change to them leaves alone.
+func TestRegistryOffer(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		registry := NewRegistry()
+		registry.Put(&Connection{
+			Open: silent{name: "attic"}, Key: "subsonic:1", Name: "Attic", Sorts: catalog.AlbumSorts(),
+		})
+
+		listings := registry.Subscribe(t.Context())
+		first := <-listings
+
+		orders := Sorting{
+			Albums:     []catalog.AlbumSort{catalog.SortAdded, catalog.SortGenre},
+			Reversible: []catalog.AlbumSort{catalog.SortGenre},
+			Artists:    catalog.ArtistSorts(),
+			Tracks:     catalog.TrackSorts(),
+		}
+
+		registry.Offer("subsonic:1", &orders)
+
+		told := <-listings
+		assert.Equal(t, orders, told.Sources[0].Sorting())
+		assert.Equal(t, first.Builds, told.Builds, "the source is not built again")
+
+		player, err := registry.Lookup("subsonic:1")
+		require.NoError(t, err)
+		assert.Equal(t, silent{name: "attic"}, player.Open, "it plays on as it was")
+
+		orders.Albums[0] = catalog.SortRandom
+		assert.Equal(t, catalog.SortAdded, registry.All()[0].Sorts[0], "the registry keeps its own copy")
+
+		orders.Albums[0] = catalog.SortAdded
+		registry.Offer("subsonic:1", &orders)
+		registry.Offer("nowhere", &orders)
+		synctest.Wait()
+
+		select {
+		case again := <-listings:
+			require.Fail(t, "the same orders were told again", "%v", again)
+		default:
+		}
+	})
+}
+
+// TestSortingEqual covers two sets of orders being the same only when every kind names the same
+// orders in the same menu order.
+func TestSortingEqual(t *testing.T) {
+	t.Parallel()
+
+	orders := func() Sorting {
+		return Sorting{
+			Albums: catalog.AlbumSorts(), Reversible: []catalog.AlbumSort{catalog.SortYear},
+			Artists: catalog.ArtistSorts(), Tracks: catalog.TrackSorts(),
+		}
+	}
+
+	same, other := orders(), orders()
+	assert.True(t, same.Equal(&other))
+
+	// changes lists a change to each kind of order.
+	changes := []func(s *Sorting){
+		func(s *Sorting) { s.Albums = s.Albums[1:] },
+		func(s *Sorting) { s.Reversible = nil },
+		func(s *Sorting) { slices.Reverse(s.Artists) },
+		func(s *Sorting) { s.Tracks = append(s.Tracks, catalog.TrackTitle) },
+	}
+
+	for _, change := range changes {
+		changed := orders()
+		change(&changed)
+
+		assert.False(t, same.Equal(&changed))
+	}
 }
 
 // pasted is a source that reads every link as one track of its own name.

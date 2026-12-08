@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -100,6 +101,50 @@ func sortModel(t *testing.T) (*rig.Rig, *ctxBrowser, *sampleBrowser) {
 	r.Size(80, 24)
 
 	return r, files, server
+}
+
+// TestSortMenuTakesNewOrders covers the registry listing the active source with other orders, as
+// it does once gofi holds a copy of a server's listings: the server is listed again in place, with
+// its cursor kept, and its sort menu offers the new orders. A listing that changes nothing of the
+// active source's orders asks nothing.
+func TestSortMenuTakesNewOrders(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		files := rig.ListingBrowser(source.LocalKey, 40, 40)
+		server := rig.ListingBrowser("server:1", 150, 150)
+
+		srcs := rig.Over(files, server)
+		srcs[1].Sorts, srcs[1].Kind, srcs[1].Label = catalog.AlbumSorts(), "subsonic", "Subsonic"
+
+		r := rig.New(t, &rig.Config{Sources: srcs})
+		r.Size(80, 24)
+		r.Press("]", "j", "j")
+
+		r.Press("ctrl+o")
+		require.Equal(t, catalog.AlbumSorts(), menuOrders(r))
+		r.Press("esc")
+
+		cursor, asked := cursorLine(t, r), len(server.Queries)
+		builds := map[string]uint64{source.LocalKey: 1, "server:1": 1}
+
+		r.Send(ask.ListedMsg{Listing: source.Listing{Builds: builds, Sources: slices.Clone(srcs)}})
+		assert.Len(t, server.Queries, asked, "the same orders list nothing again")
+
+		copied := []catalog.AlbumSort{
+			catalog.SortAdded, catalog.SortName, catalog.SortArtist, catalog.SortYear, catalog.SortPlays,
+			catalog.SortGenre, catalog.SortTracks, catalog.SortLength, catalog.SortRandom,
+		}
+		widened := slices.Clone(srcs)
+		widened[1].Sorts, widened[1].Reversible = copied, copied
+
+		r.Send(ask.ListedMsg{Listing: source.Listing{Builds: builds, Sources: widened}})
+		assert.Greater(t, len(server.Queries), asked, "the server is listed again in place")
+		assert.Equal(t, cursor, cursorLine(t, r), "the cursor stays on its album")
+
+		r.Press("ctrl+o")
+		assert.Equal(t, copied, menuOrders(r))
+	})
 }
 
 // lastQuery returns the last album query a browser was asked.
