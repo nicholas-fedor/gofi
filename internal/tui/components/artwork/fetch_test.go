@@ -5,6 +5,7 @@ package artwork
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -54,9 +55,10 @@ func collect(t *testing.T, a *Artwork, cmd tea.Cmd) string {
 		case tea.BatchMsg:
 			queue = append(queue, msg...)
 		case tea.RawMsg:
-			text, ok := msg.Msg.(string)
-			require.True(t, ok)
-			written.WriteString(text)
+			// The program writes the sequence, then hands the message to the update loop.
+			fmt.Fprint(&written, msg.Msg)
+
+			_, _ = a.Update(msg)
 		default:
 			follow, ok := a.Update(msg)
 			require.True(t, ok, "the covers take %T", msg)
@@ -239,12 +241,23 @@ func TestArtworkKittyLoad(t *testing.T) {
 	require.NotZero(t, msg.image)
 	assert.Contains(t, a.images.live, msg.image)
 
-	upload, kept := a.land(&msg)
+	write, kept := a.land(&msg)
 	require.True(t, kept)
 
-	raw, isRaw := upload().(tea.RawMsg)
+	raw, isRaw := write().(tea.RawMsg)
 	require.True(t, isRaw)
-	assert.Equal(t, msg.upload, raw.Msg)
+	assert.Equal(t, msg.upload, fmt.Sprint(raw.Msg), "the program writes the image's sequence")
+
+	_, drawn := a.memo.get(key)
+	assert.False(t, drawn, "the tile is not drawn before its image is written")
+	assert.True(t, a.pending[key], "and stays in flight until then")
+
+	_, taken := a.Update(raw)
+	require.True(t, taken, "the written image comes back to the covers")
+
+	_, drawn = a.memo.get(key)
+	assert.True(t, drawn, "the tile is drawn once the terminal holds its image")
+	assert.NotContains(t, a.pending, key)
 
 	staleKey := key
 	staleKey.size = cardSize

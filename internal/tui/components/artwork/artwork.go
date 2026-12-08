@@ -5,7 +5,6 @@ package artwork
 
 import (
 	"context"
-	"errors"
 	"image"
 	"image/color"
 	"time"
@@ -268,12 +267,11 @@ func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case coverMsg:
-		upload, taken := a.land(&msg)
-		if taken && msg.err != nil && !errors.Is(msg.err, source.ErrNoArt) {
-			a.log.Debug().Err(msg.err).Str("source", msg.key.source).Msg("could not load a cover")
-		}
+		write, _ := a.land(&msg)
 
-		return upload, true
+		return write, true
+	case tea.RawMsg:
+		return nil, a.show(msg)
 	default:
 		return a.probe(msg)
 	}

@@ -4,6 +4,7 @@
 package rig
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -129,11 +130,11 @@ func (r *Rig) HoldTimers() {
 // Run runs cmd and every command the messages it delivers start until no command is left.
 //
 // It hands each message to the TUI and returns what the commands write to the terminal. Each
-// [tea.RawMsg] is written and then handed to the TUI, as the program does. A raw write that holds
-// no text fails the test. It unpacks batches as the program does, and runs their commands in
-// order, one at a time. A command that waits on a timer returns once the bubble's clock reaches
-// it, which costs no real time. A rig built with [Config.HoldTimers] leaves such a command
-// waiting instead, and the command returns as the test ends.
+// [tea.RawMsg] is written as it prints and then handed to the TUI, as the program does. It
+// unpacks batches as the program does, and runs their commands in order, one at a time. A command
+// that waits on a timer returns once the bubble's clock reaches it, which costs no real time. A
+// rig built with [Config.HoldTimers] leaves such a command waiting instead, and the command
+// returns as the test ends.
 //
 // Commands that never settle fail the test rather than hang it. A run that hands the TUI more than
 // 1,000 messages fails and names the type of the last message. A command that blocks for good
@@ -172,10 +173,9 @@ func (r *Rig) Run(cmd tea.Cmd) string {
 				require.Failf(r.tb, "the commands do not settle", "%d messages, the last a %T", handled, msg)
 			}
 
+			// The program writes what the message prints as, then hands it to the model.
 			if raw, ok := msg.(tea.RawMsg); ok {
-				text, isText := raw.Msg.(string)
-				require.True(r.tb, isText, "the TUI writes text, not a %T", raw.Msg)
-				written.WriteString(text)
+				_, _ = fmt.Fprint(&written, raw.Msg) // A builder never fails to write.
 			}
 
 			waiting = append(waiting, r.Update(msg))

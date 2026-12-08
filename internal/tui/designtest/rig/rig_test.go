@@ -169,27 +169,15 @@ func TestRunWritten(t *testing.T) {
 	})
 }
 
-// TestRunRawNotText covers a raw write that holds no text failing the test and naming its type.
-func TestRunRawNotText(t *testing.T) {
+// TestRunRawValue covers a raw write of a value that is no text: the rig writes what the value
+// prints as, as the program does.
+func TestRunRawValue(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		r := New(t, &Config{})
-		failed := &failing{TB: t, failures: nil}
-		r.tb = failed
 
-		done := make(chan struct{})
-
-		go func() {
-			defer close(done)
-
-			r.Run(tea.Raw(42))
-		}()
-
-		<-done
-
-		require.Len(t, failed.failures, 1)
-		assert.Contains(t, failed.failures[0], "not a int")
+		assert.Equal(t, "42", r.Run(tea.Raw(42)))
 	})
 }
 

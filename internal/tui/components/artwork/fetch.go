@@ -46,6 +46,20 @@ type coverMsg struct {
 	image graphics.ID
 }
 
+// upload is a tile's kitty graphics image on its way to the terminal. The program writes it as
+// the raw sequence it prints as, and then hands it back to the update loop, which is when the
+// tile may be drawn.
+type upload struct {
+	// tile is the drawn cover.
+	tile *Tile
+	// sequence is the kitty graphics sequence that sends the image.
+	sequence string
+	// key names the tile.
+	key tileKey
+	// gen is the generation the load ran in.
+	gen uint64
+}
+
 // coverRetryWait is how long an album whose cover failed to load waits before its tiles try
 // again, so a server that is down is not asked on every frame.
 const coverRetryWait = 30 * time.Second
@@ -97,17 +111,28 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 	return tea.Batch(append(cmds, a.release())...)
 }
 
-// land keeps the tile a load drew and uploads a kitty graphics image the tile shows. It
-// remembers an album without a cover as having none to show, so the album is not loaded again
-// while the memo keeps it. A load that failed for another reason keeps nothing, and the album
-// waits 30 seconds before its tiles try again. A tile of an older generation is dropped. The
-// image ID of a tile that is not kept goes back to the pool.
+// String returns the sequence the program writes to the terminal.
+//
+// Returns:
+//   - string: the kitty graphics sequence.
+func (u upload) String() string {
+	return u.sequence
+}
+
+// land keeps the tile a load drew. A tile that shows a kitty graphics image is kept once its image
+// has been written to the terminal, and stays in flight until then: the terminal finds a
+// picture's image as it draws the picture's cells, so cells drawn before the image stay empty.
+//
+// It remembers an album without a cover as having none to show, so the album is not loaded again
+// while the memo keeps it. A load that failed for another reason keeps nothing and is logged,
+// and the album waits 30 seconds before its tiles try again. A tile of an older generation is
+// dropped. The image ID of a tile that is not kept goes back to the pool.
 //
 // Parameters:
 //   - msg: the load's outcome.
 //
 // Returns:
-//   - tea.Cmd: the upload of the tile's image, or nil.
+//   - tea.Cmd: the write of the tile's image to the terminal, or nil.
 //   - bool: whether the outcome was taken in, false for a stale one.
 func (a *Artwork) land(msg *coverMsg) (tea.Cmd, bool) {
 	if msg.gen != a.gen {
@@ -116,13 +141,15 @@ func (a *Artwork) land(msg *coverMsg) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	delete(a.pending, msg.key)
-
 	album := coverAlbum{source: msg.key.source, album: msg.key.album}
 	if msg.err != nil && !errors.Is(msg.err, source.ErrNoArt) {
+		delete(a.pending, msg.key)
+
 		a.images.free(msg.image)
 
 		a.waits[album] = a.now().Add(coverRetryWait)
+
+		a.log.Debug().Err(msg.err).Str("source", msg.key.source).Msg("could not load a cover")
 
 		return nil, true
 	}
@@ -133,13 +160,42 @@ func (a *Artwork) land(msg *coverMsg) (tea.Cmd, bool) {
 		a.images.free(msg.image)
 	}
 
-	a.memo.put(msg.key, msg.tile)
-
 	if msg.upload == "" {
+		delete(a.pending, msg.key)
+
+		a.memo.put(msg.key, msg.tile)
+
 		return nil, true
 	}
 
-	return tea.Raw(msg.upload), true
+	return tea.Raw(upload{tile: msg.tile, sequence: msg.upload, key: msg.key, gen: msg.gen}), true
+}
+
+// show keeps a tile whose kitty graphics image the program has written to the terminal, so the
+// next frame draws it. The image of a tile of an older generation is deleted from the terminal.
+//
+// Parameters:
+//   - written: what the program wrote to the terminal.
+//
+// Returns:
+//   - bool: whether it was a tile's image.
+func (a *Artwork) show(written tea.RawMsg) bool {
+	sent, ok := written.Msg.(upload)
+	if !ok {
+		return false
+	}
+
+	if sent.gen != a.gen {
+		a.images.drop(sent.tile.image)
+
+		return true
+	}
+
+	delete(a.pending, sent.key)
+
+	a.memo.put(sent.key, sent.tile)
+
+	return true
 }
 
 // load starts loading one tile under the current generation, marking it in flight. The command
