@@ -25,7 +25,7 @@ import (
 // roundTripFunc sends a request, as an [http.RoundTripper] does.
 type roundTripFunc func(req *http.Request) (*http.Response, error)
 
-// testKey is the key the tests' sources carry.
+// testKey is the key of the tests' sources.
 const testKey = "youtube:1"
 
 // errNoNetwork is what a test's client returns for every request when the test has no server.
@@ -36,8 +36,8 @@ func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 	return f(req)
 }
 
-// redirectClient returns a client that sends every request to server, whatever host it
-// names, so the tests name YouTube's hosts and reach none of them.
+// redirectClient returns a client that sends every request to one server, whatever host the
+// request names. The tests can then name YouTube's hosts and contact none of them.
 //
 // Parameters:
 //   - t: the test.
@@ -137,7 +137,7 @@ func fixturePath(t *testing.T, name string) string {
 // Parameters:
 //   - t: the test.
 //   - yt: the fake yt-dlp.
-//   - server: the media server, or nil for a client that reaches nothing.
+//   - server: the media server, or nil for a client that fails every request.
 //
 // Returns:
 //   - *service: the source, keyed youtube:1.
@@ -148,12 +148,12 @@ func newTestSource(t *testing.T, yt *ytdlptest.Fake, server *youtubetest.Media) 
 		Endpoints{Google: "", LoopbackMedia: false})
 }
 
-// testClient returns the client a test source fetches with: one that sends every request to
-// server, or one that reaches nothing.
+// testClient returns the client a test source fetches with. It sends every request to the media
+// server, or fails every request when there is none.
 //
 // Parameters:
 //   - t: the test.
-//   - server: the media server, or nil for a client that reaches nothing.
+//   - server: the media server, or nil for a client that fails every request.
 //
 // Returns:
 //   - *http.Client: the client.
@@ -169,14 +169,14 @@ func testClient(t *testing.T, server *youtubetest.Media) *http.Client {
 	})}
 }
 
-// assertCookies checks that a run reads the browser cookies of spec: it starts with the options
-// every run of [ytdlp.Cookies] for spec starts with, which end with the cookie pair. The tests of
-// ytdlp cover where the pair goes in each run.
+// assertCookies checks that a run reads the cookies of a browser and profile. The run must start
+// with the options every run of [ytdlp.Cookies] for them starts with, which end with the cookie
+// pair. That package's tests cover where the pair goes in each run.
 //
 // Parameters:
 //   - t: the test.
 //   - args: the run's arguments.
-//   - spec: the browser and profile, such as firefox.
+//   - spec: the browser and profile, such as "firefox".
 func assertCookies(t *testing.T, args []string, spec string) {
 	t.Helper()
 

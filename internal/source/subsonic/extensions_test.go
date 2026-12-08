@@ -19,7 +19,7 @@ import (
 
 // TestExtensionsHas covers the record of a server's extensions. An OpenSubsonic server's list
 // answers each name, and a server that refuses the call supports none. Either answer is kept, so
-// the server is asked once. A failed call is not kept, so the next use asks again.
+// the server is asked once. A failed call is not kept, and the next use makes the call again.
 func TestExtensionsHas(t *testing.T) {
 	t.Parallel()
 

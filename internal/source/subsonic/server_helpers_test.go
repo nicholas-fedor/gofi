@@ -49,7 +49,7 @@ var (
 //
 // Parameters:
 //   - t: the test.
-//   - served: what the server holds.
+//   - served: what the server has.
 //
 // Returns:
 //   - *server: the connected server, keyed subsonic:3.
@@ -65,7 +65,7 @@ func connected(t *testing.T, served subsonictest.Catalog) (*server, *counter) {
 //
 // Parameters:
 //   - t: the test.
-//   - served: what the server holds.
+//   - served: what the server has.
 //   - key: the API key to connect with.
 //
 // Returns:
@@ -109,7 +109,7 @@ func sourceOf(t *testing.T, server *httptest.Server) *player {
 
 // counter is an HTTP transport that counts requests by path before sending them on, so tests
 // can check what an operation costs the server. It fails the requests to the paths it is told
-// to refuse, as a server that went away mid-operation would.
+// to refuse, as a server that stopped responding partway through an operation would.
 type counter struct {
 	// next sends the requests.
 	next http.RoundTripper

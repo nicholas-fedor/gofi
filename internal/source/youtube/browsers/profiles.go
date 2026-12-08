@@ -50,7 +50,7 @@ const (
 	profilesINI = "profiles.ini"
 	// localStateFile is the file that lists a Chromium browser's profiles.
 	localStateFile = "Local State"
-	// preferencesFile is the file every Chromium profile folder holds.
+	// preferencesFile is the file every Chromium profile folder has.
 	preferencesFile = "Preferences"
 	// chromiumDefault is the folder of a Chromium browser's first profile.
 	chromiumDefault = "Default"
@@ -61,7 +61,7 @@ const (
 )
 
 // safariCookies are the files Safari keeps its cookies in, under the home folder, as yt-dlp
-// looks for them (yt_dlp/cookies.py, _extract_safari_cookies).
+// looks for them (yt_dlp/cookies.py, "_extract_safari_cookies").
 var safariCookies = []string{
 	"Library/Cookies/Cookies.binarycookies",
 	"Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies",
@@ -98,7 +98,7 @@ func (p *Places) profiles(browser string) ([]string, bool) {
 }
 
 // chromiumNames returns a Chromium browser's profile folders in every folder it keeps them in.
-// Opera keeps no named profiles, so its folder alone counts.
+// Opera keeps no named profiles, and its folder alone counts as a profile.
 //
 // Parameters:
 //   - browser: the browser.
@@ -203,7 +203,7 @@ func defaultFirst(found []firefoxProfile, defaults []string) []firefoxProfile {
 }
 
 // chromiumProfiles lists the profile folders of a Chromium browser's user data folder: the ones
-// its Local State lists, else the folders that hold a Preferences file, with Default first.
+// its Local State lists, else the folders with a Preferences file in them, with Default first.
 //
 // Parameters:
 //   - dir: the user data folder.
@@ -349,7 +349,7 @@ func readSmall(path string) ([]byte, error) {
 	return raw, nil
 }
 
-// appendNew appends a name a list does not hold yet.
+// appendNew appends a name to a list that does not contain it yet.
 //
 // Parameters:
 //   - names: the list.

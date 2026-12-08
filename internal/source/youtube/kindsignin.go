@@ -49,9 +49,9 @@ func (Kind) CheckEdit(acct *accounts.Account, in *signin.Inputs) error {
 	return err
 }
 
-// Declaration tells the frontends of YouTube sources: a source is called YouTube unless the user
-// names it, and reaches YouTube as an anonymous viewer, through a browser's cookies, through a
-// Google account, or through both. Only a Google account reaches the secrets store. An edit turns
+// Declaration tells the frontends of YouTube sources. A source is called YouTube unless the user
+// names it. It uses YouTube as an anonymous viewer, through a browser's cookies, through a Google
+// account, or through both. The secrets store is opened only for a Google account. An edit turns
 // the cookies and the Google account on or off, or signs in to the Google account again.
 //
 // Returns:
@@ -66,8 +66,8 @@ func (k Kind) Declaration() accounts.Declaration {
 	}
 }
 
-// MethodOf tells no methods of a YouTube account apart, since its sign-in records each way it
-// reaches the account.
+// MethodOf tells no methods of a YouTube account apart, since the account records each of the
+// ways it signs in.
 //
 // Returns:
 //   - string: "".
@@ -113,7 +113,7 @@ func (Kind) PlanEdit(acct *accounts.Account, in *signin.Inputs) (accounts.EditPl
 //
 // Returns:
 //   - error: [toolchain.ErrNoYtdlp] when yt-dlp is not installed, or the failure of the run
-//     that asks it for its version.
+//     that prints its version.
 func (k Kind) Ready(ctx context.Context) error {
 	runner, err := k.Find()
 	if err != nil {
@@ -128,7 +128,7 @@ func (k Kind) Ready(ctx context.Context) error {
 	return nil
 }
 
-// Summary describes how a YouTube source reaches the account.
+// Summary describes how a YouTube source signs in.
 //
 // Parameters:
 //   - acct: the account.

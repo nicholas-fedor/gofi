@@ -29,8 +29,8 @@ import (
 
 // TestCookiePlaylists covers the playlists of a cookie account. Liked Music, Liked Videos,
 // Watch later and History come first, with the sizes the listing gives them. The rest follow
-// once each in YouTube's order, whether the listing names one in its link alone or with the VL
-// prefix of its browse page. Videos and entries that name no playlist are left out. Watch later,
+// once each in YouTube's order, whether the listing identifies one by its link alone or with the
+// VL prefix of its browse page. Videos and entries that name no playlist are left out. Watch later,
 // which the listing names, is not listed twice. The first page lists afresh and the later pages
 // read the same listing.
 func TestCookiePlaylists(t *testing.T) {
@@ -216,7 +216,7 @@ func newGoogleSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *se
 
 // TestGooglePlaylists covers a Google account's playlists through the Data API. Liked Music and
 // Liked Videos come first, then the playlists the user made, 50 to a call, with the full count.
-// Neither Watch later nor History is listed, since the Data API cannot fill them. The later
+// The listing leaves out Watch later and History, since the Data API cannot fill them. The later
 // pages read the first page's listing, and no run of yt-dlp lists them.
 func TestGooglePlaylists(t *testing.T) {
 	t.Parallel()

@@ -12,9 +12,9 @@ import (
 )
 
 // Cookies names the browser, and the profile, whose YouTube session yt-dlp reads. Neither is a
-// secret, and the cookies themselves never pass through gofi.
+// secret. The cookies go from the browser to yt-dlp without passing through gofi.
 type Cookies struct {
-	// Browser is the browser by the name yt-dlp knows it, such as firefox.
+	// Browser is the browser by the name yt-dlp knows it, such as "firefox".
 	Browser string
 	// Profile is the name or path of the browser profile, or "" for the one the browser used
 	// last.
@@ -72,10 +72,10 @@ func NewCookies(browser, profile string) (Cookies, error) {
 }
 
 // ParseCookies reads a browser and a profile as yt-dlp's option writes them, BROWSER[:PROFILE].
-// Only the first colon separates them, so a profile path such as C:\Users\me keeps its own.
+// Only the first colon separates them, so a profile path such as "C:\Users\me" keeps its own.
 //
 // Parameters:
-//   - spec: such as firefox or chrome:Profile 1.
+//   - spec: such as "firefox" or "chrome:Profile 1".
 //
 // Returns:
 //   - Cookies: the browser and profile.
@@ -86,7 +86,8 @@ func ParseCookies(spec string) (Cookies, error) {
 	return NewCookies(browser, profile)
 }
 
-// Clone copies a browser and profile, so a sign-in keeps its own.
+// Clone copies a browser and profile. A change to the original does not change the copy a
+// sign-in keeps.
 //
 // Parameters:
 //   - cookies: the browser and profile, or nil.
@@ -106,7 +107,7 @@ func Clone(cookies *Cookies) *Cookies {
 // Spec writes the browser and profile as yt-dlp's option reads them.
 //
 // Returns:
-//   - string: such as firefox or chrome:Profile 1.
+//   - string: such as "firefox" or "chrome:Profile 1".
 func (c Cookies) Spec() string {
 	if c.Profile == "" {
 		return c.Browser

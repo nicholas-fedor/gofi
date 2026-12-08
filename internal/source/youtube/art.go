@@ -20,15 +20,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// thumbs remembers the thumbnail to show for each video and playlist the source listed, so its
-// art comes from the image yt-dlp named. It holds only the latest 2,048 refs, and lives in
-// memory alone.
+// thumbs remembers the thumbnail to show for each video and playlist the source listed. It
+// remembers only the latest 2,048 refs, in memory alone. The art of a listed video or playlist is
+// fetched from the image yt-dlp named for it.
 type thumbs struct {
 	// urls maps a ref to its thumbnail.
 	urls map[string]string
-	// order lists the refs in urls, the oldest first.
+	// order lists the remembered refs, the oldest first.
 	order []string
-	// mu guards urls and order.
+	// mu guards the thumbnails and their order.
 	mu sync.Mutex
 }
 
@@ -50,8 +50,8 @@ var imageHosts = []string{"ytimg.com", "googleusercontent.com"}
 // video the source has not listed since gofi started shows its standard thumbnail. A playlist it
 // has not listed, such as the one a restored queue's videos came from, is looked up. A Google
 // account looks it up through the Data API. Otherwise, or when the API has no image for it,
-// yt-dlp looks it up and lists its first video alone. What a lookup finds is remembered, and so
-// is a playlist with no image, so neither is looked up again.
+// yt-dlp looks it up and lists its first video alone. The image a lookup finds is remembered,
+// and so is a playlist with no image. gofi looks up neither of them again.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the request.
@@ -60,8 +60,8 @@ var imageHosts = []string{"ytimg.com", "googleusercontent.com"}
 // Returns:
 //   - [io.ReadCloser]: the image.
 //   - string: its media type, such as image/jpeg.
-//   - error: [source.ErrNoArt] for a playlist without a thumbnail or a first video that has
-//     one, or the lookup or request failure.
+//   - error: [source.ErrNoArt] when neither the playlist nor its first video has a thumbnail,
+//     or the lookup or request failure.
 func (s *service) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -111,7 +111,7 @@ func (s *service) Art(ctx context.Context, album string) (io.ReadCloser, string,
 //
 // Returns:
 //   - string: the image URL, or "" when there is none.
-//   - error: the lookup's failure.
+//   - error: the failure of the lookup.
 func (s *service) artTarget(ctx context.Context, album string) (string, error) {
 	target, known := s.thumbs.lookup(album)
 
@@ -137,7 +137,7 @@ func (s *service) artTarget(ctx context.Context, album string) (string, error) {
 //
 // Returns:
 //   - []thumbnail: the thumbnails, or none when the playlist has none or is gone.
-//   - error: an error for an ID that names a video, or the run's failure.
+//   - error: an error for a video's ID, or the run's failure.
 func (s *service) listedThumbs(ctx context.Context, playlist string) ([]thumbnail, error) {
 	page, err := links.PlaylistPage(playlist)
 	if err != nil {
@@ -157,7 +157,7 @@ func (s *service) listedThumbs(ctx context.Context, playlist string) ([]thumbnai
 	case err != nil:
 		return nil, fmt.Errorf("look up the thumbnail of %s: %w", playlist, err)
 	default:
-		// The listing names the playlist's thumbnails, and its first video's.
+		// The listing has the playlist's thumbnails, and its first video's.
 	}
 
 	if pickThumb(listing.Thumbnails) != "" || len(listing.Entries) == 0 {
@@ -185,7 +185,7 @@ func (s *service) listedThumbs(ctx context.Context, playlist string) ([]thumbnai
 // Returns:
 //   - string: the image URL, or "" when neither the playlist nor its first video has one, or
 //     the playlist is gone.
-//   - error: an error for an ID that names a video, or the yt-dlp run's failure.
+//   - error: an error for a video's ID, or the yt-dlp run's failure.
 func (s *service) playlistThumb(ctx context.Context, playlist string) (string, error) {
 	if s.session != nil && !s.library.byCookies(playlist) {
 		found, err := s.session.PlaylistsByID(ctx, playlist)

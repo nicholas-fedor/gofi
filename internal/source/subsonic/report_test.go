@@ -19,8 +19,8 @@ import (
 )
 
 // TestServerArt covers an album's cover through getCoverArt at [source.ArtSize] pixels. The
-// cover is read whole so it outlives the call's timeout. The server's not found error and an
-// empty image count as no cover art.
+// cover is read whole, because the call's timeout ends when the call returns. The server's not
+// found error and an empty image count as no cover art.
 func TestServerArt(t *testing.T) {
 	t.Parallel()
 
@@ -68,7 +68,7 @@ func TestServerReports(t *testing.T) {
 }
 
 // TestReportsSignIn covers a server's play reports failing. A refused credential matches
-// [source.ErrSignIn], and an unknown track does not. A report that works stays nil.
+// [source.ErrSignIn], and an unknown track does not. A report that works returns nil.
 func TestReportsSignIn(t *testing.T) {
 	t.Parallel()
 

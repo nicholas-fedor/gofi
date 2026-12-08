@@ -241,8 +241,8 @@ func (s *service) viaAPI(playlist string) bool {
 
 // withCookieLists adds to a Google account's listing the playlists only browser cookies reach.
 // Liked Music, when the API did not list it, goes ahead of Liked Videos. Watch later and History
-// follow the liked playlists, and the playlists the user made come last. None of them costs a
-// run of yt-dlp until it is opened, so the listing stays as fast as the API's.
+// follow the liked playlists, and the playlists the user made come last. An added playlist costs
+// a run of yt-dlp only when it is opened, and the listing is as fast as the API's.
 //
 // Parameters:
 //   - found: the playlists the Data API listed, the liked ones first.
@@ -282,7 +282,7 @@ func (l *library) byAPI(ref string) bool {
 	return l.api[ref]
 }
 
-// byCookies reports whether the last listing named a playlist it did not read through the Data
+// byCookies reports whether the last listing included a playlist it did not read through the Data
 // API, whose videos browser cookies then read.
 //
 // Parameters:
@@ -367,7 +367,7 @@ func newLibrary() *library {
 //
 // Returns:
 //   - []catalog.Playlist: the playlists, in a new slice.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order.
+//   - error: [catalog.ErrUnsupportedSort] for a value that is not an order.
 func ordered(listing []catalog.Playlist, query *catalog.PlaylistQuery) ([]catalog.Playlist, error) {
 	pinned := make([]catalog.Playlist, 0, len(listing))
 	rest := make([]catalog.DatedPlaylist, 0, len(listing))

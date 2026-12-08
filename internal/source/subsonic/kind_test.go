@@ -122,7 +122,7 @@ func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, er
 	return &managed{accts: accts, db: db, enlisted: enlisted}
 }
 
-// memoryOpener returns an opener of creds.
+// memoryOpener returns an opener that returns the same secrets store on every call.
 //
 // Parameters:
 //   - creds: the store to open.
@@ -143,7 +143,7 @@ func memoryOpener(creds secrets.Store) func(context.Context) (secrets.Store, err
 // Returns:
 //   - source.Connection: the server's connection.
 //   - signin.Result: what the sign-in found.
-//   - error: the add's failure.
+//   - error: the failure of the add.
 func addThrough(
 	t *testing.T, accts *manager.Manager, in *signin.Inputs,
 ) (source.Connection, signin.Result, error) {
@@ -193,7 +193,7 @@ func keptInputs(rawURL string) *signin.Inputs {
 }
 
 // TestKindBegin covers a password sign-in. Its result keeps the salted token and never the
-// password. It names the account after the software and sums the server up. It also covers a
+// password. It gives the account the software's name and sums the server up. It also covers a
 // refused password, a password with no user and a method the kind does not offer.
 func TestKindBegin(t *testing.T) {
 	t.Parallel()
@@ -464,8 +464,8 @@ func TestKindConnect(t *testing.T) {
 	require.ErrorIs(t, broken.Err, accounts.ErrBadURL)
 }
 
-// storedFor returns a secrets store that holds fields for acct. It sets acct's Fields to their
-// names, as an add stores them.
+// storedFor returns a secrets store with an account's credential fields in it. It sets the
+// account's Fields to the names of those fields, as an add stores them.
 //
 // Parameters:
 //   - t: the test.
@@ -536,9 +536,9 @@ func TestKindErrorCategories(t *testing.T) {
 	require.ErrorIs(t, errKeyHasNoUser, signin.ErrUserNotTaken)
 }
 
-// TestKindDeclaration covers what a Subsonic server tells the frontends: its names, its methods,
-// the fields an edit changes, and the credential items a sign-in keeps, whose names must never
-// change so the stored credentials stay readable.
+// TestKindDeclaration covers what the Subsonic kind declares to the frontends: its names, its
+// methods, the fields an edit changes, and the credential items a sign-in keeps. The items' names
+// must never change, or gofi could not read the credentials already stored.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 
@@ -618,8 +618,8 @@ func TestMethodOf(t *testing.T) {
 	}
 }
 
-// TestResult covers what an API key login reports. Its credentials are the key alone. A server
-// that names no software is summed up by its API version and gets the fallback name.
+// TestResult covers the result of a login with an API key. Its credentials are the key alone. A
+// server that reports no software is summed up by its API version and gets the fallback name.
 func TestResult(t *testing.T) {
 	t.Parallel()
 

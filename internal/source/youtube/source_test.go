@@ -46,7 +46,7 @@ func TestMain(m *testing.M) {
 
 // TestOpen covers playing a video. yt-dlp resolves it once, and gofi fetches the file itself in
 // ranges with the format's headers. The stream is named so ffmpeg decodes it. It starts at 0 and
-// lasts the video's length. No argument of any run carries the signed URL.
+// lasts the video's length. The signed URL is in no argument of any run.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -107,9 +107,10 @@ func TestOpenFails(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestBrowse covers browsing without an account: no albums in the one order a YouTube source
-// lists, no playlists, and a playlist's videos as an album's tracks. A YouTube source lists no
-// artists or tracks of its own in any mode, since yt-dlp cannot read YouTube Music's library.
+// TestBrowse covers browsing without an account. The albums are empty in the one order a YouTube
+// source lists, and so are the playlists. A playlist's videos list as an album's tracks. A YouTube
+// source lists no artists or tracks of its own in any mode, since yt-dlp cannot read YouTube
+// Music's library.
 func TestBrowse(t *testing.T) {
 	t.Parallel()
 
@@ -215,7 +216,7 @@ func TestConnect(t *testing.T) {
 	assert.Equal(t, "1 playlist", playlistCount(1))
 }
 
-// offHost is how a pinned client words an address off the hosts it may reach.
+// offHost is how a pinned client words an address off the hosts it may connect to.
 const offHost = "refused an address off the hosts the service serves its media from"
 
 // TestMediaClientPinned covers the client the source fetches audio with: it reaches YouTube's
@@ -251,9 +252,9 @@ func TestMediaClientPinned(t *testing.T) {
 	require.NoError(t, get(loopback, "http://127.0.0.1:8080/media"))
 }
 
-// TestSourceArgs covers a sign-in's cookies reaching every argument list of the source as the
-// browser's places resolve them. A browser profile that cannot be found fails every run. A
-// source with no cookies carries no cookie option.
+// TestSourceArgs covers the argument lists of a source reading a sign-in's cookies, as the
+// browser's places resolve them. A browser profile that cannot be found fails every run. The
+// argument lists of a source with no cookies have no cookie option.
 func TestSourceArgs(t *testing.T) {
 	t.Parallel()
 

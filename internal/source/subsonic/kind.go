@@ -23,11 +23,11 @@ import (
 // commands.
 type Kind struct{}
 
-// What a Subsonic server is called when it does not name its software.
+// The names of a Subsonic server that does not report its software.
 const (
-	// fallbackName names a Subsonic server that does not name its software.
+	// fallbackName is the source name of a Subsonic server that does not report its software.
 	fallbackName = "Subsonic"
-	// apiCopy names a server that does not name its software, before its API version.
+	// apiCopy is the label of a server that does not report its software. Its API version follows.
 	apiCopy = "Subsonic API "
 )
 
@@ -46,7 +46,7 @@ var (
 var _ accounts.Kind = Kind{}
 
 // Begin starts signing in to a Subsonic server with method. The sign-in is one login, which the
-// flow's only step makes. Its result names the account after the software the server runs.
+// flow's only step makes. Its result gives the account the name of the software the server runs.
 //
 // Parameters:
 //   - _: unused, since nothing happens before the step.
@@ -290,9 +290,9 @@ func (Kind) Summary(acct *accounts.Account) (string, error) {
 	return acct.Summary(), nil
 }
 
-// result returns what a login found, to store and to show. It holds the account's credential
-// fields, never the password they came from. It names the account after the server's software
-// and adds a summary such as Navidrome 0.58.
+// result returns what a login found, to store and to show. It has the account's credential
+// fields, never the password they came from. It gives the account the name of the server's
+// software and adds a summary such as Navidrome 0.58.
 //
 // Parameters:
 //   - rawURL: the server's address.
@@ -314,7 +314,7 @@ func result(rawURL string, auth *api.Auth, login *api.Login) signin.Result {
 //   - software: what the server reported.
 //
 // Returns:
-//   - string: the label, or Subsonic API and its version when the server does not name its
+//   - string: the label, or Subsonic API and its version when the server does not report its
 //     software.
 func softwareLabel(software *api.Software) string {
 	if software.Type == "" {
@@ -327,13 +327,13 @@ func softwareLabel(software *api.Software) string {
 	return strings.TrimSpace(label + " " + software.Version)
 }
 
-// serverName returns the source name for a server that names its software. It is the
+// serverName returns the source name for a server that reports its software. It is the
 // software's name with its first letter in capitals, such as Navidrome. It keeps only the
-// letters, digits, dots, dashes and underscores a source name allows. When nothing of the name
-// is left, it returns fallback.
+// letters and digits and the dot, dash and underscore characters a source name allows. When
+// nothing of the name is left, it returns the fallback name.
 //
 // Parameters:
-//   - software: the software the server names, such as navidrome, or "".
+//   - software: the software the server reports, such as "navidrome", or "".
 //   - fallback: the name when the software gives none, such as Subsonic.
 //
 // Returns:

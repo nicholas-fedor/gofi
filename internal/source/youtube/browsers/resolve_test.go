@@ -19,8 +19,8 @@ import (
 //   - Firefox, Brave and Chromium only as a flatpak and a snap.
 //   - Chrome native.
 //
-// A fork becomes firefox with its profile's folder. Firefox does too when profiles.ini names the
-// profile. A sandboxed Chromium browser becomes the browser with its folder. The rest go to
+// A fork becomes "firefox" with its profile's folder. Firefox does too when profiles.ini lists
+// the profile. A sandboxed Chromium browser becomes the browser with its folder. The rest go to
 // yt-dlp as they are.
 func TestBrowserSpec(t *testing.T) {
 	t.Parallel()
@@ -96,8 +96,8 @@ func TestBrowserSpec(t *testing.T) {
 }
 
 // TestBrowserSpecFails covers a fork with no such profile and a fork with no profile at all. It
-// also covers a profile whose folder yt-dlp would misread. Each failure names the browser and
-// never the folder.
+// also covers a profile whose folder yt-dlp would misread. Each failure includes the browser's
+// name and never the folder.
 func TestBrowserSpecFails(t *testing.T) {
 	t.Parallel()
 

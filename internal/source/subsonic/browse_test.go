@@ -38,7 +38,7 @@ func TestServerAlbums(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// catalog is what the server holds.
+		// catalog is what the server has.
 		catalog subsonictest.Catalog
 		// query is the page asked for.
 		query catalog.AlbumQuery
@@ -131,8 +131,8 @@ func TestServerAlbums(t *testing.T) {
 }
 
 // TestServerAlbumsSplitsLargePages covers a page larger than one getAlbumList2 call returns
-// asking for the rest where the first call ended. Each album carries the source key, its genre
-// and when the server added it.
+// asking for the rest where the first call ended. Each album has the source key, its genre and
+// when the server added it.
 func TestServerAlbumsSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
@@ -159,14 +159,14 @@ func TestServerAlbumsSplitsLargePages(t *testing.T) {
 	}, page.Items[0])
 }
 
-// TestServerAlbumsSorted covers every order of the whole listing. It checks the getAlbumList2
-// list each order asks for, with the byYear list spanning every year. The server's order comes
+// TestServerAlbumsSorted covers each order of the whole listing. It checks the getAlbumList2
+// list each order requests, with the byYear list spanning every year. The server's order comes
 // back unchanged, with the total Navidrome sends. Navidrome's most played list leaves out the
-// albums never played, so its total counts only the rest.
+// albums never played. Its total counts only the rest.
 func TestServerAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each order, the list it asks for and the albums it returns.
+	// tests lists each order, the list it requests and the albums it returns.
 	tests := []struct {
 		// list are the type, fromYear and toYear the server should see.
 		list []string
@@ -222,10 +222,10 @@ func TestServerAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestServerArtistAlbumsSorted covers every order of one artist's albums, which getArtist
+// TestServerArtistAlbumsSorted covers each order of one artist's albums, which getArtist
 // returns by ID. gofi sorts them itself, with no getAlbumList2 call. The orders are newest
 // first, by name, by artist and then name, oldest first and most played first. A random order
-// holds one sample of the artist's albums, counting only itself.
+// returns one sample of the artist's albums, and its total counts only the sample.
 func TestServerArtistAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -293,7 +293,7 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 }
 
 // TestServerAlbumsRandom covers a random listing. It makes one getAlbumList2 call from the top
-// for the sample, which holds at most 500 albums however large the page. The total counts the
+// for the sample, which has at most 500 albums for a page of any size. The total counts the
 // sample. A page past it costs no call at all, with or without an artist.
 func TestServerAlbumsRandom(t *testing.T) {
 	t.Parallel()
@@ -347,8 +347,8 @@ func TestServerAlbumsRandom(t *testing.T) {
 	}
 }
 
-// TestServerAlbumsUnknownSort covers refusing a value that names no order before any call,
-// with or without an artist.
+// TestServerAlbumsUnknownSort covers refusing a value that is not an album order before any
+// call, with or without an artist.
 func TestServerAlbumsUnknownSort(t *testing.T) {
 	t.Parallel()
 
@@ -363,7 +363,7 @@ func TestServerAlbumsUnknownSort(t *testing.T) {
 	}
 }
 
-// TestServerShelves covers the server's genre and decade listings: the genres that carry albums or
+// TestServerShelves covers the server's genre and decade listings: the genres that have albums or
 // songs in name order, whatever case, a failure to list them, and the decades from this one back
 // to the 1950s.
 func TestServerShelves(t *testing.T) {
@@ -580,8 +580,8 @@ func TestServerTracks(t *testing.T) {
 }
 
 // TestServerTracksSplitsLargePages covers a page larger than one search3 call returns asking
-// for the rest where the first call ended. Every call asks for songs alone. Each track carries
-// the source key, its song ID as its ref, and its numbers, genre and format.
+// for the rest where the first call ended. Every call requests songs alone. Each track has the
+// source key, its song ID as its ref, and its numbers, genre and format.
 func TestServerTracksSplitsLargePages(t *testing.T) {
 	t.Parallel()
 
@@ -645,9 +645,9 @@ func TestServerArtistOrders(t *testing.T) {
 	assert.Zero(t, count.calls("/rest/getArtists"), "a refused order asks for nothing")
 }
 
-// TestServerTrackOrders covers the one order search3 lists songs in: every other order, and that
-// order run the other way, are refused before any request, and the server offers no track order
-// to choose.
+// TestServerTrackOrders covers the one order in which search3 lists songs. Every other order
+// is refused before any request, and so is that order run the other way. The server offers no
+// track order to choose.
 func TestServerTrackOrders(t *testing.T) {
 	t.Parallel()
 
@@ -668,8 +668,8 @@ func TestServerTrackOrders(t *testing.T) {
 	}, server.Orders())
 }
 
-// TestServerTracksNeedOpenSubsonic covers the ping that decides whether a server can list
-// every track. A server without the OpenSubsonic extensions fails with
+// TestServerTracksNeedOpenSubsonic covers the ping whose result determines whether a server can
+// list every track. A server without the OpenSubsonic extensions fails with
 // source.ErrNoTrackListing without being asked for songs. That error matches
 // errors.ErrUnsupported and not source.ErrSignIn. Later calls and calls after Describe reuse
 // what a ping found. A failed ping is tried again.

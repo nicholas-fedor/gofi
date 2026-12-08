@@ -81,7 +81,8 @@ func TestServerLyricsPlain(t *testing.T) {
 }
 
 // TestServerLyricsFailures covers the calls behind a song's lyrics failing. A failed extension
-// listing records nothing, so the next fetch asks again, and a failed getLyrics passes on.
+// listing records nothing, and the next fetch lists the extensions again. The failure of a
+// getLyrics call is returned.
 func TestServerLyricsFailures(t *testing.T) {
 	t.Parallel()
 

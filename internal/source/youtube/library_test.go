@@ -43,7 +43,7 @@ func cookieAccount() accounts.Account {
 // Parameters:
 //   - t: the test.
 //   - yt: the fake yt-dlp.
-//   - server: the media server, or nil for a client that reaches nothing.
+//   - server: the media server, or nil for a client that fails every request.
 //
 // Returns:
 //   - *service: the source.
@@ -134,8 +134,8 @@ func trackRefs(tracks []catalog.Track) []string {
 	return refs
 }
 
-// TestCookiesEveryRun covers a cookie account end to end. Every run that reaches YouTube
-// carries the cookie option once, before "--". Those runs are a search, a link to a video and
+// TestCookiesEveryRun covers a cookie account end to end. Every run that contacts YouTube
+// has the cookie option once, before "--". Those runs are a search, a link to a video and
 // to a playlist, a playlist's videos and its art, Watch later and History, the playlists and the
 // source test. Asking yt-dlp for its version reads no cookies. Nor do the resolves of playing
 // and seeking a video that plays without cookies, whose media gofi then fetches itself.
@@ -158,7 +158,7 @@ func TestCookiesEveryRun(t *testing.T) {
 	src := newCookieSource(t, yt, youtubetest.NewMedia(t, data))
 	ctx := t.Context()
 
-	// The media server serves audio rather than an image, so only the lookup's run counts here.
+	// The media server serves audio rather than an image, so only the run of the art lookup counts.
 	_, _, _ = src.Art(ctx, "PLfakeUnlistedPlaylist01") //nolint:dogsled // The run is what the test checks.
 
 	_, err := src.Search(ctx, "night drive", catalog.KindAll, 5)
@@ -321,8 +321,8 @@ func TestBothWithoutChannel(t *testing.T) {
 // TestBothPlaylists covers a source with browser cookies and a Google account. Its playlists
 // list through the Data API, with their counts. Watch later and History list through the cookies
 // after the liked ones, without a run of yt-dlp. The videos and the art of the playlists the API
-// listed come through the API. Watch later's and History's videos, and Watch later's art, come
-// through yt-dlp with the cookies. Every run reads the cookies.
+// listed come through the API. The videos of Watch later and of History, and the art of Watch
+// later, come through yt-dlp with the cookies. Every run reads the cookies.
 func TestBothPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -469,9 +469,9 @@ func keptListing() []catalog.Playlist {
 
 // TestPlaylistOrders covers the orders a YouTube account's playlists list in. A Google account's
 // list in YouTube's order, by name, or the most videos first. One read through browser cookies
-// alone lists in YouTube's order or by name. The playlists YouTube keeps for the account stay
-// first, in YouTube's order, and the orders gofi sorts in apply to the rest. Any other order is
-// refused before the listing is read.
+// alone lists in YouTube's order or by name. The playlists YouTube keeps for the account are
+// always listed first, in YouTube's order, and the orders gofi sorts in apply to the rest. Any
+// other order is refused before the listing is read.
 func TestPlaylistOrders(t *testing.T) {
 	t.Parallel()
 

@@ -68,7 +68,7 @@ type chromiumFolders struct {
 	roaming bool
 }
 
-// The systems whose folders differ, and how the folder lists name the XDG config home.
+// The systems whose folders differ, and the prefix the folder lists use for the XDG config home.
 const (
 	// systemMac is macOS.
 	systemMac = "darwin"
@@ -81,19 +81,19 @@ const (
 
 var (
 	// firefoxFamily lists where Firefox and its forks keep their profiles.ini. Firefox follows
-	// yt-dlp's own list (yt_dlp/cookies.py, _firefox_browser_dirs), with the parent of its
+	// yt-dlp's own list (yt_dlp/cookies.py, "_firefox_browser_dirs"), with the parent of its
 	// Profiles folder on macOS and Windows, where profiles.ini lives. A fork keeps its legacy
-	// folder, such as ~/.zen, whenever it exists. New installs of Zen, LibreWolf and Floorp use
-	// the XDG config home instead. So gofi looks in the legacy folder first. A flatpak keeps
-	// both under ~/.var/app/<app ID>, whose config folder is the app's XDG config home. The
-	// folders come from the forks' sources:
+	// folder, such as ~/.zen, whenever it exists, and gofi looks there first. New installs of
+	// Zen, LibreWolf and Floorp use the XDG config home instead. A flatpak keeps both under
+	// ~/.var/app/<app ID>, whose config folder is the app's XDG config home. The folders come
+	// from the forks' sources:
 	//   - Zen: src/toolkit/xre/nsXREDirProvider-cpp.patch in https://github.com/zen-browser/desktop
 	//   - LibreWolf: https://librewolf.net/docs/faq/ and
 	//     https://codeberg.org/librewolf/source/src/branch/main/patches/xdg-dir.patch
 	//   - Floorp: .github/workflows/scripts/verify_linux_profile_paths.py in
 	//     https://github.com/Floorp-Projects/Floorp-Runtime
-	//   - Waterfox, which keeps ~/.waterfox alone:
-	//     waterfox/moz.configure in https://github.com/BrowserWorks/waterfox
+	//   - Waterfox, which keeps "~/.waterfox" alone:
+	//     "waterfox/moz.configure" in https://github.com/BrowserWorks/waterfox
 	//   - The flatpaks: https://github.com/flathub/app.zen_browser.zen,
 	//     https://github.com/flathub/io.gitlab.librewolf-community,
 	//     https://github.com/flathub/one.ablaze.floorp and https://github.com/flathub/net.waterfox.waterfox
@@ -134,16 +134,16 @@ var (
 		},
 	}
 	// chromiumFamily lists where the Chromium browsers keep their user data, as yt-dlp finds it
-	// (yt_dlp/cookies.py, _get_chromium_based_browser_settings), with the flatpak and snap
+	// (yt_dlp/cookies.py, "_get_chromium_based_browser_settings"), with the flatpak and snap
 	// folders it misses. A flatpak keeps an app's XDG config home at ~/.var/app/<app ID>/config
 	// (https://docs.flatpak.org/en/latest/conventions.html#xdg-base-directories):
-	//   - Brave: the flatpak com.brave.Browser, and the snap brave, whose XDG config home is
+	//   - Brave: the flatpak "com.brave.Browser", and the snap brave, whose XDG config home is
 	//     ~/snap/brave/current/.config
 	//     (chromium_src/chrome/common/chrome_paths_linux.cc in https://github.com/brave/brave-core).
-	//   - Chrome: the flatpak com.google.Chrome
-	//     (https://github.com/flathub/com.google.Chrome/blob/master/chrome.sh). Google ships no
-	//     snap.
-	//   - Chromium: the flatpak org.chromium.Chromium
+	//   - Chrome: the flatpak "com.google.Chrome"
+	//     (https://github.com/flathub/com.google.Chrome/blob/master/chrome.sh). Google publishes
+	//     no snap.
+	//   - Chromium: the flatpak "org.chromium.Chromium"
 	//     (https://github.com/flathub/org.chromium.Chromium/blob/master/chromium.sh), and the
 	//     snap chromium, which keeps its profile in ~/snap/chromium/common/chromium
 	//     (https://git.launchpad.net/~chromium-team/chromium-browser/+git/snap-from-source/tree/snapcraft.yaml).

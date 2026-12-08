@@ -24,15 +24,15 @@ type answer []byte
 
 // The fuzz target's limits.
 const (
-	// maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
-	// keeps each run fast.
+	// maxFuzzBody is the largest response body the fuzz target reads. Every seed fits within it,
+	// and a run on a body of that size is fast.
 	maxFuzzBody = 1 << 16
-	// fuzzPage is how many of each kind the fuzz target's listings ask for, the most a page holds.
+	// fuzzPage is how many of each kind the fuzz target's listings request, the most a page has.
 	fuzzPage = 500
 )
 
-// The API client's unit-test answers, which the fuzz target seeds with so the server converts
-// every field they hold.
+// The API client's unit-test answers. The fuzz target seeds with them so that the server
+// converts every field in them.
 const (
 	// everyKind is a search3 answer with two artists, two albums and two songs. It holds fields
 	// gofi does not read, and one artist without an album count.
@@ -135,7 +135,7 @@ func FuzzDecode(f *testing.F) {
 	})
 }
 
-// responseTracks turns the songs of every call that answers with songs into tracks, as the
+// responseTracks turns the songs of each call that returns songs into tracks, as the
 // server's search, album and playlist listings do. A call whose answer does not decode adds
 // none.
 //
@@ -166,7 +166,7 @@ func responseTracks(ctx context.Context, server *server) []catalog.Track {
 	return catalog.Playable(songs, server.track)
 }
 
-// convertListings turns the artists, albums and playlists of every call that answers with them
+// convertListings turns the artists, albums and playlists of the calls that return them
 // into gofi's listings, as the server does. Any panic in the converters then shows. A call whose
 // answer does not decode converts nothing.
 //
@@ -230,7 +230,7 @@ func checkTrack(t *testing.T, track *catalog.Track) {
 	}
 }
 
-// plausibleGain reports whether gain data holds only values [audio.NewGain] keeps: a known
+// plausibleGain reports whether gain data has only values [audio.NewGain] keeps: a known
 // gain within 50 dB either way, a known peak above 0 and at most 10, and zero for the rest.
 //
 // Parameters:

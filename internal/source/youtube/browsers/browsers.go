@@ -12,7 +12,7 @@ import (
 
 // Found is a browser gofi reads YouTube cookies from, and its profiles on this computer.
 type Found struct {
-	// Browser is the browser by the name gofi records, such as firefox or zen.
+	// Browser is the browser by the name gofi records, such as "firefox" or "zen".
 	Browser string
 	// Profiles are the names of its profiles, which [NewCookies] takes, with the one the browser
 	// opens by default first. Opera and Safari keep no named profiles.
@@ -29,7 +29,7 @@ const (
 	// familyChromium keeps a user data folder with one folder per profile. yt-dlp names a
 	// profile by its folder, such as Profile 1.
 	familyChromium family = iota + 1
-	// familyFirefox keeps a profiles.ini that names its profiles' folders.
+	// familyFirefox keeps a profiles.ini that lists its profiles' folders.
 	familyFirefox
 	// familySafari keeps one cookie file and no profiles.
 	familySafari
@@ -46,7 +46,7 @@ const (
 	browserChromium = "chromium"
 	// browserEdge is Microsoft Edge.
 	browserEdge = "edge"
-	// browserFirefox is Firefox, whose profiles the Firefox forks share the shape of.
+	// browserFirefox is Firefox. The Firefox forks keep their profiles the same way.
 	browserFirefox = "firefox"
 	// browserOpera is Opera.
 	browserOpera = "opera"
@@ -80,15 +80,15 @@ var (
 	}
 	// forks lists the Firefox forks gofi reads cookies from through their profiles' folders.
 	forks = []string{browserFloorp, browserLibreWolf, browserWaterfox, browserZen}
-	// titles names the browsers whose names the copy does not write by capitalizing the first
-	// letter alone.
+	// titles maps a browser to its name in the copy, for the browsers whose names need more than
+	// a capital first letter.
 	titles = map[string]string{browserLibreWolf: "LibreWolf"}
 )
 
 // Names returns the browsers yt-dlp reads cookies from by name, for a choice of them.
 //
 // Returns:
-//   - []string: the browsers by the names yt-dlp knows them, such as firefox, in a new slice.
+//   - []string: the browsers by the names yt-dlp knows them, such as "firefox", in a new slice.
 func Names() []string {
 	return slices.Clone(browsers)
 }
@@ -123,7 +123,7 @@ func Find(ctx context.Context) ([]Found, error) {
 // Title names a browser as the copy does.
 //
 // Parameters:
-//   - browser: the browser, such as firefox.
+//   - browser: the browser, such as "firefox".
 //
 // Returns:
 //   - string: such as Firefox or LibreWolf.

@@ -34,8 +34,8 @@ import (
 
 // TestKindDeclaration covers what a YouTube source tells the frontends: its own name, its home,
 // videos its users post, a store reached only for a Google sign-in, the page Google's code is
-// entered at, the fields an edit changes, and the credential items a Google sign-in keeps, whose
-// names must never change so the stored credentials stay readable.
+// entered at, the fields an edit changes, and the credential items a Google sign-in keeps. The
+// items' names must never change, or gofi could not read the credentials already stored.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 
@@ -58,7 +58,7 @@ func TestKindDeclaration(t *testing.T) {
 	assert.Equal(t, []string{"client-id", "client-secret", "refresh-token"}, youtubelogin.GoogleFields())
 }
 
-// TestKindReady covers the check an add makes of yt-dlp: one that answers its version, one that
+// TestKindReady covers the check an add makes of yt-dlp: one that prints its version, one that
 // is not installed, and one that fails to run.
 func TestKindReady(t *testing.T) {
 	t.Parallel()
@@ -126,8 +126,8 @@ func TestKindPlanEdit(t *testing.T) {
 }
 
 // TestKindEditChecks covers what a YouTube edit refuses and how it reports a source: a browser
-// gofi does not read, a summary of how the source reaches the account, and a revise that
-// forgets the Google account's channel.
+// gofi does not read, a summary of how the source signs in, and a revise that forgets the
+// Google account's channel.
 func TestKindEditChecks(t *testing.T) {
 	t.Parallel()
 
@@ -229,7 +229,7 @@ func signInAgain(t *testing.T, f *managerFixture, key string, in *signin.Inputs)
 
 // TestGoogleAdd covers adding a Google account. The code shows as Google gives it, with Google's
 // page without its scheme. Once the sign-in is approved, the client ID, the client secret and
-// the refresh token reach the secrets store, one item each. The database keeps the mode and the
+// the refresh token go into the secrets store, one item each. The database keeps the mode and the
 // channel's name. The source lists its library through the API, and a second source with a
 // browser's cookies beside the Google account takes the next free name.
 func TestGoogleAdd(t *testing.T) {
@@ -451,7 +451,7 @@ func sourcesQuery() catalog.PlaylistQuery {
 	return catalog.PlaylistQuery{Offset: 0, Limit: 50, Sort: catalog.PlaylistSourceOrder}
 }
 
-// TestNoSecretLeaks covers every failure of a Google account, from the sign-in to the library.
+// TestNoSecretLeaks covers the failures of a Google account, from the sign-in to the library.
 // No error, nor the log line gofi's logger writes for it, holds the client secret, a token, the
 // device code or a query string. No run of yt-dlp is given one either.
 func TestNoSecretLeaks(t *testing.T) {

@@ -164,7 +164,7 @@ func TestArtUnlistedPlaylist(t *testing.T) {
 }
 
 // TestArtUnlistedGoogle covers the art of a playlist a Google account has not listed since gofi
-// started. The Data API names its image, and no run of yt-dlp is made. A playlist the API does
+// started. The Data API gives its image, and gofi does not run yt-dlp. A playlist the API does
 // not have, such as a mix, is looked up through yt-dlp.
 func TestArtUnlistedGoogle(t *testing.T) {
 	t.Parallel()

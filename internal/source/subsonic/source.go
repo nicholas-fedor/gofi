@@ -56,7 +56,7 @@ type server struct {
 }
 
 // subsonicPage is the most albums one getAlbumList2 call returns, and the most songs one
-// search3 call returns. Servers cut a larger size to it, so a page that asks for more takes
+// search3 call returns. Servers cut a larger size down to it. A page larger than it takes
 // several calls.
 const subsonicPage = 500
 
@@ -167,7 +167,7 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 //   - ctx: bounds the call, within the API timeout.
 //
 // Returns:
-//   - string: the server software, such as navidrome, or "".
+//   - string: the server software, such as "navidrome", or "".
 //   - error: the ping failure.
 func (s *server) Describe(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -212,9 +212,10 @@ func (s *server) Marker(ctx context.Context) (string, error) {
 	return status.LastScan + "/" + strconv.Itoa(status.Count), nil
 }
 
-// Search finds the artists, albums and songs that match query, through one search3 call that
-// asks for up to limit of each. A search of one kind asks for up to limit of that kind and none
-// of the others. search3 finds no playlists, so a search of playlists sends no call.
+// Search finds the artists, albums and songs that match a query, through one search3 call that
+// requests up to the limit of each. A search of one kind requests up to the limit of that kind
+// and none of the others. A search of playlists sends no call, because search3 finds no
+// playlists.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -295,8 +296,8 @@ func (s *server) ping(ctx context.Context) (api.Software, error) {
 	return server, nil
 }
 
-// searchCounts finds the artists, albums and songs that match query through one search3 call.
-// The call asks for up to the given count of each, where 0 asks for none.
+// searchCounts finds the artists, albums and songs that match a query through one search3 call.
+// The call requests up to a count of each kind, and a count of 0 requests none of that kind.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.

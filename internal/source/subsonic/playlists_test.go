@@ -26,16 +26,16 @@ import (
 // playlist, as Navidrome gives one.
 const playlistCover = "pl-pl0_65f0"
 
-// connectedPlaylists starts a fake Subsonic server holding two numbered albums and two
+// connectedPlaylists starts a fake Subsonic server with two numbered albums and two
 // playlists, or no playlists when none is set. It connects to the server through a client that
-// counts requests. Playlist pl0 is Night by nick. It holds album 1's songs, then album 0's, then
+// counts requests. Playlist pl0 is Night by nick. It has album 1's songs, then album 0's, then
 // a song without an ID, which cannot be played. Its cover is pl-pl0_65f0. Playlist pl1 is Empty
-// by ann. It holds nothing and has no cover. Empty was created after Night, and Night changed
+// by ann. It is empty and has no cover. Empty was created after Night, and Night changed
 // last. Every other request goes to the albums.
 //
 // Parameters:
 //   - t: the test.
-//   - none: whether the server holds no playlists.
+//   - none: whether the server has no playlists.
 //
 // Returns:
 //   - *server: the connected server, keyed subsonic:3.
@@ -177,7 +177,7 @@ func TestServerPlaylistOrders(t *testing.T) {
 	assert.Equal(t, len(tests), count.total())
 }
 
-// TestServerPlaylistTracks covers a playlist's songs in playlist order. They carry the same
+// TestServerPlaylistTracks covers a playlist's songs in playlist order. They have the same
 // refs, formats and gain data as the albums' tracks, and the song that cannot be played is left
 // out. It also covers an empty playlist and a playlist the server does not have.
 func TestServerPlaylistTracks(t *testing.T) {

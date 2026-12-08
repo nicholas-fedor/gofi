@@ -17,26 +17,26 @@ var errNoProfile = errors.New("no browser profile found")
 
 // Resolve writes the browser and profile as yt-dlp's --cookies-from-browser option reads them on
 // this computer. It resolves them again for each run, so a profile the user makes or a default
-// they change counts from the next run on. The resolved folder lives only in the run's
-// arguments. The account records names alone, and no error names a folder.
+// they change counts from the next run on. The resolved folder is only in the run's
+// arguments. The account records names alone, and errors never include a folder.
 //
-//   - A Firefox fork becomes firefox with its profile's folder from its profiles.ini. That is
-//     the named profile or the one the install opens by default.
-//   - Firefox with a profile its profiles.ini names becomes firefox with that profile's folder.
+//   - A Firefox fork becomes "firefox" with its profile's folder from its profiles.ini. That is
+//     the profile given by name, or the one the install opens by default.
+//   - Firefox with a profile its profiles.ini names becomes "firefox" with that profile's folder.
 //     Firefox with no profile, or with one profiles.ini does not name, goes to yt-dlp as it is.
 //     Such a profile may be a folder name or a path, and yt-dlp finds those itself.
 //   - Brave, Chrome and Chromium installed only as a flatpak or a snap on Linux become the
-//     browser with the user data folder, or the named profile's folder in it. yt-dlp looks
-//     only where the native browser keeps them.
+//     browser with the user data folder, or with the profile's folder inside it when a profile
+//     is given. yt-dlp looks only where the native browser keeps them.
 //   - Every other browser goes to yt-dlp as it is.
 //
 // Parameters:
 //   - cookies: the browser and profile, from [NewCookies].
 //
 // Returns:
-//   - string: the option's value, such as firefox:/home/me/.zen/abcd.Default or brave.
+//   - string: the option's value, such as "firefox:/home/me/.zen/abcd.Default" or "brave".
 //   - error: an error for a fork with no such profile, or [ErrBadProfile] for a folder yt-dlp
-//     would misread. Each names the browser and never the folder.
+//     would misread. Each includes the browser's name and never the folder.
 func (p *Places) Resolve(cookies Cookies) (string, error) {
 	switch familyOf(cookies.Browser) {
 	case familyFirefox:
@@ -127,11 +127,11 @@ func (p *Places) resolveChromium(cookies Cookies) (string, error) {
 //
 // Parameters:
 //   - browser: the browser, which the error names.
-//   - as: the browser yt-dlp reads the folder as, such as firefox for a fork.
+//   - as: the browser yt-dlp reads the folder as, such as "firefox" for a fork.
 //   - dir: the folder.
 //
 // Returns:
-//   - string: such as firefox:/home/me/.zen/abcd.Default.
+//   - string: such as "firefox:/home/me/.zen/abcd.Default".
 //   - error: [ErrBadProfile].
 func (p *Places) withFolder(browser, as, dir string) (string, error) {
 	bad := strings.Contains(dir, containerMark) || strings.Contains(dir, "$") ||

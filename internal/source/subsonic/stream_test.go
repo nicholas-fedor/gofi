@@ -28,7 +28,7 @@ import (
 type seekServer struct {
 	// extensions is the getOpenSubsonicExtensions body.
 	extensions string
-	// files holds each song's raw file and media type, by ID.
+	// files maps each song's ID to its raw file and media type.
 	files map[string]rawFile
 	// ranges lists the Range header of each raw stream call.
 	ranges []string
@@ -42,8 +42,9 @@ type seekServer struct {
 	whole bool
 }
 
-// stalledTranscode answers every request in memory as a server transcoding as it sends does:
-// with status 200 whatever Range header it carries, 4 KiB of audio, and then nothing more.
+// stalledTranscode answers every request in memory as a server that transcodes as it sends
+// does. It sends status 200 whatever the request's Range header, then 4 KiB of audio, and then
+// nothing more.
 type stalledTranscode struct {
 	// ranges lists the Range header of each request.
 	ranges []string
@@ -94,7 +95,7 @@ func (s *seekServer) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// RoundTrip records the request and answers with a body that stops sending after 4 KiB.
+// RoundTrip records the request and returns a response whose body stops sending after 4 KiB.
 //
 // Parameters:
 //   - req: the request.
@@ -120,7 +121,7 @@ func (s *stalledTranscode) RoundTrip(req *http.Request) (*http.Response, error) 
 	}, nil
 }
 
-// wav8 returns an 8-bit mono WAV file at 1 kHz of frames frames.
+// wav8 returns a mono WAV file of 8-bit samples at 1 kHz with the number of frames passed in.
 func wav8(frames int) []byte {
 	var out bytes.Buffer
 
@@ -251,9 +252,9 @@ func TestSourceOpenAtRefuses(t *testing.T) {
 }
 
 // TestSourceTranscodeAtStalls covers a server that stops sending partway through a transcode
-// started at an offset. After 20 seconds with nothing the stream asks again for the rest from
-// the byte it reached. A server transcoding as it sends answers with the whole stream, so the
-// read fails rather than waiting for as long as the track plays.
+// started at an offset. After 20 seconds with nothing the stream requests the rest from the
+// byte where it stopped. A server that transcodes as it sends returns the whole stream. The read
+// then fails instead of waiting for as long as the track plays.
 func TestSourceTranscodeAtStalls(t *testing.T) {
 	t.Parallel()
 

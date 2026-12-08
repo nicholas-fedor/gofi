@@ -67,8 +67,8 @@ func newManagerFixture(t *testing.T, opts *googletest.Options) *managerFixture {
 	return f
 }
 
-// with returns a manager over the fixture's database and registry with creds and find
-// in place of the fixture's own.
+// with returns a manager over the fixture's database and registry, with a secrets holder and a
+// yt-dlp finder in place of the fixture's own.
 //
 // Parameters:
 //   - creds: holds the secrets store.
@@ -146,8 +146,8 @@ func anyYtdlp() (*ytdlp.Runner, error) {
 	return nil, nil //nolint:nilnil // A source built on no runner runs nothing, which these tests need.
 }
 
-// readyYtdlp finds a yt-dlp that answers its version alone, as an add checks it, and that the
-// tests ask nothing more of.
+// readyYtdlp finds a fake yt-dlp that prints its version, which is all an add checks and all
+// these tests run.
 //
 // Parameters:
 //   - t: the test.
@@ -332,7 +332,7 @@ func TestKindConnectGoogle(t *testing.T) {
 //   - adding cookies beside a Google sign-in.
 //   - back to no account, which keeps the Google sign-in unused.
 //
-// A key no source has fails.
+// Editing a key that belongs to no source fails.
 func TestKindEdit(t *testing.T) {
 	t.Parallel()
 
@@ -377,7 +377,7 @@ func TestKindEdit(t *testing.T) {
 	})
 }
 
-// TestKindRevise covers working out how a source reaches the account after an edit. A way the
+// TestKindRevise covers working out how a source signs in after an edit. A way the
 // edit names turns on, off or to another browser. A way it leaves out stays, and so does the
 // channel. An account whose recorded sign-in gofi cannot read starts from none. A Google account
 // the source keeps no credentials for cannot turn on.

@@ -44,7 +44,7 @@ func TestBrowserLists(t *testing.T) {
 
 // TestFoundBrowsers covers detection on a Linux computer. The browsers with a profile come first,
 // with their profile names and the default first. The rest follow. Each group is in the order of
-// Names then Forks. Every name it reports resolves to a folder that holds a cookie database.
+// Names then Forks. Every name it reports resolves to a folder with a cookie database in it.
 func TestFoundBrowsers(t *testing.T) {
 	t.Parallel()
 

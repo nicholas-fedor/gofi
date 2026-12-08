@@ -14,7 +14,7 @@ import (
 )
 
 // TestReadProfiles covers reading a profiles.ini:
-//   - the install's default first, then the one marked Default=1, then the first.
+//   - the default profile of the install first, then the one marked Default=1, then the first.
 //   - an absolute path.
 //   - a Windows file with its byte order mark, CRLF line ends and Profiles folder.
 //   - a profile whose folder is gone.

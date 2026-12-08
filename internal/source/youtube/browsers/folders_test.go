@@ -103,7 +103,7 @@ func TestRoots(t *testing.T) {
 	}
 }
 
-// TestRootsWithoutBases covers a computer that names no home folder and no application data,
+// TestRootsWithoutBases covers a computer with neither a home folder nor application data set,
 // whose folders are left out rather than made relative.
 func TestRootsWithoutBases(t *testing.T) {
 	t.Parallel()

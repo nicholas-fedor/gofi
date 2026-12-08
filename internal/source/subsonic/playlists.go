@@ -12,7 +12,7 @@ import (
 )
 
 // Playlists returns one page of the playlists the user may play: the user's own and the public ones
-// of other users. getPlaylists takes no order and no page, so the one call returns the whole list.
+// of other users. getPlaylists takes no order and no page. Its one call returns the whole list.
 //
 // The page is cut from it once gofi has sorted it in the query's order. Each playlist's Ref is its
 // ID, which opens the playlist's tracks and fetches its cover art. The listing's cover art IDs are

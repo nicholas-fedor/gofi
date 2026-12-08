@@ -96,7 +96,7 @@ func readAll(t *testing.T, body io.ReadCloser, data []byte) {
 }
 
 // TestOpenWithCookies covers a source with browser cookies playing as one without does. gofi
-// fetches the signed media URL itself in ranges, without a cookie. So playing and seeking each
+// fetches the signed media URL itself in ranges, without a cookie. Playing and seeking then each
 // run yt-dlp once, for the resolve, and never for a download. The resolve reads no cookies for a
 // video that plays without them.
 func TestOpenWithCookies(t *testing.T) {
@@ -132,8 +132,8 @@ func TestOpenWithCookies(t *testing.T) {
 // TestOpenFallsBack covers a first range YouTube refuses, as it might a URL that needs cookies.
 // With no account and with cookies, yt-dlp downloads the audio from the info the resolve printed.
 // It reads the info on its input, so it does not extract the video again. The download keeps to
-// the resolved format and reads the browser's cookies when the source has them. It names no
-// link. Neither its arguments nor its input carry a cookie, and its arguments carry no media URL.
+// the resolved format and reads the browser's cookies when the source has them. Its arguments
+// have no link and no media URL. A cookie is in neither its arguments nor its input.
 func TestOpenFallsBack(t *testing.T) {
 	t.Parallel()
 
@@ -173,7 +173,7 @@ func TestOpenFallsBack(t *testing.T) {
 }
 
 // TestOpenLiveStream covers media gofi does not fetch itself, such as a live stream's HLS
-// playlist. No media request is made, and yt-dlp downloads from the info. The info leaves out
+// playlist. gofi makes no media request, and yt-dlp downloads from the info. The info leaves out
 // the cookies yt-dlp keeps with a format and any Cookie header it gave.
 func TestOpenLiveStream(t *testing.T) {
 	t.Parallel()
@@ -230,7 +230,7 @@ func TestOpenPipeWithoutInfo(t *testing.T) {
 	assert.Empty(t, yt.Input(t))
 }
 
-// assertInfo checks the info a download read on its input. The info holds the video with its
+// assertInfo checks the info a download read on its input. The info has the video with its
 // watch page, which yt-dlp extracts again from when the download from the info fails. Its only
 // format is the resolved one, with its media URL and without a cookie.
 //
@@ -262,7 +262,8 @@ func assertInfo(t *testing.T, input string) {
 
 // TestOpenPipeStalls covers a download through yt-dlp that stops sending, as one does whose
 // server keeps the connection open and sends nothing. The read ends with the stall once the
-// stream sent nothing for its idle limit, rather than waiting on yt-dlp for good.
+// stream has sent nothing for its idle limit, where it would otherwise wait on yt-dlp without
+// end.
 func TestOpenPipeStalls(t *testing.T) {
 	t.Parallel()
 
@@ -353,7 +354,7 @@ func planned(t *testing.T, data []byte, offset time.Duration) (*seek.Plan, []byt
 	return cut, want
 }
 
-// TestOpenAtWebM covers starting a WebM file partway through, after a single request for the
+// TestOpenAtWebM covers starting a WebM file partway through, after one request for the
 // head. The stream is the header, with the Segment's size marked unknown. Then comes the file
 // from the Cluster of the last cue point at or before the offset, which Start names.
 func TestOpenAtWebM(t *testing.T) {
@@ -613,12 +614,12 @@ func TestOpenRefusedCache(t *testing.T) {
 	assert.Equal(t, "2", sigs[len(sigs)-1], "the fresh URL plays")
 }
 
-// TestEndpointsTrusts covers the addresses gofi fetches media from itself: https on YouTube's
+// TestEndpointsTrusts covers the addresses from which gofi itself fetches media: https on YouTube's
 // media hosts, and plain http from the loopback address only when the source allows it.
 func TestEndpointsTrusts(t *testing.T) {
 	t.Parallel()
 
-	// tests lists media addresses with whether gofi fetches them, without and with loopback.
+	// tests lists addresses of media with whether gofi fetches them, without and with loopback.
 	tests := []struct {
 		raw      string
 		strict   bool

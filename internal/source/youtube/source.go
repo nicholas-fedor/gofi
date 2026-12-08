@@ -31,10 +31,10 @@ import (
 )
 
 // service plays, searches and lists YouTube and YouTube Music through yt-dlp. Every item it lists
-// carries its key, and its refs are video and playlist IDs. How it reaches the user's account
-// follows the account's [youtubelogin.Login]. It reaches it as an anonymous viewer, or through
-// the user's browser cookies, which yt-dlp reads for every run. It can also reach it through the
-// YouTube Data API for the playlists, or through both, with each used where it serves.
+// has its key, and its refs are video and playlist IDs. How it uses the user's account follows
+// the account's [youtubelogin.Login]. It is an anonymous viewer, or it uses the user's browser
+// cookies, which yt-dlp reads for every run. It can also use the YouTube Data API for the
+// playlists, or both, with each used where it serves.
 type service struct {
 	// runner runs yt-dlp.
 	runner *ytdlp.Runner
@@ -55,7 +55,7 @@ type service struct {
 	where browsers.Places
 	// key is the source's key in a [source.Registry], such as youtube:4.
 	key string
-	// login is how the source reaches the account.
+	// login is how the source signs in.
 	login youtubelogin.Login
 	// idle is how long the audio yt-dlp downloads may send nothing before its read gives up on
 	// it: [readahead.StreamIdle]. The media client has the same limit for its ranges.
@@ -71,15 +71,15 @@ var (
 	_ source.Warmer          = (*resolve.Resolver)(nil)
 )
 
-// newService returns a source that reaches YouTube as login says, through runner and client. It sends
-// no request.
+// newService returns a source that uses YouTube as a login says, through a yt-dlp runner and an
+// HTTP client. It sends no request.
 //
 // Parameters:
 //   - runner: runs yt-dlp, from [ytdlp.FindRunner].
-//   - client: the HTTP client, usually [httpx.NewClient].
-//   - key: the key the source is registered under, which its items carry.
-//   - login: how the source reaches the account, the zero Login for an anonymous viewer.
-//   - ends: where the source reaches the media, the zero Endpoints for YouTube's own hosts.
+//   - client: the HTTP client, such as the one [httpx.NewClient] returns.
+//   - key: the key the source is registered under, which its items have.
+//   - login: how the source signs in, the zero Login for an anonymous viewer.
+//   - ends: where the source fetches the media from, the zero Endpoints for YouTube's own hosts.
 //
 // Returns:
 //   - *service: the source.
@@ -92,7 +92,7 @@ func newService(
 		idle: readahead.StreamIdle,
 	}
 
-	// A source without cookies resolves every video as an anonymous viewer.
+	// A source without cookies resolves its videos as an anonymous viewer.
 	var cookies func() (ytdlp.Args, error)
 
 	if login.Cookies != nil {
@@ -107,8 +107,8 @@ func newService(
 
 // connect returns the source of a YouTube account, keyed by its [accounts.Account.Key], which
 // reaches the account as its [youtubelogin.Login] says. It sends no request. Only a Google account
-// reads the secrets store: its client ID, client secret and refresh token. An account with no
-// account or with cookies alone never opens it, so creds may be nil for them. A source with
+// reads the secrets store: its client ID, client secret and refresh token. A source with no
+// account or with cookies alone never opens the store, which may then be nil. A source with
 // cookies resolves the browser and profile for each run, so the profile's folder is read as the
 // computer has it now.
 //
@@ -117,8 +117,8 @@ func newService(
 //   - creds: the secrets store, or nil for an account that keeps no credentials.
 //   - acct: the YouTube account.
 //   - runner: runs yt-dlp, from [ytdlp.FindRunner].
-//   - client: the HTTP client, usually [httpx.NewClient].
-//   - ends: where the source reaches Google and the media, the zero Endpoints for their own.
+//   - client: the HTTP client, such as the one [httpx.NewClient] returns.
+//   - ends: the servers the source uses for Google and the media, the zero Endpoints for their own.
 //
 // Returns:
 //   - *service: the source.
@@ -194,8 +194,8 @@ func (s *service) args() (ytdlp.Args, error) {
 	return ytdlp.Cookies(spec), nil
 }
 
-// currentLogin returns how the source reaches the account, with the channel name the last listing of
-// a Google account read.
+// currentLogin returns how the source signs in, with the channel name the last listing of a
+// Google account read.
 //
 // Returns:
 //   - youtubelogin.Login: the sign-in.

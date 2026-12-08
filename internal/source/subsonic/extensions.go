@@ -46,7 +46,7 @@ func newExtensions(client *api.Client) *extensions {
 // Returns:
 //   - bool: whether it does.
 //   - error: the call failure, other than a server that has no extensions to list. A failed
-//     call records nothing, so the next use asks again.
+//     call records nothing, and the next use makes the call again.
 func (e *extensions) has(ctx context.Context, name string) (bool, error) {
 	e.mu.Lock()
 

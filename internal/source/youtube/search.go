@@ -17,15 +17,15 @@ import (
 
 // Searching.
 const (
-	// searchLimit is the most results of each kind one search asks for.
+	// searchLimit is the most results of each kind one search requests.
 	searchLimit = 50
 	// playlistGrace is how much longer the playlist search may take once the video search has
 	// answered, so a slow playlist search never holds the videos back.
 	playlistGrace = time.Second
 )
 
-// searchAll finds the videos and the playlists that match query, in YouTube's order. It runs two
-// searches at the same time. The videos come through yt-dlp's ytsearch, and the playlists
+// searchAll finds the videos and the playlists that match a query, in YouTube's order. It runs
+// two searches at once. The videos come through yt-dlp's "ytsearch" prefix, and the playlists
 // through YouTube's search page with its playlist filter. YouTube Music's own search gives
 // yt-dlp each song's ID and title alone, without its artist, length or thumbnail, so YouTube's
 // search serves both. A failed or slow playlist search leaves the videos found.
@@ -75,10 +75,10 @@ func (s *service) searchAll(ctx context.Context, query string, limit int) (catal
 	return catalog.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: playlists}, nil
 }
 
-// Search finds the videos and the playlists that match query, or the matches of one kind alone,
-// so a find runs yt-dlp for nothing it drops. A search of one kind finds the playlists through
-// the playlist search alone, and the videos through the video search alone. It finds no artists
-// or albums, which YouTube's search does not find, and runs no yt-dlp for them.
+// Search finds the videos and the playlists that match a query, or the matches of one kind alone.
+// A search of one kind runs only the search of that kind, the playlist search or the video
+// search. A find then runs yt-dlp for nothing it drops. Search finds no artists or albums, which
+// YouTube's search does not find, and runs no yt-dlp for them.
 //
 // Parameters:
 //   - ctx: bounds the run.

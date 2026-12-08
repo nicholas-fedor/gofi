@@ -25,8 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic/api"
 )
 
-// TestServerAlbumTracks covers an album's songs becoming tracks keyed by song ID. They carry the
-// source key, their album's ID and their disc and track numbers. They also carry their genre,
+// TestServerAlbumTracks covers an album's songs becoming tracks keyed by song ID. The tracks have
+// the source key, their album's ID and their disc and track numbers. They also have their genre,
 // format and replay gain. It also covers an album the server does not have.
 func TestServerAlbumTracks(t *testing.T) {
 	t.Parallel()
@@ -51,8 +51,8 @@ func TestServerAlbumTracks(t *testing.T) {
 	require.ErrorIs(t, err, api.ErrNotFound)
 }
 
-// TestServerSearch covers one search3 call asking for limit of each kind, with the matches
-// carrying the source key. Blank queries and empty limits send nothing.
+// TestServerSearch covers one search3 call requesting the limit of each kind. The matches have
+// the source key. Blank queries and empty limits send nothing.
 func TestServerSearch(t *testing.T) {
 	t.Parallel()
 
@@ -128,8 +128,8 @@ func TestServerSearch(t *testing.T) {
 	}
 }
 
-// TestServerSearchKind covers a search of one kind asking search3 in one call for up to the
-// limit of that kind and none of the others. A search of every kind asks for the limit of each.
+// TestServerSearchKind covers a search of one kind, which requests up to the limit of that kind
+// and none of the others in one search3 call. A search of every kind requests the limit of each.
 func TestServerSearchKind(t *testing.T) {
 	t.Parallel()
 

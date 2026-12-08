@@ -18,8 +18,8 @@ import (
 
 // Albums returns one page of the server's albums in the order query.Sort names, one of
 // [AlbumSorts]. It reads the getAlbumList2 list of that order. When query.Artist is set, the
-// page holds that artist's albums. One getArtist call returns them whole and in the server's
-// own order, so gofi sorts them itself. A random listing holds one sample of up to 500 albums,
+// page has that artist's albums. One getArtist call returns them whole and in the server's
+// own order, so gofi sorts them itself. A random listing is one sample of up to 500 albums,
 // as [catalog.SortRandom] describes. That is the most one getAlbumList2 call returns. Navidrome
 // leaves the albums never played out of the most played list.
 //
@@ -56,8 +56,8 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 	}
 }
 
-// Shelves returns the server's genre and decade listings. The genres are the server's own. A
-// Subsonic server lists no years, so the decades run from this one back to the 1950s, and a decade
+// Shelves returns the server's genre and decade listings. The genres are the server's own. The
+// decades run from this one back to the 1950s, because a Subsonic server lists no years. A decade
 // without albums lists none.
 //
 // Returns:
@@ -112,8 +112,8 @@ func (s *server) albumList(ctx context.Context, query catalog.AlbumQuery) (catal
 	return page, nil
 }
 
-// genres lists the genres that carry albums or songs, in name order. A server that counts no
-// albums for a genre, as an older one does, keeps it while it counts songs.
+// genres lists the genres that have albums or songs, in name order. A genre for which the server
+// counts no albums, as an older server does, is listed while the server counts songs for it.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -176,12 +176,12 @@ func (s *server) played(album *api.Album) catalog.PlayedAlbum {
 }
 
 // sample returns a random sample of the server's albums through one getAlbumList2 call, which
-// returns at most 500. A second call would reshuffle and repeat albums, so a larger page holds
-// 500 at most.
+// returns at most 500. A larger page also has 500 at most, because a second call would reshuffle
+// and repeat albums.
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - limit: the most albums the sample holds.
+//   - limit: the most albums the sample has.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the sample, whose total is its size.
@@ -242,9 +242,9 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 
 // Tracks returns one page of every song on the server in the server's own stable order. It
 // reads them through search3 calls with the query that matches everything. Only OpenSubsonic
-// servers answer that query with the whole library. So the first call pings the server to find
-// out, and a server without the extensions is asked for no songs. Each track's Ref is its song
-// ID.
+// servers return the whole library for that query. The first call pings the server to find out
+// whether it is one, and gofi requests no songs from a server without the extensions. Each
+// track's Ref is its song ID.
 //
 // Parameters:
 //   - ctx: bounds the calls, within the API timeout.
@@ -281,8 +281,8 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 	return s.songs(ctx, catalog.ListQuery{Offset: query.Offset, Limit: query.Limit})
 }
 
-// listsTracks reports whether the server answers the query that matches everything with the
-// whole library, which OpenSubsonic servers do. It takes what the last successful ping
+// listsTracks reports whether the server returns the whole library for the query that matches
+// everything, which OpenSubsonic servers do. It takes what the last successful ping
 // recorded, and pings the server when none has succeeded yet.
 //
 // Parameters:

@@ -33,8 +33,8 @@ func searchRules(t *testing.T, playlists ytdlptest.Rule) []ytdlptest.Rule {
 	return []ytdlptest.Rule{playlists, {Match: "ytsearch", Cat: fixturePath(t, "search.json")}}
 }
 
-// TestSearch covers a search. The videos come from ytsearch as tracks and the playlists from
-// the search page's playlist filter. Both are asked at once, with the query after "--".
+// TestSearch covers a search. The videos come from a "ytsearch" run as tracks and the playlists
+// from the search page's playlist filter. Both are asked at once, with the query after "--".
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -237,8 +237,8 @@ func TestSearchKind(t *testing.T) {
 	}
 }
 
-// TestSearchKindFails covers a search for one kind whose run fails. The failure comes back, so
-// a find shows it rather than no matches.
+// TestSearchKindFails covers a search for one kind whose run fails. The search returns the
+// failure, and a find shows it instead of an empty list of matches.
 func TestSearchKindFails(t *testing.T) {
 	t.Parallel()
 

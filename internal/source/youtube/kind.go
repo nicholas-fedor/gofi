@@ -23,18 +23,19 @@ import (
 )
 
 // Kind adds YouTube sources for the accounts manager and the source commands, and builds their
-// sources. A source reaches YouTube as an anonymous viewer, through a browser's cookies, through
+// sources. A source uses YouTube as an anonymous viewer, through a browser's cookies, through
 // a Google account, or through both. It keeps playlists alone and plays through yt-dlp.
 type Kind struct {
 	// Find looks for yt-dlp, as [ytdlp.FindRunner] does.
 	Find func() (*ytdlp.Runner, error)
-	// Ends are where the sources reach Google and the media, the zero Endpoints for their own.
+	// Ends are the servers the sources use for Google and the media, the zero Endpoints for their
+	// own.
 	Ends Endpoints
 }
 
-// What the sidebar names a YouTube source's host, and the name of a source.
+// The host the sidebar shows for a YouTube source, and the name of a source.
 const (
-	// host is what the sidebar names a YouTube source's host.
+	// host is the host the sidebar shows for a YouTube source.
 	host = "youtube.com"
 	// name is what gofi calls a YouTube source named after its kind, and the name a YouTube
 	// source added gets.
@@ -149,8 +150,9 @@ func (k Kind) Check(
 
 // Connect builds the source of a YouTube account, which keeps playlists alone and searches. It
 // also fetches thumbnails and reads the links the user names. It knows which videos cannot play.
-// A source whose yt-dlp is not installed, or whose sign-in cannot be read, fails every listing
-// and search with the reason. Its status says why. A source named youtube shows as YouTube.
+// When yt-dlp is missing or the sign-in cannot be read, every listing and search of the source
+// fails with the reason, and the source's status says why. A source named "youtube" shows as
+// YouTube.
 //
 // Parameters:
 //   - ctx: bounds a Google account's credential reads.
@@ -309,7 +311,7 @@ func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account,
 // found returns a sign-in whose only step finds yt-dlp and hands out login.
 //
 // Parameters:
-//   - login: how the source reaches YouTube.
+//   - login: how the source signs in.
 //
 // Returns:
 //   - signin.Flow: the sign-in.
@@ -379,7 +381,7 @@ func keptCookies(acct *accounts.Account) *browsers.Cookies {
 // YouTube, and the login's summary.
 //
 // Parameters:
-//   - login: how the source reaches the account.
+//   - login: how the source signs in.
 //   - fields: a Google account's OAuth client and refresh token, or nil.
 //
 // Returns:

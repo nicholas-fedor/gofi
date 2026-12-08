@@ -16,8 +16,8 @@ import (
 
 // Fuzz limits.
 const (
-	// maxFuzzOutput is the largest yt-dlp output the fuzz targets read, which holds every seed
-	// and keeps each run fast.
+	// maxFuzzOutput is the largest yt-dlp output the fuzz targets read. Every seed fits within
+	// it, and a run on output of that size is fast.
 	maxFuzzOutput = 1 << 16
 	// fuzzKey is the source key the fuzz targets convert entries for.
 	fuzzKey = "youtube:1"
@@ -31,8 +31,8 @@ const (
 //   - every playlist and feed playlist has a playlist ID.
 //   - a remembered thumbnail is a link.
 //
-// The seed corpus holds the yt-dlp listings of the unit tests: a video, a search, a playlist
-// search, a playlist, the feed of the user's playlists, watch later and history. It also holds
+// The seed corpus has the yt-dlp listings of the unit tests: a video, a search, a playlist
+// search, a playlist, the feed of the user's playlists, watch later and history. It also has
 // output with lines before the JSON, and entries that are hidden, upcoming or of other kinds.
 func FuzzDecodeListing(f *testing.F) {
 	for _, name := range []string{

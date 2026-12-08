@@ -19,9 +19,9 @@ import (
 //
 //nolint:tagliatelle // The fields match yt-dlp's info dictionary.
 type entry struct {
-	// Type is url for an entry of a flat listing, playlist for a playlist, or "" for a video.
+	// Type is "url" for an entry of a flat listing, "playlist" for a playlist, or "" for a video.
 	Type string `json:"_type"`
-	// IEKey names the extractor of a flat entry: Youtube for a video, YoutubeTab for a
+	// IEKey names the extractor of a flat entry: "Youtube" for a video, "YoutubeTab" for a
 	// playlist or channel.
 	IEKey string `json:"ie_key"`
 	// ID is the video or playlist ID.
@@ -107,7 +107,7 @@ func decodeEntry(data []byte) (entry, error) {
 	return found, nil
 }
 
-// isPlaylist reports whether a flat entry is a playlist, rather than a video or a channel.
+// isPlaylist reports whether a flat entry is a playlist, which a video or a channel is not.
 //
 // Returns:
 //   - bool: whether the entry is a playlist.
@@ -148,7 +148,7 @@ func (e *entry) playlist(key string) catalog.Playlist {
 	}
 }
 
-// track returns the track that plays the video. A YouTube Music song keeps its own title,
+// track returns the track that plays the video. A YouTube Music song has its song title,
 // artists and album. Any other video is titled as posted, by its channel without the " - Topic"
 // YouTube adds to the channels it makes for artists.
 //
@@ -220,14 +220,14 @@ func owner(channel string) string {
 	return strings.TrimSuffix(strings.TrimSpace(channel), topicSuffix)
 }
 
-// containsString reports whether a list holds a text.
+// containsString reports whether a list contains a text.
 //
 // Parameters:
 //   - list: the list.
-//   - text: the text, where "" is never held.
+//   - text: the text. No list contains "".
 //
 // Returns:
-//   - bool: whether it is held.
+//   - bool: whether the list contains it.
 func containsString(list []string, text string) bool {
 	for _, item := range list {
 		if text != "" && item == text {

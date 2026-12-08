@@ -41,12 +41,12 @@ const profilesFolderINI = "\xef\xbb\xbf[Profile0]\r\nName=default\r\nIsRelative=
 // A Chromium Local State that lists two profiles, out of order.
 const localStateJSON = `{"profile":{"info_cache":{"Profile 1":{"name":"Work"},"Default":{"name":"Nick"}}}}`
 
-// testPlaces returns the folders of a computer of the system goos whose home is a fresh
+// testPlaces returns the folders of a computer of one system, whose home is a fresh
 // temporary directory, with the XDG config home and the Windows application data under it.
 //
 // Parameters:
 //   - t: the test.
-//   - goos: the system, such as linux.
+//   - goos: the system, such as "linux".
 //
 // Returns:
 //   - Places: the folders, none of which exists yet.
