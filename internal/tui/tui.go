@@ -29,7 +29,7 @@ type Program struct {
 // A program hosts the TUI.
 var _ terminal.Hosted = (*Program)(nil)
 
-// New returns the TUI. It reads the ui settings, the themes the user imported and whether the first
+// New returns the TUI. It reads the "ui" settings, the themes the user imported and whether the first
 // run shows. It lists the sources the registry holds as it starts. It follows the settings
 // from before it reads them, so [Run] forwards every later change. Controller calls run with ctx,
 // outside the update loop, and the requests made of the sources run under contexts derived from it.
@@ -66,14 +66,14 @@ func New(ctx context.Context, ctrl assembly.Controls, opts *assembly.Options) (*
 	return &Program{Model: parts.Screen, in: in}, nil
 }
 
-// NewHost returns the host of gofi serve's TUI, which runs the TUI on each terminal that attaches,
-// one at a time. While ui.resume is on, the TUI opens as it was left. The same TUI runs on each
-// terminal and forgets only what belonged to the terminal before, such as the covers uploaded to
-// it. With ui.resume off, each attach starts a TUI afresh. A terminal that attaches while another
-// shows the TUI takes it over.
+// NewHost returns the host of the TUI of gofi serve, which runs the TUI on each terminal that
+// attaches, one at a time. While ui.resume is on, the TUI opens as it was left. The same TUI runs
+// on each terminal and forgets only what belonged to the terminal before, such as the covers
+// uploaded to it. With ui.resume off, each attach starts a TUI afresh. A terminal that attaches
+// while another shows the TUI takes it over.
 //
 // Parameters:
-//   - ctx: gofi serve's lifetime, which the kept TUI lives within.
+//   - ctx: the lifetime of gofi serve, which bounds the kept TUI.
 //   - ctrl: the controller each TUI drives.
 //   - opts: what each TUI works with, with Stop set to stop gofi serve.
 //   - states: streams the playback snapshots each TUI shows, such as the controller.
@@ -125,7 +125,7 @@ func Run(ctx context.Context, prog *Program, states playback.Subscriber, term *t
 //
 // Parameters:
 //   - ctx: cancellation for the forwarding, which ends with the program.
-//   - send: hands a message to the program, or to the router of gofi serve's terminals.
+//   - send: hands a message to the program, or to the router of the terminals of gofi serve.
 func (p *Program) Follow(ctx context.Context, send func(tea.Msg)) {
 	live.Follow(ctx, &p.in, send)
 }

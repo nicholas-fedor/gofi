@@ -82,7 +82,7 @@ type DetailsMsg struct {
 type StopMsg struct{}
 
 // SleepMsg asks the TUI to set the sleep timer, as a choice of the menu of what plays does: to a
-// wait, to the end of the track, or off when it holds neither.
+// wait, to the end of the track, or off when both fields are zero.
 type SleepMsg struct {
 	// Wait is how long until playback pauses, or 0.
 	Wait time.Duration
@@ -93,9 +93,9 @@ type SleepMsg struct {
 // WelcomeMsg asks for the first run's Welcome dialog, which shows in place of the open tab.
 type WelcomeMsg struct{}
 
-// SecretsMsg asks the TUI to deliver Then once the secrets store is open, so the user types no
-// password into a dialog whose credentials have nowhere to go. A keyring that cannot be reached
-// offers the encrypted secrets file in its place.
+// SecretsMsg asks the TUI to deliver its ask once the secrets store is open. The user then types
+// no password into a dialog whose credentials could not be stored. When the keyring is
+// unavailable, the TUI offers the encrypted secrets file in its place.
 type SecretsMsg struct {
 	// Then is the ask to deliver once the store is open, such as the one that opens a sign-in.
 	Then tea.Msg
@@ -137,8 +137,8 @@ type ListedMsg struct {
 	Listing source.Listing
 }
 
-// LocalSearchMsg reports whether a search of every source asks the music folders, as the
-// search.local setting holds it after a change of the settings.
+// LocalSearchMsg reports whether a search of every source includes the music folders, which is the
+// value of the search.local setting after a change of the settings.
 type LocalSearchMsg struct {
 	// On is the search.local value.
 	On bool
@@ -179,7 +179,7 @@ type ScannedMsg struct {
 	Changed bool
 }
 
-// WatchMsg tells how the running gofi keeps the music folders current, which the Local card's
+// WatchMsg tells how the running gofi follows changes in the music folders, which the Local card's
 // details show.
 type WatchMsg struct {
 	// Status is how the folders are kept current.
@@ -245,8 +245,8 @@ type ImportStationsMsg struct {
 type EditThemeMsg struct {
 	// Theme is the theme the editor starts from.
 	Theme *theme.Theme
-	// InPlace reports whether the editor changes the theme itself, so a save writes over its file,
-	// rather than a copy.
+	// InPlace reports whether the editor changes the theme itself, with a save that writes over the
+	// theme's file. Otherwise it changes a copy.
 	InPlace bool
 }
 
@@ -310,8 +310,8 @@ type CallFailedMsg struct {
 	Err error
 }
 
-// Ask returns the command that delivers msg, as a view asks the TUI for a request verb or a
-// dialog.
+// Ask returns the command that delivers a message, as a view does to get a request verb or a
+// dialog from the TUI.
 //
 // Parameters:
 //   - msg: the ask.
@@ -340,7 +340,7 @@ func (m ThemeKeptMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
 
-// Under returns the Run of work that runs under ctx.
+// Under returns a Run whose work runs under the context passed in.
 //
 // Parameters:
 //   - ctx: the context the work runs under.

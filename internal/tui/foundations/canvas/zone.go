@@ -21,8 +21,9 @@ type Zone struct {
 // Zones are the zones of one frame, in the order they were marked.
 type Zones []Zone
 
-// At returns the zone that holds a cell. Zones marked later lie over the zones marked before
-// them, as text drawn later covers the text under it. So the last zone that holds the cell wins.
+// At returns the zone that contains a cell. Zones marked later lie over the zones marked before
+// them, as text drawn later covers the text under it. At returns the last zone marked that
+// contains the cell.
 //
 // Parameters:
 //   - col: the column of the cell.
@@ -30,7 +31,7 @@ type Zones []Zone
 //
 // Returns:
 //   - Zone: the zone.
-//   - bool: false when no zone holds the cell.
+//   - bool: false when no zone contains the cell.
 func (z Zones) At(col, row int) (Zone, bool) {
 	for _, zone := range slices.Backward(z) {
 		if zone.Cells.Holds(col, row) {

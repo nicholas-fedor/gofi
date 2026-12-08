@@ -87,8 +87,8 @@ func TestRows(t *testing.T) {
 
 // TestToasts covers the toasts read from the frame.
 //
-// The full layout shows no toast, though its panels are boxes too. Two error toasts show oldest
-// first, each with its title and its body.
+// The full layout shows no toast, though its panels are boxes too. When two error toasts show,
+// the older is first, and each has its title and its body.
 func TestToasts(t *testing.T) {
 	t.Parallel()
 

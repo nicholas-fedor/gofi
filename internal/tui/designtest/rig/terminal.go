@@ -75,7 +75,7 @@ const (
 // The still playback serves the program as its playback snapshots.
 var _ playback.Subscriber = stillPlayback{}
 
-// errPanicked ends an attach whose run panicked, so the test's wait reports the panic.
+// errPanicked ends an attach whose run panicked. The test's wait reports it with the panic.
 var errPanicked = errors.New("the program panicked")
 
 // Attach runs the TUI with [tui.Run] in a program on a new pseudo-terminal of 120 by 36 cells
@@ -172,16 +172,16 @@ func (a *Attached) drain() {
 	}
 }
 
-// patience returns a channel that fires as a wait for the program gives up, shortly before the
-// test's deadline.
+// patience returns a channel that delivers a value when a wait for the program is to give up,
+// before the test's deadline.
 //
 // The wait keeps a tenth of the time left for the test to report the failure and clean up. A slow
 // host only makes the program slower, so a wait bound by the test's own deadline fails only a
 // program that would not finish within the test's time.
 //
 // Returns:
-//   - <-chan [time.Time]: the channel, or nil, which never fires, for a test run without a
-//     deadline.
+//   - <-chan [time.Time]: the channel, or nil for a test run without a deadline. A nil channel
+//     never delivers a value.
 func (a *Attached) patience() <-chan time.Time {
 	timed, ok := a.tb.(interface{ Deadline() (time.Time, bool) })
 	if !ok {
@@ -246,8 +246,8 @@ func (a *Attached) wrote(text string) bool {
 
 // attach runs a program on a new pseudo-terminal of 120 by 36 cells, as [Rig.Attach] does.
 //
-// A run that panics ends the attach with an error that wraps the panic, which [Attached.Wait]
-// returns, so the test fails on its own assertion.
+// A run that panics ends the attach with an error that wraps the panic. [Attached.Wait] returns
+// the error, and the test fails on its own assertion.
 //
 // Parameters:
 //   - ctx: the program's context, which detaches the program as it ends.
@@ -310,7 +310,8 @@ func attach(ctx context.Context, tb testing.TB, run func(ctx context.Context, on
 // pollable returns a file in place of blocking that the runtime polls, so closing it ends a read
 // in progress.
 //
-// blocking is closed. Calling Fd on the file it returns would make it block again.
+// The file passed in is closed. Calling [os.File.Fd] on the returned file would make that file
+// block again.
 //
 // Parameters:
 //   - blocking: the file, which blocks.

@@ -13,8 +13,8 @@ import (
 )
 
 // Lastfm is a Last.fm linker that answers from memory, as the Link Last.fm boards' account
-// does. Its sign-ins hold nothing but their page, which the dialog forgets while the wait runs. So
-// the race detector watches the dialog alone.
+// does. Its sign-ins contain only their page, which the dialog forgets while the wait runs. That
+// leaves the dialog alone for the race detector to watch.
 type Lastfm struct {
 	// StartErr fails Begin when set.
 	StartErr error
@@ -30,7 +30,7 @@ type Lastfm struct {
 
 // Scrobbler links the scrobbling services as the Settings view's linker.
 //
-// It reports and unlinks the links its ScrobbleLinks holds, and signs in to Last.fm as its Lastfm
+// It reports and unlinks the links of its [ScrobbleLinks], and signs in to Last.fm as its [Lastfm]
 // does.
 type Scrobbler struct {
 	*ScrobbleLinks
@@ -121,7 +121,7 @@ func (f *Lastfm) Link(ctx context.Context, _ string, _ signin.Flow) (string, err
 	return f.User, f.WaitErr
 }
 
-// Close drops nothing, since the flow holds only its page.
+// Close drops nothing, since the flow has only its page.
 //
 // Returns:
 //   - error: always nil.

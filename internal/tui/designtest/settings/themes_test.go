@@ -52,8 +52,8 @@ func TestThemeKeeper(t *testing.T) {
 }
 
 // TestThemeKeeperSaves covers the fake recording the themes the theme editor saves and the
-// Settings view exports. It also covers the fake answering with the paths it holds, or failing as
-// it is told to.
+// Settings view exports. It also covers the fake returning the paths set on it, or the failure set
+// on it.
 func TestThemeKeeperSaves(t *testing.T) {
 	t.Parallel()
 

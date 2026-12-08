@@ -10,8 +10,8 @@ import (
 // Kind is how serious a toast is. It sets the toast's mark, its color and how long it shows.
 type Kind int
 
-// ToastMsg asks the TUI to show a toast. A toast that tells of a failure carries it in Err,
-// which the TUI logs, since the toast's body may point to the log.
+// ToastMsg asks the TUI to show a toast. A toast that tells of a failure has the failure in its
+// Err field. The TUI logs it, since the toast's body may point to the log.
 type ToastMsg struct {
 	// Err is the failure the toast tells of, or nil.
 	Err error
@@ -34,7 +34,7 @@ const (
 )
 
 // Toast copy, from the notifications and toast component boards. It is fixed and never the text
-// of an error. The log holds the error.
+// of an error. The log records the error.
 const (
 	// PlayTitle reports a track or a station that would not play, or a queue change the
 	// controller refused. For an entry that would not play, the entry's title follows it.

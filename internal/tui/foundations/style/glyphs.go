@@ -61,9 +61,9 @@ const (
 	GlyphCaret = "▏"
 	// CaretCells is how many cells GlyphCaret takes.
 	CaretCells = 1
-	// GlyphMask stands in for each character of a masked input, such as a password.
+	// GlyphMask shows in place of each character of a masked input, such as a password.
 	GlyphMask = "•"
-	// GlyphUnderline draws the line under the field in focus.
+	// GlyphUnderline is the character of the line under the field in focus.
 	GlyphUnderline = "▔"
 	// GlyphChecked marks a choice that is checked, such as a station Import adds.
 	GlyphChecked = "■"

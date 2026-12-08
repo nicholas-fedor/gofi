@@ -94,7 +94,8 @@ func firstCluster(text string) (string, int) {
 	return ansi.FirstGraphemeCluster(text, ansi.GraphemeWidth)
 }
 
-// printableASCII reports whether s holds only printable ASCII characters, each one cell wide.
+// printableASCII reports whether a text is made of printable ASCII characters alone, each one
+// cell wide.
 //
 // Parameters:
 //   - s: the text.

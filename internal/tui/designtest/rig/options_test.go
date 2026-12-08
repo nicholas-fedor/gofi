@@ -38,12 +38,12 @@ func (c changingSources) All() []source.Connection {
 	return c.SourceLister.All()
 }
 
-// TestNewMouse covers reading the ui.mouse setting as the model is built. Gofi takes the mouse
-// by default. With the setting off the view leaves it to the terminal.
+// TestNewMouse covers reading the ui.mouse setting as the model is built. By default gofi takes
+// the mouse. With the setting off the view leaves it to the terminal.
 func TestNewMouse(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each stored value, or "" for none, with the mouse mode the view asks for.
+	// tests lists each stored value, or "" for none, with the mouse mode the view sets.
 	tests := []struct {
 		set  string
 		want tea.MouseMode
@@ -148,8 +148,8 @@ func followSettings(t *testing.T, r *Rig) func() live.SettingsMsg {
 	}
 }
 
-// TestPut covers a source put in the registry reaching the TUI, as the running program hands it
-// the registry's listing.
+// TestPut covers the TUI showing a source put in the registry. The TUI gets the registry's listing
+// the way the running program passes it.
 //
 // A server renamed shows by its new name in the sidebar.
 func TestPut(t *testing.T) {
@@ -175,8 +175,8 @@ func TestPut(t *testing.T) {
 	})
 }
 
-// TestRemove covers a source taken out of the registry reaching the TUI, as the running program
-// hands it the registry's listing.
+// TestRemove covers the TUI dropping a source taken out of the registry. The TUI gets the
+// registry's listing the way the running program passes it.
 //
 // The sidebar then leaves the server out.
 func TestRemove(t *testing.T) {

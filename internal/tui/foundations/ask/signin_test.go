@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestOutcomes covers an add, an edit and a rename each naming the dialog that asked and the call's
-// number, so the dialog takes in its current call alone.
+// TestOutcomes covers an add, an edit and a rename each returning the dialog that asked and the
+// call's number. The dialog uses them to take in its current call alone.
 func TestOutcomes(t *testing.T) {
 	t.Parallel()
 

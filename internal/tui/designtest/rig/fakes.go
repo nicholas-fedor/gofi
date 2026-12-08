@@ -20,7 +20,7 @@ var _ assembly.ThemeStorer = (*settingstest.ThemeFiles)(nil)
 // total.
 //
 // Parameters:
-//   - key: the key of the source, which every album carries.
+//   - key: the key of the source, which every album has.
 //   - length: how many albums the listing holds.
 //   - total: the total Albums reports, or [catalog.TotalUnknown].
 //
@@ -38,7 +38,7 @@ func ListingBrowser(key string, length, total int) *library.AlbumsBrowser {
 // a refresh.
 //
 // Every source has a searcher, as a [source.Connection] does. A browser that does not search gets
-// one that finds nothing. The local files name each track's file by its Ref.
+// one that finds nothing. The local files return each track's Ref as its file.
 //
 // Parameters:
 //   - browsers: the browsers, the local files' first.
@@ -70,7 +70,7 @@ func Over(browsers ...source.Browser) []source.Connection {
 			conn.Searcher = searcher
 		}
 
-		// The local files name a track's file by its Ref, as the real local files do.
+		// The local files return a track's Ref as its file, as the real local files do.
 		if key == source.LocalKey {
 			conn.File = func(ref string) string { return ref }
 		}

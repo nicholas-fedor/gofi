@@ -24,7 +24,7 @@ import (
 // TestHostedModel covers the TUI as a program hosts it. Its detach message quits the TUI. Its
 // filter passes what does not quit. It readies for another terminal, which forgets the key pressed
 // before, so a quit after it stops nothing even while ui.q says q quits gofi serve. The mouse forgets
-// the drag of the progress bar that the terminal before started, so the bar shows the playback
+// the drag of the progress bar that the terminal before started, and the bar shows the playback
 // position again.
 func TestHostedModel(t *testing.T) {
 	t.Parallel()

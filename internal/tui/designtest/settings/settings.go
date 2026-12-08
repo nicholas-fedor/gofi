@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Store is a settings store that keeps nothing: it records each write and answers with
-// the value the built-in settings parse it to, or with Err.
+// Store is a settings store that keeps nothing. It records each write and returns the value the
+// built-in settings parse it to, or Err.
 type Store struct {
 	// Err fails every write when set.
 	Err error
@@ -33,7 +33,7 @@ type Store struct {
 	mu sync.Mutex
 }
 
-// Lister lists the settings it holds, or fails with Err.
+// Lister lists its settings, or fails with Err.
 type Lister struct {
 	// Err fails every read when set.
 	Err error
@@ -41,7 +41,7 @@ type Lister struct {
 	Values []settings.Value
 }
 
-// ScrobbleLinks reports the links it holds, or fails with Err.
+// ScrobbleLinks reports its links, or fails with Err.
 type ScrobbleLinks struct {
 	// Err fails every read when set.
 	Err error
@@ -87,7 +87,8 @@ const (
 const (
 	// BoardAccent is the accent the boards give the copy of gofi Dark.
 	BoardAccent = "#7BD88F"
-	// BoardHardAccent is the accent of the contrast board, which falls short on the background.
+	// BoardHardAccent is the accent of the contrast board, which has too little contrast with the
+	// background.
 	BoardHardAccent = "#33464D"
 	// BoardAccentRow is the accent's place in design order, where the boards' cursor rests.
 	BoardAccentRow = 8
@@ -182,7 +183,7 @@ func BoardDirs() dirs.Dirs {
 	}
 }
 
-// BoardOutput returns the output the Playback board shows: a device that names no backend.
+// BoardOutput returns the output the Playback board shows, a device whose backend is empty.
 //
 // Returns:
 //   - output.Device: the output.

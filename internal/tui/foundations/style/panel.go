@@ -38,7 +38,7 @@ type Panel struct {
 	// Menus are shown at the right of the top border, such as the sort order.
 	Menus []Segment
 	// CountCells is how many cells the count and the space before it keep free, even while the
-	// count is shorter or empty. So the toolbar keeps its place as the count changes.
+	// count is shorter or empty. The toolbar then does not move as the count changes.
 	CountCells int
 	// Dashes is the shortest rule between the count and the toolbar, in cells.
 	Dashes int

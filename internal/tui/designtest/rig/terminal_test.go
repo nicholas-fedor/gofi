@@ -152,8 +152,8 @@ func TestProgramFollows(t *testing.T) {
 
 	heard := map[string]bool{}
 
-	// hear records the kinds of the messages that arrive until every kind in want was heard, in any
-	// order, and fails the test after 5 seconds.
+	// hear records the kinds of the messages that arrive until each of the kinds passed in was
+	// heard, in any order, and fails the test after 5 seconds.
 	hear := func(want ...string) {
 		t.Helper()
 
@@ -197,7 +197,7 @@ func TestPollable(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, writer.Close()) })
 
-	reader.Fd() // Fd makes the pipe block.
+	reader.Fd() // Taking the descriptor makes the pipe block.
 
 	polled, err := pollable(reader)
 	require.NoError(t, err)
@@ -217,7 +217,7 @@ func TestPollable(t *testing.T) {
 }
 
 // TestPatience covers how long a wait for the program lasts. A test with a deadline gives up
-// before it, and a test without one waits for good.
+// before it, and a test without one waits without a limit.
 func TestPatience(t *testing.T) {
 	t.Parallel()
 
@@ -235,7 +235,7 @@ func TestPatience(t *testing.T) {
 }
 
 // TestPatienceTiming covers when a wait gives up. With 100 ms left before the test's deadline, it
-// gives up after 90 ms, so the test keeps 10 ms to report the failure.
+// gives up after 90 ms, which leaves the test 10 ms to report the failure.
 func TestPatienceTiming(t *testing.T) {
 	t.Parallel()
 
@@ -270,7 +270,7 @@ func TestStillPlayback(t *testing.T) {
 	assert.False(t, open)
 }
 
-// hasAll reports whether every kind in want is in heard.
+// hasAll reports whether each of the kinds to hear was heard.
 //
 // Parameters:
 //   - heard: the kinds heard so far.

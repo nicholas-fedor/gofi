@@ -50,8 +50,9 @@ var named = map[string]rune{
 	"menu":      tea.KeyMenu,
 }
 
-// Click presses and releases the left button at a cell, and runs every command each starts. Two
-// clicks on one zone pair as a double-click unless the test sleeps between them.
+// Click presses and releases the left button at a cell, and runs every command each starts. A
+// click pairs with the click before it on the same zone as a double-click unless the test sleeps
+// between them.
 //
 // Parameters:
 //   - col: the cell's column.
@@ -63,8 +64,8 @@ func (r *Rig) Click(col, row int) {
 	r.Send(tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0})
 }
 
-// ClickAlone clicks a cell a second after the last step, so the click pairs with no click before
-// it as a double-click.
+// ClickAlone clicks a cell a second after the last step. The wait keeps the click from pairing
+// with a click before it as a double-click.
 //
 // Parameters:
 //   - col: the cell's column.
@@ -102,8 +103,8 @@ func (r *Rig) DoubleClick(col, row int) {
 	r.Click(col, row)
 }
 
-// Key returns the press of a key by the name [tea.KeyPressMsg.String] gives it, so the press reads
-// back as that name. It fails the test for a name that names no key.
+// Key returns the press of a key by the name [tea.KeyPressMsg.String] gives it. The press reads
+// back as that name. Key fails the test for a name that belongs to no key.
 //
 // Parameters:
 //   - name: the name, such as enter, space, ctrl+r, shift+left or a.
@@ -122,7 +123,9 @@ func (r *Rig) Key(name string) tea.KeyPressMsg {
 // Press presses keys one after another, by the names [tea.KeyPressMsg.String] gives them, and
 // runs every command each starts.
 //
-// A rune names the key that types it, so Press(strings.Split(text, "")...) types text.
+// A rune is the name of the key that types it. The call below types a text.
+//
+//	r.Press(strings.Split(text, "")...)
 //
 // Parameters:
 //   - keys: the names, such as enter, ctrl+r or a.
@@ -137,7 +140,7 @@ func (r *Rig) Press(keys ...string) {
 // Pressed hands the TUI a key and returns the message the command it starts delivers.
 //
 // The TUI is not handed that message, so nothing the message leads to runs. What the key writes to
-// the terminal beside its command, such as the mouse reports a closing menu asks for, is left out.
+// the terminal beside its command is left out, such as a closing menu's request for mouse reports.
 //
 // Parameters:
 //   - key: the key's name, as [Rig.Press] takes it.
@@ -204,7 +207,7 @@ func (r *Rig) Wheel(col, row int, button tea.MouseButton) {
 	r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: button, Mod: 0})
 }
 
-// keyPress returns the press of a key by the name [tea.KeyPressMsg.String] gives it, so the press
+// keyPress returns the press of a key by the name [tea.KeyPressMsg.String] gives it. The press
 // reads back as that name.
 //
 // Parameters:
@@ -212,8 +215,8 @@ func (r *Rig) Wheel(col, row int, button tea.MouseButton) {
 //
 // Returns:
 //   - tea.KeyPressMsg: the key press.
-//   - bool: whether the name names a key: a key that types one character, or a named key with
-//     any of the modifiers.
+//   - bool: whether the name is that of a key. A key is one that types one character or a named
+//     key, with any of the modifiers.
 func keyPress(name string) (tea.KeyPressMsg, bool) {
 	switch {
 	case name == "space":
@@ -253,8 +256,8 @@ func keyPress(name string) (tea.KeyPressMsg, bool) {
 //   - msg: the message the command delivered.
 //
 // Returns:
-//   - tea.Msg: the one message beside the writes, nil for writes alone, or msg as it is for a batch
-//     of several messages.
+//   - tea.Msg: the one message beside the writes, nil for writes alone, or the delivered message
+//     unchanged for a batch of several messages.
 //
 //nolint:ireturn // A command delivers a message of any type.
 func besideWrites(msg tea.Msg) tea.Msg {

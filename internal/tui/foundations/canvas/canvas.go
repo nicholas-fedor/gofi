@@ -165,7 +165,7 @@ func (c *Canvas) Render() string {
 
 			if active == nil || *active != current.style {
 				out = append(out, c.escapes.of(current.style)...)
-				// The pointer stays valid, since Render writes no cell.
+				// The pointer remains valid, since Render writes no cell.
 				active = &current.style
 			}
 
@@ -180,9 +180,9 @@ func (c *Canvas) Render() string {
 	return string(out)
 }
 
-// Reset makes the canvas one of spaces in style at the given size, as [New] makes one. It keeps
-// the memory of its cells and the escape sequences it has rendered, so a canvas drawn again
-// every frame allocates little. The zones and pictures start anew, as whoever took them from an
+// Reset makes the canvas one of spaces of a new size and style, as [New] makes one. It keeps the
+// memory of its cells and the escape sequences it has rendered, which lets a canvas drawn again
+// every frame allocate little. The zones and pictures start anew, as whoever took them from an
 // earlier frame may still hold them.
 //
 // Parameters:
@@ -202,7 +202,7 @@ func (c *Canvas) Reset(width, height int, style Style) {
 }
 
 // Restyle replaces the style of every cell with what restyle returns for it and keeps the text.
-// It can dim the screen behind an overlay, for example.
+// A caller can use it to dim the screen behind an overlay.
 //
 // Parameters:
 //   - restyle: the new style of a cell, given its current one.

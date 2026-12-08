@@ -75,7 +75,7 @@ type AgainMsg struct {
 	Key string
 }
 
-// LinkedMsg tells the TUI that a scrobbling service was linked, so the Settings view reads the
+// LinkedMsg tells the TUI that a scrobbling service was linked. The Settings view then reads the
 // links again.
 type LinkedMsg struct{}
 

@@ -14,7 +14,7 @@ import (
 
 // TestPasteRows covers copying some rows of a canvas onto another:
 //   - the rows left out close up.
-//   - only the given columns are copied, with their styles and wide characters.
+//   - only the columns passed in are copied, with their styles and wide characters.
 //   - the zones move with their rows, losing the rows left out and the columns outside.
 func TestPasteRows(t *testing.T) {
 	t.Parallel()

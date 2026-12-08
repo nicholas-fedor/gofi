@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 )
 
-// TestAsk covers an ask's command delivering the ask itself, as the TUI then takes it in.
+// TestAsk covers the command of an ask delivering the ask itself, as the TUI then takes it in.
 func TestAsk(t *testing.T) {
 	t.Parallel()
 
@@ -25,8 +25,8 @@ func TestAsk(t *testing.T) {
 	assert.Equal(t, AddSourceMsg{Kind: "subsonic"}, cmd())
 }
 
-// TestThemeOutcomes covers a theme saved and a theme kept each naming the dialog that asked and
-// the call's number, so the dialog takes in its current call alone.
+// TestThemeOutcomes covers a theme saved and a theme kept each returning the dialog that asked and
+// the call's number. The dialog uses them to take in its current call alone.
 func TestThemeOutcomes(t *testing.T) {
 	t.Parallel()
 

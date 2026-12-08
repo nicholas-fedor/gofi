@@ -5,17 +5,18 @@ package canvas
 
 import "github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 
-// PasteRows copies rows of src onto the canvas and closes up the rows it leaves out. Row
-// rows[i] of src lands on row at+i. It covers width cells from col, at the same columns as in
-// src. The zones of src that lie in the copied rows move with them, clipped to the columns. A
+// PasteRows copies rows of a source canvas onto the canvas and closes up the rows it leaves out.
+// The copied rows are placed one below another from a starting row, in the order they are
+// listed. Each covers a span of columns, at the same columns as in the source canvas. The zones
+// of the source canvas that lie in the copied rows move with them, clipped to the columns. A
 // zone loses the rows left out of it. Cells outside the canvas are ignored.
 //
 // Parameters:
 //   - src: the canvas to copy from, as wide as this one.
-//   - rows: the rows of src to copy, top down, each once.
+//   - rows: the rows of the source canvas to copy, top down, each once.
 //   - col: the first column to copy.
 //   - width: how many columns to copy.
-//   - at: the row the first copied row lands on.
+//   - at: the row the first copied row is placed on.
 func (c *Canvas) PasteRows(src *Canvas, rows []int, col, width, at int) {
 	left, right := max(col, 0), min(col+width, src.width, c.width)
 	landing := make(map[int]int, len(rows))
@@ -42,15 +43,15 @@ func (c *Canvas) PasteRows(src *Canvas, rows []int, col, width, at int) {
 	}
 }
 
-// landed returns where the copied rows of a zone land: the row the first of them lands on and
-// how many there are. They land one below another, since the rows are copied top down.
+// landed returns where the copied rows of a zone are placed: the row of the first of them and
+// how many there are. They are placed one below another, since the rows are copied top down.
 //
 // Parameters:
 //   - cells: the zone's rectangle in the source canvas.
-//   - landing: the row each copied row lands on, by its row in the source canvas.
+//   - landing: the row each copied row is placed on, by its row in the source canvas.
 //
 // Returns:
-//   - first: the row the zone's first copied row lands on, or -1 when none is copied.
+//   - first: the row the zone's first copied row is placed on, or -1 when none is copied.
 //   - count: how many of the zone's rows are copied.
 //
 //nolint:nonamedreturns // Same-type returns need names.

@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// errRefused stands in for a failure no toast names, such as a refused controller call.
+// errRefused is a failure with no fixed toast copy, such as a refused controller call.
 var errRefused = errors.New("refused")
 
 // TestFailure covers the toast each failure shows:

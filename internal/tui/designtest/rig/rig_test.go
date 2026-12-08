@@ -93,7 +93,7 @@ func TestBoard(t *testing.T) {
 	})
 }
 
-// TestCellStyle covers the frame's style read by cell. The top row holds the corners of the
+// TestCellStyle covers the frame's style read by cell. The top row has the corners of the
 // sidebar and of the main panel, which draw the same character. The main panel's corner shows in
 // the focused border over its ground. The sidebar's shows in the plain border over its own. Tab
 // moves the focus to the sidebar, and the two corners trade their colors.
@@ -265,8 +265,9 @@ func TestStart(t *testing.T) {
 	})
 }
 
-// TestUpdate covers handing the TUI a message without running what it starts: a key that asks the
-// controller returns the call as a command, which asks only once the test runs it.
+// TestUpdate covers handing the TUI a message without running what it starts. A key that calls the
+// controller returns the call as a command, and the controller is called only once the test runs
+// the command.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 
@@ -303,8 +304,9 @@ func TestSize(t *testing.T) {
 
 // TestInit covers the command the TUI starts with, over no sources so it counts nothing.
 //
-// The auto appearance asks the terminal for its background. A forced appearance only asks the
-// terminal its cell size and whether it reports the pointer in pixels.
+// With the auto appearance the command requests the terminal's background. With a forced
+// appearance it requests only the terminal's cell size and whether the terminal reports the
+// pointer in pixels.
 func TestInit(t *testing.T) {
 	t.Parallel()
 
@@ -382,7 +384,8 @@ func TestReattach(t *testing.T) {
 // TestFarewell covers what the TUI writes as it quits.
 //
 // A TUI drawing in kitty graphics uploads the pictures of the player's shuffle and repeat icons,
-// and its farewell deletes them once. A TUI drawing in half blocks uploads none and writes nothing.
+// and its farewell deletes them once. A TUI that draws in half blocks has uploaded no picture and
+// writes nothing.
 func TestFarewell(t *testing.T) {
 	t.Parallel()
 

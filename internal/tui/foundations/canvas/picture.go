@@ -6,7 +6,7 @@ package canvas
 import "slices"
 
 // Picture is a picture the terminal draws over a rectangle of cells, outside the grid of text,
-// such as a sixel image. It carries a tag that says what it draws.
+// such as a sixel image. It has a tag that says what it draws.
 type Picture struct {
 	// Tag says what the picture draws. The canvas keeps it without reading it.
 	Tag any

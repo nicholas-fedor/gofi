@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// errTest is a failure the tests hand the fakes.
+// errTest is a failure the tests give the fakes.
 var errTest = errors.New("test failure")
 
 // TestSettingsStore covers the store answering as the settings would and recording each write.

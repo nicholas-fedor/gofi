@@ -23,7 +23,7 @@ func TestTerminalPaletteKeepsANSIColors(t *testing.T) {
 
 	pal := terminalPalette(t)
 
-	// tests lists each palette style with the colors it holds.
+	// tests lists each palette style with its colors.
 	tests := []struct {
 		// fg is the foreground color.
 		fg color.Color
@@ -57,8 +57,8 @@ func TestTerminalPaletteKeepsANSIColors(t *testing.T) {
 	}
 }
 
-// TestOn covers every style of a palette taking the background it is built on. The cursor rows
-// and the art placeholder keep their own. It also covers a style for any other token pair.
+// TestOn covers the styles of a palette taking the background the palette is built on. The cursor
+// rows and the art placeholder keep their own. It also covers a style for any other token pair.
 func TestOn(t *testing.T) {
 	t.Parallel()
 

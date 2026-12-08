@@ -133,8 +133,8 @@ func (r *Rig) Rows() []string {
 
 // Toasts returns the toasts the frame shows, top down.
 //
-// A toast is a box three rows tall. Its top border holds a mark one cell wide and the title. Its
-// one row inside holds the body.
+// A toast is a box three rows tall. Its top border contains a mark one cell wide and the title.
+// The one row inside it is the body.
 //
 // Returns:
 //   - []Toast: the toasts, or nil when none shows.

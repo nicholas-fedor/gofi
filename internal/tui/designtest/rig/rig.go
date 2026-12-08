@@ -28,10 +28,10 @@ import (
 //
 // It runs every command a step starts one at a time, in the order the steps start them.
 //
-// A rig is built and driven inside a [synctest.Test] bubble, so the TUI reads the bubble's fake
+// A rig is built and driven inside a [synctest.Test] bubble, where the TUI reads the bubble's fake
 // clock. A timer, such as a toast's timeout or the debounce of a search, ends as soon as every
 // goroutine of the bubble waits, so Run costs no real time for it. A test moves the clock with
-// [time.Sleep], such as to keep two clicks from pairing as a double-click. The bubble's clock
+// [time.Sleep], as it does to keep two clicks from pairing as a double-click. The bubble's clock
 // starts at midnight UTC on 2000-01-01, so a test that reads the ages the design boards show
 // first sleeps until [library.BoardNow].
 type Rig struct {
@@ -57,8 +57,8 @@ type Rig struct {
 // runMessages is the most messages one [Rig.Run] hands the TUI before it fails the test.
 const runMessages = 1000
 
-// New builds the TUI over cfg, without a window size, so nothing is loaded yet. It is called
-// inside a [synctest.Test] bubble.
+// New builds the TUI over a config. The TUI has no window size yet and has loaded nothing. New is
+// called inside a [synctest.Test] bubble.
 //
 // Parameters:
 //   - tb: the test of the bubble, whose context the TUI runs under.
@@ -121,23 +121,23 @@ func New(tb testing.TB, cfg *Config) *Rig {
 // HoldTimers leaves each command that waits on a timer from now on waiting until the test ends, as
 // [Config.HoldTimers] does from the start.
 //
-// A test calls it once the TUI shows what it starts with, so the toasts it shows as it starts time
-// out first.
+// A test calls it once the TUI shows what it starts with. The toasts the TUI shows as it starts
+// then time out before the timers are held.
 func (r *Rig) HoldTimers() {
 	r.holdTimers = true
 }
 
-// Run runs cmd and every command the messages it delivers start until no command is left.
+// Run runs a command and every command the messages it delivers start until no command is left.
 //
 // It hands each message to the TUI and returns what the commands write to the terminal. Each
 // [tea.RawMsg] is written as it prints and then handed to the TUI, as the program does. It
 // unpacks batches as the program does, and runs their commands in order, one at a time. A command
-// that waits on a timer returns once the bubble's clock reaches it, which costs no real time. A
+// that waits on a timer returns once the timer ends on the bubble's clock, at no real time. A
 // rig built with [Config.HoldTimers] leaves such a command waiting instead, and the command
 // returns as the test ends.
 //
 // Commands that never settle fail the test rather than hang it. A run that hands the TUI more than
-// 1,000 messages fails and names the type of the last message. A command that blocks for good
+// 1,000 messages fails and names the type of the last message. A command that blocks forever
 // fails the bubble as a deadlock.
 //
 // Parameters:
@@ -185,7 +185,7 @@ func (r *Rig) Run(cmd tea.Cmd) string {
 	return written.String()
 }
 
-// Screen returns the TUI's root model, for a test that asks it what it keeps between messages.
+// Screen returns the TUI's root model, for a test that reads what the model keeps between messages.
 //
 // A test reads from it the command the TUI starts with and the frame drawn anew. It also makes the
 // TUI ready for another terminal and reads what the TUI writes as it quits.
@@ -211,8 +211,8 @@ func (r *Rig) Send(msg tea.Msg) string {
 	return r.Run(r.Update(msg))
 }
 
-// Size gives the TUI a window size and runs every command it starts, so the pages the first frame
-// asks for land.
+// Size gives the TUI a window size and runs every command it starts, which loads the pages the
+// first frame needs.
 //
 // Parameters:
 //   - width: the window width in cells.

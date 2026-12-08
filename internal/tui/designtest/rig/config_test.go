@@ -69,7 +69,7 @@ func TestNewOptions(t *testing.T) {
 	})
 }
 
-// TestNewFavorites covers the favorites a rig hands the TUI.
+// TestNewFavorites covers the favorites a rig gives the TUI.
 //
 // The sort menu offers Favorites only with a favorites library, and leaves it out without one.
 func TestNewFavorites(t *testing.T) {
@@ -109,7 +109,7 @@ func TestNewFavorites(t *testing.T) {
 	}
 }
 
-// TestNewAccounts covers the accounts and the sign-in a rig hands the TUI.
+// TestNewAccounts covers the accounts and the sign-in a rig gives the TUI.
 //
 // The Sources view reads a server's address and user from the accounts, and its add menu lists the
 // kinds the sign-in declares.
@@ -133,10 +133,10 @@ func TestNewAccounts(t *testing.T) {
 	})
 }
 
-// TestNewSecrets covers the secrets store a rig hands the TUI.
+// TestNewSecrets covers the secrets store a rig gives the TUI.
 //
-// A flow that keeps credentials checks it first, and a keyring that cannot be reached opens the No
-// keyring available dialog in the flow's place.
+// A flow that keeps credentials checks it first. When the keyring is unavailable, the No keyring
+// available dialog opens in the flow's place.
 func TestNewSecrets(t *testing.T) {
 	t.Parallel()
 
@@ -157,7 +157,7 @@ func TestNewSecrets(t *testing.T) {
 	})
 }
 
-// TestNewLibrary covers the music library a rig hands the TUI.
+// TestNewLibrary covers the music library a rig gives the TUI.
 //
 // The first run's Welcome dialog counts ~/Music through it.
 func TestNewLibrary(t *testing.T) {
@@ -179,7 +179,7 @@ func TestNewLibrary(t *testing.T) {
 	})
 }
 
-// TestNewThemes covers the themes a rig hands the TUI.
+// TestNewThemes covers the themes a rig gives the TUI.
 //
 // The Import theme dialog opens from Settings › Appearance and reads the file it names through
 // them.
@@ -224,7 +224,7 @@ func TestNewYouTubeTools(t *testing.T) {
 	})
 }
 
-// TestNewSettingsHooks covers what a rig hands the Settings view beyond the settings.
+// TestNewSettingsHooks covers what a rig gives the Settings view beyond the settings.
 //
 // The rig hands over these:
 //   - the directories and the log level the Advanced section names.
@@ -257,7 +257,7 @@ func TestNewSettingsHooks(t *testing.T) {
 	})
 }
 
-// TestNewOwnLists covers gofi's own playlists and plays a rig hands the TUI.
+// TestNewOwnLists covers gofi's own playlists and plays a rig gives the TUI.
 //
 // The Playlists view lists Recently played with the plays kept and the user's playlist after it,
 // and leaves both out without them.
@@ -306,7 +306,7 @@ func TestNewOwnLists(t *testing.T) {
 	}
 }
 
-// TestNewDirectory covers the radio directory a rig hands the TUI.
+// TestNewDirectory covers the radio directory a rig gives the TUI.
 //
 // Browse lists the stations a search of it finds, and lists none without one.
 func TestNewDirectory(t *testing.T) {
@@ -341,7 +341,7 @@ func TestNewDirectory(t *testing.T) {
 	}
 }
 
-// TestNewFFmpeg covers the ffmpeg a rig hands the TUI, which the Radio view says decodes an AAC
+// TestNewFFmpeg covers the ffmpeg a rig gives the TUI, which the Radio view says decodes an AAC
 // station, and the station needing ffmpeg without it.
 func TestNewFFmpeg(t *testing.T) {
 	t.Parallel()
@@ -377,7 +377,8 @@ func TestNewFFmpeg(t *testing.T) {
 
 // TestNewSession covers a rig over a session the test opened.
 //
-// The TUI keeps its settings in that session, and the session stays open for the test to close.
+// The TUI keeps its settings in that session, and the rig leaves the session open for the test to
+// close.
 func TestNewSession(t *testing.T) {
 	t.Parallel()
 

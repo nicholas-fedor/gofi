@@ -59,13 +59,13 @@ const BoardThemeFile = "~/.config/ghostty/themes/rose-pine-moon"
 
 // The contrast ratios the Import theme board's adjustments name, before and after.
 const (
-	// dimBefore is the ratio of the dim text before its adjustment.
+	// dimBefore is the ratio of the dim text before it is adjusted.
 	dimBefore = 3.85
-	// dimAfter is the ratio of the dim text after its adjustment.
+	// dimAfter is the ratio of the dim text after it is adjusted.
 	dimAfter = 4.62
-	// errorBefore is the ratio of the error color before its adjustment.
+	// errorBefore is the ratio of the error color before it is adjusted.
 	errorBefore = 4.12
-	// errorAfter is the ratio of the error color after its adjustment.
+	// errorAfter is the ratio of the error color after it is adjusted.
 	errorAfter = 4.71
 )
 
@@ -100,8 +100,8 @@ func BuiltinThemes(t *testing.T) []*theme.Theme {
 	return themes
 }
 
-// ThemeImport returns the import the Import theme board shows. It is the dark theme Rosé Pine
-// Moon from Ghostty, with its dim text and error adjusted for contrast.
+// ThemeImport returns the imported theme that the Import theme board shows. It is the dark theme
+// Rosé Pine Moon from Ghostty, with its dim text and error adjusted for contrast.
 //
 // Parameters:
 //   - t: the test.
@@ -222,7 +222,7 @@ func (f *ThemeFiles) ReplaceTheme(_ context.Context, th *theme.Theme) (string, e
 // save records a theme the theme editor saved, and answers with SavePath or SaveErr.
 //
 // Parameters:
-//   - saved: the themes saved the same way so far, which th joins.
+//   - saved: the themes saved the same way so far, which the theme is added to.
 //   - th: the theme.
 //
 // Returns:

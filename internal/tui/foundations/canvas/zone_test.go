@@ -32,7 +32,7 @@ func TestMarkClips(t *testing.T) {
 }
 
 // TestZonesAt covers looking up a cell:
-//   - the zone marked last over a cell wins.
+//   - a cell finds the zone marked last over it.
 //   - a cell outside every zone finds none.
 //   - each edge of a zone is inside it, while the cell past it is not.
 func TestZonesAt(t *testing.T) {
@@ -75,7 +75,7 @@ func TestZonesAt(t *testing.T) {
 	assert.False(t, ok, "no zones")
 }
 
-// TestZonesCopy covers Zones returning a copy, so a frame's zones stay as drawn while the
+// TestZonesCopy covers Zones returning a copy, which leaves a frame's zones as drawn while the
 // canvas marks more.
 func TestZonesCopy(t *testing.T) {
 	t.Parallel()

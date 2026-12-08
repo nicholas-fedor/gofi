@@ -42,7 +42,7 @@ func TestToolbarCol(t *testing.T) {
 }
 
 // TestMarkToolbar covers each toolbar segment taking the tag given for it, from the column the
-// toolbar starts at. The segments past the tags or with a nil tag take none.
+// toolbar starts at. A segment past the tags, or one whose tag is nil, takes none.
 func TestMarkToolbar(t *testing.T) {
 	t.Parallel()
 
@@ -197,7 +197,7 @@ func TestDrawRoundBox(t *testing.T) {
 	assert.Equal(t, pal.Border, cv.StyleAt(0, 1), "the sides take the edge")
 }
 
-// TestDrawRule covers a rule of the given length, which leaves the cells past it alone.
+// TestDrawRule covers a rule of a set length, which leaves the cells past its end alone.
 func TestDrawRule(t *testing.T) {
 	t.Parallel()
 

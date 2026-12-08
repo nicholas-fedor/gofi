@@ -8,8 +8,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Palette holds the cell styles the TUI draws with. Every style comes from a semantic token, so
-// a theme change restyles everything.
+// Palette holds the cell styles the TUI draws with. Every style comes from a semantic token, and
+// a change of theme restyles everything.
 type Palette struct {
 	// Theme is the theme the styles come from, which Style takes other token pairs from.
 	Theme *theme.Theme
@@ -50,29 +50,29 @@ type Palette struct {
 	Blurred bool
 }
 
-// New builds the styles for th on the theme background. Every cell is painted with a
-// theme background, so a light theme stays light on a dark terminal. The colors go into the
-// styles as the theme gives them, so the Terminal theme's ANSI colors and nil defaults reach the
-// canvas. The canvas draws them with the basic SGR codes.
+// New builds the styles for a theme on the theme background. Every cell is painted with a
+// theme background, which makes a light theme light on a dark terminal too. The colors go into
+// the styles as the theme gives them, the ANSI colors and nil defaults of the Terminal theme
+// included. The canvas draws those with the basic SGR codes.
 //
 // Parameters:
 //   - th: the theme to take the colors from.
 //
 // Returns:
-//   - Palette: the styles of th.
+//   - Palette: the styles of the theme.
 func New(th *theme.Theme) Palette {
 	return On(th, theme.Background)
 }
 
-// On builds the styles for th with every cell on the background color, such as the surface of
-// the player area.
+// On builds the styles for a theme with every cell on one background color, such as the surface
+// of the player area.
 //
 // Parameters:
 //   - th: the theme to take the colors from.
 //   - background: the background token of every style.
 //
 // Returns:
-//   - Palette: the styles of th on background.
+//   - Palette: the styles of the theme on that background.
 func On(th *theme.Theme, background theme.Token) Palette {
 	bg := th.Color(background)
 
@@ -118,7 +118,8 @@ func On(th *theme.Theme, background theme.Token) Palette {
 	}
 }
 
-// Style returns fg text on a bg background from the palette's theme.
+// Style returns the style of text in one token's color on another token's background, from the
+// palette's theme.
 //
 // Parameters:
 //   - fg: the text color token.

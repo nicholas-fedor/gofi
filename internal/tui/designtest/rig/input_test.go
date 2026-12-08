@@ -21,7 +21,7 @@ import (
 
 // TestKeyPress covers each kind of key name reading back as itself: the keys that type text, the
 // named keys, space and the keys pressed with ctrl or shift. A name of more than one character
-// that names no key, alone or after a modifier, gives no press.
+// that belongs to no key, alone or after a modifier, gives no press.
 func TestKeyPress(t *testing.T) {
 	t.Parallel()
 
@@ -48,9 +48,9 @@ func TestKeyPress(t *testing.T) {
 	}
 }
 
-// TestClick covers clicks timed by the bubble's clock. Two clicks on an entry of the mini player's
-// up next list with no sleep between them pair as a double-click, which plays the entry. Two
-// clicks a second apart do not.
+// TestClick covers clicks timed by the bubble's clock. A click on an entry of the mini player's up
+// next list pairs with the click before it as a double-click when no sleep separates them, which
+// plays the entry. Clicks a second apart do not pair.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -91,9 +91,9 @@ func TestClickAlone(t *testing.T) {
 	})
 }
 
-// TestClickText covers a click on the first cell of a text, a second after the last step. Two
-// clicks on an entry of the mini player's up next list play nothing, and a click on the entry's
-// first cell with no sleep after them plays it.
+// TestClickText covers a click on the first cell of a text, a second after the last step. Clicking
+// an entry of the mini player's up next list that way twice plays nothing, and a click on the
+// entry's first cell with no sleep after them plays it.
 func TestClickText(t *testing.T) {
 	t.Parallel()
 
@@ -170,7 +170,7 @@ func TestPressed(t *testing.T) {
 }
 
 // TestPress covers keys driving the TUI: the help key opens the help overlay over the frame and
-// closes it again, and the space key asks the controller to play or pause.
+// closes it again, and the space key calls the controller to play or pause.
 func TestPress(t *testing.T) {
 	t.Parallel()
 
@@ -192,7 +192,7 @@ func TestPress(t *testing.T) {
 	})
 }
 
-// TestType covers typing into the search box. The box shows each key as it lands, and the last
+// TestType covers typing into the search box. The box shows each key as it is typed, and the last
 // key's command is the debounce that runs the search. No text types nothing and starts no command.
 func TestType(t *testing.T) {
 	t.Parallel()

@@ -34,7 +34,7 @@ const (
 	// Close closes the TUI as the ui.q setting says: gofi keeps playing in the background, or
 	// it quits. A menu that runs as a command of its own, such as gofi radio browse, quits on it.
 	Close = "q"
-	// QuitGofi quits gofi and stops the music, wherever the global keys reach.
+	// QuitGofi quits gofi and stops the music, wherever the global keys work.
 	QuitGofi = "Q"
 	// QuitGofiShift is QuitGofi as a terminal that reports the shift key names it.
 	QuitGofiShift = "shift+q"
@@ -66,9 +66,9 @@ const (
 	PrevFocus = "shift+tab"
 )
 
-// Keys of the players and the queue, from the keymap board. A terminal that reports the shift
-// key names a shifted letter as shift and the letter, such as shift+j. So each shifted key has
-// both names.
+// Keys of the players and the queue, from the keymap board. Each shifted key has both names,
+// since a terminal that reports the shift key reports a shifted letter as shift and the letter,
+// such as shift+j.
 const (
 	// Shuffle turns shuffle on and off, from the players' shuffle control too.
 	Shuffle = "s"
@@ -181,7 +181,7 @@ const (
 	// SourceMenu opens and closes the source menu. It pairs with Refresh, which refreshes
 	// the source.
 	SourceMenu = "ctrl+s"
-	// SortMenu opens and closes the sort menu. It sits beside SourceMenu, which opens the
+	// SortMenu opens and closes the sort menu. It pairs with SourceMenu, which opens the
 	// source menu.
 	SortMenu = "ctrl+o"
 	// Refresh refreshes the active source from any tab. While the Playlists view shows, it
@@ -232,7 +232,7 @@ const (
 
 // Keys of the dialogs, such as the dialog that asks before a source is removed.
 const (
-	// Confirm does what the dialog asks about.
+	// Confirm does the action the dialog is about.
 	Confirm = "y"
 	// Cancel closes the dialog, as esc does.
 	Cancel = "n"

@@ -33,11 +33,11 @@ type Config struct {
 	// States are the playback snapshots a program that [Rig.Attach] runs hears, or nil for none.
 	States playback.Subscriber
 	// Settings are stored by name before the TUI is built, over the rig's own: ui.appearance dark
-	// and ui.first_run false. So the TUI draws in gofi dark and shows no first run unless a test
-	// asks for them.
+	// and ui.first_run false. With the rig's own, the TUI draws in gofi dark and shows no first
+	// run. A test stores another value here to change either one.
 	Settings map[string]string
-	// Options changes the options the TUI is built from, such as to hand it a fake keeper, or is
-	// nil to change nothing.
+	// Options changes the options the TUI is built from, such as giving it a fake keeper, or is nil
+	// to change nothing.
 	Options func(opts *assembly.Options)
 	// Session is the session the TUI keeps its settings and its index in, or is nil for a session of
 	// the rig's own in a directory of the test's.
@@ -123,8 +123,8 @@ type Config struct {
 	//
 	// Its zero value supports nothing. Options can still change it.
 	Platform platform.Features
-	// HoldTimers leaves each command that waits on a timer waiting until the test ends, so a
-	// toast stays up while the test reads the frame.
+	// HoldTimers leaves each command that waits on a timer waiting until the test ends. A toast
+	// then still shows while the test reads the frame.
 	HoldTimers bool
 }
 
@@ -132,7 +132,7 @@ type Config struct {
 //
 // The TUI takes its settings, its directories and its index from the session, with a stations
 // library over the session's store. It also takes each library, fake and Settings view hook the
-// config hands over. It logs nothing unless the config hands it a log.
+// config has. It logs nothing unless the config has a log.
 //
 // Parameters:
 //   - cfg: what to build the TUI over.
@@ -158,7 +158,7 @@ func (r *Rig) options(cfg *Config) *assembly.Options {
 		Favorites: cfg.Favorites, History: cfg.History,
 	}
 
-	// A nil fake stays out of the options, so the TUI sees none rather than a nil fake.
+	// A nil fake is left out of the options. The TUI then gets none in place of a nil fake.
 	if cfg.Accounts != nil {
 		opts.Accounts = cfg.Accounts
 	}

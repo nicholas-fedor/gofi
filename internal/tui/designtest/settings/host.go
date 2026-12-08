@@ -33,10 +33,10 @@ type Host struct {
 // The fake hosts the sections.
 var _ pane.Host = (*Host)(nil)
 
-// NewHost returns a host that holds the settings the section boards show.
+// NewHost returns a host with the settings the section boards show.
 //
 // Returns:
-//   - *Host: the host, with no menu open and no field edited.
+//   - *Host: the host, before any menu opens or any field is edited.
 func NewHost() *Host {
 	held := settings.DefaultValues()
 	for _, value := range Values() {
@@ -103,7 +103,7 @@ func (h *Host) MenuOf(key string) *pane.PickerMenu {
 	return h.Menu
 }
 
-// Values returns the settings the host holds.
+// Values returns the host's settings.
 //
 // Returns:
 //   - settings.Values: a copy of the settings.
@@ -111,7 +111,7 @@ func (h *Host) Values() settings.Values {
 	return maps.Clone(h.Held)
 }
 
-// Write records a write and holds the value the setting parses it to.
+// Write records a write and gives the setting the value it parses the write to.
 //
 // A value the setting refuses is recorded and changes nothing.
 //

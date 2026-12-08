@@ -12,7 +12,7 @@ import (
 // A theme has a few dozen styles, but cover art can bring many more. The sequences start over at
 // 1,024 so they never grow without end.
 type escapes struct {
-	// byStyle holds each sequence by its style, or is nil before the first.
+	// byStyle maps each style to its sequence, or is nil before the first.
 	byStyle map[Style]string
 }
 

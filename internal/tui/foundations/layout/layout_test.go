@@ -75,8 +75,8 @@ func TestWide(t *testing.T) {
 	assert.False(t, Wide(compactMinWidth))
 }
 
-// TestRectHolds covers the cells a rectangle holds: its corners inside, and the cells just past its
-// right and bottom edges outside.
+// TestRectHolds covers the cells a rectangle contains: its corners inside, and the first cells past
+// its right and bottom edges outside.
 func TestRectHolds(t *testing.T) {
 	t.Parallel()
 
