@@ -20,7 +20,7 @@ import (
 
 // Keeper keeps the themes the dialog imports. Its calls run outside the update loop.
 type Keeper interface {
-	// KeepTheme keeps an imported theme, so the theme picker lists it from now on.
+	// KeepTheme keeps an imported theme. The theme picker lists it from then on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
 }
 
@@ -91,7 +91,7 @@ const (
 	readDebounce = 250 * time.Millisecond
 )
 
-// The dialog is an open dialog that names its blank rows.
+// The dialog is an open dialog that lists its blank rows.
 var (
 	_ dialog.Dialog = (*importTheme)(nil)
 	_ box.GapLister = (*importTheme)(nil)
@@ -155,10 +155,10 @@ func (d *importTheme) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 		return nil, true, true
 	default:
-		// No other outcome names the dialog.
+		// The dialog has no other outcome.
 		return nil, false, false
 	}
 }
 
-// Release drops nothing, since the dialog holds no credentials.
+// Release drops nothing, since the dialog has no credentials.
 func (d *importTheme) Release() {}

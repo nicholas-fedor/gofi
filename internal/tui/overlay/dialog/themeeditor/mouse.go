@@ -13,7 +13,7 @@ import (
 // own that marks its buttons as a flow dialog's.
 //
 // Parameters:
-//   - at: the button's place in the confirm's focus order.
+//   - at: the button's place in the focus order of the confirm dialog.
 //
 // Returns:
 //   - tea.Cmd: nil.

@@ -24,7 +24,7 @@ type adder interface {
 	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
 }
 
-// editor saves the stations the Edit station dialog changes. Its calls run outside the update
+// editor saves the stations changed in the Edit station dialog. Its calls run outside the update
 // loop.
 type editor interface {
 	// UpdateStation changes the name, the stream URL, the genre, the country and the logo of the

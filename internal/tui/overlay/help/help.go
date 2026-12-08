@@ -16,7 +16,7 @@ type State struct {
 	Open bool
 }
 
-// Bindings are the keys of the global table that the code binding them sets, so the help names
+// Bindings are the keys of the global table that the code binding them sets. The help then lists
 // them as they are bound.
 type Bindings struct {
 	// Grid is the key that turns a list into a grid of covers and back.
@@ -40,7 +40,7 @@ const (
 	overlayTitle = "Keyboard shortcuts"
 	// closeHint is the close hint at the right of the footer.
 	closeHint = closeKey + " close"
-	// viewsDash joins the lowest and highest view keys, as in 1–7.
+	// viewsDash joins the lowest and highest view keys, as in "1–7".
 	viewsDash = "–"
 )
 
@@ -75,12 +75,12 @@ func (h *State) Key(key string) bool {
 }
 
 // Groups returns the keys the help overlay lists for every view, in the board's order. It is the
-// one table of the global, playback and list keys. Each entry names the key presses it stands
+// one table of the global, playback and list keys. Each entry gives the key presses it stands
 // for with the same constants the key handling matches where they exist. The view keys, the grid
 // key and the seek step come from the code that binds them.
 //
 // Parameters:
-//   - bound: the keys the code binding them sets. Views holds at least one key.
+//   - bound: the keys the code binding them sets. Views has at least one key.
 //
 // Returns:
 //   - []keymap.Group: the groups, from the left of the overlay.
@@ -91,7 +91,7 @@ func Groups(bound *Bindings) []keymap.Group {
 // globalGroup returns the GLOBAL group of the help overlay.
 //
 // Parameters:
-//   - bound: the keys the code binding them sets. Views holds at least one key.
+//   - bound: the keys the code binding them sets. Views has at least one key.
 //
 // Returns:
 //   - keymap.Group: the group.

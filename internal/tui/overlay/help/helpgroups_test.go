@@ -78,7 +78,7 @@ func (c boardCovers) Load(
 	return c.cover, nil
 }
 
-// Picture returns no file, since the style test draws cells.
+// Picture returns no file, since the style test draws the covers as cells.
 //
 // Returns:
 //   - []byte: nil.
@@ -89,7 +89,7 @@ func (c boardCovers) Picture(context.Context, source.ArtFetcher, string, string,
 
 // cutRows returns the part of each row inside box.
 //
-// The rows hold one cell per rune.
+// Each row has one cell per rune.
 func cutRows(rows []string, box layout.Rect) []string {
 	cut := make([]string, 0, box.Height)
 
@@ -102,7 +102,8 @@ func cutRows(rows []string, box layout.Rect) []string {
 
 // outsideBox returns the rows with the cells inside box blanked.
 //
-// Two frames then compare by what they show around the box. The rows hold one cell per rune.
+// A test then compares two frames by what they show around the box. Each row has one cell per
+// rune.
 func outsideBox(rows []string, box layout.Rect) []string {
 	out := make([]string, 0, len(rows))
 
@@ -293,7 +294,7 @@ func listsRig(t *testing.T) *rig.Rig {
 // lists in full:
 //   - every group and entry says something.
 //   - no key press is described twice.
-//   - the entries built from the key handling's own values read as the board shows them.
+//   - the entries built from the values of the key handling read as the board shows them.
 func TestHelpGroups(t *testing.T) {
 	t.Parallel()
 
@@ -506,9 +507,9 @@ func TestDrawHelpStyles(t *testing.T) {
 
 // TestDrawHelpCompact covers the overlay at 80x24, inside the compact layout's main panel.
 //
-// The board's three columns are too wide, so they pack closer with a single cell between them.
-// The panel is too short for the whole box. So it leaves out the blank rows, then the mouse line
-// and the close hint's line, and every key shows. The close hint shows in the bottom border.
+// The board's three columns are too wide and pack closer, with one cell between them. The panel
+// is too short for the whole box, which leaves out the blank rows, then the mouse line and the
+// close hint's line. Every key still shows. The close hint shows in the bottom border.
 func TestDrawHelpCompact(t *testing.T) {
 	t.Parallel()
 
@@ -539,7 +540,7 @@ func TestDrawHelpCompact(t *testing.T) {
 	})
 }
 
-// TestHelpKeysReachHandlers covers every key the help overlay names reaching a handler.
+// TestHelpKeysReachHandlers covers each key the help overlay lists reaching a handler.
 //
 // Each key of the global table starts a command or changes the frame. It is pressed on the Albums
 // view of 120x36 with an album under the cursor and gofi keeping favorites and playlists. Esc goes

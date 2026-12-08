@@ -34,7 +34,7 @@ type rig struct {
 	dialog *firstRun
 	// found is what the counts find.
 	found source.FileCount
-	// held is the pick the settings hold.
+	// held is the pick stored in the settings.
 	held theme.Pick
 	// counted records the folders each count asked for, in order.
 	counted [][]string
@@ -64,7 +64,7 @@ var (
 	_ setter = (*rig)(nil)
 )
 
-// errFake is the failure the rig's calls return when a test asks them to fail.
+// errFake is the failure the rig's calls return when a test sets them to fail.
 var errFake = errors.New("fake failure")
 
 // Board values.
@@ -104,7 +104,7 @@ func newRig(t *testing.T) *rig {
 	return r
 }
 
-// CountFiles records the folders and answers with what the rig finds.
+// CountFiles records the folders and returns what the rig finds.
 func (r *rig) CountFiles(_ context.Context, folders []string) (source.FileCount, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -185,8 +185,8 @@ func TestWelcomeControls(t *testing.T) {
 	assert.Equal(t, startControl, d.focused(), "the focus goes round to Start")
 }
 
-// TestWelcomeKept covers the dialog opening on the pick the settings hold, and Skip putting back
-// the pick they hold by then, which a change made elsewhere can have changed.
+// TestWelcomeKept covers the dialog opening on the pick stored in the settings, and Skip putting
+// back the pick stored by then, which a change made elsewhere can have changed.
 func TestWelcomeKept(t *testing.T) {
 	t.Parallel()
 

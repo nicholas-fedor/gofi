@@ -48,7 +48,7 @@ func TestDialogLand(t *testing.T) {
 }
 
 // TestDialogKey covers the focus keys and esc and Cancel closing the dialog. It also covers a
-// paste reaching the path only while it has focus.
+// paste going into the path only while the path has focus.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 

@@ -15,11 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// CloseZone covers the window while the help overlay shows, so any click closes it.
+// CloseZone covers the window while the help overlay shows. Any click then closes the overlay.
 type CloseZone struct{}
 
 // overlay is the help overlay's box, drawn as [box.DrawFitted] fits a dialog to its area. It keeps
-// the arrangement it drew last, which names its blank rows.
+// the arrangement it drew last, which lists its blank rows.
 type overlay struct {
 	// groups are the groups of keys the overlay lists.
 	groups []keymap.Group
@@ -206,8 +206,8 @@ func drawFooter(cv *canvas.Canvas, placed *arrangement, top int, pal *style.Pale
 // board shows it. Text in any theme color turns to the dim color, and the highlighted
 // backgrounds of the cursor row and accent controls turn to surface-alt. The plain backgrounds
 // keep their colors, and so do colors from outside the theme, such as cover art. A theme color
-// can be nil, which is the terminal's default. So text in the Terminal theme's default foreground
-// dims too. Under a theme without a default color, a nil foreground stays as it is. The art
+// can be nil, which is the terminal's default. Text in the Terminal theme's default foreground
+// then dims too. Under a theme without a default color, a nil foreground stays as it is. The art
 // placeholder and the note drawn on it keep their background. They keep it even under a theme
 // whose art placeholder shares the cursor row's color, as the Terminal theme's bright black does.
 //
@@ -229,7 +229,7 @@ func dimmer(pal *style.Palette) func(canvas.Style) canvas.Style {
 	dim, alt, art := th.Color(theme.TextDim), th.Color(theme.SurfaceAlt), th.Color(theme.ArtPlaceholder)
 
 	return func(paint canvas.Style) canvas.Style {
-		// The art placeholder has no text, and only the dim note glyph is drawn on it.
+		// The art placeholder has no text. The dim note glyph is the one thing drawn on it.
 		placeholder := paint.BG == art && (paint.FG == nil || paint.FG == dim)
 
 		if themed[paint.FG] {

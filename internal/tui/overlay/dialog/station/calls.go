@@ -21,7 +21,7 @@ type addedMsg struct {
 	Err error
 	// Owner is the dialog that asked, which alone takes the outcome.
 	Owner any
-	// Gen is the add's number in its dialog.
+	// Gen is the number of the add in its dialog.
 	Gen uint64
 }
 
@@ -58,8 +58,8 @@ var (
 	_ account.Ended = savedMsg{}
 )
 
-// added returns what the Add station dialog's calls reach. The adder adds the station the fields
-// hold, with its genre, its country and its logo as the details known of it.
+// added returns what the Add station dialog's calls reach. The adder adds the station entered in
+// the fields, with its genre, its country and its logo as the details known of it.
 //
 // Parameters:
 //   - adder: adds the station.
@@ -84,8 +84,8 @@ func added(adder adder) *kind.Target {
 }
 
 // edited returns what the Edit station dialog's calls reach. The editor changes the station under
-// its old name to what the fields hold. Its Remove asks for the remove dialog of the station as the
-// dialog opened on it.
+// its old name to what is entered in the fields. Its Remove delivers the ask for the remove dialog
+// of the station as the dialog opened on it.
 //
 // Parameters:
 //   - editor: saves the station.
@@ -150,7 +150,7 @@ func (m savedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
 
-// End returns the add's failure, since an add links no account.
+// End returns the failure of the add, since an add links no account.
 //
 // Returns:
 //   - string: always "".

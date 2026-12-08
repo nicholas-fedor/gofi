@@ -145,9 +145,9 @@ func (l *syncLog) String() string {
 // adders and options applied.
 //
 // The sources more lists follow Zed. Its first run shows when welcome is set, over the local files
-// alone. It is called inside a synctest bubble. A test whose TUI waits on a timer builds accts
-// outside the bubble, since the fake Jellyfin and Plex servers listen on sockets. The bubble's clock
-// then moves while they wait.
+// alone. It is called inside a synctest bubble. A test whose TUI waits on a timer builds the fake
+// sign-ins outside the bubble, since the fake Jellyfin and Plex servers listen on sockets. The
+// bubble's clock then moves while they wait.
 //
 // Parameters:
 //   - t: the test.
@@ -211,7 +211,7 @@ func newFlowRig(
 // newSetup returns a music library that finds the first run board's 8,412 audio files in any
 // folders.
 //
-// It keeps and scans every folder. It holds no music folders.
+// It keeps and scans every folder. Its list of music folders is empty.
 //
 // Parameters:
 //   - t: the test.
@@ -230,10 +230,10 @@ func newSetup(t *testing.T) *mocks.MockFolderScanner {
 	return lib
 }
 
-// openFlow hands the TUI msg and delivers the asks its commands make until the frame changes.
+// openFlow gives the TUI a message and delivers the asks its commands make until the frame changes.
 //
 // The asks include the secrets gate's. The frame changes once a dialog shows. The dialog's own
-// calls are left unrun.
+// calls are not run.
 //
 // Parameters:
 //   - r: the rig.
@@ -601,12 +601,12 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 
 // TestWithSecretsFails covers the failures of the secrets store before a flow opens.
 //
-// A keyring that cannot be reached opens the No keyring available dialog in the place of the flow
-// that waits. Any other failure is logged and opens the flow to say why.
+// An unavailable keyring opens the No keyring available dialog in the place of the flow that
+// waits. Any other failure is logged and opens the flow to say why.
 //
-// A retry checks the keyring again, and while it stays out of reach the dialog opens again with the
-// retry picked. Once the keyring answers, Continue on the retry opens the flow the dialog waits
-// for. A skip opens nothing.
+// A retry checks the keyring again, and while the keyring is still unavailable the dialog opens
+// again with the retry picked. Once the keyring is available, Continue on the retry opens the flow
+// the dialog waits for. A skip opens nothing.
 func TestWithSecretsFails(t *testing.T) {
 	t.Parallel()
 
@@ -639,7 +639,7 @@ func TestWithSecretsFails(t *testing.T) {
 		fr.Send(gated(jellyfin))
 		require.Contains(t, fr.Frame(), keyringTitle)
 
-		// Two tabs pick the skip, and enter carries it out.
+		// Pressing tab twice picks the skip, and enter carries it out.
 		fr.Press("tab", "tab", "enter")
 		assert.Equal(t, before, fr.Frame())
 
@@ -713,7 +713,7 @@ func TestOpenFlowsWithout(t *testing.T) {
 	})
 }
 
-// TestAddedServerTested covers a server added through a flow being tested at once, so its card
+// TestAddedServerTested covers a server added through a flow being tested at once. Its card then
 // shows whether it works rather than that it was not checked.
 func TestAddedServerTested(t *testing.T) {
 	t.Parallel()
@@ -781,7 +781,7 @@ func withYouTube(adder *accountstest.YouTube) flowOption {
 	}
 }
 
-// youTubeMode returns the ways to reach the account a YouTube dialog's form shows checked, as its
+// youTubeMode returns the ways of signing in that a YouTube dialog's form shows checked, as its
 // rows' check boxes draw them.
 //
 // Parameters:
@@ -811,8 +811,8 @@ func youTubeMode(shown string) accountstest.Ways {
 // TestYouTubeFitsCompact covers the dialog in the compact layout at 80x24, whose 15 rows are
 // shorter than it.
 //
-// The dialog leaves out its blank rows first, as in a short area of the full layout. So the status
-// line, every way, the fields and the buttons of the form still show inside its borders.
+// The dialog leaves out its blank rows first, as in a short area of the full layout. The status
+// line, every way, the fields and the buttons of the form then still show inside its borders.
 func TestYouTubeFitsCompact(t *testing.T) {
 	t.Parallel()
 
@@ -880,7 +880,8 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 func TestYouTubeSignInFlow(t *testing.T) {
 	t.Parallel()
 
-	// The fake servers listen outside the bubble, so its clock moves while the sign-in polls Google.
+	// The fake servers listen outside the bubble. Its clock then moves while the sign-in polls
+	// Google.
 	accts := accountstest.NewAccounts(t)
 
 	synctest.Test(t, func(t *testing.T) {
@@ -1049,8 +1050,8 @@ func TestReopenAccount(t *testing.T) {
 // sources.
 //
 // It is tested at once and listed again while it is active. A failed sign-in is logged. The new
-// connection carries an error, so its listing fails without a server. The commands are not run,
-// since the toasts of the servers that need signing in wait on timers.
+// connection is of a server that could not be built, and its listing fails without a server. The
+// commands are not run, since the toasts of the servers that need signing in wait on timers.
 func TestRelinkedServer(t *testing.T) {
 	t.Parallel()
 

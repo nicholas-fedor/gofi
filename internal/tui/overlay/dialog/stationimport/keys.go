@@ -111,8 +111,8 @@ func (d *importDialog) step(key string) {
 	d.pos.Offset = paging.Scrolled(d.pos.Offset, d.pos.Cursor, listRows, len(d.entries))
 }
 
-// press presses the control in focus. The File field reads the playlist. The stations and Import
-// import the checked ones. Cancel closes the dialog.
+// press presses the control in focus. The File field reads the playlist. The stations list and the
+// Import button each import the checked stations. Cancel closes the dialog.
 //
 // Returns:
 //   - tea.Cmd: the call the control starts, or nil.

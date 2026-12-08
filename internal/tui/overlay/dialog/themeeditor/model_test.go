@@ -60,8 +60,8 @@ func editorBoard(t *testing.T, accent string) *editor {
 }
 
 // TestNew covers the editors New and NewEdit return:
-//   - the editor of a copy is named after the theme it copies, with the token list in focus on bg
-//     and its color in the hex field.
+//   - the editor of a copy is named after the theme it copies, with the token list in focus on
+//     "bg" and its color in the hex field.
 //   - the Terminal theme's copy offers Auto too.
 //   - the editor of a theme the user saved keeps its ID and name. It leaves the theme out of the
 //     themes the name must not take.

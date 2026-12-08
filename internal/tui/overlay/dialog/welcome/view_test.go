@@ -94,10 +94,10 @@ func TestWelcomeDrawFocus(t *testing.T) {
 	}
 }
 
-// TestDialogGapsAreBlank covers every row the dialog names among its gaps holding nothing inside
-// its border, as its board shows it, with a second folder and with the focus on Skip.
+// TestDialogGapsAreBlank covers each row the dialog lists among its gaps being blank inside its
+// border, as its board shows it, with a second folder and with the focus on Skip.
 //
-// So leaving the row out of a short area loses nothing.
+// Leaving such a row out of a short area then loses nothing.
 func TestDialogGapsAreBlank(t *testing.T) {
 	t.Parallel()
 

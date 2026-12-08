@@ -29,7 +29,7 @@ type fakeDialog struct {
 	width, height int
 }
 
-// The fake is a Dialog, so the tests exercise what the TUI drives an open dialog through.
+// The fake is a Dialog. The tests call the methods the TUI calls on an open dialog.
 var _ Dialog = (*fakeDialog)(nil)
 
 // Draw draws the box, with each row's number at its left inside the border.

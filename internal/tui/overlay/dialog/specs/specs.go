@@ -78,7 +78,7 @@ type Deps struct {
 	Apply func(name, mode string)
 	// KeepTheme keeps a pick in Settings.
 	KeepTheme func(pick theme.Pick) tea.Cmd
-	// Kept returns the pick the settings hold.
+	// Kept returns the pick stored in the settings.
 	Kept func() theme.Pick
 	// History counts the plays gofi heard, which the Details dialog shows, or is nil.
 	History *history.Log
@@ -100,14 +100,14 @@ type Deps struct {
 // Returns:
 //   - []dialog.Spec: the specs.
 func List(deps *Deps) []dialog.Spec {
-	// A nil library must reach the spec as no library at all.
+	// The spec must receive a nil library as no library at all.
 	var names playlistname.Library
 
 	if deps.Playlists != nil {
 		names = deps.Playlists
 	}
 
-	// A nil editor must reach the specs as no stations at all.
+	// The specs must receive a nil editor as no stations at all.
 	var kept stationdialog.Stations
 
 	var imports stationimport.Importer
@@ -116,7 +116,7 @@ func List(deps *Deps) []dialog.Spec {
 		kept, imports = deps.Stations, deps.Stations
 	}
 
-	// A nil history or source list must reach the Details dialog as none at all.
+	// The Details dialog must receive a nil history or source list as none at all.
 	counts := detailsdialog.Deps{History: nil, Sources: nil}
 
 	if deps.History != nil {

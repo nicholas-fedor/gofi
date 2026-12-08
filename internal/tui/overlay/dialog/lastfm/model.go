@@ -56,8 +56,8 @@ const (
 // newDialog returns the Link Last.fm dialog, which the account dialog runs, with empty fields and
 // the focus on the API key.
 //
-// The dialog asks for the user's own API key and shared secret, masked. Its Continue starts the
-// sign-in, and a refused API account goes back to the form to say why, with its fields empty
+// The dialog has fields for the user's own API key and shared secret, masked. Its Continue starts
+// the sign-in, and a refused API account goes back to the form to say why, with its fields empty
 // again. The API account leaves its fields as the sign-in starts. The page where the user allows
 // gofi then shows while the sign-in waits, with Copy link. The account linked shows with Done, and
 // the Settings view reads the links again. The dialog stays inside the sign-in's flow until the
@@ -77,10 +77,13 @@ func newDialog(deps lastfmDeps) *account.Dialog {
 	}, declared())
 }
 
-// declared returns the declaration of the Link Last.fm dialog: the line that names the page that
-// creates an API account, the API key and the shared secret, masked, and Continue. The sign-in
-// then waits for the user to allow gofi on Last.fm's page, and the dialog names the account it
-// linked.
+// declared returns the declaration of the Link Last.fm dialog:
+//   - the line with the page that creates an API account.
+//   - the API key and the shared secret, masked.
+//   - Continue.
+//
+// The sign-in then waits for the user to allow gofi on Last.fm's page, and the dialog shows the
+// account it linked.
 //
 // Returns:
 //   - kind.Kind: the declaration.

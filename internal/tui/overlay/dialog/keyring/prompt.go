@@ -20,7 +20,7 @@ import (
 type passphrasePrompt struct {
 	// ctx bounds the prompts, since the TUI runs the prompt without a context of its own.
 	ctx context.Context //nolint:containedctx // The TUI's commands take no context.
-	// keep creates or unlocks the file with the passphrase ask asks for.
+	// keep creates or unlocks the file with the passphrase its asker prompts for.
 	keep func(ctx context.Context, ask secrets.Asker) error
 	// in is the terminal's input.
 	in io.Reader
@@ -36,7 +36,7 @@ const promptAttempts = 3
 //
 // Parameters:
 //   - ctx: bounds the prompts.
-//   - keep: creates or unlocks the file with the passphrase it is given a way to ask for.
+//   - keep: creates or unlocks the file with the passphrase its asker prompts for.
 //
 // Returns:
 //   - *passphrasePrompt: the prompt.

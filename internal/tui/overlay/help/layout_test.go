@@ -25,7 +25,7 @@ func boardArea() layout.Rect {
 
 // TestFit covers how the overlay fits its area:
 //   - the board's spacing where it fits.
-//   - packed columns, and packed columns a single cell apart.
+//   - packed columns, and packed columns one cell apart.
 //   - fewer columns.
 //   - a box cut to a short or narrow area.
 //   - centering in an area that does not start at the corner.

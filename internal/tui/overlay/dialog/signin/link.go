@@ -16,13 +16,13 @@ import (
 const (
 	// LinkWidth is the width of a link dialog, borders included.
 	LinkWidth = 64
-	// linkIntroRows is how far a link dialog's form sits below where a form starts: the line
-	// that names the page to visit, and a blank row.
+	// linkIntroRows is how far below a form's usual start a link dialog's form starts. The rows
+	// between are the line that gives the page to visit and a blank row.
 	linkIntroRows = 2
 )
 
-// DrawLinkIntro draws the line of a dialog that names the page to visit. The page shows in the
-// accent, bold and underlined, as the Link Plex dialog draws its page.
+// DrawLinkIntro draws the intro line of a dialog, which gives the page to visit. The page shows
+// in the accent, bold and underlined, as the Link Plex dialog draws its page.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -66,8 +66,8 @@ func DrawLinkForm(cv *canvas.Canvas, rect *layout.Rect, fields []form.Field, sta
 }
 
 // LinkFormGaps returns the blank rows of a link dialog in the order a short area leaves them
-// out. The form's own come first: the one below the top border and the others below the intro
-// line. Then comes the row below the intro line.
+// out. The blank rows of the form come first. They are the one below the top border and the
+// others, which are below the intro line. The row below the intro line comes last.
 //
 // Parameters:
 //   - fields: the number of fields.
@@ -85,7 +85,7 @@ func LinkFormGaps(fields int) []int {
 	return append(gaps, form.Top+1)
 }
 
-// LinkFormHeight returns the height of a link dialog's form with a given number of fields.
+// LinkFormHeight returns the height of a link dialog's form for its number of fields.
 //
 // Parameters:
 //   - fields: the number of fields.

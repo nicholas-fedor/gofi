@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestTitle covers the title of a dialog that signs in to a source again, which names the
-// source.
+// TestTitle covers the title of a dialog that signs in to a source again, which includes the
+// source's name.
 func TestTitle(t *testing.T) {
 	t.Parallel()
 

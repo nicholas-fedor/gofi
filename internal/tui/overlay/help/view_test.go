@@ -47,7 +47,7 @@ func terminalPalette(t *testing.T) *style.Palette {
 }
 
 // outsideArea returns the cells of a plain canvas that lie outside an area, row by row. The
-// canvas holds one cell per rune.
+// canvas has one cell per rune.
 func outsideArea(plain string, area *layout.Rect) string {
 	var out strings.Builder
 

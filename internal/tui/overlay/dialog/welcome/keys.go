@@ -90,7 +90,7 @@ func (d *firstRun) edit(key, text string) tea.Cmd {
 //   - add folder adds an empty folder below the last and focuses it.
 //   - the theme picker picks the next theme.
 //   - an appearance picks itself.
-//   - the server buttons ask for their dialogs over this one.
+//   - the server buttons open their dialogs over this one.
 //   - Skip and Start close the dialog.
 //
 // Returns:
@@ -118,7 +118,7 @@ func (d *firstRun) press() (tea.Cmd, bool) {
 	case startControl:
 		return d.start(), true
 	default:
-		// The server buttons ask for their dialogs above.
+		// The server buttons are handled above.
 	}
 
 	return nil, false

@@ -115,8 +115,8 @@ func (d *editor) setValue(value string) bool {
 	return true
 }
 
-// syncHex puts the color of the token under the cursor in the hex field, dropping what the
-// field held.
+// syncHex puts the color of the token under the cursor in the hex field, in place of the field's
+// text.
 func (d *editor) syncHex() {
 	d.hex = form.NewInput(d.values[d.token()])
 }
@@ -159,13 +159,13 @@ func (d *editor) renamed() {
 }
 
 // contrastStatus returns the status line of the contrast check. The line says readable, or hard
-// to read with how many pairs fall short. It also returns the pairs below the contrast policy,
+// to read with the number of pairs below the contrast policy. It also returns those pairs,
 // joined by a dot, for the line below it. A refused or failed save shows its own status line,
 // with no pairs, until the next edit.
 //
 // Returns:
 //   - form.Status: the status line.
-//   - string: the pairs, such as accent on bg 1.8 < 4.5:1, or "".
+//   - string: the pairs, such as "accent on bg 1.8 < 4.5:1", or "".
 func (d *editor) contrastStatus() (form.Status, string) {
 	if d.status.Tone != form.ToneNone {
 		return d.status, ""
@@ -190,7 +190,7 @@ func (d *editor) contrastStatus() (form.Status, string) {
 //   - tok: the token.
 //
 // Returns:
-//   - bool: whether the token is in a pair that falls short.
+//   - bool: whether the token is in such a pair.
 func (d *editor) failing(tok theme.Token) bool {
 	for _, rule := range theme.Unmet(d.draft) {
 		if rule.FG == tok {

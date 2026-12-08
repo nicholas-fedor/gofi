@@ -19,8 +19,10 @@ import (
 )
 
 // TestSpec covers the import's ask, which opens nothing while gofi keeps no stations here, and its
-// outcome: the stations it added tell of the change with a toast that counts them, a failure asks
-// for its log, and an import that added nothing asks for nothing more.
+// outcome:
+//   - the stations it added tell of the change with a toast that counts them.
+//   - a failure is logged.
+//   - an import that added nothing starts nothing more.
 func TestSpec(t *testing.T) {
 	t.Parallel()
 

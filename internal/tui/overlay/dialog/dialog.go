@@ -31,7 +31,7 @@ type Dialog interface {
 	Click(at int) (tea.Cmd, bool)
 	// Paste puts pasted text into the field in focus and returns the command it starts.
 	Paste(text string) tea.Cmd
-	// Release drops what the dialog holds that must not outlive it, such as a password.
+	// Release drops the values that must not remain after the dialog closes, such as a password.
 	Release()
 }
 
@@ -63,7 +63,7 @@ type Drafter interface {
 	Changed() bool
 }
 
-// Tagged is a dialog whose zones carry tags of its own, such as the theme editor's
+// Tagged is a dialog whose zones have tags of its own, such as the theme editor's
 // [EditorZone]s, which it takes the clicks on.
 type Tagged interface {
 	// ClickTag takes a click on a zone, and reports whether the dialog closed and whether the zone
@@ -87,15 +87,15 @@ type Scroller interface {
 // Hoverer is a dialog with a menu that follows the pointer, such as the browser picker's menu of
 // Add YouTube.
 type Hoverer interface {
-	// MenuOpen reports whether the dialog shows an open menu. While it does, the TUI asks the
-	// terminal to report every move of the pointer.
+	// MenuOpen reports whether the dialog shows an open menu. While it does, the TUI has the
+	// terminal report every move of the pointer.
 	MenuOpen() bool
 	// Hover puts the open menu's cursor on its entry at a place in the focus order. Any other
 	// place leaves the cursor where it is.
 	Hover(at int)
 }
 
-// Outcome is the outcome of one of a dialog's calls, which names the dialog and the call.
+// Outcome is the outcome of one of a dialog's calls, which identifies the dialog and the call.
 type Outcome interface {
 	// Call returns the dialog that asked and the call's number in it.
 	Call() (any, uint64)
@@ -103,7 +103,7 @@ type Outcome interface {
 
 // Spec is how the TUI opens a dialog package's dialogs and takes in their outcomes.
 //
-// Each dialog package owns the specs of its dialogs, and the TUI lists them.
+// Each dialog package defines the specs of its dialogs, and the TUI lists them.
 type Spec struct {
 	// Open opens the dialog a view's ask names, over the runtime. It reports false for a message
 	// that is no ask of it, and may answer an ask with no dialog, such as one for a library gofi

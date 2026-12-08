@@ -89,7 +89,7 @@ func TestSavedStatus(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, savedStatus(errors.New("disk full")))
 }
 
-// TestSavedMsgCall covers a save naming the editor that asked and the save's number.
+// TestSavedMsgCall covers a save returning the editor that asked and the save's number.
 func TestSavedMsgCall(t *testing.T) {
 	t.Parallel()
 

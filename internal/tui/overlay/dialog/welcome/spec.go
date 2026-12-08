@@ -15,8 +15,8 @@ import (
 // dismissFailedCopy says the first run's dismissal was not recorded, in the log.
 const dismissFailedCopy = "could not keep the first run dismissed"
 
-// DepsFor returns the first run's deps over base, which keep its dismissal and its theme in the
-// settings given.
+// DepsFor returns the first run's dependencies over a base, which keep its dismissal and its theme
+// in the settings passed in.
 //
 // Without settings, the first run keeps them for the session only, so it neither writes the
 // dismissal nor keeps the theme.
@@ -27,7 +27,7 @@ const dismissFailedCopy = "could not keep the first run dismissed"
 //   - keep: keeps a pick in kept.
 //
 // Returns:
-//   - *Deps: the deps.
+//   - *Deps: the dependencies.
 func DepsFor(base Deps, kept *settings.Settings, keep func(pick theme.Pick) tea.Cmd) *Deps {
 	deps := base
 

@@ -21,9 +21,9 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestNew covers the dialog as it opens: its field empty and in focus, no file read and no
-// status line. A message that is no outcome of its own is left alone, and its release drops
-// nothing.
+// TestNew covers the dialog as it opens, with its field empty and in focus, before a file is read
+// or a status line shows. A message that is no outcome of its own is left alone, and its release
+// drops nothing.
 func TestNew(t *testing.T) {
 	t.Parallel()
 

@@ -300,7 +300,7 @@ func (d *editor) tokenLook(at int, pal *style.Palette) tokenLook {
 }
 
 // drawDetail draws the token under the cursor: its name, the hex field of its color, and the R,
-// G and B steppers of its channels. A color the terminal sets has no channels, so its steppers
+// G and B steppers of its channels. A color the terminal sets has no channels, and its steppers
 // show no value.
 //
 // Parameters:

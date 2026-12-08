@@ -109,7 +109,7 @@ func (d *importTheme) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 // Returns:
 //   - []int: the rows, counted from the top border.
 func (d *importTheme) Gaps() []int {
-	// The line of the colors changed sits below the status line. Two rows lie between it and the
+	// The line of the colors changed is below the status line, with two rows between it and the
 	// buttons.
 	changes := statusRow + 1
 	buttons := boxHeight - form.ButtonsToBottom - 1

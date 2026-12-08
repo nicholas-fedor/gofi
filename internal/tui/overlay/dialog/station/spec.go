@@ -21,10 +21,10 @@ type Stations interface {
 // removeFailedTitle reports a station that could not be removed. No board shows it.
 const removeFailedTitle = "Could not remove station"
 
-// Spec returns the spec of the station dialogs a view asks for, and of their outcomes, whether the
+// Spec returns the spec of the station dialogs a view requests, and of their outcomes, whether the
 // dialog still shows or not:
 //   - the Add station and Edit station dialogs, and the question before a station is removed, which
-//     the Edit station dialog asks for. They open nothing while gofi keeps no stations here.
+//     opens from the Edit station dialog. They open nothing while gofi keeps no stations here.
 //   - an add or a save that went through, and a removal either way, which tell the views the
 //     stations changed.
 //   - a failed add or save, which is logged while the dialog says why, and a failed removal,

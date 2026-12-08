@@ -25,7 +25,7 @@ type nameDeps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// nameDialog is a dialog with one Name field, which names one of gofi's own playlists.
+// nameDialog is a dialog with one Name field, for the name of one of gofi's own playlists.
 //
 // The New playlist dialog creates the playlist, and the Rename playlist dialog renames it. It shows
 // over the main panel, as the Playlists boards place it.

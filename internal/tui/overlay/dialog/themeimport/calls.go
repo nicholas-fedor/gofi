@@ -36,7 +36,7 @@ type readMsg struct {
 	gen uint64
 }
 
-// The dialog's calls name the dialog that asked.
+// The dialog's calls identify the dialog that asked.
 var (
 	_ dialog.Outcome = tickMsg{}
 	_ dialog.Outcome = readMsg{}

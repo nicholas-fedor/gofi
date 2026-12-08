@@ -103,8 +103,8 @@ func TestWelcomeStartEmpty(t *testing.T) {
 }
 
 // TestWelcomeStartFails covers Start whose keep of the folders fails, which scans nothing and
-// delivers the failure as the scan's, and whose record of the dismissal fails, which names the
-// setting.
+// delivers the failure as the scan's. It also covers Start whose record of the dismissal fails,
+// whose error includes the setting's key.
 func TestWelcomeStartFails(t *testing.T) {
 	t.Parallel()
 

@@ -5,6 +5,6 @@
 // link the scrobbling services. The source dialogs are those that add or edit a source and those
 // that sign in to one again. What they share is:
 //   - the sign-in code in its box.
-//   - the line that names the page to visit, and the form of a link dialog below it.
+//   - the line that gives the page to visit, and the form of a link dialog below it.
 //   - their copy.
 package signin

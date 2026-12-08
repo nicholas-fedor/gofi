@@ -85,11 +85,11 @@ func TestDialogGaps(t *testing.T) {
 	assert.Equal(t, []int{buttons - 1, 1, chooseRow + 1, 13, 7, 10, buttons + 1}, board().Gaps())
 }
 
-// TestDialogGapsAreBlank covers every row the dialog names among its gaps holding nothing inside
-// its border, as its board shows it and with the focus on Continue and the encrypted file still
+// TestDialogGapsAreBlank covers each row the dialog lists among its gaps being blank inside its
+// border, as its board shows it and with the focus on Continue and the encrypted file still
 // chosen, as shift+tab leaves it.
 //
-// So leaving the row out of a short area loses nothing.
+// Leaving such a row out of a short area then loses nothing.
 func TestDialogGapsAreBlank(t *testing.T) {
 	t.Parallel()
 

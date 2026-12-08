@@ -11,7 +11,7 @@ import (
 )
 
 // Key handles a key press:
-//   - the focus keys pick a choice as the focus lands on it.
+//   - the focus keys pick a choice as the focus moves onto it.
 //   - enter presses the control in focus.
 //   - esc skips the flow.
 //
@@ -44,11 +44,11 @@ func (d *noKeyring[F]) Key(key, _ string) (tea.Cmd, bool) {
 //   - tea.Cmd: nil.
 func (d *noKeyring[F]) Paste(string) tea.Cmd { return nil }
 
-// press presses the control in focus. The gofi doctor button asks the TUI to copy the command that
-// checks the keyring. A choice or Continue closes the dialog and asks the TUI to carry out the choice.
+// press presses the control in focus. The "gofi doctor" button has the TUI copy the command that
+// checks the keyring. A choice or Continue closes the dialog and has the TUI carry out the choice.
 //
 // Returns:
-//   - tea.Cmd: the ask to copy, or the command that asks the TUI to carry out the choice.
+//   - tea.Cmd: the ask to copy, or the command that delivers the choice for the TUI to carry out.
 //   - bool: whether the dialog closed.
 func (d *noKeyring[F]) press() (tea.Cmd, bool) {
 	if d.focus.At == doctorControl {

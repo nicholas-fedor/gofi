@@ -144,8 +144,8 @@ func TestDialogKeyAdd(t *testing.T) {
 	assert.Equal(t, "fr", setup.Details[0].Country)
 }
 
-// TestDialogKeyURLEnter covers enter in the Stream URL field adding the station with no genre and
-// no country, as in the first run.
+// TestDialogKeyURLEnter covers enter in the Stream URL field adding the station with its genre and
+// its country empty, as in the first run.
 func TestDialogKeyURLEnter(t *testing.T) {
 	t.Parallel()
 

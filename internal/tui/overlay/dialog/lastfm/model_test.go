@@ -25,7 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// errFake is a failure the tests hand the linker.
+// errFake is a failure the tests give the linker.
 var errFake = errors.New("fake failure")
 
 // deps returns the dialog's dependencies over linker, with its calls run at once under the

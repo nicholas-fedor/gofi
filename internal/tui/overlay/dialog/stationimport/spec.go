@@ -20,7 +20,7 @@ const (
 	importedCopy = " added"
 )
 
-// Spec returns the spec of the Import M3U/PLS dialog a view asks for, which opens nothing while gofi
+// Spec returns the spec of the Import M3U/PLS dialog a view requests, which opens nothing while gofi
 // keeps no stations here, and of its outcome, whether the dialog still shows or not. The stations
 // an import added tell the views the stations changed, and a toast counts them. A failure is
 // logged, and the dialog says why.

@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// The save of a theme names the editor that asked.
+// The save of a theme identifies the editor that asked.
 var _ dialog.Outcome = ask.ThemeSavedMsg{}
 
 // save saves the theme, even one below the contrast policy, unless a save runs already. A new

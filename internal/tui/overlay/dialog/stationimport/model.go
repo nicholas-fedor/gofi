@@ -33,10 +33,10 @@ type importDeps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// importDialog is the Import M3U/PLS dialog, which the Radio view's i opens.
+// importDialog is the Import M3U/PLS dialog, which "i" opens in the Radio view.
 //
-// It shows the playlist's path, then the stations it holds, each with a check box. Cancel and Import
-// follow. The stations the Radio view lists already are marked and left unchecked.
+// It shows the playlist's path, then the stations in the playlist, each with a check box. Cancel
+// and Import follow. The stations the Radio view lists already are marked and left unchecked.
 //
 // An importDialog holds no lock, so only the update loop may use it. Its calls run outside the
 // loop and hand their outcomes back as messages for land.
@@ -98,13 +98,13 @@ const (
 	readingCopy = "Reading…"
 	// importingCopy is the status line while the stations are added.
 	importingCopy = "Importing…"
-	// fileMissingCopy is the status line of a path that names no file.
+	// fileMissingCopy is the status line of a path where no file exists.
 	fileMissingCopy = "File not found"
 	// noneCheckedCopy is the status line of an import with no station checked.
 	noneCheckedCopy = "Check a station to import"
 )
 
-// The Import dialog is an open dialog that names its blank rows and moves through its stations
+// The Import dialog is an open dialog that lists its blank rows and moves through its stations
 // with the wheel.
 var (
 	_ dialog.Dialog   = (*importDialog)(nil)
@@ -180,5 +180,5 @@ func (d *importDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// Release drops nothing, since the dialog holds no secret.
+// Release drops nothing, since the dialog has no secret.
 func (d *importDialog) Release() {}

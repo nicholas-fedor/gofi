@@ -53,7 +53,7 @@ func drawnEditor(t *testing.T, editor *editor, rows int) *canvas.Canvas {
 
 // TestThemeEditorFits covers a window too short for the whole editor leaving out its blank rows
 // in order, down to 19 rows. The order is the one above the key line, the one below the top
-// border, the one below the token list and the one below the key line. So the editor fits the
+// border, the one below the token list and the one below the key line. The editor then fits the
 // shortest full layout with every control.
 func TestThemeEditorFits(t *testing.T) {
 	t.Parallel()

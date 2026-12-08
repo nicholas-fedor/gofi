@@ -17,8 +17,8 @@ import (
 // folderDeps is what the Add folder dialog calls outside itself.
 type folderDeps struct {
 	// Check resolves the path the user gave as the music folders setting stores it. It fails
-	// unless the path names a folder that is there, as [settings.ExpandFolder] does. It runs
-	// outside the update loop.
+	// unless a folder exists at the path, as [settings.ExpandFolder] does. It runs outside the
+	// update loop.
 	Check func(path string) (string, error)
 	// Keep adds a folder that is there to the music folders.
 	Keep func(root string) tea.Cmd
@@ -28,7 +28,7 @@ type folderDeps struct {
 
 // folderDialog is the Add folder dialog of the Settings view's Library section.
 //
-// It asks for a path to add to the music folders, which must name a folder that is there.
+// It asks for a path to add to the music folders, and a folder must exist at that path.
 //
 // A folderDialog holds no lock, so only the update loop may use it. Its check runs outside the loop
 // and hands its outcome back as a message for Land.
@@ -55,7 +55,7 @@ const (
 	addCopy = "Add"
 )
 
-// The Add folder dialog is an open dialog that names its blank rows.
+// The Add folder dialog is an open dialog that lists its blank rows.
 var (
 	_ dialog.Dialog = (*folderDialog)(nil)
 	_ box.GapLister = (*folderDialog)(nil)
@@ -77,7 +77,7 @@ func newDialog(deps folderDeps) *folderDialog {
 }
 
 // Land takes in the check of the path. A folder that is there joins the music folders, and the
-// dialog closes. Any other path says it names no folder.
+// dialog closes. For any other path the status line says "Folder not found".
 //
 // Parameters:
 //   - msg: the message.

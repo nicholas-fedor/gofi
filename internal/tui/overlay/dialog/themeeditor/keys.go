@@ -158,7 +158,7 @@ func (d *editor) listKey(key string) {
 	case keymap.Enter:
 		d.focusOn(hexControl)
 	default:
-		// No other key moves in the list.
+		// The list ignores the other keys.
 	}
 }
 
@@ -178,7 +178,7 @@ func (d *editor) modeKey(key string) {
 	case keymap.Enter:
 		d.focusOn(listControl)
 	default:
-		// No other key changes the choice.
+		// The other keys leave the choice as it is.
 	}
 }
 

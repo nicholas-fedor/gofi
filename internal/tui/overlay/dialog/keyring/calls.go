@@ -25,7 +25,7 @@ type Keeper interface {
 	KeepSecretsFile(ctx context.Context, asker secrets.Asker) error
 }
 
-// Deps is what the secrets gate reaches.
+// Deps is what the secrets gate runs with.
 type Deps struct {
 	// Keeper opens the store, or is nil for a TUI with nothing to open it with, whose flows open
 	// at once.
@@ -124,7 +124,7 @@ func (d Deps) checked(rt *dialog.Runtime, msg *checkedMsg) tea.Cmd {
 	}
 }
 
-// gate checks the store for an ask, or takes the failure the ask carries as the check's.
+// gate checks the store for an ask, or takes the failure the ask came with as the check's.
 //
 // Parameters:
 //   - rt: runs the check.

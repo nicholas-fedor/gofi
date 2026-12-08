@@ -90,11 +90,12 @@ func TestReadStatus(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Hard to read · 1 pair below the contrast policy", Tone: form.ToneFailed}, readStatus(imported))
 }
 
-// TestDialogGapsAreBlank covers every row the dialog names among its gaps holding nothing inside
-// its border, before a file is read and as its board shows it.
+// TestDialogGapsAreBlank covers each row the dialog lists among its gaps being blank inside its
+// border, before a file is read and as its board shows it. Leaving such a row out of a short area
+// then loses nothing.
 //
 // The board's dialog gets there through the keys a user would give it. The file is named and read,
-// with the field in focus. So leaving the row out of a short area loses nothing.
+// with the field in focus.
 func TestDialogGapsAreBlank(t *testing.T) {
 	t.Parallel()
 

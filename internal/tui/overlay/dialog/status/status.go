@@ -16,7 +16,7 @@ import (
 
 // Status lines the dialogs share.
 const (
-	// MissingCopy starts the status line that names a field left empty.
+	// MissingCopy starts the status line of a field left empty.
 	MissingCopy = "Enter the "
 	// NameWhatCopy names a Name field in the status line of a field left empty.
 	NameWhatCopy = "name"
@@ -33,7 +33,7 @@ const (
 	CodeExpiredCopy = "The code expired"
 	// NameTakenCopy is the status line of a name another source, playlist or theme has.
 	NameTakenCopy = "That name is taken"
-	// FolderMissingCopy is the status line of a path that names no folder that is there.
+	// FolderMissingCopy is the status line of a path where no folder exists.
 	FolderMissingCopy = "Folder not found"
 )
 
@@ -70,8 +70,8 @@ const (
 )
 
 // Failed returns the status line of a failed call. The failures gofi knows show in the dialogs'
-// own words. Any other shows the error's text with its first letter in capitals. Errors never
-// carry a password or a token, because the clients redact the addresses they report.
+// own words. Any other shows the error's text with its first letter in capitals. An error's text
+// never includes a password or a token, because the clients redact the addresses they report.
 //
 // Parameters:
 //   - err: the failure.
@@ -105,7 +105,7 @@ func Failed(err error) form.Status {
 }
 
 // editFailure returns the status line of an edit the sources refused, in the edit dialogs' own
-// words. It names these refusals:
+// words. It has words for these refusals:
 //   - a name another source has or that gofi keeps.
 //   - a name outside the allowed form.
 //   - an address that is not http or https.
@@ -140,7 +140,7 @@ func editFailure(err error) (string, bool) {
 // "Hard to read · 2 pairs below the contrast policy".
 //
 // Parameters:
-//   - pairs: how many pairs fall short of the policy.
+//   - pairs: how many pairs are below the policy.
 //
 // Returns:
 //   - form.Status: the status line.

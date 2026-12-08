@@ -64,8 +64,8 @@ func TestSubmit(t *testing.T) {
 	assert.Equal(t, removeAskMsg{station: ntsRadio()}, edit.Remove())
 }
 
-// TestCalls covers the add and the save of a station naming the dialog that asked and the
-// call's number, so the dialog takes in its current call alone. Each ends the call with its
+// TestCalls covers the add and the save of a station returning the dialog that asked and the
+// call's number. The dialog then takes in its current call alone. Each ends the call with its
 // failure and links no account.
 func TestCalls(t *testing.T) {
 	t.Parallel()

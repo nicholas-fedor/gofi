@@ -43,13 +43,13 @@ type Setup interface {
 
 // setter writes a setting, such as ui.first_run once the first run is dismissed.
 type setter interface {
-	// Set validates args for key and stores the result.
+	// Set validates the arguments for a key and stores the result.
 	Set(ctx context.Context, key string, args []string) (settings.Value, error)
 }
 
 // Deps is what the Welcome dialog counts, previews and keeps with outside itself.
 type Deps struct {
-	// Setup counts, keeps and scans the music folders. Without one, no first run shows.
+	// Setup counts, keeps and scans the music folders. The first run does not show without one.
 	Setup Setup
 	// Settings records that the first run was dismissed, or is nil to dismiss it for the session
 	// only.
@@ -60,9 +60,9 @@ type Deps struct {
 	Resolve func(pick theme.Pick) (*theme.Theme, bool)
 	// KeepTheme keeps a pick in the settings, or is nil to keep it for the session only.
 	KeepTheme func(pick theme.Pick) tea.Cmd
-	// Kept returns the pick the settings hold, which the dialog opens on and Skip puts back.
+	// Kept returns the pick stored in the settings, which the dialog opens on and Skip puts back.
 	Kept func() theme.Pick
-	// Folder is the folder the first field holds, such as ~/Music, or "".
+	// Folder is the folder the first field starts with, such as ~/Music, or "".
 	Folder string
 }
 
@@ -120,14 +120,14 @@ const (
 	startControl
 )
 
-// The Welcome dialog is a dialog that names its blank rows, so a short area leaves those out first.
+// The Welcome dialog is a dialog that lists its blank rows. A short area leaves those out first.
 var (
 	_ dialog.Dialog = (*firstRun)(nil)
 	_ box.GapLister = (*firstRun)(nil)
 )
 
-// newFirstRun returns the Welcome dialog with the focus on the first folder and the theme the settings
-// hold picked. The first folder holds the folder deps names.
+// newFirstRun returns the Welcome dialog with the focus on the first folder and the theme stored in
+// the settings picked. The first folder starts with the folder the dependencies give.
 //
 // Parameters:
 //   - rt: the runtime the counts derive from and the writes run under.
@@ -192,7 +192,7 @@ func (d *firstRun) folder() *form.Input {
 	return &d.folders[d.focus.At]
 }
 
-// folderTexts returns the folders the fields hold, leaving out the empty ones.
+// folderTexts returns the folders entered in the fields, leaving out the empty ones.
 //
 // Returns:
 //   - []string: the folders, in order.

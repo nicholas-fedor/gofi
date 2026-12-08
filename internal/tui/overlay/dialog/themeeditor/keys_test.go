@@ -16,7 +16,7 @@ import (
 )
 
 // TestThemeEditorList covers the token list:
-//   - down past the tenth token reaches the eleventh.
+//   - down from the tenth token moves to the eleventh.
 //   - left and right move between the columns at the same row.
 //   - the ends keep the cursor.
 //   - each move shows the token's color in the hex field.
@@ -117,7 +117,7 @@ func TestThemeEditorPaste(t *testing.T) {
 
 // TestThemeEditorCancel covers esc closing an editor with no changes at once. Once a color
 // changed, esc asks first with Discard changes:
-//   - its line names the theme and the colors changed.
+//   - its line shows the theme's name and how many colors changed.
 //   - its focus starts on Discard.
 //   - n and esc go back to the editor with the edits.
 //   - y, enter on Discard or a click on it close the editor.

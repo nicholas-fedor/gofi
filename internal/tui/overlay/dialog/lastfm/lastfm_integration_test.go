@@ -50,7 +50,7 @@ type closingOnce struct {
 	closed *atomic.Bool
 }
 
-// errFake is a failure the tests hand the linker.
+// errFake is a failure the tests give the linker.
 var errFake = errors.New("fake failure")
 
 // Close records the close.
@@ -63,7 +63,7 @@ func (f *heldFlow) Close() error {
 	return nil
 }
 
-// Next returns the page that asks the user to allow gofi on the board's service page.
+// Next returns the page where the user allows gofi, which is the board's service page.
 //
 // Returns:
 //   - signin.Step: the page.

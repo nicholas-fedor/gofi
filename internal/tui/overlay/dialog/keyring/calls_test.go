@@ -25,7 +25,7 @@ import (
 // errGate is a failure of the store that is none of the ones the gate tells apart.
 var errGate = errors.New("database locked")
 
-// waitingMsg is the ask a flow hands the gate.
+// waitingMsg is the ask a flow gives the gate.
 type waitingMsg struct{}
 
 // fakeKeeper is a secrets store that answers checks with err.
@@ -65,7 +65,7 @@ func testRuntime(t *testing.T) *dialog.Runtime {
 	}}
 }
 
-// delivered returns what a command delivers, each command of a batch in turn.
+// delivered returns what a command delivers, running a batch's commands in order.
 //
 // Parameters:
 //   - cmd: the command.
@@ -93,7 +93,7 @@ func delivered(cmd tea.Cmd) []tea.Msg {
 	return all
 }
 
-// isPrompt reports whether a command hands the terminal over, as tea.Exec does.
+// isPrompt reports whether a command releases the terminal to a prompt, as tea.Exec does.
 //
 // Parameters:
 //   - cmd: the command.
@@ -104,10 +104,14 @@ func isPrompt(cmd tea.Cmd) bool {
 	return cmd != nil && reflect.TypeOf(cmd()).String() == "tea.execMsg"
 }
 
-// TestGateOpen covers the gate's asks: a refused flow asks nothing, a TUI with no store delivers
-// the ask at once, an open store delivers it once checked, and a refusal the ask carries is
-// answered as a failed check. The gate's own ask opens the No keyring available dialog, or the
-// one that says why the file did not open.
+// TestGateOpen covers the gate's asks:
+//   - a refused flow starts no command.
+//   - a TUI with no store delivers the ask at once.
+//   - an open store delivers it once checked.
+//   - an ask with a failure of its own is answered as a failed check.
+//
+// The gate's own ask opens the No keyring available dialog, or the one that says why the file did
+// not open.
 func TestGateOpen(t *testing.T) {
 	t.Parallel()
 
@@ -152,12 +156,16 @@ func TestGateOpen(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestGateLand covers the gate's outcomes: a check that opened delivers the ask, an unreachable
-// keyring asks for the dialog, a locked or missing file asks for the passphrase, and any other
-// failure is logged with the ask delivered. A file that opened delivers the ask and tells the views
-// credentials go there. A file the user picked that did not open brings the dialog back, and any
-// other file's failure delivers the ask. The dialog's file asks for the passphrase, its retry
-// checks again, and its skip delivers nothing.
+// TestGateLand covers the gate's outcomes:
+//   - a check that opened delivers the ask.
+//   - an unavailable keyring delivers the ask that opens the dialog.
+//   - a locked or missing file starts the passphrase prompt.
+//   - any other failure is logged with the ask delivered.
+//   - a file that opened delivers the ask and tells the views credentials go there.
+//   - a file the user picked that did not open brings the dialog back, and any other file's
+//     failure delivers the ask.
+//   - the dialog's file choice starts the passphrase prompt, its retry checks again, and its skip
+//     delivers nothing.
 func TestGateLand(t *testing.T) {
 	t.Parallel()
 
@@ -211,7 +219,7 @@ func TestGateLand(t *testing.T) {
 
 // TestGateLandWithoutStore covers the dialog's choices in a TUI with no store.
 //
-// Its retry and its file each deliver the ask that waited, as the gate does when it opens.
+// Its retry and its file each deliver the waiting ask, as the gate does when it opens.
 func TestGateLandWithoutStore(t *testing.T) {
 	t.Parallel()
 

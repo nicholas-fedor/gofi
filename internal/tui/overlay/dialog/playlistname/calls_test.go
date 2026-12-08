@@ -43,7 +43,7 @@ func TestNameStatus(t *testing.T) {
 	assert.Equal(t, form.ToneFailed, nameStatus(errors.New("disk full")).Tone)
 }
 
-// TestSavedCall covers a save's outcome naming the dialog that asked and the save's number.
+// TestSavedCall covers a save's outcome returning the dialog that asked and the save's number.
 func TestSavedCall(t *testing.T) {
 	t.Parallel()
 

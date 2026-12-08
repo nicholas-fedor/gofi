@@ -35,10 +35,11 @@ func Spec() dialog.Spec {
 	return dialog.Spec{Open: open, Land: nil, Stray: nil}
 }
 
-// open opens the music folders' dialogs a view asks for: the Add folder dialog, which checks a
-// folder as the music folders setting reads it and hands it to the ask's Keep, and the question
-// before a folder is removed. The question says whether the folder's tracks leave the library,
-// which they do while other folders stay to rescan.
+// open opens the music folders' dialogs a view requests:
+//   - the Add folder dialog, which checks a folder as the music folders setting reads it and gives
+//     it to the function the ask supplies to keep it.
+//   - the question before a folder is removed, which says whether the folder's tracks leave the
+//     library. They do while other folders stay to rescan.
 //
 // Parameters:
 //   - rt: runs the dialog's calls.

@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestDrawLinkIntro covers the line that names the page to visit. Its text is in the body text
+// TestDrawLinkIntro covers the line that gives the page to visit. Its text is in the body text
 // on the surface. The page is in the accent, bold and underlined, as the Link Plex dialog draws
 // its page.
 func TestDrawLinkIntro(t *testing.T) {
@@ -36,7 +36,7 @@ func TestDrawLinkIntro(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Surface, false)), designtest.StyleAt(t, row, " and allow"))
 }
 
-// TestLinkFormLayout covers a link dialog's form as the link boards draw it. It sits below its
+// TestLinkFormLayout covers a link dialog's form as the link boards draw it. It is below its
 // intro line, two rows below where a form starts:
 //   - the form is two rows taller.
 //   - its blank rows below the intro line are two rows lower.

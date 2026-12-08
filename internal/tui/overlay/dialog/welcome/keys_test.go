@@ -82,8 +82,8 @@ func TestWelcomeTheme(t *testing.T) {
 	assert.Equal(t, theme.ModeAuto, r.dialog.appearanceOf(skipControl), "a control the row does not hold keeps the picked appearance")
 }
 
-// TestWelcomeThemeFromSingle covers a kept theme that names one theme rather than a family: the
-// picker moves on from the family the theme belongs to.
+// TestWelcomeThemeFromSingle covers a kept pick whose name is one theme's rather than a family's.
+// The picker moves on from the family the theme belongs to.
 func TestWelcomeThemeFromSingle(t *testing.T) {
 	t.Parallel()
 

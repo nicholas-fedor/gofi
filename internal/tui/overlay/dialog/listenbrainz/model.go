@@ -65,8 +65,8 @@ func newDialog(deps listenBrainzDeps) *listenBrainzDialog {
 	}, declared())
 }
 
-// declared returns the declaration of the Link ListenBrainz dialog: the line that names the page
-// that shows the token, the user token, masked, and Link.
+// declared returns the declaration of the Link ListenBrainz dialog: the line with the page that
+// shows the token, the user token, masked, and Link.
 //
 // Returns:
 //   - kind.Kind: the declaration.

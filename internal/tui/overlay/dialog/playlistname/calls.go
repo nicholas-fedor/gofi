@@ -27,7 +27,7 @@ type savedMsg struct {
 	gen uint64
 }
 
-// A save names the dialog that asked.
+// A save identifies the dialog that asked.
 var _ dialog.Outcome = savedMsg{}
 
 // keep saves the name outside the update loop, unless it is empty.

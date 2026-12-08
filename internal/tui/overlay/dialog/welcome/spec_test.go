@@ -63,7 +63,7 @@ func TestSpecLand(t *testing.T) {
 
 // TestDepsFor covers the first run keeping its dismissal and its theme in the settings it is given.
 //
-// Without settings it keeps them for the session only, and holds no settings at all rather than
+// Without settings it keeps them for the session only, and has no settings at all rather than
 // nil ones.
 func TestDepsFor(t *testing.T) {
 	t.Parallel()

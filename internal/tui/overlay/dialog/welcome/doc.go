@@ -6,5 +6,5 @@
 // audio files they hold. It offers the servers to add. It picks the theme and previews it as it
 // is picked. It counts, keeps and scans the folders through the setup the TUI hands it, and records
 // in the settings that the first run was dismissed. The theme it picks is kept through the TUI's
-// command. Its server buttons ask for their dialogs, which open over it.
+// command. Its server buttons open their dialogs over it.
 package welcome

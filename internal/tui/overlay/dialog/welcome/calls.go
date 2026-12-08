@@ -110,8 +110,8 @@ func (d *firstRun) keep(folders []string) tea.Cmd {
 	})
 }
 
-// skip closes the dialog and keeps nothing it picked. The screen goes back to the theme the
-// settings hold, and the count in flight stops. The first run shows no more.
+// skip closes the dialog and keeps nothing it picked. The screen goes back to the theme stored in
+// the settings, and the count in flight stops. The first run shows no more.
 //
 // Returns:
 //   - tea.Cmd: the command that records the first run dismissed, or nil.

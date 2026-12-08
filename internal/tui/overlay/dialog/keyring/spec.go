@@ -14,11 +14,11 @@ import (
 
 // Spec returns the spec of the secrets gate, which delivers an [ask.SecretsMsg]'s ask once the
 // store is open:
-//   - a keyring that cannot be reached opens the No keyring available dialog in the flow's place.
+//   - an unavailable keyring opens the No keyring available dialog in the flow's place.
 //   - a secrets file that is locked, or not there yet, asks for its passphrase on the terminal.
 //   - any other failure is logged, and the flow opens to say why it cannot keep credentials.
-//   - the dialog's file asks for the passphrase, its retry checks the keyring again, and its skip
-//     opens nothing.
+//   - the dialog's file choice starts the passphrase prompt, its retry checks the keyring again,
+//     and its skip opens nothing.
 //   - a file that opened tells the views credentials now go there. A file the user picked that
 //     did not open brings the dialog back to say why.
 //

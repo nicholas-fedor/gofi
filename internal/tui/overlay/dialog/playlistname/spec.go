@@ -28,10 +28,13 @@ type Library interface {
 // deleteCopy starts the delete question's title, before the playlist's name, and is its button.
 const deleteCopy = "Delete"
 
-// Spec returns the spec of the playlist dialogs a view asks for: the New playlist dialog, which
-// follows the new playlist with what the ask names, the Rename playlist dialog, and the question
-// before a playlist is deleted. A change that went through tells the views that gofi's own
-// playlists changed. The asks open nothing while gofi keeps no playlists.
+// Spec returns the spec of the playlist dialogs a view requests:
+//   - the New playlist dialog, which follows the new playlist with the command the ask gives.
+//   - the Rename playlist dialog.
+//   - the question before a playlist is deleted.
+//
+// A change that went through tells the views that gofi's own playlists changed. The asks open
+// nothing while gofi keeps no playlists.
 //
 // Parameters:
 //   - lib: gofi's own playlists, or nil while gofi keeps none.

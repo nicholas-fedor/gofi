@@ -16,19 +16,19 @@ import (
 // Holds reports whether a dialog shows over the screen or beneath the others, in a layout that
 // draws them.
 //
-// The mouse then reaches no zone beneath the dialog on top.
+// The zones beneath the dialog on top then take no mouse input.
 //
 // Parameters:
 //   - width: the window width.
 //   - height: the window height.
 //
 // Returns:
-//   - bool: whether a dialog holds the mouse.
+//   - bool: whether a dialog takes the mouse.
 func (h *Host) Holds(width, height int) bool {
 	return h.shows(width, height) || (layout.Browses(layout.For(width, height)) && h.beneath != nil)
 }
 
-// Takes reports whether a click on a zone reaches the dialog on top.
+// Takes reports whether a click on a zone goes to the dialog on top.
 //
 // The dialog on top is the dialog open over the screen, or the one beneath the others when no
 // dialog shows over it. A dialog's box takes the click and does nothing with it.
@@ -37,7 +37,7 @@ func (h *Host) Holds(width, height int) bool {
 //   - tag: the tag of the zone, or nil.
 //
 // Returns:
-//   - bool: whether the click reaches the dialog on top.
+//   - bool: whether the click goes to the dialog on top.
 func (h *Host) Takes(tag any) bool {
 	switch tag.(type) {
 	case box.Zone:

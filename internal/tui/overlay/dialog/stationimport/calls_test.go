@@ -34,7 +34,7 @@ func TestImportStatus(t *testing.T) {
 		importStatus(stations.ErrNoEntries))
 }
 
-// TestReadCmdFails covers the reads that go wrong or start early:
+// TestReadCmdFails covers the reads that fail and the reads Import starts:
 //   - a read the editor fails keeps the dialog on the File field with the reason.
 //   - Import before a read reads the playlist.
 //   - a read in flight is not started twice.
@@ -144,7 +144,7 @@ func TestImportCmdFails(t *testing.T) {
 	assert.Equal(t, form.ToneFailed, d.status.Tone)
 }
 
-// TestCalls covers the read's and the import's outcomes naming the dialog that asked and the
+// TestCalls covers the read's and the import's outcomes returning the dialog that asked and the
 // call's number.
 func TestCalls(t *testing.T) {
 	t.Parallel()

@@ -36,7 +36,7 @@ type noKeyring[F any] struct {
 type osWords struct {
 	// Status is the dialog's first line, which says no keyring answers.
 	Status string
-	// RetryNote names the keyrings the retry choice asks the user to unlock.
+	// RetryNote lists the keyrings the user is to unlock for the retry choice.
 	RetryNote string
 }
 
@@ -75,7 +75,7 @@ const (
 	skipForNowCopy = "Skip for now"
 	// skipForNowNote describes the skip choice.
 	skipForNowNote = "Source stays disconnected"
-	// doctorCopy is the command the gofi doctor button copies.
+	// doctorCopy is the command the "gofi doctor" button copies.
 	doctorCopy = "gofi doctor"
 )
 
@@ -95,7 +95,7 @@ const (
 	retryKeyringNote = "gnome-keyring, KWallet or KeePassXC"
 )
 
-// The dialog is an open dialog that names its blank rows.
+// The dialog is an open dialog that lists its blank rows.
 var (
 	_ dialog.Dialog = (*noKeyring[any])(nil)
 	_ box.GapLister = (*noKeyring[any])(nil)
@@ -151,7 +151,7 @@ func (d *noKeyring[F]) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return nil, false, false
 }
 
-// Release drops nothing, since the dialog holds no credentials.
+// Release drops nothing, since the dialog has no credentials.
 func (d *noKeyring[F]) Release() {}
 
 // wordsFor returns the dialog's words for an OS:

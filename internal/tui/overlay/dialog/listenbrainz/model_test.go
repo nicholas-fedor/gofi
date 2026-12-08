@@ -145,7 +145,7 @@ func TestLinkFails(t *testing.T) {
 //   - the focus keys move the focus.
 //   - Cancel and esc close the dialog.
 //   - an edit clears the status.
-//   - a paste reaches the token only while it has focus.
+//   - a paste goes into the token only while the token has focus.
 func TestDialogKey(t *testing.T) {
 	t.Parallel()
 
@@ -212,7 +212,7 @@ func TestDialogLand(t *testing.T) {
 }
 
 // TestDialogDraw covers the dialog drawn as its board shows it. It shows the title and the line
-// that names the page with the token. Then come the masked field with its caret and Cancel and
+// with the page that shows the token. Then come the masked field with its caret and Cancel and
 // Link.
 func TestDialogDraw(t *testing.T) {
 	t.Parallel()

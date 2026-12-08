@@ -59,7 +59,7 @@ func storedTheme(t *testing.T, r *rig.Rig) string {
 	return stored.Text
 }
 
-// TestImportThemeOpens covers i in the Settings view and a click on Import… opening the Import
+// TestImportThemeOpens covers "i" in the Settings view and a click on Import… opening the Import
 // theme dialog.
 func TestImportThemeOpens(t *testing.T) {
 	t.Parallel()

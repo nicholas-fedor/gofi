@@ -96,7 +96,7 @@ func NewHost(deps *HostDeps) *Host {
 	}
 }
 
-// Ask opens the dialog a view's message asks for.
+// Ask opens the dialog a view's message requests.
 //
 // A dialog beneath the others shows in place of the open tab and the Settings view, which it
 // closes. A dialog that shows only in the full layout opens in no smaller window, and a warning
@@ -203,7 +203,7 @@ func (h *Host) LandSpecs(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// Opened reports whether a dialog is open over the screen, whether or not the layout shows it.
+// Opened reports whether a dialog is open over the screen, even where the layout does not show it.
 //
 // Returns:
 //   - bool: whether a dialog is open.
@@ -211,7 +211,7 @@ func (h *Host) Opened() bool {
 	return h.dialog != nil
 }
 
-// Refuse refuses a dialog while a hidden theme editor holds unsaved edits, which the dialog would
+// Refuse refuses a dialog while a hidden theme editor has unsaved edits, which the dialog would
 // drop as it took the editor's place.
 //
 // It notes the refusal for its toast. The editor keeps its edits and shows again once the window
@@ -267,8 +267,8 @@ func (h *Host) Stray(msg tea.Msg) bool {
 
 // close closes the dialog open over the screen, dropping what it holds.
 //
-// The dialog is gone by the time it drops it, so the theme editor repaints the screen without its
-// draft.
+// The host removes the dialog before the dialog drops what it holds. The theme editor then
+// repaints the screen without its draft.
 func (h *Host) close() {
 	open := h.dialog
 	if open == nil {
@@ -321,7 +321,7 @@ func (h *Host) editorHeld(width, height int) bool {
 //   - height: the window height.
 //
 // Returns:
-//   - bool: whether the dialog opened, so its caller starts what it asks for as it opens.
+//   - bool: whether the dialog opened. Its caller starts the dialog's opening command only then.
 func (h *Host) open(opened Dialog, width, height int) bool {
 	if h.Refuse(width, height) {
 		opened.Release()
@@ -338,7 +338,7 @@ func (h *Host) open(opened Dialog, width, height int) bool {
 }
 
 // Area returns the part of the window the dialogs and the help overlay show over. In the compact
-// layout it is the inside of the main panel, below the header and the tab strip, so a box never
+// layout it is the inside of the main panel, below the header and the tab strip. A box then never
 // mixes its corners with the panel's. In the full layout it is every row above the Now playing
 // panel, across the whole width, as the boards place them. In a smaller window it is every row
 // above the player.

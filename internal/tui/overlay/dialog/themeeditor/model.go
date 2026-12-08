@@ -58,9 +58,9 @@ type editor struct {
 	draft *theme.Theme
 	// confirm is the Discard changes dialog over the editor, or nil.
 	confirm *confirmdialog.Dialog
-	// start holds each token's color as the editor opened, as a theme file gives it.
+	// start maps each token to its color as the editor opened, as a theme file gives it.
 	start map[theme.Token]string
-	// values holds each token's color as edited, as a theme file gives it.
+	// values maps each token to its color as edited, as a theme file gives it.
 	values map[theme.Token]string
 	// status is the status line of a refused or failed save, which shows in place of the
 	// contrast check until the next edit.
@@ -148,11 +148,11 @@ const (
 	coloursCopy = "colours"
 	// channelMax is the greatest value of a color channel.
 	channelMax = 255
-	// tokenColumnRows is how many tokens each column of the list holds.
+	// tokenColumnRows is how many tokens each column of the list has.
 	tokenColumnRows = 10
 )
 
-// The editor is an open dialog that names its blank rows. It draws Discard changes over itself
+// The editor is an open dialog that lists its blank rows. It draws Discard changes over itself
 // and shows only in the full layout. The screen paints in its draft, and it takes the clicks on
 // its own zones.
 var (
@@ -184,8 +184,8 @@ func newCopy(deps editorDeps, from *theme.Theme, themes []*theme.Theme) *editor 
 // Parameters:
 //   - deps: the keeper, how its save runs, and how the screen repaints.
 //   - from: the theme.
-//   - themes: the themes there are, from among them. The theme's own ID and name stay free for
-//     it.
+//   - themes: the themes there are, from among them. The theme's own ID and name remain available
+//     to it.
 //
 // Returns:
 //   - *editor: the editor.
@@ -252,7 +252,7 @@ func (d *editor) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 		return nil, true, true
 	default:
-		// No other outcome names the editor.
+		// The editor has no other outcome.
 		return nil, false, false
 	}
 }
@@ -272,7 +272,7 @@ func (d *editor) Release() {
 //   - taken: the themes whose IDs and names the theme must not take.
 //   - title: New theme or Edit theme.
 //   - id: the ID of the theme changed in place, or "" for a new theme.
-//   - name: the name the Name field starts with.
+//   - name: the text the Name field starts with.
 //
 // Returns:
 //   - *editor: the editor.

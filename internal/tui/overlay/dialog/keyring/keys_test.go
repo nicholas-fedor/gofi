@@ -22,7 +22,7 @@ func board() *noKeyring[string] {
 	return newNoKeyring(boardFlow, fileControl, wordsFor("linux"))
 }
 
-// TestDialogKey covers the focus picking each choice as it lands on it. The focus leaves the
+// TestDialogKey covers the focus picking each choice as it moves onto it. The focus leaves the
 // choice as it is when it passes over the buttons. Enter on a choice or on Continue closes the
 // dialog with the choice for the flow.
 func TestDialogKey(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 
 // checkedMsg delivers whether the path of the Add folder dialog names a folder.
 type checkedMsg struct {
-	// err is why the path names no folder, or nil.
+	// err is why no folder was found at the path, or nil.
 	err error
 	// owner is the dialog that asked.
 	owner any
@@ -25,10 +25,10 @@ type checkedMsg struct {
 	gen uint64
 }
 
-// A check names the dialog that asked.
+// A check identifies the dialog that asked.
 var _ dialog.Outcome = checkedMsg{}
 
-// add checks that the path names a folder, unless it is empty.
+// add checks that a folder exists at the path, unless the path is empty.
 //
 // Returns:
 //   - tea.Cmd: the check, which delivers a checkedMsg, or nil.

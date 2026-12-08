@@ -49,9 +49,9 @@ func newRemove(deps keepers, station *listedStation) *removeDialog {
 	return &removeDialog{deps: deps, station: *station}
 }
 
-// Draw draws the dialog in the middle of area: the station's name in its title, its stream URL,
-// and Cancel beside Remove. Clicks on the buttons reach the dialog as an open dialog's controls
-// do.
+// Draw draws the dialog in the middle of the area: the station's name in its title, its stream
+// URL, and Cancel beside Remove. Clicks on the buttons go to the dialog as clicks on an open
+// dialog's controls do.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -114,7 +114,7 @@ func (d *removeDialog) Paste(string) tea.Cmd {
 	return nil
 }
 
-// Release drops nothing, since the dialog holds no secret.
+// Release drops nothing, since the dialog has no secret.
 func (d *removeDialog) Release() {}
 
 // remove starts removing the station, outside the update loop.

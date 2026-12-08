@@ -27,7 +27,7 @@ const (
 	boxWidth = 66
 	// boxHeight is the dialog's height, borders included.
 	boxHeight = 18
-	// chooseRow is the row of the line that asks the user to choose.
+	// chooseRow is the row of the line "Choose where to keep credentials:".
 	chooseRow = 3
 	// choicesRow is the row of the first choice's name.
 	choicesRow = 5
@@ -45,9 +45,9 @@ const (
 	choiceRows = 2
 )
 
-// Draw draws the dialog in the middle of area. It shows the status line and the line that asks
-// the user to choose. The three choices follow, with the one picked on the selection fill. Then
-// come gofi doctor and Continue.
+// Draw draws the dialog in the middle of the area. It shows the status line and then the line
+// "Choose where to keep credentials:". The choices follow, with the one picked on the selection
+// fill. Then come the "gofi doctor" button and Continue.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

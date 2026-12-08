@@ -46,7 +46,7 @@ type importedMsg struct {
 	Gen uint64
 }
 
-// The outcomes of the Import dialog's calls name the dialog that asked.
+// The outcomes of the Import dialog's calls identify the dialog that asked.
 var (
 	_ dialog.Outcome = readMsg{}
 	_ dialog.Outcome = importedMsg{}

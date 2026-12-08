@@ -29,9 +29,9 @@ const (
 	CopyLinkCopy = "Copy link"
 	// CopyCodeCopy is the button that copies the code to enter on that page.
 	CopyCodeCopy = "Copy code"
-	// OpenCopy starts the line that names the page to visit.
+	// OpenCopy starts the line that gives the page to visit.
 	OpenCopy = "Open "
-	// GoToCopy starts the line that names Google's device page, the page to visit.
+	// GoToCopy starts the line that gives Google's device page, the page to visit.
 	GoToCopy = "Go to "
 	// SeeDoctorCopy ends a status line of yt-dlp that gofi doctor says more about.
 	SeeDoctorCopy = "see gofi doctor"
@@ -47,7 +47,7 @@ const (
 	signInToCopy = "Sign in to "
 )
 
-// The outcomes name the dialog that asked.
+// The outcomes identify the dialog that asked.
 var (
 	_ dialog.Outcome = (*ask.ServerAddedMsg)(nil)
 	_ dialog.Outcome = (*ask.SourceEditedMsg)(nil)

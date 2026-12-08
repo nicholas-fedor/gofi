@@ -48,7 +48,7 @@ func (d *hoveringDialog) MenuOpen() bool {
 	return d.open
 }
 
-// emptyHost returns a host with no dialog open and no specs.
+// emptyHost returns a host without specs or an open dialog.
 //
 // Returns:
 //   - *Host: the host.
@@ -86,7 +86,7 @@ func TestBeneathClickWithoutFirstRun(t *testing.T) {
 }
 
 // TestFlowHolds covers the dialogs holding the mouse only in the layouts that draw them, and the
-// zones a click on reaches the dialog on top.
+// zones on which a click goes to the dialog on top.
 func TestFlowHolds(t *testing.T) {
 	t.Parallel()
 
@@ -107,8 +107,8 @@ func TestFlowHolds(t *testing.T) {
 }
 
 // TestHostScroll covers the wheel over the dialogs. The dialog open over the screen takes each
-// step when it has a list. A dialog without one, no dialog and a window too small to show the
-// dialog take none.
+// step when it has a list. The host passes on no step for a dialog without a list, without a
+// dialog, or in a window too small to show the dialog.
 func TestHostScroll(t *testing.T) {
 	t.Parallel()
 

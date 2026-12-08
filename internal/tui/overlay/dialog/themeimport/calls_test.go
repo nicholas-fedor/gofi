@@ -71,7 +71,7 @@ func TestDialogReads(t *testing.T) {
 //   - Import & apply keeps the adjusted theme, and Keep original the file's colors. Each closes
 //     the dialog once kept.
 //   - a failed keep says why.
-//   - the buttons ask for the file before one is read.
+//   - the buttons show "Enter the file" before a file is read.
 func TestDialogKeeps(t *testing.T) {
 	t.Parallel()
 
@@ -118,7 +118,7 @@ func TestDialogKeeps(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Enter the file", Tone: form.ToneFailed}, unread.status)
 }
 
-// TestCalls covers each of the import's calls naming the dialog that asked and the call's
+// TestCalls covers each of the import's calls returning the dialog that asked and the call's
 // number. The dialog takes in its current call and drops its own earlier one. It leaves another
 // dialog's call alone.
 func TestCalls(t *testing.T) {

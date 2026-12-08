@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// listHost returns a host in a 120x36 window over the specs List returns for deps, whose themes
-// are the built-in ones.
+// listHost returns a host in a 120x36 window over the specs List returns for the dependencies
+// passed in, whose themes are the built-in ones.
 //
 // Parameters:
 //   - t: the test.
@@ -39,8 +39,8 @@ func listHost(t *testing.T, deps *Deps) *dialog.Host {
 	})
 }
 
-// TestDialogAsk covers the dialog specs taking only the asks they answer: a message no view
-// asks a dialog with is left to the other parts.
+// TestDialogAsk covers the dialog specs taking only the asks they answer. They leave any other
+// message to the other parts.
 func TestDialogAsk(t *testing.T) {
 	t.Parallel()
 

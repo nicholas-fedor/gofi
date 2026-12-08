@@ -92,8 +92,8 @@ func (available) Check(_ context.Context, items []queue.Item) ([]availability.Av
 
 // newListsRig builds the rig at the 120x36 board's size, with nothing kept yet.
 //
-// It is called inside a synctest bubble. The rig holds its timers, so a toast stays up while the
-// test reads the frame.
+// It is called inside a synctest bubble. The rig leaves each command that waits on a timer waiting
+// until the test ends. A toast then still shows while the test reads the frame.
 //
 // Parameters:
 //   - t: the test.
@@ -238,8 +238,8 @@ func detailTitles(r *rig.Rig) []string {
 
 // TestOpenFolderDialog covers the Add folder dialog over the Settings view adding a folder under ~.
 //
-// The music folders setting expands the folder and keeps it once it names a folder that is there,
-// and the dialog closes.
+// The music folders setting expands the path and keeps it once a folder exists there. The dialog
+// then closes.
 func TestOpenFolderDialog(t *testing.T) {
 	t.Parallel()
 
@@ -267,8 +267,8 @@ func TestOpenFolderDialog(t *testing.T) {
 
 // TestSettingsRemoveFolder covers Remove on a music folder.
 //
-// The confirm dialog names the folder and says that its tracks leave the library. n keeps the
-// folder, and y removes it from the settings. The last folder's dialog says its tracks stay.
+// The confirm dialog shows the folder's path and says that its tracks leave the library. "n" keeps
+// the folder, and "y" removes it from the settings. The last folder's dialog says its tracks stay.
 func TestSettingsRemoveFolder(t *testing.T) {
 	t.Parallel()
 
@@ -426,8 +426,8 @@ func TestEditOwnPlaylist(t *testing.T) {
 	})
 }
 
-// TestEditFails covers a change to gofi's own playlists that does not go through, which the
-// Playlists view asks the TUI to toast.
+// TestEditFails covers a change to gofi's own playlists that does not go through. The Playlists
+// view has the TUI show a toast for it.
 func TestEditFails(t *testing.T) {
 	t.Parallel()
 
@@ -663,8 +663,8 @@ func TestWelcomeHidden(t *testing.T) {
 // over the first run.
 //
 // A server added through it shows in the sidebar in place of none yet. The Radio button's Add
-// station dialog adds a station, which the Radio view lists as it first opens. So the add asks the
-// view's lister nothing.
+// station dialog adds a station, which the Radio view lists as it first opens. The add itself makes
+// no call to the view's lister.
 func TestWelcomeOpensDialogs(t *testing.T) {
 	t.Parallel()
 
