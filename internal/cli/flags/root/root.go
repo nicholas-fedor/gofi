@@ -80,11 +80,11 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 // Parameters:
 //   - getenv: reads an environment variable, such as [os.Getenv].
 func (rf *Flags) FromEnv(getenv func(key string) string) {
-	if dir := getenv(dataDirEnv); dir != "" && !given(rf.dataDirFlag) {
+	if dir := getenv(dataDirEnv); dir != "" && !fromCommandLine(rf.dataDirFlag) {
 		rf.DataDir = dir
 	}
 
-	if level := getenv(logLevelEnv); level != "" && !given(rf.logLevelFlag) {
+	if level := getenv(logLevelEnv); level != "" && !fromCommandLine(rf.logLevelFlag) {
 		rf.LogLevel = level
 	}
 }
@@ -96,20 +96,20 @@ func (rf *Flags) FromEnv(getenv func(key string) string) {
 // Returns:
 //   - string: the log level, such as debug or info.
 func (rf *Flags) Level() string {
-	if rf.Debug && !given(rf.logLevelFlag) {
+	if rf.Debug && !fromCommandLine(rf.logLevelFlag) {
 		return debugLogLevel
 	}
 
 	return rf.LogLevel
 }
 
-// given reports whether the command line gave a bound flag.
+// fromCommandLine reports whether the command line gave a bound flag.
 //
 // Parameters:
 //   - flag: the flag, or nil for flags built without [Flags.Bind].
 //
 // Returns:
 //   - bool: whether the command line set it.
-func given(flag *pflag.Flag) bool {
+func fromCommandLine(flag *pflag.Flag) bool {
 	return flag != nil && flag.Changed
 }
