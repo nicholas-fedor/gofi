@@ -68,3 +68,16 @@ func TestOpenRows(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []queue.Item{{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}}, items)
 }
+
+// TestSharedSource covers the source requests share: one source, and none when they come from
+// several.
+func TestSharedSource(t *testing.T) {
+	t.Parallel()
+
+	navidrome := addRequest{Source: "subsonic:3"}
+	local := addRequest{Source: source.LocalKey}
+
+	assert.Equal(t, "subsonic:3", sharedSource([]addRequest{navidrome, navidrome}))
+	assert.Empty(t, sharedSource([]addRequest{navidrome, local}))
+	assert.Equal(t, source.LocalKey, sharedSource([]addRequest{local}))
+}

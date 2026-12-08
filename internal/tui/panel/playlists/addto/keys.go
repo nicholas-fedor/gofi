@@ -7,14 +7,14 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
 // Key handles a key press while the menu is open.
 //
-// The movement keys move the cursor. Enter adds to the playlist under it. On the row that creates a
-// playlist, enter asks for the New playlist dialog, which adds to the playlist it creates. Esc or
+// The movement keys move the cursor. Enter adds to the playlist under it, one of gofi's own or one
+// of the row's server's. On a row that creates a playlist, enter asks for the New playlist dialog,
+// which creates the playlist with what the menu adds. Esc or
 // the menu's key closes the menu. The quit keys still quit, and every other key does nothing until
 // the menu closes.
 //
@@ -28,19 +28,24 @@ func (m *Menu) Key(key string) tea.Cmd {
 	case keymap.Close, keymap.Quit:
 		return tea.Quit
 	case keymap.Up, keymap.ListUp, keymap.Down, keymap.ListDown:
-		m.cursor = paging.Moved(m.cursor, len(m.names)+1, 0, key)
+		m.cursor = paging.Moved(m.cursor, len(m.entries), 0, key)
 	case keymap.Enter:
 		m.open = false
 
-		if m.cursor >= len(m.names) {
-			request := m.adding
-
-			return ask.Ask(ask.NewPlaylistMsg{
-				Create: nil, Then: func(name string) tea.Cmd { return m.add(name, request) },
-			})
+		if m.cursor >= len(m.entries) {
+			return nil
 		}
 
-		return m.add(m.names[m.cursor], m.adding)
+		chosen := m.entries[m.cursor]
+
+		switch chosen.kind {
+		case addServer:
+			return m.addTo(chosen, m.adding)
+		case newOwn, newServer:
+			return m.askNew(chosen.kind)
+		default:
+			return m.add(chosen.name, m.adding)
+		}
 	case keymap.Esc, keymap.AddTo, keymap.AddToShift:
 		m.open = false
 	default:

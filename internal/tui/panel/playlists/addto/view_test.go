@@ -25,7 +25,7 @@ func TestDrawAddTo(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	addTo := Menu{names: []string{"Late Night", "Road Trip 2026"}, cursor: 1, open: true}
+	addTo := Menu{entries: ownEntries([]string{"Late Night", "Road Trip 2026"}...), cursor: 1, open: true}
 
 	cv := canvas.New(30, 12, pal.Base)
 	table.MarkCursor(cv, 4, 1)
@@ -69,7 +69,7 @@ func TestDrawAddToPlaces(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	addTo := Menu{names: []string{"Late Night"}, cursor: 0, open: true}
+	addTo := Menu{entries: ownEntries([]string{"Late Night"}...), cursor: 0, open: true}
 	panel := layout.Rect{Col: 0, Row: 0, Width: 30, Height: 10}
 
 	cv := canvas.New(30, 10, pal.Base)
@@ -84,7 +84,7 @@ func TestDrawAddToPlaces(t *testing.T) {
 	addTo.Draw(cv, &panel, pal)
 	assert.Contains(t, strings.Split(cv.Plain(), "\n")[1], "╭─ Add to playlist ─╮", "with no row, from the top")
 
-	long := Menu{names: []string{"A", "B", "C", "D", "E", "F", "G"}, cursor: 6, open: true}
+	long := Menu{entries: ownEntries([]string{"A", "B", "C", "D", "E", "F", "G"}...), cursor: 6, open: true}
 	cv = canvas.New(30, 10, pal.Base)
 	long.Draw(cv, &panel, pal)
 	assert.Contains(t, cv.Plain(), "│ G", "a short panel shows the rows around the cursor")
@@ -93,4 +93,44 @@ func TestDrawAddToPlaces(t *testing.T) {
 	cv = canvas.New(6, 4, pal.Base)
 	addTo.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 6, Height: 4}, pal)
 	assert.Equal(t, strings.Repeat(" ", 6), strings.Split(cv.Plain(), "\n")[1], "no room draws nothing")
+}
+
+// ownEntries returns the entries of a menu of gofi's own playlists: one for each name, then the row
+// that creates one.
+//
+// Parameters:
+//   - names: the playlists' names.
+//
+// Returns:
+//   - []entry: the entries.
+func ownEntries(names ...string) []entry {
+	entries := make([]entry, 0, len(names)+1)
+	for _, name := range names {
+		entries = append(entries, entry{name: name, ref: "", kind: addOwn})
+	}
+
+	return append(entries, entry{name: NewPlaylistCopy, ref: "", kind: newOwn})
+}
+
+// TestLines covers the lines of a menu with a server's playlists: gofi's own, the server's heading
+// and the server's, with the rows that create a playlist apart. The cursor's line is its entry's,
+// or the last line while it rests on a row that creates a playlist.
+func TestLines(t *testing.T) {
+	t.Parallel()
+
+	addTo := Menu{entries: []entry{
+		{name: "Late Night", ref: "", kind: addOwn},
+		{name: "Focus", ref: "pl-03", kind: addServer},
+		{name: "Running", ref: "pl-09", kind: addServer},
+		{name: NewPlaylistCopy, ref: "", kind: newOwn},
+		{name: newOnCopy + "Navidrome", ref: "", kind: newServer},
+	}}
+
+	listed, made := addTo.lines()
+	assert.Equal(t, []int{0, headingLine, 1, 2}, listed)
+	assert.Equal(t, []int{3, 4}, made)
+
+	assert.Equal(t, 2, cursorLine(listed, 1))
+	assert.Equal(t, 3, cursorLine(listed, 4), "a row that creates a playlist shows the last line")
+	assert.Equal(t, -1, cursorLine(nil, 0))
 }

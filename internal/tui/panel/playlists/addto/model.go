@@ -5,7 +5,6 @@ package addto
 
 import (
 	"context"
-	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
@@ -58,6 +57,8 @@ type Deps struct {
 type addRequest struct {
 	// Load returns the items, such as an album's tracks once they load.
 	Load func(ctx context.Context) ([]queue.Item, error)
+	// Source is the key of the source every item comes from, or "" when they come from several.
+	Source string
 	// Title is the track's title, or the album's.
 	Title string
 	// Artist is the track's artist, or "".
@@ -69,8 +70,22 @@ type addRequest struct {
 	Several bool
 }
 
-// Menu is the Add to playlist menu, which hangs under the row under the cursor and lists gofi's own
-// playlists, then the row that creates one.
+// entryKind says what an entry of the menu does.
+type entryKind int
+
+// entry is one entry of the menu, which the cursor can rest on.
+type entry struct {
+	// name is the playlist's name, or the copy of a row that creates one.
+	name string
+	// ref is the Ref of the server playlist the entry adds to, or "".
+	ref string
+	// kind is what the entry does.
+	kind entryKind
+}
+
+// Menu is the Add to playlist menu, which hangs under the row under the cursor. It lists gofi's own
+// playlists, then the playlists of the row's server that the user can add to, under the server's
+// name, then the rows that create one.
 //
 // It adds the row's track, or an album with all its tracks, to the playlist chosen.
 //
@@ -78,49 +93,52 @@ type addRequest struct {
 type Menu struct {
 	// lib is gofi's own playlists, or nil while gofi keeps none.
 	lib Library
+	// editor changes the playlists of the row's server, or is nil while the menu lists none.
+	editor source.PlaylistEditor
 	// run runs the listing and the add outside the update loop.
 	run ask.Run
-	// sources returns the source with a key, for an album's tracks.
+	// sources returns the source with a key, for an album's tracks and a server's playlists.
 	sources func(key string) (source.Connection, bool)
 	// toasts shows the toasts that report the outcomes.
 	toasts Notifier
 	// log records the failures the toasts point at.
 	log *zerolog.Logger
-	// changed tells the TUI that gofi's own playlists changed after an add.
+	// changed tells the TUI that the playlists changed after an add.
 	changed func(kind changes.Kind) tea.Cmd
 	// covered reports whether another menu or a dialog shows.
 	covered func() bool
 	// adding is what the menu adds.
 	adding addRequest
-	// names are the names of gofi's own playlists, as they list.
-	names []string
-	// cursor is the position of the highlighted row, len(names) for the row that creates one.
+	// server is the name of the row's server, which heads its playlists, or "".
+	server string
+	// entries are the menu's entries, in its order.
+	entries []entry
+	// cursor is the place of the highlighted entry.
 	cursor int
 	// open reports whether the menu shows. While it does, it takes every key press.
 	open bool
 }
 
-// listedMsg delivers the names of gofi's own playlists, which the Add to playlist menu opens on
-// while nothing else covers the screen.
-type listedMsg struct {
-	// Err is why the playlists could not be listed, or nil.
-	Err error
-	// Request is what the menu adds.
-	Request addRequest
-	// Names are the playlists' names.
-	Names []string
-}
+// What the menu's entries do.
+const (
+	// addOwn adds to one of gofi's own playlists.
+	addOwn entryKind = iota + 1
+	// addServer adds to one of the row's server's playlists.
+	addServer
+	// newOwn creates one of gofi's own playlists and adds to it.
+	newOwn
+	// newServer creates a playlist on the row's server with what the menu adds.
+	newServer
+)
 
-// addedMsg reports how adding to one of gofi's own playlists went, which the menu reports and
-// follows by having gofi's own playlists listed again.
-type addedMsg struct {
-	// Err is why nothing was added, or nil.
-	Err error
-	// Name is the playlist's name.
-	Name string
-	// Body says what was added, such as Mezzanine · 11 tracks.
-	Body string
-}
+// The menu's server section.
+const (
+	// newOnCopy starts the row that creates a playlist on the row's server, before the server's
+	// name.
+	newOnCopy = "+ New on "
+	// listPage is how many of a server's playlists one request of the menu's listing reads.
+	listPage = 500
+)
 
 // New returns the Add to playlist menu, closed.
 //
@@ -132,10 +150,10 @@ type addedMsg struct {
 //   - *Menu: the menu.
 func New(deps Deps) *Menu {
 	return &Menu{
-		lib: deps.Library, run: deps.Run, sources: deps.Sources, toasts: deps.Toasts, log: deps.Log,
+		lib: deps.Library, editor: nil, run: deps.Run, sources: deps.Sources, toasts: deps.Toasts, log: deps.Log,
 		changed: deps.Changed, covered: deps.Covered,
-		adding: addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false},
-		names:  nil, cursor: 0, open: false,
+		adding: addRequest{Load: nil, Source: "", Title: "", Artist: "", Album: false, Several: false},
+		server: "", entries: nil, cursor: 0, open: false,
 	}
 }
 
@@ -152,70 +170,29 @@ func (m *Menu) Showing() bool {
 	return m.open
 }
 
-// add adds what a request names to one of gofi's own playlists, outside the update loop.
-//
-// Parameters:
-//   - name: the playlist's name.
-//   - request: what to add.
-//
-// Returns:
-//   - tea.Cmd: the add, which delivers an addedMsg, or nil while gofi keeps no playlists.
-func (m *Menu) add(name string, request addRequest) tea.Cmd {
-	lib := m.lib
-	if lib == nil {
-		return nil
-	}
-
-	return m.run(func(ctx context.Context) tea.Msg {
-		items, err := request.Load(ctx)
-		if err != nil {
-			return addedMsg{Err: err, Name: name, Body: ""}
-		}
-
-		added, err := lib.Add(ctx, name, items)
-		if err != nil {
-			return addedMsg{Err: fmt.Errorf("add to playlist: %w", err), Name: name, Body: ""}
-		}
-
-		return addedMsg{Err: nil, Name: added.Playlist.Name, Body: request.body(len(items))}
-	})
-}
-
-// ask lists gofi's own playlists for a request, which the menu opens on once they have listed.
-//
-// Parameters:
-//   - request: what the menu adds.
-//
-// Returns:
-//   - tea.Cmd: the listing, which delivers the playlists' names, or nil while gofi keeps no playlists.
-func (m *Menu) ask(request addRequest) tea.Cmd {
-	lib := m.lib
-	if lib == nil {
-		return nil
-	}
-
-	return m.run(func(ctx context.Context) tea.Msg {
-		all, err := lib.List(ctx, playlists.DefaultSort)
-		if err != nil {
-			return listedMsg{Err: fmt.Errorf("list playlists: %w", err), Request: request, Names: nil}
-		}
-
-		names := make([]string, 0, len(all))
-		for i := range all {
-			names = append(names, all[i].Name)
-		}
-
-		return listedMsg{Err: nil, Request: request, Names: names}
-	})
-}
-
-// show opens the menu on the names of gofi's own playlists a listing gave, with the cursor on the
-// first.
+// show opens the menu on the playlists a listing gave, with the cursor on the first entry.
 //
 // Parameters:
 //   - msg: the listing.
 func (m *Menu) show(msg *listedMsg) {
-	m.adding, m.names, m.cursor, m.open = msg.Request, msg.Names, 0, true
+	m.adding, m.editor, m.server, m.cursor, m.open = msg.Request, msg.Editor, msg.Server, 0, true
+	m.entries = m.entries[:0]
+
+	for _, name := range msg.Names {
+		m.entries = append(m.entries, entry{name: name, ref: "", kind: addOwn})
+	}
+
+	for i := range msg.Lists {
+		m.entries = append(m.entries, entry{name: msg.Lists[i].Title, ref: msg.Lists[i].Ref, kind: addServer})
+	}
+
+	if m.lib != nil {
+		m.entries = append(m.entries, entry{name: NewPlaylistCopy, ref: "", kind: newOwn})
+	}
+
+	if msg.Editor != nil {
+		m.entries = append(m.entries, entry{name: newOnCopy + msg.Server, ref: "", kind: newServer})
+	}
 }
 
 // body says what a request added, for its outcome: a track's title and artist, an album's title

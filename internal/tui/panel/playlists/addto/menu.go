@@ -42,12 +42,13 @@ const (
 	toastNoStationBody = "Playlists keep no stations"
 )
 
-// Open opens the menu for rows once gofi's own playlists have listed.
+// Open opens the menu for rows once the playlists it offers have listed: gofi's own, and those of
+// the rows' server when every row comes from one server that changes its playlists.
 //
 // A track opens it, and so does an album with all its tracks. Several rows, such as the tracks the
 // user picked, add their tracks in their order. A station goes in no playlist, which a toast says.
-// An artist and a station Browse found open nothing, and nothing opens while gofi keeps no
-// playlists.
+// An artist and a station Browse found open nothing, and nothing opens while there is no playlist
+// to add to.
 //
 // Parameters:
 //   - rows: the row under the cursor of the view that shows, or the rows the user picked.
@@ -55,7 +56,7 @@ const (
 // Returns:
 //   - tea.Cmd: the listing of the playlists, the toast's timer, or nil.
 func (m *Menu) Open(rows []view.Row) tea.Cmd {
-	if m.lib == nil || len(rows) == 0 {
+	if len(rows) == 0 {
 		return nil
 	}
 
@@ -188,7 +189,7 @@ func (m *Menu) request(row *view.Row) (addRequest, bool) {
 	case row.Kind == favorites.KindTrack:
 		return itemRequest(new(queue.ItemOf(row.Track))), true
 	default:
-		return addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false}, false
+		return addRequest{Load: nil, Source: "", Title: "", Artist: "", Album: false, Several: false}, false
 	}
 }
 
@@ -205,7 +206,7 @@ func (m *Menu) request(row *view.Row) (addRequest, bool) {
 func (m *Menu) rowsRequest(rows []view.Row) (addRequest, bool) {
 	if len(rows) == 1 {
 		if rows[0].Found != nil {
-			return addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false}, false
+			return addRequest{Load: nil, Source: "", Title: "", Artist: "", Album: false, Several: false}, false
 		}
 
 		return m.request(&rows[0])
@@ -224,7 +225,7 @@ func (m *Menu) rowsRequest(rows []view.Row) (addRequest, bool) {
 	}
 
 	if len(requests) == 0 {
-		return addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false}, false
+		return addRequest{Load: nil, Source: "", Title: "", Artist: "", Album: false, Several: false}, false
 	}
 
 	return addRequest{
@@ -242,7 +243,7 @@ func (m *Menu) rowsRequest(rows []view.Row) (addRequest, bool) {
 
 			return items, nil
 		},
-		Title: "", Artist: "", Album: false, Several: true,
+		Source: sharedSource(requests), Title: "", Artist: "", Album: false, Several: true,
 	}, true
 }
 
@@ -260,7 +261,7 @@ func (m *Menu) rowsRequest(rows []view.Row) (addRequest, bool) {
 func (m *Menu) albumRequest(key, ref, title string) (addRequest, bool) {
 	src, ok := m.sources(key)
 	if !ok || src.Browser == nil {
-		return addRequest{Load: nil, Title: "", Artist: "", Album: false, Several: false}, false
+		return addRequest{Load: nil, Source: "", Title: "", Artist: "", Album: false, Several: false}, false
 	}
 
 	browser := src.Browser
@@ -274,7 +275,7 @@ func (m *Menu) albumRequest(key, ref, title string) (addRequest, bool) {
 
 			return queue.Of(tracks), nil
 		},
-		Title: title, Artist: "", Album: true, Several: false,
+		Source: key, Title: title, Artist: "", Album: true, Several: false,
 	}, true
 }
 
@@ -291,7 +292,24 @@ func itemRequest(item *queue.Item) addRequest {
 	added.From = catalog.Origin{Source: "", Ref: ""}
 
 	return addRequest{
-		Load:  func(context.Context) ([]queue.Item, error) { return []queue.Item{added}, nil },
-		Title: item.Title, Artist: item.Artist, Album: false, Several: false,
+		Load:   func(context.Context) ([]queue.Item, error) { return []queue.Item{added}, nil },
+		Source: item.Source, Title: item.Title, Artist: item.Artist, Album: false, Several: false,
 	}
+}
+
+// sharedSource returns the source every request adds from.
+//
+// Parameters:
+//   - requests: the requests, at least one.
+//
+// Returns:
+//   - string: the source's key, or "" when the requests add from several.
+func sharedSource(requests []addRequest) string {
+	for _, request := range requests[1:] {
+		if request.Source != requests[0].Source {
+			return ""
+		}
+	}
+
+	return requests[0].Source
 }
