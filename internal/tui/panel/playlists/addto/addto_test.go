@@ -686,3 +686,31 @@ func TestAddToFails(t *testing.T) {
 		assert.False(t, menuShows(r), "the menu opens over no other menu")
 	})
 }
+
+// TestAddToHover covers the pointer over the open Add to playlist menu: the playlist under it
+// takes the menu's cursor, and a move over anything else leaves the cursor there.
+func TestAddToHover(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		lists := newListsRig(t, designAlbums)
+		r := lists.r
+
+		playlist(t, lists, "Road Trip 2026")
+		playlist(t, lists, "Late Night")
+
+		r.Click(r.Cell(lists.files.Listing[1].Title))
+		r.Press(keymap.AddTo)
+		require.True(t, menuShows(r))
+
+		for _, name := range []string{"Road Trip 2026", "Late Night"} {
+			col, row := r.Cell("│ " + name)
+			r.Send(tea.MouseMotionMsg{X: col + 2, Y: row, Button: tea.MouseNone, Mod: 0})
+			assert.True(t, onCursor(t, r, name), name)
+		}
+
+		r.Send(tea.MouseMotionMsg{X: 1, Y: 1, Button: tea.MouseNone, Mod: 0})
+		assert.True(t, onCursor(t, r, "Late Night"), "a move off the menu leaves the cursor on its entry")
+		assert.True(t, menuShows(r))
+	})
+}

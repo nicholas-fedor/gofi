@@ -111,6 +111,17 @@ func (m *Menu) Land(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
+// Hover puts the cursor on the entry the pointer is over, so the entry a click would choose shows
+// highlighted. A zone that is no entry of the menu leaves the cursor where it is.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer, or nil for none.
+func (m *Menu) Hover(tag any) {
+	if zone, ok := tag.(menuItemZone); ok && m.open {
+		m.cursor = zone.index
+	}
+}
+
 // Holds reports whether a zone belongs to the menu.
 //
 // Parameters:

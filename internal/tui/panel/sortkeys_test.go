@@ -233,7 +233,7 @@ func TestSortChoose(t *testing.T) {
 		assert.False(t, files.generationEnded(t))
 
 		r.Press("ctrl+o")
-		assert.Nil(t, r.Update(r.Key("enter")))
+		assert.Nil(t, r.Pressed("enter"), "the order in use lists nothing again")
 		assert.NotContains(t, r.Frame(), sortMenuOpen)
 		assert.False(t, files.generationEnded(t), "the menu opens on the new order, and choosing it keeps the generation")
 	})
@@ -424,5 +424,39 @@ func TestSortKeepsOtherTabs(t *testing.T) {
 		r.Press(panelview.TabTracks.Key())
 		assert.Equal(t, 3, listCursor(t, r, "Tracks"), "the tracks stay where they were")
 		assert.Len(t, tracks.Queries, asked, "and are not asked for again")
+	})
+}
+
+// TestSortMenuHover covers the pointer over a view's open sort menu: the order under it takes the
+// menu's cursor, so enter chooses it, in the Albums view and in the Tracks view.
+func TestSortMenuHover(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		tracks := &library.TracksBrowser{
+			Browser: rig.ListingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: library.BoardTracks(),
+			Queries: nil, Total: library.TracksTotal,
+		}
+
+		srcs := rig.Over(tracks)
+		local := index.NewConnection(nil)
+		srcs[0].Sorts, srcs[0].TrackSorts = local.Sorts, local.TrackSorts
+
+		r := rig.New(t, &rig.Config{Sources: srcs})
+		r.Size(120, 36)
+
+		r.Press("ctrl+o")
+
+		col, row := r.Cell("│ Year")
+		r.Send(tea.MouseMotionMsg{X: col + 2, Y: row, Button: tea.MouseNone, Mod: 0})
+		r.Press(keymap.Enter)
+		assert.Contains(t, r.Frame(), "sort Year ▾", "enter chose the order under the pointer")
+
+		r.Press(panelview.TabTracks.Key(), "ctrl+o")
+
+		col, row = r.Cell("│ Title")
+		r.Send(tea.MouseMotionMsg{X: col + 2, Y: row, Button: tea.MouseNone, Mod: 0})
+		r.Press(keymap.Enter)
+		assert.Contains(t, r.Frame(), "sort Title ▾")
 	})
 }

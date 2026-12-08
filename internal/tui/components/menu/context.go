@@ -154,6 +154,17 @@ func (c *Context) Holds(tag any) bool {
 	}
 }
 
+// Hover puts the cursor on the entry the pointer is over, so the entry a click would choose shows
+// highlighted. A zone that is no entry of the menu leaves the cursor where it is.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer, or nil for none.
+func (c *Context) Hover(tag any) {
+	if zone, ok := tag.(contextZone); ok && c.open && zone.Index >= 0 && zone.Index < len(c.items) {
+		c.cursor = zone.Index
+	}
+}
+
 // Key acts on a key press while the menu is open, which takes every key. The list keys move the
 // cursor, enter chooses the entry under it and esc closes the menu.
 //

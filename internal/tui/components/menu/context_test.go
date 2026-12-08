@@ -210,3 +210,23 @@ func trimmed(rows []string) []string {
 
 	return out
 }
+
+// TestContextHover covers the pointer over the open menu: the entry under it takes the cursor, and
+// a zone that is no entry of the menu, or a closed menu, leaves the cursor where it is.
+func TestContextHover(t *testing.T) {
+	t.Parallel()
+
+	menu := trackMenu(2, 1)
+
+	menu.Hover(contextZone{Index: 2})
+	assert.Equal(t, 2, menu.cursor)
+
+	for _, tag := range []any{contextBoxZone{}, contextZone{Index: 9}, contextZone{Index: -1}, "row", nil} {
+		menu.Hover(tag)
+		assert.Equal(t, 2, menu.cursor, "%v", tag)
+	}
+
+	menu.Close()
+	menu.Hover(contextZone{Index: 0})
+	assert.Equal(t, 2, menu.cursor, "a closed menu follows nothing")
+}

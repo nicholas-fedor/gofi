@@ -80,6 +80,26 @@ func (p *Panel) MenuClick(tag any) (tea.Cmd, bool) {
 	return nil, p.context.Holds(tag)
 }
 
+// MenuHover hands the zone under the pointer to the open menu, which puts its cursor on the entry
+// there, so the entry a click would choose shows highlighted. That is the menu of the open tab's
+// view, the Add to playlist menu or the context menu. A zone that is no entry of it changes
+// nothing.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer, or nil for none.
+func (p *Panel) MenuHover(tag any) {
+	if part := p.cover.Menu(); part != nil {
+		if follows, ok := part.(Hoverer); ok {
+			follows.Hover(tag)
+		}
+
+		return
+	}
+
+	p.addTo.Hover(tag)
+	p.context.Hover(tag)
+}
+
 // MenuKey hands a key press to the open menu: one of the open tab's view, the Add to playlist menu
 // or the context menu, which takes every key. A view's menu leaves the quit keys to the global
 // keys.

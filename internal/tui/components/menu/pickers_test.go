@@ -237,53 +237,6 @@ func TestPickersSortsEmpty(t *testing.T) {
 	}
 }
 
-// TestPickersMouse covers the pointer. A click on a picker opens its menu. While a menu shows, the
-// wheel over it moves its cursor and does nothing elsewhere, a click on an entry chooses it, one
-// on the box does nothing, and one elsewhere closes the menu. No menu leaves the wheel to the tab.
-func TestPickersMouse(t *testing.T) {
-	t.Parallel()
-
-	pickers, sorted := testPickers()
-
-	_, took := pickers.Scroll(BoxZone{}, keymap.Down)
-	assert.False(t, took)
-
-	_, took = pickers.Click("row")
-	assert.False(t, took, "a zone of the tab's")
-
-	_, took = pickers.Click(pickerZone{Menu: sortPicker})
-	require.True(t, took)
-	assert.Equal(t, sortPicker, pickers.bar.showing())
-
-	_, took = pickers.Scroll(itemZone{Menu: sortPicker, Index: 0}, keymap.Up)
-	assert.True(t, took)
-	assert.Equal(t, 0, pickers.bar.cursor)
-
-	_, took = pickers.Scroll("row", keymap.Down)
-	assert.True(t, took)
-	assert.Equal(t, 0, pickers.bar.cursor)
-
-	cmd, took := pickers.Click(BoxZone{})
-	assert.True(t, took)
-	assert.Nil(t, cmd)
-
-	cmd, _ = pickers.Click(itemZone{Menu: sortPicker, Index: 1})
-	assert.Equal(t, sortedMsg{at: 1}, cmd())
-	assert.Equal(t, []int{1}, *sorted)
-
-	_, _ = pickers.Click(pickerZone{Menu: sourcePicker})
-	assert.Nil(t, pickers.menuClick(itemZone{Menu: sourcePicker, Index: 5}), "no entry there")
-
-	_, _ = pickers.Click(pickerZone{Menu: sourcePicker})
-	_, took = pickers.Click("row")
-	assert.True(t, took)
-	assert.False(t, pickers.Menu())
-
-	_, _ = pickers.Click(pickerZone{Menu: sourcePicker})
-	pickers.Close()
-	assert.False(t, pickers.Menu())
-}
-
 // TestPickersDraw covers the open menu over a panel: the source menu lists each source with its
 // status mark and label in their colors, and the sort menu its orders below a rule. Both pickers
 // take clicks.

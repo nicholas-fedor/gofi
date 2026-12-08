@@ -98,6 +98,16 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
+// Hover puts the cursor of the open add source menu on the kind the pointer is over.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer, or nil for none.
+func (s *State) Hover(tag any) {
+	if zone, ok := tag.(kindZone); ok && s.menuOpen() {
+		s.adding.cursor = zone.Index
+	}
+}
+
 // Context acts on a right click of a source card: it selects the card, as a click does, and gives
 // the source's name and the entries of its context menu. They are the card's buttons, Test,
 // Sign in…, Edit… and Remove… as the card shows them, then Include in search or Leave out of

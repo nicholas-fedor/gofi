@@ -220,6 +220,9 @@ func TestRadioBrowsePointer(t *testing.T) {
 	_, ok = s.Scroll(anyCodec, keymap.Down)
 	assert.True(t, ok, "the wheel moves the menu's cursor")
 
+	s.Hover(anyCodec)
+	assert.True(t, s.Menu(), "the pointer over a choice leaves the menu open")
+
 	_, ok = s.Scroll(first, keymap.Down)
 	assert.True(t, ok, "the wheel elsewhere goes to the menu")
 	assert.True(t, s.Menu(), "the wheel leaves the menu open")

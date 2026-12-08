@@ -20,6 +20,7 @@ import (
 //   - a double-click plays the station.
 //   - a click on the search field puts the focus in it.
 //   - a click on a picker opens its menu.
+//   - the pointer over an entry of the menu puts the menu's cursor on it.
 //   - a click on an entry of the menu picks it.
 //   - a click on the back hint closes Browse.
 func TestBrowseZoneClicks(t *testing.T) {
@@ -58,6 +59,12 @@ func TestBrowseZoneClicks(t *testing.T) {
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
 	assert.True(t, r.bs.Picking())
+
+	r.bs.MenuHover(choiceZone{Index: 1})
+	assert.Equal(t, 1, r.bs.filters.Menu().Cursor, "the choice under the pointer takes the cursor")
+
+	r.bs.MenuHover(backZone{})
+	assert.Equal(t, 1, r.bs.filters.Menu().Cursor, "another zone leaves the cursor there")
 
 	settle(t, r.bs, r.bs.pick(0))
 	assert.False(t, r.bs.Picking(), "any is taken")

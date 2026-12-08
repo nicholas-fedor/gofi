@@ -62,6 +62,16 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
+// Hover puts the cursor of Browse's open menu on the choice the pointer is over.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer, or nil for none.
+func (s *State) Hover(tag any) {
+	if s.Menu() {
+		s.browse.MenuHover(tag)
+	}
+}
+
 // Context acts on a right click of a station: it selects the station, as a click does, and gives
 // its name and the entries of its context menu. A station the user added takes Play, Add to queue
 // and Edit…, whose dialog also removes it. While Browse shows, a station it found takes Browse's

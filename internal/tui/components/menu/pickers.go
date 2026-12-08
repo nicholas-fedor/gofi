@@ -66,31 +66,6 @@ func NewPickers(sources Sources, sorts Sorts) Pickers {
 	return Pickers{sources: sources, sorts: sorts, bar: bar{}}
 }
 
-// Click acts on a click. While a menu shows, it takes every click: one on an entry chooses it, as
-// enter does with the cursor on it, one on the menu's box does nothing, and one anywhere else
-// closes the menu. Otherwise a click on a picker opens its menu, as its key does.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit, or nil for no zone.
-//
-// Returns:
-//   - tea.Cmd: what an entry chosen starts, or nil.
-//   - bool: whether the click is the pickers'.
-func (p *Pickers) Click(tag any) (tea.Cmd, bool) {
-	if p.Menu() {
-		return p.menuClick(tag), true
-	}
-
-	zone, ok := tag.(pickerZone)
-	if !ok || (zone.Menu == sortPicker && p.sorts == nil) {
-		return nil, false
-	}
-
-	p.open(zone.Menu)
-
-	return nil, true
-}
-
 // Close closes the menu that shows.
 func (p *Pickers) Close() {
 	p.bar.Close()
@@ -173,28 +148,6 @@ func (p *Pickers) OpenSort() {
 	}
 }
 
-// Scroll acts on a step of the wheel while a menu shows: over the menu it moves the menu's
-// cursor, as the arrow keys do, and elsewhere it does nothing.
-//
-// Parameters:
-//   - tag: the tag of the zone under the pointer, or nil for no zone.
-//   - key: keymap.Up for a step up, or keymap.Down for a step down.
-//
-// Returns:
-//   - tea.Cmd: always nil.
-//   - bool: whether a menu shows, which takes every step.
-func (p *Pickers) Scroll(tag any, key string) (tea.Cmd, bool) {
-	if !p.Menu() {
-		return nil, false
-	}
-
-	if inMenu(tag) {
-		p.bar.key(key, p.entries())
-	}
-
-	return nil, true
-}
-
 // Segments returns the pickers in the panel's top border, with the open menu's picker in the
 // accent. A wide panel labels them.
 //
@@ -241,35 +194,6 @@ func (p *Pickers) entries() int {
 	}
 
 	return len(p.sources.Choices())
-}
-
-// menuClick acts on a click while a menu shows.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit, or nil for no zone.
-//
-// Returns:
-//   - tea.Cmd: what the entry chosen starts, or nil.
-func (p *Pickers) menuClick(tag any) tea.Cmd {
-	switch zone := tag.(type) {
-	case itemZone:
-		open, entries := p.bar.showing(), p.entries()
-
-		p.bar.point(zone.Index)
-
-		at, _ := p.bar.key(keymap.Enter, entries)
-		if at < 0 {
-			return nil
-		}
-
-		return p.choose(open, at)
-	case BoxZone:
-		return nil
-	default:
-		p.bar.Close()
-
-		return nil
-	}
 }
 
 // menuKey acts on a key press while a menu shows.

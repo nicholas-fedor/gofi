@@ -48,11 +48,21 @@ type AddTo interface {
 	Open(rows []view.Row) tea.Cmd
 	// Holds reports whether a zone is the menu's.
 	Holds(tag any) bool
+	// Hover puts the menu's cursor on the entry the pointer is over, where a zone is one.
+	Hover(tag any)
 	// Land takes in the playlists the menu lists and the outcome of an add, and reports whether
 	// the message was one of them.
 	Land(msg tea.Msg) (tea.Cmd, bool)
 	// Draw draws the menu over the main panel while it is open.
 	Draw(cv *canvas.Canvas, panel *layout.Rect, pal *style.Palette)
+}
+
+// Hoverer is a view whose open menu follows the pointer, such as a view with a source and a sort
+// menu.
+type Hoverer interface {
+	// Hover puts the cursor of the view's open menu on the entry the pointer is over, where a
+	// zone is one.
+	Hover(tag any)
 }
 
 // Warmer is a view whose cursor rests on an item the warms ready to start sooner, such as the

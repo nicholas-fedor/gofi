@@ -136,7 +136,8 @@ func (r *Rig) Press(keys ...string) {
 
 // Pressed hands the TUI a key and returns the message the command it starts delivers.
 //
-// The TUI is not handed that message, so nothing the message leads to runs.
+// The TUI is not handed that message, so nothing the message leads to runs. What the key writes to
+// the terminal beside its command, such as the mouse reports a closing menu asks for, is left out.
 //
 // Parameters:
 //   - key: the key's name, as [Rig.Press] takes it.
@@ -153,7 +154,7 @@ func (r *Rig) Pressed(key string) tea.Msg {
 		return nil
 	}
 
-	return cmd()
+	return besideWrites(cmd())
 }
 
 // RightClick presses and releases the right button at a cell, and runs every command each starts.
@@ -243,4 +244,48 @@ func keyPress(name string) (tea.KeyPressMsg, bool) {
 	}
 
 	return tea.KeyPressMsg{Code: code, Text: name, Mod: 0, ShiftedCode: 0, BaseCode: 0, IsRepeat: false}, true
+}
+
+// besideWrites returns the message a command delivered, without what it wrote to the terminal. A
+// command that also writes to the terminal delivers a batch of the write and its own message.
+//
+// Parameters:
+//   - msg: the message the command delivered.
+//
+// Returns:
+//   - tea.Msg: the one message beside the writes, nil for writes alone, or msg as it is for a batch
+//     of several messages.
+//
+//nolint:ireturn // A command delivers a message of any type.
+func besideWrites(msg tea.Msg) tea.Msg {
+	if _, written := msg.(tea.RawMsg); written {
+		return nil
+	}
+
+	batch, several := msg.(tea.BatchMsg)
+	if !several {
+		return msg
+	}
+
+	var delivered []tea.Msg
+
+	for _, each := range batch {
+		if each == nil {
+			continue
+		}
+
+		got := each()
+		if _, written := got.(tea.RawMsg); !written && got != nil {
+			delivered = append(delivered, got)
+		}
+	}
+
+	switch len(delivered) {
+	case 0:
+		return nil
+	case 1:
+		return delivered[0]
+	default:
+		return msg
+	}
 }

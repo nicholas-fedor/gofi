@@ -299,3 +299,22 @@ func TestSourcesCursorZone(t *testing.T) {
 
 	assert.Equal(t, cardZone{Index: 2}, s.CursorZone())
 }
+
+// TestSourcesHover covers the pointer over the open add source menu: the kind under it takes the
+// cursor, and any other zone, or a closed menu, leaves the cursor where it is.
+func TestSourcesHover(t *testing.T) {
+	t.Parallel()
+
+	s := testState(t, boardList(&accounts.TestedServer{Err: nil, Tests: 0}))
+
+	s.Hover(kindZone{Index: 2})
+	assert.Zero(t, s.adding.cursor, "no menu shows")
+
+	s.OpenMenu()
+	s.Hover(kindZone{Index: 2})
+	assert.Equal(t, 2, s.adding.cursor)
+
+	s.Hover(menu.BoxZone{})
+	s.Hover(cardZone{Index: 0})
+	assert.Equal(t, 2, s.adding.cursor)
+}

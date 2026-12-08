@@ -324,7 +324,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	m.keepZones()
 
-	return m, tea.Batch(cmd, warnings, m.frameLoads(msg))
+	return m, tea.Batch(cmd, warnings, m.frameLoads(msg), m.mouse.FollowMenus())
 }
 
 // View draws the current frame: the one the last update drew, or else a new one. It changes

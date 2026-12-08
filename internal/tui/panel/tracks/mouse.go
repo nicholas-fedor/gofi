@@ -63,6 +63,14 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
+// Hover puts the cursor of the open source or sort menu on the entry the pointer is over.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer, or nil for none.
+func (s *State) Hover(tag any) {
+	s.pickers.Hover(tag)
+}
+
 // Context acts on a right click of a row. On a track the user picked it returns the menu of every
 // track picked, titled with their count: Play, Play next and Add to queue. On any other track it
 // drops the tracks picked, puts the cursor on the track, as a click does, and returns the entries

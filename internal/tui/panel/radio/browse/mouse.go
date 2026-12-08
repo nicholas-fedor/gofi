@@ -203,6 +203,17 @@ func (s *Browser) MenuClick(tag any) tea.Cmd {
 	}
 }
 
+// MenuHover puts the cursor of the open picker's menu on the choice the pointer is over. A zone
+// that is no choice of the menu leaves the cursor where it is.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer, or nil for none.
+func (s *Browser) MenuHover(tag any) {
+	if zone, ok := tag.(choiceZone); ok {
+		s.filters.Point(zone.Index)
+	}
+}
+
 // MenuScroll moves the cursor of the open picker's menu for a step of the wheel over the menu, as
 // the arrow keys do. A step elsewhere does nothing.
 //

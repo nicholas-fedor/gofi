@@ -250,6 +250,46 @@ func (_c *MockAddTo_Holds_Call) RunAndReturn(run func(tag any) bool) *MockAddTo_
 	return _c
 }
 
+// Hover provides a mock function for the type MockAddTo
+func (_mock *MockAddTo) Hover(tag any) {
+	_mock.Called(tag)
+	return
+}
+
+// MockAddTo_Hover_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Hover'
+type MockAddTo_Hover_Call struct {
+	*mock.Call
+}
+
+// Hover is a helper method to define mock.On call
+//   - tag any
+func (_e *MockAddTo_Expecter) Hover(tag any) *MockAddTo_Hover_Call {
+	return &MockAddTo_Hover_Call{Call: _e.mock.On("Hover", tag)}
+}
+
+func (_c *MockAddTo_Hover_Call) Run(run func(tag any)) *MockAddTo_Hover_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 any
+		if args[0] != nil {
+			arg0 = args[0].(any)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAddTo_Hover_Call) Return() *MockAddTo_Hover_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockAddTo_Hover_Call) RunAndReturn(run func(tag any)) *MockAddTo_Hover_Call {
+	_c.Run(run)
+	return _c
+}
+
 // Key provides a mock function for the type MockAddTo
 func (_mock *MockAddTo) Key(key string) tea.Cmd {
 	ret := _mock.Called(key)
