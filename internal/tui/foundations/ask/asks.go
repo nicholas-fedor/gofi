@@ -340,7 +340,7 @@ func (m ThemeKeptMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
 
-// Under returns a Run whose work runs under the context passed in.
+// Under is the Run whose work runs under the context passed in.
 //
 // Parameters:
 //   - ctx: the context the work runs under.

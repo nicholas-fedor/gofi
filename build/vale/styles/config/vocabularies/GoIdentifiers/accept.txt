@@ -108,3 +108,7 @@ Portishead
 Risingson
 Roygbiv
 Sigur
+# Types named for what they do, whose doc comments open with the name.
+Attacher
+refuser
+Resumer
