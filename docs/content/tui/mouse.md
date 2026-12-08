@@ -4,16 +4,16 @@ description: What a click, a double-click, the wheel and a drag do in each part 
 weight: 10
 ---
 
-gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click, a drag or the wheel on the progress bar seeks. The middle button over a player plays or pauses, and on a row it adds the row to the queue. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as a single click does. That covers play and pause, shuffle, the favorite star, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
+gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click, a drag or the wheel on the progress bar seeks. The middle button over a player plays or pauses, and on a row it adds the row to the queue. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as one click does. That covers play and pause, shuffle, the favorite star, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
 
 ## Everywhere
 
 | Where                                                             | Does                                                                                                                                  |
 |-------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
-| The player's shuffle, previous, play, next and repeat controls    | What `s`, `p`, `space`, `n` and `r` do, on the whole box of the boxed play or pause, and on both cells of shuffle and repeat          |
+| The player's shuffle, previous, play, next and repeat controls    | What `s`, `p`, `space`, `n` and `r` do, anywhere in the box of the boxed play or pause, and on both cells of shuffle and repeat          |
 | The player's favorite star                                        | Marks what plays as a favorite, or unmarks it, on both cells of the star                                                              |
 | The volume, `♪ 72%`                                               | The wheel changes it by 1% a notch. A click mutes, as `m` does, and a second click unmutes                                            |
-| The progress bar                                                  | A click seeks to that point. A drag moves the knob, and seeks when you let go. The wheel seeks 5 seconds a notch, on up and back down |
+| The progress bar                                                  | A click seeks to where you clicked. A drag moves the knob, and seeks when you let go. The wheel seeks 5 seconds a notch, on up and back down |
 | The length at the end of the progress, such as `6:05`             | Shows the time left, as `-3:58`, in every player. A second click shows the length again                                               |
 | The player's cover or title                                       | Opens or closes the Now playing view                                                                                                  |
 | The player's artist                                               | Opens the artist's albums on the track's source, where gofi lists it. Elsewhere it does what the title does                           |
@@ -54,7 +54,7 @@ The middle button on a row puts the cursor on it and adds it to the queue, as th
 
 In the Tracks view, the album and playlist details and the Queue view, a click with `ctrl` held adds the track to the [selection](/tui/keys/#selecting-several-tracks), or takes it out, and a click with `shift` held selects every track from where the selection started. Kitty, WezTerm and Ghostty keep `shift` and a click for their own text selection unless set otherwise. In Ghostty, set `mouse-shift-capture = true` to pass it to gofi.
 
-The panels' borders hold more controls:
+The panels' borders have more controls:
 
 - **Albums**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. A click on the **Album**, **Artist**, **Year** or **Added** column title sorts by Name, Artist, Year or Recently added, when the source offers that order.
 - **Playlists**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. A click on the **Playlist** or the **Tracks** (or **Videos**) column title sorts by name or by count, or runs that order the other way.
@@ -72,7 +72,7 @@ In the source, sort and add source menus and Browse's picker menus, the entry un
 
 ## Scrollbars
 
-A list that runs past the rows the panel shows has a scrollbar in its last column, just inside the panel's right border. The thumb's size shows how much of the list fits, and its place shows where the rows on screen sit in it. It shows in the accent color while its panel has the focus. These have one:
+A list that runs past the rows the panel shows has a scrollbar in its last column, inside the panel's right border. The thumb's size shows how much of the list fits, and its place shows where the rows on screen sit in it. It shows in the accent colour while its panel has the focus. These have one:
 
 - the Albums and Playlists lists, grids and details
 - each column of the Artists view
@@ -85,14 +85,14 @@ A list that runs past the rows the panel shows has a scrollbar in its last colum
 | On the scrollbar | Does                                                                                    |
 |------------------|-----------------------------------------------------------------------------------------|
 | A click          | Jumps there, with the thumb's middle under the pointer                                  |
-| A drag           | Moves the list as the pointer moves, keeping the point you grabbed under it             |
+| A drag           | Moves the list as the pointer moves. The point you grabbed stays under it               |
 | The wheel        | Scrolls the list 3 rows a notch                                                         |
 
 The scrollbar and the wheel scroll the list and leave the cursor on its row, even when the row scrolls out of view. The next key that moves the cursor moves it from that row and scrolls back to show it. A click on a row picks that row. Over the lists that have a scrollbar, the wheel scrolls the list in the same way, even while every row fits.
 
 A drag moves the list a cell of the scrollbar at a time, which in a long list skips many rows. In a terminal that reports the pointer in pixels, such as Ghostty, gofi turns those reports on, and a drag follows the pointer within a cell. gofi turns them off again as it leaves the terminal.
 
-Your local files list as the thumb moves, in any order. A source that gofi asks over the network, such as a media server, waits: while a drag moves the thumb, its list shows the rows it has already loaded and `…` for the rest, and loads the rows under the thumb once the thumb rests for a moment or you let go. A fast drag through a long list then asks the server for only the rows you stop on.
+Your local files list as the thumb moves, in any order. A source that gofi asks over the network, such as a media server, waits: while a drag moves the thumb, its list shows the rows it has already loaded and `…` for the rest, and loads the rows under the thumb once the thumb rests for a moment or you let go. A fast drag through a long list then loads only the rows you stop on from the server.
 
 A list whose rows all fit has no scrollbar. Where a source does not say how many rows a list holds, the scrollbar covers the rows loaded so far and grows as more come in.
 
@@ -118,14 +118,14 @@ A right click on a track in the Tracks view, the album detail or the search's re
 
 A right click on a track you [selected](/tui/keys/#selecting-several-tracks) opens the menu of every selected track instead, titled with their count, such as `4 tracks`. It holds Play, Play next, Add to queue, Add to playlist… and Favorite, which act on them all. Favorite reads Unfavorite when each selected track is a favorite. In one of your playlists it also holds Remove, and in Favorites the menu counts favorites. A right click on a track outside the selection clears it.
 
-Each entry does what the key at its right does on the row. Play next queues the track right after what plays, ahead of the rest of the queue, whether or not the queue shuffles. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. Go to album opens the album with the cursor on the track.
+Each entry does what the key at its right does on the row. Play next queues the track right after what plays, ahead of the rest of the queue, whether the queue shuffles or not. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. Go to album opens the album with the cursor on the track.
 
 Copy puts the track's artist and title on the clipboard, as Artist - Title, and a toast shows what it copied. gofi sends the text with the terminal's OSC 52 sequence, so it also reaches your own clipboard over SSH. Some terminals ask first or need a setting turned on, as iTerm2 does. Some, such as GNOME Terminal and Apple's Terminal, do not support it, and the copy does nothing there.
 
 Details… opens the track's details over the main panel, titled with the track. `enter`, `esc` or a click on **Close** closes them. A detail the track lacks takes no row. The details are:
 
 - The artist, album, year and genre.
-- Where the track sits on its album, and its length.
+- The track's place on its album, and its length.
 - The format, and the ReplayGain the track's tags give.
 - The source.
 - How often you played it: gofi's own count, and the server's on Navidrome and other Subsonic servers, Jellyfin and Plex, which counts plays from every app. When it last played, the later of the two. A track never played takes no row. The counts come in a moment after the dialog opens.
@@ -167,9 +167,9 @@ A right click on an album in the Albums view, a row of the list or a card of the
 ╰─────────────────────────╯
 ```
 
-Open opens the album, as `enter` does. Play plays the album from its first track in place of the queue, and Shuffle turns shuffle on first, as the album's **▶ Play** and **⇄ Shuffle** buttons do. Copy copies the album as Artist - Album. Go to artist shows where the album's source names its artist and gofi lists that source.
+Open opens the album, as `enter` does. Play plays the album from its first track in place of the queue, and Shuffle turns shuffle on first, as the album's **▶ Play** and **⇄ Shuffle** buttons do. Copy copies the album as Artist - Album. Go to artist shows where the album's source gives its artist and gofi lists that source.
 
-In the Artists view, a right click on a row moves the focus to its column, as a click does, and opens the row's menu. An artist's menu holds Open, Add to queue, Favorite and Copy, which copies the artist's name. There is no Add to playlist…, as a playlist takes no artist.
+In the Artists view, a right click on a row moves the focus to its column, as a click does, and opens the row's menu. An artist's menu holds Open, Add to queue, Favorite and Copy, which copies the artist's name. It has no Add to playlist…, as a playlist takes no artist.
 
 ```text
 ╭─ Massive Attack ────╮
@@ -213,7 +213,7 @@ In a playlist's detail, a right click on a track opens its menu with Play, Play 
 ╰─────────────────────────╯
 ```
 
-Every row of Favorites is a favorite, so its menu offers Unfavorite. A favorite album or artist offers Open, as `enter` does there, and a favorite album also offers Add to playlist… and Go to artist. A station in Favorites or Recently played offers Play, and no Copy, as gofi keeps no stream address for it there.
+Every row of Favorites is a favorite, and its menu offers Unfavorite. A favorite album or artist offers Open, as `enter` does there, and a favorite album also offers Add to playlist… and Go to artist. A station in Favorites or Recently played offers Play, and no Copy, as gofi keeps no stream address for it there.
 
 A right click on an entry in the Queue view or the Up next panel opens its menu with Play, Move up, Move down and Remove, as `enter`, `K`, `J` and `x` do. The first entry has no Move up and the last has no Move down. Add to playlist…, Favorite, Copy, Details… and the places follow, as in the track menu, and act on that entry, even in the Up next panel. A station takes no Add to playlist…, and its Copy address copies its stream address.
 
@@ -275,7 +275,7 @@ In the Sources view, a right click on a card opens its menu with the card's butt
 
 In Settings › Appearance, a right click on a theme moves the cursor to it, which previews it, and opens its menu with Use theme, New from this…, Edit… and Export…. They do what `enter`, `n`, `e` and the Export… button do.
 
-A right click on the main panel where it holds no row, such as below a short list, opens the view's own menu, titled with the view:
+A right click on the main panel where it shows no row, such as below a short list, opens the view's own menu, titled with the view:
 
 | View | Entries |
 |------|---------|

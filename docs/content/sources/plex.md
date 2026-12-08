@@ -14,9 +14,9 @@ From the shell, with gofi closed:
 gofi source add plex den
 ```
 
-gofi prints a link to app.plex.tv and waits. Open it, sign in to Plex if asked, and approve gofi. gofi waits until plex.tv lets the link expire, or up to 5 minutes when plex.tv names no expiry, then adds your server and prints `Added den`, with the server's name and the address gofi chose. When the time runs out, it prints `the sign-in was not approved in time, run the command again`.
+gofi prints a link to app.plex.tv and waits. Open it, sign in to Plex if asked, and approve gofi. gofi waits until plex.tv lets the link expire, or up to 5 minutes when plex.tv gives no expiry, then adds your server and prints `Added den`, with the server's name and the address gofi chose. When the time runs out, it prints `the sign-in was not approved in time, run the command again`.
 
-If your account has several servers, name the one to add:
+If your account has several servers, give the name of the one to add:
 
 ```bash
 gofi source add plex den --server "Living Room"

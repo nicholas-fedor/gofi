@@ -6,7 +6,7 @@ weight: 4
 
 ## Gapless Playback
 
-gofi plays consecutive tracks without a gap, from every source and in every format. While a track plays, gofi already opens the next one in the queue, and the next track starts on the very next output sample. A server song is opened ahead with a read-ahead buffer, so the join does not wait for the network either. Repeat one loops a track the same way.
+gofi plays consecutive tracks without a gap, from every source and in every format. While a track plays, gofi already opens the next one in the queue, and the next track starts on the next output sample. A server song is opened ahead with a read-ahead buffer, so the join does not wait for the network either. Repeat one loops a track the same way.
 
 An MP3 file's encoder adds silence at its start and pads out its last frame. When the file's LAME tag says how much, as in files LAME encoded, gofi leaves that silence out, so the tracks of an album in MP3 join as the original audio did.
 
@@ -42,7 +42,7 @@ Files with more than two channels play their front left and right channels.
 | `m`      |                     | Mute, or bring back the volume the mute kept     |
 |          | `gofi volume 70`    | Set the volume to 70%                            |
 
-The volume is gofi's own, from 0% to 100%, separate from your system's volume. gofi keeps it across restarts. `m` silences the output and keeps the volume, which the player then shows dimmed as `× 72%`, and a second `m` brings that level back. `+` or `-` during a mute ends it, stepping from the kept level. `gofi status` adds `muted` after the volume, and the media controls read the volume as 0% while it lasts. A restart starts unmuted. With the mouse, the wheel over the volume label changes it by 1% a notch, and a click on it mutes or unmutes, as `m` does.
+The volume is gofi's own, from 0% to 100%, separate from your system's volume. gofi keeps it across restarts. `m` mutes the output and keeps the volume, which the player then shows dimmed as `× 72%`, and a second `m` brings that level back. `+` or `-` during a mute ends it, stepping from the kept level. `gofi status` adds `muted` after the volume, and the media controls read the volume as 0% while it lasts. A restart starts unmuted. With the mouse, the wheel over the volume label changes it by 1% a notch, and a click on it mutes or unmutes, as `m` does.
 
 ## Audio Backends
 
@@ -66,4 +66,4 @@ gofi decodes MP3, MP2, FLAC, Ogg Vorbis and WAV itself. Its [MPEG audio decoder]
 - Streams that a server or a radio station sends as AAC, MP4, Opus or WebM audio, [HLS stations](/sources/radio/#hls-stations) whose segments are AAC or MPEG-TS, and podcast episodes in those formats.
 - The audio of [YouTube](/sources/youtube/) and [SoundCloud](/sources/soundcloud/), which they send as Opus or AAC.
 
-gofi looks for `ffmpeg` on your `PATH` when its player starts, in the TUI or in `gofi serve`, so restart gofi after installing it. `gofi serve` run as the systemd user service looks on the service's `PATH`. Without it, those tracks fail with an **ffmpeg not installed** toast, and `gofi doctor` warns that AAC, M4A, Opus and some radio stations will not play.
+gofi looks for `ffmpeg` on your `PATH` when its player starts, in the TUI or in `gofi serve`, so restart gofi after installing it. `gofi serve` run as the systemd user service looks on the service's `PATH`. Without it, those tracks fail with an **ffmpeg not installed** toast, and `gofi doctor` warns that AAC, M4A, Opus and some radio stations do not play.

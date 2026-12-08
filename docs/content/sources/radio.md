@@ -60,7 +60,7 @@ The words match part of a station's name, and these flags narrow the search:
 | `--language` | In this language, such as `french`                                      |
 | `--codec`    | Streaming this codec, such as `MP3` or `FLAC`                           |
 
-`--order` sorts by `votes`, the default, or `clicks`, most first, or by `name`. `--limit` shows up to 20 stations by default, and takes 1 to 1000. With no words and no flag, the search lists the stations with the most votes, or with `--order clicks` the ones started most in the last day. The directory lists only the stations its checks found working. A search that finds nothing prints `No stations found.`
+`--order` sorts by `votes`, the default, or `clicks`, most first, or by `name`. `--limit` shows up to 20 stations by default, and takes 1 to 1000. Without words or a flag, the search lists the stations with the most votes, or with `--order clicks` the ones started most in the last day. The directory lists only the stations its checks found working. A search that finds nothing prints `No stations found.`
 
 A station whose codec reads `HLS`, such as `MP4 HLS`, streams [HLS](#hls-stations). gofi plays it when its segments are MP3, AAC or MPEG-TS, and refuses fragmented MP4 and encrypted segments, so when one does not play, pick another stream of it.
 
@@ -89,7 +89,7 @@ SomaFM Groove Salad (128k MP3)  ambient / chillout  MP3  128 kbps  US  https://i
 
 `--from-browser` takes the ID a search showed, in place of the name and URL. The station keeps the directory's name, unless you give another after the ID, as in `gofi radio add --from-browser 960e57c5 "Groove Salad"`. It also takes the directory's country, codec, bitrate, homepage and logo, and a genre made of its first two tags. `--genre` and `--country` set your own instead. Like any `gofi radio add`, it works whether gofi runs or not, and a running gofi's Radio view shows the station at once. `a` in Browse adds a station the same way.
 
-The ID column shows the first 8 characters of each station's ID, or more when two stations of the search share them. gofi keeps the full IDs of the last search that found stations in `$XDG_CACHE_HOME/gofi/radio-search.json`, readable by you only, so the short ID names a station of that search. The first 4 characters are enough when only one station of the search starts with them. A station's full ID works without a search. An ID that names no station of the last search gives `no station of the last search has that id: search again, or give the station's full id`, and one that starts several gives `several stations of the last search start with that id: give more of it`.
+The ID column shows the first 8 characters of each station's ID, or more when two stations of the search share them. gofi keeps the full IDs of the last search that found stations in `$XDG_CACHE_HOME/gofi/radio-search.json`, readable by you only. The short ID refers to a station of that search. The first 4 characters are enough when only one station of the search starts with them. A station's full ID works without a search. An ID that matches no station of the last search gives `no station of the last search has that id: search again, or give the station's full id`, and one that starts several gives `several stations of the last search start with that id: give more of it`.
 
 ### What radio-browser.info Sees
 
@@ -101,12 +101,12 @@ gofi finds the directory's servers through DNS, tries them in random order, and 
 | `gofi radio add --from-browser`               | The station, by its ID                                     |
 | Open Browse, search, filter, sort or scroll   | The stations for your search and filters, a page at a time |
 | Open Browse's tag, country or language picker | That list, the first time it opens                         |
-| Start a station added from the directory      | A click, which names the station's ID                      |
+| Start a station added from the directory      | A click, which sends the station's ID                      |
 | Start a station from Browse without adding it | A click, the same way                                      |
 
-The running gofi sends a click each time a station from the directory starts playing, as the directory asks every app to, so that popular stations rank higher. A station from the directory is one you added with `--from-browser` or Browse's `a`, one whose stream URL is the same as such a station's, or one you played from Browse while gofi runs, whose ID gofi keeps in memory for that run only, for up to 256 stations. Playing the station anew counts as a start, while pausing and resuming it, a [reconnect](#reconnecting), or the stream gofi opens ahead for gapless playback does not.
+The running gofi sends a click each time a station from the directory starts playing, as the directory asks every app to, so that popular stations rank higher. A station from the directory is one you added with `--from-browser` or Browse's `a`, one whose stream URL is the same as one of theirs, or one you played from Browse while gofi runs, whose ID gofi keeps in memory for that run only, for up to 256 stations. Playing the station anew counts as a start, while pausing and resuming it, a [reconnect](#reconnecting), or the stream gofi opens ahead for gapless playback does not.
 
-Stations you add by their URL or import from a playlist never contact the directory, unless you also added the same stream from it. A station whose stream URL you change in [Edit station](/tui/radio/#editing-and-removing) forgets its directory ID, so its plays stop counting there. A gofi that never opens Browse and plays no station from the directory never contacts it. To keep your plays to yourself, turn the clicks off, which takes effect at once, even in a running gofi:
+Stations you add by their URL or import from a playlist never contact the directory, unless you also added the same stream from it. A station whose stream URL you change in [Edit station](/tui/radio/#editing-and-removing) forgets its directory ID, and its plays stop counting there. A gofi that never opens Browse and plays no station from the directory never contacts it. To keep your plays to yourself, turn the clicks off, which takes effect at once, even in a running gofi:
 
 ```bash
 gofi config set radio.report_clicks false
@@ -120,19 +120,19 @@ From the shell, `gofi radio play NAME` plays a saved station in the running gofi
 
 ## Playing a Station
 
-A station is live, so the player shows `● LIVE` and how long you have listened, such as `1:12:04 listening`, in place of the progress bar, and the stream's format, such as `MP3 · 128 kbps · ICY`. The title is the song the station names in its stream, with the station's name below it. A station that names no songs shows its own name. When nothing follows the station in the queue, its description shows where the next track would be.
+A station is live. The player shows `● LIVE` and how long you have listened, such as `1:12:04 listening`, in place of the progress bar, and the stream's format, such as `MP3 · 128 kbps · ICY`. The title is the song the station names in its stream, with the station's name below it. A station that sends no song titles shows its own name. When nothing follows the station in the queue, its description shows where the next track would be.
 
-The cover shows the art the station names with the song, such as the album's cover or the station's logo. A station that names none shows its logo: the one radio-browser.info lists for a station added from there, or the one you give it with `--logo` or in Add station and Edit station. A station without either shows gofi's icon. The art reaches the desktop's media controls as album covers do.
+The cover shows the art the station names with the song, such as the album's cover or the station's logo. A station that names none shows its logo: the one radio-browser.info lists for a station added from there, or the one you give it with `--logo` or in Add station and Edit station. A station without either shows gofi's icon. The art shows in the desktop's media controls as album covers do.
 
 A station cannot seek, and **Previous** is dimmed. In the queue its length reads `live`.
 
-Pausing a station ends its connection, so a paused station uses no bandwidth. Resuming connects again and plays what is on air now, and the time you have listened starts over. A station queued after a track connects as that track ends.
+Pausing a station ends its connection. A paused station uses no bandwidth. Resuming connects again and plays what is on air now, and the time you have listened starts over. A station queued after a track connects as that track ends.
 
 ## HLS Stations
 
 A station's stream URL can be an HLS playlist, as many broadcasters and radio-browser.info list them, often ending in `.m3u8`. gofi follows it as a stream:
 
-- **Variants.** From a playlist that offers several streams, gofi picks an audio-only one with the highest bandwidth, then one whose codecs the playlist does not give, and from streams that also carry video the one with the lowest bandwidth, since only its audio plays.
+- **Variants.** From a playlist that offers several streams, gofi picks an audio-only one with the highest bandwidth, then one whose codecs the playlist does not give, and from streams that also have video the one with the lowest bandwidth, since only its audio plays.
 - **Segments.** gofi plays segments of packed MP3, packed AAC, or MPEG-TS carrying AAC. MP3 plays natively, and AAC and MPEG-TS need [ffmpeg](/playback/output/#formats-that-need-ffmpeg).
 - **Refused.** A stream that encrypts its segments, or sends fragmented MP4 segments, does not play. It fails with a **Could not play** toast, and the [log](/files/#logs) says why.
 - **Titles.** The song comes from the ID3 tags in the segments, or the titles in the playlist.
@@ -152,4 +152,4 @@ gofi plays a stream by the type the station sends. MP3, Ogg Vorbis, FLAC and WAV
 
 ## Scrobbling
 
-Radio plays go to ListenBrainz only, when the station names its songs as `Artist - Title`. See [Scrobbling](/scrobbling/#listenbrainz).
+Radio plays go to ListenBrainz only, when the station sends its songs as `Artist - Title`. See [Scrobbling](/scrobbling/#listenbrainz).

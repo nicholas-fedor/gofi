@@ -18,9 +18,9 @@ Download the archive for your system from the [releases page](https://github.com
 | Windows | `gofi_windows_amd64_<version>.zip`      |
 | Windows | `gofi_windows_arm64v8_<version>.zip`    |
 
-The macOS archive holds one universal binary that runs on both Intel and Apple silicon. Every archive also carries the license and the README.
+The macOS archive contains one universal binary that runs on both Intel and Apple silicon. Every archive also contains the license and the README.
 
-The Linux archives also carry, under `lib/` and `share/`, what a package installs beside the binary: the systemd user service, the D-Bus activation file, the app entry, the icons and the KDE Plasma widget, laid out as under `/usr`. They name `/usr/bin/gofi`, so copy them into `/usr` with the binary, or change that path in them for a binary elsewhere.
+The Linux archives also contain, under `lib/` and `share/`, what a package installs beside the binary: the systemd user service, the D-Bus activation file, the app entry, the icons and the KDE Plasma widget, laid out as under `/usr`. They name `/usr/bin/gofi`, so copy them into `/usr` with the binary, or change that path in them for a binary elsewhere.
 
 ## Linux Packages
 
@@ -63,7 +63,7 @@ The `.deb` and `.rpm` packages suggest ffmpeg, and the Arch package lists it as 
 
 ### Plasma Widget
 
-On KDE Plasma 6, the `gofi-plasma-widget` package adds the [Plasma widget](/desktop/#plasma-widget). It holds no binary, so one package fits every architecture, such as `gofi-plasma-widget_linux_all_<version>.deb`. It needs `gofi` and Plasma's `plasma-workspace` (the `.rpm` only recommends `plasma-workspace`, since openSUSE names it `plasma6-workspace`), so install it the same way, after gofi. Other desktops have no use for it.
+On KDE Plasma 6, the `gofi-plasma-widget` package adds the [Plasma widget](/desktop/#plasma-widget). It contains no binary, so one package fits every architecture, such as `gofi-plasma-widget_linux_all_<version>.deb`. It needs `gofi` and Plasma's `plasma-workspace` (the `.rpm` only recommends `plasma-workspace`, since openSUSE names it `plasma6-workspace`), so install it the same way, after gofi. Other desktops have no use for it.
 
 ## Verify a Download
 

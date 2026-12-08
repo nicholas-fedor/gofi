@@ -48,7 +48,7 @@ gofi's database keeps the index of your music folders, the podcasts you follow a
 
 `gofi source add` saves credentials, which never cross gofi's socket, so it needs gofi to be closed. While gofi runs it prints `gofi: already running: add sources from its Sources view, or quit it first`.
 
-Each source gets a name. In the TUI it starts as the source's kind, such as `Navidrome`, `Jellyfin`, `Plex`, `SoundCloud` or `YouTube`, with `-2`, `-3` for a second and third, and its [Edit dialog](#editing-sources) renames it. From the shell you choose it as you add it. A name is letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](/playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
+Each source gets a name. In the TUI it starts as the source's kind, such as `Navidrome`, `Jellyfin`, `Plex`, `SoundCloud` or `YouTube`, with `-2`, `-3` for a second and third, and its [Edit dialog](#editing-sources) renames it. From the shell you choose it as you add it. A name is letters, digits, dots, dashes and `_`, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](/playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
 
 ## Playlists
 
@@ -63,7 +63,7 @@ The [Playlists view](/tui/library/#playlists), on `4`, lists the playlists of on
 | YouTube             | Liked Music, Liked Videos and your playlists, with [an account](/sources/youtube/#your-playlists) |
 | SoundCloud          | Likes, Reposts, then [your playlists](/sources/soundcloud/#what-plays)                            |
 
-A server's, YouTube's and SoundCloud's playlists are read live and read-only, as their albums are: change them on the server, on YouTube or on SoundCloud. Jellyfin and Plex name no owner, so their Owner column is blank. Your music folders keep no playlists. YouTube and SoundCloud keep playlists and no albums, so the Albums, Artists and Tracks views leave them out.
+A server's, YouTube's and SoundCloud's playlists are read live and read-only, as their albums are: change them on the server, on YouTube or on SoundCloud. Jellyfin and Plex name no owner, so their Owner column is blank. Your music folders keep no playlists. YouTube and SoundCloud keep playlists and no albums. The Albums, Artists and Tracks views leave them out.
 
 ## The Sources View
 
@@ -80,9 +80,9 @@ A server's card shows its name, its kind, and its status at the right, then its 
 | `▲ not linked`  | The same for Plex                                                      |
 | `× offline`     | The server did not answer                                              |
 
-gofi contacts no server when it starts, so every card reads `not checked` until you browse, search or test it. The status then follows each answer: a request that fails shows the server `offline` until it next answers, and a search that times out leaves the status as it was.
+gofi does not contact a server when it starts. Every card reads `not checked` until you browse, search or test it. The status then follows each answer: a request that fails shows the server `offline` until it next answers, and a search that times out leaves the status as it was.
 
-The Local card's status is `● ready`, or `● scanning 42%` during a scan, and its details show your folders, the number of albums, how gofi keeps them current, and whether they are in search. [Local folders](/sources/local/#keeping-the-library-current) explains `watching for changes`, `checking every 15 min` and `folder missing · tracks kept`.
+The Local card's status is `● ready`, or `● scanning 42%` during a scan, and its details show your folders, the number of albums, how gofi updates them, and whether they are in search. [Local folders](/sources/local/#updating-the-library) explains `watching for changes`, `checking every 15 min` and `folder missing · tracks kept`.
 
 ```text
 ╭─ Navidrome ─ Subsonic ────────────────────────────────────────────────────── ● connected ─╮
@@ -140,7 +140,7 @@ The dialog's status line reads `◐ Saving…` while it saves, or says why it di
 | `× Use letters, digits, dots, dashes and underscores` | The name is outside the [allowed form](#adding-sources)                       |
 | `× The names local and gofi are taken`                | gofi keeps `local` for your music folders and `gofi` for your playlists       |
 | `× The server URL starts with http:// or https://`    | The address has no `http://` or `https://`                                    |
-| `× A source with an API key takes no username`        | The Subsonic source signs in with an API key, so its **Username** stays empty |
+| `× A source with an API key takes no username`        | The Subsonic source signs in with an API key, so its **Username** is empty     |
 
 The add dialogs' failures show too, such as `× Wrong username or password`.
 
@@ -148,7 +148,7 @@ From the shell, with gofi closed, [`gofi source edit`](#editing-a-source) change
 
 ### Editing a Source
 
-`gofi source edit NAME` changes a source in place, with gofi closed. The source keeps its songs in the queue and in playlists, since they belong to its ID rather than its name. Nothing is stored unless the server accepts the new details, and an edit that changes nothing is refused.
+`gofi source edit NAME` changes a source in place, with gofi closed. The source keeps its songs in the queue and in playlists, since they belong to its ID rather than its name. gofi stores the new details only when the server accepts them, and an edit that changes nothing is refused.
 
 ```bash
 gofi source edit home --name den
@@ -166,7 +166,7 @@ gofi source edit den --user nick --password
 | `--cookies-from-browser`, `--google`, `--no-cookies`, `--no-google`, `--no-account`, `--forget-google` | YouTube             | Switches how it reaches your account. See [Editing YouTube](/sources/youtube/#editing-the-source)                            |
 | `--sign-in`                                                                                            | YouTube, SoundCloud | Signs in to Google again with the client a YouTube source keeps, or to SoundCloud with the app it keeps                      |
 
-A flag the source's kind does not take is refused, so a Plex server takes `--name` alone and links again from the Sources view. A new address at plain http outside a private network prints the warning an add prints. It prints `Renamed home to den.` for a new name, and `Updated den (nick at https://music.example.com).` for the rest. While gofi runs it prints `gofi: already running: edit sources from its Sources view, or quit it first`.
+A flag the source's kind does not take is refused. A Plex server takes `--name` alone and links again from the Sources view. A new address at plain http outside a private network prints the warning an add prints. It prints `Renamed home to den.` for a new name, and `Updated den (nick at https://music.example.com).` for the rest. While gofi runs it prints `gofi: already running: edit sources from its Sources view, or quit it first`.
 
 ## Signing In Again
 

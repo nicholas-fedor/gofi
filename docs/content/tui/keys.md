@@ -123,7 +123,7 @@ On the list, `n` opens New playlist rather than skipping to the next track. Favo
 | `c`                  | Clear everything but the current entry                         |
 | `S`                  | Reshuffle what is up next                                      |
 
-The Queue view selects entries as the [track lists](#selecting-several-tracks) select tracks. The selection keeps to its entries as the queue moves or reshuffles. The menu of a selected entry holds Remove, then Add to playlist… and Favorite, which act on every selected entry. The Up next panel selects no entries.
+The Queue view selects entries as the [track lists](#selecting-several-tracks) select tracks. The selection keeps to its entries as the queue moves or reshuffles. The menu of a selected entry lists Remove, then Add to playlist… and Favorite, which act on every selected entry. The Up next panel selects no entries.
 
 ## Radio View
 

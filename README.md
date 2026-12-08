@@ -84,7 +84,7 @@ Download the archive for your system from the [releases page](https://github.com
 | Windows | `gofi_windows_amd64_<version>.zip`      |
 | Windows | `gofi_windows_arm64v8_<version>.zip`    |
 
-The macOS archive holds one universal binary for Intel and Apple silicon. The Linux archives also carry, under `lib/` and `share/`, the systemd user service, the D-Bus activation file, the app entry, the icons and the KDE Plasma widget, laid out as under `/usr`.
+The macOS archive contains one universal binary for Intel and Apple silicon. The Linux archives also contain, under `lib/` and `share/`, the systemd user service, the D-Bus activation file, the app entry, the icons and the KDE Plasma widget, laid out as under `/usr`.
 
 ### Linux Packages
 

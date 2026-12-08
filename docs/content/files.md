@@ -16,7 +16,7 @@ gofi keeps its files in the XDG base directories, each in a `gofi` folder of its
 | `$XDG_STATE_HOME/gofi`  | `~/.local/state/gofi`  | The log, `gofi.log`, and the previous one, `gofi.log.1`                                                                                |
 | `$XDG_RUNTIME_DIR/gofi` | `/run/user/<uid>/gofi` | The remote control socket                                                                                                              |
 
-gofi ignores an XDG variable set to a relative path, and uses the default instead. The music folder it offers on the first run is your system's music folder, `$XDG_MUSIC_DIR`, usually `~/Music`.
+gofi ignores an XDG variable set to a relative path, and uses the default instead. The music folder it offers on the first run is your system's music folder, `$XDG_MUSIC_DIR`, which is `~/Music` on most systems.
 
 ## macOS and Windows
 
@@ -57,7 +57,7 @@ gofi --log-level debug
 GOFI_LOG_LEVEL=debug gofi
 ```
 
-`--log-level` takes `debug`, `info`, `warn` or `error`. `--debug` is short for `--log-level debug`, and a `--log-level` given alongside it wins. Both win over `GOFI_LOG_LEVEL`. URLs in logged network errors lose their query string, fragment and user info, so the log never holds a token.
+`--log-level` takes `debug`, `info`, `warn` or `error`. `--debug` is short for `--log-level debug`, and a `--log-level` given alongside it wins. Both win over `GOFI_LOG_LEVEL`. URLs in logged network errors lose their query string, fragment and user info. The log never contains a token.
 
 Some libraries gofi uses print warnings of their own, such as the FLAC decoder's for each frame of a track at 176.4 kHz or 24 kHz. The TUI writes each one to the log once. Commands such as `gofi local scan` drop them, and print them to stderr at the debug level.
 
@@ -70,11 +70,11 @@ gofi --data-dir ~/gofi-test
 GOFI_DATA_DIR=~/gofi-test gofi status
 ```
 
-The directory is used as it is, without a `gofi` folder added inside it. The flag wins over the variable. Each data directory has a remote control socket of its own, so pass the same `--data-dir` to the commands that talk to that gofi. Two gofis with different data directories can run at once. They share the log, the cover art cache and the imported themes.
+The directory is used as it is, without a `gofi` folder added inside it. The flag takes priority over the variable. Each data directory has a remote control socket of its own, so pass the same `--data-dir` to the commands that talk to that gofi. A second gofi with another data directory can run beside it. They share the log, the cover art cache and the imported themes.
 
 ## Starting Over
 
-To reset gofi completely, close it and remove its directories. On Linux:
+To reset everything, close gofi and remove its directories. On Linux:
 
 ```bash
 rm -r ~/.local/share/gofi ~/.config/gofi ~/.cache/gofi ~/.local/state/gofi

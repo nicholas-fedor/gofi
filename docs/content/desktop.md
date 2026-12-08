@@ -22,7 +22,7 @@ Most of this page follows freedesktop standards, so it works on any Linux deskto
 | **Open gofi** from the tray, the widget and the media controls                | Linux with systemd, which runs the terminal                                                                                                                                        |
 | [Plasma widget](#plasma-widget)                                               | KDE Plasma 6                                                                                                                                                                       |
 
-On Linux without systemd, such as Alpine, Void or Artix, run `gofi serve` yourself, for example from your desktop's autostart, and the tray icon, media controls, notifications and widget work as on any other system.
+On Linux without systemd, such as Alpine, Void or Artix, run `gofi serve` yourself, such as from your desktop's autostart, and the tray icon, media controls, notifications and widget work as on any other system.
 
 ## Background Service
 
@@ -47,7 +47,7 @@ The unit runs gofi in a sandbox. It sees your home folder and the rest of the sy
 ReadWritePaths=/path/to/data/gofi /path/to/state/gofi
 ```
 
-systemd builds this sandbox for a user service in a user namespace, so it needs unprivileged user namespaces, which some systems turn off, for example with the `kernel.unprivileged_userns_clone=0` sysctl. There the service fails to start, and `journalctl --user -u gofi` says why. To run it without the sandbox's file system and kernel protections, add this drop-in with `systemctl --user edit gofi`. The rest of the hardening, such as the system call filter, stays:
+systemd builds this sandbox for a user service in a user namespace, so it needs unprivileged user namespaces, which some systems turn off, such as with the `kernel.unprivileged_userns_clone=0` sysctl. There the service fails to start, and `journalctl --user -u gofi` says why. To run it without the sandbox's file system and kernel protections, add this drop-in with `systemctl --user edit gofi`. The rest of the hardening, such as the system call filter, stays:
 
 ```ini
 [Service]
@@ -100,17 +100,17 @@ In the panel it shows the cover, the title and artist, and **Previous**, **Play*
 - **A middle click** plays or pauses.
 - **The wheel** turns the volume up or down by 1% a notch.
 
-On the desktop, the widget takes any size you give it and keeps it, and picks a layout by its shape and size:
+On the desktop, the widget takes any size you give it and keeps it, and picks a layout by its width and height:
 
 | Layout    | When                                                                                      | Shows                                                                                                                                                                                       |
 |-----------|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Strip     | From 90 px tall and 162 px wider than tall, or 2.4 times as wide as tall, such as 416×112 | The cover, the title over the artist, and **Previous**, **Play** or **Pause** and **Next** under them, with a thin progress line along the bottom edge                                      |
-| Bar       | Shorter than that and at least twice as wide as tall                                      | One row: the cover, the title (and the artist when it fits) and the controls at the right end. A narrow bar keeps **Play** or **Pause** alone                                               |
+| Bar       | Shorter than that and at least twice as wide as tall                                      | One row with the cover, the title (and the artist when it fits) and the controls at the right end. A narrow bar keeps **Play** or **Pause** alone                                               |
 | Landscape | 1.25 to 2.4 times as wide as tall                                                         | The cover beside the title, artist, album, year and source, the seek bar and the controls, with **Shuffle** and **Repeat** when there is room. Large widgets add **Up next** and the volume |
 | Portrait  | Narrower than that, from 180 px tall                                                      | The cover above the title and artist, **Up next** where it fits, the seek bar and the controls                                                                                              |
 | Tiny      | Anything smaller                                                                          | The cover alone as a square, with **Play** or **Pause** over it while the pointer is on it                                                                                                  |
 
-The cover, blurred and darkened, fills the widget behind it. A track without a cover, such as a radio station, shows gofi's icon in its place on the theme's background, and a track without a length has no seek bar. Left clicks only reach the audio controls. The right-click menu has **Copy title** while a track plays, which puts its title on the clipboard, **Open gofi**, which opens gofi in your terminal, **Start gofi** and **Quit gofi**. A middle click plays or pauses and the wheel changes the volume anywhere on the widget. The popup over the panel shows the same layouts.
+The cover, blurred and darkened, fills the widget behind it. A track without a cover, such as a radio station, shows gofi's icon in its place on the theme's background, and a track without a length has no seek bar. Left clicks act on the audio controls only. The right-click menu has **Copy title** while a track plays, which puts its title on the clipboard, **Open gofi**, which opens gofi in your terminal, **Start gofi** and **Quit gofi**. A middle click plays or pauses and the wheel changes the volume anywhere on the widget. The popup over the panel shows the same layouts.
 
 The widget follows whichever gofi runs, with the TUI or as the background service. While none runs, it reads **gofi isn’t running** and offers **Start gofi**, which starts the background service. Adding the widget never starts gofi on its own. Use **Start at login** for that.
 

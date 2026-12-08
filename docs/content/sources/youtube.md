@@ -64,18 +64,18 @@ The line at the top checks yt-dlp as the dialog opens, as [gofi doctor](#what-go
 | Line                                                        | Means                                                           |
 |-------------------------------------------------------------|-----------------------------------------------------------------|
 | `✓ yt-dlp 2026.08.19 · deno 2.9.7`                          | yt-dlp runs, with the JavaScript runtime it uses                |
-| `▲ yt-dlp 2026.08.19 · no JS runtime · see gofi doctor`     | No runtime yt-dlp supports is installed, so videos may not play |
+| `▲ yt-dlp 2026.08.19 · no JS runtime · see gofi doctor`     | yt-dlp finds no runtime it supports, so videos may not play     |
 | `▲ yt-dlp 2026.08.19 · bun 1.4.2 too new · see gofi doctor` | The runtime yt-dlp would use is newer than it supports          |
 | `× yt-dlp not found · see gofi doctor`                      | yt-dlp is not on your `PATH`, so **Add source** adds nothing    |
 | `× yt-dlp does not run · see gofi doctor`                   | yt-dlp is there but fails                                       |
 
-The dialog has two checkboxes, **Browser cookies** and **Google account**, which you check on their own. An unchecked row stays in place with its fields dimmed, so the dialog never changes size. `tab` and `↓` move through the rows and the fields of the checked ones, and `space` or `enter` checks or unchecks the row in focus. A click on a row checks or unchecks it, and a click on a dimmed field checks its row. **Add source**, or `enter` in the last text field, adds the source:
+The dialog has two checkboxes, **Browser cookies** and **Google account**, which you check on their own. An unchecked row is still shown, with its fields dimmed. The dialog never changes size. `tab` and `↓` move through the rows and the fields of the checked ones, and `space` or `enter` checks or unchecks the row in focus. A click on a row checks or unchecks it, and a click on a dimmed field checks its row. **Add source**, or `enter` in the last text field, adds the source:
 
-- **Neither checked** adds it with no account, at once.
+- **With neither checked**, the source is added with no account, at once.
 - **Browser cookies** reads the browser and the profile in its two pickers, as [Choosing the browser and profile](#choosing-the-browser-and-profile) explains, and adds it at once. A profile yt-dlp cannot read shows `× The profile cannot start with - or hold ::`.
 - **Google account** takes your client ID and secret, the secret masked, and shows Google's code, as the [next section](#signing-in) explains. With **Browser cookies** checked too, the source reads [both ways](#both-ways).
 
-The dialog names the source `YouTube`, or `YouTube-2` when a source has that name in any case. It joins the Sources view, and gofi tests it at once.
+The dialog calls the source `YouTube`, or `YouTube-2` when a source has that name in any case. It joins the Sources view, and gofi tests it at once.
 
 A Google account keeps its client and sign-in in the secrets store. When no keyring answers, the [No keyring available](/security/#without-a-keyring) dialog opens in the dialog's place as you add the source, and once credentials have somewhere to go, Add YouTube opens again with **Google account** checked and the rest as you left it: **Browser cookies** checked or not, with its browser and profile, and the client ID. The client secret never leaves the dialog you typed it in, so its field is empty, has the focus and reads `Enter the client secret`. No account and browser cookies alone never open the secrets store.
 
@@ -118,7 +118,7 @@ gofi source add youtube
 
 It checks that yt-dlp runs, adds a source called `YouTube`, unless you name it, and prints `Added YouTube, which plays YouTube through yt-dlp 2026.08.19. It shows in gofi from its next start.` While gofi runs it prints `gofi: already running: add YouTube from its Sources view, or quit it first`. A name you give is refused when another source has it, in any case. With no name given, a second YouTube source is called `YouTube-2`. `gofi source remove YouTube` turns it off and drops its videos from the queue, as `x` on its card does.
 
-With no flag, gofi reads YouTube as an anonymous viewer: search, links and public playlists, and nothing of your own. Two flags reach your account, alone or together, and the next sections cover them:
+With no flag, gofi reads YouTube as an anonymous viewer: search, links and public playlists, and nothing of your own. The flags `--cookies-from-browser` and `--google` use your account, alone or together:
 
 | Flag                                                  | Your playlists                                                               | Search and playback                    | gofi keeps                                                                |
 |-------------------------------------------------------|------------------------------------------------------------------------------|----------------------------------------|---------------------------------------------------------------------------|
@@ -140,7 +140,7 @@ A playlist plays its first 1,000 videos. gofi leaves out premieres yet to start 
 
 gofi fetches a video's audio itself, in ranges of at most 10 MiB, from the address yt-dlp resolves, and ffmpeg decodes it. YouTube signs that address, so gofi fetches it without cookies, with browser cookies on the source too. Seeking finds the new position in the file's index, a WebM file's Cues or an MP4 file's sidx, and asks for the range from there. Live streams, and audio YouTube refuses to gofi, play through yt-dlp's own download instead, where a seek decodes from the start. That download starts from what yt-dlp resolved a moment before rather than reading the video again, reads the video again only when YouTube refuses that, and sends your browser's cookies when the source reads them, as a members-only video may need. Thumbnails are the cover art: a YouTube Music song's square cover when it has one, and the video's or the playlist's thumbnail otherwise.
 
-### Starting Quickly
+### Fast Starts
 
 Resolving a video takes yt-dlp a second or two, so gofi keeps what it resolved in memory, by video, until ten minutes before YouTube's signed address expires, a few hours on. Playing a video again, seeking in it, or renewing its address while it plays runs no yt-dlp while that lasts. gofi keeps the last 64 videos it resolved and never writes them to disk. When YouTube refuses a kept address, gofi drops it and resolves the video once more.
 
@@ -165,7 +165,7 @@ A YouTube source lists your account's playlists in the [Playlists view](/tui/lib
 
 Watch later and History come through browser cookies alone. The Data API gives every Watch later empty and has no watch history, so a Google account alone leaves both out. History lists the videos you watched, newest first, up to 1,000.
 
-No way lists your YouTube Music library's albums, artists, songs, podcasts or profiles. yt-dlp reads a `music.youtube.com` page other than a song, a playlist or an album as a `www.youtube.com` page, so `https://music.youtube.com/library/albums` becomes `https://www.youtube.com/library/albums`, which does not exist, with cookies or without them, and the Data API has no YouTube Music library. A YouTube source therefore shows in the Playlists view alone, and the Albums, Artists and Tracks views leave it out. The songs you liked play from Liked Music, and an album plays from its link.
+No way lists your YouTube Music library's albums, artists, songs, podcasts or profiles. yt-dlp reads a `music.youtube.com` page other than a song, a playlist or an album as a `www.youtube.com` page, so `https://music.youtube.com/library/albums` becomes `https://www.youtube.com/library/albums`, which does not exist, with cookies or without them, and the Data API has no YouTube Music library. A YouTube source then shows in the Playlists view alone, and the Albums, Artists and Tracks views leave it out. The songs you liked play from Liked Music, and an album plays from its link.
 
 ## Browser Cookies
 
@@ -177,7 +177,7 @@ gofi source add youtube --cookies-from-browser chrome:"Profile 1"
 gofi source add youtube --cookies-from-browser zen:Work
 ```
 
-The browser is one yt-dlp supports, `brave`, `chrome`, `chromium`, `edge`, `firefox`, `opera`, `safari`, `vivaldi` or `whale`, or a Firefox fork gofi finds itself, `floorp`, `librewolf`, `waterfox` or `zen`, in any case. The profile after the colon is optional. For the browsers yt-dlp supports it is a name or a path, and without it yt-dlp reads the profile the browser used last. For Firefox and the forks it is the profile's name, as `about:profiles` shows it, such as `default-release`. Only the first colon separates them, so a Windows path keeps its own. gofi refuses a profile that starts with a dash or holds a control character, and `::`, which yt-dlp would read as a Firefox container. It prints `Added YouTube, which plays YouTube through yt-dlp 2026.08.19 with cookies from Firefox. It shows in gofi from its next start.`
+The browser is one yt-dlp supports, `brave`, `chrome`, `chromium`, `edge`, `firefox`, `opera`, `safari`, `vivaldi` or `whale`, or a Firefox fork gofi finds itself, `floorp`, `librewolf`, `waterfox` or `zen`, in any case. The profile after the colon is optional. For the browsers yt-dlp supports it is a name or a path, and without it yt-dlp reads the profile the browser used last. For Firefox and the forks it is the profile's name, as `about:profiles` shows it, such as `default-release`. Only the first colon separates them. A Windows path keeps the colon after its drive letter. gofi refuses a profile that starts with a dash or contains a control character, and `::`, which yt-dlp would read as a Firefox container. It prints `Added YouTube, which plays YouTube through yt-dlp 2026.08.19 with cookies from Firefox. It shows in gofi from its next start.`
 
 ### Firefox Forks, Flatpaks and Snaps
 
@@ -192,7 +192,7 @@ yt-dlp knows Firefox but not its forks, which keep a Firefox profile in their ow
 
 `~/.config` stands for `$XDG_CONFIG_HOME`. Firefox itself goes to yt-dlp by name, which looks in its own folders, flatpak and snap included. A Firefox profile you name gets the same lookup as a fork's, so `firefox:default-release` works, and a name `profiles.ini` does not know, such as a folder name, goes to yt-dlp as it is.
 
-yt-dlp looks for Brave, Chrome and Chromium only where the native browser keeps them. When only a flatpak or a snap is installed, gofi passes yt-dlp the browser with that folder instead, or the named profile's folder in it, such as `Profile 1`:
+yt-dlp looks for Brave, Chrome and Chromium only where the native browser keeps them. When only a flatpak or a snap is installed, gofi passes yt-dlp the browser with that folder instead, or the folder of the profile you named in it, such as `Profile 1`:
 
 | Browser | Flatpak | Snap |
 |---------|---------|------|
@@ -208,7 +208,7 @@ Your playlists list Liked Music, Liked Videos, Watch later and History first, th
 
 ## Google Account
 
-A Google account lists your playlists through the [YouTube Data API](https://developers.google.com/youtube/v3) with an OAuth client of your own in Google Cloud. It covers your library only: yt-dlp's OAuth sign-in [no longer works](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#logging-in-with-oauth), so search and playback stay anonymous, and videos that need an account need browser cookies, which a source can read [beside it](#both-ways).
+A Google account lists your playlists through the [YouTube Data API](https://developers.google.com/youtube/v3) with an OAuth client of your own in Google Cloud. It covers your library only: yt-dlp's OAuth sign-in [no longer works](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#logging-in-with-oauth), so search and playback are anonymous, and videos that need an account need browser cookies, which a source can read [beside it](#both-ways).
 
 ### Setting Up Your Google Cloud Client
 
@@ -219,7 +219,7 @@ You do this once, at the [Google Cloud console](https://console.cloud.google.com
 3. **Set up the consent screen.** Open **Google Auth Platform**, then **Branding**, and choose **Get started** if it asks. Give the app a name and your email as the support email, choose **External** under **Audience**, give your email for contact, agree to the user data policy, and choose **Create**.
 4. **Add yourself as a test user.** In **Audience**, under **Test users**, choose **Add users** and add your Google account.
 5. **Add the scope.** In **Data Access**, choose **Add or Remove Scopes**, pick `.../auth/youtube.readonly`, and save. It is the only scope gofi asks for: a read-only view of your YouTube account, with no email or profile.
-6. **Create the client.** In **Clients**, choose **Create client**, pick the **TVs and Limited Input devices** application type, name it, and choose **Create**. Keep the client ID and the client secret it shows. A client of the Desktop app type does not work, because Google refuses it in the device flow gofi signs in with.
+6. **Create the client.** In **Clients**, choose **Create client**, pick the **TVs and Limited Input devices** application type, name it, and choose **Create**. Keep the client ID and the client secret it shows. A client of the Desktop app type does not work, because Google refuses it in the device flow, which is how gofi signs in.
 
 ### Signing In
 
@@ -269,7 +269,7 @@ Added YouTube (Google account · nick), which plays YouTube through yt-dlp 2026.
 
 gofi asks for the client ID and secret on the terminal without showing them, and never takes them from a flag or the environment. Open [google.com/device](https://www.google.com/device) on any device, enter the code as shown, choose your account, and allow gofi to view your YouTube account. gofi waits until the code expires, after 30 minutes. If it expires first, gofi prints `the sign-in was not approved in time, run the command again`. A client ID or secret Google does not accept, or a client of the wrong type, ends with `the OAuth client was refused: check the client ID and secret, and that the client's type is TVs and Limited Input devices`.
 
-The client ID, the client secret and the refresh token go to the [secrets store](/security/), one item each, and the database keeps your channel's name. The access token lives in memory and is renewed from the refresh token. `gofi source test YouTube` signs in with them, changes none, and prints `YouTube works (yt-dlp 2026.08.19, Google account · nick, 14 playlists).`
+The client ID, the client secret and the refresh token go to the [secrets store](/security/), one item each, and the database keeps your channel's name. The access token is kept in memory and is renewed from the refresh token. `gofi source test YouTube` signs in with them, changes none, and prints `YouTube works (yt-dlp 2026.08.19, Google account · nick, 14 playlists).`
 
 ### Your Playlists
 
@@ -277,19 +277,19 @@ Your playlists list Liked Music, Liked Videos, then the playlists you made, up t
 
 Liked Music, `LM`, is not in the Data API's documentation, though the API has served it with an OAuth token. gofi asks for it by ID each time, and lists it only when the API returns it, so it disappears rather than failing if Google stops serving it. Browser cookies list it through YouTube Music itself.
 
-Each call costs one unit of the project's 10,000 a day: the channel, the liked playlists, each 50 playlists, each 50 videos of a playlist and their lengths. gofi never calls the API's search, which costs 100, since yt-dlp searches. When the project runs out, gofi says `the Google Cloud project used up its YouTube Data API quota for today`, and when the API is not turned on, `the YouTube Data API v3 is not enabled in the Google Cloud project`.
+Each call costs one unit of the project's 10,000 a day: the channel, the liked playlists, each 50 playlists, each 50 videos of a playlist and their lengths. gofi never calls the API's search, which uses 100 units a call, since yt-dlp searches. When the project runs out, gofi says `the Google Cloud project used up its YouTube Data API quota for today`, and when the API is not turned on, `the YouTube Data API v3 is not enabled in the Google Cloud project`.
 
 ### The Seven-Day Sign-In
 
-While the app is in the **Testing** state, Google's sign-ins expire after a week: a project whose consent screen is for external users and whose publishing status is Testing is issued refresh tokens that expire in 7 days, as [Google's OAuth guide](https://developers.google.com/identity/protocols/oauth2#expiration) explains. The same holds for any test user's sign-in, as [Google's audience help](https://support.google.com/cloud/answer/15549945) says. After a week the source's card reads `▲ sign in`, and `gofi source test` fails with `sign in again`.
+While the app is in the **Testing** state, Google's sign-ins expire after a week: a project whose consent screen is for external users and whose publishing status is Testing is issued refresh tokens that expire in 7 days, as [Google's OAuth guide](https://developers.google.com/identity/protocols/oauth2#expiration) explains. Any test user's sign-in expires the same way, as [Google's audience help](https://support.google.com/cloud/answer/15549945) says. After a week the source's card reads `▲ sign in`, and `gofi source test` fails with `sign in again`.
 
-To sign in again in the TUI, press **Sign in** on the card, or `enter` on it, in the [Sources view](#in-the-sources-view). The dialog, titled `Sign in to YouTube`, shows a new code at once, asked for with the client the secrets store keeps, and the source keeps its name, its place and its videos in the queue. From the shell, with gofi closed, `gofi source test` names the command that signs in again, which keeps the client the secrets store holds:
+To sign in again in the TUI, press **Sign in** on the card, or `enter` on it, in the [Sources view](#in-the-sources-view). The dialog, titled `Sign in to YouTube`, shows a new code at once, asked for with the client the secrets store keeps, and the source keeps its name, its place and its videos in the queue. From the shell, with gofi closed, `gofi source test` names the command that signs in again, which keeps the client that is in the secrets store:
 
 ```bash
 gofi source edit YouTube --sign-in
 ```
 
-To keep the sign-in, publish the app: in **Google Auth Platform**, open **Audience** and choose **Publish app**, so its status reads **In production**. Since `youtube.readonly` is a sensitive scope and the app is not verified, Google then shows its [unverified app screen](https://support.google.com/cloud/answer/7454865) before the consent screen when you sign in, which you, as the app's developer and only user, can go past. An unverified app is limited to 100 new users, which a client of your own never nears. A refresh token then lasts until you revoke it in your [Google account](https://myaccount.google.com/connections), or until it goes six months unused.
+To keep the sign-in, publish the app: in **Google Auth Platform**, open **Audience** and choose **Publish app**. Its status then reads **In production**. Since `youtube.readonly` is a sensitive scope and the app is not verified, Google then shows its [unverified app screen](https://support.google.com/cloud/answer/7454865) before the consent screen when you sign in, which you, as the app's developer and only user, can go past. An unverified app is limited to 100 new users, which a client of your own never nears. A refresh token then lasts until you revoke it in your [Google account](https://myaccount.google.com/connections), or until it goes six months unused.
 
 ## Both Ways
 
@@ -302,7 +302,7 @@ gofi source add youtube --cookies-from-browser brave --google
 - **Your playlists** list through the Data API, fast and with their counts: Liked Music, when the API has it, Liked Videos and the playlists you made, their videos and their thumbnails.
 - **Watch later and History** list after the liked playlists, through your browser's cookies, which reach them alone. They cost no run of yt-dlp until you open them.
 - **Liked Music** comes through your browser's cookies when the Data API does not list it, or fails to read it.
-- **Search and links** run yt-dlp with your browser's cookies, and so does playback for the videos that need an account, as [Starting quickly](#starting-quickly) explains.
+- **Search and links** run yt-dlp with your browser's cookies, and so does playback for the videos that need an account, as [Fast starts](#fast-starts) explains.
 
 gofi asks for the client and shows Google's code as a [Google account](#signing-in) alone does, then keeps the browser and profile names in the database, and the client and the refresh token in the secrets store. It prints `Added YouTube (cookies from Brave · Google account · nick), which plays YouTube through yt-dlp 2026.08.19. It shows in gofi from its next start.`, and `gofi source test YouTube` prints `YouTube works (yt-dlp 2026.08.19, cookies from Brave · Google account · nick, 16 playlists).`
 
@@ -335,7 +335,7 @@ gofi asks for the client and shows Google's code as a [Google account](#signing-
 
 **Save** changes the source in place, so it keeps its playlists and its videos in the queue. Checking, unchecking or changing **Browser cookies** saves at once. A source that keeps a Google sign-in shows its client ID in **Client ID** and `unchanged` in **Client secret**, and saves at once while you type no new client. Unchecking **Google account** keeps its client and refresh token in the secrets store, unused, so checking it again later uses them with no new sign-in. Checking **Google account** for a source that keeps none, or typing a new OAuth client, shows Google's code on **Save**, as [adding](#signing-in) does, and your approval saves the edit with the cookies checked beside it. While **Google account** is checked, **Sign in** on the card signs in again whenever you want a new sign-in. Removing the source deletes its client and refresh token. [Editing sources](/sources/#editing-sources) covers what saving keeps and what the status line says.
 
-From the shell, `gofi source edit` changes how a YouTube source reaches your account in place, with gofi closed, so its videos in the queue and in playlists stay its own:
+From the shell, `gofi source edit` changes how a YouTube source uses your account in place, with gofi closed. Its videos in the queue and in playlists still belong to it:
 
 ```bash
 gofi source edit YouTube --cookies-from-browser brave
@@ -347,17 +347,17 @@ gofi source edit YouTube --no-account
 gofi source edit YouTube --name yt
 ```
 
-Each way turns on and off on its own, and a way no flag names stays as it is:
+Each way turns on and off on its own, and a way without a flag is left as it is:
 
 | Flag                                       | Does                                                                                                                                                                                              |
 |--------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `--cookies-from-browser BROWSER[:PROFILE]` | Reads that browser's cookies, or changes the browser or the profile                                                                                                                               |
 | `--no-cookies`                             | Stops reading a browser's cookies                                                                                                                                                                 |
 | `--google`                                 | Turns a kept Google sign-in back on with no new sign-in, and does nothing for a source that uses it already, or signs in through the device flow with a client it asks for when the source keeps none |
-| `--sign-in`                                | Signs in to Google again through the device flow, with the client the source keeps, or asks for one when the secrets store holds none                                                             |
+| `--sign-in`                                | Signs in to Google again through the device flow, with the client the source keeps, or asks for one when the secrets store has none                                                               |
 | `--no-google`                              | Stops using the Google account, and keeps its client and refresh token in the secrets store for `--google`                                                                                        |
 | `--forget-google`                          | Leaves the Google account, and deletes its client and refresh token from the secrets store                                                                                                        |
-| `--no-account`                             | Leaves both, for no account, keeping a Google sign-in unless `--forget-google` goes with it                                                                                                       |
+| `--no-account`                             | Leaves both, for no account. It keeps a Google sign-in unless `--forget-google` goes with it                                                                                                      |
 
 A flag and its `--no-` form never go together, `--google` never goes with `--forget-google`, and `--no-account` goes alone or with `--forget-google`. Only `--google` that signs in, `--sign-in` and `--forget-google` open the secrets store. Turning cookies on or off beside a Google account keeps its client and refresh token as they are. It prints `Updated YouTube (cookies from Zen (Work) · Google account · nick).`
 
@@ -380,10 +380,10 @@ A YouTube source's card shows its host, how it reaches your account, the playlis
 | Both               | `youtube.com · cookies from Brave · Google account · nick · 16 playlists · in search`                                                  | Where the secrets store keeps them, such as `OS keyring` | **Test**, **Sign in**, **Edit**, **Remove** |
 | Google account off | `youtube.com · cookies from Brave · Google account off · in search`, or `youtube.com · Google account off · in search` with no cookies | Where the secrets store keeps them, such as `OS keyring` | **Test**, **Edit**, **Remove**              |
 
-`t` or **Test** runs yt-dlp for its version and, with an account, lists your playlists, as `gofi source test` does. On the card of a Google account turned on, `enter` or **Sign in** [signs in again](#the-seven-day-sign-in), and keeps the browser cookies of a source that reads both. On the others, `enter` tests. `e` or **Edit** opens [Edit YouTube](#editing-the-source), and `x` or **Remove** removes the source after you confirm. A browser's session is renewed by signing in to YouTube in that browser. A Google account turned off in [Edit YouTube](#editing-the-source) keeps its client and refresh token, so its card shows where they are kept, and **Sign in** returns once you turn it on again.
+`t` or **Test** runs yt-dlp for its version and, with an account, lists your playlists, as `gofi source test` does. On the card of a Google account turned on, `enter` or **Sign in** [signs in again](#the-seven-day-sign-in), and keeps the browser cookies of a source that reads both. On the others, `enter` tests. `e` or **Edit** opens [Edit YouTube](#editing-the-source), and `x` or **Remove** removes the source after you confirm. A browser's session is renewed by signing in to YouTube in that browser. A Google account turned off in [Edit YouTube](#editing-the-source) keeps its client and refresh token. Its card shows where they are kept, and **Sign in** returns once you turn it on again.
 
 ## Risks
 
-- **Your account.** yt-dlp's own guide warns: "By using your account with yt-dlp, you run the risk of it being banned (temporarily or permanently)." Browser cookies sign every search, listing and video that needs them in as you, so keep the request rate low, or use an account you can lose. A Google account alone carries no such risk for playback, which stays anonymous, but its Data API calls are signed in.
+- **Your account.** yt-dlp's own guide warns: "By using your account with yt-dlp, you run the risk of it being banned (temporarily or permanently)." Browser cookies sign every search, listing and video that needs them in as you, so keep the request rate low, or use an account you can lose. A Google account alone has no such risk for playback, which is anonymous, but its Data API calls are signed in.
 - **YouTube's terms.** YouTube's terms and developer policies do not allow playing its audio apart from its video, outside its own players.
-- **No secret reaches yt-dlp.** Its command line holds fixed options, the browser and profile names when the source reads cookies, and the link or search after `--`, so neither a link nor a search can read as an option. The OAuth client, the tokens and the signed media addresses never appear in its arguments, in gofi's logs, in errors or over the remote control socket, and errors name a link's host at most. A signed address lives in memory alone, in the stream that plays it and in the resolves gofi keeps until it expires, and never on disk. When yt-dlp's own download takes over from gofi's, the address it resolved goes back to it through a private pipe on its standard input, never its arguments, without a cookie, and gofi never sends a cookie itself.
+- **yt-dlp gets no secret.** Its command line holds fixed options, the browser and profile names when the source reads cookies, and the link or search after `--`, so neither a link nor a search can read as an option. The OAuth client, the tokens and the signed media addresses never appear in its arguments, in gofi's logs, in errors or over the remote control socket, and errors show a link's host at most. A signed address is kept in memory alone, in the stream that plays it and in the resolves gofi keeps until it expires, and never on disk. When yt-dlp's own download takes over from gofi's, the address it resolved goes back to it through a private pipe on its standard input, never its arguments, without a cookie, and gofi never sends a cookie itself.

@@ -18,7 +18,7 @@ Playing replaces the queue and starts the track you chose:
 | Tracks view                            | The track under the cursor, followed by the loaded tracks after it, up to 100 in all |
 | Search results                         | A track on its own, or an album whole                                                |
 | Radio view                             | The station                                                                          |
-| Queue view, Up next panel, mini player | The entry under the cursor, leaving the queue as it is                               |
+| Queue view, Up next panel, mini player | The entry under the cursor. The queue does not change                                |
 
 With shuffle off, the queue keeps its order and the entries before the chosen track count as already played. With shuffle on, the chosen track plays first and the rest follow in a shuffled order.
 
@@ -33,7 +33,7 @@ gofi play https://youtu.be/dQw4w9WgXcQ
 gofi play
 ```
 
-A folder becomes every audio file under it, in name order, counting subfolders. A file you name is always taken. Files in your [music folders](/sources/local/) carry their tags and ReplayGain data, and any other file plays under its file name. Links and files cannot be mixed in one command. With no paths or links, `gofi play` resumes, as `gofi resume` does.
+A folder becomes every audio file under it, in name order, counting subfolders. A file you name is always taken. Files in your [music folders](/sources/local/) play with their tags and ReplayGain data, and any other file plays under its file name. Links and files cannot be mixed in one command. With no paths or links, `gofi play` resumes, as `gofi resume` does.
 
 [`gofi radio play`](/cli-reference/radio/play/) replaces the queue with a station, and [`gofi podcast play`](/sources/podcasts/#playing-an-episode) with one podcast episode, which starts where it stopped.
 
@@ -53,13 +53,13 @@ In the [Queue view](/tui/queue/), in the Up next panel once it has the [focus](/
 
 | Key      | Command                                                   | Does                                                                                                                               |
 |----------|-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `enter`  | [`gofi queue jump ID`](/cli-reference/queue/jump/)        | Plays the entry, leaving the queue as it is, even while paused                                                                     |
+| `enter`  | [`gofi queue jump ID`](/cli-reference/queue/jump/)        | Plays the entry, even while paused. The queue does not change                                                                      |
 | `x`      | [`gofi queue remove ID`](/cli-reference/queue/remove/)    | Removes the entry. Removing the current one plays the next, or stops at the end                                                    |
 | `J`, `K` | [`gofi queue move ID OFFSET`](/cli-reference/queue/move/) | Moves the entry down or up one place. The command moves it by OFFSET places, stopping at either end |
 | `c`      | [`gofi queue clear`](/cli-reference/queue/clear/)         | Removes every entry except the current one                                                                                         |
 | `S`      | [`gofi queue reshuffle`](/cli-reference/queue/reshuffle/) | Shuffles the entries after the current one once, with shuffle on or off                                                            |
 
-`gofi queue` lists the entries in play order, one per line, with a `▶` beside the current one, its ID, its title, artist and album, and its length, or `live` for a station, for example:
+`gofi queue` lists the entries in play order, one per line, with a `▶` beside the current one, its ID, its title, artist and album, and its length, or `live` for a station, as in:
 
 ```text
    9  Angel · Massive Attack · Mezzanine  6:19
@@ -90,17 +90,17 @@ When the queue runs out with repeat off, playback stops, and resuming starts aga
 
 ## Next and Previous
 
-`n` and `p` in the TUI, or `gofi next` and `gofi prev`, skip forward and back. Previous restarts the current track once it has played for more than 3 seconds, or when there is nothing before it. Within the first 3 seconds it goes back one entry. A station cannot restart, so the TUI dims the previous control while a station plays.
+`n` and `p` in the TUI, or `gofi next` and `gofi prev`, skip forward and back. Previous restarts the current track once it has played for more than 3 seconds, or when there is nothing before it. Within the first 3 seconds it goes back one entry. A station cannot restart. The TUI dims the previous control while a station plays.
 
 ## When a Track Will Not Play
 
-When the track you chose cannot be opened, such as a song on a server that has gone away or a file that was deleted, gofi stops what was playing and tries the next entries in turn. It gives up after 5 failures in a row, at the end of the queue, or once it comes back round to the track you chose, and leaves that track current, so resuming tries it again.
+When the track you chose cannot be opened, such as a song on a server that has gone away or a file that was deleted, gofi stops what was playing and tries the next entries one after another. It gives up after 5 failures in a row, at the end of the queue, or once it comes back round to the track you chose, and leaves that track current, so resuming tries it again.
 
-The TUI shows a **Could not play** toast that names the track, with **Details in gofi.log**. Two failures have toasts of their own: **Audio device unavailable** and **ffmpeg not installed**. `gofi status` adds a line that starts with `error` and names each track that failed, such as `open "Dead Air":` followed by the reason. `gofi play` waits until what it played opens, and prints the failure when nothing does.
+The TUI shows a **Could not play** toast with the track's title, with **Details in gofi.log**. The failures **Audio device unavailable** and **ffmpeg not installed** have toasts of their own. `gofi status` adds a line that starts with `error` and names each track that failed, such as `open "Dead Air":` followed by the reason. `gofi play` waits until what it played opens, and prints the failure when nothing does.
 
 ## What a Restart Keeps
 
-gofi saves the queue, its order, the current entry and position, the volume, and the repeat and shuffle modes as they change. Position changes alone are saved at most every 5 seconds, so a crash loses at most a few seconds of position.
+gofi saves the queue, its order, the current entry and position, the volume, and the repeat and shuffle modes as they change. Position changes alone are saved at most every 5 seconds. A crash loses at most 5 seconds of position.
 
 The next start restores the queue with playback stopped, at the saved track and position. `space` or `gofi resume` carries on from there, and a server song reopens partway through. A station, or a file whose length is unknown, cannot start partway, so resuming plays it from the start.
 

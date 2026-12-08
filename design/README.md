@@ -1,16 +1,16 @@
-# gofi TUI design (v0.1, locked)
+# gofi TUI Design (v0.1, Locked)
 
-The source of truth is the Penpot file **tui**. This directory is a read-only snapshot of it: the colour tokens in `tokens.json`, and in `pages/` a PNG export of every locked board, with one folder per Penpot page. Each screen of the TUI has its own page, which holds every size and state of that screen, and a board is named for its size and state alone. Page **09 Desktop** holds the tray icon, its menu and tooltip, and the Plasma widget. Those are drawn as Plasma draws them, in Breeze Dark for reference, outside the cell grid and the theme tokens, since the desktop's own theme colours them.
+The source of truth is the Penpot file **tui**. This directory is a read-only snapshot of it: the colour tokens in `tokens.json`, and in `pages/` a PNG export of every locked board, with one folder per Penpot page. Each screen of the TUI has its own page, which has every size and state of that screen, and a board is named for its size and state alone. Page **09 Desktop** holds the tray icon, its menu and tooltip, and the Plasma widget. Those are drawn as Plasma draws them, in Breeze Dark for reference, outside the cell grid and the theme tokens, since the desktop's own theme colours them.
 
-To change the design, change Penpot first, log it on the **99 Changelog** page, then re-export. Code follows the design, not the other way round.
+To change the design, change Penpot first, log it on the **99 Changelog** page, then re-export. Code follows the design.
 
-## Cell grid
+## Cell Grid
 
 One terminal cell is 12×24 px (JetBrains Mono 20 px, 0.6 em advance, 24 px line height). Every board is a whole number of cells, so a board of `W×H` px is a terminal of `W/12 × H/24` cells. Box-drawing and block glyphs are drawn as vectors in Penpot. In the terminal they are plain Unicode characters. Cover art fills the same cells at the terminal's own pixel resolution, with kitty graphics in kitty and Ghostty and with sixel in Konsole, WezTerm and VS Code. Other terminals draw it as half-block `▀` pixels (two pixels per cell), as the boards show it.
 
-Only solid colours from tokens are used. There is no opacity, gradient or shadow, and no emoji or Nerd Font glyphs (see `pages/00-foundations/glyph-inventory.png`).
+Only solid colours from tokens are used. The design uses no opacity, gradient or shadow, and no emoji or Nerd Font glyphs (see `pages/00-foundations/glyph-inventory.png`).
 
-## Layout rules
+## Layout Rules
 
 - Feishin-style bordered panels:
   - The panel title and count sit in the top border, along with toolbars such as List/Grid, source and sort.
@@ -39,7 +39,7 @@ Only solid colours from tokens are used. There is no opacity, gradient or shadow
 | 14+  | adds the title bar                                                     |
 
   The "Now playing" divider label appears only at ≥ 80 cols.
-- Copy is terse, with no explanatory blurbs and no em-dashes.
+- Copy is terse, without explanatory blurbs or em-dashes.
 
 ## Tokens
 
@@ -51,7 +51,7 @@ Only solid colours from tokens are used. There is no opacity, gradient or shadow
   - `appearance` is `dark` or `light`.
   - `adjustments` lists every change made to the upstream palette to meet the contrast policy.
 
-Built-in themes are generated from this file into `internal/tui/foundations/theme/builtin/` by `task generate`, which also writes the gofi Light and gofi Dark colors into the docs site's style sheet. The Terminal (ANSI) theme exists only in code.
+Built-in themes are generated from this file into `internal/tui/foundations/theme/builtin/` by `task generate`, which also writes the gofi Light and gofi Dark colours into the docs site's style sheet. The Terminal (ANSI) theme exists only in code.
 
 | Token             | Used for                                                    |
 |-------------------|-------------------------------------------------------------|
@@ -76,7 +76,7 @@ Built-in themes are generated from this file into `internal/tui/foundations/them
 | `progress-track`  | Unplayed part of progress and volume bars                   |
 | `art-placeholder` | Cover art cell before the image loads or when there is none |
 
-### Contrast policy
+### Contrast Policy
 
 Each theme is checked against the backgrounds each token is drawn on:
 
@@ -93,7 +93,7 @@ Each theme is checked against the backgrounds each token is drawn on:
 
 ## Boards
 
-Files are `pages/<page>/<board>.png`. The folder is the page's number and name, and the file is the board's name, such as `pages/10-albums/80x24-page-failed.png`. Page **08 Explorations** holds early explorations and is not exported.
+Files are `pages/<page>/<board>.png`. The folder is the page's number and name, and the file is the board's name, such as `pages/10-albums/80x24-page-failed.png`. Page **08 Explorations** has explorations from before the lock and is not exported.
 
 | Page               | Boards                                                                                                                                                                                                                                     |
 |--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

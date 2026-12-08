@@ -17,9 +17,9 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`audio.replaygain_fallback`](/playback/replaygain/#fine-tuning)      | `0`       | Gain in dB, from -15 to 15, of tracks without ReplayGain data                                                                                                        | At once           |
 | [`local.paths`](/sources/local/#choosing-the-folders)                 | none      | The folders scanned for music                                                                                                                                        | At once           |
 | [`local.watch`](/sources/local/#turning-the-watcher-off)              | `true`    | Whether the running gofi watches the music folders for changes                                                                                                       | At once           |
-| [`local.poll_minutes`](/sources/local/#keeping-the-library-current)   | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                                                                             | At once           |
+| [`local.poll_minutes`](/sources/local/#updating-the-library)          | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                                                                             | At once           |
 | [`search.local`](/sources/search/#which-sources-take-part)            | `true`    | Whether a search of every source includes the music folders                                                                                                          | At once           |
-| [`ui.theme`](/themes/)                                                | `gofi`    | A theme family, such as `gofi` or `catppuccin`, or a single theme                                                                                                    | At once           |
+| [`ui.theme`](/themes/)                                                | `gofi`    | A theme family, such as `gofi` or `catppuccin`, or one theme                                                                                                       | At once           |
 | [`ui.appearance`](/themes/#choosing-a-theme)                          | `auto`    | `auto` to follow the terminal, `dark` or `light`                                                                                                                     | At once           |
 | [`ui.mouse`](/tui/mouse/#turning-the-mouse-off)                       | `true`    | Whether gofi takes the mouse, or leaves it to the terminal's own selection                                                                                           | After a restart   |
 | [`ui.cover_art`](/tui/#cover-art)                                     | `auto`    | How covers draw: `auto`, `kitty`, `sixel` or `blocks`                                                                                                                | At once           |
@@ -154,7 +154,7 @@ resume = true
 theme = 'gofi'
 ```
 
-An import checks every value first, then applies them all at once, or none when one is invalid. A file can hold just the settings you want to change. Exports hold no credentials, so they are safe to keep with your dotfiles. An import leaves out a `desktop.terminal` that holds a command rather than a terminal's desktop entry, and says so, since the tray icon and the widget run that command: set it in Settings › Desktop or with `gofi config set`.
+An import checks every value first, then applies them all at once, or none when one is invalid. A file can list only the settings you want to change. Exports contain no credentials, so they are safe to keep with your dotfiles. An import leaves out a `desktop.terminal` that holds a command rather than a terminal's desktop entry, and says so, since the tray icon and the widget run that command: set it in Settings › Desktop or with `gofi config set`.
 
 ## In the TUI
 
@@ -184,7 +184,7 @@ Besides Settings, the TUI changes a few settings as you use it:
 
 ## Outside the Database
 
-Three options are not settings, because gofi needs them before it opens the database. They go on the command line, or in the environment:
+The options below are not settings, because gofi needs them before it opens the database. They go on the command line, or in the environment:
 
 | Flag          | Environment      | Does                                                                   |
 |---------------|------------------|------------------------------------------------------------------------|

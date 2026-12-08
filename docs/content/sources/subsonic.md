@@ -22,7 +22,7 @@ gofi asks for the password on the terminal, without echoing it, signs in, and pr
 gofi source add subsonic home https://music.example.com --api-key
 ```
 
-gofi then asks for the key. In the TUI, **Use API key** beside **Test** switches the dialog to the key, and **Use password** switches it back. Editing a source opens on the way it signs in, and switching to the other way asks for that way's password or key.
+gofi then asks for the key. In the TUI, **Use API key** beside **Test** switches the dialog to the key, and **Use password** switches it back. Editing a source opens on the way it signs in, and after a switch to the other way the dialog needs that way's password or key.
 
 ## What gofi Stores
 
@@ -47,12 +47,12 @@ The TUI's dialog shows `× Not encrypted · use https` under the address instead
 - **Songs** stream as the original file, without transcoding. [Seeking](/playback/seeking/#server-songs) uses byte ranges, or the server's transcoding from a time offset for formats it cannot open partway through.
 - **Covers** come from the server.
 - **ReplayGain** comes from the OpenSubsonic `replayGain` fields, when the server sends them.
-- **Plays** go to the server as now playing and as scrobbles, so its play counts stay current. See [Scrobbling](/scrobbling/#your-music-servers).
+- **Plays** go to the server as now playing and as scrobbles, so its play counts are up to date. See [Scrobbling](/scrobbling/#your-music-servers).
 - **Lyrics** come through OpenSubsonic `songLyrics`, synced where the server has them, or else by artist and title. See [Lyrics](/tui/now-playing/#lyrics).
 
 ## When the Password Changes
 
-When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Error 50 (not authorized for the operation) is different. The user lacks a permission, such as to stream, and a new sign-in does not change that. The card stays connected, and the call that failed shows the server's message. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in, or type the new password in its [Edit dialog](#editing-the-server), or run `gofi source edit NAME --password` with gofi closed. See [Signing in again](/sources/#signing-in-again).
+When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Error 50 (not authorized for the operation) is different. The user lacks a permission, such as the one to stream, and a new sign-in does not change that. The card stays connected, and the call that failed shows the server's message. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in, or type the new password in its [Edit dialog](#editing-the-server), or run `gofi source edit NAME --password` with gofi closed. See [Signing in again](/sources/#signing-in-again).
 
 ## Editing the Server
 

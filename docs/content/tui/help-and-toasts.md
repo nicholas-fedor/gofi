@@ -119,6 +119,6 @@ Toasts are short notes at the bottom right of the main panel. gofi shows at most
 | **Could not add to playlist**, **Details in gofi.log**           | The add did not go through                                                                                                     |
 | **Could not change playlist**, **Details in gofi.log**           | Renaming, deleting or editing one of gofi's own playlists failed                                                               |
 
-The sign-in toasts name the server, and the scrobble toast names the service that is unreachable. Seeking a station, or with nothing playing, shows no toast.
+The sign-in toasts show the server's name, and the scrobble toast shows the service that is unreachable. Seeking a station, or with nothing playing, shows no toast.
 
 Toasts show only in the compact and full layouts. In the mini player they wait, and an error shows once the terminal is large enough again.

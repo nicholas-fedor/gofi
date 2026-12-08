@@ -2,11 +2,11 @@
 
 docgen writes gofi's CLI reference as Hugo content, one page with frontmatter per command, into `docs/content/cli-reference/`, the CLI reference section of the documentation site under `docs/`.
 
-## How it works
+## How It Works
 
-docgen builds the same cobra command tree the binary runs, with `cmd.NewRootCmd`, and reads its metadata. No command is executed, so the pages cannot drift from the shipped commands. It adds cobra's `completion` command the way the binary does when it runs.
+docgen builds the same cobra command tree the binary runs, with `cmd.NewRootCmd`, and reads its metadata. docgen runs none of the commands. The pages always match the binary's commands. It adds cobra's `completion` command the way the binary does when it runs.
 
-The bootstrap flags `--data-dir` and `--log-level` take `GOFI_DATA_DIR` and `GOFI_LOG_LEVEL` only when a command runs, so the pages show the built-in defaults whatever the environment of whoever generates them.
+The bootstrap flags `--data-dir` and `--log-level` take `GOFI_DATA_DIR` and `GOFI_LOG_LEVEL` only when a command runs. The pages show the built-in defaults whatever the environment of whoever generates them.
 
 ## Layout
 
@@ -23,11 +23,11 @@ tools/docgen/
         index.tmpl    The index page, which is also the root command's page
 ```
 
-## What is documented
+## What Is Documented
 
 Every command that `gofi --help` lists except `help`, and their subcommands. Hidden commands, such as `gofi debug`, and deprecated commands get no page.
 
-Each page starts with Hugo frontmatter: the command path as the `title`, the command's own name as the `linkTitle` the site's navigation shows, its one-line description as the `description`, and `type: docs`. The values are double-quoted, so a colon or a quote in a description cannot change the frontmatter. The page then has the command's description, usage lines, examples, subcommands, its own flags and the global flags it inherits. Links between pages use the site's addresses, such as `/cli-reference/config/set/`. Defaults that are their type's zero value are left blank, as `--help` leaves them out. Help text keeps its wording. Its tab-indented command lines, as in cobra's completion help, become code blocks, and its headings become bold lines, so every page keeps one heading outline.
+Each page starts with Hugo frontmatter: the command path as the `title`, the command's own name as the `linkTitle` the site's navigation shows, its one-line description as the `description`, and `type: docs`. The values are double-quoted, so a colon or a quote in a description cannot change the frontmatter. The page then has the command's description, usage lines, examples, subcommands, its own flags and the global flags it inherits. Links between pages use the site's addresses, such as `/cli-reference/config/set/`. Defaults that are their type's zero value are left blank, as `--help` leaves them out. Help text keeps its wording. Its tab-indented command lines, as in cobra's completion help, become code blocks, and its headings become bold lines. Every page keeps one heading outline.
 
 ## Usage
 
@@ -47,7 +47,7 @@ go run ./tools/docgen -out ./docs/content/cli-reference
 
 ## Output
 
-Each command's page is the `_index.md` of a directory named after the command, nested below its parent command's directory, so the site lists subcommands below their parent:
+Each command's page is the `_index.md` of a directory named after the command, nested below its parent command's directory. The site lists subcommands below their parent:
 
 ```text
 docs/content/cli-reference/

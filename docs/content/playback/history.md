@@ -16,7 +16,7 @@ The running gofi follows the player and records a play when an entry has been he
 
 An entry starts each time it becomes the one playing, when it plays again after a stop, and when repeat one plays it again from its end. A jump back to its first seconds from its last seconds looks the same, so it starts again too. A seek forward adds nothing heard, so skipping to the last minute of a long track does not count it.
 
-A station counts like a track, once each time it starts, however often its stream's title changes. Its play keeps the station's name and the title its stream named when the play counted. A station you played from Browse without adding it counts too, by the name it showed.
+A station counts like a track, once each time it starts. A change of its stream's title adds no play. Its play keeps the station's name and the title its stream named when the play counted. A station you played from Browse without adding it counts too, by the name it showed.
 
 ## In the TUI
 
@@ -39,7 +39,7 @@ gofi keeps the newest 10000 plays, and the oldest go as new ones arrive. Each it
 
 ## What a Play Keeps
 
-Each play keeps the source it played from, the reference that source knows it by, the title, artist, album and length gofi showed, when it started and how long it had been heard when it counted. The reference is never an address and never holds a credential: a station's play keeps its number among your stations, never its stream's address, and a station you did not add keeps no reference at all. A [private podcast](/sources/podcasts/)'s episodes keep no part of the feed's address.
+Each play keeps the source it played from, the reference that source knows it by, the title, artist, album and length gofi showed, when it started and how long it had been heard when it counted. The reference is not an address and contains no credential: a station's play keeps its number among your stations, never its stream's address, and a station you did not add keeps no reference at all. A [private podcast](/sources/podcasts/)'s episodes keep no part of the feed's address.
 
 ## While gofi Runs
 

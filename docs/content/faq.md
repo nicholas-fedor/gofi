@@ -22,7 +22,7 @@ It copies the lists, never the music. gofi keeps each server's album and track l
 
 ## Where Is the Configuration File?
 
-There is none. Settings live in gofi's database, and `gofi config` reads and changes them. `gofi config export` writes them as TOML, and `gofi config import` applies such a file, so you can keep them with your dotfiles. See [Settings](/settings/).
+gofi has none. Settings are kept in gofi's database, and `gofi config` reads and changes them. `gofi config export` writes them as TOML, and `gofi config import` applies such a file, so you can keep them with your dotfiles. See [Settings](/settings/).
 
 ## Can I Change the Key Bindings?
 
@@ -62,7 +62,7 @@ Yes. Run `gofi auth init --backend file` to keep credentials in a passphrase-pro
 
 ## Why Does My Server Use Plain HTTP?
 
-Because its address starts with `http://`. gofi sends the server's token with each request, so on plain http anyone on the network can read it. gofi warns when you add such an address outside your private network. Use `https://` where you can. Plex is the exception: gofi only ever reaches it over https, or plain http on a private address. See [Plain http](/security/#plain-http).
+Because its address starts with `http://`. gofi sends the server's token with each request, so on plain http anyone on the network can read it. gofi warns when you add such an address outside your private network. Use `https://` where you can. Plex is the exception: gofi only ever connects to it over https, or plain http on a private address. See [Plain http](/security/#plain-http).
 
 ## Why Does Last.fm Need My Own API Key?
 
@@ -84,7 +84,7 @@ Yes, with gofi running: `gofi play song.flac` plays files and folders by path, r
 
 Yes, from every source and in every format, while one track follows another in the queue. See [Gapless playback](/playback/output/#gapless-playback).
 
-## Can Two gofis Run at Once?
+## Can More Than One gofi Run at Once?
 
 One per data directory. A gofi started with another `--data-dir` has its own database, queue and socket. See [Another data directory](/files/#another-data-directory).
 

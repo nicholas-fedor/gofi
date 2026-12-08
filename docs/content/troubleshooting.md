@@ -50,7 +50,7 @@ Each line is JSON, with the level, the time and the message. URLs in network err
 
 ### No Audio Device
 
-The TUI does not start, and gofi prints `open audio device:` with the reason and `(run gofi doctor)`. During playback, the **Audio device unavailable** toast means the device went away.
+The TUI does not start, and gofi prints `open audio device:` with the reason and `(run gofi doctor)`. During playback, the **Audio device unavailable** toast means the device was disconnected or closed.
 
 - On Linux, check that PulseAudio or PipeWire runs: `pactl info` should answer. Without a sound server, gofi uses ALSA directly.
 - Run `gofi doctor`, which opens the device the same way and shows the full reason.
@@ -106,11 +106,11 @@ The servers you added before the switch need signing in again. See [Security and
 
 ### Changes to the Music Folders Do Not Show
 
-On a network share or a FUSE mount, gofi checks for changes every `local.poll_minutes`, 15 minutes by default, rather than seeing them at once. The same goes for every folder once the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. Raise the limit, lower `local.poll_minutes`, or run `gofi local scan`.
+On a network share or a FUSE mount, gofi checks for changes every `local.poll_minutes`, 15 minutes by default. gofi checks every folder that way once the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. Raise the limit, lower `local.poll_minutes`, or run `gofi local scan`.
 
 ### No Cover Art
 
-Covers show in the full and compact layouts, from 80×24, and need a terminal with 256 colours or truecolor. The mini player shows none. The Terminal theme shows none. A cover that failed to load is tried again after 30 seconds.
+Covers show in the full and compact layouts, at 80×24 or more, and need a terminal with 256 colours or truecolor. The mini player shows none. The Terminal theme shows none. A cover that failed to load is tried again after 30 seconds.
 
 ### Covers Look Blocky
 
@@ -140,11 +140,11 @@ Only one gofi runs per data directory. A second `gofi` opens the TUI of the [bac
 
 ### Commands Say gofi Is Not Running
 
-The playback commands need gofi to be running, with the TUI or as the [background service](/desktop/#background-service), and print `gofi: gofi is not running` otherwise. Each data directory has its own socket, so pass the same `--data-dir` to the commands as to the gofi you started. `gofi: socket path too long` means the socket's path is too long for a Unix socket. On Linux and macOS, gofi then puts the socket in `$TMPDIR/gofi-<uid>`, as [The socket](/remote-control/#the-socket) explains, so this shows only when that path is too long as well. On other systems, the folder that holds the socket has too long a path.
+The playback commands need gofi to be running, with the TUI or as the [background service](/desktop/#background-service), and print `gofi: gofi is not running` otherwise. Each data directory has its own socket, so pass the commands the same `--data-dir` as the gofi you started. `gofi: socket path too long` means the socket's path is too long for a Unix socket. On Linux and macOS, gofi then puts the socket in `$TMPDIR/gofi-<uid>`, as [The socket](/remote-control/#the-socket) explains, so this shows only when that path is too long as well. On other systems, the folder the socket is in has too long a path.
 
 ### The Database Was Created by a Newer gofi
 
-After going back to an older version, gofi refuses the database with `database was created by a newer gofi`, rather than risk damaging it. Install the newer version again. The upgrade left a copy of the database from before it in the data directory, as `gofi.db.v<version>-<date and time>.bak`.
+After going back to an older version, gofi refuses the database with `database was created by a newer gofi`, since an older gofi could damage it. Install the newer version again. The upgrade left a copy of the database from before it in the data directory, as `gofi.db.v<version>-<date and time>.bak`.
 
 ## Reporting a Bug
 

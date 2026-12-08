@@ -1,6 +1,6 @@
 # Contributing to gofi
 
-Thank you for helping with gofi. This guide covers the tools, the checks every change must pass, and the conventions the code follows. [AGENTS.md](AGENTS.md) has the full set of project rules, and it is worth reading before a larger change.
+Thank you for helping with gofi. This guide covers the tools, the checks every change must pass, and the conventions the code follows. [AGENTS.md](AGENTS.md) has the full set of project rules. Read it before a larger change.
 
 ## Contents
 
@@ -76,7 +76,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task install`          | Installs gofi to `$GOBIN`                                                                  |
 | `task docs`             | Regenerates the Hugo CLI reference in `docs/content/cli-reference/`                        |
 | `task mocks`            | Regenerates the mockery mocks                                                              |
-| `task generate`         | Regenerates the built-in themes and the docs site's theme colors from `design/tokens.json` |
+| `task generate`         | Regenerates the built-in themes and the docs site's theme colours from `design/tokens.json` |
 | `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures                     |
 | `task prose`            | Checks the hand-written Markdown with [Vale](https://vale.sh), which you install           |
 | `task bench`            | Runs the benchmarks                                                                        |
@@ -94,7 +94,7 @@ The documentation site in `docs/` is a Hugo site with the Hextra theme, pulled i
 
 These are the rules a change most often runs into. [AGENTS.md](AGENTS.md) explains each one.
 
-- **One owner of playback state.** `internal/playback` owns it in one goroutine. The TUI, the IPC server, MPRIS, scrobbling and notifications subscribe to its snapshots and send it commands. No other package keeps its own copy.
+- **One owner of playback state.** `internal/playback` owns it in one goroutine. The TUI, the IPC server, MPRIS, scrobbling and notifications subscribe to its snapshots and send it commands. No other package stores a copy.
 - **The audio thread** (the `engine.Engine` and everything below it) does no network I/O and no logging, never calls back into the controller, and never returns a non-EOF error to oto. A failure plays silence and is reported through the signal channel.
 - **No cgo.** Every release target builds with `CGO_ENABLED=0`. Do not add a dependency that needs cgo.
 - **`os/exec` only for ffmpeg and yt-dlp**, in `internal/audio/ffmpeg*.go` and `internal/source/youtube/ytdlp`. depguard enforces it. The e2e harness (`e2e/terminal`, `e2e/harness` and `e2e/setup`) also runs the built gofi binary, behind the `e2e` tag. Production code never imports `e2e`.
@@ -127,7 +127,7 @@ gofi follows the Go house style that AGENTS.md describes, with three deliberate 
 
 - One `<file>_test.go` per production file, in the same package. Black-box tests of the exported API go in `<pkg>_integration_test.go`, in package `<pkg>_test`.
 - Table-driven tests with `t.Run`, `t.Parallel()` wherever it is safe, and a doc comment on every test, table and helper. Use testify: `require` for fatal checks, `assert` for the rest.
-- No test reaches the network or your home directory. Use `httptest` servers, `t.TempDir()`, a private `dbus-daemon`, and, in packages that resolve paths, a `TestMain` that calls `dirstest.RunIsolated`, which points `HOME` and the XDG variables at a temporary directory.
+- Tests never use the network or your home directory. Use `httptest` servers, `t.TempDir()`, a private `dbus-daemon`, and, in packages that resolve paths, a `TestMain` that calls `dirstest.RunIsolated`, which points `HOME` and the XDG variables at a temporary directory.
 - mockery generates testify mocks for every exported interface under `internal/` into `<pkg>/mocks/`. Hand-written fakes are fine where call expectations would be brittle, such as the fake audio sink and the in-memory secrets store.
 - Race tests cover anything concurrent. Use `testing/synctest` for anything driven by time.
 - The TUI tests compare rendered frames cell for cell with text exports of the design boards in `internal/tui/testdata/design/`, at 80×24, 120×36 and 200×50. The view and dialog packages read them through `internal/tui/designtest`.
@@ -135,7 +135,7 @@ gofi follows the Go house style that AGENTS.md describes, with three deliberate 
 
 ## Design Changes
 
-The TUI implements a locked design in the Penpot file **tui**. `design/` is a read-only snapshot of it: PNG exports of every board, and the colour tokens in `tokens.json`.
+The TUI follows a locked design in the Penpot file **tui**. `design/` is a read-only snapshot of it: PNG exports of every board, and the colour tokens in `tokens.json`.
 
 A change to the layout, copy, keys or colours goes in this order:
 
@@ -143,7 +143,7 @@ A change to the layout, copy, keys or colours goes in this order:
 2. Re-export `design/`.
 3. Change the code to match, and run `task generate` if the tokens changed.
 
-`task generate` builds the built-in themes from `tokens.json`, and writes the gofi Light and gofi Dark colors into the docs site's `docs/assets/css/custom.css`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
+`task generate` builds the built-in themes from `tokens.json`, and writes the gofi Light and gofi Dark colours into the docs site's `docs/assets/css/custom.css`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
 
 Code follows the design, never the other way round. [design/README.md](design/README.md) describes the cell grid, the breakpoints and the tokens.
 
@@ -161,8 +161,8 @@ gofi uses [Conventional Commits](https://www.conventionalcommits.org) with the A
 
 - **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`.
 - **Scope** is optional, such as `feat(playback)` or `fix(secrets)`.
-- **Subject:** imperative, lower case, no trailing period.
-- **Body:** up to 5 bullet points, most significant first, each imperative and starting with a capital letter. No prose body.
+- **Subject:** imperative, lower case, without a trailing period.
+- **Body:** up to 5 bullet points, the most important first, each imperative and starting with a capital letter. No prose body.
 - Add a footer only for a breaking change or an issue reference.
 
 ```text
@@ -175,7 +175,7 @@ fix(scrobble): retry a failed submission after the backoff
 
 ## Pull Requests
 
-- Open pull requests against `main`. Keep each one to a single change of a few hundred lines at most.
+- Open pull requests against `main`. Keep each one to one change of a few hundred lines at most.
 - The title uses the commit format, such as `feat(theme): import base24 schemes`.
 - The body follows this layout:
 

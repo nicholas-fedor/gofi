@@ -56,7 +56,7 @@ With the mouse, a click on a section opens it, a click on a pill chooses it, a c
 
 `e` or **Edit** on the Local card in the [Sources view](/sources/#the-sources-view) opens this section. The **Music folders** row has two buttons. **Add folder…** opens the Add folder dialog, and **Rescan now** scans the folders, as [`gofi local scan`](/cli-reference/local/scan/) does, with the Local card showing how far it has come.
 
-Below it, each music folder has a row, which shows how gofi keeps it current while Watch for changes is on: `watching for changes`, `checking every 15 min` or `folder missing`, as on the [Local card](/sources/local/#keeping-the-library-current). The row under the cursor shows **Remove**. A list with no folders reads `No music folders yet`.
+Below it, each music folder has a row, which shows how gofi updates it while Watch for changes is on: `watching for changes`, `checking every 15 min` or `folder missing`, as on the [Local card](/sources/local/#updating-the-library). The row under the cursor shows **Remove**. A list with no folders reads `No music folders yet`.
 
 | Row               | Setting                | Takes                          |
 |-------------------|------------------------|--------------------------------|
@@ -66,7 +66,7 @@ Below it, each music folder has a row, which shows how gofi keeps it current whi
 
 ### Adding and Removing Folders
 
-**Add folder** has one field, **Folder**. Type or paste a path, which can start with `~`, and press **Add** or `enter`. gofi adds it to `local.paths` once it finds a folder there, and the running gofi scans it. An empty field reads `Enter the folder`, and a path that names no folder reads `Folder not found`.
+**Add folder** has one field, **Folder**. Type or paste a path, which can start with `~`, and press **Add** or `enter`. gofi adds it to `local.paths` once it finds a folder there, and the running gofi scans it. An empty field reads `Enter the folder`, and a path without a folder at it reads `Folder not found`.
 
 **Remove** asks first, with **Remove** and the folder's path as the title, then `gofi stops scanning this folder.` and what happens to its tracks:
 
@@ -98,7 +98,7 @@ A linked service reads `✓ linked as <user> · 0 queued`, with **Unlink**. When
 
 **radio-browser.info** sets whether gofi tells the directory of each play of a station from it, as [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees) explains. **Link…** opens the service's link dialog, and **Unlink** asks first. [Scrobbling from the TUI](/scrobbling/#from-the-tui) walks through both dialogs and what they store. Before either opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains.
 
-**Unlink ListenBrainz** or **Unlink Last.fm** names the account and the plays it drops, such as `Drops 3 queued plays`, or reads `No plays are queued for it`. It takes the same keys as the dialog that removes a folder.
+**Unlink ListenBrainz** or **Unlink Last.fm** shows the account and the plays it drops, such as `Drops 3 queued plays`, or reads `No plays are queued for it`. It takes the same keys as the dialog that removes a folder.
 
 ## Desktop
 

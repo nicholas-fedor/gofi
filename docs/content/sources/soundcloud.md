@@ -59,7 +59,7 @@ Register the redirect URI it shows with your app, then type or paste the app's c
 ╰──────────────────────────────────────────────────────────────╯
 ```
 
-**Copy link** copies the sign-in link to your clipboard, through your terminal. Open it and let the app in. When the browser runs on the same machine, it lands on gofi's redirect URI and the source is added. When it runs on another machine, such as over SSH, paste the address the browser ended on into the field and press `enter`. The field does not show what you paste, since the address holds the sign-in's one-time code. gofi waits for the browser and the paste at once, and the first to approve the sign-in wins. When another program holds port 8765, the dialog reads `▲ Cannot listen on 127.0.0.1:8765 · paste the address`, and the paste alone signs in.
+**Copy link** copies the sign-in link to your clipboard, through your terminal. Open it and let the app in. When the browser runs on the same machine, it opens gofi's redirect URI and the source is added. When it runs on another machine, such as over SSH, paste the address the browser ended on into the field and press `enter`. The field does not show what you paste, since the address contains the sign-in's one-time code. gofi waits for the browser and the paste at once, and the first to approve the sign-in wins. When another program holds port 8765, the dialog reads `▲ Cannot listen on 127.0.0.1:8765 · paste the address`, and the paste alone signs in.
 
 The source is called SoundCloud, or `SoundCloud-2` and so on when a source has that name, joins the Sources view and is tested at once. `esc` or **Cancel** closes the dialog and stops listening for the browser. The dialog says what went wrong in its own words:
 
@@ -68,7 +68,7 @@ The source is called SoundCloud, or `SoundCloud-2` and so on when a source has t
 | `× Enter the client ID`, `× Enter the client secret`     | A field is empty                                                               |
 | `× Paste the address your browser opened`                | The address field is empty                                                     |
 | `× That is not the redirect address`                     | The pasted address is not `http://127.0.0.1:8765/callback`                     |
-| `× That address is not from this sign-in`                | The pasted address carries another sign-in's state, or no code                 |
+| `× That address is not from this sign-in`                | The pasted address has another sign-in's state, or no code                     |
 | `× The SoundCloud account denied access`                 | You refused the app on SoundCloud                                              |
 | `× Wrong client ID or client secret`                     | SoundCloud does not know the app, or has not approved it                       |
 | `× SoundCloud refused the code · check the redirect URI` | The code expired, or the app's redirect URI is not exactly gofi's              |
@@ -101,19 +101,19 @@ Press enter once the browser says gofi has the sign-in. If the browser runs on a
 Address (not shown):
 ```
 
-Open the link and let the app in. When the browser runs on the same machine, it lands on `http://127.0.0.1:8765/callback`, where gofi listens, and shows **gofi has the sign-in. You can close this tab.** Press enter, and gofi prints `Added SoundCloud (SoundCloud · nick). It shows in gofi from its next start.`
+Open the link and let the app in. When the browser runs on the same machine, it opens `http://127.0.0.1:8765/callback`, where gofi listens, and shows **gofi has the sign-in. You can close this tab.** Press enter, and gofi prints `Added SoundCloud (SoundCloud · nick). It shows in gofi from its next start.`
 
 The source is called SoundCloud unless you name it, such as `gofi source add soundcloud work`. It shows in the sidebar, the Playlists view and search from gofi's next start.
 
 #### Signing In Over SSH
 
-When gofi runs on another machine than your browser, such as over SSH, the browser cannot reach gofi's listener, and its page fails to load after you let the app in. That is expected: copy the address from the browser's address bar, which starts with `http://127.0.0.1:8765/callback?code=`, paste it at gofi's `Address` prompt, and press enter. The terminal does not show what you paste. gofi checks that the address is its redirect URI and carries the sign-in's state, so an address from another sign-in is refused with a reason, and you can paste again.
+When gofi runs on another machine than your browser, such as over SSH, the browser cannot connect to gofi's listener, and its page fails to load after you let the app in. That is expected: copy the address from the browser's address bar, which starts with `http://127.0.0.1:8765/callback?code=`, paste it at gofi's `Address` prompt, and press enter. The terminal does not show what you paste. gofi checks that the address is its redirect URI and has the sign-in's state, so an address from another sign-in is refused with a reason, and you can paste again.
 
 If another program holds port 8765, gofi says so and takes the pasted address alone. A code another program catches is useless to it, since only gofi holds the PKCE verifier that trades it.
 
 ### What gofi Keeps
 
-The client ID, the client secret and the account's refresh token go to the [secrets store](/security/), one item each. The access token lives in memory alone. SoundCloud's refresh tokens work once: every renewal spends the one gofi holds and gives a new one, which gofi stores at once, before it uses the new access token. If the store cannot take it, such as a locked keyring, gofi keeps it in memory and plays on, writes it again on every later call, and `gofi source test` reports the failure until the store takes it.
+The client ID, the client secret and the account's refresh token go to the [secrets store](/security/), one item each. The access token is kept in memory alone. SoundCloud's refresh tokens work once: every renewal spends the one gofi has and gives a new one, which gofi stores at once, before it uses the new access token. If the store cannot take it, such as a locked keyring, gofi keeps it in memory and plays on, writes it again on every later call, and `gofi source test` reports the failure until the store takes it.
 
 A crash in the moment between SoundCloud's answer and the write leaves the store with a spent token. SoundCloud then refuses the sign-in, and [signing in again](#signing-in-again) keeps the source, its name and its songs in the queue, with the app gofi still holds.
 
@@ -130,7 +130,7 @@ The [Playlists view](/tui/library/#playlists) lists **Likes**, **Reposts**, then
 
 gofi lists previews and blocked tracks with their availability, and refuses to play them. It never plays the 30-second preview in place of the track. In a search and in a playlist's detail, such a track is dimmed whole, and reads `preview only` or `unavailable`: in a search left of its length, where the cursor never starts, and in a playlist's detail in place of its artist, where playing the playlist leaves it out. `enter` and `a` on it do nothing in either.
 
-A track plays from the best stream SoundCloud gives it: AAC over HLS, at 160 kbit/s or else 96 kbit/s, which ffmpeg decodes. The stream's address comes from SoundCloud with your access token and leads to SoundCloud's CDN, which gofi asks without it, and the address is never stored, logged or shown. A seek opens the stream again at the segment that holds the new position.
+A track plays from the best stream SoundCloud gives it: AAC over HLS, at 160 kbit/s or else 96 kbit/s, which ffmpeg decodes. The stream's address comes from SoundCloud with your access token and leads to SoundCloud's CDN, which gofi asks without it. gofi never stores, logs or shows the address. A seek opens the stream again at the segment that holds the new position.
 
 ## The Play Limit
 
@@ -147,7 +147,7 @@ A SoundCloud source's card shows its host, the account's username, its playlists
 ╰───────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-`t` or **Test** reads the account, as `gofi source test` does. `enter` or **Sign in** [signs in again](#signing-in-again), `e` or **Edit** renames the source, and `x` or **Remove** removes it after you confirm. The player names the source `SoundCloud`.
+`t` or **Test** reads the account, as `gofi source test` does. `enter` or **Sign in** [signs in again](#signing-in-again), `e` or **Edit** renames the source, and `x` or **Remove** removes it after you confirm. The player shows the source as `SoundCloud`.
 
 ## Signing In Again
 

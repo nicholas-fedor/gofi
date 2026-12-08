@@ -1,10 +1,10 @@
 ---
 title: Local Folders
-description: Index your music folders, keep the library current with the watcher and timed checks, and handle network shares that are not mounted
+description: Index your music folders, update the library with the watcher and timed checks, and handle network shares that are not mounted
 weight: 1
 ---
 
-gofi indexes the audio files in your music folders into its database, with their tags, so the library opens at once and searches are fast. While gofi runs, it watches the folders and picks up what you add, change or remove.
+gofi indexes the audio files in your music folders into its database, with their tags. The library then opens at once and searches are fast. While gofi runs, it watches the folders and picks up what you add, change or remove.
 
 ## Formats
 
@@ -15,7 +15,7 @@ gofi indexes the audio files in your music folders into its database, with their
 
 gofi goes by the file's extension, whatever its case, and skips every other file. Without [ffmpeg](/playback/output/#formats-that-need-ffmpeg), the scan skips the files that need it without counting them as failed.
 
-gofi reads the title, artist, album artist, album, genre, year, track and disc numbers, and [ReplayGain](/playback/replaygain/) from FLAC, Ogg and MP4 tags and from ID3v2. A file without a title tag is listed under its file name, and other empty tags stay empty. Albums are grouped by album artist, or the artist when there is none, and album title.
+gofi reads the title, artist, album artist, album, genre, year, track and disc numbers, and [ReplayGain](/playback/replaygain/) from FLAC, Ogg and MP4 tags and from ID3v2. A file without a title tag is listed under its file name, and other empty tags are left empty. Albums are grouped by album artist, or the artist when there is none, and album title.
 
 A cover comes from the picture in the tags of the album's first track, or else from an image named `cover`, `folder` or `front` in that track's folder, as `.jpg`, `.jpeg`, `.png`, `.webp` or `.gif`.
 
@@ -49,11 +49,11 @@ To search the index from the shell:
 gofi local search massive angel
 ```
 
-It prints up to 50 tracks as `Artist - Title (Album)  6:19`, best matches first. Each word matches the start of a word in the title, artist, album, album artist or genre, ignoring case and accents, so `bjork` finds Björk. [Search](/tui/search/) in the TUI searches every source.
+It prints up to 50 tracks as `Artist - Title (Album)  6:19`, closest matches first. Each word matches the start of a word in the title, artist, album, album artist or genre, ignoring case and accents, so `bjork` finds Björk. [Search](/tui/search/) in the TUI searches every source.
 
-## Keeping the Library Current
+## Updating the Library
 
-While gofi runs, it rescans the folders in `local.paths` once it starts, then keeps them current. With the list empty, it does the same for your system's music folder, the one `gofi local scan` indexes then.
+While gofi runs, it rescans the folders in `local.paths` once it starts, then updates the library as they change. With the list empty, it does the same for your system's music folder, the one `gofi local scan` indexes then.
 
 | Folder                                                       | gofi                                                                  | The Local card reads           |
 |--------------------------------------------------------------|-----------------------------------------------------------------------|--------------------------------|

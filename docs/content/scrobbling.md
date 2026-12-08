@@ -38,21 +38,21 @@ gofi scrobble lastfm login
 2. It prints a last.fm link. Open it and allow gofi to scrobble.
 3. gofi waits for you there, asking Last.fm every 2 seconds for up to an hour. Once you allow gofi, it fetches a session key and prints `Linked Last.fm as <user>.`
 
-The API key, the shared secret and the session key go to your secrets store. The link carries your API key, as Last.fm's sign-in requires, but never the shared secret. Last.fm does not take radio plays.
+The API key, the shared secret and the session key go to your secrets store. The link contains your API key, as Last.fm's sign-in requires, but never the shared secret. Last.fm does not take radio plays.
 
 ## From the TUI
 
 [Settings › Scrobbling](/tui/settings/#scrobbling) links both services while gofi runs: press `,`, then `esc`, `↓` twice and `enter`. Each service's row reads `✓ linked as <user> · 0 queued` with **Unlink**, or `not linked` with **Link…**, and its **Send plays** row turns its [setting](#turning-services-off) on and off. **Music servers** turns `scrobble.servers` on and off.
 
 - **ListenBrainz**: **Link…** opens the Link ListenBrainz dialog. Paste or type your user token and press **Link**. gofi checks the token with ListenBrainz and stores it, as `gofi scrobble listenbrainz login` does. A token ListenBrainz refuses reads `ListenBrainz refused the token`.
-- **Last.fm**: **Link…** opens the Link Last.fm dialog. Enter your API key and shared secret and press **Continue**. The dialog then reads `Open last.fm/api/auth and allow gofi to scrobble.` and waits for you, asking Last.fm every 2 seconds for up to an hour. **Copy link** copies the page, which carries your API key, to the clipboard through the terminal. Once you allow gofi there, the dialog reads `✓ Linked as <user>`, and **Done** closes it. An API account Last.fm refuses reads `Wrong API key or shared secret`, and a wait that runs out reads `Last.fm did not allow gofi in time`.
+- **Last.fm**: **Link…** opens the Link Last.fm dialog. Enter your API key and shared secret and press **Continue**. The dialog then reads `Open last.fm/api/auth and allow gofi to scrobble.` and waits for you, asking Last.fm every 2 seconds for up to an hour. **Copy link** copies the page's link, which contains your API key, to the clipboard through the terminal. Once you allow gofi there, the dialog reads `✓ Linked as <user>`, and **Done** closes it. An API account Last.fm refuses reads `Wrong API key or shared secret`, and a wait that runs out reads `Last.fm did not allow gofi in time`.
 - **Unlink** asks first, naming the queued plays it drops, then removes the service's credentials, its link and the plays waiting for it, as `gofi scrobble logout` does.
 
 The fields show a bullet for each character, and gofi wipes them once the link takes what they hold. The credentials go only to your secrets store, never to the screen, the log or the database. When the secrets file is locked, or no keyring answers, gofi asks first, as it does before a server sign-in. With the encrypted secrets file, a service linked here while gofi did not unlock the file at start keeps its plays in the queue until gofi starts again.
 
 ## Your Music Servers
 
-Songs from Navidrome and other Subsonic servers, Jellyfin and Plex are reported to the server they come from, as the servers' own players do, so the server's play counts and recently played lists stay current. This needs no sign-in beyond the server's own, and it is on from the start:
+Songs from Navidrome and other Subsonic servers, Jellyfin and Plex are reported to the server they come from, as the servers' own players do, so the server's play counts and recently played lists are up to date. This needs no sign-in beyond the server's own, and it is on from the start:
 
 | Server              | Now playing          | Play          |
 |---------------------|----------------------|---------------|

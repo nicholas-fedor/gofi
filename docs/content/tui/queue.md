@@ -12,7 +12,7 @@ The columns are **#**, **Title**, **Artist**, **Album** and **Length**. A `▶` 
 
 | Key                  | Does                                                                                                   |
 |----------------------|--------------------------------------------------------------------------------------------------------|
-| `enter`              | Plays the entry under the cursor, leaving the queue as it is                                           |
+| `enter`              | Plays the entry under the cursor. The queue does not change                                            |
 | `x`                  | Removes the selected entries, or the entry. Removing the current one plays the next                    |
 | `J`                  | Moves the entry down one place                                                                         |
 | `K`                  | Moves the entry up one place                                                                           |
@@ -24,7 +24,7 @@ The columns are **#**, **Title**, **Artist**, **Album** and **Length**. A `▶` 
 | `*`                  | Marks the selected entries, or the entry, as favorites, or unmarks them                                |
 | `P`                  | Opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the selected entries, or the track |
 
-None of them asks for confirmation. The cursor follows an entry you move, and any entry can move, the current one too. `J` and `K` clear the selection, since the places move. A selection keeps to its entries as the queue reshuffles, and `x` removes them in one change. When the current entry is among them, the next entry left plays. The playback keys keep their meaning here: `s` turns shuffle mode on or off, and `n` and `p` skip.
+They act without asking for confirmation. The cursor follows an entry you move, and any entry can move, the current one too. `J` and `K` clear the selection, since the places move. A selection keeps to its entries as the queue reshuffles, and `x` removes them in one change. When the current entry is among them, the next entry left plays. The playback keys keep their meaning here: `s` turns shuffle mode on or off, and `n` and `p` skip.
 
 In the full layout from 180 columns, the Up next panel takes the same keys once `tab` has moved the [focus](/tui/keys/#panel-focus) to it, so you can edit the queue from any view. It selects no entries.
 

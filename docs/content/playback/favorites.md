@@ -4,7 +4,7 @@ description: Mark tracks, albums, artists and radio stations as favorites, from 
 weight: 6
 ---
 
-gofi keeps your favorites in its database: tracks and podcast episodes, albums and artists from your music folders, your servers and YouTube, and your radio stations. Each favorite keeps the title, artist, album and length it had when you marked it, so the favorites list without asking their sources first.
+gofi keeps your favorites in its database: tracks and podcast episodes, albums and artists from your music folders, your servers and YouTube, and your radio stations. Each favorite keeps the title, artist, album and length it had when you marked it. The favorites then list without asking their sources first.
 
 ## In the TUI
 
@@ -61,7 +61,7 @@ gofi tells from its own database and your files, without asking any server, so a
 
 ## What a Favorite Keeps
 
-Each favorite keeps its kind, the source it plays from, the reference that source knows it by, and the details gofi shows. The reference is never an address and never holds a credential: a file is its path, a server song its ID on the server, a podcast episode its number in gofi's database, and a station its number among your stations, never its stream's address. Renaming a station keeps it a favorite. Removing it and adding another that happens to get its number does not make the new one a favorite.
+Each favorite keeps its kind, the source it plays from, the reference that source knows it by, and the details gofi shows. The reference is not an address and contains no credential: a file is its path, a server song its ID on the server, a podcast episode its number in gofi's database, and a station its number among your stations, never its stream's address. Renaming a station keeps it a favorite. Removing it and adding another that happens to get its number does not make the new one a favorite.
 
 ## While gofi Runs
 

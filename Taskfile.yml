@@ -158,7 +158,7 @@ tasks:
       - go run ./tools/docgen -out ./docs/content/cli-reference
 
   generate:
-    desc: "Regenerate the built-in themes and the docs site's theme colors from design/tokens.json"
+    desc: "Regenerate the built-in themes and the docs site's theme colours from design/tokens.json"
     cmds:
       - go generate ./...
 

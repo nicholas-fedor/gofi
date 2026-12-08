@@ -35,14 +35,14 @@ A search of every source shows at most 3 artists, 5 albums, 10 tracks and 5 play
 | `tab`                    | Jumps to the next source's results                                                            |
 | `→`                      | Shows every result of the source under the cursor                                             |
 | `←`                      | Goes back to every source                                                                     |
-| `[`, `]`                 | Steps the scope through every source, then each source in turn                                |
+| `[`, `]`                 | Steps the scope through every source, then each source one after another                      |
 | `enter`                  | Plays a track on its own, or an album from its first track. On an artist, opens their albums  |
 | `a`                      | Adds a track or an album to the queue                                                         |
 | `*`                      | Marks the artist, the album or the track as a [favorite](/playback/favorites/), or unmarks it |
 | `P`                      | Opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the album or the track    |
 | `1` to `7`               | Closes Search and opens that view                                                             |
 
-A `*` before an album's or a track's title marks a favorite. A playlist takes neither `*` nor `P`.
+A `*` before an album's or a track's title marks a favorite. `*` and `P` do nothing on a playlist.
 
 A YouTube or SoundCloud group names each track's channel or uploader in place of its album, and its playlists' owners and counts, such as `Field Notes · 48 tracks`. A SoundCloud track that SoundCloud serves you as a preview alone, or blocks, is dimmed whole, with `preview only` or `unavailable` left of its length. The cursor never starts on one, and `enter` and `a` on it do nothing: gofi never plays a preview. A YouTube video that cannot play is dimmed the same way, with `unavailable` in place of its length.
 
@@ -50,7 +50,7 @@ The playback keys keep working while the results have focus: `space`, `n`, `p`, 
 
 ## One Source
 
-`→` on a group, a click on its header, or `[` and `]` scope the search to one source, and the scope's name shows at the right of the search box. A scoped search asks for up to 50 artists, albums and tracks, and its results scroll. `←` goes back to every source. Search opens in the scope you used last.
+`→` on a group, a click on its header, or `[` and `]` scope the search to one source, and the scope's name shows at the right of the search box. A scoped search requests up to 50 artists, albums and tracks, and its results scroll. `←` goes back to every source. Search opens in the scope you used last.
 
 An artist you open with `enter` shows their albums in the [Albums view](/tui/library/#albums). `esc` there brings back the search results.
 

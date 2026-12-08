@@ -4,14 +4,14 @@ description: The built-in themes, the Terminal theme, making, importing and expo
 weight: 7
 ---
 
-Every colour gofi draws comes from its theme's 20 semantic tokens, so a theme recolours every view at once. gofi ships 25 themes, including a Terminal theme that uses your terminal's own colours, imports Ghostty, base16, base24 and gofi themes, and has a theme editor for making your own.
+Every colour gofi draws comes from its theme's 20 semantic tokens. A theme recolours every view at once. gofi comes with 25 themes, including a Terminal theme that uses your terminal's own colours, imports Ghostty, base16, base24 and gofi themes, and has a theme editor for making your own.
 
 ## Choosing a Theme
 
 In the TUI, press `,` for Settings, which opens on the Appearance section with the theme in use under the cursor:
 
 - The movement keys (`↑` `↓`, `j` `k`, `g` `G`, `home` `end`, `pgup` `pgdown`) move through the themes and preview each one at once.
-- `↓` past the last theme reaches the Auto, Dark and Light choice, where `←` and `→`, or `h` and `l`, pick one, and `↑` goes back to the list.
+- `↓` past the last theme moves to the Auto, Dark and Light choice, where `←` and `→`, or `h` and `l`, pick one, and `↑` goes back to the list.
 - `enter` keeps what you picked and leaves Settings open.
 - `esc` puts back the theme you had when the preview differs from it, and goes back to the section list otherwise, where `esc` closes Settings. `,` closes it too.
 - `i` opens the Import theme dialog.
@@ -29,10 +29,10 @@ gofi config set ui.theme catppuccin
 gofi config set ui.appearance auto
 ```
 
-`ui.theme` names a family or a single theme:
+`ui.theme` names a family or one theme:
 
-- **A family**, such as `gofi` or `catppuccin`, has a dark and usually a light variant. `ui.appearance` picks the variant: `dark`, `light`, or `auto` (the default), which asks the terminal for its background colour and follows it, or uses the dark variant when the terminal does not answer. gofi asks when it starts, and again when you choose Auto in Settings. A family without a light variant uses its dark one.
-- **A single theme**, such as `rose-pine-moon` or a theme you imported, is used whatever `ui.appearance` says.
+- **A family**, such as `gofi` or `catppuccin`, has a dark variant and, in most families, a light one. `ui.appearance` picks the variant: `dark`, `light`, or `auto` (the default), which asks the terminal for its background colour and follows it, or uses the dark variant when the terminal does not answer. gofi asks when it starts, and again when you choose Auto in Settings. A family without a light variant uses its dark one.
+- **One theme**, such as `rose-pine-moon` or a theme you imported, is used whatever `ui.appearance` says.
 
 A running gofi follows both settings as they change, including changes made with `gofi config set` from another terminal. While Settings is open, such a change waits until you close it, and `enter` there keeps your own pick instead. If `ui.theme` names no theme, gofi uses the gofi family and writes a warning to its [log](/files/#logs).
 
@@ -154,7 +154,7 @@ art-placeholder = "#1A2529"
 ```
 
 - `appearance` is `dark`, `light` or `auto`.
-- `[colors]` must set all 20 tokens, and nothing else.
+- `[colors]` must set the 20 tokens and no other key.
 - A colour is `#RRGGBB`, one of the 16 ANSI colour names (`black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, and each with a `bright-` prefix), or `default` for the terminal's own foreground or background.
 
 A family name exports its dark variant. A second argument writes the theme to that file instead:
@@ -181,9 +181,9 @@ The editor shows the theme's **Name**, **Dark** or **Light** (and **Auto** for a
 
 The hex field takes `#RRGGBB`, an ANSI colour name such as `cyan` or `bright-black`, or `default`, as [theme files](#gofi-theme-files) do. A copy of an ANSI theme lists those names in place of hex values. The colour applies as soon as the field holds one.
 
-The editor checks the [contrast policy](#contrast-policy) as you go: **✓ Readable**, or **× Hard to read** with the number of pairs below the policy and each pair, such as `accent on bg 1.8 < 4.5:1`. A token drawn in a failing pair shows `×` in the error colour. You can still save a theme that falls short.
+The editor checks the [contrast policy](#contrast-policy) as you go: **✓ Readable**, or **× Hard to read** with the number of pairs below the policy and each pair, such as `accent on bg 1.8 < 4.5:1`. A token drawn in a failing pair shows `×` in the error colour. You can still save a theme that fails a pair.
 
-**Save** writes the theme as gofi TOML to `$XDG_CONFIG_HOME/gofi/themes/<id>.toml`, where imported themes are kept, with the ID made from the name as an import makes it. A name or ID another theme or a family already has reads `× That name is taken`, and an empty name reads `× Enter the name`. The saved theme is put in use, the list scrolls to it, and a toast names the file. **Cancel** puts back the theme you had. When anything changed, it asks first with **Discard changes**, which names the colours changed: `y` or **Discard** drops the changes, and `n` or `esc` goes back to the editor.
+**Save** writes the theme as gofi TOML to `$XDG_CONFIG_HOME/gofi/themes/<id>.toml`, where imported themes are kept, with the ID made from the name as an import makes it. A name or ID another theme or a family already has reads `× That name is taken`, and an empty name reads `× Enter the name`. The saved theme is put in use, the list scrolls to it, and a toast shows the file's name. **Cancel** puts back the theme you had. When anything changed, it asks first with **Discard changes**, which lists the colours changed: `y` or **Discard** drops the changes, and `n` or `esc` goes back to the editor.
 
 The editor takes every key but `ctrl+c` while it is open, so `space`, the number keys and `ctrl+s` never reach the player or the views. It needs a window of at least 120×28. In a smaller one, `n`, `e` and **New theme…** show a toast that says so, and when you shrink the window while the editor is open, it hides with your changes and comes back when the window grows again.
 
@@ -205,11 +205,11 @@ Pick it in Settings, or run gofi config set ui.theme tomorrow-night.
 
 In the TUI, press `i` in Settings, or click **Import…**. Type or paste the file's path, and the dialog shows the theme's format, name, variant and swatches, and how readable it is: **✓ Readable**, with the number of colours it would adjust, or **× Hard to read**. **Import & apply** saves the theme with its adjusted colours and switches to it. **Keep original** saves and switches to it with the file's colours unchanged.
 
-To export from the TUI, click **Export…** in Settings › Appearance. gofi writes the theme under the cursor as gofi TOML to `exported/<id>.toml` in its themes folder, `$XDG_CONFIG_HOME/gofi/themes/`, and a toast names the file. Export has no key.
+To export from the TUI, click **Export…** in Settings › Appearance. gofi writes the theme under the cursor as gofi TOML to `exported/<id>.toml` in its themes folder, `$XDG_CONFIG_HOME/gofi/themes/`, and a toast shows the file's name. Export has no key.
 
 gofi tells the format from the file's content:
 
-- **gofi TOML**, read as described above.
+- **gofi TOML**, read as [gofi Theme Files](#gofi-theme-files) describes.
 - **Ghostty**, read from its `background`, `foreground` and `palette = N=#RRGGBB` lines. Palette entries 0, 1, 2, 3, 5, 6, 8 and 15 must be set. Each token takes the colour the Terminal theme gives it, from this palette. `surface` and `surface-alt` are mixed a little from the background toward the foreground. The theme is dark when its background is darker than its foreground.
 - **base16 and base24** YAML schemes, with the slots either at the top level or under `palette:`. base24's extra slots are not used.
 
@@ -230,9 +230,9 @@ gofi tells the format from the file's content:
 
 A base16 scheme's `variant` sets its appearance. Without one, the scheme is dark when its background is darker than its text.
 
-The theme keeps the name the file gives it, or a name made from the file name, as for a Ghostty file, which carries no name. Its ID is that name in lower case and without accents, with dashes for spaces and punctuation. A name or ID that is already taken by a built-in theme, a family, `terminal` or another imported theme gets the first free number, such as `rose-pine-moon-2`. Theme files can be at most 1 MiB.
+The theme keeps the name the file gives it, or a name made from the file name, as for a Ghostty file, which gives no name. Its ID is that name in lower case and without accents, with dashes for spaces and punctuation. A name or ID that is already taken by a built-in theme, a family, `terminal` or another imported theme gets the first free number, such as `rose-pine-moon-2`. Theme files can be at most 1 MiB.
 
-Imported themes are saved as gofi TOML in `$XDG_CONFIG_HOME/gofi/themes/<id>.toml`, and an import never overwrites a file there. Settings lists them after the built-in themes, by file name, with the ones imported while gofi runs at the end. Switch to a new theme in Settings, or with `gofi config set ui.theme <id>`. A gofi TOML file copied into that directory by hand is listed too, as it is, without the contrast adjustments.
+Imported themes are saved as gofi TOML in `$XDG_CONFIG_HOME/gofi/themes/<id>.toml`. An import never overwrites a file there. Settings lists them after the built-in themes, by file name, with the ones imported while gofi runs at the end. Switch to a new theme in Settings, or with `gofi config set ui.theme <id>`. A gofi TOML file copied into that directory by hand is listed too, as it is, without the contrast adjustments.
 
 ## Contrast Policy
 
@@ -249,6 +249,6 @@ gofi measures contrast as the WCAG contrast ratio, and checks these pairs:
 | `selection-fg`                                                   | `selection-bg`                 | 7:1     |
 | `border-focus`, `progress-fill`                                  | `bg`                           | 3:1     |
 
-Every built-in theme meets the policy. Where an upstream palette fell short, its colours were adjusted the same way an import adjusts them. When you import a theme, gofi moves each colour that falls short toward white or black by the least amount that meets its minimums. A colour lighter than the colour it is drawn on moves toward white, and a darker one toward black, unless only the other extreme meets the pair, as for `accent-fg` on a mid-tone `accent`. The backgrounds `bg`, `surface` and `surface-alt` never change. When `selection-fg` cannot reach 7:1 on `selection-bg`, the cursor row's background moves instead. A pair that cannot pass at all stays as close as it gets, and the import reports it.
+Every built-in theme meets the policy. Where an upstream palette failed it, its colours were adjusted the same way an import adjusts them. When you import a theme, gofi moves each colour that fails a minimum toward white or black by the least amount that meets its minimums. A colour lighter than the colour it is drawn on moves toward white, and a darker one toward black, unless only the other extreme meets the pair, as for `accent-fg` on a mid-tone `accent`. The backgrounds `bg`, `surface` and `surface-alt` never change. When `selection-fg` cannot reach 7:1 on `selection-bg`, the cursor row's background moves instead. A pair that cannot pass at all stays as close as it gets, and the import reports it.
 
 `--keep-original` in the command, or **Keep original** in the dialog, saves the file's colours without these changes.

@@ -28,7 +28,7 @@ These commands control the running gofi, and need one to be running:
 | [`gofi playlist play NAME`](/cli-reference/playlist/play/)                                                              | Plays one of your [playlists](/playback/playlists/), with `--shuffle` to shuffle it                               |
 | [`gofi quit`](/cli-reference/quit/)                                                                                     | Stops [`gofi serve`](/desktop/#background-service). A gofi that runs its own TUI refuses, since that TUI quits it |
 
-On success they print nothing, except `status`, `queue` and `sleep` with no argument, which print what they show, `podcast play`, which names the episode it plays, and `playlist play`, which names the playlist and counts its tracks. With no gofi running, each prints `gofi: gofi is not running` and exits with status 1. They never start gofi themselves.
+On success they print nothing, except `status`, `queue` and `sleep` with no argument, which print what they show, `podcast play`, which prints the episode it plays, and `playlist play`, which prints the playlist and counts its tracks. With no gofi running, each prints `gofi: gofi is not running` and exits with status 1. They never start gofi themselves.
 
 A negative offset needs `--` before it, so that it is not read as a flag:
 
@@ -41,7 +41,7 @@ gofi volume -- -10
 
 ## Following the State
 
-`gofi status` prints the state once, for example:
+`gofi status` prints the state once, as in:
 
 ```text
 playing  Angel · Massive Attack · Mezzanine
@@ -99,7 +99,7 @@ The entry has these keys:
 | `durationMs` | number | The length in milliseconds                                                          |
 | `year`       | number | The year                                                                            |
 
-For example, with [jq](https://jqlang.org), this prints the current title, or the status when nothing is current, for every state gofi sends:
+With [jq](https://jqlang.org), this prints the current title, or the status when nothing is current, for every state gofi sends:
 
 ```bash
 gofi status --follow --json |

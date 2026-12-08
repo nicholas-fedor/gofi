@@ -4,7 +4,7 @@ description: Track, album and auto gain, the preamp, clip prevention and the fal
 weight: 3
 ---
 
-ReplayGain evens out loudness between tracks, from gain values measured when the music was tagged. gofi applies it in its audio engine, so it works the same for local files and for server songs. It is off by default, so every track plays as it is until you turn it on.
+ReplayGain evens out loudness between tracks, from gain values measured when the music was tagged. gofi applies it in its audio engine, so it works the same for local files and for server songs. It is off by default. Every track plays as it is until you turn it on.
 
 ## Turning It On
 
@@ -15,8 +15,8 @@ gofi config set audio.replaygain album
 | Mode    | Uses                                                                                                                |
 |---------|---------------------------------------------------------------------------------------------------------------------|
 | `off`   | No gain. The default                                                                                                |
-| `track` | Each track's own gain, so every track plays at about the same loudness                                              |
-| `album` | The album's gain, so an album keeps its loud and quiet tracks as mastered                                           |
+| `track` | Each track's own gain. Every track plays at about the same loudness                                                 |
+| `album` | The album's gain. The loud and soft tracks of an album stay as mastered                                             |
 | `auto`  | The album gain while the track before or after it in the queue is from the same album, and the track gain otherwise |
 
 `track` falls back to the album gain when a track has only that, and `album` falls back to the track gain. `auto` looks at the neighbours in the order the queue plays, so an album played whole, in order or shuffled, uses its album gain, and a playlist of mixed albums uses track gains.
@@ -46,7 +46,7 @@ Every ReplayGain setting applies at once, also in a running gofi. The track that
 | Jellyfin            | The track's and the album's normalization gain, without peaks                                                                                |
 | Plex                | The gain and peak of the track's and the album's audio stream                                                                                |
 
-gofi reads the gain of local files when it [scans](/sources/local/) them, so files played by path from outside your music folders have no gain data and play at the fallback gain. [Podcast](/sources/podcasts/) episodes carry no gain data either. A value out of range, such as a gain beyond 50 dB or a peak of 0, counts as missing.
+gofi reads the gain of local files when it [scans](/sources/local/) them, so files played by path from outside your music folders have no gain data and play at the fallback gain. [Podcast](/sources/podcasts/) episodes have no gain data either. A value out of range, such as a gain beyond 50 dB or a peak of 0, counts as missing.
 
 ## Checking the Gain
 

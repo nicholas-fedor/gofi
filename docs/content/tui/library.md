@@ -39,11 +39,11 @@ In the full layout, the sidebar lists the sources under **SOURCES** too, each wi
 | Tracks                  | Tracks    |
 | Playlists               | Playlists |
 
-gofi's own playlists have no find, since no search reaches them.
+gofi's own playlists have no find, since a search does not ask them.
 
 The search box shows the source and the kind at its right, such as `Local · albums ▾`. Type the query, and the results show as they do for a search of one source, up to 50 of them. `enter` and `a` act on them as in Search.
 
-In the results, `[` and `]` step the find through every source at once and then each source in turn, and `←` widens it to every source. The find keeps asking for the same kind. `esc` in the query closes it, and the next `/` searches for everything again, in the scope you used before the find.
+In the results, `[` and `]` step the find through every source at once and then each source one after another, and `←` widens it to every source. The find keeps asking for the same kind. `esc` in the query closes it, and the next `/` searches for everything again, in the scope you used before the find.
 
 ## Albums
 
@@ -85,7 +85,7 @@ The grid shows each album as its cover with the title, artist and year below. `�
 | Tracks         | The albums with the most tracks first                               |
 | Length         | The longest albums first                                            |
 
-Choosing the order in use again runs it the other way: oldest first, Z to A, or the newest year first. A click on the title of the column the list is ordered by does the same, and a click on another column's title orders the list by it. That column's title carries an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Year↑` or `↓Added`. In your music folders, the **Genre**, **Trk** and **Length** columns order the list too. Your music folders, Jellyfin and Plex run every order but Random both ways, and Navidrome and other Subsonic servers run Year both ways. A Plex server runs each music library the other way and keeps the libraries in their order. Albums without a title, an artist, a year, a genre or a known length come last in the order that sorts by it, whichever way it runs, in your music folders and where a server keeps them last.
+Choosing the order in use again runs it the other way: oldest first, Z to A, or the newest year first. A click on the title of the column the list is ordered by does the same, and a click on another column's title orders the list by it. That column's title shows an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Year↑` or `↓Added`. In your music folders, the **Genre**, **Trk** and **Length** columns order the list too. Your music folders, Jellyfin and Plex run every order but Random both ways, and Navidrome and other Subsonic servers run Year both ways. A Plex server runs each music library the other way and keeps the libraries in their order. Albums without a title, an artist, a year, a genre or a known length come last in the order that sorts by it, whichever way it runs, in your music folders and where a server keeps them last.
 
 An artist's albums, opened from a search, have their own order, **Year** by default. Both choices last until gofi quits. When you switch to a source without the chosen order, the list falls back to Recently added, and the order comes back on a source that has it.
 
@@ -95,13 +95,13 @@ Below a rule, the menu offers **Favorites only**, which lists the source's favor
 
 Below Favorites only, the menu offers **Genre…** and **Decade…** on a source that can list its albums that way: the local files, Navidrome and other Subsonic servers, Jellyfin, and Plex. YouTube and SoundCloud list their albums in their orders alone. Genre… asks the source for its genres and shows them in the sort menu's place, with **Any genre** first. Decade… does the same with the decades the source's albums come from, newest first, such as `1990s`. Choosing one lists the albums of that genre or decade in the order chosen, and the breadcrumb ends with it, such as `gofi › Albums › Trip hop`. `esc` lists every album again, and Any does the same from the menu.
 
-One filter applies at a time: a genre, a decade or an artist's albums replaces the one before, and Favorites only lists every favorite album again. In the local files an album takes one genre, the last in name order among its tracks' genres, and the year of its latest track. A Subsonic server lists a genre's or a decade's albums in its own order, whatever the sort menu chose. It lists no years, so its decade menu runs from this decade back to the 1950s, and a decade without albums lists none. A Plex server lists the genres Plex gives its albums, which can be fewer than its tracks carry. It lists a genre's or a decade's albums one music library after another, as it lists every album.
+One filter applies at a time: a genre, a decade or an artist's albums replaces the one before, and Favorites only lists every favorite album again. In the local files an album takes one genre, the last in name order among its tracks' genres, and the year of its latest track. A Subsonic server lists a genre's or a decade's albums in its own order, whatever the sort menu chose. It lists no years. Its decade menu runs from this decade back to the 1950s, and a decade without albums lists none. A Plex server lists the genres Plex gives its albums, which can be fewer than its tracks have. It lists a genre's or a decade's albums one music library after another, as it lists every album.
 
 ### Loading
 
 | Row                                | Means                                            |
 |------------------------------------|--------------------------------------------------|
-| `◐ loading albums from Navidrome…` | The first page is on its way                     |
+| `◐ loading albums from Navidrome…` | The first page is loading                        |
 | `…`                                | Rows that are still loading                      |
 | `× load failed · ctrl+r`           | A page did not load. Press `ctrl+r` to try again |
 | `No albums yet`                    | The source has no albums                         |
@@ -110,7 +110,7 @@ Every list loads the rows on screen as you scroll. The local files read each pag
 
 ## Album Detail
 
-`enter` on an album, or a double-click, opens its detail view, with the cover, the title, the artist, a line with the year, genre, number of tracks and length, and the format the tracks share, such as the codec, bit depth and sample rate. A click on the artist opens the artist's albums, where the source lists artists. Below are the **▶ Play**, **⇄ Shuffle** and **+ Add to queue** buttons, which work with the mouse, and the track list with its numbers, such as `2-6` for disc 2, track 6. On an album where a disc holds ten tracks or more, the numbers are padded to the same width, as in `1-01` to `1-12`, then `2-01`. An album of one disc keeps its numbers as they are.
+`enter` on an album, or a double-click, opens its detail view, with the cover, the title, the artist, a line with the year, genre, number of tracks and length, and the format the tracks share, such as the codec, bit depth and sample rate. A click on the artist opens the artist's albums, where the source lists artists. Below are the **▶ Play**, **⇄ Shuffle** and **+ Add to queue** buttons, which work with the mouse, and the track list with its numbers, such as `2-6` for disc 2, track 6. On an album where a disc has ten tracks or more, the numbers are padded to the same width, as in `1-01` to `1-12`, then `2-01`. An album of one disc keeps its numbers as they are.
 
 | Key      | Does                                                                 |
 |----------|----------------------------------------------------------------------|
@@ -150,9 +150,9 @@ Each column marks its favorites with a `*` at its left edge. A source that canno
 | Albums         | The artists with the most albums first   | Your music folders, Navidrome and other Subsonic servers |
 | Recently added | The artists with the newest albums first | Your music folders, Jellyfin and Plex                    |
 
-Choosing the order in use again runs it the other way. While the artists list by name, the **Artists** column's title carries an arrow, `Artists↑` from A to Z and `Artists↓` from Z to A, and a click on it does the same. A source without the chosen order lists by name, and the choice lasts until gofi quits. A Subsonic server keeps its own name order, which skips a leading The, and runs it the other way.
+Choosing the order in use again runs it the other way. While the artists list by name, the **Artists** column's title shows an arrow, `Artists↑` from A to Z and `Artists↓` from Z to A, and a click on it does the same. A source without the chosen order lists by name, and the choice lasts until gofi quits. A Subsonic server lists by name in its own order, which skips a leading The, and runs it the other way.
 
-An artist's albums join the queue one at a time, each as soon as its tracks load, and the panel's top border reads `◐ adding 2 of 5 albums` meanwhile. Switching the source, refreshing it, or adding another artist stops the add and keeps the albums already added, and a toast says how many joined. So does an album that fails to load.
+An artist's albums join the queue one at a time, each as soon as its tracks load, and the panel's top border reads `◐ adding 2 of 5 albums` meanwhile. Switching the source, refreshing it, or adding another artist stops the add and keeps the albums already added, and a toast says how many joined. An album that fails to load stops the add the same way.
 
 ## Tracks
 
@@ -180,7 +180,7 @@ A `*` marks each favorite where the `▶` of the track playing shows.
 | Recently added | The newest first                                            |
 | Length         | The shortest first                                          |
 
-Choosing the order in use again runs it the other way, and so does a click on the title of the column the list is ordered by. A click on another column's title orders the list by it. That column's title carries an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Artist↑`. In your music folders, tracks without what the order sorts by come last, whichever way it runs. A Plex server sorts each music library and keeps the libraries in their order. The choice lasts until gofi quits, and a source without the chosen order lists by artist.
+Choosing the order in use again runs it the other way, and so does a click on the title of the column the list is ordered by. A click on another column's title orders the list by it. That column's title shows an arrow, `↑` while its lowest value comes first and `↓` while its highest does, such as `Artist↑`. In your music folders, tracks without what the order sorts by come last, whichever way it runs. A Plex server sorts each music library and keeps the libraries in their order. The choice lasts until gofi quits, and a source without the chosen order lists by artist.
 
 While gofi keeps favorites, the menu offers **Favorites only** below a rule, which lists the source's favorite tracks alone, newest first, and counts them.
 
@@ -199,13 +199,13 @@ The list has the columns **Playlist**, **Owner**, **Tracks** and **Length**, wit
 | YouTube, signed in with Google                 | Source order, Name, Videos                          |
 | YouTube, with browser cookies only             | Source order, Name                                  |
 
-Recently added and Recently changed list the newest first, and Tracks and Videos list the playlists that hold the most first. **Source order** is the order the source keeps its playlists in. Some lists stay first in every order:
+Recently added and Recently changed list the newest first, and Tracks and Videos list the playlists that have the most first. **Source order** is the order the source keeps its playlists in. Some lists come first in every order:
 
 - gofi's own: Favorites and Recently played
 - YouTube: Liked Music, Liked Videos, Watch later and History
 - SoundCloud: Likes and Reposts
 
-Choosing the order in use again runs it the other way: the oldest first, Z to A, the least recently changed first, or the fewest tracks first. Source order runs one way only. While the playlists list by name, the **Playlist** column's title carries an arrow, `Playlist↑` from A to Z, and while they list by count, the **Tracks** or **Videos** title does, `↓Tracks` for the most first. A click on either title sorts by it, or runs that order the other way. The lists above stay first whichever way an order runs, and playlists a source gives no date for come last in Recently added and Recently changed.
+Choosing the order in use again runs it the other way: the oldest first, Z to A, the least recently changed first, or the fewest tracks first. Source order runs one way only. While the playlists list by name, the **Playlist** column's title shows an arrow, `Playlist↑` from A to Z, and while they list by count, the **Tracks** or **Videos** title does, `↓Tracks` for the most first. A click on either title sorts by it, or runs that order the other way. The lists above come first whichever way an order runs, and playlists a source gives no date for come last in Recently added and Recently changed.
 
 The choice lasts until gofi quits. When you switch to a source without the chosen order, the list falls back to that source's first order, and the order comes back on a source that has it.
 
@@ -225,7 +225,7 @@ The source menu, `ctrl+s` or a click on the source picker, lists gofi first, the
 
 | Row                                   | Means                                              |
 |---------------------------------------|----------------------------------------------------|
-| `◐ loading playlists from Navidrome…` | The first page is on its way                       |
+| `◐ loading playlists from Navidrome…` | The first page is loading                          |
 | `× load failed · ctrl+r`              | A page did not load. Press `ctrl+r` to try again   |
 | `No playlists yet`                    | The server, YouTube or SoundCloud has no playlists |
 
@@ -243,11 +243,11 @@ A server's, YouTube's or SoundCloud's playlists are read live and read-only. gof
 | `esc`    | Goes back to the playlists                                              |
 | `ctrl+r` | Reloads the tracks                                                      |
 
-A track queued from a playlist keeps its own album, so the player shows the track's cover, and names the playlist as where it was queued from, so the list and the detail mark the playlist and the track as playing. The `*` of a favorite track shows where the `▶` does, except on the track playing, and `*` and `P` act on the track under the cursor as they do in the album detail.
+A track queued from a playlist still shows the album it is on. The player shows the track's cover, and names the playlist as where it was queued from, so the list and the detail mark the playlist and the track as playing. The `*` of a favorite track shows where the `▶` does, except on the track playing, and `*` and `P` act on the track under the cursor as they do in the album detail.
 
 A SoundCloud playlist's track that SoundCloud serves you as a preview alone, or blocks, is dimmed with `preview only` or `unavailable` in place of its artist, as a YouTube playlist's video that cannot play reads `unavailable` in place of its channel. Playing the playlist leaves those out, and `enter` and `a` on one do nothing.
 
-One of gofi's own playlists lists every entry with a **Source** column, such as `Local` or `Navidrome`. An entry that cannot play is dimmed, and its source reads why: `source removed` when gofi no longer has its source, or `missing` when the source no longer holds it. Playing the playlist leaves those out: `enter` plays the entries that can play from the one under the cursor, or from the first after it that can, and `a` on a dimmed entry adds nothing. A playlist renamed while its detail shows takes its new name, and one deleted closes its detail. Its key line reads `e rename · x remove · J/K move · X delete · esc back`:
+One of gofi's own playlists lists every entry with a **Source** column, such as `Local` or `Navidrome`. An entry that cannot play is dimmed, and its source reads why: `source removed` when gofi no longer has its source, or `missing` when the source no longer has it. Playing the playlist leaves those out: `enter` plays the entries that can play from the one under the cursor, or from the first after it that can, and `a` on a dimmed entry adds nothing. A playlist renamed while its detail shows takes its new name, and one deleted closes its detail. Its key line reads `e rename · x remove · J/K move · X delete · esc back`:
 
 | Key      | Does                                                |
 |----------|-----------------------------------------------------|
@@ -258,7 +258,7 @@ One of gofi's own playlists lists every entry with a **Source** column, such as 
 
 ## Favorites
 
-Favorites, the first of gofi's own lists, holds every [favorite](/playback/favorites/), newest first. **☆ Favorites** in the full layout's sidebar opens it from any view, with gofi's own lists in the Playlists view, and stays selected while it shows. It holds tracks, albums, artists and stations, each with its kind's icon in the `#` column, `♪`, `◉`, `♫` or `◎`, its title, its artist, its source, `Internet radio` for a station, and its length. A favorite whose source is gone is dimmed, its source reading `source removed` or `missing`. The meta row counts each kind, such as `128 tracks  ·  12 albums  ·  5 artists  ·  3 stations`, and the key line reads `x remove · esc back`.
+Favorites, the first of gofi's own lists, lists every [favorite](/playback/favorites/), newest first. **☆ Favorites** in the full layout's sidebar opens it from any view, with gofi's own lists in the Playlists view, and stays selected while it shows. It holds tracks, albums, artists and stations, each with its kind's icon in the `#` column, `♪`, `◉`, `♫` or `◎`, its title, its artist, its source, `Internet radio` for a station, and its length. A favorite whose source is gone is dimmed, its source reading `source removed` or `missing`. The meta row counts each kind, such as `128 tracks  ·  12 albums  ·  5 artists  ·  3 stations`, and the key line reads `x remove · esc back`.
 
 | Key     | Does                                                                                                                 |
 |---------|----------------------------------------------------------------------------------------------------------------------|

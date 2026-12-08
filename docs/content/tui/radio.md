@@ -14,7 +14,7 @@ The columns are **Station**, **Genre**, **Codec**, **kbps**, **Ctry** and **Deco
 | `▸ ffmpeg`       | AAC, MP4, Opus or WebM, which play through ffmpeg       |
 | `× needs ffmpeg` | The same, with ffmpeg not installed                     |
 
-The codec, the bitrate and the Decoder column stay blank until the station has played once, unless they came from radio-browser.info.
+The codec, the bitrate and the Decoder column are blank until the station has played once, unless they came from radio-browser.info.
 
 While a station plays, the view shows **NOW STREAMING** below the list, with the song the station names, the station, its format, and how long ago the title changed, such as `title updated 1:12 ago`.
 
@@ -51,7 +51,7 @@ The panel's top border has the same actions as buttons: **+ Add station**, **Imp
 
 ## Editing and Removing
 
-`e` opens **Edit station** on the station under the cursor, with its fields filled in. **Save** keeps the changes. A station whose stream URL you change forgets what its old stream reported, its codec, bitrate and description, and the radio-browser.info ID it came with, so its plays no longer [count on radio-browser.info](/sources/radio/#what-radio-browserinfo-sees). Its homepage stays. The Logo URL sets the logo the player shows while the stream names no art, and emptying it clears the logo.
+`e` opens **Edit station** on the station under the cursor, with its fields filled in. **Save** keeps the changes. A station whose stream URL you change forgets what its old stream reported, its codec, bitrate and description, and the radio-browser.info ID it came with. Its plays no longer [count on radio-browser.info](/sources/radio/#what-radio-browserinfo-sees). Its homepage stays. The Logo URL sets the logo the player shows while the stream gives no art, and emptying it clears the logo.
 
 **Remove**, at the left of the dialog's buttons, asks first: **Remove** and the station's name, with its stream URL. `y` or `enter` removes it, and `n` or `esc` keeps it. Removing a station leaves the queue as it is. The Radio view has no key of its own for removing.
 
@@ -72,7 +72,7 @@ The panel's top border has the same actions as buttons: **+ Add station**, **Imp
 | `tab`, `shift+tab` | Move to the next or previous control                                     |
 | `esc`              | Close the dialog                                                         |
 
-A click on a station checks or unchecks it. The playlist is read as [`gofi radio import`](/sources/radio/#importing-a-playlist) reads it. A path that names no file reads `File not found`, and Import with nothing checked reads `Check a station to import`. Once the stations are in, the dialog closes and a toast counts them, as in **Stations imported** with **9 stations added**. A station whose name is taken by then is left out.
+A click on a station checks or unchecks it. The playlist is read as [`gofi radio import`](/sources/radio/#importing-a-playlist) reads it. A path without a file at it reads `File not found`, and Import with nothing checked reads `Check a station to import`. Once the stations are in, the dialog closes and a toast counts them, as in **Stations imported** with **9 stations added**. A station whose name is taken by then is left out.
 
 ## Browse
 
@@ -84,7 +84,7 @@ Browse opens on the directory's most popular stations. From the top down it has:
 - **The filters**: `tag`, `country`, `language` and `codec`, each reading `any` until you pick one.
 - **The stations**, with the columns **Station**, **Codec**, **kbps**, **Ctry**, **Tags** and **Votes**. A station that streams HLS reads `HLS` in the Codec column. The station that plays shows in the playing colour, and a station that is one of your favorite stations shows a `*` where the `▶` of the station playing shows.
 
-The sort picker sits in the panel's top border, the number of stations found in its title, such as `250 stations`, or `100+ stations` while more may follow, and the rows in view in its bottom border. More stations load as you scroll.
+The sort picker is in the panel's top border, the number of stations found in its title, such as `250 stations`, or `100+ stations` while more may follow, and the rows in view in its bottom border. More stations load as you scroll.
 
 ### Keys in Browse
 
@@ -129,9 +129,9 @@ The tag, country and language lists load the first time their picker opens, and 
 
 | Row                                           | Means                                                |
 |-----------------------------------------------|------------------------------------------------------|
-| `◐ loading stations from radio-browser.info…` | The first stations are on their way                  |
+| `◐ loading stations from radio-browser.info…` | The first stations are loading                       |
 | `…`                                           | Rows that are still loading                          |
-| `No stations found`                           | Nothing matches the search and the filters           |
+| `No stations found`                           | The search and the filters match no station          |
 | `× radio-browser.info offline · ctrl+r`       | The directory did not answer. `ctrl+r` asks it again |
 
 Browse asks the directory as it opens, as you search and as you scroll, and each station you play from it counts as a start there. [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees) has the details.
