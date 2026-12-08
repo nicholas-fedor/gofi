@@ -84,7 +84,7 @@ const (
 	connQuitting
 )
 
-// NewServer returns a server that answers the hello, attach and quit. The domains register the
+// NewServer returns a server that handles the hello, attach and quit. The domains register the
 // rest of the methods on it.
 //
 // Parameters:
@@ -117,7 +117,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 
 	defer wg.Wait()
 
-	// Each connection holds a slot while it is served.
+	// Each connection takes a slot for as long as it is served.
 	slots := make(chan struct{}, maxConns)
 
 	for {
@@ -315,7 +315,8 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 			return
 		}
 
-		// ctx closes the connection a moment after it ends, so a stopping server answers no more.
+		// The context closes the connection a moment after it ends. A server that is stopping
+		// answers no request that arrives in that moment.
 		if ctx.Err() != nil {
 			return
 		}

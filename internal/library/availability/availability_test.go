@@ -29,7 +29,7 @@ func TestAvailabilityString(t *testing.T) {
 
 // TestCheck covers telling which tracks can still play from the database and the local files:
 //   - a server's song while its account is there and after it is removed.
-//   - a podcast episode gofi keeps and one it does not keep anymore.
+//   - a podcast episode that gofi keeps and one that it does not keep anymore.
 //   - a local file, a moved one, a folder and a relative path.
 //   - an entry of a source gofi does not know.
 //   - a station's play while the user keeps the station, after it is removed, and with no station.

@@ -53,7 +53,7 @@ func (c *countingChecker) Check(ctx context.Context, items []queue.Item) ([]avai
 
 // TestPlaysAvailable covers which plays can still play:
 //   - a track, as gofi's own playlists tell it.
-//   - each track asked about once, however often it played.
+//   - a track that played several times, asked about once.
 //   - a station's play, as the same check tells it whether the user keeps the station.
 //   - a check that fails.
 //   - no check, which takes every track as playable.
@@ -96,7 +96,8 @@ func TestPlaysAvailable(t *testing.T) {
 	assert.Equal(t, "Unknown FM", quiet.Title, "a station whose stream named nothing shows its name")
 }
 
-// TestRecent covers Recently played's plays, newest first, each with whether it can still play.
+// TestRecent covers the plays of Recently played, newest first, each with whether it can still
+// play.
 // It also covers the item that plays a play's track again.
 func TestRecent(t *testing.T) {
 	t.Parallel()

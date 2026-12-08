@@ -99,7 +99,8 @@ func TestAlbumLength(t *testing.T) {
 	assert.Equal(t, "0:05", AlbumLength(5*time.Second))
 }
 
-// TestCountdown covers minutes past an hour staying minutes, seconds cut, and time gone.
+// TestCountdown covers a time past an hour shown in minutes, a fraction of a second cut, and time
+// already gone.
 func TestCountdown(t *testing.T) {
 	t.Parallel()
 

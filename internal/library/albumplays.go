@@ -23,7 +23,7 @@ type AlbumCounter interface {
 type PlayedAlbums struct {
 	source.Browser
 
-	// Counts counts the plays of the source's albums.
+	// Counts gives the number of plays of each of the source's albums.
 	Counts AlbumCounter
 	// Source is the key of the source the albums come from.
 	Source string
@@ -130,8 +130,8 @@ func (p *PlayedAlbums) every(ctx context.Context, query catalog.AlbumQuery) ([]c
 	}
 }
 
-// withPlays returns album orders with the most played order after the year, or last when they
-// hold no year order.
+// withPlays returns album orders with the most played order after the year order, or last when
+// the year order is not among them.
 //
 // Parameters:
 //   - orders: the orders.

@@ -21,8 +21,8 @@ type Image struct {
 }
 
 var (
-	// errNotImage is returned by [ReadImage] for a response that is a document, such as an HTML
-	// page or a JSON error, rather than a picture.
+	// errNotImage is returned by [ReadImage] for a response whose media type is that of a document,
+	// such as an HTML page or a JSON error.
 	errNotImage = errors.New("the server did not send an image")
 	// ErrEmptyImage is returned by [ReadImage] for a response with an empty body.
 	ErrEmptyImage = errors.New("the server sent an empty image")
@@ -30,14 +30,14 @@ var (
 	errImageTooLarge = errors.New("the image is too large")
 )
 
-// ReadImage reads a picture response whole and closes its body, so the picture outlives the
-// request's context. A response whose media type is neither an image type nor
+// ReadImage reads a picture response whole and closes its body. The picture can then be used
+// after the request's context ends. A response whose media type is neither an image type nor
 // application/octet-stream is refused, because servers answer with such documents when
 // something went wrong.
 //
 // Parameters:
 //   - resp: the response, with a 2xx status.
-//   - limit: the most bytes the picture may hold.
+//   - limit: the largest picture accepted, in bytes.
 //
 // Returns:
 //   - Image: the picture and its media type.
@@ -71,7 +71,7 @@ func ReadImage(resp *http.Response, limit int64) (Image, error) {
 	}
 }
 
-// pictureType reports whether a Content-Type can hold a picture: an image type,
+// pictureType reports whether a Content-Type is one a picture may have: an image type,
 // application/octet-stream, or none at all.
 //
 // Parameters:

@@ -18,7 +18,7 @@ import (
 // Checker tells which favorites can still play. The library's own reads what the database records
 // and the local files. It asks no server, so a server that is down is not taken for gone.
 type Checker interface {
-	// Check returns whether each favorite can still play, in the order of favs.
+	// Check returns whether each favorite can still play, in the order of the favorites passed in.
 	//
 	// Parameters:
 	//   - ctx: bounds the check.
@@ -86,12 +86,13 @@ func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]availabili
 	return found, nil
 }
 
-// checkTracks marks whether each track among favs can still play, as a playlist entry can.
+// checkTracks marks whether each track among the favorites can still play, as a playlist entry
+// can.
 //
 // Parameters:
 //   - ctx: bounds the check.
 //   - favs: the favorites.
-//   - found: receives the tracks' marks, at their places in favs.
+//   - found: receives the tracks' marks, at their places among the favorites.
 //
 // Returns:
 //   - error: the check failure.

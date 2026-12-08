@@ -25,14 +25,14 @@ type Player interface {
 	State(ctx context.Context) (playback.State, error)
 }
 
-// Remote asks the running gofi over its socket what it plays through, so a doctor opens no
-// second audio device beside it.
+// Remote reads what the running gofi plays through, over that gofi's socket. A doctor that uses
+// it opens no second audio device beside the running gofi.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
 }
 
-// devicesResult is what the running gofi plays through, as the socket carries it.
+// devicesResult is what the running gofi plays through, as it is sent over the socket.
 type devicesResult struct {
 	// Backend names the sound system the output plays through and its device, or "".
 	Backend string `json:"backend"`

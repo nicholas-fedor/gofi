@@ -31,8 +31,8 @@ func CanAttach() bool {
 	return true
 }
 
-// sendTerminal passes the terminal's input and output descriptors over a Unix socket, with one
-// byte to carry them.
+// sendTerminal passes the terminal's input and output descriptors over a Unix socket, as the
+// ancillary data of a one-byte message.
 //
 // Parameters:
 //   - conn: the socket.
@@ -61,8 +61,8 @@ func sendTerminal(conn *net.UnixConn, in, out *os.File) error {
 // Returns:
 //   - in: the terminal's input, which the caller closes.
 //   - out: the terminal's output, which the caller closes.
-//   - error: the receive failure, or a failure saying no terminal is attached when the message
-//     held no terminal or descriptors of something else.
+//   - error: the receive failure, or the failure of an attach without a terminal when the
+//     message did not bring the two descriptors of a terminal.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
@@ -73,8 +73,8 @@ func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
 		return nil, nil, fmt.Errorf("take the terminal: %w", err)
 	}
 
-	// A message that carried more descriptors than oob holds arrives truncated. The descriptors
-	// that fit are already open here, so they are parsed to be closed too.
+	// A message with more descriptors than the control buffer has room for arrives truncated. The
+	// descriptors that fit are already open here, so they are parsed to be closed too.
 	truncated := flags&syscall.MSG_CTRUNC != 0
 
 	msgs, err := syscall.ParseSocketControlMessage(oob[:oobn])
@@ -116,7 +116,7 @@ func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
 // Returns:
 //   - in: the terminal's input, which the caller closes.
 //   - out: the terminal's output, which the caller closes.
-//   - error: a failure saying no terminal is attached when either is not a terminal.
+//   - error: the failure of an attach without a terminal when either is not a terminal.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func terminalFiles(inFD, outFD int) (in, out *os.File, err error) {

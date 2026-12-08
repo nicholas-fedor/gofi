@@ -82,7 +82,7 @@ func testLibrary(t *testing.T, saved func(ctx context.Context) (queue.Saved, err
 // song returns a local track's queue item.
 //
 // Parameters:
-//   - title: the track's title, which also names its file.
+//   - title: the track's title, which its file is named after.
 //
 // Returns:
 //   - queue.Item: the item.

@@ -70,7 +70,7 @@ func PlayItem(play *history.Play) queue.Item {
 
 // PlayTrack returns the track a play shows as. A track's play shows its title and artist. A
 // station's play shows its stream title as the title and the station's name as the artist. When
-// the stream named nothing, the station's name is the title.
+// the stream gave no title, the station's name is the title.
 //
 // Parameters:
 //   - play: the play.
@@ -91,8 +91,8 @@ func PlayTrack(play *history.Play) catalog.Track {
 }
 
 // playsAvailable tells whether each play can still play, as gofi's own playlists tell it of their
-// entries. That check also tells whether the user keeps a played station. Each track or station
-// is checked once however many times it played.
+// entries. That check also tells whether the user keeps a played station. A track or station
+// that played several times is checked once.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -120,8 +120,8 @@ func playsAvailable(
 	return found, nil
 }
 
-// playedTracks returns the tracks and stations the plays played, each once, and where each sits
-// among them.
+// playedTracks returns the tracks and stations the plays played, each once, and the place of
+// each among them.
 //
 // Parameters:
 //   - plays: the plays.

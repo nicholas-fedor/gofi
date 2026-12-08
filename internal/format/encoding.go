@@ -59,7 +59,7 @@ func Rate(rate int) string {
 // capitalized, such as Vorbis.
 //
 // Parameters:
-//   - label: the codec label, such as MP3 or VORBIS, in any case.
+//   - label: the codec label, such as "MP3" or "VORBIS", in any case.
 //
 // Returns:
 //   - string: the label for display.

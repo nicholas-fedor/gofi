@@ -32,7 +32,7 @@ type OpenList struct {
 	// Entries are the entries of one of gofi's own playlists, one per row, each with whether it
 	// can still play, or nil for any other list.
 	Entries []playlists.Entry
-	// Favorites are the favorites Favorites lists, one per row, or nil for any other list.
+	// Favorites are the rows of the Favorites list, one favorite per row, or nil for any other list.
 	Favorites []favorites.Favorite
 	// Played are the plays Recently played lists, one per row, with whether each can still play,
 	// or none for any other list.
@@ -40,8 +40,8 @@ type OpenList struct {
 }
 
 // Item returns the queue item of the row at a place, for a row that can play. The item of a row
-// of a built-in list or of a playlist of a source names the list as where it was queued from. An
-// entry of one of gofi's own playlists is its own item, as it is.
+// of a built-in list or of a playlist of a source records the list as where it was queued from.
+// An entry of one of gofi's own playlists is its own item, as it is.
 //
 // Parameters:
 //   - at: the row's place.

@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 )
 
-// Socket is the running gofi's socket, which the gofi commands reach it on. It is bound from
+// Socket is the running gofi's socket, which the gofi commands connect to. It is bound from
 // the start, so a command sent while gofi starts waits to be answered rather than finding no
 // gofi. Playback carries on without remote control when the socket cannot be bound, and the
 // socket then serves nothing.
@@ -112,8 +112,8 @@ func Bind(ctx context.Context, path string, log *zerolog.Logger) *Socket {
 	return &Socket{ln: ln, log: log}
 }
 
-// Serve answers the gofi commands on the socket through srv until ctx is canceled, and logs why
-// it stopped if it failed. A socket that could not be bound serves nothing.
+// Serve answers the gofi commands on the socket through a server until the context is canceled,
+// and logs why it stopped if it failed. A socket that could not be bound serves nothing.
 //
 // Parameters:
 //   - ctx: cancellation for the server.

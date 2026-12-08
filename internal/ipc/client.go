@@ -39,9 +39,9 @@ type incoming struct {
 	Error *Error `json:"error"`
 	// Method names a notification, and is empty in a response.
 	Method string `json:"method"`
-	// Result holds the return value of a response.
+	// Result is the return value of a response.
 	Result json.RawMessage `json:"result"`
-	// Params holds what a notification carries.
+	// Params is the data sent with a notification.
 	Params json.RawMessage `json:"params"`
 	// ID is the ID of the request a response answers.
 	ID int64 `json:"id"`
@@ -347,7 +347,8 @@ func sendFailure(method string, err error) error {
 //   - in: the message, a response.
 //
 // Returns:
-//   - *response: the response, which is req's own or the server's failure to parse it.
+//   - *response: the response, which is the request's own or the server's failure to parse the
+//     request.
 //   - error: a mismatch for a response to another request.
 func replyTo(req *request, in *incoming) (*response, error) {
 	if in.ID != req.ID && (in.ID != unparsedID || in.Error == nil) {

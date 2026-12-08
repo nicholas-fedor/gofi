@@ -15,7 +15,7 @@ import (
 )
 
 // TestLimitJSON covers JSON within the limit passing through whole and one value too many
-// failing. Braces and brackets inside strings go uncounted, also in strings with escaped quotes.
+// failing. Braces and brackets inside strings are not counted, also in strings with escaped quotes.
 func TestLimitJSON(t *testing.T) {
 	t.Parallel()
 
@@ -52,7 +52,7 @@ func TestLimitJSON(t *testing.T) {
 }
 
 // TestLimitJSONReader covers the reader under iotest's checks, one byte at a time and with
-// errors. The count carries across reads, and io.EOF comes back bare.
+// errors. The count continues from one read to the next, and io.EOF comes back bare.
 func TestLimitJSONReader(t *testing.T) {
 	t.Parallel()
 

@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// errFake stands in for a transport failure.
+// errFake is the transport failure the tests use.
 var errFake = errors.New("connection reset")
 
 // TestRedact covers a URL error losing its query, fragment and user info, and other errors
@@ -34,7 +34,7 @@ func TestRedact(t *testing.T) {
 	assert.Equal(t, "(url)", RedactURL("://bad"))
 }
 
-// TestNewClient covers the client reaching a server.
+// TestNewClient covers the client completing a request to a server.
 func TestNewClient(t *testing.T) {
 	t.Parallel()
 

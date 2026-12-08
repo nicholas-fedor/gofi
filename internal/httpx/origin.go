@@ -20,7 +20,7 @@ import (
 // feed. The addresses it leads to may reach the user's own network only when it does itself. It
 // leads to them through redirects or by naming them.
 type startPoint struct {
-	// host is the origin's host. A request may always reach it, whatever it resolves to.
+	// host is the origin's host. A request to it is always allowed, whatever address it resolves to.
 	host string
 	// local reports whether the origin is on the user's own network: a private address, a local
 	// name, or a name that resolved to a private address when the origin was reached.
@@ -41,23 +41,23 @@ var proxyEnv = []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"
 var (
 	// localNames are the host names that resolve on the user's own network by convention, along
 	// with the domains whose names do: localhost and its subdomains (RFC 6761), mDNS names (RFC
-	// 6762), the home network domain (RFC 8375), the private-use internal domain, and the lan and
-	// localdomain names home routers hand out.
+	// 6762), the home network domain (RFC 8375), the private-use internal domain, and the "lan" and
+	// "localdomain" names home routers hand out.
 	localNames = []string{"localhost", "local", "lan", "home.arpa", "internal", "localdomain"}
 	// sharedSpace is the shared address space of RFC 6598, 100.64.0.0/10, where Tailscale gives
 	// each device its IPv4 address.
 	sharedSpace = netip.MustParsePrefix("100.64.0.0/10")
 )
 
-// WithOrigin returns a context whose requests may reach the user's own network only when rawURL is
-// on it: an address on a private network or the loopback, a local name such as nas.local, or a host
-// that resolves to such an address.
+// WithOrigin returns a context whose requests may reach the user's own network only when the
+// address they start from is on it: an address on a private network or the loopback, a local name
+// such as nas.local, or a host that resolves to such an address.
 //
-// Requests to rawURL's own host are always allowed. A request it leads to elsewhere is refused when
-// it reaches such an address from a public origin. It leads elsewhere by a redirect or because a
-// playlist or feed names the address. The check is made on each address dialed, so a name that
-// resolves to a private address is caught too. A connection the client already holds to a host is
-// reused unchecked.
+// Requests to the starting address's own host are always allowed. A request that the starting
+// address leads to elsewhere is refused when it reaches such an address from a public origin. It
+// leads elsewhere by a redirect or because a playlist or feed names the address. The check is made
+// on each address dialed, so a name that resolves to a private address is caught too. A connection
+// the client already has open to a host is reused unchecked.
 //
 // Parameters:
 //   - ctx: the requests' context.
@@ -80,8 +80,8 @@ func WithOrigin(ctx context.Context, rawURL string) context.Context {
 	return context.WithValue(ctx, originKey{}, from)
 }
 
-// WithPublicOrigin returns a context whose requests never reach the user's own network, for an
-// address a public listing named, such as a station's logo that radio-browser.info lists.
+// WithPublicOrigin returns a context whose requests to the user's own network are refused. It is
+// for an address a public listing named, such as a station's logo that radio-browser.info lists.
 //
 // Parameters:
 //   - ctx: the requests' context.
@@ -124,7 +124,7 @@ func originDialer(dialer *net.Dialer) func(ctx context.Context, network, address
 	}
 }
 
-// control returns the check made on each address a dial reaches, once its host is resolved.
+// control returns the check made on each address a dial connects to, once its host is resolved.
 //
 // Parameters:
 //   - toOrigin: whether the dial is to the origin's own host, which records whether the origin
@@ -255,8 +255,8 @@ func PlainPublic(rawURL string) bool {
 }
 
 // localName reports whether a host name resolves on the user's own network by convention. One
-// such name has no dot, so only a local resolver answers it. Another is one of localhost, local,
-// lan, home.arpa, internal and localdomain, or a name inside one of them.
+// such name has no dot, so only a local resolver answers it. Another is one of "localhost",
+// "local", "lan", "home.arpa", "internal" and "localdomain", or a name inside one of them.
 //
 // Parameters:
 //   - host: the host name, not an IP address.

@@ -59,8 +59,8 @@ func serveDoctor(t *testing.T, player Player) *ipc.Client {
 }
 
 // TestRemoteChecks covers the running gofi's audio output and ffmpeg crossing the socket. The
-// audio output check names the device its player plays through now. The ffmpeg check warns
-// when it found none. A failure to read the state fails the call.
+// check of the audio output describes the device its player plays through now. The ffmpeg check
+// warns when it found none. A failure to read the state fails the call.
 func TestRemoteChecks(t *testing.T) {
 	t.Parallel()
 
@@ -82,7 +82,7 @@ func TestRemoteChecks(t *testing.T) {
 	require.ErrorContains(t, err, errNoDatabase.Error())
 }
 
-// TestRunningDetail covers describing an output that names no sound system or format.
+// TestRunningDetail covers describing an output whose sound system and format are empty.
 func TestRunningDetail(t *testing.T) {
 	t.Parallel()
 

@@ -17,7 +17,7 @@ import (
 )
 
 // TestCheckKeyring covers the keyring check in three cases:
-//   - a keyring that answers names the OS's store.
+//   - a keyring that answers passes with the name of the OS's store as its detail.
 //   - a keyring that does not answer fails with the cause and the way to the encrypted file.
 //   - the encrypted file chosen leaves the keyring alone.
 func TestCheckKeyring(t *testing.T) {

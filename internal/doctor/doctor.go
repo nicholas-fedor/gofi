@@ -66,7 +66,7 @@ const (
 // errChecksFailed is returned by [Run] when any check failed.
 var errChecksFailed = errors.New("some checks failed")
 
-// Stream fills dst with silence.
+// Stream fills the frames passed in with silence.
 func (silence) Stream(dst [][2]float64) {
 	clear(dst)
 }
@@ -173,8 +173,8 @@ func checkFFmpeg(ctx context.Context) Check {
 
 // report writes one line per check and fails when any check failed.
 //
-// A detail can hold what another program said, such as the notification service's name. report
-// replaces its control characters before it reaches the terminal.
+// A detail can include text from another program, such as the notification service's name. report
+// replaces the control characters in each detail before writing it.
 func report(w io.Writer, checks []Check) error {
 	table := tabwriter.NewWriter(w, 0, 0, columnGap, ' ', 0)
 	failed := false

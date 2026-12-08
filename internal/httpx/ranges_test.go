@@ -19,7 +19,7 @@ func TestRangeHeader(t *testing.T) {
 	assert.Equal(t, "bytes=1000-", RangeHeader(1000, -1))
 }
 
-// TestPartial covers telling a response that holds the bytes asked for from one that does not:
+// TestPartial covers telling a response that has the bytes asked for from one that does not:
 // a whole file sent in place of a range, a range that starts elsewhere, and garbled headers.
 func TestPartial(t *testing.T) {
 	t.Parallel()
@@ -36,7 +36,7 @@ func TestPartial(t *testing.T) {
 		first int64
 		// size is the file size the response gives.
 		size int64
-		// ok reports whether the response holds the bytes asked for.
+		// ok reports whether the response has the bytes asked for.
 		ok bool
 	}{
 		{name: "range", status: http.StatusPartialContent, contentRange: "bytes 100-199/1000", first: 100, size: 1000, ok: true},

@@ -14,11 +14,11 @@ import (
 )
 
 // errForeignPeer is reported when another user is at the other end of the socket: a client that
-// connects to the server, or a server that a client reaches.
+// connects to the server, or a server that a client connects to.
 var errForeignPeer = errors.New("connection from another user")
 
 // checkPeer refuses a socket connection with another user at its other end: a client the server
-// accepted, or the server a client reached.
+// accepted, or the server a client dialed.
 //
 // Connections that are not sockets, such as in-process pipes, are allowed.
 //

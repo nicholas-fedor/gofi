@@ -12,7 +12,8 @@ import (
 )
 
 // origin is the server a URL names: its host, and its port when that is not the default of its
-// scheme. So http://music.example and https://music.example:443 name the same server.
+// scheme. By this definition, http://music.example and https://music.example:443 are the same
+// server.
 type origin struct {
 	// host is the host name or IP address, in lower case.
 	host string
@@ -41,7 +42,7 @@ var (
 	// errDowngradeRedirect is returned for a redirect from https to plain http that a [Private]
 	// client refuses to follow.
 	//
-	// It names neither address, since both can carry credentials.
+	// Its text includes neither address, since both can contain credentials.
 	errDowngradeRedirect = errors.New("refused a redirect from https to plain http")
 	// errRedirectLoop is returned once a request has followed 10 redirects.
 	errRedirectLoop = errors.New("stopped after 10 redirects")
@@ -52,10 +53,10 @@ var (
 //
 // A redirect may keep or upgrade the scheme, so http://music.example may move to
 // https://music.example. Every other redirect fails before anything is sent to its target, with an
-// error naming both addresses.
+// error that includes both addresses.
 //
-// One rule covers every request, because a request's credentials can travel in ways net/http
-// does not strip from a redirect:
+// The same rule applies to each request, because a request's credentials can travel in ways
+// net/http does not strip from a redirect:
 //   - in a query string that the Location header repeats.
 //   - in the Referer header, which holds the previous URL with its query.
 //   - in a header of the source's own, such as X-Plex-Token.
@@ -99,7 +100,7 @@ func Guard(client *http.Client) *http.Client {
 //   - via: the requests made so far, oldest first.
 //
 // Returns:
-//   - error: a refusal naming both addresses without their queries, a failure once
+//   - error: a refusal that includes both addresses without their queries, a failure once
 //     the request has followed 10 redirects, or nil.
 func checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) == 0 {
@@ -136,13 +137,13 @@ func originOf(target *url.URL) origin {
 	case target.Scheme == schemeHTTP && port == "80", target.Scheme == schemeHTTPS && port == "443":
 		port = ""
 	default:
-		// An explicit port other than the default names a server of its own.
+		// A URL with an explicit port other than the default identifies a server of its own.
 	}
 
 	return origin{host: strings.ToLower(target.Hostname()), port: port}
 }
 
-// Private returns a copy of client for addresses that carry credentials of their own, such as a
+// Private returns a copy of client for addresses that include credentials of their own, such as a
 // private podcast feed with a token in its query string or its path, and the audio such a feed
 // names. It follows redirects to any server, as podcast hosts and the networks that serve their
 // files need. It sends no Referer header with them, which net/http fills with the previous
@@ -179,9 +180,9 @@ func Private(client *http.Client) *http.Client {
 
 // NoReferer returns a copy of client that sends no Referer header when it follows a redirect,
 // which net/http fills with the previous address and its query string. A radio station's address
-// can carry a listener key there. Unlike a [Private] client, it follows a redirect from https to
-// plain http. Some stations' streams take one. It stops after ten redirects. A CheckRedirect
-// that client already has still runs after it allows a redirect.
+// can include a listener key in its query string. Unlike a [Private] client, it follows a redirect
+// from https to plain http. Some stations' streams take one. It stops after ten redirects. A
+// CheckRedirect that client already has still runs after it allows a redirect.
 //
 // Parameters:
 //   - client: the HTTP client.

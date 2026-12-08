@@ -42,8 +42,8 @@ type StationFavorites interface {
 }
 
 // lookupLimit is how many favorite albums' tracks a page looks up at once, and the size of the
-// channel that bounds them. A page of a slow server's albums does not wait on each in turn. The
-// server is not sent the whole page at once either.
+// channel that bounds them. A page of a slow server's albums does not wait on one album after
+// another. The server is not sent the whole page at once either.
 const lookupLimit = 4
 
 // The favorite albums list as a source lists its own.
@@ -93,7 +93,7 @@ func (b FavoriteAlbums) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 		rows = append(rows, favs.Items[i].AsAlbum())
 	}
 
-	// Each lookup holds a slot while it runs, so at most 4 run at once.
+	// Each lookup takes a slot for as long as it runs, so at most 4 run at once.
 	slots := make(chan struct{}, lookupLimit)
 
 	var lookups sync.WaitGroup

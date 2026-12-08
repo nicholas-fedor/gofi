@@ -82,7 +82,7 @@ func (l *Library) station(ctx context.Context, name string) (Favorite, error) {
 //
 // Returns:
 //   - Favorite: the favorite.
-//   - error: [ErrNoAlbum] or a refusal for an item that names no album or no artist. A refusal for
+//   - error: [ErrNoAlbum] or a refusal for an item that has no album or no artist. A refusal for
 //     a radio stream, which is a station, for the album or artist of a podcast episode and for a
 //     station kind. A refusal of any other kind.
 func fromItem(item *queue.Item, kind Kind) (Favorite, error) {

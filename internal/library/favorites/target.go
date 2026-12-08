@@ -41,8 +41,8 @@ type Service interface {
 type Subject struct {
 	// Favorite is the favorite itself, for a row of Favorites.
 	Favorite *Favorite
-	// Play is the queue item of a play, for a row of Recently played. Its Ref is the play's, so a
-	// station's play names the station by its ID.
+	// Play is the queue item of a play, for a row of Recently played. Its Ref is the play's, which
+	// for a station's play is the station's ID.
 	Play *queue.Item
 	// Item is the queue item, for a queue entry or what plays.
 	Item *queue.Item
@@ -86,7 +86,7 @@ var ErrNoStations = errors.New("gofi keeps no stations here")
 //
 // Returns:
 //   - bool: whether it is a favorite.
-//   - error: the failure to ask the favorites.
+//   - error: the failure to query the favorites.
 func (l *Library) CurrentIs(ctx context.Context, item *queue.Item) (bool, error) {
 	fav, err := l.Current(ctx, item, KindTrack)
 	if err != nil {
@@ -153,7 +153,7 @@ func (l *Library) Unmark(ctx context.Context, target Target) (Favorite, bool, er
 }
 
 // resolve returns the favorite a target names: a station by its name, or the current item of the
-// queue the library reads. It reads the queue only for a target that names no station.
+// queue the library reads. It reads the queue only for a target with no station name.
 //
 // Parameters:
 //   - ctx: bounds the reads.

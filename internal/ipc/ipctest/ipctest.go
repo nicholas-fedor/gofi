@@ -32,7 +32,7 @@ import (
 
 // Serve plays the running gofi of a data directory until the test ends. It opens the
 // directory's session, which holds the instance lock. It serves the session's own settings on
-// the directory's socket. The playback methods reach mocks that expect no call.
+// the directory's socket. The playback methods are served by mocks that expect no call.
 //
 // Parameters:
 //   - t: the test.

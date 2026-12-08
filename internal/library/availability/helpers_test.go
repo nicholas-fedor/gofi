@@ -37,7 +37,7 @@ func newStore(t *testing.T) *store.Store {
 	return db
 }
 
-// song returns a remote song's queue item with every metadata field set, so a round trip shows
+// song returns a remote song's queue item with every metadata field set. A round trip then shows
 // what the library loses.
 //
 // Parameters:

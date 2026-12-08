@@ -34,7 +34,7 @@ func queueOf(queued queue.Saved, err error) func(context.Context) (queue.Saved, 
 }
 
 // TestMark covers what a target marks and unmarks:
-//   - a station by its name, whatever the queue holds.
+//   - a station by its name, whatever is in the queue.
 //   - the queue's current item or its album.
 //   - nothing with no current item or with an empty queue.
 //   - a queue that cannot be read.
@@ -103,7 +103,7 @@ func TestResolve(t *testing.T) {
 	angel := song("Angel")
 	held := FromAlbum(&catalog.Album{Source: source.LocalKey, Ref: "mezzanine", Title: "Mezzanine"})
 
-	// subject returns a subject of a kind that holds nothing yet.
+	// subject returns a subject of a kind with no other field set yet.
 	subject := func(kind Kind) Subject {
 		return Subject{
 			Favorite: nil, Play: nil, Item: nil, Station: nil, Artist: catalog.Artist{}, Album: catalog.Album{},

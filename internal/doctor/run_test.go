@@ -30,7 +30,7 @@ var errNoDatabase = errors.New("database is locked")
 //   - the audio device opens at the audio.sample_rate setting.
 //   - the keyring is checked while secrets.backend names it. It fails the report when it does
 //     not answer.
-//   - the keyring is left alone while the encrypted file holds the credentials.
+//   - the keyring is left alone while the credentials are in the encrypted file.
 //   - settings that cannot be read keep their defaults with a warning, and the checks still run.
 func TestRun(t *testing.T) {
 	t.Parallel()

@@ -15,8 +15,8 @@ import (
 	"testing/iotest"
 )
 
-// Markers the redirect fuzz target puts in the credentials of an address, which no error may
-// repeat.
+// Markers that the fuzz target for redirects puts in the credentials of an address, which no error
+// may repeat.
 const (
 	// queryMarker is a query parameter's value.
 	queryMarker = "QUERYMARKER"
@@ -27,8 +27,8 @@ const (
 )
 
 // FuzzLimitJSON checks that for valid JSON the reader counts exactly the objects and arrays the
-// decoder opens, read whole or a byte at a time. A limit then never refuses JSON within it and
-// never lets more through.
+// decoder opens, read whole or a byte at a time. A limit equal to that count then passes the JSON,
+// and a limit one lower refuses it.
 func FuzzLimitJSON(f *testing.F) {
 	for _, seed := range []string{
 		`{}`, `[]`, `[{"a":[1,{"b":"}"}]}]`, `"\\\""`, `{"a":"["}`, `[[[[]]]]`, `null`,
@@ -97,8 +97,8 @@ func countOpened(t *testing.T, data []byte) int {
 
 // FuzzCheckRedirect builds redirect chains from arbitrary addresses and checks both redirect
 // policies. Each fails only with its own sentinels or the loop error, and stops a chain of 10
-// requests. The guarded policy never names the credentials of an address in its error: a query,
-// a password or a fragment. A redirect the guarded policy allows, the private policy allows too.
+// requests. The guarded policy's error never includes the credentials of an address: a query, a
+// password or a fragment. A redirect the guarded policy allows, the private policy allows too.
 // The private policy refuses exactly a step from https to another scheme. A redirect back to the
 // first address is allowed unless it leaves https.
 //

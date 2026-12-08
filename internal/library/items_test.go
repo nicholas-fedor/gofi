@@ -22,7 +22,7 @@ import (
 type ownItems struct {
 	// err fails every call when set.
 	err error
-	// items are what every playlist holds.
+	// items are the items of every playlist.
 	items []queue.Item
 }
 

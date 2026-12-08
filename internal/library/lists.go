@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Lists lists gofi's own lists as a source's playlists: Favorites and Recently played first,
+// Lists presents gofi's own lists as a source's playlists: Favorites and Recently played first,
 // while gofi keeps them, and then the user's playlists.
 type Lists struct {
 	// own keeps the user's playlists. It tells which plays can still play as it tells it of
@@ -203,13 +203,13 @@ func (l *Lists) builtIns(ctx context.Context) ([]catalog.Playlist, error) {
 	return rows, nil
 }
 
-// BuiltIn reports whether a Ref names one of gofi's built-in lists.
+// BuiltIn reports whether a Ref is that of one of gofi's built-in lists.
 //
 // Parameters:
 //   - ref: the Ref.
 //
 // Returns:
-//   - bool: whether it is Favorites' or Recently played's.
+//   - bool: whether it is the Ref of Favorites or of Recently played.
 func BuiltIn(ref string) bool {
 	return ref == FavoritesRef || ref == RecentRef
 }

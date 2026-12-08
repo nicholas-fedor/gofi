@@ -27,8 +27,8 @@ type jsonLimiter struct {
 // more objects and arrays than its limit.
 var errTooManyValues = errors.New("response holds too many values")
 
-// LimitJSON returns a reader of the JSON r holds that fails once more than maxValues objects and
-// arrays open in it.
+// LimitJSON wraps a reader of JSON in one that fails once the JSON opens more objects and arrays
+// than a limit.
 //
 // A byte limit alone leaves the decoded size free: a body of empty objects decodes each three bytes
 // into a whole struct, so a server could make a small body fill the memory. Braces and brackets
@@ -50,7 +50,7 @@ func LimitJSON(r io.Reader, maxValues int) io.Reader {
 //   - buf: where the bytes go.
 //
 // Returns:
-//   - int: how many bytes were read, all of them passed on unless the limit was passed.
+//   - int: how many bytes were passed on, which is every byte read unless the limit was passed.
 //   - error: the read failure, [io.EOF] at the end, or the failure of too many values.
 func (l *jsonLimiter) Read(buf []byte) (int, error) {
 	if l.err != nil {

@@ -28,8 +28,9 @@ func Capitalized(text string) string {
 
 // CleanText makes text a station or a station directory sends safe to show and store. A value
 // that is not UTF-8 is read as Latin-1, which many stations send. Control characters and byte
-// order marks become spaces. The control characters include the escapes that would drive a
-// terminal. Runs of spaces join. The text is cut between runes to at most limit bytes.
+// order marks become spaces. The control characters include the escape character, which starts a
+// terminal's escape sequences. Runs of spaces join. The text is cut between runes to at most limit
+// bytes.
 //
 // Parameters:
 //   - value: the text, as the station or the directory sent it, such as a header value.
@@ -57,7 +58,7 @@ func CleanText(value string, limit int) string {
 
 	value = strings.Join(strings.Fields(value), " ")
 
-	// Whole runes come off the end, so the text stays valid UTF-8.
+	// The cut removes whole runes from the end. The text is then valid UTF-8.
 	for len(value) > limit {
 		_, size := utf8.DecodeLastRuneInString(value)
 

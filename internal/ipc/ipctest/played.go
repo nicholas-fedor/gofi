@@ -35,7 +35,7 @@ var _ podcasts.Player = (*recordingPlayer)(nil)
 //
 // The item is the one the podcast play method hands the player. The method gets the podcast and
 // the episode as gofi podcast play names them. It runs on a socket of its own in the test's
-// temporary directory until Played returns. Nothing plays.
+// temporary directory until Played returns. The player records the item and plays no audio.
 //
 // Parameters:
 //   - t: the test.

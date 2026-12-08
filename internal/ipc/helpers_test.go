@@ -51,7 +51,7 @@ func serveOnPipe(t *testing.T) net.Conn {
 	return client
 }
 
-// exchange writes raw lines to conn and returns the line the server answers each with.
+// exchange writes raw lines to a connection and returns the line the server sends back for each.
 //
 // Parameters:
 //   - t: the test.
@@ -96,8 +96,8 @@ func answerOnce(conn net.Conn, reply string) {
 	}
 }
 
-// greetOnly plays a server that answers the hello. Then it writes each of replies once a
-// request arrives and hangs up after the last.
+// greetOnly plays a server that responds to the hello. Once the next request arrives, it writes
+// each of the replies passed in and hangs up after the last.
 //
 // Parameters:
 //   - conn: the server end of a connection.

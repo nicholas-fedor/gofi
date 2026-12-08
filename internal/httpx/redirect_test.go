@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 )
 
-// referers is a server that answers every request with 200 and records the Referer header of
+// referers is a server that responds to each request with 200 and records the Referer header of
 // the last one.
 type referers struct {
 	// server is the HTTP server.
@@ -103,8 +103,8 @@ func TestCheckRedirect(t *testing.T) {
 	}
 }
 
-// TestCheckRedirectRedacts covers a refusal naming both addresses without their queries, where
-// a source's credentials travel.
+// TestCheckRedirectRedacts covers a refusal that includes both addresses without their queries,
+// where a source's credentials travel.
 func TestCheckRedirectRedacts(t *testing.T) {
 	t.Parallel()
 
@@ -377,8 +377,9 @@ func TestCheckPrivateRedirect(t *testing.T) {
 	require.ErrorIs(t, checkPrivateRedirect(request("https://a.example/feed"), via), errRedirectLoop)
 }
 
-// TestPrivateKeepsCheckRedirect covers a client that already vetoes redirects: the private copy
-// still asks it once it allows one, and the original client is left as it was.
+// TestPrivateKeepsCheckRedirect covers a client that already vetoes redirects. The private copy
+// still runs that client's check once it allows a redirect, and the original client is left as it
+// was.
 func TestPrivateKeepsCheckRedirect(t *testing.T) {
 	t.Parallel()
 

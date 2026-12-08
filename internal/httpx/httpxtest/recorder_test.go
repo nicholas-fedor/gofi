@@ -33,8 +33,8 @@ func (c *closeRecorder) Close() error {
 }
 
 // TestTransport covers the handler getting a copy of the request with its method, URL, headers
-// and body, the request's body being closed, and the response carrying the handler's status,
-// headers and body and naming the request.
+// and body, the request's body being closed, and the response having the handler's status,
+// headers and body and the request as its Request field.
 func TestTransport(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +81,8 @@ func TestTransport(t *testing.T) {
 	assert.Equal(t, "pong", string(body))
 }
 
-// TestTransportNoBody covers a request without a body reaching the handler with an empty body
-// that is not nil, as a server's request does.
+// TestTransportNoBody covers a request without a body. The handler gets it with an empty body
+// that is not nil, as a server's handler does.
 func TestTransportNoBody(t *testing.T) {
 	t.Parallel()
 

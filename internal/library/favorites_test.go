@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// favoritesFake lists the favorites it holds, newest first as they are held, or fails with err.
+// favoritesFake lists its favorites, which are stored newest first, or fails with its error.
 type favoritesFake struct {
 	// err fails every call when set.
 	err error
@@ -36,8 +36,8 @@ type tracksFake struct {
 	tracks []catalog.Track
 }
 
-// overlapFake is a source's browser whose AlbumTracks calls each wait until want of them run at
-// once. A call waits up to a second and fails when they do not.
+// overlapFake is a source's browser whose AlbumTracks calls each wait until a set number of them
+// run at once. A call waits up to a second and fails when they do not.
 type overlapFake struct {
 	tracksFake
 

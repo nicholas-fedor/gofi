@@ -17,12 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// Settings runs fn with the settings of the data directory the checks follow. The production
-// implementation reads them through [session.ReadSettings]. It reads from the running gofi when one
-// owns the directory, and else from the database without the instance lock.
+// Settings runs a function with the settings of the data directory the checks follow. The
+// production implementation reads them through [session.ReadSettings]. It reads from the running
+// gofi when one runs on the directory, and else from the database without the instance lock.
 type Settings func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error
 
-// Probes are what the checks reach the system through.
+// Probes are the functions the checks examine the system with.
 type Probes struct {
 	// Audio opens the audio device.
 	Audio AudioOpener
@@ -51,7 +51,7 @@ type prefs struct {
 // Run reads the settings the checks follow.
 //
 // It runs every check and writes the report. While a gofi runs on the data directory, the audio
-// output and ffmpeg checks report what it plays through, so the doctor opens no second audio
+// output and ffmpeg checks report what it plays through. The doctor then opens no second audio
 // device. A setting that cannot be read keeps its default, and the failure shows as a warning. The
 // other checks still run.
 //
@@ -59,7 +59,7 @@ type prefs struct {
 //   - ctx: bounds the settings read and the checks.
 //   - out: where the report goes.
 //   - read: reads the settings.
-//   - probes: what the checks reach the system through.
+//   - probes: the functions the checks examine the system with.
 //
 // Returns:
 //   - error: a failure saying some checks failed when any check failed, or the failure to write
@@ -132,7 +132,7 @@ func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 //
 // Parameters:
 //   - ctx: bounds the checks.
-//   - probes: what the checks reach the system and the running gofi through.
+//   - probes: the functions the checks examine the system and the running gofi with.
 //   - rate: the output sample rate to open the device at, or 0 for auto.
 //
 // Returns:
@@ -148,7 +148,7 @@ func devices(ctx context.Context, probes *Probes, rate int) []Check {
 		case !errors.Is(err, ipc.ErrNotRunning):
 			return []Check{{Err: err, Name: "running gofi", Detail: "", Warn: ""}}
 		default:
-			// No gofi runs, so the doctor checks for itself.
+			// The doctor checks for itself when gofi is not running.
 		}
 	}
 

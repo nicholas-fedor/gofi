@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// Client timeouts. Requests carry no overall timeout, because a stream body is read for as
-// long as the track plays. API calls bound themselves with their context.
+// Client timeouts. The client sets no timeout on a whole request, because a stream body is read
+// for as long as the track plays. API calls bound themselves with their context.
 const (
 	// dialTimeout bounds connecting.
 	dialTimeout = 10 * time.Second
@@ -58,7 +58,7 @@ func NewClient() *http.Client {
 }
 
 // Redact removes the query string and user info from the URL inside a [*url.Error], where
-// sources carry credentials. It leaves other errors alone.
+// sources put credentials. It leaves other errors alone.
 //
 // Parameters:
 //   - err: the error, or nil.
@@ -99,7 +99,7 @@ func RedactURL(raw string) string {
 //   - raw: the link.
 //
 // Returns:
-//   - string: such as https://rr1---sn-abc.googlevideo.com, or "(link)" when it names no host.
+//   - string: such as https://rr1---sn-abc.googlevideo.com, or "(link)" when it has no host.
 func HostOf(raw string) string {
 	parsed, err := url.Parse(raw)
 	if err != nil || parsed.Host == "" {
@@ -110,7 +110,7 @@ func HostOf(raw string) string {
 }
 
 // RedactHost cuts the URL inside a [*url.Error] to its scheme and host. It serves a service whose
-// URLs carry a signature in their path as well as their query, as YouTube's media URLs do. Other
+// URLs have a signature in their path as well as their query, as YouTube's media URLs do. Other
 // errors are left alone.
 //
 // Parameters:

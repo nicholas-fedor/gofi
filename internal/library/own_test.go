@@ -68,7 +68,7 @@ func songItem(title string) queue.Item {
 }
 
 // sourceOf returns a source of a fresh database with playlists named by names, in that order.
-// Each playlist holds the songs A, B and C, and B's source is gone.
+// Each playlist has the songs A, B and C, and B's source is gone.
 //
 // Parameters:
 //   - t: the test.

@@ -108,8 +108,9 @@ var (
 
 // NewLibrary returns the favorites of db, and checker tells which of them can still play.
 //
-// A target that names no station marks the current item of the queue saved reads. The running
-// gofi passes its controller's queue, and a command that runs without it passes the saved queue.
+// A target with no station name marks the current item of the queue, which the library reads
+// through the function passed in. The running gofi passes its controller's queue, and a command
+// that runs without it passes the saved queue.
 //
 // Parameters:
 //   - db: the database.
@@ -123,7 +124,7 @@ func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, e
 }
 
 // OnChange names what hears of each change the library makes, such as the TUI. The TUI lists the
-// favorites again. It is set before the library is used, and a library given none tells nothing.
+// favorites again. It is set before the library is used, and a library without one tells nothing.
 //
 // Parameters:
 //   - changed: hears of each change.
@@ -161,7 +162,7 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 	return removed > 0, nil
 }
 
-// add marks a favorite, with the snapshot it carries.
+// add marks a favorite and stores its snapshot.
 //
 // Marking a favorite again leaves the one kept as it was. The exception is a station favorite whose
 // station was removed and whose ID a station added later took. Marking the later station replaces
@@ -333,8 +334,9 @@ func ArtistKey(artist *catalog.Artist) Key {
 	return Key{Source: artist.Source, Ref: artist.Ref, Kind: KindArtist}
 }
 
-// StreamKey returns the key a queued radio stream is marked under. The key holds its stream address
-// in a station's place. No station's ID takes that place, since an ID is digits alone.
+// StreamKey returns the key a queued radio stream is marked under. The key has the stream's
+// address as its ref, in the place of a station's ID. No station's ID takes that place, since an
+// ID is digits alone.
 //
 // Parameters:
 //   - rawURL: the stream address, as the queue item holds it.

@@ -38,7 +38,7 @@ type response struct {
 	Error *Error `json:"error,omitempty"`
 	// JSONRPC is always "2.0".
 	JSONRPC string `json:"jsonrpc"`
-	// Result holds the return value, or nothing.
+	// Result is the return value, or is empty when there is none.
 	Result json.RawMessage `json:"result,omitempty"`
 	// ID is the ID of the request.
 	ID int64 `json:"id"`
@@ -46,7 +46,7 @@ type response struct {
 
 // notification is a message the server sends without a request.
 type notification struct {
-	// Params holds what the notification carries.
+	// Params is the data sent with the notification.
 	Params any `json:"params"`
 	// JSONRPC is always "2.0".
 	JSONRPC string `json:"jsonrpc"`
@@ -62,8 +62,8 @@ type streamNote struct {
 	JSONRPC string `json:"jsonrpc"`
 	// Method names the notification.
 	Method string `json:"method"`
-	// Params holds what the notification carries, encoded, or is empty for a notification that
-	// carries nothing, which leaves params out.
+	// Params is the data sent with the notification, encoded. It is empty for a notification
+	// without data, which leaves params out.
 	Params json.RawMessage `json:"params,omitempty"`
 }
 
@@ -87,7 +87,7 @@ const (
 	// protoVersion is the protocol version this build speaks. A client and a server of other
 	// versions refuse each other, so each change to the methods or their params takes a new one.
 	protoVersion = 17
-	// jsonrpcVersion is the JSON-RPC version every message carries.
+	// jsonrpcVersion is the JSON-RPC version given in every message.
 	jsonrpcVersion = "2.0"
 	// maxMessage is the longest message either side accepts, in bytes: room for the paths of
 	// every file of a large library, which play and queue.add carry.
@@ -105,7 +105,7 @@ const (
 	codeMethodNotFound = -32601
 	// CodeInvalidParams means the arguments were missing or wrong.
 	CodeInvalidParams = -32602
-	// codeFailed means the call was valid but did not succeed.
+	// codeFailed means the call was valid but failed.
 	codeFailed = 1
 	// codeProtocol means the connection skipped the hello or speaks another version.
 	codeProtocol = 2
@@ -194,7 +194,7 @@ func failure(id int64, rpcErr *Error) *response {
 //
 // Parameters:
 //   - method: the notification's name.
-//   - params: what it carries, or nil for nothing.
+//   - params: the data to send with it, or nil for none.
 //
 // Returns:
 //   - streamNote: the notification, without params when params is nil.

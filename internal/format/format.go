@@ -213,8 +213,8 @@ func Minutes(length time.Duration) string {
 	}
 }
 
-// AlbumLength formats an album's length as its total minutes and seconds, however many minutes
-// there are. The album list and the album detail show it that way.
+// AlbumLength formats an album's length as its total minutes and seconds, without hours. The
+// album list and the album detail show it that way.
 //
 // Parameters:
 //   - length: the length.
@@ -225,8 +225,8 @@ func AlbumLength(length time.Duration) string {
 	return fmt.Sprintf("%d:%02d", int(length/time.Minute), int(length%time.Minute/time.Second))
 }
 
-// Countdown formats the time left as minutes and seconds, however many minutes there are. A
-// sign-in code's countdown shows it that way. Time already gone reads as 0:00.
+// Countdown formats the time left as its total minutes and seconds, without hours. A sign-in
+// code's countdown shows it that way. Time already gone reads as 0:00.
 //
 // Parameters:
 //   - left: the time left.

@@ -16,8 +16,8 @@ import (
 
 // TestPinned covers a pinned client, which sends only the requests its allow takes.
 //
-// A request it refuses fails before anything is sent, with a refusal naming the host. A redirect
-// to a refused address is refused too.
+// A request it refuses fails before anything is sent, with a refusal that includes the host. A
+// redirect to a refused address is refused too.
 func TestPinned(t *testing.T) {
 	t.Parallel()
 

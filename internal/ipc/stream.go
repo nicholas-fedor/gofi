@@ -16,12 +16,12 @@ import (
 )
 
 // TakeOver asks the running gofi to attach this connection, and once it accepts, runs take on
-// the connection until take returns. The connection carries nothing else meanwhile, and its
+// the connection until take returns. The connection serves nothing else meanwhile, and its
 // deadlines are lifted. Canceling ctx closes the connection, which is how a caller ends take.
 //
 // Parameters:
 //   - ctx: cancellation, which closes the connection.
-//   - params: the attach's params.
+//   - params: the params of the attach.
 //   - take: runs on the accepted connection. lines reads what the server sends next, and note
 //     sends the server a notification of method with params.
 //
@@ -74,7 +74,7 @@ func (c *Client) TakeOver(
 }
 
 // answerTakeover answers an attach. A gofi without a takeover knows no such method. An attach
-// on a connection that is not a Unix socket is refused, since only a Unix socket carries the
+// on a connection that is not a Unix socket is refused, since only a Unix socket can pass the
 // terminal's descriptors. Otherwise the takeover accepts the attach or refuses it.
 //
 // Parameters:
@@ -127,7 +127,7 @@ func (s *Server) runFeed(ctx context.Context, conn net.Conn, out *json.Encoder, 
 		return
 	}
 
-	// The client sends nothing more, so a read returns only when it hangs up.
+	// A read returns only when the client hangs up, because the client sends nothing more.
 	wg.Go(func() {
 		_, copyErr := io.Copy(io.Discard, conn)
 		s.log.Debug().Err(copyErr).Msg("ipc stream client hung up")
@@ -145,7 +145,7 @@ func (s *Server) runFeed(ctx context.Context, conn net.Conn, out *json.Encoder, 
 //   - conn: the connection, whose write deadline is set.
 //   - out: the encoder writing to conn.
 //   - method: the notification's name.
-//   - params: what it carries.
+//   - params: the data to send with it.
 //
 // Returns:
 //   - error: the deadline or write failure.

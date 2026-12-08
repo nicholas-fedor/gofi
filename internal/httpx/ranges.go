@@ -13,7 +13,7 @@ import (
 
 // Content-Range parts.
 const (
-	// rangeUnit is the only range unit HTTP defines.
+	// rangeUnit is the only unit of a range that HTTP defines.
 	rangeUnit = "bytes"
 	// unknownSize stands for a file size the server does not give.
 	unknownSize = "*"
@@ -40,9 +40,9 @@ func RangeHeader(first, last int64) string {
 	return rangeUnit + "=" + strconv.FormatInt(first, 10) + "-" + strconv.FormatInt(last, 10)
 }
 
-// Partial checks that resp answers a Range request with the bytes from first: a 206 status
-// whose Content-Range starts there. Anything else would play the wrong part of the file, so it
-// is refused.
+// Partial checks that a response to a Range request has the bytes from the first byte asked for.
+// Such a response has a 206 status and a Content-Range that starts there. Partial refuses anything
+// else, because it would play the wrong part of the file.
 //
 // Parameters:
 //   - resp: the response.

@@ -11,9 +11,9 @@ import (
 )
 
 // Toggle marks every favorite of a set, or unmarks them all when each is one already, as the
-// favorite key does on one row or on the rows the user picked. It goes by what the favorites say
-// now, so a press never acts on a mark that is out of date, and writes every change in one
-// transaction.
+// favorite key does on one row or on the rows the user picked. It reads which of them are
+// favorites now, which keeps a press from acting on a mark that is out of date. It writes every
+// change in one transaction.
 //
 // Parameters:
 //   - ctx: bounds the queries and the write.

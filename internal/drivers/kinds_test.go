@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// TestKinds covers the table of kinds: every kind gofi ships, each under its own name, with the
-// defaults the zero Config leaves to them and the values a Config sets.
+// TestKinds covers the table of kinds. It has every kind gofi includes, each under its own name,
+// with the defaults the zero Config leaves to them and the values a Config sets.
 func TestKinds(t *testing.T) {
 	t.Parallel()
 

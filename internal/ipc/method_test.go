@@ -145,8 +145,8 @@ func threeTicks(wait bool) func(ctx context.Context, send func(note *tick) error
 	}
 }
 
-// TestRegister covers the wire form of registered methods. None of these cases closes the
-// connection:
+// TestRegister covers the wire form of registered methods. Each of these cases leaves the
+// connection open:
 //   - an unknown method.
 //   - params that do not decode.
 //   - a typed result.

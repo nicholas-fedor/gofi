@@ -291,7 +291,7 @@ func TestServeConnAfterStop(t *testing.T) {
 
 	wg.Go(func() { srv.serveConn(ctx, server) })
 
-	// The write fails once the server has closed its end, which it may do before the hello lands.
+	// The write fails once the server has closed its end, which it may do before the hello is written.
 	_, _ = client.Write([]byte(`{"jsonrpc":"2.0","id":0,"method":"hello","params":{"version":1}}` + "\n"))
 
 	_, err := client.Read(make([]byte, 1))
@@ -356,7 +356,8 @@ func TestServeConnectionLimit(t *testing.T) {
 	}, 5*time.Second, 10*time.Millisecond)
 }
 
-// TestIdleConnectionCloses covers the server closing a connection whose client goes quiet.
+// TestIdleConnectionCloses covers the server closing a connection whose client sends nothing for
+// longer than the idle timeout.
 func TestIdleConnectionCloses(t *testing.T) {
 	t.Parallel()
 

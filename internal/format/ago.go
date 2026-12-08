@@ -30,26 +30,26 @@ const (
 	minutesAgoCopy = " min" + agoCopy
 	// hoursAgoCopy follows the hours of a time earlier the same day.
 	hoursAgoCopy = " h" + agoCopy
-	// thisYearLayout is the date of a play of this year, as in 2 Oct.
+	// thisYearLayout is the date of a play of this year, as in "2 Oct".
 	thisYearLayout = "2 Jan"
-	// otherYearLayout is the date of a play of another year, as in 14 Aug 2025.
+	// otherYearLayout is the date of a play of another year, as in "14 Aug 2025".
 	otherYearLayout = "2 Jan 2006"
-	// weekdayLayout is the day of a play of the last week, as in Sun.
+	// weekdayLayout is the day of a play of the last week, as in "Sun".
 	weekdayLayout = "Mon"
 )
 
 // AddedAgo describes how long ago something was added in whole units, as the Albums table's
 // added time column shows it:
-//   - just now under an hour.
+//   - "just now" under an hour.
 //   - then hours (2 h ago).
-//   - yesterday from a day.
+//   - "yesterday" from a day.
 //   - days (3 d ago) from two.
 //   - weeks (1 wk ago) from seven.
 //   - months (1 mo ago) from a twelfth of a year.
 //   - years (1 yr ago) from a year.
 //
-// A time past now reads just now. Each unit is a fixed length of time, so the text never
-// depends on the time zone.
+// An added time later than the time to count from reads "just now". Each unit is a fixed length of
+// time. The text is the same in every time zone.
 //
 // Parameters:
 //   - added: when it was added, or the zero time when unknown.
@@ -93,15 +93,15 @@ func AddedAgo(added, now time.Time) string {
 //   - the day and month this year.
 //   - the day, month and year before.
 //
-// The days count by the dates in now's time zone, so a play late yesterday is a day before one
-// early today.
+// The days count by the dates in the time zone of the time now. A play in the last hour of
+// yesterday is a day before one in the first hour of today.
 //
 // Parameters:
 //   - started: when the play started.
 //   - now: the time now.
 //
 // Returns:
-//   - string: the text, such as 2 min ago, Sun, 2 Oct or 14 Aug 2025.
+//   - string: the text, such as "2 min ago", "Sun", "2 Oct" or "14 Aug 2025".
 func PlayedAgo(started, now time.Time) string {
 	started = started.In(now.Location())
 
@@ -126,8 +126,8 @@ func PlayedAgo(started, now time.Time) string {
 	}
 }
 
-// calendarDays counts the days from the date of one time to the date of a later one, so a time
-// late yesterday is a day before one early today.
+// calendarDays counts the days from the date of one time to the date of a later one. A time in
+// the last hour of yesterday is a day before one in the first hour of today.
 //
 // Parameters:
 //   - from: the earlier time.

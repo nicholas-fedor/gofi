@@ -157,8 +157,8 @@ func TestCallCanceled(t *testing.T) {
 }
 
 // TestReplyTo covers which responses answer a request. A response with the request's ID does,
-// with a result or an error. So does the server's answer to a message it could not parse, which
-// carries ID 0. A response with another ID does not, whether it carries a result or an error.
+// with a result or an error. The server's answer to a message it could not parse, which has ID
+// 0, does too. A response with another ID does not, whether it has a result or an error.
 func TestReplyTo(t *testing.T) {
 	t.Parallel()
 

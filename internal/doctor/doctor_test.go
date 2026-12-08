@@ -192,8 +192,8 @@ func TestSilence(t *testing.T) {
 	assert.Equal(t, [][2]float64{{0, 0}}, buf)
 }
 
-// TestFFmpegCheck covers the ffmpeg check naming the ffmpeg found, and no ffmpeg described as
-// none.
+// TestFFmpegCheck covers the ffmpeg check giving the path of the ffmpeg found as its detail, and a
+// missing ffmpeg described as "".
 func TestFFmpegCheck(t *testing.T) {
 	t.Parallel()
 

@@ -21,7 +21,7 @@ import (
 //
 // Parameters:
 //   - ctx: cancellation for the wait, which hangs up and so closes the TUI.
-//   - client: the greeted client of the running gofi, which carries nothing else meanwhile.
+//   - client: the greeted client of the running gofi, which serves nothing else meanwhile.
 //   - in: the terminal's input.
 //   - out: the terminal's output.
 //   - env: this gofi's environment, which tells what the terminal can draw.

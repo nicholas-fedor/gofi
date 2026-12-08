@@ -136,9 +136,9 @@ func lateNightEntries() []playlists.Entry {
 }
 
 // TestBuiltinQueue covers what Favorites and Recently played queue. They queue their tracks that
-// can still play, from the row under the cursor or the first after it that can. Each item names
-// the list as where it was queued from. Nothing is queued for a station or a row past the end.
-// Another playlist's row is queued from that playlist's own origin.
+// can still play, from the row under the cursor or the first after it that can. Each item records
+// the list as where it was queued from. A station or a row past the end queues no item. Another
+// playlist's row is queued from that playlist's own origin.
 func TestBuiltinQueue(t *testing.T) {
 	t.Parallel()
 

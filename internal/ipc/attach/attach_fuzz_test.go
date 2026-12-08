@@ -15,7 +15,7 @@ import (
 
 // Fuzz input limits.
 const (
-	// maxResizeInput is the most notification bytes the resize fuzz target reads.
+	// maxResizeInput is the most bytes of notifications that the fuzz target for resizes reads.
 	maxResizeInput = 1 << 16
 	// maxLine is the longest line the server's scanner reads from a connection, 32 MiB.
 	maxLine = 32 << 20
@@ -25,7 +25,7 @@ const (
 // checks that it keeps at most one size, and that a size it keeps is the one the last line that
 // is a resize notification of a size with a cell gives, cut to 1000 cells each way.
 //
-// The seed corpus holds two good resizes, a resize past 1000 columns, a zero size, another
+// The seed corpus has two good resizes, a resize past 1000 columns, a zero size, another
 // method and broken JSON.
 func FuzzFollowResizes(f *testing.F) {
 	f.Add([]byte(`{"jsonrpc":"2.0","method":"resize","params":{"width":80,"height":24}}` + "\n" +

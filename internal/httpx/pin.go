@@ -26,8 +26,8 @@ var errOffHost = errors.New("refused an address off the hosts the service serves
 
 // Pinned returns a copy of client that sends a request only to an address allow takes.
 //
-// Any other address is refused before anything is sent, with an error naming its host. The check
-// covers every request the client sends:
+// Any other address is refused before anything is sent, with an error that includes its host. The
+// check is made on each request the client sends:
 //   - the first.
 //   - each redirect it follows.
 //   - each one a playlist names.
@@ -77,7 +77,7 @@ func InDomains(host string, domains []string) bool {
 //
 // Returns:
 //   - *[http.Response]: the response.
-//   - error: a refusal naming the refused host, or the next transport's failure.
+//   - error: a refusal that includes the refused host, or the next transport's failure.
 func (p pinned) RoundTrip(req *http.Request) (*http.Response, error) {
 	if !p.allow(req.URL) {
 		if req.Body != nil {

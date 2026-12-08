@@ -3,9 +3,10 @@
 
 // Package favorites keeps the tracks, albums, artists and radio stations the user marked as
 // favorites in gofi's database. They come from any source. A favorite is identified by its [Kind],
-// the key of its source and its opaque ref there. It keeps a snapshot of what gofi shows of it, so
-// the favorites list without asking their sources. A ref is never an address and never carries a
-// credential: a station is its ID in gofi's database, never its stream's address.
+// the key of its source and its opaque ref there. It keeps a snapshot of what gofi shows of it,
+// which lets the favorites list without a request to their sources. A ref never contains an
+// address or a credential. A station's ref is its ID in gofi's database, never its stream's
+// address.
 //
 // A favorite stays when its source goes, such as a removed server, a moved file or a removed
 // station. It is listed with its [availability.Availability].

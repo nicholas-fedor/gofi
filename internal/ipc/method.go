@@ -18,8 +18,8 @@ type Method[P, R any] struct {
 	Name string
 }
 
-// Subscription names a method that turns its connection into a stream of notifications, each
-// named Note and carrying an N.
+// Subscription names a method that turns its connection into a stream of notifications. Each
+// notification has the Note field as its name and an N as its params.
 type Subscription[N any] struct {
 	// Name is the method a client calls to subscribe, such as subscribe.
 	Name string
@@ -74,8 +74,8 @@ type refuser interface {
 	Refusal()
 }
 
-// Register gives srv the handler of a method. Params that do not decode into P are refused with
-// [CodeInvalidParams].
+// Register gives a server the handler of a method. Params that do not decode into P are refused
+// with [CodeInvalidParams].
 //
 // Parameters:
 //   - srv: the server.
@@ -105,9 +105,9 @@ func Register[P, R any](srv *Server, m Method[P, R], run Handler[P, R]) {
 	}
 }
 
-// RegisterStream gives srv the streamer of a method that sends notifications before its result.
-// Params that do not decode into Params are refused with [CodeInvalidParams]. Each notification run
-// hands notify goes out named as the method's notes are.
+// RegisterStream gives a server the streamer of a method that sends notifications before its
+// result. Params that do not decode into Params are refused with [CodeInvalidParams]. Each
+// notification run hands notify goes out named as the method's notes are.
 //
 // Parameters:
 //   - srv: the server.
@@ -150,7 +150,7 @@ func RegisterStream[Params, Note, Result any](
 	}
 }
 
-// RegisterFeed gives srv the feed of a subscription.
+// RegisterFeed gives a server the feed of a subscription.
 //
 // A client that calls the subscription's method gets a response. Then it gets each notification
 // the feed sends, until it hangs up.
@@ -270,8 +270,8 @@ func CallStream[Params, Note, Result any](
 
 // Fail returns a handler's failure as the server answers it best.
 //
-// A refusal stays as it is, so the caller reads its own message as its mistake. Any other failure
-// is wrapped with what the call was doing.
+// A refusal is returned unchanged, because its own message describes the caller's mistake. Any
+// other failure is wrapped with what the call was doing.
 //
 // Parameters:
 //   - action: what the call was doing, such as add station.
@@ -287,8 +287,9 @@ func Fail(action string, err error) error {
 	return fmt.Errorf("%s: %w", action, err)
 }
 
-// Follow subscribes and calls fn with each notification. It ends when ctx is canceled or fn
-// fails. It also ends when the instance hangs up. The connection serves nothing else afterwards.
+// Follow subscribes and calls a function with each notification. It ends when the context is
+// canceled or the function fails. It also ends when the instance hangs up. The connection serves
+// nothing else afterwards.
 //
 // Parameters:
 //   - ctx: bounds the stream. Canceling it closes the connection.
@@ -297,8 +298,8 @@ func Fail(action string, err error) error {
 //   - fn: receives each notification's params.
 //
 // Returns:
-//   - error: nil when ctx was canceled, the failure of fn, [ErrClosed] when the instance hung
-//     up, or the transport failure.
+//   - error: nil when the context was canceled, the failure of the function, [ErrClosed] when
+//     the instance hung up, or the transport failure.
 func Follow[Note any](ctx context.Context, client *Client, sub Subscription[Note], fn func(note *Note) error) error {
 	client.mu.Lock()
 	defer client.mu.Unlock()
@@ -344,10 +345,10 @@ func Follow[Note any](ctx context.Context, client *Client, sub Subscription[Note
 //
 // Parameters:
 //   - line: the raw message.
-//   - name: the name the subscription's notifications carry.
+//   - name: the name of the subscription's notifications.
 //
 // Returns:
-//   - Note: what the notification carries.
+//   - Note: the notification's params.
 //   - error: a mismatch for a message that is no notification of the subscription.
 //
 //nolint:ireturn // Note is the concrete type the subscription names, not an interface.

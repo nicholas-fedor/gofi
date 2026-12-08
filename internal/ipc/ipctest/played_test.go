@@ -35,7 +35,7 @@ const playedFeed = `<?xml version="1.0"?><rss version="2.0"><channel><title>Song
 // TestPlayed covers the item a podcast play hands the player, for an episode named by its title
 // and one named by its number.
 //
-// Each item names the episode by its ID and the podcast by its own.
+// Each item refers to the episode by its ID and to the podcast by the podcast's ID.
 func TestPlayed(t *testing.T) {
 	t.Parallel()
 

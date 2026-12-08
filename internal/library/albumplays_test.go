@@ -132,8 +132,8 @@ func TestPlayedAlbums(t *testing.T) {
 	assert.Len(t, albums.queries, 1, "another order is the source's own")
 }
 
-// TestPlayedAlbumsFails covers the refusal of a page that holds no album, and the failure to count
-// the plays.
+// TestPlayedAlbumsFails covers the refusal of a page of zero albums, and the failure to count the
+// plays.
 func TestPlayedAlbumsFails(t *testing.T) {
 	t.Parallel()
 

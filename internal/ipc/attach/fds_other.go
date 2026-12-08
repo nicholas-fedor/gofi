@@ -23,7 +23,7 @@ func CanAttach() bool {
 // sendTerminal fails, since only Unix systems pass descriptors over a socket.
 //
 // Returns:
-//   - error: always a failure saying no terminal is attached.
+//   - error: always the failure of an attach without a terminal.
 func sendTerminal(*net.UnixConn, *os.File, *os.File) error {
 	return errNoTerminal
 }
@@ -33,7 +33,7 @@ func sendTerminal(*net.UnixConn, *os.File, *os.File) error {
 // Returns:
 //   - in: always nil.
 //   - out: always nil.
-//   - error: always a failure saying no terminal is attached.
+//   - error: always the failure of an attach without a terminal.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func receiveTerminal(*net.UnixConn) (in, out *os.File, err error) {

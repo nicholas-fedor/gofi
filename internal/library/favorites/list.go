@@ -56,12 +56,12 @@ func (l *Library) FavoriteStations(ctx context.Context, ids []int64) (map[int64]
 	return marked, nil
 }
 
-// Is reports which of a page of rows are favorites. It makes one query for the rows however many
-// there are, so a listing can mark its rows as it shows them. A station's key holds its ID, which no
-// later station takes. So a removed station's favorite stays one until it is unmarked. A queued
-// radio stream's key ([StreamKey]) is a favorite while the station the user added with its address
-// is one, found as [Library.Current] finds the current item. A stream of no station the user added
-// is no favorite.
+// Is reports which of a page of rows are favorites. It makes one query for the whole page, so a
+// listing can mark its rows as it shows them. A station's key has the station's ID, and no later
+// station takes that ID. A removed station's favorite remains a favorite until it is unmarked. A
+// queued radio stream's key ([StreamKey]) is a favorite while the station the user added with its
+// address is one, found as [Library.Current] finds the current item. A stream of no station the
+// user added is no favorite.
 //
 // Parameters:
 //   - ctx: bounds the lookups and the query.
@@ -172,7 +172,7 @@ func (l *Library) marked(ctx context.Context, keys []Key) (map[Key]bool, error) 
 		return found, nil
 	}
 
-	// A ref holds raw bytes, such as a file path that is not UTF-8, so each goes as hex.
+	// A ref can be raw bytes, such as a file path that is not UTF-8. Each ref is sent as hex.
 	rows := make([][3]string, 0, len(keys))
 	for _, key := range keys {
 		rows = append(rows, [3]string{key.Kind.String(), key.Source, hex.EncodeToString([]byte(key.Ref))})

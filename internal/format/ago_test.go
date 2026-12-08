@@ -15,7 +15,7 @@ const day = 24 * time.Hour
 
 // TestAddedAgo covers the added time:
 //   - each unit on either side of where it starts.
-//   - the years no board shows yet.
+//   - a count of years, which the boards do not show yet.
 //   - a time past the clock's.
 //   - the zero times of an unknown added time and of a column that does not show.
 func TestAddedAgo(t *testing.T) {
@@ -59,8 +59,8 @@ func TestAddedAgo(t *testing.T) {
 
 // TestPlayedAgo covers when a play started, counted in the clock's zone. The first text that
 // fits is now, the minutes, the hours of the same day, yesterday, the weekday of the last week,
-// the day and month of this year, or the date of an earlier year. A play the clock has not
-// reached yet started now.
+// the day and month of this year, or the date of an earlier year. A play that starts after the
+// clock's time reads "now".
 func TestPlayedAgo(t *testing.T) {
 	t.Parallel()
 

@@ -19,7 +19,7 @@ import (
 )
 
 // Host takes over the connections of the terminals that attach to gofi serve, and runs the TUI
-// on each through its attacher.
+// on each through its [tty.Attacher].
 type Host struct {
 	// attacher runs the TUI on each terminal that attaches.
 	attacher tty.Attacher
@@ -35,7 +35,7 @@ type attachParams struct {
 	Size tty.Size `json:"size"`
 }
 
-// sizeNote is a notification that carries an attached terminal's new size.
+// sizeNote is a notification of an attached terminal's new size.
 type sizeNote struct {
 	// JSONRPC is the JSON-RPC version.
 	JSONRPC string `json:"jsonrpc"`
@@ -58,7 +58,7 @@ const (
 
 // Notifications of an attach.
 const (
-	// methodResize is the notification that carries an attached terminal's new size.
+	// methodResize is the notification of an attached terminal's new size.
 	methodResize = "resize"
 	// methodReplaced is the notification that another terminal took the TUI over.
 	methodReplaced = "replaced"
@@ -106,8 +106,8 @@ func (h Host) Accept(params json.RawMessage) *ipc.Error {
 }
 
 // Take takes the terminal an attach hands over and runs the TUI on it. The TUI runs until it
-// closes or the client hangs up. Canceling ctx ends it too. While it runs, the client's resize
-// notifications reach the TUI. When another terminal takes the TUI over, the client hears of it
+// closes or the client hangs up. Canceling ctx ends it too. While it runs, the TUI receives the
+// client's resize notifications. When another terminal takes the TUI over, the client hears of it
 // before the connection closes.
 //
 // Parameters:
