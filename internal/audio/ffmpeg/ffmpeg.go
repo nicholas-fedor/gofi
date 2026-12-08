@@ -54,7 +54,8 @@ const (
 	soxrProbeTimeout = 5 * time.Second
 	// probeTimeout bounds the run that reads a file's length and rate.
 	probeTimeout = 10 * time.Second
-	// soxrPrecision is the SoX resampler's precision in bits, which is its VHQ quality setting.
+	// soxrPrecision is the SoX resampler's precision in bits. SoX names this value "Very High
+	// Quality".
 	soxrPrecision = 28
 )
 

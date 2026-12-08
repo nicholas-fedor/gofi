@@ -10,8 +10,8 @@ import (
 	"math/bits"
 )
 
-// setupBits reads a Vorbis setup header's bits, lowest first, as the Vorbis decoder does. Unlike
-// the decoder, which reads zeros past the end, it says when the bits run out.
+// setupBits reads a Vorbis setup header's bits, least significant first, as the Vorbis decoder
+// does. Unlike the decoder, which reads zeros past the end, it says when the bits run out.
 type setupBits struct {
 	// data is the header after its packet type and "vorbis".
 	data []byte
@@ -256,7 +256,7 @@ func (b *setupBits) orderedLengths(entries uint64) bool {
 	return ok
 }
 
-// read reads up to 32 bits, lowest first.
+// read reads up to 32 bits, least significant first.
 //
 // Parameters:
 //   - count: how many bits.

@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 )
 
-// bitWriter writes bits lowest first, as a Vorbis setup header packs them.
+// bitWriter writes bits least significant first, as a Vorbis setup header packs them.
 type bitWriter struct {
 	// data holds the bytes written.
 	data []byte
