@@ -174,8 +174,8 @@ func (a Adjustment) String() string {
 	return fmt.Sprintf("%s %.1f → %.1f:1", a.Token, floorTenth(a.Before), floorTenth(a.After))
 }
 
-// leastMix finds the least fraction of the way from from to target for tok's color that makes
-// every pair of rules pass. It finds it by halving.
+// leastMix finds how little a token's color has to move toward white or black for every pair of
+// rules to pass, as a fraction of the way there. It finds it by halving.
 //
 // Parameters:
 //   - rules: the pairs that must pass.

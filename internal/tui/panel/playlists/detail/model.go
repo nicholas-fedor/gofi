@@ -36,7 +36,7 @@ type Library interface {
 	Items(ctx context.Context, id int64) ([]queue.Item, int, error)
 	// Remove removes the entries at positions from a playlist.
 	Remove(ctx context.Context, name string, positions []int) (playlists.Playlist, error)
-	// Move moves the entry at from to to in a playlist.
+	// Move moves an entry of a playlist from one position to another.
 	Move(ctx context.Context, name string, from, to int) (playlists.Playlist, error)
 	// Delete deletes a playlist, by its ID and the count of entries its question showed.
 	Delete(ctx context.Context, id int64, count int) (playlists.Playlist, error)

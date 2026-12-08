@@ -128,9 +128,9 @@ func (s *Station) Connections() int {
 	return s.conns
 }
 
-// DropOnce makes the station drop its next listener mid-frame after after of audio, as a
-// station whose connection drops does. Then the station refuses the next refuse listeners with
-// 503 Service Unavailable and takes listeners again. From then on the station sends at its
+// DropOnce makes the station drop its next listener mid-frame after a given length of audio, as
+// a station whose connection drops does. Then the station refuses a given number of listeners
+// with 503 Service Unavailable and takes listeners again. From then on the station sends at its
 // bitrate after a burst of a second, as a real station does. A listener then notices the drop
 // within seconds.
 //

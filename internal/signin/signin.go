@@ -148,7 +148,7 @@ var (
 // The flow of one step.
 var _ Flow = (*once)(nil)
 
-// Once returns a flow of one step for a service that signs in in one request, such as a login
+// Once returns a flow of one step for a service that signs in with one request, such as a login
 // with a password. The flow's only step is [Done] with what signIn found.
 //
 // Parameters:

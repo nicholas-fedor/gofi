@@ -209,7 +209,7 @@ func (s *source) readUpTo(off int64, length int) ([]byte, error) {
 	return buf[:got], nil
 }
 
-// has reports whether b holds magic at offset at.
+// has reports whether bytes hold a magic number at an offset.
 //
 // Parameters:
 //   - b: the bytes.
@@ -217,7 +217,7 @@ func (s *source) readUpTo(off int64, length int) ([]byte, error) {
 //   - magic: the bytes to look for.
 //
 // Returns:
-//   - bool: true when b is long enough and holds magic at at.
+//   - bool: whether the bytes reach past the offset far enough and hold the magic number there.
 func has(b []byte, at int, magic string) bool {
 	return len(b) >= at+len(magic) && string(b[at:at+len(magic)]) == magic
 }

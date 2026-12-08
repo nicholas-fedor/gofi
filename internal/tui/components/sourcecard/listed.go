@@ -16,8 +16,8 @@ import (
 // the full player:
 //   - a dot in the success color when connected.
 //   - a dim dot when not checked yet.
-//   - a triangle and sign in in the warning color.
-//   - a cross and offline in the error color.
+//   - a triangle and the words sign in, both in the warning color.
+//   - a cross and the word offline, both in the error color.
 //
 // Parameters:
 //   - status: the status.

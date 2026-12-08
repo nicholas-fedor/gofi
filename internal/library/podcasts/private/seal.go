@@ -183,7 +183,7 @@ func sealPodcast(ctx context.Context, tx *sql.Tx, podcast *Feed) error {
 		return err
 	}
 
-	// The GUIDs that stay as they are are taken first, so no new one lands on them.
+	// The GUIDs that keep their value are taken first, so no new one lands on them.
 	seen := make(map[string]bool, len(rows))
 	for _, row := range rows {
 		if SealGUID(row.guid) == row.guid {

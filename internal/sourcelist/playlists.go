@@ -51,8 +51,8 @@ func (f *Follower) PlaylistSources() []source.Connection {
 
 // ownSource returns the source of gofi's own playlists, which the Playlists view lists first.
 //
-// It lists playlists alone, as lists lists them, in the orders they offer. It is always there, and
-// has no covers.
+// It lists playlists alone, as gofi's own lists hold them and in the orders they offer. It is
+// always there, and has no covers.
 //
 // Parameters:
 //   - lists: gofi's own lists, or nil for none.

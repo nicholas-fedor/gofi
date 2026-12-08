@@ -90,9 +90,9 @@ func (s *HLS) Close() {
 	s.server.Close()
 }
 
-// DropOnce makes the first segment asked for after after fail with 503 Service Unavailable, as a
-// broken edge server's does. Then the station refuses the next refuse loads of the playlist and
-// plays on.
+// DropOnce makes the first segment asked for after a given time fail with 503 Service
+// Unavailable, as a broken edge server's does. Then the station refuses a given number of loads
+// of the playlist and plays on.
 //
 // Parameters:
 //   - after: how long from now the drop comes.

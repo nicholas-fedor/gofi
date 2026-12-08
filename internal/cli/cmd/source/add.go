@@ -41,7 +41,7 @@ type addRequest struct {
 	name string
 }
 
-// addedSource is a source source add added, as its report reads it.
+// addedSource is a source that gofi source add added, as its report reads it.
 type addedSource struct {
 	// account is the source as stored.
 	account *accounts.Account

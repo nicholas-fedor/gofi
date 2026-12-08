@@ -73,8 +73,8 @@ func (o *OpenList) Item(at int) (queue.Item, bool) {
 //
 // Returns:
 //   - []queue.Item: the items that can play.
-//   - int: the index of the item to play first, len of the items when no row from from on can
-//     play.
+//   - int: the index of the item to play first, or the number of items when neither the row to
+//     play from nor any row after it can play.
 func (o *OpenList) Queue(from int) ([]queue.Item, int) {
 	rows := len(o.Tracks)
 	if o.Ref == "" && o.Entries != nil {

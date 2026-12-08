@@ -89,8 +89,9 @@ func NewServer(t *testing.T, handle func(resp http.ResponseWriter, req *http.Req
 }
 
 // NewSignIn starts a server that takes [ServerPassword], or a Quick Connect with [SignInCode]
-// approved after checks checks. Each sign-in brings [SignInToken] for the user user-9, named
-// nick. The server names itself den, on Jellyfin 10.11.0.
+// that is approved once a given number of checks have stayed pending. Each sign-in brings
+// [SignInToken] for the user user-9, named nick. The server names itself den, on Jellyfin
+// 10.11.0.
 //
 // Parameters:
 //   - t: the test.

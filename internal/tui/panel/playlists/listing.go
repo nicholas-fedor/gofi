@@ -246,7 +246,7 @@ func (o sorts) Rule() int {
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages in the new order, or nil when the order in use
-//     stays the same or no entry is at at.
+//     stays the same or the menu has no such entry.
 func (o sorts) Sort(at int) tea.Cmd {
 	offered := o.state.order.Menu()
 	if at >= len(offered) {

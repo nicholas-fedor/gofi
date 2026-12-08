@@ -19,7 +19,8 @@ import (
 type Opening struct {
 	// Cancel ends the open. Once the entry opened, it also ends the stream it opened.
 	Cancel context.CancelFunc
-	// Failures are why the entries tried in a row before this one failed to open, first first.
+	// Failures are why the entries tried in a row before this one failed to open, the earliest
+	// first.
 	Failures []error
 	// Entry is the entry, as it was queued when the open started.
 	Entry queue.Entry

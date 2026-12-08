@@ -214,8 +214,8 @@ func (b *browser) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 	return page, nil
 }
 
-// evict drops the least recently used answers until the kept ones hold at most rows rows. The
-// caller holds mu.
+// evict drops the least recently used answers until the kept ones hold no more rows than the
+// browser may keep. The caller holds the browser's lock.
 func (b *browser) evict() {
 	for b.held > b.rows && b.order.Len() > 0 {
 		if old, ok := b.order.Remove(b.order.Back()).(request); ok {

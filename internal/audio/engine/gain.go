@@ -102,8 +102,8 @@ func (l *level) apply(frames [][2]float64) {
 	}
 }
 
-// rampTo starts a ramp from the current gain to gain over frames frames. The last frame of the
-// ramp plays at exactly gain. A ramp to the current target changes nothing.
+// rampTo starts a ramp from the current gain to a target over a number of frames. The last frame
+// of the ramp plays at exactly the target. A ramp to the current target changes nothing.
 //
 // Parameters:
 //   - gain: the target factor.

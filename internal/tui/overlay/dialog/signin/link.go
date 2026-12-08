@@ -85,7 +85,7 @@ func LinkFormGaps(fields int) []int {
 	return append(gaps, form.Top+1)
 }
 
-// LinkFormHeight returns the height of a link dialog's form with fields fields.
+// LinkFormHeight returns the height of a link dialog's form with a given number of fields.
 //
 // Parameters:
 //   - fields: the number of fields.

@@ -240,7 +240,7 @@ func (c *Controller) forgetFailures() {
 //   - to: the entry now current, or 0.
 //
 // Returns:
-//   - []error: the failures of what playback skipped, first first.
+//   - []error: the failures of what playback skipped, the earliest first.
 func (c *Controller) moved(from, to uint64) []error {
 	failures := c.ended
 
@@ -286,7 +286,7 @@ func (c *Controller) setTransport(status Status) {
 // join for more, which [errors.As] reads in order.
 //
 // Parameters:
-//   - failures: the failures, first first.
+//   - failures: the failures, the earliest first.
 //
 // Returns:
 //   - error: the error.
