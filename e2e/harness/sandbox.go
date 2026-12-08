@@ -20,13 +20,13 @@ import (
 )
 
 // Sandbox is an isolated home for one gofi run. HOME, every XDG directory and the gofi data
-// directory are temporary. The session bus address names a socket in the sandbox that nothing
-// listens on. The environment of gofi holds nothing else from the caller's but PATH, so the real
-// keyring, audio server and settings stay out of reach.
+// directory are temporary. The address of the session bus is a socket path in the sandbox that
+// nothing listens on. Of the caller's environment, gofi gets only PATH. It cannot open the real
+// keyring, audio server or settings.
 type Sandbox struct {
 	// Binary is the gofi binary.
 	Binary string
-	// Root holds every other directory and is removed by [Sandbox.Remove].
+	// Root is the parent of every other directory and is removed by [Sandbox.Remove].
 	Root string
 	// Home is HOME.
 	Home string
@@ -90,7 +90,7 @@ func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 	}
 
 	// The keyring library finds the desktop's session bus by the user's ID when no address is
-	// set, whatever XDG_RUNTIME_DIR says. So the address must name a bus that is not there.
+	// set, whatever XDG_RUNTIME_DIR says. The address of a bus that is not there prevents that.
 	sb.env = []string{
 		"PATH=" + os.Getenv("PATH"), "TERM=xterm-256color", "COLORTERM=truecolor",
 		"LANG=C.UTF-8", "GOFI_DATA_DIR=" + sb.Data, "GOFI_LOG_LEVEL=debug",
@@ -106,7 +106,7 @@ func NewSandbox(binary string, extra []string) (*Sandbox, error) {
 		sb.env = append(sb.env, name+"="+vars[name])
 	}
 
-	// Later entries win, so the caller's variables override the defaults.
+	// The caller's variables come last, where they override the defaults.
 	sb.env = append(sb.env, extra...)
 
 	return sb, nil

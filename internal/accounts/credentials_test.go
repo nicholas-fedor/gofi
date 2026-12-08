@@ -20,7 +20,7 @@ import (
 //   - they read back by field name.
 //   - a field the store does not hold matches a sign-in failure.
 //   - they are deleted in one write.
-//   - a source with no credential fields never reaches the store, which may then be nil.
+//   - a source with no credential fields makes no call to the store, which may then be nil.
 func TestCredentials(t *testing.T) {
 	t.Parallel()
 

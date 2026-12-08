@@ -22,7 +22,7 @@ import (
 const (
 	// editorAccent is the accent typed into the hex field.
 	editorAccent = "#7BD88F"
-	// accentRow is the accent's place in the token list, from bg at the top.
+	// accentRow is the accent's place in the token list, from "bg" at the top.
 	accentRow = 8
 )
 
@@ -57,7 +57,7 @@ func openThemeEditor(t *testing.T, tui *harness.TUI) {
 //   - the accent typed into the hex field paints at once, as the editor's title in the accent
 //     shows.
 //   - ctrl+s saves the theme as gofi TOML in the themes directory with the new accent.
-//   - a toast names the file.
+//   - a toast shows the file's path.
 //   - the Settings view lists the copy in use.
 func TestThemeEditorSaves(t *testing.T) {
 	t.Parallel()
@@ -89,7 +89,7 @@ func TestThemeEditorSaves(t *testing.T) {
 }
 
 // TestThemeEditorDiscards covers esc in the theme editor after a change:
-//   - esc asks first with Discard changes, which names the colors changed.
+//   - esc asks first with Discard changes, which counts the colors changed.
 //   - n goes back to the editor with the edit.
 //   - Discard closes the editor without saving anything.
 func TestThemeEditorDiscards(t *testing.T) {

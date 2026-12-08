@@ -7,12 +7,11 @@
 // frames in real time. Playback then advances on machines without audio and plays nothing aloud.
 //
 // [Launch] gives gofi a [Sandbox], runs [Options.Setup] in it and starts gofi in a pseudo-terminal
-// as a [Process]. In a sandbox, HOME, every XDG directory and the data directory are temporary. The
-// environment holds nothing else but PATH and a session bus address that names a socket nothing
-// listens on, whatever the caller's environment holds. [Process.Close] quits gofi and reports a
-// panic or an exit with an error. Then it reads every file of the sandbox and reports a leak
-// when one holds a credential of the fakes or the secrets file's passphrase in plaintext.
-// [Sandbox.Leaks] looks for others.
+// as a [Process]. In a sandbox, HOME, every XDG directory and the data directory are temporary. Of
+// the caller's environment, gofi gets only PATH. Its session bus address is a socket path that
+// nothing listens on. [Process.Close] quits gofi and reports a panic or an exit with an error.
+// Then it reads every file of the sandbox and reports a leak when one contains a credential of the
+// fakes or the secrets file's passphrase in plaintext. [Sandbox.Leaks] looks for others.
 //
 // Tests use [Start], whose [TUI] fails the test instead of returning errors and closes gofi when
 // the test ends.

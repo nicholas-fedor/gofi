@@ -31,8 +31,8 @@ type Declaration struct {
 	// form offers them.
 	Methods []signin.Method
 	// EditFields names what an edit of a source changes beside its name, in the order the kind
-	// takes them: the fields it takes, such as url, and the sign-in methods it signs in again
-	// with, such as quick-connect. A kind with none takes a new name alone.
+	// takes them: the fields it takes, such as "url", and the sign-in methods it signs in again
+	// with, such as "quick-connect". A kind with none takes a new name alone.
 	EditFields []string
 	// StoreOnSignIn reports whether the kind's add and edit reach the secrets store only for a
 	// sign-in that keeps credentials, such as a YouTube source's Google account.
@@ -75,29 +75,30 @@ type EditPlan struct {
 
 // Declarer hands out what each kind of source declares of itself, as the accounts manager does.
 type Declarer interface {
-	// Declaration returns what kind declares of itself, or fails for a kind no driver declares.
+	// Declaration returns what a kind declares of itself, or fails for a kind without a
+	// declaration.
 	Declaration(kind string) (Declaration, error)
 }
 
-// Names names sources as gofi shows them outside the TUI, such as on the desktop: a listed
-// source by its own name, such as Navidrome, and any other by [SourceLabel], such as Internet
-// radio.
+// Names gives each source the name gofi shows outside the TUI, such as on the desktop. A listed
+// source has its own name, such as Navidrome. Any other has the name [SourceLabel] returns, such
+// as Internet radio.
 type Names struct {
 	// Registry lists the sources.
 	Registry *source.Registry
-	// Kinds declares the label of each kind of source, which names a source the registry does
-	// not list.
+	// Kinds declares the label of each kind of source, which is the name of a source the registry
+	// does not list.
 	Kinds Declarer
 }
 
 // DeclarationOf returns what the kind of a source declares of itself.
 //
 // The kind is the part of the key before its colon, as [Account.Key] makes it. A kind alone names
-// itself. A source whose kind no driver declares, such as the local files, gets the zero
+// itself. A source whose kind has no declaration, such as the local files, gets the zero
 // declaration.
 //
 // Parameters:
-//   - key: the source's key, such as youtube:4, or its kind, such as youtube.
+//   - key: the source's key, such as "youtube:4", or its kind, such as "youtube".
 //   - kinds: declares each kind of source, or nil to declare none.
 //
 // Returns:
@@ -153,9 +154,9 @@ func (n Names) Name(key string) string {
 	return SourceLabel(key, n.Kinds)
 }
 
-// AddOpensStore reports whether the secrets store opens before the kind's add does, so the user
-// gives no secret that has nowhere to go. It does for every add but one that reaches the store
-// only for a sign-in the user chooses.
+// AddOpensStore reports whether the secrets store opens before the kind's add does. Opening it
+// first means the user gives no secret that has nowhere to go. It does for every add but one that
+// uses the store only for a sign-in the user chooses.
 //
 // Returns:
 //   - bool: whether the store opens first.
@@ -165,7 +166,7 @@ func (d *Declaration) AddOpensStore() bool {
 
 // EditOpensStore reports whether the secrets store opens before the kind's edit does, as an edit
 // that can change the credentials it keeps needs. It does not for an edit that renames alone and
-// offers no sign-in again. Nor does it for an edit that reaches the store only for a sign-in the
+// offers no sign-in again. Nor does it for an edit that uses the store only for a sign-in the
 // user chooses. It does for every other edit.
 //
 // Returns:
@@ -213,11 +214,11 @@ func kindOf(key string) string {
 	return kind
 }
 
-// labelOf returns the label a source of kind shows: the label its kind declares, or the kind
-// capitalized for a kind no driver declares.
+// labelOf returns the label a source of a kind shows. That is the label its kind declares, or the
+// kind capitalized for a kind without a declaration.
 //
 // Parameters:
-//   - kind: the kind, such as soundcloud.
+//   - kind: the kind, such as "soundcloud".
 //   - label: the label the kind declares, such as SoundCloud, or "".
 //
 // Returns:

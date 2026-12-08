@@ -81,7 +81,7 @@ func TestSettingsReplayGain(t *testing.T) {
 
 // TestSettingsMusicFolders covers the Library section through the real binary:
 //   - Add folder… opens its dialog, which adds a folder to the music folders.
-//   - Remove on that folder asks the confirm dialog, whose n keeps it and y removes it.
+//   - Remove on that folder opens the confirm dialog, whose n keeps it and y removes it.
 func TestSettingsMusicFolders(t *testing.T) {
 	t.Parallel()
 
@@ -132,8 +132,8 @@ func TestSettingsMusicFolders(t *testing.T) {
 //   - the fake checks the token.
 //   - the section shows the service linked as the token's account.
 //
-// Once gofi quits, neither the token nor the passphrase is found on the screen, in the log or in
-// any other file of the sandbox.
+// Once gofi quits, the screen, the log and the other files of the sandbox are free of the token
+// and the passphrase.
 func TestSettingsLinkListenBrainz(t *testing.T) {
 	t.Parallel()
 

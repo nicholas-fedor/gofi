@@ -68,7 +68,7 @@ base0E: "c678dd"
 base0F: "be5046"
 `
 
-// rosePineMoon returns Rosé Pine Moon as Ghostty ships it.
+// rosePineMoon returns the Rosé Pine Moon theme file that comes with Ghostty.
 //
 // Returns:
 //   - string: the theme file.
@@ -129,7 +129,7 @@ func TestImportThemeDialog(t *testing.T) {
 
 			return err
 		},
-		// The sandbox outlives gofi, so the test can read the setting gofi kept once it quits.
+		// Keeping the sandbox lets the test read the setting gofi kept once it quits.
 		Binary: suite.Binary, Passphrase: "", Args: nil, Env: nil, Width: suite.FullWidth, Height: suite.FullHeight, Keep: true,
 	})
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)

@@ -26,12 +26,12 @@ import (
 // redirectURI is the redirect address gofi asks the user to register with their SoundCloud app.
 const redirectURI = "http://127.0.0.1:8765/callback"
 
-// TestSoundCloud covers SoundCloud added headless with gofi source add soundcloud against a fake
-// SoundCloud that GOFI_E2E_SOUNDCLOUD names. It signs in by pasting the address the browser ended
-// on. The command prints the redirect URI and the link and adds the account. In the TUI, the
-// search finds a track in the SoundCloud group. No secret reaches the command's output or the
-// log. With ffmpeg installed, enter plays it through AAC over HLS from the fake's CDN, which never
-// sees the token.
+// TestSoundCloud covers SoundCloud added headless with "gofi source add soundcloud" against a
+// fake SoundCloud that GOFI_E2E_SOUNDCLOUD names. It signs in by pasting the address the browser
+// ended on. The command prints the redirect URI and the link and adds the account. In the TUI,
+// the search finds a track in the SoundCloud group. The command's output and the log contain no
+// secret. With ffmpeg installed, enter plays it through AAC over HLS from the fake's CDN, which
+// never sees the token.
 func TestSoundCloud(t *testing.T) {
 	t.Parallel()
 
@@ -101,7 +101,7 @@ func TestSoundCloud(t *testing.T) {
 //   - with ffmpeg installed, enter plays its first track from the fake's CDN, which never sees
 //     the token.
 //
-// No secret reaches the screen, the log or any file of the sandbox. The pasted address, which
+// The screen, the log and the files of the sandbox contain no secret. The pasted address, which
 // holds the one-time code, shows masked.
 func TestSoundCloudAddInTUI(t *testing.T) {
 	t.Parallel()

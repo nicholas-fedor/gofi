@@ -32,7 +32,7 @@ type Account struct {
 	URL string
 	// User is the account name on the server, or "".
 	User string
-	// Server is the server software the source reported when added, such as navidrome, or "".
+	// Server is the server software the source reported when added, such as "navidrome", or "".
 	// Only [Record] records it.
 	Server string
 	// Extra holds details the source needs that are not credentials, such as a user ID.
@@ -42,12 +42,12 @@ type Account struct {
 	// ID identifies the source in gofi, and names its secret items. An ID is never given to
 	// another source, even after the source is removed.
 	ID int64
-	// InSearch reports whether a search of every source asks this one. A search scoped to the
-	// source asks it either way. [SetInSearch] changes it.
+	// InSearch reports whether a search of every source includes this one. A search scoped to the
+	// source includes it either way. [SetInSearch] changes it.
 	InSearch bool
 }
 
-// Source kinds, which name the service an account reaches.
+// Source kinds, one for each service an account connects to.
 const (
 	// KindSubsonic is the kind of a Subsonic-compatible server, such as Navidrome.
 	KindSubsonic = "subsonic"
@@ -56,8 +56,8 @@ const (
 	// KindPlex is the kind of a Plex Media Server.
 	KindPlex = "plex"
 	// KindYouTube is the kind of a YouTube source, which plays YouTube and YouTube Music through
-	// yt-dlp. Its details record how it reaches the user's account, and only a Google account
-	// keeps credentials.
+	// yt-dlp. Its details record how it reaches the user's account. It keeps credentials for a
+	// Google account alone.
 	KindYouTube = "youtube"
 	// KindSoundCloud is the kind of a SoundCloud source, which plays the user's SoundCloud
 	// through SoundCloud's API with the user's own app. It keeps the app's client and the
@@ -85,8 +85,8 @@ var (
 // store.
 //
 // The name is one no source has in any case. The address must be http or https with a host, and
-// carry no credentials or query. When the credentials cannot be stored, the account is removed
-// again, so an account never exists without them. A new account is in search.
+// include no credentials or query. When the credentials cannot be stored, the account is removed
+// again. An account never exists without them. A new account is in search.
 //
 // Parameters:
 //   - ctx: bounds the database and secrets calls.
@@ -228,7 +228,7 @@ func Remove(ctx context.Context, db *store.Store, creds secrets.Store, acct *Acc
 	return nil
 }
 
-// SetInSearch records whether a search of every source asks the source with id.
+// SetInSearch records whether a search of every source includes one source.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -259,7 +259,7 @@ func SetInSearch(ctx context.Context, db *store.Store, id int64, on bool) error 
 }
 
 // IsService reports whether a kind of source is a streaming service, such as YouTube or
-// SoundCloud, rather than a library server. A streaming service hears of no plays.
+// SoundCloud. Every other kind is a library server. A streaming service hears of no plays.
 //
 // Parameters:
 //   - kind: the account's kind.

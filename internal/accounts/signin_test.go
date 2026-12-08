@@ -178,7 +178,7 @@ func (*fakeKind) PlanEdit(*Account, *signin.Inputs) (EditPlan, error) {
 	return EditPlan{}, nil
 }
 
-// TestFinishing covers the work after an approval. It outlives the wait's cancellation and is
+// TestFinishing covers the work after an approval. It goes on after the wait is canceled and is
 // bounded by its own deadline. It ends once released.
 func TestFinishing(t *testing.T) {
 	t.Parallel()

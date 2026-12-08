@@ -20,21 +20,21 @@ import (
 )
 
 var (
-	// signInLink finds the sign-in link gofi source add soundcloud prints.
+	// signInLink finds the sign-in link that "gofi source add soundcloud" prints.
 	signInLink = regexp.MustCompile(`^ {2}(http\S+/authorize\?\S+)$`)
-	// errNoLink is returned when gofi source add soundcloud ends without printing its link.
+	// errNoLink is returned when "gofi source add soundcloud" ends without printing its link.
 	errNoLink = errors.New("gofi source add soundcloud printed no sign-in link")
 	// errNoRedirect is returned when the fake's sign-in page answers without a redirect.
 	errNoRedirect = errors.New("the sign-in page answered without a redirect")
 )
 
-// AddSoundCloud adds a SoundCloud source in the sandbox with gofi source add soundcloud, against
-// the fake SoundCloud GOFI_E2E_SOUNDCLOUD names in env. It finishes the sign-in by pasting the
-// address the browser ends on, as a user whose browser runs on another machine does. The
-// passphrase of the secrets file, then the app's client ID and secret, go on standard input as
-// the command asks for them. Then it reads the link the command prints and opens it as the
-// browser does, without following the redirect. It pastes the address the redirect names. It
-// creates the secrets file with gofi auth init when the sandbox has none.
+// AddSoundCloud adds a SoundCloud source in the sandbox with "gofi source add soundcloud", against
+// the fake SoundCloud that GOFI_E2E_SOUNDCLOUD names in the environment passed in. It finishes the
+// sign-in by pasting the address the browser ends on, as a user whose browser runs on another
+// machine does. The passphrase of the secrets file, then the app's client ID and secret, go on
+// standard input in the order the command reads them. Then it reads the link the command prints
+// and opens it as the browser does, without following the redirect. It pastes the address the
+// redirect names. It creates the secrets file with gofi auth init when the sandbox has none.
 //
 // Parameters:
 //   - ctx: bounds the commands.

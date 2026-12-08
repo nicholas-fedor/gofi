@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
-// TestYouTube covers YouTube turned on headless with gofi source add youtube. It runs through a
-// fake yt-dlp on the PATH and a media server that stands in for YouTube's:
+// TestYouTube covers YouTube turned on headless with "gofi source add youtube". It runs through
+// a fake yt-dlp on the PATH and a media server that takes the place of YouTube's:
 //   - the search lists the videos and the playlist in the YouTube group.
 //   - enter plays a video, which gofi fetches by byte ranges and ffmpeg decodes.
 //   - shift+right seeks it through its Cues to a range partway through the file.
@@ -147,8 +147,8 @@ func TestYouTubePlaylists(t *testing.T) {
 }
 
 // TestYouTubeCookies covers a YouTube source that reads a browser's YouTube session, added with
-// gofi source add youtube --cookies-from-browser firefox. Inside the running gofi:
-//   - the search of the running TUI runs yt-dlp with --cookies-from-browser firefox.
+// "gofi source add youtube --cookies-from-browser firefox". Inside the running gofi:
+//   - the search of the running TUI runs yt-dlp with "--cookies-from-browser firefox".
 //   - the resolve of the video it plays runs without it, since the video plays without cookies.
 //   - the Playlists view lists the account's Liked Music, Liked Videos, Watch later and History,
 //     then its own playlist.
@@ -235,7 +235,7 @@ func TestYouTubeCookies(t *testing.T) {
 //
 // Parameters:
 //   - runs: the runs, as [youtubetest.Runs] returns them.
-//   - mark: the text one of the arguments holds, such as ytsearch.
+//   - mark: the text one of the arguments contains, such as "ytsearch".
 //
 // Returns:
 //   - []string: the run's arguments, or nil when no run holds mark.

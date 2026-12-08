@@ -102,8 +102,8 @@ func (t *Term) Screen() []string {
 	return screenLines(t.emu)
 }
 
-// Settle waits until gofi has drawn nothing for quiet, so the screen shows the outcome of the
-// last input rather than a frame on the way to it.
+// Settle waits until gofi has drawn nothing for the quiet time. The screen then shows the
+// outcome of the last input rather than a frame on the way to it.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -167,7 +167,7 @@ func (t *Term) Text() string {
 	return strings.Join(t.Screen(), "\n")
 }
 
-// Wait waits until cond accepts the screen.
+// Wait waits until the condition accepts the screen.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -232,7 +232,7 @@ func Contains(screen []string, text string) bool {
 //   - cond: reports whether the screen is as wanted.
 //
 // Returns:
-//   - error: nil when cond accepts the screen, or [ErrExited] with the exit error.
+//   - error: nil when the condition accepts the screen, or [ErrExited] with the exit error.
 func (t *Term) lastWait(cond func(screen []string) bool) error {
 	select {
 	case <-t.pumped:

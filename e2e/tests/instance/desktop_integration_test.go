@@ -71,7 +71,7 @@ func (n *notifications) Notify(
 }
 
 // TestDesktopIntegrations covers gofi on a session bus:
-//   - it owns the MPRIS name and shows the track it plays.
+//   - it takes the MPRIS name and shows the track it plays.
 //   - MPRIS commands drive it.
 //   - each new track shows a desktop notification.
 //   - gofi's own name reaches the player, whose extension lists what plays next, as the Plasma
@@ -180,7 +180,7 @@ func waitProperty(t *testing.T, player dbus.BusObject, name string, want any) {
 		10*time.Millisecond, "%s is %v", name, want)
 }
 
-// waitOwned waits until gofi owns its MPRIS name, or until it has given it back.
+// waitOwned waits until gofi has taken its MPRIS name, or until it has given it back.
 //
 // Parameters:
 //   - t: the test.

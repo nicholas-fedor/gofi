@@ -52,7 +52,7 @@ var clipKinds = declared{
 
 // TestPlaysVideos covers telling a source whose tracks are videos by its key: a source of a kind
 // that declares it in any account, and no other source. A kind's name decides nothing, so a kind
-// named youtube that does not declare videos plays none.
+// named "youtube" that does not declare videos plays none.
 func TestPlaysVideos(t *testing.T) {
 	t.Parallel()
 
@@ -106,8 +106,8 @@ func TestKindOf(t *testing.T) {
 	assert.Empty(t, kindOf(""))
 }
 
-// TestSourceLabel covers naming known, empty and unknown sources by their keys. A kind no driver
-// declares shows capitalized.
+// TestSourceLabel covers naming known, empty and unknown sources by their keys. A kind without a
+// declaration shows capitalized.
 func TestSourceLabel(t *testing.T) {
 	t.Parallel()
 
@@ -136,7 +136,7 @@ func TestNames(t *testing.T) {
 
 // TestDeclarationOpensStore covers when the secrets store opens before a kind's dialogs: before
 // every add and edit of a kind that keeps credentials, before an edit that renames only when it
-// also links again, and never first for a kind that reaches the store only for a sign-in the user
+// also links again, and never first for a kind that uses the store only for a sign-in the user
 // chooses.
 func TestDeclarationOpensStore(t *testing.T) {
 	t.Parallel()

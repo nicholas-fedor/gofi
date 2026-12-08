@@ -77,10 +77,10 @@ func TestSettingsView(t *testing.T) {
 	}, suite.ScreenTimeout)
 }
 
-// TestPlayFailureToast covers a track whose file went away after the scan. Playing its album
-// shows an error toast over the main panel. esc dismisses the toast while the album detail stays
-// open, and esc again goes back to the albums. The music folder is not watched. The file goes
-// once the startup rescan has ended, so the index still holds the track.
+// TestPlayFailureToast covers a track whose file was deleted after the scan. Playing its album
+// shows an error toast over the main panel. esc dismisses the toast and leaves the album detail
+// open, and esc again goes back to the albums. The music folder is not watched. The test deletes
+// the file once the startup rescan has ended, and the index then still lists the track.
 func TestPlayFailureToast(t *testing.T) {
 	t.Parallel()
 

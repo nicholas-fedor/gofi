@@ -63,7 +63,8 @@ func TestKey(t *testing.T) {
 }
 
 // TestDisplayName covers a source named after its kind in any case showing as the kind's label,
-// or as the kind capitalized for a kind no driver declares, and any other name showing as it is.
+// or as the kind capitalized for a kind without a declaration, and any other name showing as it
+// is.
 func TestDisplayName(t *testing.T) {
 	t.Parallel()
 

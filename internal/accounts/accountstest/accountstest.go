@@ -15,8 +15,9 @@ import (
 // Add stores acct with its credentials as [accounts.Record] stores what a sign-in found, then
 // leaves it out of search when acct is. It fails the test when the store refuses either.
 //
-// The account's kind, name, address, user, server software and details are acct's. Its ID, the
-// time it was added and its credential fields are filled in, as for every account a sign-in adds.
+// The account's kind, name, address, user, server software and details come from the account
+// passed in. Its ID, the time it was added and its credential fields are filled in, as for every
+// account a sign-in adds.
 //
 // Parameters:
 //   - t: the test.

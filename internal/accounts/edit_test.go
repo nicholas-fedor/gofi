@@ -115,8 +115,8 @@ func TestRename(t *testing.T) {
 }
 
 // TestUpdate covers recording a server's new address, user and details, which keeps its ID,
-// name and credentials. It also covers refusing an address no server client accepts or a source
-// that has been removed.
+// name and credentials. It also covers refusing an address that the server clients reject, or a
+// source that has been removed.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 

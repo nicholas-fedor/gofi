@@ -111,8 +111,8 @@ func TestMouseWheelAndSeek(t *testing.T) {
 
 // TestMouseModeIcons covers the player's shuffle and repeat icons through the terminal. A click
 // on either cell of an icon works. Clicks turn shuffle on and step repeat to all and then to one,
-// which the icon shows as ↻1. gofi status reports each mode. The terminal draws no pictures, so
-// the icons show their glyphs.
+// which the icon shows as ↻1. gofi status reports each mode. The icons show as glyphs, since the
+// terminal draws no pictures.
 func TestMouseModeIcons(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +142,7 @@ func TestMouseModeIcons(t *testing.T) {
 // Parameters:
 //   - t: the test.
 //   - tui: the running gofi.
-//   - text: what the status must hold, such as "shuffle on".
+//   - text: what the status must contain, such as "shuffle on".
 func waitStatus(t *testing.T, tui *harness.TUI, text string) {
 	t.Helper()
 

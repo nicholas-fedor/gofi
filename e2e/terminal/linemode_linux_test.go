@@ -62,7 +62,7 @@ func TestLineMode(t *testing.T) {
 //
 // Returns:
 //   - controller: the controlling side.
-//   - held: the side a program holds.
+//   - held: the side a program reads and writes.
 func openPty(t *testing.T) (controller, held *os.File) {
 	t.Helper()
 

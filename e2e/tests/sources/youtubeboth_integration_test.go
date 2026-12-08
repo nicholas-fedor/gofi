@@ -30,13 +30,13 @@ import (
 const secretShown = 20
 
 // TestYouTubeBoth covers a YouTube source with browser cookies and a Google account together. It
-// is added with gofi source add youtube --cookies-from-browser firefox --google against a fake
+// is added with "gofi source add youtube --cookies-from-browser firefox --google" against a fake
 // Google that GOFI_E2E_GOOGLE names. The Playlists view lists Liked Music, Liked Videos and the
 // user's own playlist through the Data API. It lists Watch later and History through the
 // cookies, without listing the account's playlists through yt-dlp. Opening Watch later lists its
 // videos through yt-dlp with the browser's cookies. It warms the first video through a resolve
-// without them, since the video plays without cookies. No secret reaches the log or a run's
-// arguments.
+// without them, since the video plays without cookies. The log and the runs' arguments contain
+// no secret.
 func TestYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
@@ -122,9 +122,9 @@ func TestYouTubeBoth(t *testing.T) {
 //   - Save asks for the passphrase of the secrets file, which nothing unlocked at start.
 //   - the dialog then opens again with the row checked.
 //   - Save asks Google for a code, and its approval saves the edit.
-//   - the card then names both ways and offers Sign in.
+//   - the card then shows both ways and offers Sign in.
 //
-// No Google secret reaches the log.
+// The log contains no Google secret.
 func TestEditYouTubeGoogleOn(t *testing.T) {
 	t.Parallel()
 

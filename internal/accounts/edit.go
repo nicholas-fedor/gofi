@@ -39,7 +39,7 @@ var (
 )
 
 // checkURL checks a server address as the server clients do when a source is added: http or
-// https, with a host. It refuses an address that carries credentials or a query, which would be
+// https, with a host. It refuses an address that includes credentials or a query, which would be
 // stored with it.
 //
 // Parameters:
@@ -84,9 +84,9 @@ func CheckRename(ctx context.Context, db *store.Store, acct *Account, name strin
 	return checkTaken(ctx, db.Read(), acct.ID, name)
 }
 
-// Rename gives a source a new name and keeps its ID, so its songs in the queue and its playlist
-// entries stay its own. The name passes [CheckName], and no other source may have it in any
-// case. The source's own name may change case.
+// Rename gives a source a new name and keeps its ID. Its songs in the queue and its playlist
+// entries still belong to it. The name passes [CheckName], and no other source may have it in
+// any case. The source's own name may change case.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -124,8 +124,8 @@ func Rename(ctx context.Context, db *store.Store, acct *Account, name string) (A
 }
 
 // update records an account's address, user and details. It keeps the account's ID, name and
-// credentials. The address must be http or https with a host, and carry no credentials or query.
-// update checks nothing with the service, so the callers sign in at a new address first.
+// credentials. The address must be http or https with a host, and include no credentials or
+// query. update checks nothing with the service. Its callers sign in at a new address first.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -177,7 +177,7 @@ func update(ctx context.Context, db *store.Store, acct *Account) (Account, error
 //   - Account: the account as stored.
 //   - error: [ErrBadURL], the sign-in's failure, [ErrNoAccount], or the secrets or database
 //     failure. An address that holds credentials or a query fails with an error of its own.
-//     Nothing is stored then.
+//     Revise stores nothing then.
 func Revise(
 	ctx context.Context, db *store.Store, creds secrets.Store, kind Kind, acct *Account, method string,
 	in *signin.Inputs, client *http.Client,

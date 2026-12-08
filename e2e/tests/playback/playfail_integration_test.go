@@ -29,7 +29,7 @@ const liveBadge = "● LIVE"
 
 // TestFailedPlay covers playing what does not open while something plays:
 //   - the track or station playing stops at once rather than playing on out of sight.
-//   - the toast names what failed.
+//   - the toast says what failed.
 //   - gofi status agrees with the screen.
 func TestFailedPlay(t *testing.T) {
 	t.Parallel()
@@ -90,7 +90,7 @@ func TestFailedPlay(t *testing.T) {
 		tui.WaitForFunc(t, "Blue Lines", suite.ContainsAll("gofi › Albums › Blue Lines", "Safe from Harm"), suite.ScreenTimeout)
 
 		tui.Press("enter")
-		// The next track shows while it opens, so the wait lasts until it has opened.
+		// The next track shows while it still opens. The wait ends only once it has opened.
 		tui.WaitForFunc(t, "the next track", func(screen []string) bool {
 			return suite.ContainsAll("Could not play Safe from Harm", "Unfinished Sympathy")(screen) &&
 				!terminal.Contains(screen, "Angel") && !terminal.Contains(screen, "◐ loading")
@@ -104,8 +104,8 @@ func TestFailedPlay(t *testing.T) {
 	})
 }
 
-// deadURL returns the address of a station that answers every request with 503 Service
-// Unavailable, as a station that is down does. The server stays up until the test ends, so no
+// deadURL returns the address of a station that returns 503 Service Unavailable for every
+// request, as a station that is down does. The server stays up until the test ends, so no
 // other server can take its address meanwhile.
 //
 // Parameters:

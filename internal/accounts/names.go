@@ -51,12 +51,12 @@ func CheckName(name string) error {
 }
 
 // DisplayName returns what the sidebar calls the account's source. A source named after its kind
-// in any case, as gofi source add youtube names it, shows the label of its kind, such as YouTube.
-// Any other source shows the name the user chose.
+// in any case, as "gofi source add youtube" names it, shows the label of its kind, such as
+// YouTube. Any other source shows the name the user chose.
 //
 // Parameters:
-//   - label: the label the account's kind declares, such as YouTube, or "" for a kind no driver
-//     declares, whose source shows the kind capitalized.
+//   - label: the label the account's kind declares, such as YouTube, or "" for a kind without a
+//     declaration, whose source shows the kind capitalized.
 //
 // Returns:
 //   - string: the display name.
@@ -69,7 +69,8 @@ func (a *Account) DisplayName(label string) string {
 }
 
 // Key names the account's source in queue items and the interface, such as "subsonic:3": its
-// kind, a colon and its ID. Account IDs are never reused, so a key never names another account.
+// kind, a colon and its ID. Since account IDs are never reused, a key never identifies another
+// account.
 //
 // Returns:
 //   - string: the key.

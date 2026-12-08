@@ -119,7 +119,7 @@ func TestLocalSortMenu(t *testing.T) {
 func TestServerSortMenu(t *testing.T) {
 	t.Parallel()
 
-	// The server's newest album is its latest release, so the year order turns the listing over.
+	// The server's newest album is its latest release. Sorting by year then reverses the listing.
 	albums := fixture.RemoteLibrary()
 	slices.Reverse(albums)
 

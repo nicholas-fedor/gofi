@@ -29,7 +29,7 @@ const hiResFixture = "internal/audio/testdata/s16-176k-silence.flac"
 const flacWarning = "parseHeader"
 
 // TestLibraryWarningsStayOffScreen covers playing a track whose decoder prints with the
-// standard logger: the warning never reaches the screen, and the log holds it once.
+// standard logger. The screen never shows the warning, and the log has it once.
 func TestLibraryWarningsStayOffScreen(t *testing.T) {
 	t.Parallel()
 

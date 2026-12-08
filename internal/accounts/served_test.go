@@ -20,7 +20,7 @@ import (
 // TestServerHost covers the host name a server's address shows as:
 //   - never its scheme, user, password, port, path, query or fragment, where a token can hide.
 //   - the brackets of an IPv6 address dropped.
-//   - nothing for an address that names no host or does not parse.
+//   - nothing for an address that has no host or does not parse.
 func TestServerHost(t *testing.T) {
 	t.Parallel()
 
@@ -48,7 +48,7 @@ func TestServerHost(t *testing.T) {
 // and fetches covers on it directly. It covers a server that could not be connected, which fails
 // every call with its connect error, its artist and track listings among them, and fetches no
 // covers. Only the connected server counts plays. Both are in search as their account says. Both
-// offer every server's album orders and the playlist orders their kind declares, and name the host
+// offer every server's album orders and the playlist orders their kind declares, and give the host
 // of their address. A source named after its kind shows the label its kind declares.
 func TestServe(t *testing.T) {
 	t.Parallel()

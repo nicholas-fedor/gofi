@@ -86,7 +86,7 @@ func TestRadioStationDialogs(t *testing.T) {
 }
 
 // TestRadioImport covers importing an M3U playlist named under ~:
-//   - the stations it holds are listed, with the one the Radio view lists already marked and
+//   - the stations in it are listed, with the one the Radio view lists already marked and
 //     unchecked.
 //   - one more is left unchecked.
 //   - Import adds the one left checked.

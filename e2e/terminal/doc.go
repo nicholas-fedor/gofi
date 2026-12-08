@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package terminal runs a program in a pseudo-terminal whose output feeds an in-memory terminal
-// emulator, and acts on it as a person would. The emulator answers the program's terminal queries
-// as a dark xterm would.
+// emulator, and acts on it as a person would. The emulator replies to the program's terminal
+// queries as a dark xterm would.
 //
 // [Spawn] starts the program as a [Term]. [Term.Screen] and [Term.Text] read the screen as text,
 // and [Term.Cell] reads colors and attributes. [Term.Press], [Term.Type], [Term.Resize] and the

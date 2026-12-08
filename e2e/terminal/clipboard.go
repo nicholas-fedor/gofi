@@ -63,7 +63,7 @@ func (t *Term) WaitClipboard(ctx context.Context) (string, error) {
 //
 // Returns:
 //   - string: the text.
-//   - error: a failure when the output holds no OSC 52 sequence, or the failure to decode the
+//   - error: a failure when the output has no OSC 52 sequence, or the failure to decode the
 //     text.
 func lastClipboard(raw string) (string, error) {
 	found := clipboardSet.FindAllStringSubmatch(raw, -1)

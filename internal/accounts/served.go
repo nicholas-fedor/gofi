@@ -62,10 +62,10 @@ func Serve(
 //
 // Parameters:
 //   - acct: the account.
-//   - label: the label the account's kind declares, or "" for a kind no driver declares, as
+//   - label: the label the account's kind declares, or "" for a kind without a declaration, as
 //     [Account.DisplayName] takes it.
 //   - lists: the playlist orders the server lists in, in menu order, its default first, or nil
-//     for a kind no driver declares.
+//     for a kind without a declaration.
 //   - server: the server, unused when err is set.
 //   - err: why the server could not be built, or nil.
 //

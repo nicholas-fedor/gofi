@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/terminal"
 )
 
-// TestLibraryWatch covers the running gofi keeping the local files current:
+// TestLibraryWatch covers how the running gofi follows changes to the local files:
 //   - it rescans the music folder once it starts.
 //   - an album folder copied into the folder while gofi runs shows in Albums and the sidebar's
 //     count.
@@ -59,7 +59,7 @@ func TestLibraryWatch(t *testing.T) {
 }
 
 // TestLibraryMissingFolder covers a music folder that is empty when gofi starts while the index
-// holds its tracks, as the mount point of a share that is not mounted is. The albums stay, and
+// has its tracks, as the mount point of a share that is not mounted is. The albums stay, and
 // the Local card says the folder is missing and its tracks are kept.
 func TestLibraryMissingFolder(t *testing.T) {
 	t.Parallel()

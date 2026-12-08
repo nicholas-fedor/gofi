@@ -18,7 +18,7 @@ import (
 //   - it finds a credential in any file of a sandbox, nested or not, a fake's token prefix among
 //     them.
 //   - it finds nothing in a clean sandbox.
-//   - the check that Close runs names each leak.
+//   - the check that Close runs lists each leak.
 func TestLeaks(t *testing.T) {
 	t.Parallel()
 

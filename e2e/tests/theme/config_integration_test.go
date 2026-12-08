@@ -21,7 +21,7 @@ import (
 //
 // Parameters:
 //   - t: the test.
-//   - name: the theme's name, such as nord.
+//   - name: the theme's name, such as "nord".
 //
 // Returns:
 //   - color.Color: the theme's background.
@@ -38,7 +38,7 @@ func themeBackground(t *testing.T, name string) color.Color {
 }
 
 // TestConfigWhileRunning covers gofi config from a second process while gofi runs and holds the
-// instance lock. The commands reach the running gofi over its socket, which writes each change
+// instance lock. The commands call the running gofi over its socket, and it writes each change
 // through its own settings. Set this way:
 //   - a ReplayGain mode reads back from the running gofi.
 //   - a theme repaints the whole TUI at once, from the gofi background to the Nord one.

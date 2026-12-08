@@ -19,7 +19,7 @@ import (
 
 // TestServe covers gofi serve, which runs the player with no terminal:
 //   - the gofi commands play a folder and list the queue it filled. They skip through it too.
-//   - a second gofi serve is refused while the first holds the data directory.
+//   - a second gofi serve is refused while the first runs on the same data directory.
 //   - gofi quit ends it cleanly.
 func TestServe(t *testing.T) {
 	t.Parallel()

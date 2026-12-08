@@ -37,8 +37,8 @@ type Options struct {
 	Keep bool
 }
 
-// Process is gofi running in a terminal in a sandbox. It owns the sandbox's end: its Close reports
-// how gofi ended with the gofi log, looks for leaked credentials and removes the sandbox.
+// Process is gofi running in a terminal in a sandbox. Its Close reports how gofi ended, with the
+// gofi log, and looks for leaked credentials. Then it removes the sandbox.
 type Process struct {
 	*terminal.Term
 
@@ -58,14 +58,14 @@ type Process struct {
 // passphrasePrompt is what gofi asks before it unlocks the secrets file.
 const passphrasePrompt = "Secrets passphrase:"
 
-// Launch creates a sandbox and runs opts.Setup in it. Then it starts gofi in a terminal of the
-// given size. It returns once gofi shows its TUI in the alternate screen or once gofi exits
-// first. In the alternate screen, key presses reach gofi as keys rather than signals. gofi runs
-// until [Process.Close], whatever happens to ctx.
+// Launch creates a sandbox and runs [Options.Setup] in it. Then it starts gofi in a terminal of
+// the size the options give. It returns once gofi shows its TUI in the alternate screen or once
+// gofi exits first. In the alternate screen, the terminal delivers a key press to gofi as a key
+// rather than a signal. gofi runs until [Process.Close], whatever happens to the context.
 //
 // Parameters:
 //   - ctx: bounds the setup, the passphrase prompt and the wait for the TUI.
-//   - opts: the binary, the setup and the
+//   - opts: the binary, the setup and the terminal size.
 //
 // Returns:
 //   - *Process: the running gofi, which the caller closes.
@@ -103,7 +103,7 @@ func Launch(ctx context.Context, opts *Options) (*Process, error) {
 	return process, nil
 }
 
-// LaunchIn runs gofi in a new pseudo-terminal in a sandbox the caller owns, such as one where
+// LaunchIn runs gofi in a new pseudo-terminal in the caller's sandbox, such as one where
 // gofi serve runs. It waits until the TUI shows. Close leaves the sandbox as it is.
 //
 // Parameters:
@@ -140,7 +140,7 @@ func LaunchIn(ctx context.Context, sb *Sandbox, opts *Options) (*Process, error)
 //
 // Returns:
 //   - error: how gofi ended, as [terminal.Term.Close] reports it, with the log. A leak gives a
-//     failure naming each file it reached.
+//     failure that lists each file with the credential found in it.
 func (p *Process) Close() error {
 	p.closeOnce.Do(func() {
 		err := p.Term.Close()

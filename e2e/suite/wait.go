@@ -40,8 +40,8 @@ func WaitLog(t *testing.T, sb *harness.Sandbox, text string, timeout time.Durati
 	}
 }
 
-// NoLeaks quits gofi. Then it checks that no credential reached the screen, the log or any file
-// of the sandbox, the database and the caches among them.
+// NoLeaks quits gofi. Then it checks that the screen, the log and the files of the sandbox
+// contain none of the credentials. The database and the caches are among those files.
 func NoLeaks(t *testing.T, tui *harness.TUI, credentials ...string) {
 	t.Helper()
 

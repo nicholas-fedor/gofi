@@ -60,7 +60,8 @@ func startFirstRun(t *testing.T, env []string, seed func(ctx context.Context, sb
 		},
 		Binary: suite.Binary, Passphrase: "", Args: nil, Env: env, Width: suite.FullWidth, Height: suite.FullHeight, Keep: false,
 	})
-	// The buttons the tests click draw below the dialog's title, so the tests wait for them too.
+	// The tests wait for the buttons they click as well as the dialog's title, since the buttons
+	// draw below it.
 	tui.WaitForFunc(t, "the Welcome dialog", suite.ContainsAll("╭─ Welcome to gofi ─", "+ Jellyfin", "+ Plex",
 		"Start ▸"), suite.StartTimeout)
 
@@ -113,7 +114,7 @@ func TestFirstRunNoKeyring(t *testing.T) {
 //   - then the Add Jellyfin dialog opens and signs in through Quick Connect.
 //   - the server joins the sources connected, with its token in the file. Only the file's owner
 //     can read it.
-//   - neither the passphrase nor the token reaches the screen or the log.
+//   - the screen and the log are free of the passphrase and the token.
 func TestFirstRunKeepsFile(t *testing.T) {
 	t.Parallel()
 
@@ -162,7 +163,7 @@ func TestFirstRunKeepsFile(t *testing.T) {
 // TestFirstRunUnlocksFile covers linking the first server from the first run with credentials
 // already kept in an encrypted file. gofi asks for the file's passphrase on the terminal it hands
 // over. Then the Link Plex dialog shows its code. Once the fake plex.tv approves it, the server
-// joins the sources connected. The passphrase never reaches the screen or the log.
+// joins the sources connected. The passphrase never shows on the screen or in the log.
 func TestFirstRunUnlocksFile(t *testing.T) {
 	t.Parallel()
 

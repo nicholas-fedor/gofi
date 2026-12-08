@@ -39,9 +39,9 @@ func TestNowPlayingDetails(t *testing.T) {
 	), suite.ScreenTimeout)
 }
 
-// TestNowPlayingServerHost covers the Source line of a track from a Subsonic server: the
-// server's name and the host of its address, without the scheme or the port. The fake server
-// listens on the loopback address.
+// TestNowPlayingServerHost covers the Source line of a track from a Subsonic server. The line
+// shows the server's name and the host of its address. It leaves out the scheme and the port. The
+// fake server listens on the loopback address.
 func TestNowPlayingServerHost(t *testing.T) {
 	t.Parallel()
 

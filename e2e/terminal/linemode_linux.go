@@ -13,7 +13,7 @@ import (
 )
 
 // lineMode names how the pseudo-terminal's line discipline takes input, read through its
-// controlling side, which reports the settings of the side gofi holds:
+// controlling side, which reports the settings of gofi's side:
 //   - raw: no line editing, as while the TUI reads every key itself.
 //   - echo: line editing with echo, as after the TUI hands the terminal over and before a prompt
 //     reads it.

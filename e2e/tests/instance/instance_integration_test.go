@@ -25,8 +25,8 @@ import (
 // while gofi runs and holds the instance lock and the database writer. It also covers the
 // commands that only read the database there:
 //   - gofi source search takes a server out of search through the running gofi. Nothing is on
-//     standard input, so no passphrase is asked for. The server's card says so at once, and the
-//     search then asks the local files alone.
+//     standard input, so no passphrase is asked for. The server's card says so at once, and a
+//     search then queries the local files alone.
 //   - gofi source list reads the change alongside the running gofi.
 //   - gofi source test logs in with the credentials it reads from the secrets file itself,
 //     unlocked with the passphrase on standard input. Credentials never cross the socket.

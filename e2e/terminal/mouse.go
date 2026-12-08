@@ -34,7 +34,7 @@ const (
 //
 // Parameters:
 //   - button: the SGR button number, such as 0 for the left button, or 32 for a drag with the
-//     left button held.
+//     left button down.
 //   - col: the column.
 //   - row: the row.
 //   - final: 'M' for a press, a motion or a wheel step, and 'm' for a release.

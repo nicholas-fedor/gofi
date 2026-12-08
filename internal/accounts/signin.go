@@ -21,7 +21,7 @@ import (
 type Kind interface {
 	// Begin starts signing in with one of the kind's methods and what the user gave for it. It
 	// signs in to a new source when existing is nil. Otherwise it signs in to the existing source
-	// again, whose credentials creds holds.
+	// again, whose credentials are in the secrets store.
 	Begin(
 		ctx context.Context, method string, in *signin.Inputs, existing *Account, creds secrets.Store,
 		client *http.Client,

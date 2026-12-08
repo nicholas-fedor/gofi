@@ -27,10 +27,10 @@ const (
 )
 
 // Answer waits for a prompt gofi asks on the terminal and types the answer and enter, within 30
-// seconds. It types 200 ms after the prompt shows, so the answer reaches the prompt rather than
-// an input reader still letting go of the terminal. It says how the terminal took input as it
-// typed: raw while the TUI still holds it, with echo before the prompt reads, and without echo
-// while a passphrase prompt reads.
+// seconds. It types 200 ms after the prompt shows. That wait lets an input reader that is still
+// letting go of the terminal stop first, and the prompt then reads the answer. It says how the
+// terminal took input as it typed: raw while the TUI still holds it, with echo before the prompt
+// reads, and without echo while a passphrase prompt reads.
 //
 // Parameters:
 //   - ctx: bounds the wait.
@@ -61,7 +61,7 @@ func (t *Term) Answer(ctx context.Context, prompt, text string) (string, error) 
 }
 
 // Press sends key presses in order, named as bubbletea names them:
-//   - a single character, such as q, / or 2.
+//   - one character, such as q, / or 2.
 //   - a named key: enter, esc, tab, space, backspace, up, down, left, right, pgup, pgdown, home
 //     or end.
 //   - shift+ an arrow or tab.

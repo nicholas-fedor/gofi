@@ -27,7 +27,8 @@ import (
 const (
 	// longTracks is more tracks than one page of the Tracks view, which holds 100.
 	longTracks = 120
-	// longTrackLength keeps the long album small on disk while a track plays long enough to see.
+	// longTrackLength is the length of each track of the long album. It makes small files, and a
+	// track still plays long enough to see.
 	longTrackLength = 20 * time.Second
 )
 
@@ -113,8 +114,8 @@ func TestAlbumDetailView(t *testing.T) {
 }
 
 // TestRadioView covers the Radio view listing the station added with gofi radio add before
-// start, and n doing nothing there rather than skipping the playing track. No station is
-// played, so the test makes no network call.
+// start, and n doing nothing there rather than skipping the playing track. The test makes no
+// network call, since it plays no station.
 func TestRadioView(t *testing.T) {
 	t.Parallel()
 
@@ -134,8 +135,8 @@ func TestRadioView(t *testing.T) {
 }
 
 // TestSourcesView covers the Sources view listing the local files and a Subsonic server added
-// before start. It also covers i on the server's card taking the server out of search, which the
-// search then leaves out.
+// before start. It also covers "i" on the server's card taking the server out of search, which
+// the search then leaves out.
 func TestSourcesView(t *testing.T) {
 	t.Parallel()
 
@@ -219,7 +220,7 @@ func TestArtistsView(t *testing.T) {
 // TestTracksView covers the Tracks view over more tracks than one page:
 //   - 3 opens it on the first tracks.
 //   - page down reaches the second page.
-//   - the end key reaches the last track.
+//   - the end key moves to the last track.
 //   - enter plays it.
 func TestTracksView(t *testing.T) {
 	t.Parallel()
@@ -259,7 +260,7 @@ func TestAlbumGridView(t *testing.T) {
 
 	tui := suite.StartFull(t, "", nil)
 
-	// The list's header names the Length column, which the cards leave out.
+	// The list's header has a Length column, which the cards leave out.
 	tui.Press("v")
 	tui.WaitForFunc(t, "the album cards", func(screen []string) bool {
 		return suite.ContainsAll("╭────────────────╮", "Blue Lines", "Homogenic")(screen) && !terminal.Contains(screen, "Length")
@@ -333,7 +334,7 @@ func TestBrowseSourceKeys(t *testing.T) {
 //     values end.
 //   - the playing track's format follows its source in the Now playing panel.
 //
-// The fixture files carry no genre, so the Genre cells stay blank.
+// The fixture files have no genre tag. Their Genre cells are blank.
 func TestWideAlbumColumns(t *testing.T) {
 	t.Parallel()
 

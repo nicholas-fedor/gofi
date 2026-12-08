@@ -101,7 +101,7 @@ func TestMiniPlayer(t *testing.T) {
 	tui.WaitFor(t, "gofi › Albums", suite.ScreenTimeout)
 }
 
-// TestQuit covers that q quits cleanly, leaving the alternate screen with a zero exit status.
+// TestQuit covers that q quits cleanly. gofi leaves the alternate screen and exits with status 0.
 func TestQuit(t *testing.T) {
 	t.Parallel()
 

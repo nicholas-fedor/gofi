@@ -48,7 +48,7 @@ func TestLinkPlex(t *testing.T) {
 			err = setup.AddPlex(ctx, sb, "Den", suite.Passphrase)
 
 			// The server refuses the stored token, and plex.tv the account token that would
-			// renew it. So the server needs a new sign-in, which waits for the test to approve.
+			// renew it. The server then needs a new sign-in, which waits for the test to approve.
 			fake.Expire()
 			fake.Revoke()
 			fake.Hold(math.MaxInt)

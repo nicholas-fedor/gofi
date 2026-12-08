@@ -17,8 +17,9 @@ import (
 // deviceIDBytes is the size of a new device ID before hex encoding.
 const deviceIDBytes = 16
 
-// credentials reads a source's credential fields from the secrets store. A field the store does
-// not hold is one a new sign-in stores again, so its failure also matches [source.ErrSignIn].
+// credentials reads a source's credential fields from the secrets store. The failure for a field
+// missing from the store also matches [source.ErrSignIn], since a new sign-in stores the field
+// again.
 //
 // Parameters:
 //   - ctx: bounds the secrets calls.
@@ -65,13 +66,13 @@ func NewDeviceID() (string, error) {
 	return "gofi-" + hex.EncodeToString(raw[:]), nil
 }
 
-// storeCredentials stores a source's credential values in one write, so the secrets file seals
-// itself once for them. A source that keeps no credentials never reaches the store.
+// storeCredentials stores a source's credential values in one write, which makes the secrets file
+// seal itself once for them. It makes no call to the store for a source that keeps no credentials.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - creds: the secrets store, which may be nil when fields is empty.
-//   - id: the source's ID, which names its items.
+//   - id: the source's ID, which is part of each item's name.
 //   - fields: the values by field name.
 //
 // Returns:
@@ -87,7 +88,7 @@ func storeCredentials(ctx context.Context, creds secrets.Store, id int64, fields
 // credentialItems names a source's credential values by their secrets store items.
 //
 // Parameters:
-//   - id: the source's ID, which names its items.
+//   - id: the source's ID, which is part of each item's name.
 //   - fields: the values by field name.
 //
 // Returns:
@@ -101,13 +102,14 @@ func credentialItems(id int64, fields map[string]secrets.Secret) map[string]secr
 	return items
 }
 
-// deleteCredentials deletes a source's credential fields in one write, so the secrets file seals
-// itself once for them. A source that keeps no credentials never reaches the store.
+// deleteCredentials deletes a source's credential fields in one write, which makes the secrets
+// file seal itself once for them. It makes no call to the store for a source that keeps no
+// credentials.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - creds: the secrets store, which may be nil when fields is empty.
-//   - id: the source's ID, which names its items.
+//   - id: the source's ID, which is part of each item's name.
 //   - fields: the field names.
 //
 // Returns:

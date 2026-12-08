@@ -171,9 +171,9 @@ func TestAddRefusals(t *testing.T) {
 }
 
 // TestNamesIgnoreCase covers source names that differ only in case. Add refuses a second one, as
-// for gofi source add youtube beside a youtube source. Find matches a name in any case. Add never
-// writes two such names. A database that holds them anyway finds each in its own case, and the
-// one added first for any other case.
+// for "gofi source add youtube" beside a source named "YouTube". Find matches a name in any case.
+// Add never writes two such names. A database that holds them anyway finds each in its own case,
+// and the one added first for any other case.
 func TestNamesIgnoreCase(t *testing.T) {
 	t.Parallel()
 
@@ -281,7 +281,7 @@ func TestRemoveKeepsSourceWhenSecretsDown(t *testing.T) {
 	require.NoError(t, err, "the source stays until its credentials can go")
 }
 
-// TestClosedStore covers every query failing on a closed database.
+// TestClosedStore covers each query failing on a closed database.
 func TestClosedStore(t *testing.T) {
 	t.Parallel()
 

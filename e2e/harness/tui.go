@@ -232,8 +232,8 @@ func (u *TUI) WaitExit(tb testing.TB, timeout time.Duration) {
 	}
 }
 
-// WaitFor waits until a row of the screen holds text, failing tb with the screen and the end
-// of the gofi log when it does not within timeout.
+// WaitFor waits until a row of the screen contains the text. It fails the test with the screen
+// and the end of the gofi log when that takes longer than the timeout.
 //
 // Parameters:
 //   - tb: the test or subtest to fail.
@@ -247,8 +247,8 @@ func (u *TUI) WaitFor(tb testing.TB, text string, timeout time.Duration) {
 	u.WaitForFunc(tb, strconv.Quote(text), contains, timeout)
 }
 
-// WaitForFunc waits until cond accepts the screen, failing tb with the screen and the end of
-// the gofi log when it does not within timeout.
+// WaitForFunc waits until the condition accepts the screen. It fails the test with the screen
+// and the end of the gofi log when that takes longer than the timeout.
 //
 // Parameters:
 //   - tb: the test or subtest to fail.
@@ -315,7 +315,7 @@ func Start(tb testing.TB, opts Options) *TUI {
 	return tui
 }
 
-// StartIn launches gofi for a test in a sandbox the test owns, as [LaunchIn] does. It fails the
+// StartIn launches gofi for a test in the test's own sandbox, as [LaunchIn] does. It fails the
 // test when gofi cannot start. gofi is closed when the test ends, and the test fails if gofi then
 // panics or exits with an error.
 //

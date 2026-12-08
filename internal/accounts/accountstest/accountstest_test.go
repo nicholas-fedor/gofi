@@ -17,7 +17,7 @@ import (
 )
 
 // TestAdd covers storing an account in search with its credentials, and one left out of search
-// with none. Each keeps the details it was given, and its credentials reach the secrets store.
+// with none. Each keeps the details it was given, and its credentials are in the secrets store.
 func TestAdd(t *testing.T) {
 	t.Parallel()
 

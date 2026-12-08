@@ -33,8 +33,8 @@ const (
 // errUnknownKey is returned by [Term.Press] for a key name it cannot send.
 var errUnknownKey = errors.New("unknown key")
 
-// keySequence returns the bytes an xterm sends for a key, named as bubbletea names key presses:
-//   - a single character, such as q, / or ?.
+// keySequence returns the bytes an xterm sends for a key, by the name bubbletea gives the key:
+//   - one character, such as q, / or ?.
 //   - a named key, such as enter, esc, tab, space, backspace, up, pgdown or home.
 //   - shift+ an arrow or tab.
 //   - ctrl+ a letter.

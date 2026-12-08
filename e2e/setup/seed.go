@@ -14,15 +14,15 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/harness"
 )
 
-// SeedCoverLibrary writes albums into the sandbox's music folder as MP3 files whose tags carry
+// SeedCoverLibrary writes albums into the sandbox's music folder as MP3 files whose tags include
 // a front cover in one color. It makes that folder the library folder and indexes it with gofi
 // local scan.
 //
 // Parameters:
 //   - ctx: bounds the commands.
 //   - sb: the sandbox.
-//   - albums: the albums. Their tracks are silent MP3 audio, about 17 kilobytes a second, so
-//     a minute or two keeps them small.
+//   - albums: the albums. Their tracks are silent MP3 audio of about 17 kilobytes a second, so
+//     tracks of a minute or two make small files.
 //   - cover: the color of every album's cover.
 //
 // Returns:

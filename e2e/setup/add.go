@@ -20,7 +20,7 @@ import (
 
 // AddJellyfin adds server to the sandbox as a music server named name. It keeps credentials in
 // an encrypted secrets file locked with passphrase. It creates the file with gofi auth init when
-// the sandbox has none. Then it logs in with a password through gofi source add jellyfin. Start
+// the sandbox has none. Then it logs in with a password through "gofi source add jellyfin". Start
 // gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
@@ -42,11 +42,11 @@ func AddJellyfin(
 	return err
 }
 
-// LinkLastfm links Last.fm in the sandbox through gofi scrobble lastfm login, with the API
+// LinkLastfm links Last.fm in the sandbox through "gofi scrobble lastfm login", with the API
 // account of [lastfmtest.E2EAccount]. It runs against the fake that GOFI_E2E_LASTFM_URL names,
-// which must allow every token at once with [lastfmtest.Fake.AllowAll]. It keeps the credentials in an encrypted
-// secrets file locked with passphrase. It creates the file with gofi auth init when the sandbox
-// has none. Start gofi with the same [harness.Options.Passphrase].
+// which must allow every token at once with [lastfmtest.Fake.AllowAll]. It keeps the credentials
+// in an encrypted secrets file locked with passphrase. It creates the file with gofi auth init
+// when the sandbox has none. Start gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -62,10 +62,11 @@ func LinkLastfm(ctx context.Context, sb *harness.Sandbox, passphrase string) (st
 	return runLocked(ctx, sb, passphrase, stdin, "scrobble", "lastfm", "login")
 }
 
-// LinkListenBrainz links ListenBrainz in the sandbox with token through gofi scrobble
-// listenbrainz login. The command checks the token with the fake that GOFI_E2E_LISTENBRAINZ_URL names.
-// It keeps the token in an encrypted secrets file locked with passphrase. It creates the file
-// with gofi auth init when the sandbox has none. Start gofi with the same [harness.Options.Passphrase].
+// LinkListenBrainz links ListenBrainz in the sandbox with the token, through
+// "gofi scrobble listenbrainz login". The command checks the token with the fake that
+// GOFI_E2E_LISTENBRAINZ_URL names. It keeps the token in an encrypted secrets file locked with
+// passphrase. It creates the file with gofi auth init when the sandbox has none. Start gofi with
+// the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -82,11 +83,12 @@ func LinkListenBrainz(ctx context.Context, sb *harness.Sandbox, token, passphras
 	return err
 }
 
-// AddPlex adds the account's only Plex server to the sandbox as a music server named name,
-// through gofi source add plex. gofi signs in through the plex.tv that GOFI_E2E_PLEX_TV names in
-// [harness.Options.Env], such as the fake in package plextest. The fake approves the sign-in. It keeps
-// credentials in an encrypted secrets file locked with passphrase. It creates the file with gofi
-// auth init when the sandbox has none. Start gofi with the same [harness.Options.Passphrase].
+// AddPlex adds the account's only Plex server to the sandbox as a music server with the source
+// name passed in, through "gofi source add plex". gofi signs in through the plex.tv that
+// GOFI_E2E_PLEX_TV names in [harness.Options.Env], such as the fake in e2e/fake/plextest. The fake
+// approves the sign-in. It keeps credentials in an encrypted secrets file locked with passphrase.
+// It creates the file with gofi auth init when the sandbox has none. Start gofi with the same
+// [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -186,13 +188,13 @@ func AddSubsonicKey(
 	return err
 }
 
-// AddYouTube turns YouTube on in the sandbox with gofi source add youtube, which runs the fake
+// AddYouTube turns YouTube on in the sandbox with "gofi source add youtube", which runs the fake
 // yt-dlp for its version.
 //
 // Parameters:
 //   - ctx: bounds the command.
 //   - sb: the sandbox, whose PATH holds the fake.
-//   - flags: the command's flags, such as --cookies-from-browser firefox, or none for no account.
+//   - flags: the command's flags, such as "--cookies-from-browser firefox", or none for no account.
 //
 // Returns:
 //   - error: the command failure.
@@ -205,14 +207,13 @@ func AddYouTube(ctx context.Context, sb *harness.Sandbox, flags ...string) error
 	return nil
 }
 
-// AddYouTubeGoogle turns YouTube on in the sandbox with gofi source add youtube --google. The
+// AddYouTubeGoogle turns YouTube on in the sandbox with "gofi source add youtube --google". The
 // command runs the fake yt-dlp for its version. It signs in to the Google that GOFI_E2E_GOOGLE
-// names in [harness.Options.Env], such as the fake in package googletest. That fake approves the
-// sign-in.
-// The passphrase of the secrets file, then the OAuth client's ID and secret, go on standard input
-// as the command asks for them. It keeps the client and the refresh token in an encrypted secrets
-// file locked with passphrase. It creates the file with gofi auth init when the sandbox has none.
-// Start gofi with the same [harness.Options.Passphrase].
+// names in [harness.Options.Env], such as the fake in e2e/fake/googletest. That fake approves the
+// sign-in. The passphrase of the secrets file, then the OAuth client's ID and secret, go on
+// standard input in the order the command reads them. It keeps the client and the refresh token
+// in an encrypted secrets file locked with passphrase. It creates the file with gofi auth init
+// when the sandbox has none. Start gofi with the same [harness.Options.Passphrase].
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -220,7 +221,7 @@ func AddYouTube(ctx context.Context, sb *harness.Sandbox, flags ...string) error
 //   - passphrase: the secrets file's passphrase.
 //   - id: the OAuth client ID.
 //   - secret: the OAuth client secret.
-//   - flags: more of the command's flags, such as --cookies-from-browser firefox.
+//   - flags: more of the command's flags, such as "--cookies-from-browser firefox".
 //
 // Returns:
 //   - error: the command failure.

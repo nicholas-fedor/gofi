@@ -13,7 +13,7 @@ import (
 )
 
 // TestContainsPanic covers the panic guard of Close. gofi exits 0 after bubbletea recovers a
-// panic in the TUI, so the text bubbletea prints is the only sign of it.
+// panic in the TUI. The text bubbletea prints is then the only sign of the panic.
 func TestContainsPanic(t *testing.T) {
 	t.Parallel()
 

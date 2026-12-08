@@ -37,13 +37,13 @@ const (
 )
 
 // TestScrobbleListenBrainz covers a play through the real binary:
-//   - gofi scrobble listenbrainz login links a fake ListenBrainz with its token in the secrets
-//     file.
+//   - "gofi scrobble listenbrainz login" links a fake ListenBrainz with its token in the
+//     secrets file.
 //   - gofi asks for the file's passphrase at start because a service is linked.
 //   - playing a 40 s track reports it as playing now at once. Once 30 s of it played, it is
 //     reported as a listen at the time it started.
-//   - the Now playing view then marks the play sent to ListenBrainz. It names no Last.fm, which
-//     is not linked.
+//   - the Now playing view then marks the play sent to ListenBrainz. It does not show Last.fm,
+//     which is not linked.
 //   - the token turns up nowhere in the data directory or the log.
 //   - the status shows nothing queued.
 func TestScrobbleListenBrainz(t *testing.T) {
@@ -67,7 +67,7 @@ func TestScrobbleListenBrainz(t *testing.T) {
 		Width: suite.FullWidth, Height: suite.FullHeight, Keep: true,
 	})
 
-	// The sandbox outlives gofi, for the status and the files to be read after it quits.
+	// The sandbox is kept after gofi quits, for the status and the files to be read then.
 	sb := tui.Term().Sandbox()
 
 	tui.WaitFor(t, "Protection", suite.StartTimeout)
@@ -127,11 +127,12 @@ func TestScrobbleListenBrainz(t *testing.T) {
 	assert.Empty(t, leaks, "the token reaches no file of the sandbox, the caches and the config among them")
 }
 
-// TestScrobbleLastfm covers Last.fm through the real binary. gofi scrobble lastfm login shows
-// the authorization page, which must carry the API key. It links the fake once the fake allows
-// the token. Then playing a track reports it as playing now with the session key. The API key,
-// the shared secret, the session key, the authorization page and the passphrase reach no file of
-// the sandbox after the login or after the play. The log at the debug level is among those files.
+// TestScrobbleLastfm covers Last.fm through the real binary. "gofi scrobble lastfm login" shows
+// the authorization page, which must include the API key. It links the fake once the fake allows
+// the token. Then playing a track reports it as playing now with the session key. After the login
+// and after the play, the files of the sandbox are free of the API key, the shared secret, the
+// session key, the authorization page and the passphrase. The log at the debug level is among
+// those files.
 func TestScrobbleLastfm(t *testing.T) {
 	t.Parallel()
 
@@ -170,7 +171,7 @@ func TestScrobbleLastfm(t *testing.T) {
 		Width: suite.FullWidth, Height: suite.FullHeight, Keep: true,
 	})
 
-	// The sandbox outlives gofi, for its files to be read after it quits.
+	// The sandbox is kept after gofi quits, for its files to be read then.
 	sb := tui.Term().Sandbox()
 
 	assert.Contains(t, login, lastfmAuthPage+"?api_key="+lastfmtest.Key, "the user is shown the page")
