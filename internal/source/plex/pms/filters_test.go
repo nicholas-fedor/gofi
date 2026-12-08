@@ -15,8 +15,8 @@ import (
 )
 
 // TestAlbumGenres covers the genre names read from a library's genre filter. A choice keyed by a
-// path whose query names the genre counts like one keyed by its tag ID. A choice without a name
-// or a value is left out.
+// path whose query names the genre counts like one keyed by its tag ID. A choice that lacks a
+// name or a value is left out.
 func TestAlbumGenres(t *testing.T) {
 	t.Parallel()
 
@@ -73,9 +73,9 @@ func TestAlbumDecades(t *testing.T) {
 	assert.Equal(t, []int{2000, 1980, 1990}, decades)
 }
 
-// TestFilterRequests covers the one request each filter listing sends: the filter's path with the
-// album type, which keeps the choices to those the albums carry. A key that is not all digits is
-// refused before any request, and a failed call fails the listing.
+// TestFilterRequests covers the one request each filter listing sends, which is the filter's path
+// with the album type. The album type limits the choices to those of the albums. A key that is
+// not all digits is refused before any request, and a failed call fails the listing.
 func TestFilterRequests(t *testing.T) {
 	t.Parallel()
 

@@ -20,7 +20,7 @@ type sectionLister func(
 
 // Artists returns one page of the artists of every music library, and every page walks the
 // libraries afresh. Each library's artists come by name or by when the server added each, either
-// way. The libraries come in the server's order, so a second library's artists follow the
+// way. The libraries come in the server's order, and a second library's artists follow the
 // first's. Each artist's Ref is its rating key, which selects its albums through
 // [catalog.AlbumQuery.Artist].
 //
@@ -61,8 +61,8 @@ func (s *server) Artists(ctx context.Context, query catalog.ArtistQuery) (catalo
 // Returns:
 //   - catalog.Page[catalog.Track]: the playable tracks, and how many the libraries hold
 //     together.
-//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for a value that names no
-//     order, or the call failure.
+//   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for a value that is not a
+//     track order, or the call failure.
 func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	err := catalog.CheckTrackQuery(query)
 	if err != nil {
@@ -80,7 +80,7 @@ func (s *server) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 }
 
 // musicSections lists the server's music libraries, renewing the token once when the server
-// refuses it. It keeps them between listings, so the pages of a listing ask for them once.
+// refuses it. It keeps them between listings, and the pages of a listing request them once.
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
@@ -140,11 +140,11 @@ func (s *server) sectionPage(
 // come in the order that kind lists in. The libraries come in the server's order. The listing
 // is not sorted across libraries.
 //
-// Every page walks the libraries afresh, so no layout outlives a call. It lists the libraries,
-// then asks each in turn for what the page still lacks. It reads each library's count of the
-// kind to find where the page starts in the next one. Once the page is full, each later
-// library is still asked for one item, which reads its count. A request for none would not do,
-// because it can mean no limit.
+// Every page walks the libraries afresh, since the libraries' counts are not kept between
+// calls. It lists the libraries, then requests what the page still lacks from each, one after
+// another. It reads each library's count of the kind to find where the page starts in the next
+// one. Once the page is full, each later library is still asked for one item, which reads its
+// count. A request for none would not do, because it can mean no limit.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.

@@ -18,7 +18,7 @@ import (
 )
 
 // TestServerLink covers a sign-in with the short code:
-//   - The code and how long it stays valid.
+//   - The code and how long it is valid.
 //   - No server before approval.
 //   - A wait that checks until the user approves it.
 //   - The account's server reached with both tokens and the address of the fake plex.tv.
@@ -69,8 +69,8 @@ func TestOverlongPIN(t *testing.T) {
 	assert.True(t, link.expires.IsZero())
 }
 
-// TestServerAuth covers a sign-in with the long code, which the link to approve carries. The
-// sign-in says nothing of how long it stays valid.
+// TestServerAuth covers a sign-in with the long code, which is part of the link to approve. The
+// sign-in gives no time that the code is valid for.
 func TestServerAuth(t *testing.T) {
 	t.Parallel()
 

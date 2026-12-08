@@ -9,9 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// The sorts of a music library's listings, as the sort media query names them. A field without a
-// direction sorts ascending, and :desc turns it the other way. Fields outside the listed item are
-// scoped, as media queries allow.
+// The sorts of a music library's listings, as the sort parameter of a media query takes them. A
+// field without a direction sorts ascending, and :desc turns it the other way. Fields outside the
+// listed item are scoped, as media queries allow.
 const (
 	// byTitle sorts a listing by each item's sort title, the order of the server's Title sort.
 	byTitle = "titleSort"
@@ -78,8 +78,8 @@ const (
 //
 // Returns:
 //   - string: the sort parameter, such as addedAt:desc.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order, or the random order run
-//     the other way.
+//   - error: [catalog.ErrUnsupportedSort] for a value that is not an album order, or the random
+//     order run the other way.
 func albumOrder(query *catalog.AlbumQuery) (string, error) {
 	var forward, backward string
 
@@ -149,7 +149,7 @@ func artistOrder(query *catalog.ArtistQuery) (string, error) {
 //
 // Returns:
 //   - string: the sort parameter, such as track.duration,track.id.
-//   - error: [catalog.ErrUnsupportedSort] for a value that names no order.
+//   - error: [catalog.ErrUnsupportedSort] for a value that is not a track order.
 func trackOrder(query *catalog.TrackQuery) (string, error) {
 	var forward, backward string
 

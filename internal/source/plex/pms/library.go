@@ -47,7 +47,7 @@ type Metadata struct {
 	Composite string `json:"composite"`
 	// Media lists a track's files.
 	Media []Media `json:"Media"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-	// Genres lists the item's genres. Listings usually carry them for albums only.
+	// Genres lists the item's genres. Listings may have them for albums only.
 	Genres []Tag `json:"Genre"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Duration is the length in milliseconds.
 	Duration int64 `json:"duration"`
@@ -58,8 +58,8 @@ type Metadata struct {
 	LastViewedAt int64 `json:"lastViewedAt"`
 	// LeafCount is the number of tracks of an album or an artist, or of items of a playlist.
 	//
-	// The API's mediaContainerWithPlaylistMetadata schema documents a playlist's leafCount as "The
-	// number of items in the playlist".
+	// The API's mediaContainerWithPlaylistMetadata schema documents a playlist's leafCount as
+	// "The number of items in the playlist".
 	LeafCount int `json:"leafCount"`
 	// ViewCount is how many times the item was played, or 0 when the server does not say. The
 	// server does not say for an item never played.
@@ -132,7 +132,7 @@ const (
 var (
 	// errBadKey is returned for a library or item key that is not all digits, as Plex's keys are.
 	errBadKey = errors.New("not a Plex key")
-	// errBadPage is returned for a page that starts before the first item or holds none.
+	// errBadPage is returned for a page that starts before the first item or has a size below 1.
 	errBadPage = errors.New("not a valid page")
 )
 
@@ -206,7 +206,7 @@ func (m *Metadata) File() (Part, bool) {
 	return encoding.Part[0], true
 }
 
-// FileMedia returns the encoding that holds a track's first file, which [Metadata.File]
+// FileMedia returns the encoding that includes a track's first file, which [Metadata.File]
 // returns.
 //
 // Returns:
@@ -321,15 +321,15 @@ func checkKey(key string) error {
 	return nil
 }
 
-// checkPage refuses a page that starts before the first item or holds none. Some servers read a
-// page of none as no limit, which is slow on a large listing.
+// checkPage refuses a page that starts before the first item or has a size below 1. Some servers
+// read a page of none as no limit, which is slow on a large listing.
 //
 // Parameters:
 //   - start: how many items to skip.
 //   - size: the most items to return.
 //
 // Returns:
-//   - error: an error for a page that starts before the first item or holds none, or nil.
+//   - error: an error for a page that starts before the first item or has a size below 1, or nil.
 func checkPage(start, size int) error {
 	if start < 0 || size < 1 {
 		return fmt.Errorf("%d items from %d: %w", size, start, errBadPage)

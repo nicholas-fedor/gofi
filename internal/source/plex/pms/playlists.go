@@ -26,7 +26,7 @@ const (
 // libraryIdentifier names the library a scrobble marks an item played in.
 const libraryIdentifier = "com.plexapp.plugins.library"
 
-// The playlist sorts no album sort shares.
+// The playlist sorts that are not also album sorts.
 const (
 	// latestChange sorts the most recently changed playlists first.
 	latestChange = "updatedAt:desc"
@@ -36,12 +36,12 @@ const (
 
 // Playlists returns one page of the server's audio playlists in an order the server sorts them in.
 //
-// It sends a single request with the listing's total. They are the playlists of the account the
-// token belongs to. The playlist listing takes the general filters, such as
+// It sends one request, which also returns the listing's total. They are the playlists of the
+// account the token belongs to. The playlist listing takes the general filters, such as
 // sort=lastViewedAt:desc, as https://developer.plex.tv/pms/#tag/Playlist/operation/playlistGetSlash
-// documents. The sort media query names a field and :desc for a descending sort, as the Media
-// Queries section there documents. The fields are the playlist's addedAt, titleSort and
-// updatedAt.
+// documents. The sort parameter of a media query takes a field and :desc for a descending sort,
+// as the Media Queries section there documents. The fields are the playlist's addedAt, titleSort
+// and updatedAt.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -54,9 +54,9 @@ const (
 //   - []Metadata: the playlists, none past the end. A playlist's rating key selects its entries
 //     in [MediaServer.PlaylistItems], and [Metadata.Art] names its image for [MediaServer.Image].
 //   - int: the number of audio playlists.
-//   - error: an error for a page that starts before the first item or holds none, or
-//     [catalog.ErrUnsupportedSort], both before any request, or the call failure. The server sorts
-//     no playlists by their entries.
+//   - error: an error for a page that starts before the first item or has a size below 1, or
+//     [catalog.ErrUnsupportedSort], both before any request, or the call failure. The server
+//     does not sort playlists by their entries.
 func (s *MediaServer) Playlists(
 	ctx context.Context, query *catalog.PlaylistQuery, start, size int,
 ) ([]Metadata, int, error) {
@@ -70,8 +70,8 @@ func (s *MediaServer) Playlists(
 	return s.pageAt(ctx, s.base.JoinPath("playlists"), params, start, size)
 }
 
-// PlaylistItems returns one page of a playlist's entries in playlist order, through a single
-// request with the playlist's total. Entries come with their files, without their streams.
+// PlaylistItems returns one page of a playlist's entries in playlist order, through one request
+// that also returns the playlist's total. Entries come with their files, without their streams.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -83,8 +83,8 @@ func (s *MediaServer) Playlists(
 //   - []Metadata: the entries, none past the end.
 //   - int: the number of entries in the playlist.
 //   - error: an error before any request for a key that is not all digits or a page that starts
-//     before the first item or holds none, [ErrNotFound] for a playlist the server does not have,
-//     or the call failure.
+//     before the first item or has a size below 1, [ErrNotFound] for a playlist the server does
+//     not have, or the call failure.
 func (s *MediaServer) PlaylistItems(ctx context.Context, ratingKey string, start, size int) ([]Metadata, int, error) {
 	err := checkKey(ratingKey)
 	if err != nil {
@@ -150,8 +150,8 @@ func (s *MediaServer) Scrobble(ctx context.Context, ratingKey string) error {
 	return s.call(ctx, target)
 }
 
-// pageAt returns one page of the listing at target, through a single request. A page of none
-// is refused. Some servers read it as no limit, which is slow on a large listing.
+// pageAt returns one page of the listing at a URL, through one request. A page of none is
+// refused. Some servers read it as no limit, which is slow on a large listing.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -163,8 +163,8 @@ func (s *MediaServer) Scrobble(ctx context.Context, ratingKey string) error {
 // Returns:
 //   - []Metadata: the items, none past the end.
 //   - int: the number of items the listing holds, as the server reports it.
-//   - error: an error before any request for a page that starts before the first item or holds
-//     none, or the call failure.
+//   - error: an error before any request for a page that starts before the first item or has a
+//     size below 1, or the call failure.
 func (s *MediaServer) pageAt(
 	ctx context.Context, target *url.URL, query url.Values, start, size int,
 ) ([]Metadata, int, error) {

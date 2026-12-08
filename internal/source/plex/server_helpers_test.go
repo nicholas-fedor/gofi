@@ -49,7 +49,7 @@ const badKey = "not a Plex key"
 // 1,011 kbps.
 var (
 	// plexListed is a track's format as listings give it: the codec and the bitrate, without the
-	// streams that carry the bit depth and sample rate.
+	// streams that give the bit depth and sample rate.
 	plexListed = audio.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 1011}
 	// plexStreamed is a track's format as the track's own metadata gives it, with its streams.
 	plexStreamed = audio.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
@@ -123,7 +123,7 @@ func pageAt(t *testing.T, count *counter, path string) [][2]string {
 
 // counter is an HTTP transport that counts requests by path before sending them on, so tests
 // can check what an operation costs the server. It fails the requests to the paths it is told
-// to refuse, as a server that went away mid-operation would.
+// to refuse, as a server that stopped accepting connections mid-operation would.
 type counter struct {
 	// next sends the requests.
 	next http.RoundTripper
@@ -476,8 +476,8 @@ var reportedAt = time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
 // never answers.
 var errUnreachable = errors.New("no route to the server")
 
-// statusServer starts a server that answers every request with status, closed when the test
-// ends.
+// statusServer starts a server that returns one HTTP status for every request, closed when the
+// test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -496,8 +496,8 @@ func statusServer(t *testing.T, status int) string {
 	return server.URL
 }
 
-// unreachableClient returns an HTTP client for remote sources whose requests never reach a
-// server.
+// unreachableClient returns an HTTP client for remote sources that fails every request without
+// sending it.
 //
 // Returns:
 //   - *http.Client: the client, failing every request as having no route to the server.

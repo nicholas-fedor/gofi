@@ -26,8 +26,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
 )
 
-// endlessPages is a transport that answers every page of a playlist's entries full. It claims
-// more entries than it ever sends. It answers every lookup of the entries with no files. It
+// endlessPages is a transport that returns each page of a playlist's entries full. It claims
+// more entries than it ever sends. It returns no files for each lookup of the entries. It
 // passes every other request on to the fake server.
 type endlessPages struct {
 	// next carries the other requests.
@@ -70,7 +70,7 @@ func TestServerPlaylists(t *testing.T) {
 }
 
 // TestServerPlaylistOrders covers the orders a Plex server's playlists list in, the newest first, by
-// title and the latest change first, each a page the server sorts through the sort media query
+// title and the latest change first, each a page the server sorts by the sort parameter that
 // gofi sends. An order the server's playlists do not list in is refused before any request.
 func TestServerPlaylistOrders(t *testing.T) {
 	t.Parallel()
@@ -121,7 +121,7 @@ func TestServerPlaylistOrders(t *testing.T) {
 }
 
 // TestServerPlaylistsByCount covers the most entries first, which gofi sorts from every playlist
-// the server lists by title, read in pages of 500. The server's later playlist by title holds more
+// the server lists by title, read in pages of 500. The server's later playlist by title has more
 // entries, so it comes first.
 func TestServerPlaylistsByCount(t *testing.T) {
 	t.Parallel()
@@ -158,7 +158,7 @@ func TestServerPlaylistsByCount(t *testing.T) {
 //     albums' tracks.
 //   - The entry without a file left out.
 //   - An empty playlist.
-//   - The refusals: a key that is not a rating key and a playlist the server does not have.
+//   - A key that is not a rating key and a playlist the server does not have, both refused.
 func TestServerPlaylistTracks(t *testing.T) {
 	t.Parallel()
 
@@ -234,9 +234,9 @@ func (e *endlessPages) RoundTrip(req *http.Request) (*http.Response, error) {
 	return recorder.Result(), nil
 }
 
-// TestServerPlaylistTracksEndless covers a server that answers every page of a playlist full and
-// claims more entries than it ever sends. The read stops after 200 requests of 500 entries, the
-// 100,000 entries a playlist read holds at most, rather than asking forever.
+// TestServerPlaylistTracksEndless covers a server that returns every page of a playlist full and
+// claims more entries than it ever sends. The read stops after 200 requests of 500 entries, which
+// is the 100,000 entries a playlist read takes at most.
 func TestServerPlaylistTracksEndless(t *testing.T) {
 	t.Parallel()
 

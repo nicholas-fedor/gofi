@@ -20,7 +20,7 @@ import (
 type sectionChoices[T any] func(server *pms.MediaServer, ctx context.Context, sectionKey string) ([]T, error)
 
 // Shelves returns the server's genre and decade listings: the genres the albums of its music
-// libraries carry, and the decades they come from.
+// libraries have, and the decades they come from.
 //
 // Returns:
 //   - source.Shelves: the listings.
@@ -50,7 +50,7 @@ func (s *server) decades(ctx context.Context) ([]int, error) {
 }
 
 // genres lists the genres the albums of every music library carry, in name order. Each library
-// keys a genre with a tag ID of its own, so a genre two libraries share is listed once by its
+// keys a genre with a tag ID of its own. A genre two libraries share is listed once by its
 // name.
 //
 // Parameters:

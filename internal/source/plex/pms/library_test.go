@@ -33,7 +33,7 @@ func TestChildren(t *testing.T) {
 		key string
 		// kind is the type every child should have.
 		kind string
-		// parent is the parent title every child should carry.
+		// parent is the parent title every child should have.
 		parent string
 		// want are the rating keys of the children.
 		want []string
@@ -121,7 +121,7 @@ func TestKeyRefusals(t *testing.T) {
 	}
 }
 
-// TestExpiredToken covers every library call reporting a refused token as [ErrExpired], which
+// TestExpiredToken covers the library calls reporting a refused token as [ErrExpired], which
 // tells the caller to renew it and try again.
 func TestExpiredToken(t *testing.T) {
 	t.Parallel()
@@ -180,7 +180,7 @@ func TestExpiredToken(t *testing.T) {
 }
 
 // TestLibraryWithTransientToken covers browsing and searching with a transient token, which the
-// server knows locally. So only the trade uses the stored token.
+// server knows locally. Only the trade uses the stored token.
 func TestLibraryWithTransientToken(t *testing.T) {
 	t.Parallel()
 
@@ -227,19 +227,19 @@ func TestListingItems(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// parent is the parent title the item should carry.
+		// parent is the parent title the item should have.
 		parent string
-		// parentKey is the parent rating key the item should carry.
+		// parentKey is the parent rating key the item should have.
 		parentKey string
-		// artistKey is the grandparent rating key the item should carry.
+		// artistKey is the grandparent rating key the item should have.
 		artistKey string
 		// artist is the artist the item should report.
 		artist string
 		// item is the listed item.
 		item Metadata
-		// year is the parent year the item should carry.
+		// year is the parent year the item should have.
 		year int
-		// disc is the parent index the item should carry.
+		// disc is the parent index the item should have.
 		disc int
 	}{
 		{
@@ -326,8 +326,8 @@ func TestMetadataLength(t *testing.T) {
 }
 
 // TestLevelUnmarshal covers decoding the loudness values of an audio stream: numbers, numeric
-// strings, null, text that is not a number, and a value the server leaves out. None of them
-// fails the stream.
+// strings, null, text that is not a number, and a value the server leaves out. The stream
+// decodes with each of them.
 func TestLevelUnmarshal(t *testing.T) {
 	t.Parallel()
 

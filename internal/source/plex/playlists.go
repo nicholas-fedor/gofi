@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
-// plexPage is the most items one request of a whole listing asks for, such as a playlist's entries
-// or every playlist.
+// plexPage is the most items gofi requests at a time when it reads a whole listing, such as a
+// playlist's entries or every playlist.
 //
 // A longer listing takes several requests.
 const plexPage = 500
@@ -61,8 +61,8 @@ func (s *server) Playlists(
 // PlaylistTracks returns a playlist's tracks in playlist order, in as many requests as its length
 // takes, and reads at most 100,000 entries.
 //
-// Each request renews the token once when the server refuses it. The entries carry no streams, so
-// their own metadata is looked up as an album's tracks' is. That gives each track its bit depth,
+// Each request renews the token once when the server refuses it. The entries have no streams.
+// Their own metadata is looked up as an album's tracks' is, which gives each track its bit depth,
 // sample rate and gain data. Each track's Ref is its rating key, and entries without a file are
 // left out.
 //
@@ -91,11 +91,11 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog
 	return catalog.Playable(entries, s.track), nil
 }
 
-// keepPlaylistArt records the image path of each listed playlist that names one, so a
+// keepPlaylistArt records the image path of each listed playlist that has one, so a
 // playlist's image is found by its rating key.
 //
-// A page that holds every playlist replaces the paths kept before, so a deleted playlist's path
-// goes. Any other page adds to them.
+// A page with every playlist replaces the paths kept before, so a deleted playlist's path goes.
+// Any other page adds to them.
 //
 // Parameters:
 //   - listed: the page of playlists, with how many the listing holds.
@@ -170,7 +170,7 @@ func (s *server) playlistEntries(
 //   - ctx: bounds the call, within the API timeout.
 //   - query: the order, one the server sorts playlists in, either way. Its page is not read.
 //   - start: how many playlists come before the page.
-//   - size: the most playlists the page holds.
+//   - size: the most playlists the page has.
 //
 // Returns:
 //   - catalog.Page[pms.Metadata]: the playlists, and how many the listing holds.

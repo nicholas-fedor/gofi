@@ -45,11 +45,11 @@ const (
 // ErrUnreachable is returned when no connection of a server answers.
 var ErrUnreachable = errors.New("no address of the Plex server answered")
 
-// bestAddress checks at once every connection of a server that may carry its token. It returns the
-// best one that answers as that server. The order is local https, then remote https, then the
-// https relay, then plain http on a private network. A faster but worse connection does not
-// win. Plain http to a public address is never tried, so the token never crosses the internet
-// unencrypted.
+// bestAddress checks at once every connection of a server that its token may be sent over. It
+// returns the best one that answers as that server. The order is local https, then remote https,
+// then the https relay, then plain http on a private network. A faster but worse connection does
+// not win. Plain http to a public address is never tried, because the token would cross the
+// internet unencrypted.
 //
 // Parameters:
 //   - ctx: bounds the checks.
@@ -88,8 +88,8 @@ func bestAddress(ctx context.Context, client *http.Client, clientID string, serv
 	return "", ErrUnreachable
 }
 
-// candidates returns the connections of a server that may carry its token, best first. Within
-// a rank, they keep the order plex.tv listed them in.
+// candidates returns the connections of a server that its token may be sent over, best first.
+// Within a rank, they keep the order plex.tv listed them in.
 //
 // Parameters:
 //   - server: the server and its connections.
@@ -144,7 +144,7 @@ func ping(ctx context.Context, client *http.Client, clientID string, server *Res
 //   - conn: the connection.
 //
 // Returns:
-//   - bool: whether the connection is http and the token may never travel to it.
+//   - bool: whether the connection is http and the token is never sent to it.
 func refused(server *Resource, conn *Connection) bool {
 	address, err := url.Parse(conn.URI)
 
@@ -194,9 +194,9 @@ func secureRank(conn *Connection) int {
 	}
 }
 
-// plainRank ranks a plain http connection. Such a connection may carry the token only to a
-// private, loopback or link-local IP address of a server that allows insecure connections. It
-// never carries the token through the relay.
+// plainRank ranks a plain http connection. The token may be sent over one only to a private,
+// loopback or link-local IP address of a server that allows insecure connections. It is never
+// sent over plain http through the relay.
 //
 // Parameters:
 //   - server: the server.

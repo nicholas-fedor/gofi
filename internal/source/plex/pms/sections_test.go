@@ -42,8 +42,8 @@ func sectionCalls() map[string]sectionCall {
 }
 
 // TestAlbumSorts covers the sort parameter each album order sends. The server advertises it for
-// its own album sorts, or accepts it in the random order's case. The year sort names the
-// title as its tiebreak. A value that names no order is refused before any request.
+// its own album sorts, or accepts it in the random order's case. The year sort has the title
+// as its tiebreak. A value that is not an album order is refused before any request.
 func TestAlbumSorts(t *testing.T) {
 	t.Parallel()
 
@@ -94,8 +94,8 @@ func TestAlbumSorts(t *testing.T) {
 }
 
 // TestAlbumSortsFake covers the fake listing a library's albums in each order the client asks
-// for. The play count order lists them most first with the fake's play counts. A random order
-// lists every album once.
+// for. The order by play count lists them most played first, by the fake's play counts. A
+// random order lists every album once.
 func TestAlbumSortsFake(t *testing.T) {
 	t.Parallel()
 
@@ -113,9 +113,9 @@ func TestAlbumSortsFake(t *testing.T) {
 }
 
 // TestAlbumShelves covers a genre's and a decade's albums of one library. A genre is asked for by
-// the tag ID the library keys it with, so the fake's two libraries list their own Trip Hop
-// albums. A genre the library does not carry lists none without a listing, and a decade is asked
-// for by its first year without a lookup.
+// the tag ID the library keys it with, and each of the fake's two libraries lists its own Trip
+// Hop albums. A genre the library does not have lists none without a listing, and a decade is
+// asked for by its first year without a lookup.
 func TestAlbumShelves(t *testing.T) {
 	t.Parallel()
 
@@ -212,7 +212,7 @@ func TestSectionPages(t *testing.T) {
 		want []string
 		// start is how many items come before the page.
 		start int
-		// size is the most items the page holds.
+		// size is the most items the page has.
 		size int
 		// total is how many items the listing holds.
 		total int
@@ -289,8 +289,8 @@ func TestSectionPageQuery(t *testing.T) {
 	}
 }
 
-// TestAlbumFields covers what a listed album carries: its type, title, artist, year, track
-// count, length and when it was added.
+// TestAlbumFields covers what a listed album has: its type, title, artist, year, track count,
+// length and when it was added.
 func TestAlbumFields(t *testing.T) {
 	t.Parallel()
 
@@ -308,7 +308,7 @@ func TestAlbumFields(t *testing.T) {
 	assert.Equal(t, time.Unix(1700000000, 0), album.Added())
 }
 
-// TestArtistFields covers what a listed artist carries: its type, name and track count.
+// TestArtistFields covers what a listed artist has: its type, name and track count.
 func TestArtistFields(t *testing.T) {
 	t.Parallel()
 
@@ -322,8 +322,8 @@ func TestArtistFields(t *testing.T) {
 	assert.Equal(t, 2, artist.LeafCount)
 }
 
-// TestAllTrackFields covers what a listed track carries without anything hoisted onto the
-// listing: its file, number, disc, album, artist, year and length.
+// TestAllTrackFields covers what a listed track has without anything hoisted onto the listing:
+// its file, number, disc, album, artist, year and length.
 func TestAllTrackFields(t *testing.T) {
 	t.Parallel()
 
@@ -369,9 +369,9 @@ func TestSectionPagesIgnoredPaging(t *testing.T) {
 	}
 }
 
-// TestSectionPageRefusals covers pages that start before the first item or hold none being
-// refused before any request. Some servers read a page of none as no limit, which is slow on a
-// large library.
+// TestSectionPageRefusals covers pages that start before the first item or have a size below 1
+// being refused before any request. Some servers read a page of none as no limit, which is slow
+// on a large library.
 func TestSectionPageRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -383,7 +383,7 @@ func TestSectionPageRefusals(t *testing.T) {
 		name string
 		// start is how many items come before the page.
 		start int
-		// size is the most items the page holds.
+		// size is the most items the page has.
 		size int
 	}{
 		{name: "before the first", start: -1, size: 1},

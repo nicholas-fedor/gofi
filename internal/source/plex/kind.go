@@ -16,8 +16,8 @@ import (
 )
 
 // Kind signs in to Plex servers through plex.tv for the accounts manager and the source commands.
-// The user approves gofi on plex.tv, which lists it among the account's devices. So no password
-// reaches gofi. Then the user chooses one of the account's servers.
+// The user approves gofi on plex.tv, which lists it among the account's devices, and gofi never
+// receives a password. Then the user chooses one of the account's servers.
 type Kind struct {
 	// TV is plex.tv's address, such as [tv.DefaultTV].
 	TV string
@@ -116,7 +116,7 @@ func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 //
 // Returns:
 //   - source.Connection: the server's source, failing with [accounts.ErrMissingDetails], a bad
-//     address or a token the store does not hold when it could not be built.
+//     address or a token missing from the store when it could not be built.
 func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
@@ -212,7 +212,7 @@ func (Kind) Ready(context.Context) error {
 //
 // Parameters:
 //   - acct: the account.
-//   - _: what the edit gives, which names nothing to change.
+//   - _: what the edit gives, which is not read.
 //
 // Returns:
 //   - accounts.Account: the account.
@@ -221,7 +221,7 @@ func (Kind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, 
 	return *acct, nil
 }
 
-// Summary describes a Plex server by its user and the address gofi reaches it at.
+// Summary describes a Plex server by its user and its address.
 //
 // Parameters:
 //   - acct: the account.

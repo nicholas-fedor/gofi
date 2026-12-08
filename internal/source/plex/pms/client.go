@@ -40,9 +40,9 @@ const (
 
 // The schemes of the addresses gofi talks to.
 const (
-	// SchemeHTTP is plain http, which carries a token only to a private network address.
+	// SchemeHTTP is plain http, over which a token is sent only to a private network address.
 	SchemeHTTP = "http"
-	// SchemeHTTPS is https, which carries a token anywhere.
+	// SchemeHTTPS is https, over which a token is sent anywhere.
 	SchemeHTTPS = "https"
 )
 
@@ -57,9 +57,9 @@ var (
 	ErrNotFound = errors.New("not found on Plex")
 	// ErrBadResponse is returned for a response that is not what Plex sends.
 	ErrBadResponse = errors.New("not a Plex response")
-	// ErrInsecure is returned before a request would carry a token over plain http to an
+	// ErrInsecure is returned before a request would send a token over plain http to an
 	// address that is not a private, loopback or link-local IP address. It matches
-	// [source.ErrSignIn], since a new sign-in finds an address that may carry the token.
+	// [source.ErrSignIn], since a new sign-in finds an address the token may be sent to.
 	ErrInsecure = signin.Failure(
 		"gofi sends a Plex token only over https, or over http to a private network address", source.ErrSignIn,
 	)
@@ -133,9 +133,9 @@ func exchange(client *http.Client, req *http.Request) (*http.Response, error) {
 }
 
 // newRequest builds a request with gofi's identity and the token in its headers, asking for
-// JSON. The token goes in a header, so errors that name the path carry no credentials. It goes
-// over https to any address, and over plain http only to a private, loopback or link-local IP
-// address.
+// JSON. The token goes in a header, so errors that name the path have no credentials in them.
+// It goes over https to any address, and over plain http only to a private, loopback or
+// link-local IP address.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -198,8 +198,8 @@ func GetJSON(
 	return nil
 }
 
-// secure reports whether a token may travel to target. It may travel over https anywhere. Over
-// plain http it may travel only to a private, loopback or link-local IP address, as Plex's own
+// secure reports whether a token may be sent to a URL. It may be sent over https anywhere. Over
+// plain http it may be sent only to a private, loopback or link-local IP address, as Plex's own
 // clients do with Secure connections set to Preferred. A host name over http is refused,
 // because it could resolve to any address.
 //
@@ -207,7 +207,7 @@ func GetJSON(
 //   - target: the URL.
 //
 // Returns:
-//   - bool: whether the token may travel to it.
+//   - bool: whether the token may be sent to it.
 func secure(target *url.URL) bool {
 	switch target.Scheme {
 	case SchemeHTTPS:

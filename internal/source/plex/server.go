@@ -32,7 +32,7 @@ type server struct {
 	// failedAt is when the last renewal failed, or the zero time.
 	failedAt time.Time
 	// failure is the last renewal's failure, or nil. Refresh reports it again during the cooldown,
-	// and for good once gofi's sign-in is revoked.
+	// and on every later call once gofi's sign-in is revoked.
 	failure error
 	// creds keeps renewed tokens.
 	creds secrets.Store
@@ -44,7 +44,7 @@ type server struct {
 	stored *pms.MediaServer
 	// server is the server with the token in use, a transient one once traded, or nil before.
 	server *pms.MediaServer
-	// tokens holds one slot, taken while a call reads or changes stored, server, refreshedAt,
+	// tokens has one slot, taken while a call reads or changes stored, server, refreshedAt,
 	// failure, failedAt and noTransient. A waiting caller can give up when its context ends.
 	tokens chan struct{}
 	// ratingKeys maps the part keys saved as the Refs of the tracks reported to their rating keys,
@@ -194,7 +194,7 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 	return accounts.KindPlex, nil
 }
 
-// Forget drops the music sections the server keeps, so its next listings ask for them again.
+// Forget drops the music sections the server keeps. Its next listing requests them again.
 func (s *server) Forget() {
 	s.sections.Forget()
 }
@@ -237,7 +237,7 @@ func (s *server) Marker(ctx context.Context) (string, error) {
 // Orders returns the orders the server lists in beyond the album orders every server offers:
 // every album order but the random one the other way, artists by name or by when it added them,
 // and every track order, each either way, through the sort media query. Each library runs the
-// order, and the libraries keep their own order.
+// order, and the libraries come in the server's order.
 //
 // Returns:
 //   - source.Orders: the orders.

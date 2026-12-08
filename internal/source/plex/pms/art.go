@@ -20,8 +20,9 @@ import (
 const anyKey = "{key}"
 
 // Thumb downloads an item's thumbnail, such as an album's cover, as the server stores it. It
-// reads the image whole so it outlives ctx. It asks for the item's own thumb path, which needs
-// no timestamp. The token goes in a header like every other call.
+// reads the whole image before it returns, and the image is usable after the context ends. It
+// requests the item's own thumb path, which needs no timestamp. The token goes in a header like
+// every other call.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -42,10 +43,11 @@ func (s *MediaServer) Thumb(ctx context.Context, ratingKey string) (httpx.Image,
 
 // Image downloads the image at a server path a listing gave, such as a playlist's composite
 // /playlists/12/composite/1700000000 or its poster /library/metadata/12/thumb/1700000000. It
-// reads the image whole so it outlives ctx. Only three forms are accepted, so a path cannot
-// reach anything else on the server: /playlists/<key>/composite/<version>,
+// reads the whole image before it returns, and the image is usable after the context ends. Only
+// three forms are accepted: /playlists/<key>/composite/<version>,
 // /library/metadata/<key>/thumb/<version> and /library/metadata/<key>/composite/<version>, where
-// the key and the version are digits. The token goes in a header like every other call.
+// the key and the version are digits. With that limit, a listing's path cannot make gofi request
+// anything else on the server. The token goes in a header like every other call.
 //
 // Parameters:
 //   - ctx: bounds the call.

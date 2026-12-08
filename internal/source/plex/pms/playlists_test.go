@@ -75,7 +75,7 @@ func TestPlaylistsSorted(t *testing.T) {
 }
 
 // TestPlaylistItems covers a playlist's entries in playlist order, page by page. The entries
-// come with their files as listings carry them. It also covers an empty playlist.
+// come with their files in the form listings give them. It also covers an empty playlist.
 func TestPlaylistItems(t *testing.T) {
 	t.Parallel()
 
@@ -191,9 +191,9 @@ func playReports(t *testing.T) (*MediaServer, func() []string) {
 	}
 }
 
-// TestTimeline covers the timeline reports, playing and stopped. Each names the track and its
-// length with the position at the start, so the server counts no play of its own. The token
-// goes only in a header.
+// TestTimeline covers the timeline reports, playing and stopped. Each identifies the track and
+// gives its length, with the position at the start. At that position the server counts no play
+// of its own. The token goes only in a header.
 func TestTimeline(t *testing.T) {
 	t.Parallel()
 

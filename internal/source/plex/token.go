@@ -104,8 +104,8 @@ func (s *server) trade(ctx context.Context, server *pms.MediaServer) (*pms.Media
 	return transient, nil
 }
 
-// failing reports whether the last renewal's failure still stands: for good once gofi's sign-in
-// is revoked, and otherwise during the cooldown. The caller holds the tokens slot.
+// failing reports whether the last renewal's failure still stands. It always stands once gofi's
+// sign-in is revoked, and otherwise during the cooldown. The caller holds the tokens slot.
 //
 // Returns:
 //   - bool: whether Refresh reports the failure again without asking anyone.
@@ -144,7 +144,7 @@ func (s *server) retrade(ctx context.Context) (*pms.MediaServer, bool) {
 //   - ctx: bounds the wait.
 //
 // Returns:
-//   - error: the context's end, when the slot stayed taken.
+//   - error: the context's end, when the slot was not free before then.
 func (s *server) lock(ctx context.Context) error {
 	select {
 	case s.tokens <- struct{}{}:

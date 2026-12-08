@@ -22,7 +22,7 @@ const (
 )
 
 // TestServerShelves covers the genres and decades of the albums of both music libraries. A genre
-// both libraries carry is listed once, the genres by name and the decades newest first. A library
+// both libraries have is listed once, the genres by name and the decades newest first. A library
 // without albums offers none.
 func TestServerShelves(t *testing.T) {
 	t.Parallel()

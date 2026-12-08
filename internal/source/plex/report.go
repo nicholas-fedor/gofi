@@ -149,8 +149,8 @@ func (s *server) trackMetadata(ctx context.Context, track *catalog.Track) (pms.M
 
 // trackKey returns the rating key of a track. A track's Ref is its rating key, as Plex tracks are
 // listed. A Ref saved as the file's part key, as they were listed before, names no track Plex can
-// look up. So that track is found by its file among the tracks a search for its title turns up,
-// and its key is kept for the rest of the run.
+// look up. That track is found by its file among the tracks a search for its title turns up, and
+// its key is kept for the rest of the run.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.

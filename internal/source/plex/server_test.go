@@ -61,8 +61,8 @@ func fixture(t *testing.T, fake *plextest.Fake) (*store.Store, *secretstest.Memo
 }
 
 // serverCalls returns one of each call that browses or searches a Plex server, so token tests can
-// show that every kind renews the token the same way. The library the calls expect holds at
-// least one album in its first music library.
+// show that every kind renews the token the same way. The calls expect a server with at least
+// one album in its first music library.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -166,8 +166,8 @@ func TestServerWithoutTransientTokens(t *testing.T) {
 
 // TestServerRenewsServerTokenOnce covers the server refusing the stored token while many calls
 // run at once. They are album pages, an artist's albums, an album's tracks, a search and the
-// artist and track listings. gofi looks the server's current token up on plex.tv once for all
-// of them and keeps it. Every call carries on.
+// artist and track listings. gofi looks the server's current token up on plex.tv once for them
+// all and keeps it. Every call carries on.
 func TestServerRenewsServerTokenOnce(t *testing.T) {
 	t.Parallel()
 
@@ -326,9 +326,9 @@ func (o *offline) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // TestServerRefusesPublicHTTP covers a Plex source kept at plain http on a public address, which
-// fails closed. Every call reports [pms.ErrInsecure] and no request leaves gofi. So the token never
-// crosses the internet unencrypted. The failure asks for a new sign-in, which finds the
-// server an address that may carry the token.
+// fails closed. Every call reports [pms.ErrInsecure] and no request leaves gofi, which means the
+// token never crosses the internet unencrypted. The failure matches a sign-in failure, since a
+// new sign-in finds the server an address the token may be sent to.
 func TestServerRefusesPublicHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -367,14 +367,14 @@ func TestServerRefusesPublicHTTP(t *testing.T) {
 //   - An unreachable server.
 //   - A Plex server that refuses transient tokens and then the request itself.
 //
-// Every failure still carries the original error.
+// Every failure still wraps the original error.
 func TestServerSignIn(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		// connect connects to a server in the state the case covers.
 		connect func(t *testing.T) (secrets.Store, accounts.Account, *http.Client)
-		// want is the original failure every call carries.
+		// want is the original failure every call wraps.
 		want error
 		// name names the case.
 		name string

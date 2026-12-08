@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-// Hub is one group of search results, all of one type.
+// Hub is one group of search results of one type.
 type Hub struct {
 	// Type is the type of every result: [ItemArtist], [ItemAlbum] or [ItemTrack].
 	Type string
@@ -44,9 +44,9 @@ type searchHub struct {
 	Directory []Metadata `json:"Directory"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 }
 
-// Metadata returns the items with the given rating keys in one request, such as tracks a
-// search returned without their files. Items the server does not have are left out. The rest
-// come in the server's order, so the caller matches them up by rating key.
+// Metadata looks items up by their rating keys in one request, such as tracks a search
+// returned without their files. Items the server does not have are left out. The rest come in
+// the server's order, and the caller matches them up by rating key.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -89,7 +89,7 @@ func (s *MediaServer) Metadata(ctx context.Context, ratingKeys []string) ([]Meta
 //
 // Parameters:
 //   - ctx: bounds the call.
-//   - query: what to look for. A blank query asks nothing.
+//   - query: what to look for. A blank query sends no request.
 //   - limit: the most results of each type, at least 1.
 //
 // Returns:
@@ -148,7 +148,7 @@ func musicHubs(hubs []searchHub, limit int) []Hub {
 	return kept
 }
 
-// isMusic reports whether a search group holds artists, albums or tracks.
+// isMusic reports whether the results of a search group are artists, albums or tracks.
 //
 // Parameters:
 //   - kind: the group's type.

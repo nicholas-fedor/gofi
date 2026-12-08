@@ -72,7 +72,7 @@ func (s *MediaServer) AlbumDecades(ctx context.Context, sectionKey string) ([]in
 	return decades, nil
 }
 
-// AlbumGenres returns the genres a music library's albums carry, through the library's genre
+// AlbumGenres returns the genres of a music library's albums, through the library's genre
 // filter. The library keys each genre with a tag ID of its own, which [MediaServer.Albums] looks up
 // by the genre's name.
 //
@@ -81,8 +81,8 @@ func (s *MediaServer) AlbumDecades(ctx context.Context, sectionKey string) ([]in
 //   - sectionKey: the library's key.
 //
 // Returns:
-//   - []string: the genres' names, in the server's order. A choice without a name or a value is
-//     left out.
+//   - []string: the genres' names, in the server's order. A choice that lacks a name or a value
+//     is left out.
 //   - error: an error before any request for a key that is not all digits, or the call failure.
 func (s *MediaServer) AlbumGenres(ctx context.Context, sectionKey string) ([]string, error) {
 	choices, err := s.filterChoices(ctx, sectionKey, genreFilter)
@@ -110,7 +110,7 @@ func (s *MediaServer) AlbumGenres(ctx context.Context, sectionKey string) ([]str
 //   - name: the genre's name, as [MediaServer.AlbumGenres] lists it.
 //
 // Returns:
-//   - string: the tag ID, or "" when none of the library's albums carries the genre.
+//   - string: the tag ID, or "" when none of the library's albums has the genre.
 //   - error: an error before any request for a key that is not all digits, or the call failure.
 func (s *MediaServer) genreValue(ctx context.Context, sectionKey, name string) (string, error) {
 	choices, err := s.filterChoices(ctx, sectionKey, genreFilter)
@@ -129,7 +129,7 @@ func (s *MediaServer) genreValue(ctx context.Context, sectionKey, name string) (
 
 // filterChoices returns the choices of one filter of a music library's albums, such as its
 // genres. The library lists them at the path named for the filter. The album type in the query
-// keeps them to the choices its albums carry, rather than its artists.
+// limits them to the choices of the library's albums, which excludes those of its artists.
 //
 // Parameters:
 //   - ctx: bounds the call.

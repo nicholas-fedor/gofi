@@ -47,11 +47,11 @@ type Section struct {
 
 // Media is one encoding of a track.
 type Media struct {
-	// AudioCodec is the encoding's codec, such as flac, or "".
+	// AudioCodec is the encoding's codec, such as "flac", or "".
 	AudioCodec string `json:"audioCodec"`
 	// Part lists the files of the encoding.
 	Part []Part `json:"Part"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-	// Bitrate is the encoding's bitrate in kilobits per second, or 0. Listings carry it.
+	// Bitrate is the encoding's bitrate in kilobits per second, or 0. Listings include it.
 	Bitrate int `json:"bitrate"`
 }
 
@@ -59,10 +59,10 @@ type Media struct {
 type Part struct {
 	// Key is the path that streams the file.
 	Key string `json:"key"`
-	// Container is the file format, such as flac.
+	// Container is the file format, such as "flac".
 	Container string `json:"container"`
 	// Stream lists the file's streams. The server lists them for an item's own metadata, and
-	// usually not in listings.
+	// may leave them out of listings.
 	Stream []Stream `json:"Stream"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Size is the file size in bytes.
 	Size int64 `json:"size"`
@@ -70,7 +70,7 @@ type Part struct {
 
 // Stream is one stream of a file.
 type Stream struct {
-	// Codec is the stream's codec, such as flac, or "".
+	// Codec is the stream's codec, such as "flac", or "".
 	Codec string `json:"codec"`
 	// StreamType is the kind of stream, where 2 is audio and 4 is lyrics.
 	StreamType int `json:"streamType"`
@@ -129,7 +129,7 @@ const (
 //
 // Parameters:
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because every
-//     request carries the token in its headers.
+//     request has the token in its headers.
 //   - rawURL: the connection's address.
 //   - clientID: the stable client identifier.
 //   - token: the server's access token.
@@ -152,7 +152,7 @@ func NewMediaServer(client *http.Client, rawURL, clientID string, token secrets.
 // token in a header and never in the URL.
 //
 // Parameters:
-//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - ctx: bounds the whole stream, so it must not end before the read does.
 //   - partKey: the part key, such as /library/parts/7/1700000000/file.flac.
 //   - first: the first byte.
 //   - last: the last byte, or a negative number for the end of the file.
@@ -225,7 +225,7 @@ func (s *MediaServer) MusicSections(ctx context.Context) ([]Section, error) {
 // Stream opens a track's file as it is stored on the server.
 //
 // Parameters:
-//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - ctx: bounds the whole stream, so it must not end before the read does.
 //   - partKey: the part's key, such as /library/parts/12/1700000000/file.flac.
 //
 // Returns:

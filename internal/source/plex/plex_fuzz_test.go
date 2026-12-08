@@ -21,16 +21,16 @@ import (
 
 // Fuzz limits.
 const (
-	// maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
-	// keeps each run fast.
+	// maxFuzzBody is the largest response body the fuzz target reads. Every seed fits in it, and
+	// each run is still fast.
 	maxFuzzBody = 1 << 16
 	// fuzzHubLimit is the most results of each search group the fuzz target keeps.
 	fuzzHubLimit = 3
 )
 
 // FuzzDecodeListing feeds arbitrary bytes, as any server can send, to the decoder of a server
-// response. A server answers them both to a listing and to a search, so the client decodes them
-// as it decodes every response, within the same limits.
+// response. A server returns them both to a listing and to a search. The client decodes them as
+// it decodes every response, within the same limits.
 // Then it turns the items into gofi's artists, albums, playlists and tracks as the server does.
 // It checks that:
 //   - Every listed item has a rating key.
@@ -160,7 +160,7 @@ func checkTrack(t *testing.T, track *catalog.Track) {
 	}
 }
 
-// plausibleGain reports whether gain data holds only values [audio.NewGain] keeps: a known
+// plausibleGain reports whether gain data has only values [audio.NewGain] keeps: a known
 // gain within 50 dB either way, a known peak above 0 and at most 10, and zero for the rest.
 //
 // Parameters:

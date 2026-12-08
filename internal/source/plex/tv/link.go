@@ -18,7 +18,7 @@ import (
 )
 
 // pinLink is a plex.tv sign-in. It holds the PIN waiting for the user to approve it, then the
-// account token it brings. Only the link holds that token until a server is added or the link
+// account token it brings. Only the link has that token until a server is added or the link
 // is dropped.
 // It is safe for concurrent use.
 type pinLink struct {
@@ -72,7 +72,7 @@ var (
 // Parameters:
 //   - ctx: bounds the call.
 //   - client: the HTTP client.
-//   - base: plex.tv's address, usually [DefaultTV].
+//   - base: plex.tv's address, such as [DefaultTV].
 //   - clientID: the client identifier, which names gofi among the account's devices.
 //   - kind: the kind of code.
 //
@@ -111,7 +111,7 @@ func (l *pinLink) code() string {
 	return l.pin.Code
 }
 
-// expiresIn returns how long the PIN stays valid after plex.tv made it.
+// expiresIn returns how long the PIN is valid after plex.tv made it.
 //
 // Returns:
 //   - [time.Duration]: the time, or zero when plex.tv did not say or gave a negative time or one
@@ -173,7 +173,7 @@ func (l *pinLink) reach(
 	return acct, fields, nil
 }
 
-// servers lists the Plex Media servers the approved account can reach.
+// servers lists the Plex Media Servers the approved account has access to.
 //
 // Parameters:
 //   - ctx: bounds the call.

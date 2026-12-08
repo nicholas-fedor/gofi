@@ -17,17 +17,17 @@ import (
 
 // Albums returns one page of the albums of every music library, in the order query.Sort
 // names, one of [AlbumSorts]. Each library's albums come in that order. The libraries come in
-// the server's order, and every page walks them afresh. So the order holds within each library
-// but not across them. When query.Artist is set, the page holds that artist's albums. One call
-// returns them whole and in the server's own order, so gofi sorts them itself. Otherwise a genre
-// or a decade keeps the listing to its albums, in the same order. A random listing holds one
-// sample drawn from every library. Each library gives up to a page of random albums, and a page
-// of them is kept after they are shuffled together.
+// the server's order, and every page walks them afresh. The albums are in order within each
+// library but not across the libraries. When query.Artist is set, the page lists that artist's
+// albums. One call returns them whole and in the server's own order, so gofi sorts them itself.
+// Otherwise a genre or a decade keeps the listing to its albums, in the same order. A random
+// listing is one sample drawn from every library. Each library gives up to a page of random
+// albums, and a page of them is kept after they are shuffled together.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
 //   - query: the page, whose Artist is an artist's rating key, or "" for every album. Its Genre
-//     names a genre as the server's genre listing names it.
+//     is a genre as the server's genre listing names it.
 //
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, and how many the libraries hold together, how
@@ -63,8 +63,8 @@ func (s *server) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 // AlbumTracks returns an album's tracks in the server's order, which is by disc and then by
 // track. Each track's Ref is its rating key, and tracks without a file are left out. Each
 // track's AlbumRef is album, also for a track the server lists without its album's rating key.
-// The listing carries no streams, so the tracks' own metadata is looked up in one more call.
-// That call gives each track its bit depth, sample rate and gain data.
+// The listing has no streams. The tracks' own metadata is looked up in one more call, which
+// gives each track its bit depth, sample rate and gain data.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
@@ -98,10 +98,10 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 // one hubs search. The tracks it returns without their files are looked up together in one
 // more call, and tracks still without a file are left out.
 //
-// The hubs search finds every kind in the one call and takes no kind to narrow it. So a search
-// of artists or of albums sends the hubs search alone and finds no tracks, and its caller keeps
-// the one kind. A search of playlists sends no request, since gofi shows no Plex playlists among
-// the matches.
+// The hubs search finds every kind in the one call and takes no kind to narrow it. A search of
+// artists or of albums sends the hubs search alone and finds no tracks, and its caller keeps the
+// one kind. A search of playlists sends no request, since gofi shows no Plex playlists among the
+// matches.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
@@ -305,7 +305,7 @@ func (s *server) track(track *pms.Metadata) (catalog.Track, bool) {
 // plexGain returns the gain data of a track's first file, from the server's loudness analysis
 // on its audio stream. It holds the track and album peaks and the track and album gains in dB
 // to -18 LUFS, the ReplayGain reference. The server lists streams for a track's own metadata
-// and not in listings. So a track has gain data once its own metadata filled in its files, as
+// and not in listings. A track has gain data once its own metadata filled in its files, as
 // album tracks and search results do.
 //
 // Parameters:
@@ -327,9 +327,9 @@ func plexGain(track *pms.Metadata) audio.Gain {
 
 // plexFormat returns how a track's first file is encoded. The codec is the one its encoding
 // names, or else its audio stream's or its container. The bit depth and sample rate are its
-// audio stream's. The bitrate is the encoding's, or else its audio stream's. Listings carry the
-// encoding's codec and bitrate but no streams. So the bit depth and sample rate are 0 for a
-// track whose own metadata did not fill in its files, such as one of a page of every track.
+// audio stream's. The bitrate is the encoding's, or else its audio stream's. Listings have the
+// encoding's codec and bitrate but no streams. The bit depth and sample rate are 0 for a track
+// whose own metadata did not fill in its files, such as one of a page of every track.
 //
 // Parameters:
 //   - track: the track.

@@ -31,7 +31,7 @@ func TestThumb(t *testing.T) {
 }
 
 // TestThumbFailures covers a key that is not a Plex key, which sends no request. It also covers
-// a refused token and a server that answers with a document in place of the image.
+// a refused token and a server that returns a document in place of the image.
 func TestThumbFailures(t *testing.T) {
 	t.Parallel()
 
@@ -62,8 +62,9 @@ func TestImage(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestImageSegments covers the server paths Image accepts and the ones it refuses before any
-// request. So a path from a listing cannot reach anything else on the server.
+// TestImageSegments covers the paths that Image accepts and the ones it refuses before any
+// request. The refusals show that a path from a listing cannot make gofi request anything else
+// on the server.
 func TestImageSegments(t *testing.T) {
 	t.Parallel()
 

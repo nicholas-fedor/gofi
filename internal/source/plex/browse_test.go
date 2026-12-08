@@ -138,8 +138,8 @@ func TestServerAlbums(t *testing.T) {
 }
 
 // TestServerAlbumsCarryKey covers an album becoming a listed album with the source key and its
-// rating key as its ref. It carries the details the listing gives, including its first genre
-// and when the server added it.
+// rating key as its ref. It has the details the listing gives, including its first genre and
+// when the server added it.
 func TestServerAlbumsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -180,11 +180,11 @@ func sortsAt(t *testing.T, count *counter, path string) []string {
 	return sorts
 }
 
-// TestServerAlbumsSorted covers every order of the walk across two music libraries. It checks
+// TestServerAlbumsSorted covers each order of the walk across two music libraries. It checks
 // the sort each library is asked for. It checks each library's albums in that order, the first
-// library's before the second's. Album 3-10 sorts by name before Album 3-2. Every album shares
-// a year, so the year order falls back on names. The fake's play counts are each album's number
-// modulo 3.
+// library's before the second's. Album 3-10 sorts by name before Album 3-2. Since every album
+// shares a year, the year order sorts them by name. The fake's play counts are each album's
+// number modulo 3.
 func TestServerAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -229,10 +229,10 @@ func TestServerAlbumsSorted(t *testing.T) {
 	}
 }
 
-// TestServerArtistAlbumsSorted covers every order of one artist's albums. One children call
+// TestServerArtistAlbumsSorted covers each order of one artist's albums. One children call
 // returns them in the server's order, and gofi sorts them itself with no library listing. The
-// most played order puts Album 3-11, played twice, before Album 3-10, played once. A random order holds one
-// sample of the artist's albums, counting only itself.
+// most played order puts Album 3-11, played twice, before Album 3-10, played once. A random
+// order is one sample of the artist's albums, whose total is its own size.
 func TestServerArtistAlbumsSorted(t *testing.T) {
 	t.Parallel()
 
@@ -426,7 +426,8 @@ func TestServerBrowseFailures(t *testing.T) {
 	}
 }
 
-// TestServerAlbumTracks covers an album's tracks. Each is keyed by its part key and carries:
+// TestServerAlbumTracks covers an album's tracks. Each has:
+//   - Its rating key as its ref.
 //   - The source key.
 //   - The album's hoisted details and rating key.
 //   - Its disc and track numbers.
@@ -501,7 +502,7 @@ func TestServerServerTrack(t *testing.T) {
 }
 
 // TestServerSearch covers the hubs search:
-//   - Artists, albums and tracks found that carry the source key.
+//   - The artists, albums and tracks found, each with the source key.
 //   - The tracks it returns without files getting them in one batch call, along with the
 //     streams that give their bit depth, sample rate and gain data.
 //   - The limit.

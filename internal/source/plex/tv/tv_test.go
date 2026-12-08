@@ -134,8 +134,8 @@ func TestSignIn(t *testing.T) {
 	assertIdentity(t, sent.requests)
 }
 
-// TestLinkPIN covers a sign-in with a short code to enter at the link page, which says how long
-// it stays valid.
+// TestLinkPIN covers a sign-in with a short code to enter at the link page, and how long the
+// code is valid.
 func TestLinkPIN(t *testing.T) {
 	t.Parallel()
 
@@ -159,7 +159,7 @@ func TestNewTVBadBase(t *testing.T) {
 	require.ErrorIs(t, err, pms.ErrBadResponse)
 }
 
-// TestFlexBool covers every form Plex sends a flag in.
+// TestFlexBool covers the forms Plex sends a flag in, and values that are not flags.
 func TestFlexBool(t *testing.T) {
 	t.Parallel()
 
@@ -180,8 +180,8 @@ func TestFlexBool(t *testing.T) {
 const redirectRefusal = "refused a redirect that would take credentials to another server or to plain http"
 
 // TestRedirectsKeepTheToken covers the account token staying with plex.tv. A redirect of plex.tv
-// to another server reaches nothing and fails with a refusal naming both addresses. That holds
-// over plain http and from https to plain http.
+// to another server sends nothing there and fails with a refusal that gives both addresses. That
+// holds over plain http and from https to plain http.
 func TestRedirectsKeepTheToken(t *testing.T) {
 	t.Parallel()
 
@@ -204,9 +204,9 @@ func TestRedirectsKeepTheToken(t *testing.T) {
 	}
 }
 
-// TestTokenStaysOffPublicHTTP covers plex.tv requests refusing to carry a token over plain http
-// to a public address or a host name. The refusal comes before anything is sent. Requests
-// without a token, such as a new PIN, go anywhere.
+// TestTokenStaysOffPublicHTTP covers the refusal of a plex.tv request that would send a token
+// over plain http to a public address or a host name. The refusal comes before anything is sent.
+// Requests without a token, such as a new PIN, go anywhere.
 func TestTokenStaysOffPublicHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -244,7 +244,7 @@ func TestPlexErrorsStatus(t *testing.T) {
 
 // TestChoose covers picking the server to add:
 //   - The only one with no name.
-//   - The named one in any case, shared or owned.
+//   - The one with the name asked for, in any letter case, shared or owned.
 //   - Refusing an account with none.
 //   - Refusing several with no name, naming the servers.
 //   - Refusing a name no server has, naming the servers.
@@ -300,9 +300,9 @@ func TestChoose(t *testing.T) {
 	}
 }
 
-// TestSeveralServersCategory covers an account with several servers falling in the category the
-// frontends word it by, with the message it has always had, and a revoked sign-in matching a
-// sign-in failure.
+// TestSeveralServersCategory covers the error for an account with several servers matching the
+// category the frontends word it by, with its message unchanged, and a revoked sign-in matching
+// a sign-in failure.
 func TestSeveralServersCategory(t *testing.T) {
 	t.Parallel()
 
@@ -311,8 +311,8 @@ func TestSeveralServersCategory(t *testing.T) {
 	require.ErrorIs(t, ErrSignedOut, source.ErrSignIn)
 }
 
-// TestServerChoices covers offering the servers the account owns, and every server when it owns
-// none.
+// TestServerChoices covers offering the account's own servers, and every server when none is
+// its own.
 func TestServerChoices(t *testing.T) {
 	t.Parallel()
 

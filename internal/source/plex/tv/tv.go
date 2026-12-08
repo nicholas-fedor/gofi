@@ -34,12 +34,12 @@ type TV struct {
 
 // pinCode is a sign-in code waiting for the user to approve it.
 type pinCode struct {
-	// Code is what the user's link carries, or what the user enters at [LinkPage].
+	// Code is the code in the user's link, or the one the user enters at [LinkPage].
 	Code string `json:"code"`
 	// ID identifies the PIN for polling.
 	ID int64 `json:"id"`
-	// ExpiresIn is how many seconds the PIN stays valid after plex.tv made it, or 0 when
-	// plex.tv does not say.
+	// ExpiresIn is how many seconds the PIN is valid after plex.tv made it, or 0 when plex.tv
+	// does not say.
 	ExpiresIn int `json:"expiresIn"`
 }
 
@@ -55,7 +55,7 @@ type Resource struct {
 	AccessToken string `json:"accessToken"`
 	// Connections lists the addresses the server may be reached at.
 	Connections []Connection `json:"connections"`
-	// Owned reports whether the account owns the server.
+	// Owned reports whether the server is the account's own, as distinct from one shared with it.
 	Owned flexBool `json:"owned"`
 	// HTTPSRequired reports a server whose Secure connections setting is Required, which
 	// refuses plain http on every network.
@@ -65,7 +65,7 @@ type Resource struct {
 // Connection is one address of a server.
 type Connection struct {
 	// URI is the address, such as https://10-0-0-5.abc.plex.direct:32400. Its scheme, not
-	// Protocol, decides whether the token may travel to it.
+	// Protocol, decides whether the token may be sent to it.
 	URI string `json:"uri"`
 	// Protocol is http or https.
 	Protocol string `json:"protocol"`
@@ -125,8 +125,8 @@ var errSeveralServers = signin.Failure("the Plex account has several servers", s
 //
 // Parameters:
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because requests
-//     carry the account token or a PIN's code.
-//   - base: plex.tv's address, usually [DefaultTV].
+//     include the account token or a PIN's code.
+//   - base: plex.tv's address, such as [DefaultTV].
 //   - clientID: the stable client identifier, which names gofi among the account's devices.
 //
 // Returns:
@@ -141,7 +141,7 @@ func NewTV(client *http.Client, base, clientID string) (*TV, error) {
 	return &TV{http: httpx.Guard(client), base: parsed, id: pms.Identity{ClientID: clientID}}, nil
 }
 
-// Servers lists the Plex Media Servers the account can reach.
+// Servers lists the Plex Media Servers the account has access to.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -218,15 +218,15 @@ func (t *TV) claim(ctx context.Context, pin pinCode) (secrets.Secret, error) {
 	return secrets.New(*result.AuthToken), nil
 }
 
-// createPIN starts a sign-in with a kind of code: the long one a link carries, or the short one
-// to enter at [LinkPage].
+// createPIN starts a sign-in with a kind of code: the long one the user approves through a link,
+// or the short one to enter at [LinkPage].
 //
 // Parameters:
 //   - ctx: bounds the call.
 //   - kind: the kind of code.
 //
 // Returns:
-//   - PIN: the PIN to show the user, with how long it stays valid.
+//   - PIN: the PIN to show the user, with how long it is valid.
 //   - error: the call failure.
 func (t *TV) createPIN(ctx context.Context, kind codeKind) (pinCode, error) {
 	target := t.base.JoinPath("api", "v2", "pins")
@@ -314,9 +314,9 @@ func choose(servers []Resource, name string) (Resource, error) {
 	}
 }
 
-// offerable returns the servers to offer the user after a sign-in: the ones the account owns,
-// since servers shared with the account list beside its own. When the account owns none, it
-// offers every server.
+// offerable returns the servers to offer the user after a sign-in. They are the account's own,
+// since servers shared with the account are listed beside them. When none is the account's own,
+// it offers every server.
 //
 // Parameters:
 //   - servers: the account's servers, as plex.tv lists them.

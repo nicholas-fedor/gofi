@@ -18,7 +18,7 @@ import (
 //   - A batch below 1 sending one key a request.
 //   - No keys sending no request.
 //
-// The token travels in the headers, since the fake refuses one in the URL.
+// The token is sent in the headers, since the fake refuses one in the URL.
 func TestServerLookupMedia(t *testing.T) {
 	t.Parallel()
 
@@ -49,8 +49,8 @@ func TestServerLookupMedia(t *testing.T) {
 }
 
 // TestServerFillStreams covers each track taking the files of its own metadata, matched by rating
-// key rather than by place. So the track the server lacks between two it has keeps the files it
-// was listed with. The one after it gets its own gain data.
+// key rather than by place. The track the server lacks between two it has keeps the files it was
+// listed with. The one after it gets its own gain data.
 func TestServerFillStreams(t *testing.T) {
 	t.Parallel()
 

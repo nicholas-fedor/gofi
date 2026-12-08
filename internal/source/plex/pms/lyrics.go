@@ -17,8 +17,8 @@ import (
 const (
 	// maxLyrics is the most of a lyrics stream a fetch reads. Lyrics run to a few kilobytes.
 	maxLyrics = 1 << 20
-	// plainExtension is the extension a lyrics stream is fetched with when its codec names no
-	// extension that can go in a path.
+	// plainExtension is the extension a lyrics stream is fetched with when its codec is empty or
+	// cannot go in a path.
 	plainExtension = "txt"
 )
 
@@ -43,8 +43,8 @@ func (m *Metadata) LyricStream() (Stream, bool) {
 }
 
 // LyricsText fetches the text of a lyrics stream, up to 1 MiB of it, from
-// /library/streams/<id>.<ext>, where the extension is the stream's codec, such as lrc. The text
-// is LRC or plain lyrics.
+// /library/streams/<id>.<ext>, where the extension is the stream's codec, such as "lrc". The
+// text is LRC or plain lyrics.
 //
 // Parameters:
 //   - ctx: bounds the request and the read.

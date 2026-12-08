@@ -26,7 +26,7 @@ import (
 func TestServerListings(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each page asked of a server whose libraries hold three and two albums: two
+	// tests lists each page asked of a server whose libraries have three and two albums: two
 	// artists and six tracks in the first, one artist and four tracks in the second.
 	tests := []struct {
 		// list asks the server for the page and returns the Refs on it and the listing's total.
@@ -35,7 +35,7 @@ func TestServerListings(t *testing.T) {
 		wantErr error
 		// name names the case.
 		name string
-		// itemType is the item type every library listing asks for.
+		// itemType is the item type each library listing requests.
 		itemType string
 		// want are the Refs on the page.
 		want []string
@@ -146,11 +146,10 @@ func TestServerSectionsKept(t *testing.T) {
 	assert.Equal(t, 2, count.calls(plexSections), "forgotten libraries are listed again")
 }
 
-// TestServerListingsCarryKey covers a listed artist and a listed track carrying the source key.
+// TestServerListingsCarryKey covers a listed artist and a listed track having the source key.
 // The artist has its rating key as its ref, which selects its albums, and no album count. The
-// track has its file's part key as its ref. It carries its own album and the album's rating
-// key, artist and year. It also carries its disc and track numbers and the codec its encoding
-// names.
+// track has its rating key as its ref. It has its own album and the album's rating key, artist
+// and year. It also has its disc and track numbers and the codec its encoding names.
 func TestServerListingsCarryKey(t *testing.T) {
 	t.Parallel()
 
@@ -176,7 +175,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 }
 
 // TestServerTrackOrders covers the tracks of a library listed in another order and that order run
-// the other way, each library in the order asked, and an order that names nothing refused.
+// the other way, each library in the order asked, and a value that is not a track order refused.
 func TestServerTrackOrders(t *testing.T) {
 	t.Parallel()
 

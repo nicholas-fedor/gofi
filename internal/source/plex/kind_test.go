@@ -59,7 +59,7 @@ func openManager(
 	return accts, db, enlisted
 }
 
-// noInputs returns the inputs of a sign-in that names no server.
+// noInputs returns the inputs of a sign-in without a server's name.
 //
 // Returns:
 //   - *signin.Inputs: the inputs.
@@ -136,8 +136,8 @@ func TestKindFlow(t *testing.T) {
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
-// TestKindLink covers a sign-in with a link to open, which the prompt carries. It also covers the
-// server a sign-in names, which must be on the account.
+// TestKindLink covers a sign-in whose prompt has a link to open. It also covers the server a
+// sign-in names, which must be on the account.
 func TestKindLink(t *testing.T) {
 	t.Parallel()
 
@@ -355,7 +355,7 @@ func methodNames(methods []signin.Method) []string {
 // TestKindDeclaration covers what a Plex server tells the frontends: a sign-in by linking, tracks
 // that are neither videos nor posted by users, an edit that renames and can link again, the page
 // its code is entered at, and the credential items a sign-in keeps, whose names must never change
-// so the stored tokens stay readable.
+// because gofi reads the stored tokens by them.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 

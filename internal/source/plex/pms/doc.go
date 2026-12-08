@@ -3,7 +3,7 @@
 
 // Package pms talks to a Plex Media Server: its API client and the values it sends.
 //
-// Every request introduces gofi by its client identifier. Tokens travel in the X-Plex-Token
-// header, never in URLs. They travel only over https or over plain http to a private network
-// address, so a token never crosses the internet unencrypted.
+// Every request introduces gofi by its client identifier. Tokens are sent in the X-Plex-Token
+// header, never in URLs. They are sent only over https or over plain http to a private network
+// address, which means a token never crosses the internet unencrypted.
 package pms

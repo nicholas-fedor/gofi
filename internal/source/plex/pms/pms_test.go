@@ -174,7 +174,8 @@ func TestStatusError(t *testing.T) {
 	require.ErrorIs(t, statusError(500), ErrBadResponse)
 }
 
-// TestTransient covers trading a token for a transient one that carries the same server.
+// TestTransient covers trading a token for a transient one, on a client with the same server
+// address.
 func TestTransient(t *testing.T) {
 	t.Parallel()
 

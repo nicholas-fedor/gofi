@@ -34,9 +34,9 @@ func TestServerLyrics(t *testing.T) {
 		name string
 		// ref and title are the track's.
 		ref, title string
-		// want is the lyrics Lyrics returns.
+		// want is what Lyrics returns.
 		want catalog.Lyrics
-		// streams is how many lyrics streams Lyrics fetches.
+		// streams is how many streams of lyrics the call fetches.
 		streams int
 	}{
 		{name: "lyrics", ref: "332", title: "Track 3-1-1", want: synced, streams: 1},

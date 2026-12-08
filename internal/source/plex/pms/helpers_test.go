@@ -122,8 +122,8 @@ func newFakeServer(t *testing.T, fake *plextest.Fake) *MediaServer {
 	return server
 }
 
-// cannedServer returns a server client for a server that answers every request with one status
-// and body, such as a server that ignores the paging.
+// cannedServer returns a server client for a server that returns one status and body for every
+// request, such as a server that ignores the paging.
 //
 // Parameters:
 //   - t: the test.

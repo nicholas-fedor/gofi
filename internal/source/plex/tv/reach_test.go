@@ -62,8 +62,8 @@ func identityServer(t *testing.T, machine string) string {
 }
 
 // TestReach covers:
-//   - The https relay winning over plain http on loopback while it answers.
-//   - The best answering connection winning over a better one that is down or an impostor,
+//   - The https relay chosen over plain http on loopback while it answers.
+//   - The best answering connection chosen over a better one that is down or an impostor,
 //     once the relay is gone.
 //   - Nothing answering.
 func TestReach(t *testing.T) {
@@ -107,11 +107,11 @@ func TestReach(t *testing.T) {
 	require.NotErrorIs(t, err, pms.ErrInsecure, "ftp is not plain http")
 }
 
-// TestReachSendsNoTokenOverPublicHTTP covers the token reaching only the connections that may
-// carry it: every https one and the private http one. It never reaches the public http ones,
-// the http relay or the http host name. For a server that requires https, it does not reach
-// private http either. Local https wins over everything, and the https relay wins over private
-// http. Private http wins once every https connection is down.
+// TestReachSendsNoTokenOverPublicHTTP covers the token being sent only over the connections
+// allowed to have it, which are every https one and the private http one. It is never sent to
+// the public http ones, the http relay or the http host name. For a server that requires https,
+// it is not sent to private http either. Local https is chosen over everything, and the https
+// relay over private http. Private http is chosen once every https connection is down.
 func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 	t.Parallel()
 
@@ -222,9 +222,9 @@ func TestReachSendsNoTokenOverPublicHTTP(t *testing.T) {
 }
 
 // TestCandidates covers the order and filtering of a server's connections as plex.tv lists
-// them, decoded from its resources format. Https comes first, with local before remote and the
-// relay last among them. Then comes private http for a server that allows it. Each rank keeps
-// plex.tv's order, and nothing else is listed.
+// them, decoded from its resources format. Connections over https come first, with local before
+// remote and the relay last among them. Then comes private http for a server that allows it.
+// Each rank keeps plex.tv's order. The other connections are left out.
 func TestCandidates(t *testing.T) {
 	t.Parallel()
 

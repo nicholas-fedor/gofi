@@ -16,8 +16,8 @@ import (
 )
 
 // Flow is a plex.tv sign-in under way. Its first step starts it and hands out the code. Its
-// second waits for the approval and offers the servers to choose from. Its third reaches the
-// chosen server.
+// second waits for the approval and offers the servers to choose from. Its third finds the best
+// address of the chosen server.
 type Flow struct {
 	// client sends the calls.
 	client *http.Client
@@ -136,7 +136,7 @@ func (f *Flow) Close() error {
 
 // Next takes the sign-in's next step. The first starts it and hands out the code. The second
 // waits for the approval and checks once every poll. Then it offers the servers to choose
-// from. The third reaches the server chosen.
+// from. The third finds the best address of the server chosen.
 //
 // Parameters:
 //   - ctx: bounds the step or the wait. The wait also ends when the code expires.
@@ -145,9 +145,9 @@ func (f *Flow) Close() error {
 //   - signin.Step: [signin.Prompt] with the code, [signin.Choose] with the servers' names, then
 //     [signin.Done] with what the sign-in found.
 //   - error: an error matching [signin.ErrCodeExpired] for a code that expired, [ErrNoServer], an
-//     error for an account that does not hold the source's server, [ErrUnreachable], the call
-//     failure, [signin.ErrNeedsUser] before a server was chosen, or [signin.ErrFlowDone] once the
-//     result was handed out.
+//     error for an account without the source's server, [ErrUnreachable], the call failure,
+//     [signin.ErrNeedsUser] before a server was chosen, or [signin.ErrFlowDone] once the result
+//     was handed out.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *Flow) Next(ctx context.Context) (signin.Step, error) {
@@ -170,7 +170,7 @@ func (f *Flow) Next(ctx context.Context) (signin.Step, error) {
 //
 // Returns:
 //   - signin.Step: [signin.Prompt] with the code, the page to approve it on, and how long it
-//     stays valid.
+//     is valid.
 //   - error: the call failure.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
@@ -187,16 +187,17 @@ func (f *Flow) begin(ctx context.Context) (signin.Step, error) {
 	}, nil
 }
 
-// offer returns the servers to offer: the one the source was added with, the one the sign-in
-// names, or the servers the account owns, and every server when it owns none.
+// offer returns the servers to offer. That is the one the source was added with, or else the one
+// the sign-in names. Otherwise it is the account's own servers, or every server when none is the
+// account's own.
 //
 // Parameters:
 //   - servers: the account's servers.
 //
 // Returns:
 //   - []Resource: the servers to offer, at least one.
-//   - error: an error for an account that does not hold the source's server, or [ErrNoServer]
-//     for an account with none or none of the name.
+//   - error: an error for an account without the source's server, or [ErrNoServer] for an
+//     account with none or none of the name.
 func (f *Flow) offer(servers []Resource) ([]Resource, error) {
 	switch {
 	case f.machine != "":
@@ -273,7 +274,7 @@ func (f *Flow) reach(ctx context.Context) (signin.Step, error) {
 
 // wait waits for the approval and offers the servers to choose from. It offers the one the
 // source was added with or the one the sign-in names. Otherwise it offers the account's own, or
-// every one when it owns none.
+// every one when none is the account's own.
 //
 // Parameters:
 //   - ctx: bounds the wait and the call.
@@ -281,7 +282,7 @@ func (f *Flow) reach(ctx context.Context) (signin.Step, error) {
 // Returns:
 //   - signin.Step: [signin.Choose] with the servers' names.
 //   - error: an error matching [signin.ErrCodeExpired] for a code that expired, [ErrNoServer], an
-//     error for an account that does not hold the source's server, or the call failure.
+//     error for an account without the source's server, or the call failure.
 //
 //nolint:ireturn // A flow hands out the steps of every type.
 func (f *Flow) wait(ctx context.Context) (signin.Step, error) {

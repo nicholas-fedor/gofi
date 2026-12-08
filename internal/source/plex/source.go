@@ -144,8 +144,8 @@ func (s *player) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	return stream, nil
 }
 
-// forget drops the file kept for a track's rating key once opening it found the file gone, so
-// the next open looks the track's file up again.
+// forget drops the file kept for a track's rating key once opening it found the file gone. The
+// next open looks the track's file up again.
 //
 // Parameters:
 //   - ref: the track's Ref.

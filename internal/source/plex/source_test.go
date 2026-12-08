@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/plex/pms"
 )
 
-// errDown stands in for a connector that cannot reach the server.
+// errDown is the failure of a connector that cannot connect to the server.
 var errDown = errors.New("down")
 
 // fakeConnector hands out a server with a stale token until refreshed.
@@ -44,7 +44,7 @@ type fakeConnector struct {
 //
 // Returns:
 //   - *Server: the server.
-//   - error: a stand-in for a connector that cannot reach the server, when failing.
+//   - error: the failure of a connector that cannot connect to the server, when failing.
 func (c *fakeConnector) Current(context.Context) (*pms.MediaServer, error) {
 	if c.fail {
 		return nil, errDown
@@ -61,7 +61,7 @@ func (c *fakeConnector) Current(context.Context) (*pms.MediaServer, error) {
 //
 // Returns:
 //   - *Server: the fresh server.
-//   - error: a stand-in for a connector that cannot reach the server, when failing.
+//   - error: the failure of a connector that cannot connect to the server, when failing.
 func (c *fakeConnector) Refresh(context.Context) (*pms.MediaServer, error) {
 	c.refreshes++
 	c.current = c.fresh

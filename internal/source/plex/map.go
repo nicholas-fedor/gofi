@@ -15,8 +15,8 @@ import (
 // within what servers and proxies accept. An album or a page of search results fits in one.
 const plexBatch = 100
 
-// fillFiles fills in the files of the tracks that have none, through one request for all of
-// them, or one for each 100 of them. A track missing from the server stays without a file.
+// fillFiles fills in the files of the tracks that have none, through one request for them all,
+// or one for each 100 of them. A track the server does not have is left without a file.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
@@ -48,7 +48,7 @@ func (s *server) fillFiles(ctx context.Context, tracks []pms.Metadata) error {
 }
 
 // fillStreams fills in the streams of the tracks' files, which album listings leave out. It
-// sends one request for every track, or one for each 100 of them. The streams carry the bit
+// sends one request for every track, or one for each 100 of them. The streams have the bit
 // depth, the sample rate and the gain data of each track. Each track the server answers for with
 // a file takes the files of its own metadata, and any other keeps the files it was listed with.
 //
