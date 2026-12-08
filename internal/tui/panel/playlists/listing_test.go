@@ -96,7 +96,7 @@ func TestPlace(t *testing.T) {
 
 	opened, ok := r.s.opened()
 	require.True(t, ok)
-	assert.Equal(t, []artwork.Want{widget.Art(&opened)}, r.s.Art(area))
+	assert.Equal(t, []artwork.Want{widget.Art(opened.Source, opened.Ref)}, r.s.Art(area))
 	assert.Equal(t, []string{title, opened.Title}, r.s.Crumbs())
 }
 
@@ -152,25 +152,8 @@ func TestFocused(t *testing.T) {
 	assert.Equal(t, "Teardrop", row.Play.Title)
 }
 
-// TestAlbumOf covers the row a playlist lists as: its title, its owner in the artist's place,
-// and its count and length in the album's.
-func TestAlbumOf(t *testing.T) {
-	t.Parallel()
-
-	playlist := catalog.Playlist{
-		Source: accounts.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
-		Duration: playlists.HMS(1, 58, 44),
-		Smart:    false, ReadOnly: false,
-	}
-
-	assert.Equal(t, catalog.Album{
-		Source: accounts.YouTubeKey, Ref: "PL1", Title: "Running", Artist: "nick", Tracks: 31,
-		Duration: playlists.HMS(1, 58, 44),
-	}, albumOf(&playlist))
-}
-
-// TestPlaylistPager covers the pager asking a source for one page of its playlists, which it
-// gives as albums, in the order it was made for. The pager wraps the source's failure. A source that lists none gets no pager.
+// TestPlaylistPager covers the pager asking a source for one page of its playlists, in the order
+// it was made for. The pager wraps the source's failure. A source that lists none gets no pager.
 func TestPlaylistPager(t *testing.T) {
 	t.Parallel()
 
@@ -203,9 +186,9 @@ func TestKeepRow(t *testing.T) {
 	opened, _ := r.s.opened()
 	assert.Equal(t, "Liked Music", opened.Title)
 
-	gone := r.s.detail.Album()
+	gone := r.s.detail.Playlist()
 	gone.Ref, gone.Title = "PLgone", "Gone"
-	r.s.detail.SetAlbum(&gone)
+	r.s.detail.SetPlaylist(&gone)
 	r.s.keepRow()
 
 	opened, _ = r.s.opened()
@@ -265,7 +248,7 @@ func TestSortMenu(t *testing.T) {
 	require.Greater(t, after, before, "the order lists in a new generation")
 
 	listed, _ := r.s.playlists.Length()
-	stale := catalog.Page[catalog.Album]{Items: []catalog.Album{{Ref: "stale", Title: "Stale"}}, Total: 99}
+	stale := catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{{Ref: "stale", Title: "Stale"}}, Total: 99}
 
 	cmd, ok := r.s.Update(pageMsg{Err: nil, Key: source.PlaylistsKey, Page: stale, Index: 0, Gen: before})
 	assert.True(t, ok)

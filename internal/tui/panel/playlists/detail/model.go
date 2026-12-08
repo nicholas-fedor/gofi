@@ -70,7 +70,7 @@ type Deps struct {
 	// to declare none.
 	Kinds accounts.Declarer
 	// AskDelete asks before one of gofi's own playlists is deleted.
-	AskDelete func(playlist catalog.Album) tea.Cmd
+	AskDelete func(playlist catalog.Playlist) tea.Cmd
 	// Edit runs a change to gofi's own playlists outside the update loop and delivers an
 	// [EditedMsg].
 	Edit func(change func(ctx context.Context) error) tea.Cmd
@@ -91,10 +91,10 @@ type Rows struct {
 
 // Detail is the playlist detail, which the Playlists view shows in place of its listing.
 //
-// It has one playlist, shown as an album, with its tracks or videos once they load and the cursor
-// on them. Or it has one of gofi's own lists and its entries. The tracks load under the Playlists
-// view's generation. That generation lets the detail drop an answer for a playlist that has
-// closed, or one asked for before a refresh.
+// It has one playlist, which shows as an album does, with its tracks or videos once they load
+// and the cursor on them. Or it has one of gofi's own lists and its entries. The tracks load
+// under the Playlists view's generation. That generation lets the detail drop an answer for a
+// playlist that has closed, or one asked for before a refresh.
 //
 // It holds no lock, so only the update loop may use it.
 type Detail struct {
@@ -115,7 +115,7 @@ type Detail struct {
 	// kinds declares which kinds of source play videos. It is nil to declare none.
 	kinds accounts.Declarer
 	// askDelete asks before the playlist is deleted.
-	askDelete func(playlist catalog.Album) tea.Cmd
+	askDelete func(playlist catalog.Playlist) tea.Cmd
 	// edit runs a change to gofi's own playlists outside the update loop.
 	edit func(change func(ctx context.Context) error) tea.Cmd
 	// plays are the plays the Recently played detail lists, one per track, with whether each can
@@ -131,8 +131,8 @@ type Detail struct {
 	// favorites are the favorites of the Favorites detail, one per track, or nil for any other
 	// detail.
 	favorites []favorites.Favorite
-	// album is the playlist's row, which shows it as an album.
-	album catalog.Album
+	// playlist is the playlist the detail shows, as the listing gives its row.
+	playlist catalog.Playlist
 	// list holds the playlist's tracks in playlist order, once they have loaded, and the cursor
 	// on them.
 	list detail.List
@@ -148,7 +148,7 @@ type Detail struct {
 //
 // Returns:
 //   - *Detail: the detail.
-func New(playlist *catalog.Album, rt *view.Runtime, deps *Deps) *Detail {
+func New(playlist *catalog.Playlist, rt *view.Runtime, deps *Deps) *Detail {
 	return &Detail{
 		list: detail.List{
 			Err: nil, Selection: paging.Selection[int]{}, Tracks: nil,
@@ -164,7 +164,7 @@ func New(playlist *catalog.Album, rt *view.Runtime, deps *Deps) *Detail {
 		kinds:      deps.Kinds,
 		askDelete:  deps.AskDelete,
 		edit:       deps.Edit,
-		album:      *playlist,
+		playlist:   *playlist,
 		entries:    nil,
 		origins:    nil,
 		favorites:  nil,
@@ -172,20 +172,12 @@ func New(playlist *catalog.Album, rt *view.Runtime, deps *Deps) *Detail {
 	}
 }
 
-// Album returns the playlist the detail shows, as the listing gives its row.
-//
-// Returns:
-//   - catalog.Album: the playlist's row.
-func (d *Detail) Album() catalog.Album {
-	return d.album
-}
-
 // Art returns the art tile the detail shows, which is its playlist's cover.
 //
 // Returns:
 //   - []artwork.Want: the tile.
 func (d *Detail) Art() []artwork.Want {
-	return []artwork.Want{detail.Art(&d.album)}
+	return []artwork.Want{detail.Art(d.playlist.Source, d.playlist.Ref)}
 }
 
 // Loaded reports whether the detail's tracks have arrived.
@@ -196,6 +188,14 @@ func (d *Detail) Loaded() bool {
 	return d.list.Loaded
 }
 
+// Playlist returns the playlist the detail shows, as the listing gives its row.
+//
+// Returns:
+//   - catalog.Playlist: the playlist.
+func (d *Detail) Playlist() catalog.Playlist {
+	return d.playlist
+}
+
 // Resize fits the detail's tracks to the main panel's height, border included.
 //
 // Parameters:
@@ -204,14 +204,14 @@ func (d *Detail) Resize(height int) {
 	d.list.Resize(height)
 }
 
-// SetAlbum gives the detail the playlist's row as a new listing gives it.
+// SetPlaylist gives the detail the playlist's row as a new listing gives it.
 //
 // The detail's title then follows a change such as a gofi playlist renamed by a command.
 //
 // Parameters:
 //   - playlist: the playlist's row.
-func (d *Detail) SetAlbum(playlist *catalog.Album) {
-	d.album = *playlist
+func (d *Detail) SetPlaylist(playlist *catalog.Playlist) {
+	d.playlist = *playlist
 }
 
 // Tracks returns the tracks of the detail that have loaded.

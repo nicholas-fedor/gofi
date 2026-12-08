@@ -34,7 +34,7 @@ type calledMsg struct {
 // deleteAskedMsg is what the test's ask before a delete delivers.
 type deleteAskedMsg struct {
 	// playlist is the playlist's row.
-	playlist catalog.Album
+	playlist catalog.Playlist
 }
 
 // favoriteRefs marks the tracks whose Refs it holds as favorites.
@@ -100,14 +100,6 @@ func (f favoriteRefs) Track(track *catalog.Track) bool {
 
 // Cover returns no cover, which makes the placeholder show.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
-
-// playlistRow returns the row the Playlists view gives a playlist, which the detail shows.
-func playlistRow(playlist *catalog.Playlist) catalog.Album {
-	return catalog.Album{
-		Source: playlist.Source, Ref: playlist.Ref, Title: playlist.Title, Artist: playlist.Owner,
-		Tracks: playlist.Count, Duration: playlist.Duration,
-	}
-}
 
 // youtubeLister returns the YouTube board's playlists, each holding Liked Music's videos.
 func youtubeLister() *playliststest.PlaylistLister {
@@ -200,7 +192,7 @@ func testDeps(t *testing.T, lib Library, kept StationFinder) *Deps {
 
 	return &Deps{
 		Library: lib, Stations: kept, SourceName: sourceName, Kinds: &accounts.Accounts{},
-		AskDelete: func(playlist catalog.Album) tea.Cmd {
+		AskDelete: func(playlist catalog.Playlist) tea.Cmd {
 			return func() tea.Msg { return deleteAskedMsg{playlist: playlist} }
 		},
 		Edit: func(change func(ctx context.Context) error) tea.Cmd {
@@ -211,7 +203,7 @@ func testDeps(t *testing.T, lib Library, kept StationFinder) *Deps {
 
 // newRig returns the detail of a playlist fitted to the full layout's main panel, with its rows
 // loaded and stored.
-func newRig(t *testing.T, playlist *catalog.Album, rows *Rows, deps *Deps) *rig {
+func newRig(t *testing.T, playlist *catalog.Playlist, rows *Rows, deps *Deps) *rig {
 	t.Helper()
 
 	r := &rig{d: nil, ctrl: viewmocks.NewMockPlayer(t), lib: nil}
@@ -233,7 +225,7 @@ func newRig(t *testing.T, playlist *catalog.Album, rows *Rows, deps *Deps) *rig 
 func likedRig(t *testing.T) *rig {
 	t.Helper()
 
-	liked := playlistRow(&playliststest.YouTubePlaylistRows()[0])
+	liked := playliststest.YouTubePlaylistRows()[0]
 
 	return newRig(t, &liked, &Rows{Builtins: nil, Own: nil, Lists: youtubeLister()}, testDeps(t, nil, nil))
 }
@@ -254,7 +246,7 @@ func stationsRig(t *testing.T, row int, kept StationFinder) *rig {
 	t.Helper()
 
 	lister, lib := ownLister(), ownLibrary()
-	playlist := playlistRow(&playliststest.OwnPlaylistRows()[row])
+	playlist := playliststest.OwnPlaylistRows()[row]
 
 	r := newRig(t, &playlist, &Rows{Builtins: lister, Own: lib, Lists: lister}, testDeps(t, lib, kept))
 	r.lib = lib
@@ -280,7 +272,7 @@ func soundCloudAvailability(_, ref string) catalog.Availability {
 func soundCloudDetail(t *testing.T) *Detail {
 	t.Helper()
 
-	likes := catalog.Album{Source: accounts.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
+	likes := catalog.Playlist{Source: accounts.SoundCloudKey, Ref: "likes", Title: "Likes", Owner: "nick"}
 	d := New(&likes, &view.Runtime{Gone: soundCloudAvailability, Call: testCall(t)}, testDeps(t, nil, nil))
 	d.list.Tracks = []catalog.Track{
 		{

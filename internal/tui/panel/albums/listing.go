@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
@@ -60,7 +61,7 @@ func (s *State) Art(area layout.Rect) []artwork.Want {
 		return nil
 	}
 
-	return s.grid.Art(s.albums, area)
+	return grid.Art(&s.grid, s.albums, area, albumCover)
 }
 
 // Crumbs returns the view's place: its title, then the artist, the genre or the decade while it
@@ -152,4 +153,18 @@ func (s *State) Open() tea.Cmd {
 //   - bool: whether it does.
 func (s *State) favoritesOffered() bool {
 	return s.rt.Favorites != nil && s.artist.Ref == ""
+}
+
+// albumCover returns the key of an album's source and its ref, which name its cover there.
+//
+// Parameters:
+//   - row: the row.
+//
+// Returns:
+//   - source: the source's key.
+//   - ref: the row's ref.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func albumCover(row *catalog.Album) (source, ref string) {
+	return row.Source, row.Ref
 }

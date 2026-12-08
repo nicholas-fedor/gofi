@@ -129,7 +129,7 @@ func drawGrid(
 	// The grid reads no clock, since its cards do not show the added time.
 	build := func(album *catalog.Album) table.Row { return albumRow(album, playing, time.Time{}) }
 
-	grid.DrawCards(cv, area, &inside, &grid.Cards{
+	grid.DrawCards(cv, area, &inside, &grid.Cards[catalog.Album]{
 		Rows: state.albums, Cover: look.cover, Tag: func(index int) any { return cardZone{Index: index} },
 		Shown:  grid.Rows(state.albums, first, count, build, state.ends(), pal),
 		First:  first,

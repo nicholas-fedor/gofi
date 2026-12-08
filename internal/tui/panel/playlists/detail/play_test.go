@@ -32,7 +32,7 @@ func TestDetailPlayFails(t *testing.T) {
 func TestDetailWaitsForTracks(t *testing.T) {
 	t.Parallel()
 
-	liked := playlistRow(&playliststest.YouTubePlaylistRows()[0])
+	liked := playliststest.YouTubePlaylistRows()[0]
 	s := New(&liked, &view.Runtime{}, &Deps{})
 
 	assert.Nil(t, s.play())

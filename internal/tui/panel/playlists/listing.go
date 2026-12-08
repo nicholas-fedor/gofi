@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"iter"
 	"slices"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/menu"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
@@ -52,7 +52,7 @@ func (s *State) Art(area layout.Rect) []artwork.Want {
 		return nil
 	}
 
-	return s.grid.Art(s.playlists, area)
+	return grid.Art(&s.grid, s.playlists, area, playlistCover)
 }
 
 // Crumbs returns the view's place: its title, then the playlist its detail shows.
@@ -154,14 +154,14 @@ func (s *State) loaded() bool {
 // opened returns the playlist the detail shows, as the listing gives its row.
 //
 // Returns:
-//   - catalog.Album: the playlist's row.
+//   - catalog.Playlist: the playlist.
 //   - bool: whether a detail shows.
-func (s *State) opened() (catalog.Album, bool) {
+func (s *State) opened() (catalog.Playlist, bool) {
 	if s.detail == nil {
-		return catalog.Album{}, false
+		return catalog.Playlist{}, false
 	}
 
-	return s.detail.Album(), true
+	return s.detail.Playlist(), true
 }
 
 // tracks returns the tracks of the playlist detail that have loaded.
@@ -185,15 +185,15 @@ func (s *State) keepRow() {
 		return
 	}
 
-	ref := open.Album().Ref
+	ref := open.Playlist().Ref
 
-	at, ok := s.playlists.Find(func(row *catalog.Album) bool { return row.Ref == ref })
+	at, ok := s.playlists.Find(func(row *catalog.Playlist) bool { return row.Ref == ref })
 	if !ok {
 		return
 	}
 
 	if row, ok := s.playlists.Row(at); ok {
-		open.SetAlbum(&row)
+		open.SetPlaylist(&row)
 	}
 }
 
@@ -284,31 +284,15 @@ func (s *State) sortBy(chosen catalog.PlaylistSort) tea.Cmd {
 //   - src: the source.
 //
 // Returns:
-//   - list.Pager[catalog.Album]: the pager, or nil for a source that lists none.
-func (s *State) pagerOf(src *listedSource) list.Pager[catalog.Album] {
+//   - list.Pager[catalog.Playlist]: the pager, or nil for a source that lists none.
+func (s *State) pagerOf(src *listedSource) list.Pager[catalog.Playlist] {
 	offered := catalog.OfferedPlaylistSorts(src.Sorts)
 	s.order.Offer(offered, catalog.ReversiblePlaylistSorts(offered))
 
 	return playlistPager(src.Lists, s.order.InUse(), s.order.Reversed())
 }
 
-// albumOf returns the row the Playlists view and the playlist detail show a playlist as: its
-// title, its owner in the artist's place, and its track or video count and length in the album's.
-//
-// Parameters:
-//   - playlist: the playlist.
-//
-// Returns:
-//   - catalog.Album: the row, whose Source and Ref are the playlist's.
-func albumOf(playlist *catalog.Playlist) catalog.Album {
-	return catalog.Album{
-		Added: time.Time{}, Source: playlist.Source, Ref: playlist.Ref, Title: playlist.Title, Artist: playlist.Owner,
-		ArtistRef: "", Genre: "", Year: 0, Tracks: playlist.Count, Duration: playlist.Duration,
-	}
-}
-
-// playlistPager returns what asks a source for a page of its playlists in an order, which it gives
-// as a page of albums, one row per playlist.
+// playlistPager returns what asks a source for a page of its playlists in an order.
 //
 // Parameters:
 //   - lister: the source's playlists, or nil for a source that lists none.
@@ -316,25 +300,36 @@ func albumOf(playlist *catalog.Playlist) catalog.Album {
 //   - reversed: whether the order runs the other way.
 //
 // Returns:
-//   - list.Pager[catalog.Album]: the pager, or nil for a source that lists none.
-func playlistPager(lister source.PlaylistBrowser, order catalog.PlaylistSort, reversed bool) list.Pager[catalog.Album] {
+//   - list.Pager[catalog.Playlist]: the pager, or nil for a source that lists none.
+func playlistPager(
+	lister source.PlaylistBrowser, order catalog.PlaylistSort, reversed bool,
+) list.Pager[catalog.Playlist] {
 	if lister == nil {
 		return nil
 	}
 
-	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Album], error) {
+	return func(ctx context.Context, offset, limit int) (catalog.Page[catalog.Playlist], error) {
 		query := catalog.PlaylistQuery{Offset: offset, Limit: limit, Sort: order, Reversed: reversed}
 
 		page, err := lister.Playlists(ctx, query)
 		if err != nil {
-			return catalog.Page[catalog.Album]{}, fmt.Errorf("load playlists: %w", err)
+			return catalog.Page[catalog.Playlist]{}, fmt.Errorf("load playlists: %w", err)
 		}
 
-		rows := make([]catalog.Album, 0, len(page.Items))
-		for i := range page.Items {
-			rows = append(rows, albumOf(&page.Items[i]))
-		}
-
-		return catalog.Page[catalog.Album]{Items: rows, Total: page.Total}, nil
+		return page, nil
 	}
+}
+
+// playlistCover returns the key of a playlist's source and its ref, which name its cover there.
+//
+// Parameters:
+//   - playlist: the playlist.
+//
+// Returns:
+//   - key: the source's key.
+//   - ref: the playlist's ref.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func playlistCover(playlist *catalog.Playlist) (key, ref string) {
+	return playlist.Source, playlist.Ref
 }

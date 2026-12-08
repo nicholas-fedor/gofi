@@ -5,6 +5,7 @@ package detail
 
 import (
 	"slices"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -139,6 +140,40 @@ func (l *List) Start(gen uint64) {
 	l.Err, l.Tracks, l.Loaded = nil, nil, false
 	l.Pos = paging.Position{Cursor: 0, Offset: 0, Free: false}
 	l.Selection.Clear()
+}
+
+// Totals returns the track count and the length of the album or playlist the list shows.
+//
+// The count is the number of loaded tracks, or the source's own count until they load. The
+// length is the source's own, or the sum of the loaded tracks when the source reports none.
+//
+// Parameters:
+//   - tracks: the track count the source reports, or 0 for none.
+//   - length: the length the source reports, or 0 for none.
+//
+// Returns:
+//   - int: the track count, or -1 when unknown.
+//   - [time.Duration]: the length, or 0 when unknown.
+func (l *List) Totals(tracks int, length time.Duration) (int, time.Duration) {
+	count := -1
+
+	switch {
+	case l.Loaded:
+		count = len(l.Tracks)
+	case tracks > 0:
+		count = tracks
+	default:
+		// The count is unknown until the tracks load.
+	}
+
+	total := length
+	if total <= 0 {
+		for i := range l.Tracks {
+			total += l.Tracks[i].Duration
+		}
+	}
+
+	return count, total
 }
 
 // Wheel scrolls the tracks 3 rows for a step of the wheel, and leaves the cursor on its track.

@@ -72,7 +72,7 @@ func (d *Detail) Album() (catalog.Album, bool) {
 // Returns:
 //   - []artwork.Want: the tile.
 func (d *Detail) Art() []artwork.Want {
-	return []artwork.Want{detail.Art(&d.album)}
+	return []artwork.Want{detail.Art(d.album.Source, d.album.Ref)}
 }
 
 // Close closes the album detail, which shows the Albums view's list or grid again.

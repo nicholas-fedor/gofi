@@ -120,7 +120,7 @@ func (s *State) openWaiting() tea.Cmd {
 		return nil
 	}
 
-	at, found := s.playlists.Find(func(row *catalog.Album) bool { return row.Ref == s.opening })
+	at, found := s.playlists.Find(func(row *catalog.Playlist) bool { return row.Ref == s.opening })
 	if !found {
 		if _, loaded := s.playlists.Row(0); loaded {
 			s.opening = ""

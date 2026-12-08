@@ -4,16 +4,11 @@
 package grid
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
-
-// rowBuilder returns the table row of a loaded row of a listing: an album, or a playlist the
-// Playlists view lists as one.
-type rowBuilder func(album *catalog.Album) table.Row
 
 // Ends are the rows a listing shows where it has no loaded row. One shows while its first page
 // loads, and one shows in an empty listing. The last follows the listing's last row, such as the
@@ -28,7 +23,7 @@ type Ends struct {
 	Empty string
 }
 
-// Rows returns the visible rows of a listing of albums, or of playlists listed as albums.
+// Rows returns the visible rows of a listing, such as of albums or of playlists.
 //
 // A loaded row shows as build gives it. A row still loading shows a dim ellipsis. While nothing
 // has loaded, one row says the source is loading. A listing that has loaded ends with the row
@@ -39,14 +34,14 @@ type Ends struct {
 //   - rows: the listing.
 //   - first: the first visible row.
 //   - visible: how many rows fit.
-//   - build: the row of a loaded album, which marks the playing one.
-//   - ends: the rows that show no album.
-//   - pal: the styles of the rows that show no album.
+//   - build: the row of a loaded row of the listing, which marks the playing one.
+//   - ends: the rows that show where the listing has no loaded row.
+//   - pal: the styles of those rows.
 //
 // Returns:
 //   - []table.Row: the rows, from the first visible one down.
-func Rows(
-	rows *list.List[catalog.Album], first, visible int, build rowBuilder, ends *Ends, pal *style.Palette,
+func Rows[T any](
+	rows *list.List[T], first, visible int, build func(row *T) table.Row, ends *Ends, pal *style.Palette,
 ) []table.Row {
 	var last []table.Row
 

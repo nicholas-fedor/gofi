@@ -100,9 +100,8 @@ type State struct {
 	rt *view.Runtime
 	// cancel ends ctx.
 	cancel context.CancelFunc
-	// playlists lists the source's playlists, which its rows hold as albums, under the view's
-	// own generation.
-	playlists *list.List[catalog.Album]
+	// playlists lists the source's playlists under the view's own generation.
+	playlists *list.List[catalog.Playlist]
 	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
 	// while the listing shows.
 	detail *detail.Detail
@@ -160,7 +159,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 
 	state := &State{
 		rt: rt, deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil, opening: "",
-		playlists: list.New(func(page list.PageMsg[catalog.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
+		playlists: list.New(func(page list.PageMsg[catalog.Playlist]) tea.Msg { return pageMsg{PageMsg: page} }),
 		source:    "", grid: grid.New(), pickers: menu.Pickers{}, height: 0, creates: false,
 		order: menu.NewOrder(catalog.PlaylistSort(0)),
 	}

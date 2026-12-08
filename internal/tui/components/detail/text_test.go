@@ -11,8 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
 // TestSharedFormat covers the format of an album. It holds what every track shares, with each
@@ -45,29 +43,4 @@ func TestSharedFormat(t *testing.T) {
 	assert.Equal(t, mp3, SharedFormat(album(cbr, cbr)), "the album line names no bitrate")
 	assert.Equal(t, flac, SharedFormat(album(vbr)), "a single track's bitrate is left out too")
 	assert.Equal(t, "FLAC · 16-bit · 44.1 kHz", caption.Encoding(SharedFormat(album(vbr, flac))))
-}
-
-// TestTotals covers these totals:
-//   - an album's own count until its tracks load, then the loaded count.
-//   - its own length, or the sum of its tracks' lengths when the source reports none.
-func TestTotals(t *testing.T) {
-	t.Parallel()
-
-	album := library.DetailAlbum()
-	list := List{}
-
-	count, length := Totals(&album, &list)
-	assert.Equal(t, 11, count)
-	assert.Equal(t, designtest.MinSec(63, 23), length)
-
-	album.Tracks, album.Duration = 0, 0
-
-	count, _ = Totals(&album, &list)
-	assert.Equal(t, -1, count, "the count stays unknown until the tracks load")
-
-	list = List{Tracks: library.DetailTracks()[:2], Loaded: true}
-
-	count, length = Totals(&album, &list)
-	assert.Equal(t, 2, count)
-	assert.Equal(t, designtest.MinSec(11, 16), length)
 }

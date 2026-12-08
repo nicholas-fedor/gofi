@@ -31,7 +31,7 @@ func TestLoadBuiltin(t *testing.T) {
 
 	lister := ownLister()
 	rows := playliststest.OwnPlaylistRows()
-	favs, recent := playlistRow(&rows[0]), playlistRow(&rows[1])
+	favs, recent := rows[0], rows[1]
 
 	msg, ok := loadBuiltin(t.Context(), 3, lister, &favs)().(TracksMsg)
 	require.True(t, ok)
@@ -92,7 +92,7 @@ func TestBuiltinRows(t *testing.T) {
 	assert.Equal(t, "source removed", builtinRow(recent, 12, plays[12], &playing).Cells[3])
 
 	short := &Detail{
-		album: recent.album, list: detail.List{Tracks: recent.list.Tracks[:1]}, now: playliststest.RecentNow,
+		playlist: recent.playlist, list: detail.List{Tracks: recent.list.Tracks[:1]}, now: playliststest.RecentNow,
 	}
 	assert.Empty(t, builtinRow(short, 0, "♪", &playing).Cells[4], "a row whose play has not loaded says nothing")
 }
@@ -123,8 +123,8 @@ func TestBuiltinEmptyCopy(t *testing.T) {
 
 	rows := playliststest.OwnPlaylistRows()
 
-	assert.Equal(t, noFavoritesCopy, builtinEmptyCopy(New(new(playlistRow(&rows[0])), &view.Runtime{}, &Deps{})))
-	assert.Equal(t, noPlaysCopy, builtinEmptyCopy(New(new(playlistRow(&rows[1])), &view.Runtime{}, &Deps{})))
+	assert.Equal(t, noFavoritesCopy, builtinEmptyCopy(New(&rows[0], &view.Runtime{}, &Deps{})))
+	assert.Equal(t, noPlaysCopy, builtinEmptyCopy(New(&rows[1], &view.Runtime{}, &Deps{})))
 }
 
 // TestBuiltinDetail covers what a detail of gofi's own lists is.

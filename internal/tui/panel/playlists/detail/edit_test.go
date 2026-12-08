@@ -26,7 +26,7 @@ func TestDetailEditKeys(t *testing.T) {
 
 	r := builtinRig(t, playliststest.OwnCursor)
 	edited := []tea.Msg{EditedMsg{Err: nil}}
-	late := playlistRow(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
+	late := playliststest.OwnPlaylistRows()[playliststest.OwnCursor]
 
 	cmd, ok := r.d.detailKey(keymap.MoveDown)
 	assert.True(t, ok)

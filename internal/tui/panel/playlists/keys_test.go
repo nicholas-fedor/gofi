@@ -141,10 +141,11 @@ func TestLoadFrom(t *testing.T) {
 		return nil
 	}
 
-	assert.Nil(t, r.s.loadFrom(&listedSource{Key: source.LocalKey, Name: "Local"}, "x", act))
+	assert.Nil(t, r.s.loadFrom(&listedSource{Key: source.LocalKey, Name: "Local"}, &catalog.Playlist{Ref: "x"}, act))
 
 	src := ownSource(lister)
-	settle(t, r.s, r.s.loadFrom(&src, library.Ref(playliststest.LateNightID), act))
+	late := catalog.Playlist{Source: source.PlaylistsKey, Ref: library.Ref(playliststest.LateNightID)}
+	settle(t, r.s, r.s.loadFrom(&src, &late, act))
 
 	want, _, err := lib.Items(t.Context(), playliststest.LateNightID)
 	require.NoError(t, err)
@@ -152,7 +153,8 @@ func TestLoadFrom(t *testing.T) {
 	assert.Empty(t, lister.Asked, "gofi's own playlist loads from the library")
 
 	lister.Tracks = playliststest.LikedTracks()[:2]
-	settle(t, r.s, r.s.loadFrom(&src, library.FavoritesRef, act))
+	favorites := catalog.Playlist{Source: source.PlaylistsKey, Ref: library.FavoritesRef}
+	settle(t, r.s, r.s.loadFrom(&src, &favorites, act))
 	assert.Equal(t, []string{library.FavoritesRef}, lister.Asked)
 	assert.Equal(t, queue.OfList(lister.Tracks, catalog.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}), acted)
 }
@@ -176,25 +178,26 @@ func TestOwn(t *testing.T) {
 func TestPlaylistOrigin(t *testing.T) {
 	t.Parallel()
 
-	row := albumOf(&catalog.Playlist{
+	row := catalog.Playlist{
 		Source: accounts.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
 		Duration: playliststest.HMS(1, 58, 44),
 		Smart:    false, ReadOnly: false,
-	})
+	}
 
 	videos := playliststest.LikedTracks()[:2]
-	items := queue.OfList(videos, library.OriginOf(&row))
+	items := queue.OfList(videos, row.Origin())
 	require.Len(t, items, 2)
 	assert.Equal(t, videos[1].Ref, items[1].Ref)
 	assert.Equal(t, catalog.Origin{Source: accounts.YouTubeKey, Ref: "PL1"}, items[1].From)
 	assert.Equal(t, videos[1].AlbumRef, items[1].AlbumRef)
-	assert.True(t, items[0].IsFrom(library.OriginOf(&row)))
+	assert.True(t, items[0].IsFrom(row.Origin()))
 
 	other := items[0]
 	other.From.Source = "youtube:6"
-	assert.False(t, other.IsFrom(library.OriginOf(&row)), "another account's playlist is not the one playing")
-	assert.False(t, (&queue.Item{}).IsFrom(library.OriginOf(&catalog.Album{})), "nothing plays from no playlist")
-	assert.Equal(t, playlists.Origin(3), library.OriginOf(&catalog.Album{Source: source.PlaylistsKey, Ref: library.Ref(3)}))
+	assert.False(t, other.IsFrom(row.Origin()), "another account's playlist is not the one playing")
+	assert.False(t, (&queue.Item{}).IsFrom((&catalog.Playlist{}).Origin()), "nothing plays from no playlist")
+	own := catalog.Playlist{Source: source.PlaylistsKey, Ref: library.Ref(3)}
+	assert.Equal(t, playlists.Origin(3), own.Origin())
 }
 
 // toAny returns the messages as values of any, for comparing them with a literal list.
@@ -239,7 +242,7 @@ func TestListEditKeys(t *testing.T) {
 	assert.Equal(t, []tea.Msg{ask.NewPlaylistMsg{Then: nil}}, msgs)
 
 	r.s.playlists.Point(playliststest.OwnCursor)
-	late := albumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
+	late := playliststest.OwnPlaylistRows()[playliststest.OwnCursor]
 
 	_, msgs = viewKey(t, r, keymap.Edit)
 	assert.Equal(t, []tea.Msg{ask.RenamePlaylistMsg{Name: "Late Night"}}, msgs)
@@ -276,7 +279,7 @@ func TestDelete(t *testing.T) {
 	t.Parallel()
 
 	r, _, lib := ownRig(t)
-	row := albumOf(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
+	row := playliststest.OwnPlaylistRows()[playliststest.OwnCursor]
 
 	assert.Empty(t, settle(t, r.s, r.s.delete(&row)), "the view lands its change")
 	assert.Equal(t, []int64{playliststest.LateNightID}, lib.Deleted)
@@ -308,7 +311,7 @@ func TestDelete(t *testing.T) {
 //   - t: the test.
 //   - msgs: the messages a key sent.
 //   - playlist: the playlist's row.
-func assertDeleteAsk(t *testing.T, msgs []tea.Msg, playlist *catalog.Album) {
+func assertDeleteAsk(t *testing.T, msgs []tea.Msg, playlist *catalog.Playlist) {
 	t.Helper()
 
 	require.Len(t, msgs, 1)
@@ -316,6 +319,6 @@ func assertDeleteAsk(t *testing.T, msgs []tea.Msg, playlist *catalog.Album) {
 	asked, ok := msgs[0].(ask.DeletePlaylistMsg)
 	require.True(t, ok)
 	assert.Equal(t, playlist.Title, asked.Title)
-	assert.Equal(t, format.Join(format.Tracks(playlist.Tracks), format.Minutes(playlist.Duration)), asked.Details)
+	assert.Equal(t, format.Join(format.Tracks(playlist.Count), format.Minutes(playlist.Duration)), asked.Details)
 	assert.NotNil(t, asked.Delete)
 }

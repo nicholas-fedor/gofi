@@ -65,7 +65,7 @@ const (
 // Returns:
 //   - bool: whether enter plays nothing.
 func (d *Detail) heldBack() bool {
-	videos := accounts.DeclarationOf(d.album.Source, d.kinds).PlaysVideos
+	videos := accounts.DeclarationOf(d.playlist.Source, d.kinds).PlaysVideos
 
 	return !videos && d.list.Pos.Cursor < len(d.list.Tracks) &&
 		library.IsGone(d.gone, &d.list.Tracks[d.list.Pos.Cursor])
@@ -84,7 +84,7 @@ func (d *Detail) heldBack() bool {
 //     which tracks are favorites, and the covers.
 //   - pal: the styles to draw with.
 func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pal *style.Palette) {
-	cover := frame.Covers.Cover(d.album.Source, d.album.Ref, detail.Tile(), pal.Theme.Color(theme.Background))
+	cover := frame.Covers.Cover(d.playlist.Source, d.playlist.Ref, detail.Tile(), pal.Theme.Color(theme.Background))
 	numbers := d.numbers()
 	playing, _ := frame.Playback.CurrentItem()
 	empty := ""
@@ -104,10 +104,10 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 
 			return row
 		},
-		Title:      d.album.Title,
+		Title:      d.playlist.Title,
 		Footer:     footer(d, detail.TrackRows(area.Height)),
 		Picked:     caption.Selected(d.list.Selection.Len()),
-		Artist:     d.album.Artist,
+		Artist:     d.playlist.Owner,
 		ArtistLink: nil,
 		Meta:       meta(d),
 		Encoding:   caption.Encoding(detail.SharedFormat(d.list.Tracks)),
@@ -133,8 +133,8 @@ func meta(open *Detail) string {
 		return builtinMeta(open)
 	}
 
-	count, length := detail.Totals(&open.album, &open.list)
-	parts := []string{caption.PlaylistCount(open.album.Source, count, open.kinds), format.Minutes(length)}
+	count, length := open.list.Totals(open.playlist.Count, open.playlist.Duration)
+	parts := []string{caption.PlaylistCount(open.playlist.Source, count, open.kinds), format.Minutes(length)}
 
 	return strings.Join(
 		slices.DeleteFunc(parts, func(part string) bool { return part == "" }), detail.MetaSeparator,
@@ -176,7 +176,7 @@ func trackTable(area *layout.Rect, numbers []string, open *Detail) table.Table {
 	}
 
 	artistName := artistTitle
-	if accounts.DeclarationOf(open.album.Source, open.kinds).PlaysVideos {
+	if accounts.DeclarationOf(open.playlist.Source, open.kinds).PlaysVideos {
 		artistName = channelTitle
 	}
 
@@ -230,7 +230,7 @@ func detailRow(open *Detail, at int, number string, playing *queue.Item) table.R
 	track := &open.list.Tracks[at]
 	row := detail.TrackRow(number, track, playing.IsTrack(track))
 
-	if !playing.IsFrom(library.OriginOf(&open.album)) {
+	if !playing.IsFrom(open.playlist.Origin()) {
 		row.Playing = false
 	}
 
@@ -292,7 +292,7 @@ func footer(open *Detail, visible int) string {
 //   - string: " loading videos" for a playlist of videos, such as YouTube's, or
 //     [table.LoadingTracks].
 func loadingText(open *Detail) string {
-	if accounts.DeclarationOf(open.album.Source, open.kinds).PlaysVideos {
+	if accounts.DeclarationOf(open.playlist.Source, open.kinds).PlaysVideos {
 		return loadingVideosCopy
 	}
 

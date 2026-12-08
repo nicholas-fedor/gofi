@@ -164,7 +164,7 @@ func (s *State) withPlaylist(playlist *catalog.Playlist, fn view.Enqueue) tea.Cm
 
 	_, gen := s.deps.Lineup.Generation()
 	lister, warm, ctrl := conn.Lists, conn.Warm, s.rt.Player
-	origin := catalog.Origin{Source: conn.Key, Ref: playlist.Ref}
+	origin := playlist.Origin()
 
 	return s.deps.LoadPlaylist(conn.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
 		return library.PlaylistItems(ctx, lister, warm, nil, origin)

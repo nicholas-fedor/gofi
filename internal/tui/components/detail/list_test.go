@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
@@ -136,4 +137,27 @@ func TestListScrollTo(t *testing.T) {
 
 	list.Move(keymap.Down)
 	assert.Equal(t, paging.Position{Cursor: 2, Offset: 2, Free: false}, list.Pos, "the cursor shows again")
+}
+
+// TestListTotals covers these totals:
+//   - an album's own count until its tracks load, then the loaded count.
+//   - its own length, or the sum of its tracks' lengths when the source reports none.
+func TestListTotals(t *testing.T) {
+	t.Parallel()
+
+	album := library.DetailAlbum()
+	list := List{}
+
+	count, length := list.Totals(album.Tracks, album.Duration)
+	assert.Equal(t, 11, count)
+	assert.Equal(t, designtest.MinSec(63, 23), length)
+
+	count, _ = list.Totals(0, 0)
+	assert.Equal(t, -1, count, "the count stays unknown until the tracks load")
+
+	list = List{Tracks: library.DetailTracks()[:2], Loaded: true}
+
+	count, length = list.Totals(0, 0)
+	assert.Equal(t, 2, count)
+	assert.Equal(t, designtest.MinSec(11, 16), length)
 }

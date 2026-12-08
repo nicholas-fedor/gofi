@@ -6,7 +6,6 @@ package grid
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
@@ -19,11 +18,11 @@ import (
 
 // Cards is a grid's cards as they draw. It holds the rows of the cards in view and the listing
 // they come from. It also holds the cursor and the cover and the zone of each card.
-type Cards struct {
+type Cards[T any] struct {
 	// Rows is the listing the cards show.
-	Rows *list.List[catalog.Album]
-	// Cover returns the cover of a card's album, or nil while the placeholder shows.
-	Cover func(album *catalog.Album) *artwork.Tile
+	Rows *list.List[T]
+	// Cover returns the cover of a card's row, or nil while the placeholder shows.
+	Cover func(row *T) *artwork.Tile
 	// Tag returns the tag of a card's zone, by the card's place in the listing.
 	Tag func(index int) any
 	// Shown are the table rows of the cards in view, as [Rows] gives them. Their cells are the
@@ -69,7 +68,7 @@ const (
 //   - inside: the inside of the panel.
 //   - cards: what the cards show.
 //   - pal: the styles to draw with.
-func DrawCards(cv *canvas.Canvas, area, inside *layout.Rect, cards *Cards, pal *style.Palette) {
+func DrawCards[T any](cv *canvas.Canvas, area, inside *layout.Rect, cards *Cards[T], pal *style.Palette) {
 	size := gridSizeOf(area.Width, area.Height)
 	cols, gap := size.cols, gapIn(inside.Width, size.cols)
 
@@ -94,9 +93,9 @@ func DrawCards(cv *canvas.Canvas, area, inside *layout.Rect, cards *Cards, pal *
 			focusCard(cv, &box, &styles, pal)
 		}
 
-		album, _ := cards.Rows.Row(cards.First + i)
+		shown, _ := cards.Rows.Row(cards.First + i)
 
-		drawCard(cv, &box, row, &styles, cards.Cover(&album), pal)
+		drawCard(cv, &box, row, &styles, cards.Cover(&shown), pal)
 		cv.Mark(box.Col, box.Row, box.Width, box.Height, cards.Tag(cards.First+i))
 	}
 
@@ -139,12 +138,16 @@ func CardTile() artwork.TileSize {
 // A card whose row is still loading has no tile.
 //
 // Parameters:
+//   - g: the grid.
 //   - rows: the rows the grid shows.
 //   - area: the panel, including its border.
+//   - cover: the key of a row's source and the ref of its cover there, such as an album's.
 //
 // Returns:
 //   - []artwork.Want: one tile per loaded card in view, then one per loaded card near the view.
-func (g *State) Art(rows *list.List[catalog.Album], area layout.Rect) []artwork.Want {
+func Art[T any](
+	g *State, rows *list.List[T], area layout.Rect, cover func(row *T) (source, ref string),
+) []artwork.Want {
 	first, cards := g.Span(area.Width, area.Height, rows.Cursor(), rows.Bound())
 	wanted := make([]artwork.Want, 0, (1+aheadScreens+behindScreens)*cards)
 
@@ -162,8 +165,10 @@ func (g *State) Art(rows *list.List[catalog.Album], area layout.Rect) []artwork.
 				continue
 			}
 
+			source, ref := cover(&row)
+
 			wanted = append(wanted, artwork.Want{
-				Source: row.Source, Album: row.Ref, BG: theme.Background, Size: CardTile(), Sized: true,
+				Source: source, Album: ref, BG: theme.Background, Size: CardTile(), Sized: true,
 				Ahead: span[0] != first,
 			})
 		}

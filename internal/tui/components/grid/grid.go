@@ -4,8 +4,6 @@
 package grid
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -27,6 +25,22 @@ type State struct {
 	// free reports whether a scrollbar or the wheel moved the card rows away from the cursor's
 	// row, so they need not show it.
 	free bool
+}
+
+// Listing is the listing a grid shows, as the list component keeps it, whatever its rows are.
+type Listing interface {
+	// Bound returns how many rows the listing has, or how far it is known to reach.
+	Bound() int
+	// Cursor returns the place of the row under the cursor.
+	Cursor() int
+	// Point moves the cursor to a row.
+	Point(index int)
+	// ScrollTo shows the rows from one place on. The cursor stays on its row.
+	ScrollTo(first, visible int)
+	// Length returns how many rows the listing has, and whether its source said.
+	Length() (int, bool)
+	// Count returns the count the panel's top border shows.
+	Count() string
 }
 
 // gridSize is how many cards fit across and down a panel.
@@ -96,7 +110,7 @@ func (g *State) Fit(width, height int) {
 // Returns:
 //   - bool: whether the grid handled the key. The caller then loads the rows the grid or the list
 //     may now show.
-func (g *State) Key(key string, rows *list.List[catalog.Album]) bool {
+func (g *State) Key(key string, rows Listing) bool {
 	if key == keymap.ViewToggle {
 		g.toggle(rows)
 
@@ -133,7 +147,7 @@ func (g *State) On() bool {
 // Parameters:
 //   - rows: the rows the grid shows, whose cursor the list and the grid share.
 //   - index: the card.
-func (g *State) Point(rows *list.List[catalog.Album], index int) {
+func (g *State) Point(rows Listing, index int) {
 	// The grid scrolls from the rows it drew.
 	g.top, g.free = g.shownTop(g.size, rows.Cursor(), rows.Bound()), false
 	rows.Point(index)
@@ -181,7 +195,7 @@ func (g *State) Visible() int {
 //
 // Parameters:
 //   - rows: the rows the list and the grid show, whose cursor the list and the grid share.
-func (g *State) toggle(rows *list.List[catalog.Album]) {
+func (g *State) toggle(rows Listing) {
 	g.on, g.free = !g.on, false
 	if !g.on {
 		return

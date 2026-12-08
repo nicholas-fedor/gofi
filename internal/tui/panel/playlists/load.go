@@ -21,7 +21,7 @@ import (
 // pageMsg delivers one page of a source's playlists, one row per playlist, or why it could not
 // be loaded.
 type pageMsg struct {
-	list.PageMsg[catalog.Album]
+	list.PageMsg[catalog.Playlist]
 }
 
 // playMsg asks the Playlists view to play the playlist under the cursor from its first track that

@@ -43,8 +43,8 @@ const favoriteNoun = "favorite"
 // Returns:
 //   - string: [library.FavoritesRef], [library.RecentRef], or "" for any other playlist.
 func (d *Detail) builtin() string {
-	if d.album.Source == source.PlaylistsKey && library.BuiltIn(d.album.Ref) {
-		return d.album.Ref
+	if d.playlist.Source == source.PlaylistsKey && library.BuiltIn(d.playlist.Ref) {
+		return d.playlist.Ref
 	}
 
 	return ""
@@ -105,7 +105,7 @@ func (d *Detail) numbers() []string {
 // Returns:
 //   - bool: whether it does.
 func (d *Detail) own() bool {
-	return d.album.Source == source.PlaylistsKey && !library.BuiltIn(d.album.Ref)
+	return d.playlist.Source == source.PlaylistsKey && !library.BuiltIn(d.playlist.Ref)
 }
 
 // sourced reports whether the detail's rows show their sources, as the rows of gofi's own lists do.

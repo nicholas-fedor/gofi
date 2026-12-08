@@ -4,7 +4,6 @@
 package detail
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -213,13 +212,14 @@ func drawTitle(cv *canvas.Canvas, col, row, width int, page *Page, pal *style.Pa
 // Art returns the art tile of a detail's cover, which loads for the main panel's background.
 //
 // Parameters:
-//   - album: the album or playlist the detail shows.
+//   - source: the key of the source of the album or playlist the detail shows.
+//   - ref: the album's or playlist's ref there.
 //
 // Returns:
 //   - artwork.Want: the tile.
-func Art(album *catalog.Album) artwork.Want {
+func Art(source, ref string) artwork.Want {
 	return artwork.Want{
-		Source: album.Source, Album: album.Ref, BG: theme.Background, Size: Tile(), Sized: false, Ahead: false,
+		Source: source, Album: ref, BG: theme.Background, Size: Tile(), Sized: false, Ahead: false,
 	}
 }
 

@@ -219,6 +219,14 @@ func (k Kind) String() string {
 	}
 }
 
+// Origin returns the origin of the items the playlist queues.
+//
+// Returns:
+//   - Origin: the key of the playlist's source and its Ref.
+func (p *Playlist) Origin() Origin {
+	return Origin{Source: p.Source, Ref: p.Ref}
+}
+
 // OfferedPlaylistSorts returns the playlist orders a source offers: those it declares, its
 // default first, or its own order alone for a source that declares none.
 //

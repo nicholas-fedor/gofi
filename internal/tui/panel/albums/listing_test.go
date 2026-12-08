@@ -95,7 +95,7 @@ func TestPlace(t *testing.T) {
 	s := openedDetail(t)
 	album := library.DetailAlbum()
 
-	assert.Equal(t, []artwork.Want{widget.Art(&album)}, s.Art(area))
+	assert.Equal(t, []artwork.Want{widget.Art(album.Source, album.Ref)}, s.Art(area))
 	assert.Equal(t, []string{title, album.Title}, s.Crumbs())
 
 	s.detail.Close()

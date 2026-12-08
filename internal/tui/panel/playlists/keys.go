@@ -80,13 +80,13 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the change, which delivers a [detail.EditedMsg], or nil while gofi keeps no
 //     playlists.
-func (s *State) delete(playlist *catalog.Album) tea.Cmd {
+func (s *State) delete(playlist *catalog.Playlist) tea.Cmd {
 	lib := s.deps.Library
 	if lib == nil {
 		return nil
 	}
 
-	ref, count := playlist.Ref, playlist.Tracks
+	ref, count := playlist.Ref, playlist.Count
 
 	return s.edit(func(ctx context.Context) error {
 		id, err := library.ParseRef(ref)
@@ -110,22 +110,22 @@ func (s *State) delete(playlist *catalog.Album) tea.Cmd {
 //
 // Parameters:
 //   - src: the playlist's source.
-//   - ref: the Ref of the playlist.
+//   - playlist: the playlist.
 //   - act: what to do with the playlist's tracks.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the source lists no playlists.
-func (s *State) loadFrom(src *listedSource, ref string, act act) tea.Cmd {
+func (s *State) loadFrom(src *listedSource, playlist *catalog.Playlist, act act) tea.Cmd {
 	lister := src.Lists
 	if lister == nil {
 		return nil
 	}
 
 	_, gen := s.rt.Lineup.Generation()
-	key, own, warm := src.Key, s.own(src), src.Warm
+	own, warm, origin := s.own(src), src.Warm, playlist.Origin()
 
-	return s.deps.Load(key, gen, func(ctx context.Context) ([]queue.Item, error) {
-		return library.PlaylistItems(ctx, lister, warm, own, catalog.Origin{Source: key, Ref: ref})
+	return s.deps.Load(src.Key, gen, func(ctx context.Context) ([]queue.Item, error) {
+		return library.PlaylistItems(ctx, lister, warm, own, origin)
 	}, act)
 }
 
@@ -138,10 +138,10 @@ func (s *State) loadFrom(src *listedSource, ref string, act act) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the ask.
-func (s *State) askDelete(playlist catalog.Album) tea.Cmd {
+func (s *State) askDelete(playlist catalog.Playlist) tea.Cmd {
 	return ask.Ask(ask.DeletePlaylistMsg{
 		Delete: func() tea.Cmd { return s.delete(&playlist) }, Title: playlist.Title,
-		Details: format.Join(format.Tracks(playlist.Tracks), format.Minutes(playlist.Duration)),
+		Details: format.Join(format.Tracks(playlist.Count), format.Minutes(playlist.Duration)),
 	})
 }
 
@@ -322,10 +322,10 @@ func (s *State) own(src *listedSource) detail.Library {
 // ownRow returns the playlist of the user's under the cursor of the list of gofi's own lists.
 //
 // Returns:
-//   - catalog.Album: the playlist's row.
+//   - catalog.Playlist: the playlist.
 //   - bool: whether the cursor is on one of the user's playlists, rather than on Favorites,
 //     Recently played or the row that creates a playlist.
-func (s *State) ownRow() (catalog.Album, bool) {
+func (s *State) ownRow() (catalog.Playlist, bool) {
 	playlist, ok := s.playlists.Focused()
 
 	return playlist, ok && !library.BuiltIn(playlist.Ref)
@@ -368,5 +368,5 @@ func (s *State) withPlaylist(act act) tea.Cmd {
 		return nil
 	}
 
-	return s.loadFrom(&src, playlist.Ref, act)
+	return s.loadFrom(&src, &playlist, act)
 }

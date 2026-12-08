@@ -50,7 +50,7 @@ func (d *Detail) editEntry(change func(ctx context.Context, at int) error) tea.C
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was one of them.
 func (d *Detail) editKey(key string) (tea.Cmd, bool) {
-	lib, playlist := d.lib, d.album
+	lib, playlist := d.lib, d.playlist
 
 	switch key {
 	case keymap.Edit:
@@ -104,7 +104,7 @@ func (d *Detail) moveEntry(key string) tea.Cmd {
 		return nil
 	}
 
-	name, from := d.album.Title, d.list.Pos.Cursor
+	name, from := d.playlist.Title, d.list.Pos.Cursor
 
 	cmd := d.editEntry(func(ctx context.Context, at int) error {
 		_, err := lib.Move(ctx, name, at, at+step)

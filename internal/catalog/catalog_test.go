@@ -62,6 +62,16 @@ func TestKindKeep(t *testing.T) {
 	}
 }
 
+// TestPlaylistOrigin covers the origin of a playlist's items, made of its source's key and its ref.
+func TestPlaylistOrigin(t *testing.T) {
+	t.Parallel()
+
+	playlist := Playlist{Source: "subsonic:3", Ref: "pl-1", Title: "Focus", Owner: "nick", Count: 64}
+
+	assert.Equal(t, Origin{Source: "subsonic:3", Ref: "pl-1"}, playlist.Origin())
+	assert.Equal(t, Origin{}, (&Playlist{}).Origin(), "no playlist has no origin")
+}
+
 // TestReversiblePlaylistSorts covers the playlist orders a source also lists the other way: every
 // order it offers but its own, in a new slice.
 func TestReversiblePlaylistSorts(t *testing.T) {

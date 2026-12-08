@@ -245,7 +245,7 @@ func TestDetailKeyRouting(t *testing.T) {
 	assert.False(t, ok)
 
 	lister := ownLister()
-	playlist := playlistRow(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
+	playlist := playliststest.OwnPlaylistRows()[playliststest.OwnCursor]
 	late := newRig(t, &playlist, &Rows{Builtins: lister, Own: ownLibrary(), Lists: lister}, testDeps(t, nil, nil))
 
 	_, ok = late.d.detailKey(keymap.Edit)

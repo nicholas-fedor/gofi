@@ -113,7 +113,7 @@ func TestStalePages(t *testing.T) {
 
 	_, gen := r.s.generation()
 	rows := playlists.ServerPlaylistRows()
-	page := catalog.Page[catalog.Album]{Items: []catalog.Album{albumOf(&rows[0])}, Total: 99}
+	page := catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{rows[0]}, Total: 99}
 	reports := len(r.lineup.reports)
 
 	for _, msg := range []pageMsg{
@@ -168,7 +168,7 @@ func TestRefresh(t *testing.T) {
 	oldPage := func() tea.Msg {
 		return pageMsg{
 			Err: nil, Key: accounts.YouTubeKey, Index: 0, Gen: oldGen,
-			Page: catalog.Page[catalog.Album]{Items: []catalog.Album{albumOf(&rows[0])}, Total: 1},
+			Page: catalog.Page[catalog.Playlist]{Items: []catalog.Playlist{rows[0]}, Total: 1},
 		}
 	}
 	oldTracks := r.s.askDetail((*detail.Detail).Reload)
@@ -304,8 +304,8 @@ func TestUpdate(t *testing.T) {
 	_, gen := r.s.generation()
 
 	rows := playlists.YouTubePlaylistRows()
-	full := slices.Repeat([]catalog.Album{albumOf(&rows[0])}, catalog.DefaultPageSize)
-	page := catalog.Page[catalog.Album]{Items: full, Total: 2 * catalog.DefaultPageSize}
+	full := slices.Repeat([]catalog.Playlist{rows[0]}, catalog.DefaultPageSize)
+	page := catalog.Page[catalog.Playlist]{Items: full, Total: 2 * catalog.DefaultPageSize}
 
 	_ = r.s.load()
 

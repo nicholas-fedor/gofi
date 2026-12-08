@@ -29,7 +29,7 @@ import (
 func TestDetailLoads(t *testing.T) {
 	t.Parallel()
 
-	liked := playlistRow(&playliststest.YouTubePlaylistRows()[0])
+	liked := playliststest.YouTubePlaylistRows()[0]
 	s := New(&liked, &view.Runtime{}, testDeps(t, nil, nil))
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -137,7 +137,7 @@ func TestLoadEntries(t *testing.T) {
 	t.Parallel()
 
 	lib := ownLibrary()
-	late := playlistRow(&playliststest.OwnPlaylistRows()[playliststest.OwnCursor])
+	late := playliststest.OwnPlaylistRows()[playliststest.OwnCursor]
 
 	msg, ok := loadEntries(t.Context(), 4, lib, &late)().(TracksMsg)
 	require.True(t, ok)
@@ -149,14 +149,14 @@ func TestLoadEntries(t *testing.T) {
 	require.Len(t, msg.Tracks, playliststest.LateNightTracks)
 	assert.Equal(t, library.Track(&msg.Entries[3].Item), msg.Tracks[3])
 
-	bad := catalog.Album{Source: source.PlaylistsKey, Ref: "nope"}
+	bad := catalog.Playlist{Source: source.PlaylistsKey, Ref: "nope"}
 
 	msg, ok = loadEntries(t.Context(), 4, lib, &bad)().(TracksMsg)
 	require.True(t, ok)
 	require.Error(t, msg.Err)
 	assert.Nil(t, msg.Entries)
 
-	other := catalog.Album{Source: source.PlaylistsKey, Ref: library.Ref(99)}
+	other := catalog.Playlist{Source: source.PlaylistsKey, Ref: library.Ref(99)}
 
 	msg, ok = loadEntries(t.Context(), 4, lib, &other)().(TracksMsg)
 	require.True(t, ok)

@@ -7,7 +7,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/format"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
@@ -26,7 +25,7 @@ import (
 // source and sort pickers in the top border and the covers of the grid's cards.
 type look struct {
 	// cover returns the cover of a grid's card, or nil while the placeholder shows.
-	cover func(playlist *catalog.Album) *artwork.Tile
+	cover func(playlist *catalog.Playlist) *artwork.Tile
 	// menus are the source and sort pickers of the listing's top border.
 	menus []style.Segment
 }
@@ -86,8 +85,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	bg := pal.Theme.Color(theme.Background)
 	order := caption.PlaylistSortName(s.order.InUse(), countTitle(s.key, s.deps.Kinds))
 	drawn := look{
-		cover: func(album *catalog.Album) *artwork.Tile {
-			return frame.Covers.Cover(album.Source, album.Ref, grid.CardTile(), bg)
+		cover: func(playlist *catalog.Playlist) *artwork.Tile {
+			return frame.Covers.Cover(playlist.Source, playlist.Ref, grid.CardTile(), bg)
 		},
 		menus: s.pickers.Segments(s.source, order, area.Width, pal),
 	}
@@ -158,7 +157,7 @@ func drawList(
 
 	spec := grid.Panel(head(look, false), state.playlists, area.Width, pos.Offset, visible, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	build := func(playlist *catalog.Album) table.Row { return playlistRow(playlist, playing) }
+	build := func(playlist *catalog.Playlist) table.Row { return playlistRow(playlist, playing) }
 
 	tbl := table.Table{
 		Columns:   state.arrowed(columnsOf(&inside, countTitle(state.key, state.deps.Kinds))),
@@ -198,9 +197,9 @@ func drawGrid(
 	first, count := state.grid.Span(area.Width, area.Height, state.playlists.Cursor(), state.playlists.Bound())
 	spec := grid.Panel(head(look, true), state.playlists, area.Width, first, count, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, playing, state.deps.Kinds) }
+	build := func(playlist *catalog.Playlist) table.Row { return cardRow(playlist, playing, state.deps.Kinds) }
 
-	grid.DrawCards(cv, area, &inside, &grid.Cards{
+	grid.DrawCards(cv, area, &inside, &grid.Cards[catalog.Playlist]{
 		Rows:   state.playlists,
 		Cover:  look.cover,
 		Tag:    func(index int) any { return cardZone{Index: index} },
@@ -289,13 +288,13 @@ func columnsOf(area *layout.Rect, count string) []table.Column {
 //
 // Returns:
 //   - table.Row: the row, marked when the current item plays from the playlist.
-func playlistRow(playlist *catalog.Album, playing *queue.Item) table.Row {
+func playlistRow(playlist *catalog.Playlist, playing *queue.Item) table.Row {
 	return table.Row{
 		Cells: []string{
-			playlist.Title, playlist.Artist, videosText(playlist.Tracks), format.Length(playlist.Duration),
+			playlist.Title, playlist.Owner, videosText(playlist.Count), format.Length(playlist.Duration),
 		},
 		Note:     nil,
-		Playing:  playing.IsFrom(library.OriginOf(playlist)),
+		Playing:  playing.IsFrom(playlist.Origin()),
 		Pending:  false,
 		Favorite: false, Failed: false, Selected: false,
 	}
@@ -313,13 +312,13 @@ func playlistRow(playlist *catalog.Album, playing *queue.Item) table.Row {
 //
 // Returns:
 //   - table.Row: the row, marked when the current item plays from the playlist.
-func cardRow(playlist *catalog.Album, playing *queue.Item, kinds accounts.Declarer) table.Row {
-	count := caption.PlaylistCount(playlist.Source, playlist.Tracks, kinds)
+func cardRow(playlist *catalog.Playlist, playing *queue.Item, kinds accounts.Declarer) table.Row {
+	count := caption.PlaylistCount(playlist.Source, playlist.Count, kinds)
 
 	return table.Row{
-		Cells:    []string{playlist.Title, playlist.Artist, count},
+		Cells:    []string{playlist.Title, playlist.Owner, count},
 		Note:     nil,
-		Playing:  playing.IsFrom(library.OriginOf(playlist)),
+		Playing:  playing.IsFrom(playlist.Origin()),
 		Pending:  false,
 		Favorite: false, Failed: false, Selected: false,
 	}

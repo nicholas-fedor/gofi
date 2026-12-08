@@ -6,8 +6,6 @@ package grid
 import (
 	"math"
 
-	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/list"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/scrollbar"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
@@ -26,7 +24,7 @@ type gridBar struct{}
 // Returns:
 //   - bool: whether the scrollbar is the grid's. The caller then loads the rows the grid may now
 //     show.
-func (g *State) ScrollTo(to scrollbar.To, rows *list.List[catalog.Album]) bool {
+func (g *State) ScrollTo(to scrollbar.To, rows Listing) bool {
 	if _, ok := to.ID.(gridBar); !ok || !g.on {
 		return false
 	}
@@ -41,7 +39,7 @@ func (g *State) ScrollTo(to scrollbar.To, rows *list.List[catalog.Album]) bool {
 // Parameters:
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
 //   - rows: the rows the grid shows.
-func (g *State) Wheel(key string, rows *list.List[catalog.Album]) {
+func (g *State) Wheel(key string, rows Listing) {
 	top := g.shownTop(g.size, rows.Cursor(), rows.Bound())
 
 	switch key {
@@ -61,7 +59,7 @@ func (g *State) Wheel(key string, rows *list.List[catalog.Album]) {
 // Parameters:
 //   - top: the first card row to show.
 //   - rows: the rows the grid shows.
-func (g *State) hold(top int, rows *list.List[catalog.Album]) {
+func (g *State) hold(top int, rows Listing) {
 	g.top = max(min(top, paging.CardRows(rows.Bound(), g.size.cols)-g.size.rows), 0)
 	g.free = true
 

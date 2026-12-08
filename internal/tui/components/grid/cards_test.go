@@ -48,6 +48,18 @@ func TestCardTile(t *testing.T) {
 	assert.Equal(t, artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}, CardTile())
 }
 
+// albumCover returns the key of an album's source and its ref, which name its cover.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - source: the source's key.
+//   - ref: the album's ref.
+func albumCover(album *catalog.Album) (source, ref string) {
+	return album.Source, album.Ref
+}
+
 // TestArt covers the art tiles the grid requests, each on the panel's background and at the
 // card's own size:
 //   - the cards in view come first, in order.
@@ -77,7 +89,7 @@ func TestArt(t *testing.T) {
 		return want
 	}
 
-	wanted := g.Art(board, area)
+	wanted := Art(g, board, area, albumCover)
 	require.Len(t, wanted, (1+aheadScreens)*screen, "the view and the screens after it, with none before the top")
 	assert.Equal(t, tile(0), wanted[0])
 	assert.Equal(t, tile(screen-1), wanted[screen-1])
@@ -88,14 +100,14 @@ func TestArt(t *testing.T) {
 	first, _ := g.Span(area.Width, area.Height, board.Cursor(), board.Bound())
 	require.GreaterOrEqual(t, first, screen, "the view left the top by a screen or more")
 
-	wanted = g.Art(board, area)
+	wanted = Art(g, board, area, albumCover)
 	require.Len(t, wanted, (1+aheadScreens+behindScreens)*screen)
 	assert.Equal(t, tile(first), wanted[0], "the cards in view come first")
 	assert.Equal(t, near(first+screen), wanted[screen], "then the cards after the view")
 	assert.Equal(t, near(first-screen), wanted[(1+aheadScreens)*screen], "then the cards before it")
 
 	board.Window.Reset()
-	assert.Empty(t, g.Art(board, area), "the cards still loading have no tile")
+	assert.Empty(t, Art(g, board, area, albumCover), "the cards still loading have no tile")
 }
 
 // TestDrawCards covers the cards of a full layout's panel:
@@ -130,7 +142,7 @@ func TestDrawCards(t *testing.T) {
 	inside := layout.Rect{Col: 1, Row: 1, Width: fullWidth - 2, Height: fullHeight - 2}
 	cv := canvas.New(fullWidth, fullHeight, pal.Base)
 
-	DrawCards(cv, &area, &inside, &Cards{
+	DrawCards(cv, &area, &inside, &Cards[catalog.Album]{
 		Rows:   rows,
 		Cover:  func(*catalog.Album) *artwork.Tile { return nil },
 		Tag:    func(index int) any { return index },

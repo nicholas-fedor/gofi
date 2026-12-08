@@ -50,7 +50,7 @@ type TracksMsg struct {
 //   - bool: whether the answer belonged to the open playlist and its generation. The caller
 //     reports such an answer as the source's status.
 func (d *Detail) Land(msg *TracksMsg) bool {
-	if msg.Gen != d.list.Gen || msg.Key != d.album.Source || msg.Ref != d.album.Ref {
+	if msg.Gen != d.list.Gen || msg.Key != d.playlist.Source || msg.Ref != d.playlist.Ref {
 		return false
 	}
 
@@ -92,12 +92,12 @@ func (d *Detail) Land(msg *TracksMsg) bool {
 func (d *Detail) Refresh(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 	d.list.Gen = gen
 
-	if rows.Builtins != nil && library.BuiltIn(d.album.Ref) {
-		return loadBuiltin(ctx, gen, rows.Builtins, &d.album)
+	if rows.Builtins != nil && library.BuiltIn(d.playlist.Ref) {
+		return loadBuiltin(ctx, gen, rows.Builtins, &d.playlist)
 	}
 
 	if rows.Own != nil {
-		return loadEntries(ctx, gen, rows.Own, &d.album)
+		return loadEntries(ctx, gen, rows.Own, &d.playlist)
 	}
 
 	return nil
@@ -116,16 +116,16 @@ func (d *Detail) Refresh(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, which delivers a TracksMsg.
 func (d *Detail) Reload(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
-	if rows.Builtins != nil && library.BuiltIn(d.album.Ref) {
+	if rows.Builtins != nil && library.BuiltIn(d.playlist.Ref) {
 		d.start(gen)
 
-		return loadBuiltin(ctx, gen, rows.Builtins, &d.album)
+		return loadBuiltin(ctx, gen, rows.Builtins, &d.playlist)
 	}
 
 	if rows.Own != nil {
 		d.start(gen)
 
-		return loadEntries(ctx, gen, rows.Own, &d.album)
+		return loadEntries(ctx, gen, rows.Own, &d.playlist)
 	}
 
 	return d.load(ctx, gen, rows.Lists.PlaylistTracks)
@@ -145,7 +145,7 @@ func (d *Detail) Reload(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 func (d *Detail) load(ctx context.Context, gen uint64, loader tracksLoader) tea.Cmd {
 	d.start(gen)
 
-	return loadTracks(ctx, gen, loader, &d.album)
+	return loadTracks(ctx, gen, loader, &d.playlist)
 }
 
 // openList returns the list the detail shows, which says what each of its rows queues.
@@ -154,7 +154,7 @@ func (d *Detail) load(ctx context.Context, gen uint64, loader tracksLoader) tea.
 //   - *library.OpenList: the list, over the detail's rows as they are now.
 func (d *Detail) openList() *library.OpenList {
 	return &library.OpenList{
-		Origin: library.OriginOf(&d.album), Gone: d.gone, Ref: d.builtin(), Tracks: d.list.Tracks,
+		Origin: d.playlist.Origin(), Gone: d.gone, Ref: d.builtin(), Tracks: d.list.Tracks,
 		Entries: d.entries, Favorites: d.favorites, Played: d.plays,
 	}
 }
@@ -171,7 +171,7 @@ func (d *Detail) openList() *library.OpenList {
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a TracksMsg.
-func loadTracks(ctx context.Context, gen uint64, loader tracksLoader, playlist *catalog.Album) tea.Cmd {
+func loadTracks(ctx context.Context, gen uint64, loader tracksLoader, playlist *catalog.Playlist) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {
@@ -179,7 +179,7 @@ func loadTracks(ctx context.Context, gen uint64, loader tracksLoader, playlist *
 
 		tracks, err := loader(ctx, ref)
 		if err != nil {
-			msg.Err = fmt.Errorf("load album: %w", err)
+			msg.Err = fmt.Errorf("load playlist: %w", err)
 
 			return msg
 		}
@@ -201,7 +201,7 @@ func loadTracks(ctx context.Context, gen uint64, loader tracksLoader, playlist *
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a TracksMsg with the entries.
-func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *catalog.Album) tea.Cmd {
+func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *catalog.Playlist) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {
@@ -243,7 +243,7 @@ func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *catalog
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a TracksMsg with the favorites or the plays.
-func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *catalog.Album) tea.Cmd {
+func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *catalog.Playlist) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {

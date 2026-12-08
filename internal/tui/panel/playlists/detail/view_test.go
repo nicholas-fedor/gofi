@@ -78,7 +78,7 @@ func TestTrackTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := &Detail{album: catalog.Album{Source: accounts.YouTubeKey}, kinds: &accounts.Accounts{}}
+			s := &Detail{playlist: catalog.Playlist{Source: accounts.YouTubeKey}, kinds: &accounts.Accounts{}}
 			tbl := trackTable(&tt.area, []string{"1", "412"}, s)
 
 			cols, widths := map[string]int{}, map[string]int{}
@@ -138,14 +138,14 @@ func TestDetailText(t *testing.T) {
 
 	items := s.queue()
 	require.Len(t, items, playliststest.LikedVideos)
-	assert.Equal(t, library.OriginOf(&s.album), items[0].From)
+	assert.Equal(t, s.playlist.Origin(), items[0].From)
 	assert.Equal(t, s.list.Tracks[0].AlbumRef, items[0].AlbumRef, "a video keeps its own album")
 
 	searched := queue.ItemOf(s.list.Tracks[playliststest.PlayingVideo])
 	assert.False(t, detailRow(s, playliststest.PlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
-	waiting := New(&catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{},
+	waiting := New(&catalog.Playlist{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix"}, &view.Runtime{},
 		&Deps{Kinds: &accounts.Accounts{}})
 
 	assert.Empty(t, meta(waiting), "nothing is known before the videos load")
@@ -166,10 +166,10 @@ func TestDrawDetail(t *testing.T) {
 	s := likedRig(t).d
 	rows := detailRows(t, s, favoriteRefs{})
 
-	assert.Contains(t, rows[0], s.album.Title)
-	assert.Contains(t, rows[2], s.album.Title+" ")
+	assert.Contains(t, rows[0], s.playlist.Title)
+	assert.Contains(t, rows[2], s.playlist.Title+" ")
 	assert.NotContains(t, rows[2], style.GlyphFavorite, "a playlist is no favorite")
-	assert.Contains(t, rows[3], s.album.Artist)
+	assert.Contains(t, rows[3], s.playlist.Owner)
 	assert.Contains(t, rows[5], "412 videos  ·  27 h 48 min")
 	assert.Contains(t, rows[11], channelTitle)
 	assert.Contains(t, rows[28], "1–15 of 412")
@@ -262,7 +262,7 @@ func TestTrackQueueFrom(t *testing.T) {
 	t.Parallel()
 
 	open := soundCloudDetail(t)
-	items := queue.OfList(open.list.Tracks, library.OriginOf(&open.album))
+	items := queue.OfList(open.list.Tracks, open.playlist.Origin())
 
 	// tests lists the cursors with the start each gives.
 	tests := []struct {
@@ -306,7 +306,7 @@ func TestHeldBack(t *testing.T) {
 	assert.False(t, open.heldBack())
 
 	open.list.Pos.Cursor = 0
-	open.album.Source = accounts.YouTubeKey
+	open.playlist.Source = accounts.YouTubeKey
 	assert.False(t, open.heldBack(), "enter plays from the next video that can play")
 }
 

@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
-	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	widget "github.com/nicholas-fedor/gofi/internal/tui/components/detail"
@@ -36,7 +35,7 @@ func boardLook(pal *style.Palette, source string) *look {
 	picker, label := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.TextDim, theme.Background, false)
 
 	return &look{
-		cover: func(*catalog.Album) *artwork.Tile { return nil },
+		cover: func(*catalog.Playlist) *artwork.Tile { return nil },
 		menus: []style.Segment{
 			{Style: label, Text: "source "},
 			{Style: picker, Text: source + style.MenuArrow},
@@ -158,7 +157,7 @@ func TestEnds(t *testing.T) {
 	pal := designtest.Palette(t)
 	r := newRig(t, nil)
 	r.s.source = "YouTube"
-	build := func(playlist *catalog.Album) table.Row { return cardRow(playlist, &queue.Item{}, nil) }
+	build := func(playlist *catalog.Playlist) table.Row { return cardRow(playlist, &queue.Item{}, nil) }
 
 	listing := ends(r.s)
 	assert.Nil(t, listing.Last)
@@ -170,8 +169,8 @@ func TestEnds(t *testing.T) {
 	assert.Equal(t, "◐ loading playlists from YouTube…", rowText(&rows[0]))
 
 	_, gen := r.s.generation()
-	r.s.playlists.Reset(r.s.SourceKey(), gen, func(context.Context, int, int) (catalog.Page[catalog.Album], error) {
-		return catalog.Page[catalog.Album]{Items: nil, Total: 0}, nil
+	r.s.playlists.Reset(r.s.SourceKey(), gen, func(context.Context, int, int) (catalog.Page[catalog.Playlist], error) {
+		return catalog.Page[catalog.Playlist]{Items: nil, Total: 0}, nil
 	}, catalog.Paging{})
 	settle(t, r.s, r.s.playlists.Load(t.Context(), gen))
 
@@ -262,14 +261,14 @@ func TestColumns(t *testing.T) {
 func TestPlaylistRows(t *testing.T) {
 	t.Parallel()
 
-	liked := albumOf(&playlists.YouTubePlaylistRows()[1])
-	playing := queue.Item{Source: accounts.YouTubeKey, Ref: "v1", From: library.OriginOf(&liked)}
+	liked := playlists.YouTubePlaylistRows()[1]
+	playing := queue.Item{Source: accounts.YouTubeKey, Ref: "v1", From: liked.Origin()}
 
 	row := playlistRow(&liked, &playing)
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.Cells)
 	assert.True(t, row.Playing)
 
-	unknown := catalog.Album{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix", Artist: ""}
+	unknown := catalog.Playlist{Source: accounts.YouTubeKey, Ref: "PLx", Title: "Mix", Owner: ""}
 	assert.Equal(t, []string{"Mix", "", "", ""}, playlistRow(&unknown, &playing).Cells)
 	assert.False(t, playlistRow(&unknown, &playing).Playing)
 
@@ -280,7 +279,7 @@ func TestPlaylistRows(t *testing.T) {
 	assert.False(t, card.Playing)
 	assert.True(t, cardRow(&liked, &playing, kinds).Playing)
 
-	server := catalog.Album{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
+	server := catalog.Playlist{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Owner: "nick", Count: 64}
 	assert.Equal(t, "64 tracks", cardRow(&server, &queue.Item{}, kinds).Cells[2], "a server's playlist counts tracks")
 }
 
@@ -305,16 +304,16 @@ func TestCountsAndLengths(t *testing.T) {
 func TestSoundCloudRepostsRow(t *testing.T) {
 	t.Parallel()
 
-	reposts := albumOf(&catalog.Playlist{
+	reposts := catalog.Playlist{
 		Source: accounts.SoundCloudKey, Ref: "reposts", Title: "Reposts", Owner: "nick",
 		Smart: false, ReadOnly: false,
-	})
+	}
 	assert.Equal(t, []string{"Reposts", "nick", "", ""}, playlistRow(&reposts, &queue.Item{}).Cells)
 
-	likes := albumOf(&catalog.Playlist{
+	likes := catalog.Playlist{
 		Source: accounts.SoundCloudKey, Ref: "likes", Title: "Likes", Owner: "nick", Count: 286,
 		Smart: false, ReadOnly: false,
-	})
+	}
 	assert.Equal(t, []string{"Likes", "nick", "286", ""}, playlistRow(&likes, &queue.Item{}).Cells)
 }
 

@@ -131,9 +131,7 @@ func TestTile(t *testing.T) {
 func TestArt(t *testing.T) {
 	t.Parallel()
 
-	album := catalog.Album{Source: "local", Ref: "mezzanine", Title: "Mezzanine"}
-
-	assert.Equal(t, artwork.Want{Source: "local", Album: "mezzanine", BG: theme.Background, Size: Tile()}, Art(&album))
+	assert.Equal(t, artwork.Want{Source: "local", Album: "mezzanine", BG: theme.Background, Size: Tile()}, Art("local", "mezzanine"))
 }
 
 // tracksPage returns a page of tracks, the first playing, with the cursor on the second.

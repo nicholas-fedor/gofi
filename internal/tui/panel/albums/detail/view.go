@@ -85,7 +85,7 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 // Returns:
 //   - string: the known parts, or "" when neither is known.
 func detailFooter(album *catalog.Album, list *detail.List) string {
-	count, length := detail.Totals(album, list)
+	count, length := list.Totals(album.Tracks, album.Duration)
 
 	total := ""
 	if length > 0 {
@@ -105,7 +105,7 @@ func detailFooter(album *catalog.Album, list *detail.List) string {
 // Returns:
 //   - string: the known parts, joined by MetaSeparator.
 func detailMeta(album *catalog.Album, list *detail.List) string {
-	count, length := detail.Totals(album, list)
+	count, length := list.Totals(album.Tracks, album.Duration)
 	parts := []string{format.Year(album.Year), album.Genre, trackCount(count), format.Minutes(length)}
 
 	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), detail.MetaSeparator)

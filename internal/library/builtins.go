@@ -147,17 +147,6 @@ func (o *OpenList) plays(at int) bool {
 	return at >= 0 && at < len(o.Tracks) && !IsGone(o.Gone, &o.Tracks[at])
 }
 
-// OriginOf returns the origin of the items a playlist's row queues.
-//
-// Parameters:
-//   - playlist: the playlist's row.
-//
-// Returns:
-//   - catalog.Origin: the key of the playlist's source and its Ref.
-func OriginOf(playlist *catalog.Album) catalog.Origin {
-	return catalog.Origin{Source: playlist.Source, Ref: playlist.Ref}
-}
-
 // AvailabilityOf returns how much of a track its source lets gofi play, through gone when there
 // is one.
 //
