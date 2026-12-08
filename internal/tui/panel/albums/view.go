@@ -42,13 +42,13 @@ const (
 )
 
 // Draw draws the Albums panel: the album detail while it shows, or else the list of albums, or the
-// grid of their covers while it is on. The top border holds the List and Grid buttons and the
+// grid of their covers while it is on. The top border has the List and Grid buttons and the
 // source and sort pickers, and the open menu hangs over the panel under its picker. It changes
 // nothing in state: drawing only makes sure the cursor row shows. The panel takes these clicks:
 //   - a click on a row or a card selects it, and a double-click opens it.
 //   - a click on a button shows the list or the grid.
-//   - a click on the title of a column that names an order the source offers lists the albums in
-//     that order.
+//   - a click on the title of a column whose order the source offers lists the albums in that
+//     order.
 //   - a click on a picker opens its menu.
 //
 // Parameters:
@@ -86,8 +86,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	s.pickers.Draw(cv, area, spec.Menus, pal)
 }
 
-// ends returns the rows the Albums view's listing shows where it holds no album: the loading row,
-// which names the source, and the row of a listing that holds nothing.
+// ends returns the rows the Albums view's listing shows where it has no album: the loading row,
+// which has the source's name, and the row of an empty listing.
 //
 // Returns:
 //   - *Ends: the rows.
@@ -126,7 +126,7 @@ func drawGrid(
 	spec := grid.Panel(headOf(look, true), state.albums, area.Width, first, count, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
 
-	// No card shows the added time, so the grid reads no clock.
+	// The grid reads no clock, since its cards do not show the added time.
 	build := func(album *catalog.Album) table.Row { return albumRow(album, playing, time.Time{}) }
 
 	grid.DrawCards(cv, area, &inside, &grid.Cards{

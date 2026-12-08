@@ -35,7 +35,7 @@ type listedArtist struct {
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
-	// rt is how the view reaches the sources, the player and the TUI.
+	// rt is the view's access to the sources, the player and the TUI.
 	rt *view.Runtime
 	// detail is the album detail, which shows in place of the list while it is open.
 	detail *detail.Detail
@@ -66,8 +66,8 @@ type order struct {
 	all menu.Order[catalog.AlbumSort]
 	// artist is the order of one artist's albums, with the orders the source offers.
 	artist menu.Order[catalog.AlbumSort]
-	// favorites reports whether Favorites only is chosen for every album of a source, rather than
-	// every album in the order chosen.
+	// favorites reports whether Favorites only is chosen in place of an order for every album of
+	// a source.
 	favorites bool
 }
 
@@ -78,8 +78,8 @@ var _ view.View = (*State)(nil)
 // added for every album, and year for an artist's albums, as the Albums boards show them.
 //
 // Parameters:
-//   - rt: the lineup, whose active source the view lists, the player a, A and the detail drive,
-//     the favorites Favorites only lists, the clock, and how the view's loads run.
+//   - rt: the lineup, whose active source the view lists, the player "a", "A" and the detail
+//     drive, the favorites that Favorites only lists, the clock, and how the view's loads run.
 //
 // Returns:
 //   - *State: the view.
@@ -112,7 +112,7 @@ func Tab() view.Tab {
 	}
 }
 
-// Help returns a group with no entries, so the help overlay lists only the global groups over
+// Help returns a group with no entries. The help overlay then lists only the global groups over
 // the view.
 //
 // Returns:
@@ -143,9 +143,9 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	return s.load()
 }
 
-// Show lists the active source from its first album. It names the source and offers its album
-// orders in the sort menu. It empties the albums, the cursor and the scroll position. The caller
-// loads.
+// Show lists the active source from its first album. It takes the source's name and offers its
+// album orders in the sort menu. It empties the albums, the cursor and the scroll position. The
+// caller loads.
 func (s *State) Show() {
 	src, _ := s.rt.Lineup.Active()
 
@@ -165,7 +165,7 @@ func (s *State) filter(artist listedArtist) {
 }
 
 // listsEvery reports whether the view lists every album of the active source, in an order that
-// lists each once, so the listing's length counts the source's albums.
+// lists each once. The length of such a listing is the source's count of albums.
 //
 // Returns:
 //   - bool: whether it does.
@@ -191,7 +191,7 @@ func (s *State) rescan() {
 	s.albums.Refresh(gen, func(held, album *catalog.Album) bool { return held.Ref == album.Ref })
 }
 
-// favoritesOnly reports whether a listing holds the active source's favorite albums alone, as
+// favoritesOnly reports whether a listing has the active source's favorite albums alone, as
 // Favorites only lists every album of a source.
 //
 // Parameters:
@@ -199,7 +199,7 @@ func (s *State) rescan() {
 //   - liked: whether gofi keeps favorites, so Favorites only is offered.
 //
 // Returns:
-//   - bool: whether the listing holds the favorites alone.
+//   - bool: whether the listing has the favorites alone.
 func (o *order) favoritesOnly(filter listedArtist, liked bool) bool {
 	return o.favorites && liked && filter.Ref == ""
 }

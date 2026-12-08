@@ -157,7 +157,8 @@ func TestDetailKeyMovesCursor(t *testing.T) {
 
 	s := loadedDetail(t, viewmocks.NewMockPlayer(t), 4)
 
-	// steps lists each key in turn and where the cursor and the first visible track end up.
+	// steps lists the keys in the order pressed, each with where the cursor and the first visible
+	// track end up.
 	steps := []struct {
 		key    tea.KeyPressMsg
 		cursor int

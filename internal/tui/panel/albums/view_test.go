@@ -35,7 +35,7 @@ const cardRowHeight = 13
 // The fake serves the view's marks.
 var _ view.Marks = favoriteRefs{}
 
-// gridBoardPanel is where the main panel sits on the 120x36 grid board, as on every board of
+// gridBoardPanel is the place of the main panel on the 120x36 grid board, as on every board of
 // the full layout.
 var gridBoardPanel = layout.Rect{Col: 24, Row: 1, Width: fullWidth, Height: fullHeight}
 
@@ -85,7 +85,7 @@ func listCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 }
 
 // TestDrawMatchesBoard covers the list drawing the Albums panel of the 120x36 board and of the
-// compact 80x24 board cell for cell:
+// compact board at 80x24, each cell for cell:
 //   - the title and count, the toolbar and the pickers.
 //   - the columns the panel's width fits.
 //   - the playing marker on Mezzanine and the cursor on Moon Safari.
@@ -172,8 +172,8 @@ func TestDrawGrid(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(at, 0), "the Grid button is active")
 }
 
-// TestEnds covers the rows of the Albums view's listing that hold no album, which name the source
-// while it loads.
+// TestEnds covers the rows of the Albums view's listing that show no album. The loading row has
+// the source's name.
 func TestEnds(t *testing.T) {
 	t.Parallel()
 
@@ -343,9 +343,9 @@ func TestDrawAlbumGridStyles(t *testing.T) {
 	assert.Contains(t, rows[2], designtest.StyleCode(t, pal.Art), "the art takes the placeholder")
 }
 
-// TestDrawAlbumGridStates covers the cards no board shows, in a panel of three cards:
+// TestDrawAlbumGridStates covers the cards that are on no board, in a panel of three cards:
 //   - albums still loading show the art placeholder and a dim ellipsis.
-//   - the slots past the end stay blank.
+//   - the slots past the end are blank.
 //   - the loading and failure notes take the place of the first card that did not load.
 func TestDrawAlbumGridStates(t *testing.T) {
 	t.Parallel()
@@ -410,8 +410,8 @@ func TestDrawAlbumGridStates(t *testing.T) {
 
 // TestDrawAlbumGridNoteCut covers a failure note wider than the panel, in a panel one card wide
 // and two cards tall. The note takes the place of the first album that did not load, under the
-// last one that did. It is cut before the panel's last column, where the scrollbar runs, so the
-// border stays whole. The cut falls within a part of the note or where one ends.
+// last one that did. It is cut before the panel's last column, where the scrollbar runs, which
+// leaves the border whole. The cut falls within a part of the note or where one ends.
 func TestDrawAlbumGridNoteCut(t *testing.T) {
 	t.Parallel()
 

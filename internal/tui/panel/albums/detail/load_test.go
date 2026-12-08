@@ -20,7 +20,7 @@ import (
 )
 
 // TestDetailLoad covers the request asking the album's source for its own Ref under the lineup's
-// generation, and dropping the tracks loaded so far until the answer lands.
+// generation, and dropping the tracks loaded so far until the answer arrives.
 func TestDetailLoad(t *testing.T) {
 	t.Parallel()
 
@@ -89,21 +89,21 @@ func TestDetailUpdateLandsTheOpenAlbum(t *testing.T) {
 	assert.Equal(t, []report{{err: nil, key: source.LocalKey, gen: 2}}, lineup.reports)
 }
 
-// TestDetailUpdateLandsOnTrack covers a detail opened on a track: the cursor goes to the track
-// once the tracks land, scrolled into view, and to the first track where the album lacks it. A
+// TestDetailUpdateLandsOnTrack covers a detail opened on a track. The cursor goes to the track
+// once the tracks load, scrolled into view, and to the first track where the album lacks it. A
 // later load of the same detail starts from the first track.
 func TestDetailUpdateLandsOnTrack(t *testing.T) {
 	t.Parallel()
 
 	tracks := library.DetailTracks()
 
-	// tests lists each track the detail opens on with where the cursor lands.
+	// tests lists each track the detail opens on with where the cursor ends up.
 	tests := []struct {
 		// name names the case.
 		name string
 		// track is the Ref the detail opens on.
 		track string
-		// cursor is where the cursor lands.
+		// cursor is where the cursor ends up.
 		cursor int
 	}{
 		{name: "the album's last track", track: tracks[10].Ref, cursor: 10},
@@ -118,7 +118,7 @@ func TestDetailUpdateLandsOnTrack(t *testing.T) {
 			s, lineup := newDetail(t, viewmocks.NewMockPlayer(t))
 			album := library.DetailAlbum()
 
-			s.Resize(20) // Six track rows, below the header and the cover.
+			s.Resize(20) // The panel fits six track rows below the header and the cover.
 			listFrom(s, &detailBrowser{err: nil, tracks: tracks, asked: nil})
 			lineup.gen = 2
 

@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
 )
 
-// TestLineupDropActive covers which source is active after a removal: the active source stays
-// active when another one goes, and the first source becomes active, in a new generation, when
-// the active one goes. An unlisted key changes nothing.
+// TestLineupDropActive covers which source is active after a removal. The active source remains
+// active when another one goes. The first source becomes active, in a new generation, when the
+// active one goes. An unlisted key changes nothing.
 func TestLineupDropActive(t *testing.T) {
 	t.Parallel()
 
@@ -62,7 +62,7 @@ func TestLineupDropActive(t *testing.T) {
 	}
 }
 
-// TestLineupAddActive covers the active source staying active as servers the user added shift the
+// TestLineupAddActive covers the active source remaining active as servers the user added shift the
 // list, and the first server added to an empty set of sources becoming active.
 func TestLineupAddActive(t *testing.T) {
 	t.Parallel()
@@ -95,7 +95,7 @@ func TestLineupAddActive(t *testing.T) {
 }
 
 // TestLineupReplaceActive covers whether a server signed in to again or edited is the active
-// source, and the active source staying active when a renamed server moves among the others. An
+// source, and the active source remaining active when a renamed server moves among the others. An
 // unlisted key changes nothing.
 func TestLineupReplaceActive(t *testing.T) {
 	t.Parallel()
@@ -129,7 +129,7 @@ func TestLineupReplaceActive(t *testing.T) {
 	assert.Equal(t, 1, renamed.position())
 }
 
-// TestLineupTakeActive covers the active source staying active while the registry lists it, and
+// TestLineupTakeActive covers the active source remaining active while the registry lists it, and
 // the first source becoming active in a new generation once it does not. An empty set of sources
 // taking an empty listing has nothing to switch from.
 func TestLineupTakeActive(t *testing.T) {

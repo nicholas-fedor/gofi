@@ -90,7 +90,7 @@ func TestToastKey(t *testing.T) {
 
 // TestStackDismiss covers these cases:
 //   - dismissing one toast by its place, which leaves the others in order.
-//   - a place the stack does not hold, which changes nothing.
+//   - a place outside the stack, which changes nothing.
 func TestStackDismiss(t *testing.T) {
 	t.Parallel()
 

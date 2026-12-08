@@ -101,7 +101,7 @@ type SourcesView interface {
 	YouTubeLogin(key string) (youtubelogin.Login, bool)
 }
 
-// Favorites is gofi's favorites as the marks ask about them and the favorite key changes them.
+// Favorites is gofi's favorites as the marks look them up and the favorite key changes them.
 type Favorites interface {
 	marks.Lookup
 	marks.Library
@@ -142,8 +142,8 @@ type Deps struct {
 	Stations marks.Stations
 	// Sources are the TUI's sources, with the active one.
 	Sources *active.Sources
-	// Kinds declares the label of each kind of source, which names a source the sidebar does not
-	// list. It is nil to declare none.
+	// Kinds declares the label of each kind of source. The label is the name shown for a source the
+	// sidebar does not list. It is nil to declare none.
 	Kinds accounts.Declarer
 	// Follower holds the sources in the sidebar's order.
 	Follower *sourcelist.Follower
@@ -205,7 +205,8 @@ type Panel struct {
 	marks marks.Marks
 }
 
-// New returns the main panel with its first tab open, no view in its place and no marks answered.
+// New returns the main panel with its first tab open. The tab's place shows no other view, and
+// the marks are not looked up yet.
 //
 // Its warms ready the item under the cursor of the views it follows, under ctx.
 //

@@ -61,7 +61,7 @@ func searchModel(t *testing.T) (*rig.Rig, searchFakes) {
 		key string
 		// name is the source's display name.
 		name string
-		// inSearch is whether a search of every source asks it.
+		// inSearch is whether a search of every source includes it.
 		inSearch bool
 	}{
 		{source.LocalKey, "Local", true},
@@ -102,7 +102,7 @@ func searchModel(t *testing.T) (*rig.Rig, searchFakes) {
 // searched opens the Search view and types query, one key at a time.
 //
 // It runs the debounce of the full query that the last key starts. Every source's answer then
-// lands.
+// arrives.
 //
 // Parameters:
 //   - t: the test.
@@ -166,8 +166,8 @@ func artistOffsets(browser *library.AlbumsBrowser) []int {
 
 // TestArtistViewPaging covers an artist's albums paging through the window as the full list does.
 //
-// The first window loads. G with the total known loads only the page that holds the last album.
-// Every request names the artist. The artist's total leaves the source's album count alone.
+// The first window loads. G with the total known loads only the page with the last album. Every
+// request is for the artist. The artist's total leaves the source's album count alone.
 func TestArtistViewPaging(t *testing.T) {
 	t.Parallel()
 
@@ -230,8 +230,8 @@ func TestArtistViewBack(t *testing.T) {
 
 // TestArtistViewSourceKeys covers the source keys on an artist's albums.
 //
-// ctrl+r lists the artist again. ] and a choice in the source menu change source and drop the
-// artist, whose Ref means nothing to another source.
+// ctrl+r lists the artist again. Both "]" and a choice in the source menu switch to another source
+// and drop the artist, whose Ref means nothing to another source.
 func TestArtistViewSourceKeys(t *testing.T) {
 	t.Parallel()
 

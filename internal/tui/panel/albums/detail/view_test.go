@@ -42,7 +42,7 @@ func detailBoard(t *testing.T) *Detail {
 	return s
 }
 
-// detailCanvas draws s in a panel of the given size at the origin of a canvas that size.
+// detailCanvas draws the detail in a panel at the origin of a canvas, both of the size passed in.
 func detailCanvas(t *testing.T, s *Detail, st *playback.State, width, height int) *canvas.Canvas {
 	t.Helper()
 
@@ -67,7 +67,7 @@ func detailCanvas(t *testing.T, s *Detail, st *playback.State, width, height int
 //   - the track table with the playing marker.
 //   - the count and length in the bottom border.
 //
-// It draws at the panel's offset in a 120x36 window, where every cell outside the panel stays
+// It draws at the panel's offset in a 120x36 window, where every cell outside the panel is left
 // blank. It also draws at the origin of a canvas the panel's size.
 func TestDetailDrawMatchesBoard(t *testing.T) {
 	t.Parallel()
@@ -185,7 +185,7 @@ func TestDetailDrawMarksOnlyThePlayingSource(t *testing.T) {
 }
 
 // TestDetailDrawNotes covers the row the track table shows while the tracks load and after they
-// failed to. The album's own count and length sit in the bottom border until the tracks land.
+// failed to. The album's own count and length are in the bottom border until the tracks load.
 func TestDetailDrawNotes(t *testing.T) {
 	t.Parallel()
 
@@ -261,8 +261,8 @@ func TestDetailDrawStaysInside(t *testing.T) {
 }
 
 // TestDetailDrawNarrow covers the narrowest panel that shows the album, whose table keeps the number,
-// one title cell and the length. It also covers a panel one cell narrower, which stays empty
-// inside its border.
+// one title cell and the length. It also covers a panel that is narrower by one cell, which is
+// empty inside its border.
 func TestDetailDrawNarrow(t *testing.T) {
 	t.Parallel()
 

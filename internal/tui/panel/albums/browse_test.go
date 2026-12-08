@@ -19,7 +19,7 @@ import (
 )
 
 // shelfState returns the Albums view of the board's local albums, whose source lists its genres and
-// decades, with the first page landed.
+// decades, with the first page loaded.
 func shelfState(t *testing.T) (*State, *library.AlbumsBrowser, *fakeLineup) {
 	t.Helper()
 

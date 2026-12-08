@@ -29,14 +29,14 @@ import (
 // ctxBrowser is a source's browser that keeps the context of each Albums call.
 //
 // It serves the albums browser's calls. The TUI asks every page of a listing under the context of
-// its generation, and a new generation cancels the one before. So the context of an earlier call
-// tells whether a new generation has started since.
+// its generation, and a new generation cancels the one before. That makes the context of an
+// earlier call show whether a new generation has started since.
 type ctxBrowser struct {
 	*library.AlbumsBrowser
 
 	// ctxs are the contexts of the Albums calls, in order.
 	ctxs []context.Context
-	// mu guards ctxs.
+	// mu guards the contexts.
 	mu sync.Mutex
 }
 
@@ -61,7 +61,7 @@ var errRefused = errors.New("refused")
 
 // Readers of the frame.
 var (
-	// window reads the rows a list shows from its panel's bottom border, such as 1–13 of 40.
+	// window reads the rows a list shows from its panel's bottom border, such as "1–13 of 40".
 	window = regexp.MustCompile(`(\d[\d,]*)–(\d[\d,]*) of`)
 	// background reads the background color of an escape sequence.
 	background = regexp.MustCompile(`48;2;\d+;\d+;\d+`)

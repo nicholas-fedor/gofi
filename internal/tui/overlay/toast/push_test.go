@@ -118,7 +118,7 @@ func TestToastPush(t *testing.T) {
 }
 
 // TestToastTimers covers each kind's timer. Info leaves after 4 s and warnings after 8 s. An
-// error starts no timer and stays however long the clock runs.
+// error has no timer, and the test finds it shown an hour later.
 func TestToastTimers(t *testing.T) {
 	t.Parallel()
 

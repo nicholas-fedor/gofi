@@ -22,7 +22,7 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// scanned lands a scan that changed the index, with every command it starts.
+// scanned sends the message of a scan that changed the index, with every command it starts.
 //
 // Parameters:
 //   - r: the rig.
@@ -87,7 +87,7 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 
 		scanned(r)
 
-		// Row 6 of the new listing holds the album of ref 5.
+		// Row 6 of the new listing is the album of ref 5.
 		assert.Equal(t, 6, listCursor(t, r, "Albums"), "the cursor stays on its album")
 		assert.Equal(t, "5", browser.Listing[6].Ref)
 		assert.Regexp(t, `^● Local +31$`, localCount(t, r))
@@ -96,7 +96,7 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 
 // TestRelistLocalAlbumGone covers a scan that removed the album under the cursor.
 //
-// The cursor keeps its row, and nothing moves it once the pages around it have landed.
+// The cursor keeps its row, and nothing moves it once the pages around it have loaded.
 func TestRelistLocalAlbumGone(t *testing.T) {
 	t.Parallel()
 
@@ -151,7 +151,7 @@ func TestRelistLocalElsewhere(t *testing.T) {
 	})
 }
 
-// TestLandLibrary covers the scans and the watch of the music folders reaching the Local card:
+// TestLandLibrary covers the Local card showing the scans and the watch of the music folders:
 // a scan's percentage while it runs, its end, and the watch's status.
 func TestLandLibrary(t *testing.T) {
 	t.Parallel()

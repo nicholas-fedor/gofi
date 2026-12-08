@@ -231,8 +231,8 @@ func TestDrawToastsFit(t *testing.T) {
 //   - the bold title in the text color.
 //   - the body muted.
 //
-// All of them sit on the surface. The gutter takes the panel background over the selection
-// colors of a cursor row.
+// Each of them has the surface color behind it. The gutter takes the panel background over the
+// selection colors of a cursor row.
 func TestToastColors(t *testing.T) {
 	t.Parallel()
 

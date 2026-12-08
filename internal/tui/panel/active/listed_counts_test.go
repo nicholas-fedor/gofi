@@ -108,8 +108,8 @@ func (b *countedBrowser) fails(kind sourcelist.CountKind) error {
 // The local files are counted from their index at startup. Then the artist, album, track and playlist counts show
 // as the views open. Album counts show again in the Queue view.
 //
-// Each count shows as soon as its view opens, before the view's own listing lands, since the
-// startup count told it.
+// Each count shows as soon as its view opens, before the view's own listing arrives, since the
+// startup count supplied it.
 func TestSidebarCountsFollowTheView(t *testing.T) {
 	t.Parallel()
 
@@ -231,7 +231,7 @@ func TestTrackListingCounts(t *testing.T) {
 // Parameters:
 //   - total: how many rows the listing holds.
 //   - offset: how many rows come before the page.
-//   - limit: the most rows the page holds.
+//   - limit: the most rows in the page.
 //
 // Returns:
 //   - []T: the page's rows.

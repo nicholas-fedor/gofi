@@ -181,7 +181,7 @@ func (p *Panel) AddToScroll(tag any, key string) (tea.Cmd, bool) {
 // Pointers returns the views the pointer acts on, in the order a click, a double-click or a step
 // of the wheel is offered to them.
 //
-// The open tab's view comes first, alone of the views, since the views share zone types such as
+// The open tab's view comes first, alone of the views, since the views share types of zones such as
 // the source picker's. The order matters where two views draw zones of one type, such as the cards
 // of the Albums and Playlists views. A view that takes such a zone only while it shows comes after
 // the one that always takes it.
@@ -248,8 +248,8 @@ func (p *Panel) Typed(msg tea.Msg, width, height int) (tea.Cmd, bool) {
 	}
 }
 
-// outsideMenu reports whether a menu is open and a zone is none of the Add to playlist menu's,
-// so the pointer there goes no further than the menu.
+// outsideMenu reports whether a menu is open and a zone belongs to neither the Add to playlist
+// menu nor the context menu. The pointer on such a zone goes no further than the menu.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil for no zone.

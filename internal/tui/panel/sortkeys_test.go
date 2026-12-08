@@ -74,7 +74,7 @@ func (b *sampleBrowser) Refresh() {
 // sortModel builds an 80x24 TUI over the local files and server 1.
 //
 // The local files list 40 albums in the catalog's four orders. Server 1 lists 150 albums in every
-// server's six orders and samples 100 of them at random. The local files' first page has landed.
+// server's six orders and samples 100 of them at random. The local files' first page has loaded.
 // It is called inside a synctest bubble.
 //
 // Parameters:
@@ -209,8 +209,8 @@ func TestSortMenuKeys(t *testing.T) {
 // TestSortChoose covers enter listing the active source again from the top in the order under the
 // cursor.
 //
-// The listing runs in a new generation, with the picker naming the order. Enter on the order in use
-// only closes the menu.
+// The listing runs in a new generation, with the picker showing the order's name. Enter on the
+// order in use only closes the menu.
 func TestSortChoose(t *testing.T) {
 	t.Parallel()
 
@@ -268,8 +268,8 @@ func TestSortFallback(t *testing.T) {
 
 // TestSortArtist covers an artist's albums listing by year at first.
 //
-// The sort menu chooses another order for them with the artist kept. The full listing keeps its own
-// order. The artist's order stays for the next artist opened.
+// The sort menu chooses another order for them with the artist kept. The order of the full listing
+// is unchanged. The artist's order stays for the next artist opened.
 func TestSortArtist(t *testing.T) {
 	t.Parallel()
 

@@ -171,7 +171,7 @@ func (d *Detail) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// ScrollTo shows the window of tracks a press or a drag on the detail's scrollbar asks for.
+// ScrollTo shows the window of tracks a press or a drag on the detail's scrollbar chose.
 //
 // Parameters:
 //   - to: the window.

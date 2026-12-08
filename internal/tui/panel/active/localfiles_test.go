@@ -22,8 +22,8 @@ import (
 )
 
 // TestCountLocal covers the local files' count: none without local files or their browser, a
-// count that fails reaching the log, and the counts the index reports tallied for the sidebar
-// once the count lands.
+// failed count written to the log, and the counts the index reports tallied for the sidebar once
+// the count's message arrives.
 func TestCountLocal(t *testing.T) {
 	t.Parallel()
 
@@ -66,8 +66,8 @@ func TestCountLocal(t *testing.T) {
 	assert.Equal(t, 46, total, "a failed count keeps the count before it")
 }
 
-// TestLandLibraryFolders covers a scan's progress and the folders' watch reaching the Sources view,
-// and any other message passing on.
+// TestLandLibraryFolders covers a scan's progress and the folders' watch being passed to the
+// Sources view, and any other message passing on.
 func TestLandLibraryFolders(t *testing.T) {
 	t.Parallel()
 

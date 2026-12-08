@@ -40,7 +40,8 @@ const (
 // TestContextClick covers the context menu of an album, which the main panel opens on a right click
 // of its row:
 //   - titled with the album, with the shared entries after the view's own, Copy last, and Go to
-//     artist below the rule, since the local files name the album's artist and gofi lists them.
+//     artist below the rule, since the local files give the ref of the album's artist and gofi
+//     lists them.
 //   - its Favorite entry presses the favorite key on the album, after which the entry reads
 //     Unfavorite.
 //   - a right click on the table's head opens the Albums view's own menu, which acts on no album.
@@ -168,7 +169,7 @@ func TestFavoritesContext(t *testing.T) {
 // TestQueueContext covers the context menu of a queue entry, in the Queue view and in the Up next
 // panel of a 200-column window:
 //   - the Queue view's entry offers the queue's entries, then Add to playlist… and Favorite, then
-//     Go to album, since the local files name the track's album.
+//     Go to album, since the local files give the ref of the track's album.
 //   - an Up next entry offers the same, without Move down on the last entry.
 //   - Favorite on the Up next entry marks that entry, not the row of the view the main panel
 //     shows.
@@ -289,7 +290,7 @@ func TestPlayingContext(t *testing.T) {
 	})
 }
 
-// TestBackgroundContext covers a right click where the main panel holds no zone, which opens the
+// TestBackgroundContext covers a right click where the main panel has no zone, which opens the
 // view's own menu titled with the view and with no shared entries, and one on the sidebar's empty
 // rows, which opens none.
 func TestBackgroundContext(t *testing.T) {

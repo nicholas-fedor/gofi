@@ -32,7 +32,7 @@ type detailBrowser struct {
 // errDetailGone is the failure the fake browser reports for an album the source cannot list.
 var errDetailGone = errors.New("album gone")
 
-// Albums lists nothing, since the tests ask the detail alone.
+// Albums lists nothing, since the tests exercise the detail alone.
 func (*detailBrowser) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
 	return catalog.Page[catalog.Album]{}, nil
 }

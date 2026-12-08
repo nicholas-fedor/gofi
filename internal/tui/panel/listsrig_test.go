@@ -97,7 +97,7 @@ func newListsRig(t *testing.T) *listsRig {
 
 // favor marks a favorite and tells the TUI, as a command does.
 //
-// The clock moves a second first, so the favorites keep the order they are marked in.
+// The clock moves a second first, which keeps the favorites in the order they are marked in.
 //
 // Parameters:
 //   - t: the test.
@@ -127,7 +127,7 @@ func (r *listsRig) played(t *testing.T, item *queue.Item, ago time.Duration) {
 	}))
 }
 
-// openOwnLists opens the Playlists view on gofi's own lists and lands them.
+// openOwnLists opens the Playlists view on gofi's own lists and loads them.
 //
 // Parameters:
 //   - t: the test.

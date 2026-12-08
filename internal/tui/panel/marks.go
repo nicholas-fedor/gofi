@@ -55,17 +55,17 @@ func (p *Panel) Lists(msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
-// LoadMarks asks the favorites two questions.
+// LoadMarks makes two lookups in the favorites.
 //
-// It asks which of the rows the view the main panel shows holds are favorites, for the rows not
-// asked about yet. The rows of the views out of sight are asked about once they show. It also asks
-// whether the current item is one, when that was not asked yet.
+// It looks up which rows of the view the main panel shows are favorites, for the rows not looked
+// up yet. The rows of the views out of sight are looked up once they show. It also looks up whether
+// the current item is one, when that was not looked up yet.
 //
 // Parameters:
-//   - st: the playback state, whose current item it asks about.
+//   - st: the playback state, whose current item it looks up.
 //
 // Returns:
-//   - tea.Cmd: the questions, or nil when gofi keeps no favorites or nothing is left to ask.
+//   - tea.Cmd: the lookups, or nil when gofi keeps no favorites or nothing is left to look up.
 func (p *Panel) LoadMarks(st *playback.State) tea.Cmd {
 	if p.lookup == nil {
 		return nil

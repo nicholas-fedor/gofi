@@ -51,7 +51,7 @@ func TestListing(t *testing.T) {
 }
 
 // openedDetail returns the Albums view of the local files with the album detail of the board's
-// album open and its tracks landed.
+// album open and its tracks loaded.
 func openedDetail(t *testing.T) *State {
 	t.Helper()
 
@@ -66,8 +66,8 @@ func openedDetail(t *testing.T) *State {
 	return s
 }
 
-// TestMarked covers the keys the view asks the favorites about: its albums, then while the album
-// detail shows, the detail's album and its tracks.
+// TestMarked covers the keys the view looks up among the favorites: those of its albums and, while
+// the album detail shows, those of the detail's album and its tracks.
 func TestMarked(t *testing.T) {
 	t.Parallel()
 

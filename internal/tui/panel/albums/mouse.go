@@ -42,10 +42,10 @@ type toggleZone struct {
 	Grid bool
 }
 
-// columnZone is the title of a column of the Albums table that names an order, which a click
-// lists the albums in.
+// columnZone is the title of a column of the Albums table that has an order of its own, which a
+// click lists the albums in.
 type columnZone struct {
-	// Order is the order the column names.
+	// Order is the column's order.
 	Order catalog.AlbumSort
 }
 
@@ -252,7 +252,7 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 	return s.load(), true
 }
 
-// ScrollTo shows the window a press or a drag on a scrollbar asks for: albums on the list's or
+// ScrollTo shows the window a press or a drag on a scrollbar chose: albums on the list's or
 // the grid's, or tracks on the open detail's. The cursor stays on its row.
 //
 // Parameters:
@@ -363,7 +363,7 @@ func arrowed(columns []table.Column, inUse catalog.AlbumSort, reversed bool) []t
 //
 // Returns:
 //   - catalog.AlbumSort: the order.
-//   - bool: false for a column that names no order.
+//   - bool: false for a column without an order.
 func columnOrder(cell int) (catalog.AlbumSort, bool) {
 	switch cell {
 	case grid.CellTitle:

@@ -72,9 +72,10 @@ func (p *Panel) Crumbs() []string {
 	return part.Crumbs()
 }
 
-// Back goes back places in the view the main panel shows, as a click on a part of the breadcrumb
-// does: it hands the view esc once for each place, and stops where the view does not take it. So
-// the click goes no further than the view, and never closes what covers the tab as esc would.
+// Back goes back one or more places in the view the main panel shows, as a click on a part of the
+// breadcrumb does. It gives the view esc once for each place, and stops where the view does not
+// take it. The click then goes no further than the view, and never closes what covers the tab as
+// esc would.
 //
 // Parameters:
 //   - places: how many places to go back.
@@ -156,8 +157,8 @@ func (p *Panel) OpenAddMenu(width, height int) tea.Cmd {
 // first album, with the artist filter kept.
 //
 // The Playlists view takes the key for its own source while it shows. The refresh starts a new
-// generation, which cancels the requests made before it, so their pages never land. It is how a
-// listing that failed to load is asked for again. An open album detail loads its tracks again too.
+// generation, which cancels the requests made before it. Their pages are never taken in. It is how
+// a listing that failed to load is asked for again. An open album detail loads its tracks again too.
 // The Artists or Tracks view, while it shows, lists the source again from the top.
 //
 // Returns:
@@ -221,7 +222,7 @@ func (p *Panel) OpenArtist(artist *catalog.Artist) (tea.Cmd, bool) {
 // OpenAlbum opens an album's detail on its source, which becomes the active one.
 //
 // The Albums tab opens under it and lists the source from the top. The Now playing and Settings
-// views close. The tabs' details close, so the Playlists key goes back to its listing.
+// views close. The tabs' details close, which makes the Playlists key go back to its listing.
 //
 // Parameters:
 //   - open: the album, whose Source names the source to list, and the track to put the cursor on.
@@ -320,7 +321,7 @@ func (p *Panel) relist(why view.Relist) tea.Cmd {
 
 // activateSource makes another source the active one, as a view asked.
 //
-// That is the source a menu chose, or the one a step through the sources reaches. A source that is
+// That is the source a menu chose, or the one a step through the sources ends on. A source that is
 // active already, or a step of none, changes nothing.
 //
 // Parameters:

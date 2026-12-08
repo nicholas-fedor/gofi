@@ -40,8 +40,9 @@ type tracksLoader struct {
 // LoadPlaylistItems returns the load of a playlist's tracks, which runs outside the update loop,
 // as the tracks of an album load.
 //
-// The load's outcome comes back as a [TracksMsg] for the source with key in generation gen, which
-// names the playlist when its tracks do not load.
+// The load's outcome comes back as a [TracksMsg] for the source and the generation the loader is
+// called with. The message marks the tracks as a playlist's, so that a failure to load them is
+// reported as a playlist's.
 //
 // Parameters:
 //   - run: turns the load into a command that runs outside the update loop.
@@ -55,8 +56,8 @@ func LoadPlaylistItems(run ask.Run) view.Loader {
 // loadItems returns the load of the tracks of what a key acts on, which runs outside the update
 // loop, as the load of an album's tracks does.
 //
-// The load's outcome comes back as a [TracksMsg] for the source with key in generation gen, so
-// the load sets the source's status.
+// The load's outcome comes back as a [TracksMsg] for the source and the generation the loader is
+// called with. The source's status is set from it.
 //
 // Parameters:
 //   - run: turns the load into a command that runs outside the update loop.

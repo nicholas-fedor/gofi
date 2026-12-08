@@ -172,7 +172,7 @@ func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
 }
 
 // places returns the entries of a context menu that go somewhere from its row on the row's
-// source: a track's album and artist, or an album's artist. Each shows where the row names its ref
+// source: a track's album and artist, or an album's artist. Each shows where the row has its ref
 // and the TUI lists the source.
 //
 // Parameters:

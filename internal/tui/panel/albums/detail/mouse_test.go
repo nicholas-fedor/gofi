@@ -179,7 +179,7 @@ func TestDetailScroll(t *testing.T) {
 }
 
 // TestDetailScrollTo covers a press or a drag on the detail's scrollbar, drawn where its tracks
-// overflow a short panel. It shows the window the bar asks for, with the cursor left on its track.
+// overflow a short panel. It shows the bar's window, with the cursor left on its track.
 // The window of another bar is not the detail's.
 func TestDetailScrollTo(t *testing.T) {
 	t.Parallel()

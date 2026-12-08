@@ -9,5 +9,5 @@
 //   - the pushes of failure toasts, with the copy [ask.Failure] gives them.
 //   - their drawing.
 //
-// What a toast says is its caller's.
+// The caller of a push supplies the text of its toast.
 package toast

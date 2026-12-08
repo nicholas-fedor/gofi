@@ -250,7 +250,7 @@ func TestCursorItem(t *testing.T) {
 		require.Contains(t, r.CursorTexts("Queue"), lister.videos[5].Title)
 		assert.Equal(t, []string{lister.videos[5].Ref}, lister.seen(), "the Queue view's entry under the cursor warms")
 
-		// The first run's dialog shows no row, so the entry warms again once the dialog closes.
+		// The first run's dialog shows no row. The entry warms again once the dialog closes.
 		lister.reset()
 		r.Send(ask.WelcomeMsg{})
 		require.Contains(t, r.Frame(), "Welcome", "the first run's dialog shows")
@@ -265,7 +265,7 @@ func TestCursorItem(t *testing.T) {
 // TestUnavailableRows covers a YouTube playlist's videos its source found unavailable.
 //
 // Their rows dim with unavailable in place of the channel. Playing the playlist leaves them out and
-// starts from the next video that can play. So nothing asks for them.
+// starts from the next video that can play. The TUI requests none of them.
 func TestUnavailableRows(t *testing.T) {
 	t.Parallel()
 
@@ -311,8 +311,8 @@ func TestUnavailableRows(t *testing.T) {
 // TestSearchHeldBack covers the Search view checking the tracks a search found against what their
 // source plays.
 //
-// A source's preview counts as held back, so the cursor starts past it. A track of a source the TUI
-// does not list holds nothing back.
+// A source's preview counts as held back, and the cursor starts past it. A track of a source the
+// TUI does not list is not held back.
 func TestSearchHeldBack(t *testing.T) {
 	t.Parallel()
 

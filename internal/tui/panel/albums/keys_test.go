@@ -21,7 +21,7 @@ import (
 )
 
 // TestKeyMoves covers the movement keys moving the cursor within the listing, page keys included.
-// The end key reaches the last album of the total.
+// The end key moves the cursor to the last album of the total.
 func TestKeyMoves(t *testing.T) {
 	t.Parallel()
 
@@ -179,7 +179,7 @@ func TestPlayAsk(t *testing.T) {
 }
 
 // TestGridKey covers the keys of the grid and the list:
-//   - the view toggle key shows the grid and asks for the cards it shows.
+//   - the view toggle key shows the grid and loads the cards it shows.
 //   - the movement keys move between its cards while it shows.
 //   - the list leaves the arrows to the TUI, which seeks with them.
 //   - the keys neither binds are left to the TUI.
@@ -224,8 +224,8 @@ func TestDetailSourceKeys(t *testing.T) {
 }
 
 // TestSortBy covers choosing an order:
-//   - a new order lists the active source again from the top, in the same generation, so the
-//     other views keep their listings.
+//   - a new order lists the active source again from the top. It does so in the same generation,
+//     which leaves the other views their listings.
 //   - the order in use does nothing.
 //   - an artist's albums keep an order of their own.
 //   - an order the source does not offer lists as the most recently added.
@@ -297,7 +297,7 @@ func TestSortByFlips(t *testing.T) {
 // TestListFavorites covers Favorites only:
 //   - it lists the favorites alone in a new generation.
 //   - it does nothing while it lists them already.
-//   - no column's title carries an arrow while it lists, since no column names its order.
+//   - the column titles show no arrow while it lists, since its order is not that of any column.
 //   - an order lists every album again.
 func TestListFavorites(t *testing.T) {
 	t.Parallel()

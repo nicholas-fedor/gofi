@@ -152,7 +152,7 @@ func (l *fakeLineup) Tallied(key string, total int) {
 	l.tallies[key] = total
 }
 
-// Cover returns no cover, so the placeholder shows.
+// Cover returns no cover, which makes the placeholder show.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
 // Album reports that no album is a favorite.
@@ -180,8 +180,8 @@ func serverSorts() []catalog.AlbumSort {
 }
 
 // newState returns the Albums view of the local files in the full layout's main panel. The local
-// files come from files and offer the local orders. Favorites only is offered and lists the
-// favorites favs lists. The view shows the source but has loaded nothing.
+// files come from the first browser and offer the local orders. Favorites only is offered and
+// lists the favorites of the second browser. The view shows the source but has loaded nothing.
 func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLineup) {
 	t.Helper()
 
@@ -265,8 +265,8 @@ func testLoad(
 	}
 }
 
-// settle runs cmd and every command it leads to. It hands each message to the view, so the pages
-// it asks for land.
+// settle runs a command and every command it leads to. It gives each message to the view, which
+// takes in the pages it requested.
 //
 // Returns:
 //   - []tea.Msg: the messages the view did not take.
@@ -335,7 +335,7 @@ func TestTab(t *testing.T) {
 
 // TestShow covers listing the active source from the top:
 //   - its name and its orders.
-//   - an empty listing with the cursor at the top and no album held.
+//   - an empty listing with the cursor at the top and without an album to go back to.
 //   - no source, which names none and offers recently added alone.
 func TestShow(t *testing.T) {
 	t.Parallel()
@@ -362,9 +362,9 @@ func TestShow(t *testing.T) {
 	assert.Equal(t, []catalog.AlbumSort{catalog.SortAdded}, s.order.all.Menu())
 }
 
-// TestRescan covers listing the local files again with the cursor kept. The album under it is
-// held, so the cursor goes back to it once its row lands. A cursor on no loaded album holds
-// nothing.
+// TestRescan covers listing the local files again with the cursor kept. The list keeps the album
+// under the cursor and moves the cursor back to it once its row loads. With the cursor on no
+// loaded album, the list keeps none.
 func TestRescan(t *testing.T) {
 	t.Parallel()
 
@@ -417,7 +417,7 @@ func TestFilter(t *testing.T) {
 
 // TestOrders covers the order a listing uses:
 //   - the chosen order where the source offers it, and recently added where it does not.
-//   - recently added alone for a source that names no orders.
+//   - recently added alone for a source that offers no orders.
 //   - a copy of the orders offered.
 //
 // The artist order the Artists view lists in is the one the view uses for an artist's albums.

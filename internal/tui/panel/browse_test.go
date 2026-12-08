@@ -51,8 +51,8 @@ func newCompactModel(t *testing.T) *rig.Rig {
 // TestBrowseKeys covers the tab keys switching tabs and the movement keys moving the album cursor,
 // page keys included.
 //
-// The end key reaches the last album of the total. A tab that lists no source leaves the album
-// cursor and the source alone.
+// The end key moves the cursor to the last album of the total. A tab that lists no source leaves
+// the album cursor and the source alone.
 func TestBrowseKeys(t *testing.T) {
 	t.Parallel()
 
@@ -129,7 +129,7 @@ func TestShowPlaying(t *testing.T) {
 }
 
 // TestSwitchSource covers ] and [ moving between the sources and listing each from its first
-// album, and a single source having nowhere to switch to.
+// album, and the only source having nowhere to switch to.
 func TestSwitchSource(t *testing.T) {
 	t.Parallel()
 
@@ -159,7 +159,7 @@ func TestSwitchSource(t *testing.T) {
 // TestRefreshSource covers ctrl+r emptying the listing and moving the cursor to the top.
 //
 // It asks for the first page again in a new generation. The page asked for before the refresh is
-// canceled. Neither its own late answer nor a page that carries the old generation lands.
+// canceled. Its own late answer and a page from the old generation are both dropped.
 func TestRefreshSource(t *testing.T) {
 	t.Parallel()
 

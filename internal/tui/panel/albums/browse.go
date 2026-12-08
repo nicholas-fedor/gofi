@@ -80,7 +80,7 @@ const (
 // Returns:
 //   - string: the genre, or "" for Any or a decade.
 //   - int: the decade's first year, or 0 for Any or a genre.
-//   - bool: whether the menu holds the entry.
+//   - bool: whether the menu has the entry.
 func (f *shelf) at(entry int) (string, int, bool) {
 	switch {
 	case entry == 0:
@@ -183,7 +183,7 @@ func (s *State) settleShelf() {
 }
 
 // askShelves asks the active source for its genres or its decades, which open their menu in the
-// sort menu's place once they land.
+// sort menu's place once they arrive.
 //
 // Parameters:
 //   - menu: the menu to fill, menuGenres or menuDecades.
@@ -248,8 +248,8 @@ func (s *State) chooseShelf(at int) tea.Cmd {
 	return s.listAgain()
 }
 
-// landShelves opens the menu of the genres or decades that landed in the sort menu's place. Those
-// of another source or generation are dropped, and a failure sets the source's status.
+// landShelves opens the menu of the genres or decades that arrived, in the sort menu's place.
+// Those of another source or generation are dropped, and a failure sets the source's status.
 //
 // Parameters:
 //   - msg: the genres or decades, or why they could not be listed.

@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// errRefused stands in for a failure no toast names, such as a refused controller call.
+// errRefused is a failure with no fixed toast copy of its own, such as a refused controller call.
 var errRefused = errors.New("refused")
 
 // TestFail covers pushing the toast of a failure. It pushes an error toast with the failure's

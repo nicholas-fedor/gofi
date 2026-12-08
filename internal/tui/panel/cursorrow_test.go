@@ -35,8 +35,8 @@ import (
 
 // favoredRow presses the favorite key and returns the one favorite it marked.
 //
-// It then presses the key again to unmark it, so the next step starts with no favorites. It fails
-// the test when the key marks no favorite.
+// It presses the key again afterwards to unmark it, which lets the next step start with no
+// favorites. It fails the test when the key marks no favorite.
 //
 // Parameters:
 //   - t: the test.

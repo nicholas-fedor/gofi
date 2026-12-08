@@ -27,9 +27,9 @@ import (
 // addingRig builds the TUI over the local files and a server with five albums each, as wide as
 // the full player.
 //
-// The sidebar shows at that width. Once the local files' first page lands, they are built again
-// in the registry, as an edit builds a source again. So their status is unchecked before an album
-// is added.
+// The sidebar shows at that width. Once the local files' first page loads, they are built again
+// in the registry, as an edit builds a source again. That leaves their status unchecked before an
+// album is added.
 //
 // Parameters:
 //   - t: the test.
@@ -91,7 +91,7 @@ func shownStatus(t *testing.T, r *rig.Rig, name string) source.Status {
 // failure of the controller call after a good load still marks the source connected. A canceled
 // load or one from an old generation sets no status. Each failure but the canceled load shows an
 // error toast. Refused credentials warn that the source needs signing in to. The warning's timer
-// comes back from the update the outcome lands in, and no other outcome starts a command.
+// comes back from the update that takes the outcome in, and no other outcome starts a command.
 func TestTrackReports(t *testing.T) {
 	t.Parallel()
 
@@ -108,7 +108,7 @@ func TestTrackReports(t *testing.T) {
 		toasts []string
 		// want is the status the source should end with.
 		want source.Status
-		// stale is whether a source switch starts a new generation before the outcome lands.
+		// stale is whether a source switch starts a new generation before the outcome arrives.
 		stale bool
 	}{
 		{name: "loaded", want: source.StatusConnected, toasts: []string{}},
@@ -163,7 +163,8 @@ func TestTrackReports(t *testing.T) {
 				assert.Equal(t, tt.toasts, titles)
 
 				// The sidebar draws the active source's row in the selection colors, which hide the
-				// mark's color. So every case switches to the server once before the status is read.
+				// mark's color. Every case switches to the server once before the status is read, to
+				// show the mark's color.
 				if !tt.stale {
 					r.Press(keymap.NextSource)
 				}
@@ -175,10 +176,10 @@ func TestTrackReports(t *testing.T) {
 }
 
 // TestSignInWarningShowsAtOnce covers the warning of a source that needs signing in to showing on
-// the frame the refused load lands on.
+// the frame drawn right after the refused load.
 //
-// The local files' first page fails with refused credentials. The frame that load leaves holds the
-// warning toast before any other message comes.
+// The local files' first page fails with refused credentials. The frame drawn after that load has
+// the warning toast before any other message comes.
 func TestSignInWarningShowsAtOnce(t *testing.T) {
 	t.Parallel()
 

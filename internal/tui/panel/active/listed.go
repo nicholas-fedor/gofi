@@ -32,8 +32,9 @@ type Listed struct {
 	open func() view.TabNumber
 	// count returns what the open view counts.
 	count func() sourcelist.CountKind
-	// kinds declares the label of each kind of source, which names a source the sidebar does not
-	// list, such as one removed while its tracks stay queued. It is nil to declare none.
+	// kinds declares the label of each kind of source. The label is the name shown for a source
+	// the sidebar does not list, such as one removed while its tracks are still queued. It is nil
+	// to declare none.
 	kinds accounts.Declarer
 	// listed lists every source as the sidebar shows it, in display order, with its status and
 	// its count of the kind the open view counts.
@@ -71,7 +72,7 @@ func (l *Listed) Choices() []sourcelist.Choice {
 	return slices.Clone(l.listed)
 }
 
-// ListSources lists the sources as the follower holds them now, each with its count of what the
+// ListSources lists the sources as the follower has them now, each with its count of what the
 // open view counts, and marks the source the open view lists.
 func (l *Listed) ListSources() {
 	key := l.ListedKey()

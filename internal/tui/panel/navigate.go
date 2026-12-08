@@ -150,7 +150,7 @@ func (p *Panel) TakeListing(msg *ask.ListedMsg) tea.Cmd {
 
 // sourcesChanged takes in a change the Sources view made to the source list.
 //
-// The search asks the new list from its next query. When the active source was removed, the album
+// The search uses the new list from its next query. When the active source was removed, the album
 // detail of one of its albums closes and its artist filters nothing more. The source that took its
 // place is listed with every album.
 //

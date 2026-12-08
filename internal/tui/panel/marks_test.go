@@ -51,7 +51,7 @@ const (
 	toastFavoriteFailedTitle = "Could not change favorites"
 )
 
-// TestLoadMarks covers the marks following what the views hold.
+// TestLoadMarks covers the marks following what the views show.
 //
 // Once the favorites answer, the Albums tab's favorite album is marked in the list. The current
 // item is a favorite too, and is marked after the player's title. A change to the favorites made by
@@ -110,8 +110,8 @@ func TestLoadMarksWithout(t *testing.T) {
 	})
 }
 
-// TestWantedMarks covers the keys the views ask about, among them the Albums tab's albums and the
-// album detail's album.
+// TestWantedMarks covers the keys the views look up in the favorites, such as the Albums tab's
+// albums and the album detail's album.
 //
 // A favorite marked while the detail shows marks the open album, and the Albums tab marks it again
 // once the detail closes.
@@ -133,11 +133,11 @@ func TestWantedMarks(t *testing.T) {
 	})
 }
 
-// TestPlaylistDetailMarkKeys covers the keys the marks ask about for the Playlists view: the
+// TestPlaylistDetailMarkKeys covers the keys the marks look up for the Playlists view: the
 // tracks of its detail while it shows, and none of its videos before it opens.
 //
-// A video favored after the Playlists view's listing was asked about shows its mark once the
-// detail opens, which it would not had the listing asked about it first.
+// A video favored after the Playlists view's listing was looked up shows its mark once the
+// detail opens, which it would not had the listing looked it up first.
 func TestPlaylistDetailMarkKeys(t *testing.T) {
 	t.Parallel()
 
@@ -414,8 +414,8 @@ func TestFavoritePlaying(t *testing.T) {
 		r.DoubleClick(col+4, row)
 		assert.Contains(t, r.Lines()[row], style.GlyphStarOutline, "a double-click unmarks it once")
 
-		// The mini player draws no toasts, so its star says what the key did. At 50 columns it has
-		// room for the star and the volume after it.
+		// The mini player draws no toasts, which leaves its star to show what the key did. At 50
+		// columns it has room for the star and the volume after it.
 		r.Size(50, 8)
 		r.Press(keymap.Favorite)
 
@@ -482,7 +482,7 @@ func TestFavoritesDetailKeys(t *testing.T) {
 // TestFavoritesRemove covers x on Favorites, which removes the favorite under the cursor at once
 // and says so.
 //
-// Favorites then lists again, keeping the cursor in range. A TUI whose gofi keeps no favorites
+// Favorites then lists again with the cursor still in range. A TUI whose gofi keeps no favorites
 // lists no Favorites, so x removes nothing.
 func TestFavoritesRemove(t *testing.T) {
 	t.Parallel()

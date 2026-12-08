@@ -114,7 +114,7 @@ func TestAlbumText(t *testing.T) {
 	assert.Empty(t, tracksText(0), "an unknown track count shows nothing")
 }
 
-// TestAlbumRows covers the rows that hold no album:
+// TestAlbumRows covers the rows that show no album:
 //   - dim ellipses for rows still loading.
 //   - one loading row while nothing has loaded.
 //   - one error row where loading stopped, with blank rows after it.

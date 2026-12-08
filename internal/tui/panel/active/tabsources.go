@@ -63,7 +63,7 @@ func (t *TabSources) Active() (source.Connection, bool) {
 
 // Add puts a server the user added among the sources, in display order.
 //
-// The active source stays active.
+// The active source remains active.
 //
 // Parameters:
 //   - src: the server. A key already listed changes nothing.
@@ -134,7 +134,7 @@ func (t *TabSources) Generation() (context.Context, uint64) {
 	return t.sources.Generation()
 }
 
-// MarkInSearch records whether a search of every source asks the source with key.
+// MarkInSearch records whether a search of every source includes one of the sources.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -193,8 +193,8 @@ func (t *TabSources) Playlists(key string) (int, bool) {
 }
 
 // Replace puts a source signed in to again or edited in its old connection's place, as
-// [sourcelist.Follower.Replace] does. The active source stays active, and an unlisted key changes
-// nothing.
+// [sourcelist.Follower.Replace] does. The active source remains active, and an unlisted key
+// changes nothing.
 //
 // Parameters:
 //   - src: the source.
@@ -243,11 +243,11 @@ func (t *TabSources) Sources() []sourcecard.Source {
 	return shown
 }
 
-// Tallied records how many of what the tab lists a source holds.
+// Tallied records how many of what the tab lists a source has.
 //
 // Parameters:
 //   - key: the source's key.
-//   - total: how many it holds.
+//   - total: how many it has.
 func (t *TabSources) Tallied(key string, total int) {
 	t.sources.follower.Tallied(key, t.kind, total)
 }

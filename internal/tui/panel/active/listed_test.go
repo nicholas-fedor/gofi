@@ -84,9 +84,9 @@ func TestUnlistedStatus(t *testing.T) {
 // TestSidebarName covers a source named as the sidebar lists it, and one the sidebar does not list,
 // such as Podcast, by its kind.
 //
-// The Favorites detail of the Playlists view names the source of each favorite that can still
-// play. A server's track can play while its account is kept, and a podcast episode while gofi
-// keeps it. The sign-in fake declares the label of each kind.
+// The Favorites detail of the Playlists view shows the source's name for each favorite that can
+// still play. A server's track can play while its account is kept, and a podcast episode while
+// gofi keeps it. The sign-in fake declares the label of each kind.
 func TestSidebarName(t *testing.T) {
 	t.Parallel()
 
@@ -220,7 +220,7 @@ func TestListedNames(t *testing.T) {
 // the TUI starts.
 //
 // A message warns of no source that needed signing in already. The TUI lists its sources as it is
-// built, so the first message finds the source among those it listed.
+// built. The first message then finds the source among those already listed.
 func TestSignInWarnsOnce(t *testing.T) {
 	t.Parallel()
 

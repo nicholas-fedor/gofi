@@ -37,7 +37,7 @@ import (
 // errRefused is a server refusing a call.
 var errRefused = errors.New("refused")
 
-// spanOf finds the span of rows a list's footer names, such as 14–26 of 26.
+// spanOf finds the span of rows in a list's footer, such as "14–26 of 26".
 var spanOf = regexp.MustCompile(`(\d[\d,]*)–\d[\d,]* of \d[\d,]*`)
 
 // sortOf finds the sort picker's label, such as sort Recently added ▾.
@@ -62,7 +62,7 @@ func TestNoLoadBeforeResize(t *testing.T) {
 		assert.Equal(t, []catalog.AlbumQuery{{Artist: "", Offset: 0, Limit: 1, Sort: catalog.SortAdded}}, files.Queries)
 		assert.Empty(t, server.Queries)
 
-		// The frame a window size draws before the pages it asks for land.
+		// The frame a window size draws before the pages it requests arrive.
 		r.Update(tea.WindowSizeMsg{Width: layout.FullMinWidth, Height: 36})
 
 		frame := r.Frame()
@@ -77,7 +77,7 @@ func TestNoLoadBeforeResize(t *testing.T) {
 // TestResizeLoadsFirstPage covers the first window size asking the local files for the first page
 // under a live context.
 //
-// The page lands with its total, and the source counts as connected. A second resize asks for
+// The page arrives with its total, and the source counts as connected. A second resize requests
 // nothing more.
 func TestResizeLoadsFirstPage(t *testing.T) {
 	t.Parallel()
@@ -111,7 +111,7 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 }
 
 // TestScrollPrefetches covers moving the cursor near the end of the loaded rows asking for the
-// next page before the cursor reaches it, and only once.
+// next page before the cursor is on one of its rows, and only once.
 func TestScrollPrefetches(t *testing.T) {
 	t.Parallel()
 
@@ -133,7 +133,7 @@ func TestScrollPrefetches(t *testing.T) {
 // TestSwitchDropsStalePages covers a source switch canceling the requests of the source before it,
 // and its late page from the old generation being dropped.
 //
-// The new source's own page lands.
+// The new source's own page is taken in.
 func TestSwitchDropsStalePages(t *testing.T) {
 	t.Parallel()
 
@@ -173,7 +173,7 @@ func TestSwitchDropsStalePages(t *testing.T) {
 
 // TestLoadFailure covers a source that fails its first page.
 //
-// The list shows the error row, and the source counts as offline. Moving the cursor asks for
+// The list shows the error row, and the source counts as offline. Moving the cursor requests
 // nothing more.
 func TestLoadFailure(t *testing.T) {
 	t.Parallel()
@@ -230,7 +230,7 @@ func TestEndKeyLoadsLastPage(t *testing.T) {
 		assert.Equal(t, 1089, listCursor(t, r))
 		assert.Equal(t, []int{0, 1000}, files.Offsets(), "one request, at the last offset")
 
-		// The album under the cursor has loaded, and its detail asks for its tracks by its ref.
+		// The album under the cursor has loaded, and its detail requests its tracks by its ref.
 		r.Press(keymap.Enter)
 		assert.True(t, detailShows(r))
 		assert.Equal(t, []string{"1089"}, files.Refs)
@@ -303,7 +303,7 @@ func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 		files := rig.ListingBrowser(source.LocalKey, 5, 5)
 		r := browsingRig(t, files)
 
-		// The window size shows the Albums view, and its load is left unrun, so no row loads.
+		// The window size shows the Albums view. The test does not run the load, so no row loads.
 		r.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 
 		for _, key := range []string{keymap.Enter, keymap.Add} {
@@ -335,7 +335,7 @@ func TestColumnZones(t *testing.T) {
 			assert.Equal(t, shown, r.Lines(), "column %d", col)
 		}
 
-		// The order chosen on a source carries to the next, so a click that chose one shows here.
+		// The order chosen on a source applies to the next too, so a click that chose one shows here.
 		r.Press(keymap.PrevSource)
 		require.Contains(t, r.Frame(), "source Local ▾")
 		assert.Equal(t, "sort Recently added ▾", sortLabel(t, r), "no click chose an order")
@@ -419,8 +419,8 @@ func TestListsShowEveryRowAfterGrowing(t *testing.T) {
 
 		span := regexp.MustCompile(`\d+–\d+ of \d+`)
 
-		// sizes lists the window sizes in turn, with the rows of the list each shows, or "" for the
-		// mini layout, which shows no list.
+		// sizes lists the window sizes in the order the test sets them, with the rows of the list each
+		// shows, or "" for the mini layout, which shows no list.
 		sizes := []struct {
 			// want is the footer's span of rows.
 			want string
@@ -448,8 +448,8 @@ func TestListsShowEveryRowAfterGrowing(t *testing.T) {
 		r.Size(80, 24)
 		r.Size(200, 50)
 
-		// The grid at 200x50 shows three of its four card rows, seven cards to a row. So the cursor on
-		// the last card scrolls by one row, not to the cursor's own row.
+		// The grid at 200x50 shows three of its four card rows, seven cards to a row. With the cursor
+		// on the last card, the grid scrolls by one row, not to the cursor's own row.
 		assert.Equal(t, "8–26 of 26", span.FindString(r.Frame()),
 			"the grid that grew fills its rows")
 	})
@@ -499,7 +499,7 @@ func moonSafariRig(t *testing.T) (*rig.Rig, *library.AlbumsBrowser) {
 
 // mouseRig builds the TUI with the mouse on over two connected sources, playing the design state.
 //
-// The pages the first frame at the window size asks for have landed. The local files list the
+// The pages the first frame at the window size requests have loaded. The local files list the
 // design albums in the four local orders and hold the album detail's tracks. The server is a
 // Subsonic server of thirty albums. The clock reads the time the design boards count from.
 //
@@ -716,7 +716,7 @@ func focusedCard(t *testing.T, r *rig.Rig, listing []catalog.Album) (at, col, ro
 	return 0, 0, 0
 }
 
-// gridCols returns how many cards a row of the Albums grid holds.
+// gridCols returns how many cards are in a row of the Albums grid.
 //
 // It counts the years on the first card row that shows the first album's artist.
 //

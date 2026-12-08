@@ -70,11 +70,11 @@ func TestAlbumsKey(t *testing.T) {
 	})
 }
 
-// TestAlbumsPointer covers the clicks, double-clicks and wheel steps the pointer hands the Albums
+// TestAlbumsPointer covers the clicks, double-clicks and wheel steps the pointer gives the Albums
 // view, which takes its own zones and leaves the others.
 //
-// The Search view shows over the Albums tab, and the Albums view is offered each zone first. So
-// the Search view's scope and result rows act only while the Albums view leaves them.
+// The Search view shows over the Albums tab, and the Albums view is offered each zone first. The
+// Search view's scope and result rows act only while the Albums view leaves them.
 func TestAlbumsPointer(t *testing.T) {
 	t.Parallel()
 
@@ -236,7 +236,7 @@ func TestGridCardZones(t *testing.T) {
 	}
 }
 
-// TestNoAlbumsRow covers a source whose listing holds no albums.
+// TestNoAlbumsRow covers a source whose listing has no albums.
 //
 // The list and the grid show one row in text-dim that says so, in place of a blank table.
 func TestNoAlbumsRow(t *testing.T) {
@@ -434,7 +434,7 @@ func TestAlbumDetailReports(t *testing.T) {
 
 // openDetail opens the album detail of the album under the cursor without loading its tracks.
 //
-// It presses enter on the Albums tab and leaves the command that loads the tracks unrun.
+// It presses enter on the Albums tab and does not run the command that loads the tracks.
 //
 // Parameters:
 //   - t: the test.
@@ -603,7 +603,7 @@ func TestDetailRowZones(t *testing.T) {
 // TestRandomSampleTotal covers the window holding a random listing.
 //
 // A later offset returns an empty page with an unknown total. That page never moves the total the
-// sample at offset 0 reports, whichever lands first.
+// sample at offset 0 reports, whichever is stored first.
 func TestRandomSampleTotal(t *testing.T) {
 	t.Parallel()
 
@@ -622,7 +622,7 @@ func TestRandomSampleTotal(t *testing.T) {
 				1: {Items: []int{}, Total: catalog.TotalUnknown},
 			}
 
-			// Missing asks for both pages, which then land in the order given.
+			// Missing lists both pages, which are then stored in the order given.
 			require.Equal(t, []int{0, 1}, win.Missing(0, catalog.DefaultPageSize))
 
 			for _, index := range order {
@@ -687,8 +687,8 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 	})
 }
 
-// tabsRig builds the TUI over the browsers at a window size, with every page the first frame asks
-// for landed.
+// tabsRig builds the TUI over the browsers at a window size, with every page the first frame
+// requests loaded.
 //
 // The first browser is the local files, and the others are servers named server 1 on, in order.
 //

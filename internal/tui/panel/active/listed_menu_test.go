@@ -30,8 +30,8 @@ var errRefused = errors.New("refused")
 //   - the movement keys move its cursor within the sources.
 //   - esc and ctrl+s close it without a switch.
 //
-// A switch would list the source it makes active, so the queries the browsers recorded show
-// that nothing switched.
+// A switch would list the source it makes active. The browsers recorded no new query, which
+// shows that nothing switched.
 func TestMenuKeys(t *testing.T) {
 	t.Parallel()
 
@@ -111,7 +111,7 @@ func TestMenuSelect(t *testing.T) {
 // TestMenuTakesKeys covers the open menu taking every key press.
 //
 // List, tab, source and playback keys do nothing, and ctrl+r does not refresh. The quit keys still quit. The
-// controller mock has no expectations, so a key that reached it would fail the test.
+// controller mock has no expectations, so a key that made a controller call would fail the test.
 func TestMenuTakesKeys(t *testing.T) {
 	t.Parallel()
 
@@ -146,8 +146,8 @@ func TestMenuTakesKeys(t *testing.T) {
 // Those tabs' parts have a source picker. ctrl+s does nothing on another tab or in the mini player. A resize out
 // of the compact layout closes the open menu, which only that layout draws.
 //
-// A resize back into the compact layout keeps an open menu, so the frame there shows whether the
-// menu stayed open in the mini player.
+// A resize back into the compact layout keeps an open menu. The test reads the frame there to
+// learn whether the menu was still open in the mini player.
 func TestMenuOpensOnBrowseTabs(t *testing.T) {
 	t.Parallel()
 
@@ -158,7 +158,7 @@ func TestMenuOpensOnBrowseTabs(t *testing.T) {
 		r.Send(ctrlKey('s'))
 		assert.Empty(t, menuRows(r), "the Queue tab has no source picker")
 
-		// The compact layout has no sidebar, so only the open menu names the second server.
+		// The compact layout has no sidebar, so only the open menu shows the second server's name.
 		for _, key := range []string{"1", "3"} {
 			r.Press(key)
 			r.Send(ctrlKey('s'))
@@ -204,7 +204,7 @@ func TestMenuLiveUpdates(t *testing.T) {
 		r.Press("j", "enter")
 		r.Send(ctrlKey('s'))
 
-		// The menu is as wide as its widest entry, and each count sits at its right edge.
+		// The menu is as wide as its widest entry, and each count is at its right edge.
 		want := []string{"● Local          40", "▲ server 1  sign in", "● server 2"}
 
 		assert.Equal(t, want, menuRows(r))

@@ -26,9 +26,9 @@ type item struct {
 	Kind ask.Kind
 }
 
-// Stack is the stack of toasts drawn over the main panel. It holds the toasts oldest first, so
-// the newest one sits at the bottom of the stack. Its zero value is an empty stack. A Stack
-// holds no lock, so only the update loop may use it.
+// Stack is the stack of toasts drawn over the main panel. Its toasts are in order, oldest first,
+// and the newest one is drawn at the bottom of the stack. Its zero value is an empty stack. A
+// Stack holds no lock, so only the update loop may use it.
 type Stack struct {
 	// shown holds the toasts on screen, oldest first.
 	shown []item
@@ -40,8 +40,8 @@ const glyphInfo = "i"
 // Dismiss takes one toast off the stack.
 //
 // Parameters:
-//   - index: the toast's place in the stack, oldest first. A place the stack does not hold
-//     changes nothing.
+//   - index: the toast's place in the stack, oldest first. A place outside the stack changes
+//     nothing.
 func (s *Stack) Dismiss(index int) {
 	if index < 0 || index >= len(s.shown) {
 		return
@@ -69,7 +69,7 @@ func (s *Stack) Key(key string) bool {
 }
 
 // lookOf returns how a kind of toast shows: a cross in the error color, a triangle in the warning
-// color, or an i in the accent color.
+// color, or an "i" in the accent color.
 //
 // Parameters:
 //   - kind: the kind of toast.

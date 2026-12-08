@@ -163,7 +163,7 @@ func TestScroll(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestScrollTo covers a press or a drag on the list's scrollbar, which shows the window it asks for
+// TestScrollTo covers a press or a drag on the list's scrollbar, which shows the window it chose
 // with the cursor left on its album. The window of another bar is not the view's. While the album
 // detail shows, its scrollbar's window goes to it.
 func TestScrollTo(t *testing.T) {
@@ -183,8 +183,8 @@ func TestScrollTo(t *testing.T) {
 }
 
 // TestScrollToGrid covers a press or a drag on the grid's scrollbar, which the drawn grid marks.
-// The grid shows the card rows from the one nearest the row the bar asks for, and the cursor stays
-// on its album.
+// The grid shows the card rows from the one nearest the first row of the bar's window, and the
+// cursor stays on its album.
 func TestScrollToGrid(t *testing.T) {
 	t.Parallel()
 
@@ -255,8 +255,8 @@ func TestColumnOrder(t *testing.T) {
 
 // TestArrowed covers the arrow on the title of the column the listing is ordered by: down on
 // Added while the newest come first, up on Year while the oldest do, and each the other way when
-// the order runs the other way. A title aligned right takes the arrow before it. An order no
-// column names marks none.
+// the order runs the other way. A title aligned right takes the arrow before it. An order that is
+// not a column's leaves every title without an arrow.
 func TestArrowed(t *testing.T) {
 	t.Parallel()
 

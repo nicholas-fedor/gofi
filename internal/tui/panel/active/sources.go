@@ -124,12 +124,12 @@ func (s *Sources) Choose(key string) bool {
 // FollowLocalSearch puts the music folders in search or leaves them out as search.local says after
 // a change of the settings.
 //
-// The search asks the new members from its next query, as after the Sources view's i, and the
-// Local card shows the change. Music folders already in search that way stay as they are. That
-// happens after i or gofi source search local, which also deliver the change.
+// The search includes the new members from its next query, as after "i" in the Sources view, and
+// the Local card shows the change. Music folders already in search that way stay as they are. That
+// happens after "i" or "gofi source search local", which also deliver the change.
 //
 // Parameters:
-//   - msg: whether a search of every source asks the music folders.
+//   - msg: whether a search of every source includes the music folders.
 func (s *Sources) FollowLocalSearch(msg *ask.LocalSearchMsg) {
 	src, ok := s.follower.ByKey(source.LocalKey)
 	if !ok || src.InSearch == msg.On {
@@ -143,7 +143,7 @@ func (s *Sources) FollowLocalSearch(msg *ask.LocalSearchMsg) {
 //
 // Returns:
 //   - [context.Context]: bounds the Generation's requests. It ends at the next bump.
-//   - uint64: the Generation, which answers carry so stale ones can be dropped.
+//   - uint64: the Generation, which each answer includes so that stale ones can be dropped.
 func (s *Sources) Generation() (context.Context, uint64) {
 	return s.ctx, s.gen
 }
@@ -215,8 +215,8 @@ func (s *Sources) Step(by int) bool {
 }
 
 // Take lists the sources as the registry lists them now, as [sourcelist.Follower.Take] does. The
-// active source stays active while it is listed. Otherwise the first source becomes active and a
-// new generation starts.
+// active source remains active while it is listed. Otherwise the first source becomes active and
+// a new generation starts.
 //
 // Parameters:
 //   - listing: what the registry lists.
@@ -259,7 +259,7 @@ func (s *Sources) activeKey() string {
 }
 
 // add puts a server the user added among the sources, as [sourcelist.Follower.Add] does. The
-// active source stays active.
+// active source remains active.
 //
 // Parameters:
 //   - src: the server. A key already listed changes nothing.
@@ -303,7 +303,7 @@ func (s *Sources) drop(key string) bool {
 // replace puts a server the user signed in to again or edited in place of its old connection, as
 // [sourcelist.Follower.Replace] does.
 //
-// The active source stays active.
+// The active source remains active.
 //
 // Parameters:
 //   - src: the server. An unlisted key changes nothing.

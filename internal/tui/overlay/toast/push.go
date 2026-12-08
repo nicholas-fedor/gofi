@@ -20,19 +20,20 @@ type TickMsg struct {
 
 // Toast stacking and timing.
 const (
-	// maxToasts is the most toasts the stack holds, as the notifications board shows.
+	// maxToasts is the most toasts in the stack at once, as the notifications board shows.
 	maxToasts = 3
 	// infoTimeout is how long an info toast shows.
 	infoTimeout = 4 * time.Second
-	// warningTimeout is how long a warning toast shows. It is twice an info toast's time, since a
-	// warning asks the user to act.
+	// warningTimeout is how long a warning toast shows. It is twice an info toast's time, since
+	// the user has to act on a warning.
 	warningTimeout = 8 * time.Second
 )
 
 // Push shows a toast at the bottom of the stack. A toast with the same kind and title replaces
-// the one shown with its new body and a new timeout. So a repeated failure shows once. When the
-// stack of 3 is full, the oldest timed toast leaves. So an error without a timer stays until it
-// is dismissed or replaced. Only a stack of such errors drops its oldest error.
+// the one shown with its new body and a new timeout, which makes a repeated failure show once.
+// When the stack of 3 is full, the oldest timed toast leaves. An error without a timer is shown
+// until the user dismisses it or a push replaces it. Only a stack of such errors drops its oldest
+// error.
 //
 // Parameters:
 //   - kind: how serious the toast is.
@@ -71,7 +72,7 @@ func (s *Stack) Tick(msg TickMsg) {
 //   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil without a
 //     timeout.
 func (s *Stack) show(kind ask.Kind, title, body string, timeout time.Duration) tea.Cmd {
-	// The deadline is taken before the timer starts, so the timer never fires before it.
+	// The deadline is taken before the timer starts. The timer then never fires before the deadline.
 	now := time.Now()
 	next := item{Expires: time.Time{}, Title: title, Body: body, Kind: kind}
 

@@ -60,7 +60,7 @@ func fullRig(t *testing.T) *rig.Rig {
 	return r
 }
 
-// delivered runs cmd and returns the message it delivers.
+// delivered runs a command and returns the message it delivers.
 //
 // Parameters:
 //   - cmd: the command, or nil.

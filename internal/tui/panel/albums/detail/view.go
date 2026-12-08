@@ -26,7 +26,7 @@ import (
 //   - the buttons.
 //   - its tracks with their numbers and lengths, each marked when it is a favorite.
 //
-// The track count and the album length sit in the bottom border. It changes nothing in state:
+// The track count and the album length are in the bottom border. It changes nothing in state:
 // drawing only makes sure the cursor row shows.
 //
 // Parameters:

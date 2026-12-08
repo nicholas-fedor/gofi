@@ -161,9 +161,9 @@ func TestToastsPanelRegion(t *testing.T) {
 
 // TestToastsInModel covers the failures the TUI shows as toasts.
 //
-// A refused controller call shows a toast. A new playback error shows once, however many snapshots
-// carry it. The test also covers the toast's timer leaving an info toast. Last, esc dismisses the
-// stack before it reaches the view under it.
+// A refused controller call shows a toast. A new playback error shows once, even when a second
+// snapshot has the same error. The test also covers the toast's timer leaving an info toast. Last,
+// esc dismisses the stack before it reaches the view under it.
 func TestToastsInModel(t *testing.T) {
 	t.Parallel()
 
@@ -201,8 +201,8 @@ func TestToastsInModel(t *testing.T) {
 
 // TestPlayFailureToastNamesEntry covers the toast of an entry that would not play.
 //
-// It names the entry from its queue item, cut to the toast's width. It keeps the body that points
-// at the log.
+// The title has the entry's name from its queue item, cut to the toast's width. The body still
+// points at the log.
 func TestPlayFailureToastNamesEntry(t *testing.T) {
 	t.Parallel()
 
@@ -225,9 +225,9 @@ func TestPlayFailureToastNamesEntry(t *testing.T) {
 
 // TestPlayFailureToastWhileSkipping covers a play whose entries fail to open one after another.
 //
-// The controller reports these failures in the state rather than in the play's answer. The toast
-// names the chosen entry, which failed first. It shows once while the error grows with the entries
-// tried after it.
+// The controller reports these failures in the state rather than in the play's answer. The
+// toast's title has the name of the chosen entry, which failed first. The toast shows once while
+// the error grows with the entries tried after it.
 func TestPlayFailureToastWhileSkipping(t *testing.T) {
 	t.Parallel()
 

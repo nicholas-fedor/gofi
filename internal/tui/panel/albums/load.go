@@ -55,11 +55,11 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// load asks the active source for the pages of albums missing around the cursor. It asks under
-// the current generation, so a source switch cancels them. While the artist filter is set, the
-// pages hold only that artist's albums. While the grid shows, the pages cover its cards rather
-// than the list's rows. The pages come in the order the sort menu puts in use. An open album
-// detail asks for its tracks again in a new generation, such as after a refresh.
+// load asks the active source for the pages of albums missing around the cursor. The requests
+// run under the current generation, and a source switch cancels them. While the artist filter is
+// set, the pages have only that artist's albums. While the grid shows, the pages cover its cards
+// rather than the list's rows. The pages come in the order the sort menu puts in use. An open
+// album detail asks for its tracks again in a new generation, such as after a refresh.
 //
 // Returns:
 //   - tea.Cmd: one command per missing page and the album detail's tracks, or nil when there is
@@ -159,8 +159,8 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 
 // pager returns what asks a source for a page of albums, in the order in use for the listing.
 // While the artist filter is set, the pages are filtered to the artist, and while a genre or a
-// decade is, to the genre's or the decade's albums. While Favorites only
-// lists them, the pages hold the source's favorite albums alone.
+// decade is, to the genre's or the decade's albums. While Favorites only lists them, the pages
+// have the source's favorite albums alone.
 //
 // Parameters:
 //   - src: the active source.
@@ -181,8 +181,9 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 	return view.AlbumPager(browser, query)
 }
 
-// paging returns how the listing loads: as the source's listings do, but in pages of 100 albums
-// while Favorites only lists, since each favorite album asks the source for its tracks.
+// paging returns how the listing loads. It loads as the source's listings do, except in pages of
+// 100 albums while Favorites only lists, since each favorite album costs the source a request for
+// its tracks.
 //
 // Parameters:
 //   - src: the source listed.

@@ -28,14 +28,14 @@ type FoldersView interface {
 type localCountMsg struct {
 	// err is why the local files could not be counted, or nil.
 	err error
-	// counts holds how many of each kind the local files hold, for each kind their index lists.
+	// counts maps each kind the local files' index lists to how many of it the local files have.
 	counts map[sourcelist.CountKind]int
 }
 
 // CountLocal counts the albums, artists and tracks of the local files from their index.
 //
-// That way the sidebar and the Local card show the counts a scan left in every view, whether or
-// not the local files are the active source.
+// That way the sidebar and the Local card show the counts a scan left in every view, even when
+// the local files are not the active source.
 //
 // Parameters:
 //   - run: turns the count into a command that runs outside the update loop.

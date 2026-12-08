@@ -101,7 +101,7 @@ func TestLineupStep(t *testing.T) {
 	}
 }
 
-// TestLineupGeneration covers every way to start a generation canceling the context of the
+// TestLineupGeneration covers each way to start a generation canceling the context of the
 // one before it, and handing out a live context and the next generation number. Each
 // generation derives from the parent context of the sources, so canceling the parent ends the
 // current one.
@@ -147,8 +147,9 @@ func TestLineupGeneration(t *testing.T) {
 	}
 }
 
-// TestLineupRefresh covers ctrl+r reaching a server's cache. Albums asked for twice reach the
-// server once. After a refresh the same page reaches it again, and the server forgets its lookups.
+// TestLineupRefresh covers ctrl+r reaching a server's cache. Albums asked for twice are fetched
+// from the server once. After a refresh the same page is fetched from it again, and the server
+// forgets its lookups.
 // Refreshing a source whose browser keeps nothing, such as the local files, only starts a new
 // generation.
 func TestLineupRefresh(t *testing.T) {
@@ -274,8 +275,8 @@ func TestLineupReport(t *testing.T) {
 	}
 }
 
-// TestLineupCopies covers the sources keeping their own copy of the sources it is given and
-// handing out copies, so neither their caller nor a reader can change what they list.
+// TestLineupCopies covers the sources copying the list they are given and handing out copies,
+// so neither their caller nor a reader can change what they list.
 func TestLineupCopies(t *testing.T) {
 	t.Parallel()
 
@@ -344,8 +345,8 @@ func TestLineupChoose(t *testing.T) {
 	assert.False(t, NewSources(t.Context(), sourcelist.NewFollower(nil)).Choose("s0"), "an empty set has nothing to choose")
 }
 
-// TestLineupTotals covers the sources remembering each source's album count once told. The last
-// count told wins, and a source never told has none.
+// TestLineupTotals covers the sources remembering each source's album count once it is tallied.
+// A later count replaces an earlier one. A source without a tally has no count.
 func TestLineupTotals(t *testing.T) {
 	t.Parallel()
 
@@ -388,7 +389,7 @@ func TestLineupByKey(t *testing.T) {
 	assert.Equal(t, gen+1, after, "another source starts a new generation")
 }
 
-// position returns where the active source sits in display order.
+// position returns the place of the active source in display order.
 //
 // Returns:
 //   - int: the position, or 0 when no source is listed.

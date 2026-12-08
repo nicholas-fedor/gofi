@@ -43,7 +43,8 @@ func (s *Stack) Fail(err error, title string) tea.Cmd {
 
 // FailBrief pushes the error toast for a failure as Fail does, but the toast clears after a
 // warning's time. It suits a failure the user moves past at once, such as a station that would
-// not play while the user switches through stations. So the errors do not pile up.
+// not play while the user switches through stations. The timer keeps such errors from filling
+// the stack.
 //
 // Parameters:
 //   - err: the failure.

@@ -43,11 +43,11 @@ const (
 	cellAdded = 6
 )
 
-// Rows of the Albums list that hold no album, from the design boards.
+// Rows of the Albums list that show no album, from the design boards.
 const (
 	// loadingCopy follows style.GlyphLoading, before the name of the source.
 	loadingCopy = " loading albums from "
-	// emptyCopy is the one row of a listing that holds no albums. No board shows it.
+	// emptyCopy is the one row of a listing without albums. No board shows it.
 	emptyCopy = "No albums yet"
 )
 
@@ -116,11 +116,11 @@ func columnsOf(area *layout.Rect) []table.Column {
 //
 // Parameters:
 //   - area: the inside of the panel.
-//   - right: the column just right of the last value.
+//   - right: the first column right of the last value.
 //
 // Returns:
 //   - []table.Column: the columns, in the order of a row's cells.
-//   - bool: whether the genre has 21 cells or more, so the columns show.
+//   - bool: whether the genre has 21 cells or more, which the columns need to show.
 func genreColumns(area *layout.Rect, right int) ([]table.Column, bool) {
 	addedCol := right - addedWidth
 	lengthCol := addedCol - table.LengthGap - table.LengthWidth

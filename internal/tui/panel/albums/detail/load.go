@@ -34,8 +34,8 @@ type tracksMsg struct {
 // generation, unless they were asked for in it already.
 //
 // Returns:
-//   - tea.Cmd: the command that loads the tracks, or nil when no detail shows, no source is
-//     active, or the tracks were asked for in this generation.
+//   - tea.Cmd: the command that loads the tracks. It is nil while the detail is closed, while
+//     there is no active source, and once the tracks were asked for in this generation.
 func (d *Detail) Load() tea.Cmd {
 	src, ok := d.rt.Lineup.Active()
 	if !d.shown || !ok {
@@ -168,8 +168,8 @@ func (d *Detail) play() tea.Cmd {
 	})
 }
 
-// pickedItems returns the queue items of the tracks the user picked, each knowing its place on the
-// whole album.
+// pickedItems returns the queue items of the tracks the user picked, each with its place on the
+// full album.
 //
 // Returns:
 //   - []queue.Item: the items, in album order, or nil while none is picked.

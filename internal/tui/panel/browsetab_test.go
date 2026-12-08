@@ -31,8 +31,9 @@ import (
 
 // TestBrowseFavorite covers the favorite key in Browse.
 //
-// On a station the stations do not hold, it adds the station to them and marks it in one step with
-// one toast. Pressed again, it unmarks the station and keeps it. The mark follows each press.
+// On a station that is not among gofi's stations, it adds the station to them and marks it in one
+// step with one toast. Pressed again, it unmarks the station and keeps it. The mark follows each
+// press.
 func TestBrowseFavorite(t *testing.T) {
 	t.Parallel()
 

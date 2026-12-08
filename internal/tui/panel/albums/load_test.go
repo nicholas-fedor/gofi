@@ -28,7 +28,7 @@ const testGen = 1
 // [catalog.DefaultPageSize] albums does. It fails the pages given.
 //
 // Parameters:
-//   - albums: the albums the listing holds.
+//   - albums: the albums of the listing.
 //   - total: the listing's total, as the source reports it.
 //   - failed: the pages that fail.
 //
@@ -60,7 +60,7 @@ func listOf(pager list.Pager[catalog.Album]) *list.List[catalog.Album] {
 	return l
 }
 
-// landAll runs the commands a load returned and lands each page they deliver in a list.
+// landAll runs the commands a load returned and stores each page they deliver in a list.
 //
 // Parameters:
 //   - t: the test.
@@ -95,7 +95,7 @@ func run(cmd tea.Cmd) []pageMsg {
 		case pageMsg:
 			pages = append(pages, msg)
 		default:
-			// Nothing else is asked.
+			// Any other message is dropped.
 		}
 	}
 
@@ -151,8 +151,8 @@ func TestPager(t *testing.T) {
 }
 
 // TestLoad covers the pages around the cursor asked for under the lineup's generation, in the
-// order in use. The pages cover the list's rows or the grid's cards. Nothing is asked once they
-// are asked for or while there is no source.
+// order in use. The pages cover the list's rows or the grid's cards. A load returns no command
+// once the pages are requested or while there is no source.
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
@@ -193,8 +193,8 @@ func TestLoad(t *testing.T) {
 	assert.Nil(t, s.load())
 }
 
-// TestLoadFavorites covers Favorites only asking the favorites for the pages, and an artist's
-// albums naming the artist in the order chosen for them.
+// TestLoadFavorites covers Favorites only requesting the pages from the favorites, and an artist's
+// albums being requested by the artist's ref in the order chosen for them.
 func TestLoadFavorites(t *testing.T) {
 	t.Parallel()
 
@@ -243,9 +243,9 @@ func TestLoadReadsOrder(t *testing.T) {
 	assert.Equal(t, catalog.SortName, asked(localSorts()), "the order is read at every ask")
 }
 
-// TestPageReports covers the outcome of every page of albums that lands setting the status of its
-// source. The total of a listing of every album that tells it becomes the source's count. A page
-// from an old generation and a page of another source say nothing.
+// TestPageReports covers the outcome of each page of albums that is taken in setting the status
+// of its source. When the listing is of every album and its page has a total, that total becomes
+// the source's count. A page from an old generation and a page of another source set nothing.
 func TestPageReports(t *testing.T) {
 	t.Parallel()
 
@@ -337,8 +337,8 @@ func TestPageCounts(t *testing.T) {
 	}
 }
 
-// TestPageFailure covers a page that fails. The listing stops asking for more. With no source, no
-// page lands.
+// TestPageFailure covers a page that fails. The listing stops asking for more. A page that
+// arrives while there is no source is dropped.
 func TestPageFailure(t *testing.T) {
 	t.Parallel()
 
@@ -363,9 +363,9 @@ func TestPageFailure(t *testing.T) {
 	assert.True(t, more)
 }
 
-// TestPageKeepsAlbum covers the cursor going back to its album once the album's row lands again
+// TestPageKeepsAlbum covers the cursor going back to its album once the album's row loads again
 // after the listing changed behind the view, and giving up on an album that is gone once every
-// page around the cursor landed.
+// page around the cursor has loaded.
 func TestPageKeepsAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -511,7 +511,7 @@ func TestUpdateHandOffs(t *testing.T) {
 	assert.False(t, open)
 }
 
-// TestLoadAsksFirstPage covers a server's first page of albums: the view asks for it in the
+// TestLoadAsksFirstPage covers the request for a server's first page of albums. It is in the
 // source's first order, at the source's page size, with no filter.
 func TestLoadAsksFirstPage(t *testing.T) {
 	t.Parallel()

@@ -106,7 +106,7 @@ func newArtists(t *testing.T, height int, browser source.Browser) (*artistsview.
 	return s, follower
 }
 
-// settleArtists runs cmd and every command the messages it delivers start, until no command is left.
+// settleArtists runs a command and every command the messages it delivers start, until no command is left.
 //
 // It hands the Artists view its own messages and drops the others. It unpacks batches, as the program would.
 //
@@ -141,8 +141,8 @@ func settleArtists(t *testing.T, s *artistsview.State, cmd tea.Cmd) {
 
 // newTracks returns a Tracks view as the TUI makes it, in a panel height cells tall.
 //
-// It lists under a lineup of srcs of its own, with the first active. Favorites only lists liked. A controller
-// mock with no expectations drives it. The view has not been opened, so it lists nothing yet.
+// It lists under a lineup of its own made of the sources passed in, with the first active. Favorites only lists
+// liked. A controller mock with no expectations drives it. The view has not been opened, so it lists nothing yet.
 //
 // Parameters:
 //   - t: the test.
@@ -178,7 +178,7 @@ func newTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs ...s
 	return state, follower
 }
 
-// landTracks runs cmd and every command the pages it delivers start, landing each page in state.
+// landTracks runs a command and every command the pages it delivers start, and gives each page to the view.
 //
 // It runs until no command is left. It unpacks batches, as the program would.
 //

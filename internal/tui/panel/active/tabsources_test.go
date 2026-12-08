@@ -102,8 +102,8 @@ func TestTabSources(t *testing.T) {
 	assert.False(t, ok, "no source")
 }
 
-// TestLineupParticipants covers every source taking part in search in display order, with
-// its searcher, key, name and in-search setting, a server that could not be connected
+// TestLineupParticipants covers the participants of a search. Each source is one, in display
+// order, with its searcher, key, name and in-search setting, a server that could not be connected
 // included.
 func TestLineupParticipants(t *testing.T) {
 	t.Parallel()
@@ -208,7 +208,7 @@ func TestSearchSourceSet(t *testing.T) {
 		key string
 		// name is the source's display name.
 		name string
-		// inSearch is whether a search of every source asks it.
+		// inSearch is whether a search of every source includes it.
 		inSearch bool
 	}{
 		{source.LocalKey, localName, true},

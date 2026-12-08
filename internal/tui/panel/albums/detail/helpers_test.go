@@ -96,7 +96,7 @@ func (noMarks) Track(*catalog.Track) bool { return false }
 // Queued reports that no queue entry is a favorite.
 func (noMarks) Queued(*queue.Item) bool { return false }
 
-// Cover returns no cover, so the placeholder shows.
+// Cover returns no cover, which makes the placeholder show.
 func (noCovers) Cover(string, string, artwork.TileSize, color.Color) *artwork.Tile { return nil }
 
 // testCall returns a caller that runs each player call at once under the test's context, and
@@ -122,7 +122,7 @@ func lineupOf(d *Detail) *fakeLineup {
 	return lineup
 }
 
-// listFrom makes browser the active source's browser, which the album detail asks for tracks.
+// listFrom sets the active source's browser, which the album detail loads its tracks from.
 func listFrom(d *Detail, browser source.Browser) {
 	lineupOf(d).list[0].Browser = browser
 }
@@ -148,8 +148,8 @@ func newDetail(t *testing.T, ctrl view.Player) (*Detail, *fakeLineup) {
 	return d, lineup
 }
 
-// loadedDetail returns the album detail of the board's album with its tracks landed in
-// generation 1, the cursor on the first track, and room for rows tracks.
+// loadedDetail returns the album detail of the board's album with its tracks loaded in
+// generation 1, the cursor on the first track, and room for the number of tracks passed in.
 func loadedDetail(t *testing.T, ctrl view.Player, rows int) *Detail {
 	t.Helper()
 

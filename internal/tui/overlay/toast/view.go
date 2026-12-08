@@ -36,8 +36,8 @@ const (
 	toastTitleChrome = toastTitleInset + 3
 	// toastBodyInset is how far the body sits from a toast's left edge: the border and a space.
 	toastBodyInset = 2
-	// toastBodyChrome is how many cells of the body row hold no body: the border and a space on
-	// either side.
+	// toastBodyChrome is how many cells of the body row are not the body: the border and a space
+	// on either side.
 	toastBodyChrome = 2 * toastBodyInset
 	// toastGutter is the blank cell kept on either side of a toast, so the text under it never
 	// touches its border.
@@ -49,14 +49,14 @@ const (
 
 // Draw draws the stack over the bottom right of a panel, the newest toast at the bottom. Each
 // toast is a box in its kind's color on the surface color. The mark and title sit in the top
-// border and the body inside. A blank cell of the panel background sits on either side. A panel
+// border and the body inside. A blank cell of the panel background is on either side. A panel
 // too short for every toast shows the newest ones that fit, and a panel too narrow for the
 // full width gets narrower toasts with their texts cut short. Each toast takes the clicks on it
 // with its [Zone], which the caller dismisses it on.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - area: the panel the stack sits in, including its border.
+//   - area: the panel the stack is drawn in, including its border.
 //   - pal: the styles to draw with.
 func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	right := area.Col + area.Width - 1 - toastInset

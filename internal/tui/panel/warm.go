@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// FollowWarm keeps the warms in step with what the frame shows, after every message: the item
-// under the cursor of the view that shows, and the playlist whose detail the Playlists view shows
-// with its first entry.
+// FollowWarm updates the warms to what the frame shows, after every message: the item under the
+// cursor of the view that shows, and the playlist whose detail the Playlists view shows with its
+// first entry.
 //
 // Parameters:
 //   - covered: whether a dialog or the first run covers the main panel, which then shows no item.
@@ -72,8 +72,8 @@ func (p *Panel) warmShown(covered bool) warm.Target {
 	}
 }
 
-// warmCmd runs each of the warms' steps as a command outside the update loop, which delivers what
-// the step lands.
+// warmCmd runs each of the warms' steps as a command outside the update loop, which delivers the
+// message the step returns.
 //
 // Parameters:
 //   - steps: the steps.
