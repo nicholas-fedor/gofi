@@ -97,8 +97,8 @@ func TestStartServers(t *testing.T) {
 }
 
 // TestStartWithoutCredentials covers an instance whose only source keeps no credentials, such as
-// a YouTube source without a Google account: it registers, and the secrets store is never
-// opened.
+// a YouTube source without a Google account. The source registers without the secrets store
+// being opened.
 func TestStartWithoutCredentials(t *testing.T) {
 	t.Parallel()
 
@@ -175,7 +175,7 @@ func TestStartListFails(t *testing.T) {
 	assert.Contains(t, f.logged.String(), "music servers are off")
 }
 
-// TestReadOnlySecrets covers the credentials a check reads. A check and a read reach the
+// TestReadOnlySecrets covers the credentials a check reads. A check and a read are passed to the
 // store. A renewed credential is dropped without reaching it, and a delete is refused without
 // reaching it. The mock expects only the check and the read, so a write that got through fails
 // the test.

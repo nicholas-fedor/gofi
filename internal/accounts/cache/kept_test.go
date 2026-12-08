@@ -19,7 +19,7 @@ var errKeptFetch = errors.New("server down")
 
 // TestKept covers a kept lookup:
 //   - the first Load fetches, and later Loads answer from what was kept.
-//   - a failed fetch keeps nothing, so the next Load asks again.
+//   - a failed fetch keeps nothing, and the next Load fetches again.
 //   - the value expires after 10 minutes.
 //   - Forget drops it.
 func TestKept(t *testing.T) {

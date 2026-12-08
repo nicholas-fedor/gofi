@@ -50,7 +50,7 @@ type Fill struct {
 }
 
 // heldGen selects the generation the listings of a source's kind read, given the source and the
-// kind. It selects no row while the mirror holds no whole copy.
+// kind. It selects no row while the mirror has no whole copy.
 const heldGen = "SELECT gen FROM mirror_state WHERE source = ? AND kind = ?"
 
 // The listings the mirror copies.
@@ -61,7 +61,7 @@ const (
 	Tracks Kind = "tracks"
 )
 
-// ErrNoCopy is returned for a listing the mirror holds no whole copy of yet.
+// ErrNoCopy is returned for a listing the mirror has no whole copy of yet.
 var ErrNoCopy = errors.New("no copy of the listing")
 
 // New returns the store of the copies in db.
@@ -197,7 +197,7 @@ func (s *Store) Prune(ctx context.Context, keep []string) error {
 //
 // Returns:
 //   - State: the copy's marker and when it was made.
-//   - error: [ErrNoCopy] while the mirror holds no whole copy, or the query failure.
+//   - error: [ErrNoCopy] while the mirror has no whole copy, or the query failure.
 func (s *Store) State(ctx context.Context, source string, kind Kind) (State, error) {
 	var (
 		marker, digest string
@@ -331,8 +331,9 @@ func (f *Fill) Tracks(ctx context.Context, tracks []catalog.Track) error {
 	return nil
 }
 
-// keepHeld deletes the source's rows of the listing's table but those of the generation the
-// listings read: what an unfinished copy left behind, or the copy before the one just made theirs.
+// keepHeld deletes the source's rows of the listing's table except those of the generation the
+// listings read. The deleted rows are what an unfinished copy left behind, or the copy before the
+// one the listings now read.
 //
 // Parameters:
 //   - ctx: bounds the write.

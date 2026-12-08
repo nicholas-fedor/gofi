@@ -23,8 +23,8 @@ type refusing struct {
 	err error
 }
 
-// readOnlySecrets lends a check the stored credentials without letting it change them. So
-// the check writes nothing, alongside a running gofi or not. A credential the server's sign-in
+// readOnlySecrets lends a check the stored credentials without letting it change them. The check
+// then writes nothing, alongside a running gofi or not. A credential the server's sign-in
 // renews, such as the Plex server token plex.tv hands out again, serves the check from memory. It
 // is not stored, and gofi renews it again the next time it signs in. A delete is refused.
 type readOnlySecrets struct {
@@ -35,7 +35,7 @@ type readOnlySecrets struct {
 // errChangesNoCredential is returned by a delete through the credentials a check reads.
 var errChangesNoCredential = errors.New("source test changes no credential")
 
-// A refusing store stands in for the one that could not be opened, and a read-only one lends a
+// A refusing store replaces the one that could not be opened, and a read-only one lends a
 // check the credentials it reads.
 var (
 	_ secrets.Store = refusing{err: nil}
@@ -44,10 +44,10 @@ var (
 
 // Start lists the source of every account the user added in registry, with its player. It opens
 // the secrets store through openSecrets only when some source keeps credentials. It runs before
-// the TUI takes the screen, so the secrets file can ask for its passphrase on the terminal.
-// Playback carries on with local files when the secrets store or a source is unavailable, and
-// the reason goes to log. A store that cannot be opened leaves the sources that keep credentials
-// failing with the reason. The other sources play.
+// the TUI takes the screen, while the secrets file can still ask for its passphrase on the
+// terminal. Playback carries on with local files when the secrets store or a source is
+// unavailable, and the reason goes to log. A store that cannot be opened leaves the sources that
+// keep credentials failing with the reason. The other sources play.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.

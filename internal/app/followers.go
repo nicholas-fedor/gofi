@@ -32,7 +32,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// follow starts what follows the controller on wg until ctx is canceled:
+// follow starts what follows the controller, tracked by a wait group, until its context is
+// canceled:
 //   - the queue's saver.
 //   - the clicks that tell radio-browser.info of the stations' starts.
 //   - the scrobbler.
@@ -45,7 +46,7 @@ import (
 //   - sess: the session with the settings and the store.
 //   - ctrl: the controller they follow.
 //   - srcs: the radio directory, the secrets store and the podcasts.
-//   - events: carry the scrobbler's reports to the TUI.
+//   - events: the bus that delivers the scrobbler's reports to the TUI.
 //   - log: receives their failures.
 func follow(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, srcs *playerSources,
@@ -62,11 +63,11 @@ func follow(
 	wg.Go(func() { progress.Follow(ctx, ctrl, sess.Store, log) })
 }
 
-// followDesktop starts the desktop integrations on wg until ctx is canceled. They are the media
-// controls, which the Plasma widget reads too, the notifications and the start at login of
-// gofi's systemd service. For gofi serve, they include the tray icon while desktop.tray is on. Under
-// gofi serve, the desktop's controls raise and quit it. They share one session bus connection,
-// which closes once they have all stopped.
+// followDesktop starts the desktop integrations, tracked by a wait group, until its context is
+// canceled. They are the media controls, which the Plasma widget reads too, the notifications and
+// the start at login of gofi's systemd service. For gofi serve, they include the tray icon while
+// desktop.tray is on. Under gofi serve, the desktop's controls raise and quit it. They share one
+// session bus connection, which closes once they have all stopped.
 //
 // Parameters:
 //   - ctx: cancellation for every integration.

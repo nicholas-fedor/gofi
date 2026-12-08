@@ -20,10 +20,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// server is a live source behind the cache. Its answers follow from each request alone. A page
-// holds the albums of its offset and limit in a listing of 500, and an album has two tracks. So
-// a test can tell what any call should return. It counts the calls for each request, keyed by
-// the [catalog.AlbumQuery] of a page or by the album's Ref for an album's tracks.
+// server is a live source behind the cache. Its answers follow from each request alone, which
+// lets a test tell what any call should return. A page has the albums at its offset and limit in
+// a listing of 500, and an album has two tracks. The server counts the calls for each request,
+// keyed by the [catalog.AlbumQuery] of a page or by the album's Ref for an album's tracks.
 type server struct {
 	// calls counts the calls by request.
 	calls map[any]int
@@ -72,7 +72,7 @@ func (s *server) AlbumTracks(_ context.Context, album string) ([]catalog.Track, 
 	return tracksOf(album), nil
 }
 
-// Albums counts the call and returns the page q asks for of the listing of 500 albums.
+// Albums counts the call and returns the queried page of the listing of 500 albums.
 //
 // Parameters:
 //   - _: unused.
@@ -109,8 +109,9 @@ func (s *server) called(key any) {
 	s.calls[key]++
 }
 
-// pageOf returns the page q asks for of the server's listing, numbered from q.Offset. A page at
-// or past the end is empty. Each order other than the default titles its albums after it.
+// pageOf returns the queried page of the server's listing, with its albums numbered from the
+// query's offset. A page at or past the end is empty. Each order other than the default titles
+// its albums after it.
 //
 // Parameters:
 //   - q: the page.
@@ -155,7 +156,7 @@ func tracksOf(album string) []catalog.Track {
 // Parameters:
 //   - artist: the artist Ref, or "" for every album.
 //   - offset: how many albums come before the page.
-//   - limit: the most albums the page holds.
+//   - limit: the most albums on the page.
 //   - sort: the order of the listing.
 //
 // Returns:
@@ -180,7 +181,8 @@ func tracksCall(album string) call {
 	return call{key: albumKey(album), want: tracksOf(album), run: run}
 }
 
-// runAll makes each call on b in turn and checks that every one gets the server's answer.
+// runAll makes the calls on a browser one after another and checks that each gets the server's
+// answer.
 //
 // Parameters:
 //   - t: the test.
@@ -217,8 +219,8 @@ func scribble(got any) {
 
 // TestBrowserHitsAndMisses covers the cache asking the server once per request and answering
 // repeats itself with the same answer. Pages differ by artist, offset, limit and order, so two
-// orders never share an answer. An empty page past the end is kept like any other. A page never
-// stands in for the tracks of an album that shares its ref.
+// orders never share an answer. An empty page past the end is kept like any other. A page is
+// never returned for the tracks of an album that shares its ref.
 func TestBrowserHitsAndMisses(t *testing.T) {
 	t.Parallel()
 
@@ -271,9 +273,9 @@ func TestBrowserHitsAndMisses(t *testing.T) {
 	}
 }
 
-// TestBrowserTTL covers a kept answer staying fresh until its time to live has passed since the
-// server returned it. Then it is asked for again and kept afresh. A hit does not extend the time
-// to live. The clock is the fake one of a synctest bubble.
+// TestBrowserTTL covers the cache returning a kept answer until its time to live has passed since
+// the server returned it. Then it is asked for again and kept afresh. A hit does not extend the
+// time to live. The clock is the fake one of a synctest bubble.
 func TestBrowserTTL(t *testing.T) {
 	t.Parallel()
 
@@ -321,8 +323,8 @@ func TestBrowserTTL(t *testing.T) {
 	}
 }
 
-// TestBrowserRefresh covers Refresh dropping every kept answer, however many times it runs in a
-// row. The next call for each request goes to the server again and is kept afresh.
+// TestBrowserRefresh covers Refresh dropping every kept answer, whether it runs once or several
+// times in a row. The next call for each request goes to the server again and is kept afresh.
 func TestBrowserRefresh(t *testing.T) {
 	t.Parallel()
 

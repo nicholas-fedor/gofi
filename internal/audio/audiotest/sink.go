@@ -16,7 +16,7 @@ import (
 //
 // Like a real device stream it reads ahead of playback: every Advance first tops up a read-ahead
 // buffer of a fixed number of frames from the source, then plays frames out of that buffer.
-// Buffered therefore reports realistic values for position math.
+// This makes the values Buffered reports realistic for position math.
 type Sink struct {
 	src     output.FrameSource
 	err     error
@@ -119,8 +119,8 @@ func (s *Sink) Buffered() int {
 	return len(s.buf)
 }
 
-// Device returns what the fake sink plays through: a device named audiotest, sent float32
-// samples at the output sample rate.
+// Device returns what the fake sink plays through, a device named "audiotest" that is sent
+// float32 samples at the output sample rate.
 //
 // Returns:
 //   - output.Device: the device.
@@ -136,7 +136,7 @@ func (s *Sink) Err() error {
 	return s.err
 }
 
-// Flush drops the read-ahead buffer and runs fn.
+// Flush drops the read-ahead buffer and runs the function it is passed.
 func (s *Sink) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -146,7 +146,7 @@ func (s *Sink) Flush(fn func()) {
 	fn()
 }
 
-// Pause stops output, keeping the read-ahead buffer.
+// Pause stops output and keeps the read-ahead buffer.
 func (s *Sink) Pause() {
 	s.mu.Lock()
 	defer s.mu.Unlock()

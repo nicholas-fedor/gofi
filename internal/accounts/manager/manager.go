@@ -120,7 +120,7 @@ func (m *Manager) ByKey(ctx context.Context, key string) (accounts.Account, erro
 }
 
 // CheckNew refuses what cannot be added before anything is asked, and returns the name a new
-// source of kind takes. It is an add's first call. It refuses a kind that is not ready to add,
+// source of kind takes. It is the first call of an add. It refuses a kind that is not ready to add,
 // such as YouTube on a computer without yt-dlp. Then it refuses a name the user typed when no
 // source may take it or another source has it in any case. With no name typed, a kind with a name
 // of its own gives it, or a free variant of it, such as YouTube-2, once a source has it. Any other
@@ -241,9 +241,9 @@ func (m *Manager) Remove(ctx context.Context, key string) error {
 	return nil
 }
 
-// SetInSearch records whether a search of every source asks the music folders or a source. The
-// music folders' choice goes in the search.local setting. A source's goes in its record and in
-// the registry's listing of it. Nothing reaches a server or the secrets store.
+// SetInSearch records whether a search of every source includes the music folders or a source.
+// The music folders' choice goes in the search.local setting. A source's goes in its record and
+// in the registry's listing of it. It makes no call to a server or to the secrets store.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -281,7 +281,8 @@ func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 //   - acct: the account.
 //
 // Returns:
-//   - source.Connection: the account's connection, which carries why its server could not be built.
+//   - source.Connection: the account's connection, whose Err says why its server could not be
+//     built.
 func (m *Manager) enlist(ctx context.Context, creds secrets.Store, acct *accounts.Account) source.Connection {
 	return m.connector.enlist(ctx, creds, acct, m.registry, m.http)
 }

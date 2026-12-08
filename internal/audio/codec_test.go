@@ -10,8 +10,8 @@ import (
 )
 
 // TestCodecString covers the label of every codec:
-//   - Ogg and Vorbis in Ogg both as VORBIS.
-//   - FLAC in Ogg as FLAC.
+//   - Ogg and Vorbis in Ogg both as "VORBIS".
+//   - FLAC in Ogg as "FLAC".
 //   - the formats ffmpeg decodes by their files.
 //   - nothing for an unknown codec or a value out of range.
 func TestCodecString(t *testing.T) {
@@ -31,8 +31,8 @@ func TestCodecString(t *testing.T) {
 	assert.Empty(t, Codec(99).String())
 }
 
-// TestForExtension covers every extension gofi decodes naming its codec in any case, with the
-// label each shows. It also covers names without a known extension.
+// TestForExtension covers the codec of each extension gofi decodes, in upper and lower case, with
+// the label each shows. It also covers names without a known extension.
 func TestForExtension(t *testing.T) {
 	t.Parallel()
 
@@ -103,8 +103,8 @@ func TestForLabel(t *testing.T) {
 	}
 }
 
-// TestLabelRoundTrip covers every label a known extension shows naming the codec it came from,
-// so a label stored for a station or a track still tells what decodes it.
+// TestLabelRoundTrip covers the label of each known extension giving back the codec it came
+// from. A label stored for a station or a track then still says what decodes it.
 func TestLabelRoundTrip(t *testing.T) {
 	t.Parallel()
 

@@ -32,7 +32,7 @@ type Keeper struct {
 	store *Store
 	// log receives the copies that fail.
 	log *zerolog.Logger
-	// wake tells the keeper's run that a source was asked for. It holds one signal, so asking
+	// wake tells the keeper's run that a source was asked for. It buffers one signal, so asking
 	// never waits.
 	wake chan struct{}
 	// asked holds the keys of the sources to copy again whatever their servers say.
@@ -55,7 +55,7 @@ type following struct {
 	due map[string]plan
 }
 
-// How a server's copies are brought up to date, the more thorough the higher.
+// The plans for bringing a server's copies up to date, the more thorough the higher.
 const (
 	// check copies what the server says has changed.
 	check plan = iota + 1
@@ -99,7 +99,7 @@ func (k *Keeper) Resync(key string) {
 	}
 }
 
-// Run keeps the copies current until ctx ends.
+// Run updates the copies of the sources' servers until its context ends.
 //
 // Parameters:
 //   - ctx: the keeper's lifetime, which bounds every request and write.

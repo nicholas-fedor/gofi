@@ -11,7 +11,7 @@ import (
 
 // FrameTime returns how long a count of frames lasts at a rate, rounded down to a nanosecond. A
 // frame is one tick of a clock that runs at the rate, such as a frame of audio or a unit of a
-// container's timescale. The product is worked out in 128 bits, so any count fits whose time is
+// container's timescale. The product is worked out in 128 bits, which fits any count whose time is
 // below the longest [time.Duration], about 292 years. FrameTime allocates nothing, so the audio
 // engine can call it while it streams.
 //
@@ -64,7 +64,7 @@ func SecondsTime(seconds float64) (time.Duration, bool) {
 	}
 }
 
-// FrameCount returns how many whole frames at a rate a span of time holds, rounded down. The
+// FrameCount returns how many whole frames at a rate fit in a span of time, rounded down. The
 // product is worked out in 128 bits, so it cannot wrap. FrameCount allocates nothing, so the
 // audio engine can call it while it streams.
 //

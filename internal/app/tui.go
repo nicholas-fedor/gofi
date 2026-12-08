@@ -19,8 +19,8 @@ import (
 // tuiOptions returns what the TUI works with:
 //   - the sources startup connected.
 //   - the keepers.
-//   - the managers of each kind of source. They add, sign in to again and edit the sources the
-//     flows ask for.
+//   - the managers of each kind of source. They add, sign in to again and edit the sources for
+//     the TUI's flows.
 //   - the stations library.
 //   - the art cache.
 //   - the audio devices.

@@ -19,7 +19,7 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// captureFile returns a temporary file for standing in for a standard stream.
+// captureFile returns a temporary file to use in place of a standard stream.
 func captureFile(t *testing.T, name string) *os.File {
 	t.Helper()
 

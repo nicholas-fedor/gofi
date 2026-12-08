@@ -13,7 +13,8 @@ import (
 
 // TestLiveFeed covers what a feed has on air:
 //   - a feed with nothing on air yet.
-//   - the latest of several winning, with the art named beside its title.
+//   - the latest of several sets replacing the ones before it, with the art named beside its
+//     title.
 //   - what is on air taken only once.
 //   - sets from many goroutines while the player takes them.
 func TestLiveFeed(t *testing.T) {

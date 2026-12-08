@@ -21,8 +21,8 @@ import (
 type Connector struct {
 	// kinds are the kinds, by account kind.
 	kinds map[string]accounts.Kind
-	// copies answers the listings of the music servers it builds from the mirror's copies, or is
-	// nil where nothing keeps the copies current.
+	// copies answers the listings of the music servers the connector builds from the mirror's
+	// copies, or is nil in a process that does not update the copies.
 	copies *mirror.Keeper
 }
 
@@ -63,7 +63,8 @@ func (c Connector) Declaration(kind string) (accounts.Declaration, error) {
 // running gofi's do.
 //
 // Parameters:
-//   - copies: keeps the copies current, or nil for servers that answer every listing themselves.
+//   - copies: the keeper that updates the copies, or nil for servers that answer every listing
+//     themselves.
 //
 // Returns:
 //   - Connector: the connector.

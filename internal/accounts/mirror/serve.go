@@ -24,20 +24,24 @@ type served struct {
 	tracks source.TrackBrowser
 }
 
-// A served connection answers the browser and the listings the mirror copies.
+// A served connection implements the browser and the listings the mirror copies.
 var (
 	_ source.Browser       = (*served)(nil)
 	_ source.ArtistBrowser = (*served)(nil)
 	_ source.TrackBrowser  = (*served)(nil)
 )
 
-// Serve returns conn with its albums, artists and tracks listed from the mirror's copies, where
-// conn names a server to copy. Any other connection comes back as it is.
+// Serve returns a connection with its albums, artists and tracks listed from the mirror's copies,
+// when the connection gives a server to copy. Any other connection comes back as it is.
 //
-// What the copies cannot answer is asked of conn's own listings: every listing until the first
-// copy is whole, the albums of a genre or a decade, an order the copies do not keep, and the
-// tracks of an album. The connection's pages load as a list's scrollbar moves, as the local
-// files' do. Its Refresh runs conn's own, then asks for the copies to be made again.
+// The connection's own listings answer what the copies cannot:
+//   - every listing until the first copy is whole.
+//   - the albums of a genre or a decade.
+//   - an order the copies do not keep.
+//   - the tracks of an album.
+//
+// The returned connection's pages load as a list's scrollbar moves, as the local files' do. Its
+// Refresh runs the original connection's Refresh, then asks for the copies to be made again.
 //
 // Parameters:
 //   - conn: the connection, which stays as it is.
@@ -113,7 +117,7 @@ func (s *served) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.
 }
 
 // Artists returns one page of the server's album artists from the copy, or from the server while
-// the mirror holds no copy.
+// the mirror has no copy.
 //
 // Parameters:
 //   - ctx: bounds the queries and the requests.
@@ -156,7 +160,7 @@ func (s *served) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 //   - err: the copy's failure, or nil.
 //
 // Returns:
-//   - bool: whether the mirror holds no copy that answers the listing, or keeps no such order.
+//   - bool: whether the mirror has no copy for the listing, or its copy does not keep the order.
 func unanswered(err error) bool {
 	return errors.Is(err, ErrNoCopy) || errors.Is(err, catalog.ErrUnsupportedSort)
 }

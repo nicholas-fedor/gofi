@@ -9,14 +9,14 @@ import (
 	"strings"
 )
 
-// Codec is the format a stream arrives in, which says how to decode it. Each file format gofi
-// tells apart by its extension has its own codec, so its label survives. The zero value is
-// [CodecUnknown].
+// Codec is the format a stream arrives in, which says how to decode it. A file format that gofi
+// tells apart by its extension has a codec of its own, and with it a label of its own. The zero
+// value is [CodecUnknown].
 type Codec int
 
 // Codecs.
 const (
-	// CodecUnknown is a format neither gofi nor ffmpeg is known to decode.
+	// CodecUnknown is a format that gofi and ffmpeg are not known to decode.
 	CodecUnknown Codec = iota
 	// CodecMP3 is MPEG audio named as MP3, which is Layer III in nearly every file and stream.
 	CodecMP3
@@ -103,9 +103,9 @@ var types = map[string]Codec{
 	"audio/x-wavpack": CodecWavPack,
 }
 
-// String returns the codec's label for display, in upper case. The label names the codec gofi
-// decodes it with, such as MP3 or VORBIS. Or it names the file format ffmpeg decodes, such as
-// AAC or M4A.
+// String returns the codec's label for display, in upper case. The label is the codec that gofi
+// decodes, such as "MP3" or "VORBIS", or the file format that ffmpeg decodes, such as "AAC" or
+// "M4A".
 //
 // Returns:
 //   - string: the label, or "" for [CodecUnknown].
@@ -155,7 +155,7 @@ func CodecForName(name string) Codec {
 // [Codec.String] gives them.
 //
 // Parameters:
-//   - label: the label, such as FLAC, vorbis or m4a.
+//   - label: the label, such as "FLAC", "vorbis" or "m4a".
 //
 // Returns:
 //   - Codec: the codec, or [CodecUnknown].
@@ -174,7 +174,7 @@ func CodecForLabel(label string) Codec {
 	}
 }
 
-// fileFormat returns the codec of a file format ffmpeg decodes, by its extension.
+// fileFormat returns the codec of a file format that ffmpeg decodes, by its extension.
 //
 // Parameters:
 //   - ext: the extension with its dot, in lower case.

@@ -16,7 +16,7 @@ import (
 )
 
 // live is the listings of a server as the server answers them itself. Each of its rows is titled
-// live, so a test tells the server's answer from a copy's.
+// live, which lets a test tell the server's answer from a copy's.
 type live struct {
 	// asked counts the listings asked of the server.
 	asked int
@@ -25,7 +25,7 @@ type live struct {
 // liveTitle titles every row the server answers itself.
 const liveTitle = "live"
 
-// The server answers the browser and both listings.
+// The server implements the browser and both listings.
 var (
 	_ source.Browser       = (*live)(nil)
 	_ source.ArtistBrowser = (*live)(nil)
@@ -79,8 +79,8 @@ func (l *live) Tracks(context.Context, catalog.TrackQuery) (catalog.Page[catalog
 // TestServe covers a server's connection answered from the mirror:
 //   - until a copy is whole, every listing is the server's own.
 //   - then the albums, an album artist's albums, the artists and the tracks come from the copies.
-//   - the server still answers what the copies cannot: a genre, a decade, an artist no album is
-//     filed under, an order the copies do not keep, and the tracks of an album.
+//   - the server still answers what the copies cannot: a genre, a decade, an artist without an
+//     album filed under it, an order the copies do not keep, and the tracks of an album.
 //   - its pages load as a scrollbar moves, and its Refresh runs the connection's own and asks for
 //     a new copy.
 func TestServe(t *testing.T) {
@@ -158,9 +158,9 @@ func TestServe(t *testing.T) {
 	assert.Contains(t, keeper.takeAsked(), server, "a refresh asks for a new copy")
 }
 
-// TestServeLeaves covers the connections the mirror leaves as they are: one that names no server
-// to copy keeps its listings and its paging, and one without an artist or a track listing gains
-// none.
+// TestServeLeaves covers what the mirror leaves as it is. A connection with no server to copy
+// keeps its listings and its paging. A served connection that lacks the artist listing and the
+// track listing does not gain them.
 func TestServeLeaves(t *testing.T) {
 	t.Parallel()
 

@@ -8,7 +8,8 @@
 // A [Store] holds the copies. A [Fill] writes a new copy of one of a source's listings while the
 // listings still read the copy before it, and makes it the one they read once it is whole. A
 // [Catalog] lists one source's copies in any order, a page at a time, and derives the source's
-// artists from its albums. Each source's copy stays its own, so no listing mixes two sources.
+// artists from its albums. Each source has a copy of its own, and a listing reads only the copy
+// of its source.
 //
 // [Store.Sync] brings a server's copies up to date with as few requests as it can, and
 // [Store.Resync] makes them again whatever the server says. A [Keeper] runs both while gofi runs:

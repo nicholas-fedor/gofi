@@ -104,8 +104,8 @@ func TestWrap(t *testing.T) {
 
 // TestWrapHitsAndMisses covers the cache asking for each listing page once and answering
 // repeats itself. Pages differ by offset and limit, and album pages by their order too. A page
-// past the end is kept like any other. The listings never stand in for each other, even for
-// pages with the same offset and limit.
+// past the end is kept like any other. A page of one listing is never returned for another
+// listing, even when the offset and limit are the same.
 func TestWrapHitsAndMisses(t *testing.T) {
 	t.Parallel()
 
@@ -207,8 +207,8 @@ func TestWrapRefreshForgets(t *testing.T) {
 	assert.Equal(t, 2, forgets)
 }
 
-// TestWrapDoesNotKeepFailures covers an error from a listing reaching the caller unchanged. It
-// also covers the answer to a canceled listing call reaching the caller as given. Neither is
+// TestWrapDoesNotKeepFailures covers the cache returning an error from a listing unchanged. It
+// also covers a canceled listing call returning the answer as the listing gave it. Neither is
 // kept.
 func TestWrapDoesNotKeepFailures(t *testing.T) {
 	t.Parallel()
@@ -303,7 +303,7 @@ func TestWrapCopies(t *testing.T) {
 	}
 }
 
-// Artists counts the call and returns the page q asks for, out of 1,000 artists.
+// Artists counts the call and returns the queried page, out of 1,000 artists.
 //
 // Parameters:
 //   - _: unused.
@@ -324,7 +324,7 @@ func (f *fakeBrowser) Artists(_ context.Context, q catalog.ArtistQuery) (catalog
 	return answerTo(req).artists, nil
 }
 
-// Tracks counts the call and returns the page q asks for, out of 1,000 tracks.
+// Tracks counts the call and returns the queried page, out of 1,000 tracks.
 //
 // Parameters:
 //   - _: unused.
@@ -349,7 +349,7 @@ func (f *fakeBrowser) Tracks(_ context.Context, q catalog.TrackQuery) (catalog.P
 //
 // Parameters:
 //   - offset: how many artists come before the page.
-//   - limit: the most artists the page holds.
+//   - limit: the most artists on the page.
 //
 // Returns:
 //   - request: the request.
@@ -361,7 +361,7 @@ func artistsReq(offset, limit int) request {
 //
 // Parameters:
 //   - offset: how many tracks come before the page.
-//   - limit: the most tracks the page holds.
+//   - limit: the most tracks on the page.
 //
 // Returns:
 //   - request: the request.
@@ -453,7 +453,7 @@ func (f *fakePlaylists) count(req request) int {
 //
 // Parameters:
 //   - offset: how many playlists come before the page.
-//   - limit: the most playlists the page holds.
+//   - limit: the most playlists on the page.
 //   - order: the order of the listing.
 //
 // Returns:
@@ -552,8 +552,9 @@ func TestWrapPlaylists(t *testing.T) {
 }
 
 // TestWrapPlaylistHitsAndRefresh covers the cache asking once for each page of playlists in each
-// order and for each playlist's tracks, and answering repeats itself. A playlist's tracks never stand in for
-// an album's with the same Ref. Refresh drops the playlist answers, and failures are never kept.
+// order and for each playlist's tracks, and answering repeats itself. A playlist's tracks are
+// never returned for an album with the same Ref. Refresh drops the playlist answers, and failures
+// are never kept.
 func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	t.Parallel()
 

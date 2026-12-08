@@ -19,8 +19,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestNew covers New taking the ttl and the rows it is given as they are. A ttl of zero or less
-// keeps nothing, and so do rows below one. Then every call reaches next.
+// TestNew covers a new cache taking its time to live and its limit of rows as they are passed. A
+// time to live of zero or less keeps nothing, and so does a limit below one. Then the cache
+// passes each call to the browser behind it.
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -76,7 +77,7 @@ func TestBrowserEvicts(t *testing.T) {
 		hit bool
 	}
 
-	// The album pages hold one row each, and the album's tracks two.
+	// Each album page has one row, and the album's tracks have two.
 	first, second, tracks := albumsReq("", 0, 1), albumsReq("", 1, 1), tracksReq("al-1")
 	large := albumsReq("", 0, 100)
 
@@ -139,9 +140,9 @@ func TestBrowserEvicts(t *testing.T) {
 	}
 }
 
-// TestBrowserKeysShelves covers one genre's and one decade's albums, and every album in the order
-// run the other way, which each keep an answer of their own beside every album's, so a listing
-// never takes the answer of another.
+// TestBrowserKeysShelves covers one genre's albums, one decade's albums and every album in the
+// order run the other way. Each has an answer of its own beside every album's. A listing never
+// takes the answer of another.
 func TestBrowserKeysShelves(t *testing.T) {
 	t.Parallel()
 
@@ -163,8 +164,7 @@ func TestBrowserKeysShelves(t *testing.T) {
 }
 
 // TestBrowserKeysTrackOrders covers a page of tracks in another order, and in the same order run
-// the other way, which each keep an answer of their own, so a listing never takes the answer of
-// another.
+// the other way. Each has an answer of its own. A listing never takes the answer of another.
 func TestBrowserKeysTrackOrders(t *testing.T) {
 	t.Parallel()
 
@@ -212,8 +212,8 @@ func TestBrowserKeysArtistOrders(t *testing.T) {
 }
 
 // TestBrowserDoesNotKeepFailures covers an error from next reaching the caller unchanged. It
-// also covers the answer to a canceled call reaching the caller as next gave it. Neither is
-// kept. The next ask goes to next again, and its answer is kept.
+// also covers a canceled call returning the answer as the browser behind the cache gave it.
+// Neither is kept. The next ask goes to next again, and its answer is kept.
 func TestBrowserDoesNotKeepFailures(t *testing.T) {
 	t.Parallel()
 
@@ -271,7 +271,7 @@ func TestBrowserDoesNotKeepFailures(t *testing.T) {
 	}
 }
 
-// TestBrowserInFlight covers calls still waiting on next. The cache's lock stays free while they
+// TestBrowserInFlight covers calls still waiting on next. The cache's lock is free while they
 // wait. An answer is kept once next returns. Calls for one request that wait together keep one
 // answer. An answer that waited across a Refresh or a cancel goes back to its caller without
 // being kept.
@@ -328,8 +328,8 @@ func TestBrowserInFlight(t *testing.T) {
 							results <- result{err: err, got: got, req: req}
 						}()
 
-						// Each call starts once the ones before it wait on next, so a lock held across
-						// next fails here at once.
+						// Each call starts once the ones before it wait on next. A cache that is still
+						// locked while they wait fails here at once.
 						synctest.Wait()
 						require.True(t, cached.mu.TryLock(), "lock held while next works for %+v", req)
 						cached.mu.Unlock()
@@ -409,8 +409,9 @@ func TestAnswerClone(t *testing.T) {
 }
 
 // TestBrowserConcurrent drives one small cache and its listings from many goroutines at once.
-// Refresh runs mixed in, and every caller changes what it gets back. So the race detector checks
-// the locking and the copies. Every answer must be right, and the cache must stay within its rows.
+// Refresh runs mixed in, and every caller changes what it gets back. The race detector then
+// checks the locking and the copies. Every answer must be right, and the cache must stay within
+// its rows.
 func TestBrowserConcurrent(t *testing.T) {
 	t.Parallel()
 

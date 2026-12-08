@@ -41,8 +41,8 @@ func Run() int {
 
 	err := cmd.NewRootCmd(sources, scrobbleServices(&over), play, serve).ExecuteContext(ctx)
 	if err != nil {
-		// An error can quote what a server or a file sent. It therefore goes through output,
-		// which keeps escape sequences off the terminal.
+		// An error can quote what a server or a file sent. Printing it through output keeps
+		// escape sequences off the terminal.
 		_ = output.Line(os.Stderr, "gofi: %v\n", err) //nolint:errcheck // Nothing is left to report a failed write to.
 
 		return 1

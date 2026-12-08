@@ -25,9 +25,9 @@ type primed struct {
 var _ signin.Flow = (*primed)(nil)
 
 // Begin starts signing in to a new source of kind with method, once [Manager.CheckNew] took the
-// add. For a method that keeps credentials, it first opens the secrets store, so the user approves
-// nothing that cannot be kept. The caller shows the user each [signin.Prompt] the flow hands out.
-// Then it hands the flow to [Manager.Add] or closes it.
+// add. For a method that keeps credentials, it opens the secrets store first, before the user
+// approves anything that could not be kept. The caller shows the user each [signin.Prompt] the
+// flow hands out. Then it hands the flow to [Manager.Add] or closes it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -63,11 +63,11 @@ func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inp
 }
 
 // BeginAgain starts signing in to the source with key again, as [Manager.Begin] does, and also
-// opens the secrets store for a source that keeps credentials. Nothing asks the kind's readiness,
-// so a sign-in again can repair a source. The kind starts from the source's account and its
+// opens the secrets store for a source that keeps credentials. It does not check that the kind is
+// ready, so a sign-in again can repair a source. The kind starts from the source's account and its
 // stored credentials, such as the device its tokens are tied to. BeginAgain takes the sign-in's
 // first step, so credentials the source keeps that do not serve fail before the user is shown
-// anything. The flow hands out that step first. The caller hands the flow to
+// anything. The flow hands out that step first. The caller passes the flow to
 // [Manager.SignInAgain] or [Manager.EditSignIn], or closes it.
 //
 // Parameters:
@@ -158,8 +158,8 @@ func (m *Manager) Check(ctx context.Context, key string) (signin.Result, error) 
 	return accounts.Check(ctx, creds, kind, &acct, m.http)
 }
 
-// Test signs in to a source of kind as adding it would, and stores nothing. The method asks
-// nothing of the user beyond what in gives, such as a password.
+// Test signs in to a source of kind as adding it would, and stores nothing. The sign-in method
+// must need nothing of the user beyond the inputs passed in, such as a password.
 //
 // Parameters:
 //   - ctx: bounds the sign-in.
@@ -197,7 +197,7 @@ func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inpu
 //     when that failed after the add.
 //   - signin.Result: what the sign-in found.
 //   - error: the secrets store failure, the sign-in's failure, a name [accounts.Record] refuses, or
-//     the database or secrets failure. Nothing is stored then.
+//     the database or secrets failure. Add stores nothing then.
 func (m *Manager) Add(
 	ctx context.Context, kind, name string, flow signin.Flow,
 ) (source.Connection, signin.Result, error) {

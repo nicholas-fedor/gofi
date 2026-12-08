@@ -38,8 +38,8 @@ const (
 )
 
 // NewGain returns the Gain of the values a source gives. A gain that is not finite or lies
-// beyond 50 dB either way counts as not given. So does a peak that is not finite, not positive
-// or above 10. This way a Gain never holds NaN.
+// beyond 50 dB either way counts as not given. A peak counts as not given when it is not finite,
+// not positive or above 10. A Gain built this way never contains NaN.
 //
 // Parameters:
 //   - trackGain: the track gain in dB, or nil when not given.

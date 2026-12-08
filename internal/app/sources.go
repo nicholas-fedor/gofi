@@ -63,8 +63,8 @@ type playerSources struct {
 
 // registerSources registers every source the player plays from. First come the local files and
 // internet radio. Then come the music servers, the YouTube and SoundCloud sources and the
-// podcasts of the user's accounts. It runs before the TUI takes the terminal, so the secrets file can ask for
-// its passphrase there.
+// podcasts of the user's accounts. It runs before the TUI takes the terminal, while the secrets
+// file can still ask for its passphrase there.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
@@ -108,8 +108,8 @@ func registerSources(
 	}
 }
 
-// scrobbleServices returns the scrobbling services gofi links, ListenBrainz then Last.fm, each on
-// its own API root unless the end-to-end tests name a fake's.
+// scrobbleServices returns the services gofi scrobbles to, ListenBrainz then Last.fm. Each is on
+// its own API root unless the end-to-end tests give the root of a fake.
 //
 // Parameters:
 //   - over: the end-to-end tests' addresses of ListenBrainz and Last.fm, or none.

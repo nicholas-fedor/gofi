@@ -140,7 +140,7 @@ func refusingOpener(*accounts.Account, map[string]secrets.Secret, secrets.Store,
 //   - a credential missing from the store, which signing in again fixes.
 //   - the opener's own refusal.
 //
-// The connector keeps its own copy of the openers.
+// The connector copies the openers it is given.
 func TestConnect(t *testing.T) {
 	t.Parallel()
 
@@ -210,7 +210,7 @@ func TestEnlist(t *testing.T) {
 
 // TestConnectMirrored covers a connector that was given the keeper of the mirror's copies: a
 // music server it builds lists from the copies and loads its pages as a scrollbar moves. Without
-// the keeper, the server answers every listing itself.
+// the keeper, the server lists everything itself.
 func TestConnectMirrored(t *testing.T) {
 	t.Parallel()
 

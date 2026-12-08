@@ -9,17 +9,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// Picker puts the sources in search of every source or leaves them out, as gofi source search
-// asks: the running gofi's [SearchPicker], or [Remote] through its socket. Nothing it takes or
-// returns holds a credential.
+// Picker puts the sources in the search of every source or leaves them out, as "gofi source
+// search" requests. The running gofi's [SearchPicker] implements it, and so does [Remote] through
+// the running gofi's socket. Its parameters and results are free of credentials.
 type Picker interface {
-	// SetInSearch records whether a search of every source asks the source called name. The name
-	// local in any case means the music folders. It returns what gofi calls the source.
+	// SetInSearch records whether a search of every source includes the source a name identifies.
+	// The name "local", in upper or lower case, means the music folders. It returns what gofi
+	// calls the source.
 	SetInSearch(ctx context.Context, name string, on bool) (string, error)
 }
 
 // Remote puts the sources of the running gofi in search over its socket. Its failure is the
-// running gofi's or the connection's. The running gofi answers the caller's mistake with an
+// running gofi's or the connection's. The running gofi reports the caller's mistake as an
 // [*ipc.Error] that is [ipc.CodeInvalidParams].
 type Remote struct {
 	// Client is the connection to the running gofi.
@@ -66,8 +67,8 @@ func ServeSearch(srv *ipc.Server, picker Picker) {
 	})
 }
 
-// SetInSearch puts a source of the running gofi in search or leaves it out. Nothing reaches a
-// server or the secrets store.
+// SetInSearch puts a source of the running gofi in search or leaves it out. The running gofi
+// makes no call to a server or to the secrets store for it.
 //
 // Parameters:
 //   - ctx: bounds the call.

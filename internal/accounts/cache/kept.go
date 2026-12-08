@@ -23,7 +23,7 @@ type Kept[T any] struct {
 	held bool
 }
 
-// Forget drops the kept value, so the next Load fetches it again.
+// Forget drops the kept value. The next Load fetches it again.
 func (k *Kept[T]) Forget() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -42,7 +42,7 @@ func (k *Kept[T]) Forget() {
 //
 // Returns:
 //   - T: the value.
-//   - error: the fetch's failure.
+//   - error: the failure of the fetch.
 //
 //nolint:ireturn // T is the value type the driver names, not an interface.
 func (k *Kept[T]) Load(ctx context.Context, fetch func(ctx context.Context) (T, error)) (T, error) {

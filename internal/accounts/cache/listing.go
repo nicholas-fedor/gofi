@@ -11,16 +11,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Wrap returns conn with its browser and each of its listings answered through one cache in
-// front of them, whose kept answers hold at most rows rows, each fresh for ttl. The listings are its
-// artists, its tracks and its playlists. A listing conn lacks stays nil. Its Refresh drops every
-// kept answer, listings included, then runs conn's own Refresh, such as a server's Forget.
+// Wrap returns a copy of a connection with its browser and each of its listings answered through
+// one cache in front of them. The cache keeps answers up to a limit of rows, each for a time to
+// live. The listings are the connection's artists, its tracks and its playlists. A listing the
+// connection lacks is nil in the copy too. The copy's Refresh drops every kept answer, listings
+// included, then runs the connection's own Refresh, such as a server's Forget.
 //
 // Parameters:
 //   - conn: the connection whose browser and listings answer what the cache does not hold. It
 //     stays as it is.
-//   - ttl: how long an answer stays fresh, such as [DefaultTTL].
-//   - rows: the most rows the kept answers hold at once, such as [DefaultRows].
+//   - ttl: how long an answer is fresh, such as [DefaultTTL].
+//   - rows: the most rows the kept answers may contain at once, such as [DefaultRows].
 //
 // Returns:
 //   - source.Connection: a copy of conn, answered through the cache.
@@ -58,7 +59,7 @@ func Wrap(conn *source.Connection, ttl time.Duration, rows int) source.Connectio
 }
 
 // Artists returns one page of the artists behind the cache, which [Wrap] has only for a
-// connection that lists its artists. It answers from the cache when it holds a fresh answer to
+// connection that lists its artists. It answers from the cache when it holds a fresh answer for
 // the same query in the same order.
 //
 // Parameters:
@@ -93,7 +94,7 @@ func (b *browser) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 }
 
 // Tracks returns one page of the tracks behind the cache, which [Wrap] has only for a
-// connection that lists its tracks. It answers from the cache when it holds a fresh answer to
+// connection that lists its tracks. It answers from the cache when it holds a fresh answer for
 // the same query in the same order.
 //
 // Parameters:
@@ -167,7 +168,7 @@ func (b *browser) Playlists(
 
 // PlaylistTracks returns the tracks of the playlist whose Ref is playlist, which [Wrap] has
 // only for a connection that lists its playlists. It answers from the cache when it holds a
-// fresh answer. A playlist's tracks never stand in for an album's with the same Ref.
+// fresh answer. A playlist's tracks are never returned for an album with the same Ref.
 //
 // Parameters:
 //   - ctx: bounds the call to the listing behind the cache.

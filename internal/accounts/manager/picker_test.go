@@ -16,7 +16,7 @@ import (
 
 // TestSearchPicker covers putting the music folders and a server in search or leaving them out.
 // The music folders are named local in any case, and the server by its name. Each change is told
-// with the source's key. A name no source has changes and tells nothing.
+// with the source's key. A name that belongs to no source changes and tells nothing.
 func TestSearchPicker(t *testing.T) {
 	t.Parallel()
 
@@ -58,7 +58,7 @@ func TestSearchPicker(t *testing.T) {
 
 // TestStorePicker covers putting the music folders and a server in search or leaving them out in
 // a database. The music folders are named local in any case, and the server by its name. A name
-// no source has changes nothing.
+// that belongs to no source changes nothing.
 func TestStorePicker(t *testing.T) {
 	t.Parallel()
 

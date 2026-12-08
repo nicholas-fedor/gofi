@@ -16,7 +16,8 @@ import (
 
 // SearchPicker puts the sources in search or leaves them out as gofi source search asks the
 // running gofi over its socket. It works through the manager. It calls changed after each change,
-// so what shows the sources shows it at once. Nothing reaches a server or the secrets store.
+// so what shows the sources shows it at once. It makes no call to a server or to the secrets
+// store.
 type SearchPicker struct {
 	// manager puts the sources in search or leaves them out.
 	manager *Manager
@@ -26,8 +27,8 @@ type SearchPicker struct {
 }
 
 // StorePicker puts the sources of a database in search or leaves them out, as gofi source search
-// does without a running gofi. It works under the instance lock. Nothing reaches a server or the
-// secrets store.
+// does without a running gofi. It works under the instance lock. It makes no call to a server or
+// to the secrets store.
 type StorePicker struct {
 	// db holds the sources.
 	db *store.Store
@@ -50,9 +51,9 @@ func NewSearchPicker(manager *Manager, changed func(key string, on bool)) *Searc
 	return &SearchPicker{manager: manager, changed: changed}
 }
 
-// SetInSearch records whether a search of every source asks the music folders or the source
-// called name. The name local in any case means the music folders. The search asks the new
-// members from its next query, as after the Sources view's i.
+// SetInSearch records whether a search of every source includes the source a name identifies.
+// The name "local", in upper or lower case, means the music folders. The search uses the new
+// members from its next query, as after the "i" key of the Sources view.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the write.
@@ -95,8 +96,8 @@ func NewStorePicker(db *store.Store, cfg *settings.Settings) StorePicker {
 	return StorePicker{db: db, cfg: cfg}
 }
 
-// SetInSearch records whether a search of every source asks the music folders or the source
-// called name. The name local in any case means the music folders.
+// SetInSearch records whether a search of every source includes the source a name identifies.
+// The name "local", in upper or lower case, means the music folders.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the write.
@@ -124,8 +125,9 @@ func (p StorePicker) SetInSearch(ctx context.Context, name string, on bool) (str
 	return acct.Name, nil
 }
 
-// searchTarget returns what a name gofi source search takes means. The name local in any case
-// means the music folders. Any other name means the source the user called name.
+// searchTarget returns what a name passed to "gofi source search" means. The name "local", in
+// upper or lower case, means the music folders. Any other name means the source the user gave
+// that name.
 //
 // Parameters:
 //   - ctx: bounds the lookup.
@@ -149,7 +151,7 @@ func searchTarget(ctx context.Context, db *store.Store, name string) (accounts.A
 	return acct, false, nil
 }
 
-// setLocalInSearch records whether a search of every source asks the music folders.
+// setLocalInSearch records whether a search of every source includes the music folders.
 //
 // Parameters:
 //   - ctx: bounds the write.

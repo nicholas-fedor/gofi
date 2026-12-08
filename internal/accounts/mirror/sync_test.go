@@ -146,7 +146,7 @@ func (l *library) set(change func(l *library)) {
 // Parameters:
 //   - rows: the listing.
 //   - offset: how many rows come before the page.
-//   - limit: the most rows the page holds.
+//   - limit: the most rows on the page.
 //
 // Returns:
 //   - []Row: a copy of the page's rows, empty past the end.
@@ -156,7 +156,7 @@ func paged[Row any](rows []Row, offset, limit int) []Row {
 	return append([]Row{}, rows[offset:min(offset+limit, len(rows))]...)
 }
 
-// newLibrary returns a server with 4 albums for each of artists artists, 3 tracks to an album.
+// newLibrary returns a server whose artists have 4 albums each, with 3 tracks to an album.
 //
 // Parameters:
 //   - artists: how many artists.
@@ -180,8 +180,8 @@ func newLibrary(artists int, marker string) *library {
 //   - s: the mirror.
 //
 // Returns:
-//   - albums: the albums, or -1 while the mirror holds no copy of them.
-//   - tracks: the tracks, or -1 while the mirror holds no copy of them.
+//   - albums: the albums, or -1 while the mirror has no copy of them.
+//   - tracks: the tracks, or -1 while the mirror has no copy of them.
 //
 
 func totals(t *testing.T, s *Store) (albums, tracks int) {

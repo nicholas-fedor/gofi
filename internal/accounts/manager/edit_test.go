@@ -91,7 +91,7 @@ func TestManagerRebuild(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
 
-// TestManagerRename covers renaming a source without the secrets store or a new server, as the
+// TestManagerRename covers a rename that opens no secrets store and builds no new server, as the
 // SoundCloud rename does. It also covers a name another source has.
 func TestManagerRename(t *testing.T) {
 	t.Parallel()

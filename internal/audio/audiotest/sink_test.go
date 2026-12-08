@@ -16,7 +16,7 @@ type counter struct {
 	next float64
 }
 
-// Stream fills dst with the next indexes.
+// Stream fills the frames with the next indexes.
 func (c *counter) Stream(dst [][2]float64) {
 	for i := range dst {
 		dst[i] = [2]float64{c.next, c.next}
@@ -41,7 +41,8 @@ func TestSinkPausedPlaysNothing(t *testing.T) {
 func TestSinkAdvance(t *testing.T) {
 	t.Parallel()
 
-	// tests lists read-ahead sizes, the Advance steps taken, and the frames played in total.
+	// tests lists the size of the read-ahead, the Advance steps taken, and the frames played in
+	// total.
 	tests := []struct {
 		name  string
 		ahead int

@@ -17,7 +17,7 @@ import (
 //   - it lists in the orders the local files list in, either way, a page at a time, with the total.
 //   - an artist, a genre or a decade narrows it.
 //   - an order a copy cannot list in, such as by plays, is refused.
-//   - each album carries the source's key and what the server said of it.
+//   - each album has the source's key and what the server said of it.
 func TestAlbums(t *testing.T) {
 	t.Parallel()
 

@@ -197,7 +197,7 @@ func passwordIn(user string) *signin.Inputs {
 // Returns:
 //   - source.Connection: the source's connection.
 //   - signin.Result: what the sign-in found.
-//   - error: the start's or the add's failure.
+//   - error: the failure of the start or of the add.
 func addThrough(t *testing.T, manager *Manager, method string, in *signin.Inputs) (source.Connection, signin.Result, error) {
 	t.Helper()
 
@@ -318,8 +318,8 @@ func TestManagerAddClosed(t *testing.T) {
 //   - an edit that gives a password signs in again and needs no secrets store.
 //   - an edit that keeps the credentials checks them at the address and as the user the edit
 //     leaves.
-//   - the refusals of an address that holds credentials, a source no kind serves and a key no
-//     source has.
+//   - the refusals of an address that holds credentials, a source whose kind is unknown and a key
+//     that belongs to no source.
 func TestManagerTestEdit(t *testing.T) {
 	t.Parallel()
 
@@ -458,9 +458,9 @@ func TestApproved(t *testing.T) {
 	assert.Nil(t, release)
 }
 
-// TestManagerBeginReady covers a sign-in probing no readiness: Begin leaves it to CheckNew, the
-// add's first call, so a tool is probed once per add. A sign-in again never asks, so a user can
-// still repair a source the kind is not ready for.
+// TestManagerBeginReady covers a sign-in probing no readiness. Begin leaves it to CheckNew, the
+// first call of an add, so a tool is probed once per add. A sign-in again never asks, so a user
+// can still repair a source the kind is not ready for.
 func TestManagerBeginReady(t *testing.T) {
 	t.Parallel()
 

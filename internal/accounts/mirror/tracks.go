@@ -40,7 +40,7 @@ const (
 // Returns:
 //   - catalog.Page[catalog.Track]: the tracks, and how many the listing holds.
 //   - error: [catalog.ErrBadListQuery], [catalog.ErrUnsupportedSort] for [catalog.TrackAdded],
-//     [ErrNoCopy] while the mirror holds no copy of the tracks, or the query failure.
+//     [ErrNoCopy] while the mirror has no copy of the tracks, or the query failure.
 func (c *Catalog) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	err := catalog.CheckTrackQuery(query)
 	if err != nil {

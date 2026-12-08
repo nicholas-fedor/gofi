@@ -369,11 +369,11 @@ func TestManagerRemoveFails(t *testing.T) {
 	}
 }
 
-// TestManagerCheckNew covers the checks of an add's first call, before anything is asked. A kind
-// that is not ready refuses the add, probed once. A name the user typed is refused when another
-// source has it in any case, or when no source may take it. A kind's own name is the default, and
-// a free variant of it once a source has it. A kind with no name of its own leaves the name to the
-// sign-in.
+// TestManagerCheckNew covers the checks of the first call of an add, before anything is asked. A
+// kind that is not ready refuses the add, probed once. A name the user typed is refused when
+// another source has it in any case, or when no source may take it. A kind's own name is the
+// default, and a free variant of it once a source has it. A kind with no name of its own leaves
+// the name to the sign-in.
 func TestManagerCheckNew(t *testing.T) {
 	t.Parallel()
 

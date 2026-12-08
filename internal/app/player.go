@@ -57,7 +57,7 @@ type player struct {
 type playerDevices struct {
 	// engine mixes the tracks the controller plays.
 	engine *engine.Engine
-	// sink is the audio output's sink, which the controller drives and which names its device.
+	// sink is the audio output's sink, which the controller drives and which reports its device.
 	sink output.DeviceSink
 	// ffmpeg decodes the formats with no native decoder, or is nil when it is not installed.
 	ffmpeg *ffmpeg.Decoder
@@ -122,7 +122,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 
 	var wg sync.WaitGroup
 
-	// Cancel before waiting, so every goroutine below sees the shutdown.
+	// Cancel before waiting. The goroutines below end only once the context is canceled.
 	defer wg.Wait()
 	defer cancel()
 
@@ -184,10 +184,11 @@ func runTUI(ctx context.Context, started *player) error {
 	return tui.Run(ctx, model, started.ctrl, nil)
 }
 
-// hostOf returns the host of gofi serve's TUIs on the started player, whose quit keys call stop.
+// hostOf returns the host of the TUIs that gofi serve runs on the started player. Their quit keys
+// stop gofi serve.
 //
 // Parameters:
-//   - ctx: gofi serve's lifetime, which the TUI it keeps between terminals lives within.
+//   - ctx: the lifetime of gofi serve, which bounds the TUI the host keeps between terminals.
 //   - started: the started player.
 //   - stop: stops gofi serve.
 //

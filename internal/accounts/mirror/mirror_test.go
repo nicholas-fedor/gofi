@@ -24,7 +24,7 @@ const server = "subsonic:1"
 // newStore returns the mirror over an empty database, with the database.
 //
 // Parameters:
-//   - t: the test, which owns the database.
+//   - t: the test, which closes the database when it ends.
 //
 // Returns:
 //   - *Store: the mirror.
@@ -39,8 +39,8 @@ func newStore(t *testing.T) (*Store, *store.Store) {
 	return New(db), db
 }
 
-// albumsOf returns the albums of a made-up server: albums of each of artists artists, 4 to an
-// artist, with years from 1990 and each added a second after the one before.
+// albumsOf returns the albums of a made-up server. Each of its artists has 4 albums, with years
+// from 1990 and each added a second after the one before.
 //
 // Parameters:
 //   - artists: how many artists.
@@ -140,7 +140,7 @@ func rowsIn(t *testing.T, db *store.Store, table string) int {
 	return n
 }
 
-// TestNoCopy covers a source the mirror holds no whole copy of: every listing and its state fail
+// TestNoCopy covers a source the mirror has no whole copy of. Every listing and its state fail
 // with ErrNoCopy, also while a copy is being written.
 func TestNoCopy(t *testing.T) {
 	t.Parallel()
@@ -235,7 +235,7 @@ func TestSourcesStayApart(t *testing.T) {
 	assert.Equal(t, 12, rowsIn(t, db, "mirror_tracks"))
 }
 
-// TestClosedStore covers every call reporting the database's failure.
+// TestClosedStore covers each call reporting the database's failure.
 func TestClosedStore(t *testing.T) {
 	t.Parallel()
 

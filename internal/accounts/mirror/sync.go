@@ -24,8 +24,8 @@ type albumSum struct {
 }
 
 const (
-	// pageRows is how many rows a copy asks a server for at once, the most a Subsonic server lists
-	// in one call.
+	// pageRows is how many rows a copy requests from a server at once, the most a Subsonic server
+	// lists in one call.
 	pageRows = 500
 	// staleAfter is how old an album copy grows before it is made again whatever the server says
 	// of its library, which catches what a server's marker misses.
@@ -62,8 +62,8 @@ func (s *Store) Resync(ctx context.Context, key string, server source.Mirrored) 
 //
 // It asks the server what it says of its library. It copies the albums again only when the
 // answer differs from the one the album copy was made at, when the server gives none, or once the
-// copy is a day old. It copies the tracks again only when the albums changed, or when it holds no
-// copy of them. So a change to a track that changes nothing of its album waits for [Store.Resync].
+// copy is a day old. It copies the tracks again only when the albums changed, or when it has no
+// copy of them. A change to a track that changes nothing of its album waits for [Store.Resync].
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.
@@ -214,7 +214,7 @@ func (s *Store) syncAlbums(
 	return digest, digest != held.Digest, nil
 }
 
-// syncTracks copies a server's tracks again unless the mirror holds a copy made beside the albums
+// syncTracks copies a server's tracks again unless the mirror has a copy made beside the albums
 // the listings read.
 //
 // Parameters:

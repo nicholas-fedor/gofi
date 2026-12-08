@@ -29,7 +29,7 @@ import (
 // search and the index, through the keepers the TUI lists them from.
 //
 // Parameters:
-//   - started: the started player. The commands drive its controller. The server uses its
+//   - started: the started player. The commands call its controller. The server uses its
 //     session with the settings and the store, its sources and its keepers. It also uses the
 //     events that tell the TUI of a source a command puts in search, and the logger for the
 //     server's failures.

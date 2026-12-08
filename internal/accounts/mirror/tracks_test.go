@@ -15,7 +15,7 @@ import (
 // TestTracks covers the track listing of a copy:
 //   - it lists by artist, title, album and length, either way, a page at a time, with the total.
 //   - it refuses to list by when the tracks were added, which a copy does not keep.
-//   - a page deep in the listing holds the same tracks as the listing read whole.
+//   - a page deep in the listing has the same tracks as the listing read whole.
 //   - each track comes back as the server gave it, with its format, gain and genre.
 //   - an album's tracks come by disc and number.
 func TestTracks(t *testing.T) {

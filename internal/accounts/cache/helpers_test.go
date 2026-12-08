@@ -21,11 +21,11 @@ import (
 )
 
 // fakeBrowser is a [source.Browser] that also lists its artists and tracks. Its answers follow
-// from each request alone. A page holds the entries of its offset and limit out of 1,000, and an
-// album has two tracks. So a test can tell what any call should return. It counts the calls for
-// each request, and it can fail every call or hold every call until it is let go. It ignores its
-// context, like a source that finishes an answer after a cancel. So tests see what the cache
-// does with such an answer.
+// from each request alone, which lets a test tell what any call should return. A page has the
+// entries at its offset and limit out of 1,000, and an album has two tracks. The fake counts the
+// calls for each request. It can fail every call, or block every call until the test releases
+// it. It ignores its context, like a source that finishes an answer after a cancel, which shows
+// tests what the cache does with such an answer.
 type fakeBrowser struct {
 	// calls counts the calls by request.
 	calls map[request]int
@@ -53,7 +53,7 @@ const fakeTotal = 1000
 var (
 	// errDown is the failure the fake browser returns while its server is down.
 	errDown = errors.New("server down")
-	// errNoListing is the failure ask returns for a browser without the listing it asks for.
+	// errNoListing is the failure a test's call returns for a listing the connection lacks.
 	errNoListing = errors.New("browser has no such listing")
 )
 
@@ -87,7 +87,7 @@ func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]catalog.Tr
 	return answerTo(req).tracks, nil
 }
 
-// Albums counts the call and returns the page q asks for, out of 1,000 albums.
+// Albums counts the call and returns the queried page, out of 1,000 albums.
 //
 // Parameters:
 //   - _: unused.
@@ -200,7 +200,7 @@ func (f *fakeBrowser) called(req request) error {
 // Parameters:
 //   - artist: the artist Ref, or "" for every album.
 //   - offset: how many albums come before the page.
-//   - limit: the most albums the page holds.
+//   - limit: the most albums on the page.
 //
 // Returns:
 //   - request: the request.
@@ -219,9 +219,9 @@ func tracksReq(album string) request {
 	return request{ref: album, offset: 0, limit: 0, sort: catalog.SortAdded, kind: kindAlbumTracks}
 }
 
-// answerTo returns what the fake browser answers to req. A page of albums, artists or tracks
-// holds up to its limit of entries. They are numbered from its offset out of 1,000 entries, so
-// a page at or past the end is empty. A page of albums in an order other than the default
+// answerTo returns what the fake browser returns for a request. A page of albums, artists or
+// tracks has up to its limit of entries. They are numbered from its offset out of 1,000 entries,
+// so a page at or past the end is empty. A page of albums in an order other than the default
 // titles its albums after the order. An album has two tracks.
 //
 // Parameters:
@@ -270,7 +270,7 @@ func answerTo(req request) answer {
 	}
 }
 
-// fakePage returns the page req asks for of a listing of 1,000 entries.
+// fakePage returns the requested page of a listing of 1,000 entries.
 //
 // Parameters:
 //   - req: the request.
@@ -298,7 +298,8 @@ func fakePage[T any](req request, entry func(n int) T) catalog.Page[T] {
 //
 // Returns:
 //   - answer: what the call returned.
-//   - error: the call's failure, or a failure that says conn lacks the listing req asks for.
+//   - error: the call's failure, or a failure that says the connection lacks the requested
+//     listing.
 func ask(ctx context.Context, conn source.Connection, req request) (answer, error) {
 	switch req.kind {
 	case kindAlbums:
@@ -338,8 +339,8 @@ func ask(ctx context.Context, conn source.Connection, req request) (answer, erro
 	}
 }
 
-// askAll makes each request on conn in turn and checks that every call gets the fake browser's
-// answer.
+// askAll makes the requests on a connection one after another and checks that each call gets the
+// fake browser's answer.
 //
 // Parameters:
 //   - t: the test.
@@ -377,8 +378,10 @@ func listing(f *fakeBrowser) source.Connection {
 	return source.Connection{Browser: f, Artists: f, Tracks: f}
 }
 
-// assertBounded checks that the map and the list of b hold the same answers, that b counts the
-// rows they hold, and that they hold at most b's rows.
+// assertBounded checks a cache's bookkeeping:
+//   - its map and its list have as many answers as each other.
+//   - its count of rows is the rows of those answers.
+//   - that count is within its limit of rows.
 //
 // Parameters:
 //   - t: the test.

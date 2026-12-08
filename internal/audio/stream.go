@@ -17,7 +17,7 @@ type Stream struct {
 	Body io.ReadCloser
 	// Redial connects to a live stream again after its connection ends, such as an internet radio
 	// station's. It retries until it gives up. It is nil for a stream that ends with its connection.
-	// The stream it returns carries its own Redial, which applies once that connection ends.
+	// The stream it returns has a Redial of its own, which applies once that connection ends.
 	Redial func(ctx context.Context) (*Stream, error)
 	// Live carries what a live stream says about itself and has on air, or nil for a stream that
 	// says nothing. It is the same feed across the stream's redials.
@@ -37,7 +37,8 @@ type Stream struct {
 
 // LiveFeed carries what a live stream says about itself and what it has on air, from the readers
 // of its connections to the player. A stream keeps one feed across its redials. Set never blocks,
-// so a reader calls it from its read-ahead goroutine. The player takes the latest when it looks.
+// which lets a reader call it from its read-ahead goroutine. The player takes the latest when it
+// looks.
 type LiveFeed struct {
 	// onAir is what the stream said last it has on air.
 	onAir OnAir
@@ -63,8 +64,8 @@ type OnAir struct {
 // source may transcode the file for playback, so the audio heard can differ. Each field is its
 // zero value when unknown.
 type Format struct {
-	// Codec names the codec in upper case, such as FLAC or MP3. When the source names no codec,
-	// it names the file format, such as M4A.
+	// Codec is the codec's name in upper case, such as FLAC or MP3. When the source gives no
+	// codec, it is the file format's name, such as M4A.
 	Codec string
 	// BitDepth is the number of bits per sample, such as 16.
 	BitDepth int
@@ -89,7 +90,7 @@ type Live struct {
 	// Variable reports whether the bitrate follows the music, as a lossless stream's does.
 	// Format.Bitrate is then only approximate.
 	Variable bool
-	// ICY reports whether the stream sends ICY metadata, which carries the titles of what is on
+	// ICY reports whether the stream sends ICY metadata, which gives the titles of what is on
 	// air.
 	ICY bool
 }

@@ -24,9 +24,10 @@ type albumListing struct {
 
 // Catalog lists one source's albums, artists and tracks from the mirror's copies, a page at a
 // time, in the orders the local files list in. Its artists are the album artists of its albums.
-// It keeps the order of each listing last asked for, so a page costs the same at any depth.
+// It keeps the order of each listing last asked for, which makes a page cost the same at any
+// depth.
 //
-// Every listing fails with [ErrNoCopy] while the mirror holds no whole copy to list from, and so
+// Every listing fails with [ErrNoCopy] while the mirror has no whole copy to list from, and so
 // does a listing the copies cannot answer: the albums of a genre or a decade, which the server
 // narrows by its own rules, and the albums of an artist no album of the copy is filed under.
 //
@@ -45,8 +46,8 @@ type Catalog struct {
 const (
 	// listedAlbums selects the albums of a source's copy under the names the album orders sort by,
 	// given the source and the generation. Its added column is an album's place in the copy, which
-	// was written in the server's own order of its newest albums. So the order by when an album was
-	// added is the server's, whatever times the server gives.
+	// was written in the server's own order of its newest albums. That makes the order by when an
+	// album was added the server's own, whatever times the server gives.
 	listedAlbums = `(SELECT ref, who, artist_ref, album, year, tracks, duration_ms, genre, added AS added_at,
 		-id AS added FROM mirror_albums WHERE source = ? AND gen = ?) a`
 	// albumColumns lists the columns of an album row, in the order the album scan reads them.
@@ -111,7 +112,7 @@ func (c *Catalog) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog
 //
 // Returns:
 //   - catalog.Page[catalog.Artist]: the artists, and how many the listing holds.
-//   - error: [catalog.ErrBadListQuery], [ErrNoCopy] while the mirror holds no copy of the albums,
+//   - error: [catalog.ErrBadListQuery], [ErrNoCopy] while the mirror has no copy of the albums,
 //     or the query failure.
 func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catalog.Page[catalog.Artist], error) {
 	err := catalog.CheckArtistQuery(query)
@@ -157,7 +158,7 @@ func (c *Catalog) Artists(ctx context.Context, query catalog.ArtistQuery) (catal
 			return rows.Err()
 		}
 
-		// A page past the end has no row to carry the count.
+		// A page past the end has no row with the count.
 		return tx.QueryRowContext(ctx, `
 			SELECT COUNT(DISTINCT a.artist_ref) FROM mirror_albums a
 			WHERE a.source = ? AND a.gen = ? AND a.artist_ref != ''`, c.source, gen).Scan(&listed.Total)
@@ -254,7 +255,7 @@ func (c *Catalog) everyAlbum(
 //
 // Returns:
 //   - int64: the generation.
-//   - error: [ErrNoCopy] while the mirror holds no whole copy, or the query failure.
+//   - error: [ErrNoCopy] while the mirror has no whole copy, or the query failure.
 func (c *Catalog) gen(ctx context.Context, tx *sql.Tx, kind Kind) (int64, error) {
 	var gen int64
 

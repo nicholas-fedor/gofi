@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// play owns a data directory and runs the player on it with the TUI in front until the user
-// quits or ctx is canceled, as the root command asks.
+// play takes the instance lock of a data directory and runs the player on it with the TUI in
+// front until the user quits or its context is canceled, for the root command.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run.
@@ -28,9 +28,9 @@ func play(ctx context.Context, dataDir, logLevel string) error {
 	return own(ctx, dataDir, logLevel, &mode{events: changes.NewBus(), stop: nil, front: runTUI})
 }
 
-// serve owns a data directory and runs the player on it without a TUI of its own until ctx is
-// canceled or an attached TUI quits gofi, as gofi serve asks. Each terminal that attaches runs a
-// TUI of its own.
+// serve takes the instance lock of a data directory and runs the player on it without a TUI of
+// its own until its context is canceled or an attached TUI quits gofi, for gofi serve. Each
+// terminal that attaches runs a TUI of its own.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run, such as the stop signal.
@@ -46,7 +46,8 @@ func serve(ctx context.Context, dataDir, logLevel string) error {
 	return own(ctx, dataDir, logLevel, &mode{events: changes.NewBus(), stop: stop, front: waitForStop})
 }
 
-// own owns a data directory and runs the player on it as run says until its frontend returns.
+// own takes the instance lock of a data directory and runs the player on it in a mode until the
+// mode's frontend returns.
 // The album covers are kept in the art cache, whose fetches in flight end before the session
 // closes.
 //

@@ -30,7 +30,7 @@ type change func(creds secrets.Store, acct *accounts.Account) (accounts.Account,
 // credentials the kind's plan of the edit forgets. It renames the source when the name changed.
 // Then it builds the source again and registers its player in place of the old one. The secrets
 // store opens for an edit that gives a secret or forgets credentials, and for a source that keeps
-// credentials of a kind that reaches the store for more than a sign-in. Any other edit builds the
+// credentials of a kind that reads the store for more than a sign-in. Any other edit builds the
 // source with the store only when it is open already.
 //
 // Parameters:
@@ -92,8 +92,8 @@ func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin
 //
 // Returns:
 //   - secrets.Secret: the credential.
-//   - error: [accounts.ErrNoAccount], the secrets store failure, or [secrets.ErrNotFound] for a field the
-//     store does not hold.
+//   - error: [accounts.ErrNoAccount], the secrets store failure, or [secrets.ErrNotFound] for a
+//     field the store does not have.
 func (m *Manager) Kept(ctx context.Context, key, field string) (secrets.Secret, error) {
 	acct, err := m.ByKey(ctx, key)
 	if err != nil {
@@ -219,14 +219,15 @@ func (m *Manager) EditSignIn(ctx context.Context, key, name string, flow signin.
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: [accounts.ErrNoAccount], a name [accounts.CheckRename] refuses, or the rename's failure.
+//   - error: [accounts.ErrNoAccount], a name [accounts.CheckRename] refuses, or the failure of the
+//     rename.
 func (m *Manager) Rename(ctx context.Context, key, name string) (accounts.Account, error) {
 	renamed, err := m.apply(ctx, key, name, nil, keep)
 	if err != nil {
 		return accounts.Account{}, err
 	}
 
-	// A source of a kind no driver declares shows its kind capitalized.
+	// A source whose kind has no declaration shows its kind capitalized.
 	label := ""
 
 	decl, err := m.connector.Declaration(renamed.Kind)
@@ -352,9 +353,10 @@ func (m *Manager) plan(acct *accounts.Account, in *signin.Inputs) (accounts.Kind
 	return kind, plan, nil
 }
 
-// editStore returns the secrets store an edit reaches. It opens the store for an edit that gives
-// a secret or forgets credentials, and for a source that keeps credentials of a kind that reaches
-// the store for more than a sign-in. Any other edit gets the store only when it is open already.
+// editStore returns the secrets store an edit works with. It opens the store for an edit that
+// gives a secret or forgets credentials, and for a source that keeps credentials of a kind that
+// reads the store for more than a sign-in. Any other edit gets the store only when it is open
+// already.
 //
 // Parameters:
 //   - ctx: bounds opening the store.
