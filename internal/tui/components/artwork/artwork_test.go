@@ -212,7 +212,7 @@ func TestArtworkDepth(t *testing.T) {
 
 			a := newArt(t, coverstest.Known())
 			first := a.ctx
-			a.pending[memoKey(1)] = true
+			a.pending[memoKey(1)] = loading{cancel: func() {}, serial: 0, sent: false}
 
 			a.depth(tt.profile)
 			assert.Equal(t, tt.want, a.profile)
@@ -240,7 +240,7 @@ func TestArtworkReattach(t *testing.T) {
 
 	a := truecolorArt(t, coverstest.Known())
 	first, gen := a.ctx, a.gen
-	a.pending[memoKey(1)] = true
+	a.pending[memoKey(1)] = loading{cancel: func() {}, serial: 0, sent: false}
 	a.gfx.settled, a.gfx.mode = true, graphics.ParseMode("sixel")
 	a.waits[coverAlbum{source: "local", album: "a"}] = time.Now()
 	a.ShowSixels(sixelPictures())
@@ -411,6 +411,9 @@ func TestTake(t *testing.T) {
 	assert.Equal(t, render.TrueColor, a.profile)
 
 	gen := a.gen
+
+	awaited(a, memoKey(1))
+	awaited(a, memoKey(2))
 
 	assert.True(t, taken(a.Update(coverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: memoKey(1), gen: gen, image: 0})))
 	assert.Empty(t, logs.String(), "an album without a cover is not a failure")

@@ -4,9 +4,12 @@
 package covers
 
 import (
+	"fmt"
 	"image"
 	"path/filepath"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -85,4 +88,47 @@ func TestLoadSizedNoArt(t *testing.T) {
 	_, err = cache.Load(t.Context(), src, testKey, "al-1", 80)
 	require.ErrorIs(t, err, source.ErrNoArt)
 	assert.Equal(t, int32(2), src.calls.Load(), "the whole cover's answer serves another size")
+}
+
+// TestLoadFetchesFewAtOnce covers a screen of covers asked for at once: four are fetched from the
+// source at a time, and the rest wait for a turn without asking it. Every cover loads once the
+// source answers.
+func TestLoadFetchesFewAtOnce(t *testing.T) {
+	t.Parallel()
+
+	const albums = 12
+
+	cache, _ := newTestCache(t, Options{})
+	src := &fakeFetcher{covers: map[string][]byte{}, gate: make(chan struct{})}
+
+	for i := range albums {
+		src.covers[fmt.Sprintf("al-%d", i)] = encodePNG(t, 10, 10)
+	}
+
+	var loads sync.WaitGroup
+
+	failures := make(chan error, albums)
+
+	for i := range albums {
+		loads.Go(func() {
+			_, err := cache.Load(t.Context(), src, testKey, fmt.Sprintf("al-%d", i), 0)
+			failures <- err
+		})
+	}
+
+	require.Eventually(t, func() bool { return src.calls.Load() == maxFetches }, time.Second, time.Millisecond)
+
+	// The covers waiting for a turn would ask the source within this time if nothing held them.
+	time.Sleep(50 * time.Millisecond)
+	assert.Equal(t, int32(maxFetches), src.calls.Load(), "the rest wait for a turn")
+
+	close(src.gate)
+	loads.Wait()
+	close(failures)
+
+	for err := range failures {
+		require.NoError(t, err)
+	}
+
+	assert.Equal(t, int32(albums), src.calls.Load())
 }

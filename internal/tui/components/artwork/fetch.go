@@ -4,6 +4,7 @@
 package artwork
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -30,6 +31,16 @@ type Want struct {
 	Sized bool
 }
 
+// loading is one load of a tile that has not landed.
+type loading struct {
+	// cancel ends the load, as when a frame no longer shows the tile.
+	cancel context.CancelFunc
+	// serial tells the load from another load of the same tile.
+	serial uint64
+	// sent reports whether the load is over and its image is on its way to the terminal.
+	sent bool
+}
+
 // coverMsg delivers a tile a load drew, or why it drew none.
 type coverMsg struct {
 	// err is why the cover could not be loaded, or nil.
@@ -42,6 +53,8 @@ type coverMsg struct {
 	key tileKey
 	// gen is the generation the load ran in.
 	gen uint64
+	// serial is the load's number among the loads started.
+	serial uint64
 	// image is the ID the load drew its kitty graphics image under, or 0 for cells.
 	image graphics.ID
 }
@@ -68,7 +81,8 @@ const coverRetryWait = 30 * time.Second
 // the tiles that are drawn or loading. It skips the tiles waiting to try again after a failure.
 // A source that fetches no covers keeps the placeholder. A theme that
 // changed starts a new generation of loads first. The tiles on screen are marked as just used,
-// so the memo keeps them. An artwork that loads no covers loads nothing.
+// so the memo keeps them. A tile that was loading and that the frame no longer shows stops
+// loading. An artwork that loads no covers loads nothing.
 //
 // Parameters:
 //   - th: the theme the screen is painted in, whose colors the panels behind the tiles take.
@@ -89,9 +103,17 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 
 	var cmds []tea.Cmd
 
+	shown := make(map[tileKey]struct{}, len(wanted))
+
 	for _, want := range wanted {
 		key, ok := a.key(want.Source, want.Album, want.Size, th.Color(want.BG))
-		if !ok || a.memo.touch(key) || a.pending[key] || a.waiting(key) {
+		if !ok {
+			continue
+		}
+
+		shown[key] = struct{}{}
+
+		if _, inFlight := a.pending[key]; inFlight || a.memo.touch(key) || a.waiting(key) {
 			continue
 		}
 
@@ -108,6 +130,8 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 		cmds = append(cmds, a.load(key, src, side))
 	}
 
+	a.keepLoading(shown)
+
 	return tea.Batch(append(cmds, a.release())...)
 }
 
@@ -119,6 +143,24 @@ func (u upload) String() string {
 	return u.sequence
 }
 
+// keepLoading ends the loads of the tiles a frame no longer shows, as after a scroll. Their
+// covers would be read from a file or a server for nothing. A tile whose image is on its way to
+// the terminal stays, since its load is over.
+//
+// Parameters:
+//   - shown: the tiles the frame shows.
+func (a *Artwork) keepLoading(shown map[tileKey]struct{}) {
+	for key, flight := range a.pending {
+		if _, ok := shown[key]; ok || flight.sent {
+			continue
+		}
+
+		flight.cancel()
+
+		delete(a.pending, key)
+	}
+}
+
 // land keeps the tile a load drew. A tile that shows a kitty graphics image is kept once its image
 // has been written to the terminal, and stays in flight until then: the terminal finds a
 // picture's image as it draws the picture's cells, so cells drawn before the image stay empty.
@@ -126,7 +168,8 @@ func (u upload) String() string {
 // It remembers an album without a cover as having none to show, so the album is not loaded again
 // while the memo keeps it. A load that failed for another reason keeps nothing and is logged,
 // and the album waits 30 seconds before its tiles try again. A tile of an older generation is
-// dropped. The image ID of a tile that is not kept goes back to the pool.
+// dropped, and so is the outcome of a load the frame stopped waiting for. The image ID of a tile
+// that is not kept goes back to the pool.
 //
 // Parameters:
 //   - msg: the load's outcome.
@@ -140,6 +183,15 @@ func (a *Artwork) land(msg *coverMsg) (tea.Cmd, bool) {
 
 		return nil, false
 	}
+
+	flight, ok := a.pending[msg.key]
+	if !ok || flight.serial != msg.serial {
+		a.images.free(msg.image)
+
+		return nil, true
+	}
+
+	flight.cancel()
 
 	album := coverAlbum{source: msg.key.source, album: msg.key.album}
 	if msg.err != nil && !errors.Is(msg.err, source.ErrNoArt) {
@@ -167,6 +219,9 @@ func (a *Artwork) land(msg *coverMsg) (tea.Cmd, bool) {
 
 		return nil, true
 	}
+
+	flight.sent = true
+	a.pending[msg.key] = flight
 
 	return tea.Raw(upload{tile: msg.tile, sequence: msg.upload, key: msg.key, gen: msg.gen}), true
 }
@@ -221,17 +276,22 @@ func (a *Artwork) load(key tileKey, src source.ArtFetcher, side int) tea.Cmd {
 		}
 	}
 
-	a.pending[key] = true
+	a.loads++
+
+	ctx, cancel := context.WithCancel(ctx)
+	serial := a.loads
+
+	a.pending[key] = loading{cancel: cancel, serial: serial, sent: false}
 
 	return func() tea.Msg {
 		img, err := loader.Load(ctx, src, key.source, key.album, side)
 		if err != nil {
-			return coverMsg{err: err, tile: nil, upload: "", key: key, gen: gen, image: id}
+			return coverMsg{err: err, tile: nil, upload: "", key: key, gen: gen, serial: serial, image: id}
 		}
 
 		tile, upload, err := paintCover(img, &key, id, term)
 
-		return coverMsg{err: err, tile: tile, upload: upload, key: key, gen: gen, image: id}
+		return coverMsg{err: err, tile: tile, upload: upload, key: key, gen: gen, serial: serial, image: id}
 	}
 }
 

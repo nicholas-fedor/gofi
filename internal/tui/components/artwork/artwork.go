@@ -71,8 +71,8 @@ type Artwork struct {
 	memo *tileMemo
 	// images hands out the IDs of the kitty graphics images the tiles upload.
 	images *imagePool
-	// pending holds the tiles the current generation is loading.
-	pending map[tileKey]bool
+	// pending holds the loads of the current generation that have not landed, by tile.
+	pending map[tileKey]loading
 	// waits holds when each album whose cover failed to load for another reason than having
 	// none may be tried again.
 	waits map[coverAlbum]time.Time
@@ -86,6 +86,8 @@ type Artwork struct {
 	gfx coverGraphics
 	// gen counts the generations, starting at 1.
 	gen uint64
+	// loads counts the loads started, which tells one load of a tile from the next.
+	loads uint64
 	// profile is the color depth tiles are drawn in, or 0 until the terminal's is known or when
 	// it has fewer than 256 colors, which draws no covers.
 	profile render.Profile
@@ -126,7 +128,8 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 
 	return &Artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, log: log, theme: nil, memo: newTileMemo(),
-		images: newImagePool(), pending: map[tileKey]bool{}, waits: map[coverAlbum]time.Time{}, now: time.Now,
+		images: newImagePool(), pending: map[tileKey]loading{}, loads: 0, waits: map[coverAlbum]time.Time{},
+		now: time.Now,
 		gen: 1, profile: 0, gfx: gfx, icons: ControlIcons{tiles: nil, made: controlIconsFor{}}, sixel: sixel.New(),
 	}
 }
@@ -295,7 +298,7 @@ func (a *Artwork) bump() {
 	a.ctx, a.cancel = context.WithCancel(a.parent)
 	a.gen++
 
-	a.pending = map[tileKey]bool{}
+	a.pending = map[tileKey]loading{}
 }
 
 // depth takes the terminal's color depth. Truecolor draws covers in 24-bit color. 256 colors draw

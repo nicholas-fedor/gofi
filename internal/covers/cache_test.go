@@ -44,17 +44,16 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, time.Second, cache.timeout)
 }
 
-// TestDecodeWaitsForSlot covers a decode waiting while every slot is taken. It gives up when its
-// context ends and decodes once a slot frees.
-func TestDecodeWaitsForSlot(t *testing.T) {
+// TestDecodeWaitsForRoom covers a decode waiting while the covers being decoded hold every pixel
+// of the room. It gives up when its context ends, decodes once room frees, and gives its own room
+// back.
+func TestDecodeWaitsForRoom(t *testing.T) {
 	t.Parallel()
 
 	cache, err := New(Options{Dir: t.TempDir(), Budget: 0, MissTTL: 0, Timeout: 0})
 	require.NoError(t, err)
 
-	for range maxDecodes {
-		cache.decodes <- struct{}{}
-	}
+	require.NoError(t, cache.decodes.Acquire(t.Context(), decodePixels))
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -63,12 +62,45 @@ func TestDecodeWaitsForSlot(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 	require.NotErrorIs(t, err, errBadImage, "a decode that never ran says nothing of the image")
 
-	<-cache.decodes
+	cache.decodes.Release(decodePixels)
 
 	img, err := cache.decode(t.Context(), encodePNG(t, 10, 10), source.ArtSize)
 	require.NoError(t, err)
 	assert.Equal(t, 10, img.Bounds().Dx())
-	assert.Len(t, cache.decodes, maxDecodes-1, "the decode gives its slot back")
+	assert.True(t, cache.decodes.TryAcquire(decodePixels), "the decode gives its room back")
+}
+
+// TestRoom covers the room an image takes while it decodes: its pixels, at least one for bytes
+// that are no image, and all of the room for an image of more pixels than the room holds.
+func TestRoom(t *testing.T) {
+	t.Parallel()
+
+	cache, err := New(Options{Dir: t.TempDir(), Budget: 0, MissTTL: 0, Timeout: 0})
+	require.NoError(t, err)
+
+	small, err := cache.room(t.Context(), 100)
+	require.NoError(t, err)
+	assert.False(t, cache.decodes.TryAcquire(decodePixels), "the image holds some of the room")
+	assert.True(t, cache.decodes.TryAcquire(decodePixels-100), "and leaves the rest")
+
+	cache.decodes.Release(decodePixels - 100)
+	small()
+
+	none, err := cache.room(t.Context(), 0)
+	require.NoError(t, err)
+	assert.False(t, cache.decodes.TryAcquire(decodePixels))
+
+	none()
+
+	huge, err := cache.room(t.Context(), 2*decodePixels)
+	require.NoError(t, err)
+	assert.False(t, cache.decodes.TryAcquire(1), "an image larger than the room takes all of it")
+
+	huge()
+	assert.True(t, cache.decodes.TryAcquire(decodePixels))
+
+	assert.Equal(t, 100, pixelsOf(encodePNG(t, 10, 10)))
+	assert.Zero(t, pixelsOf([]byte("no image")))
 }
 
 // TestLoadKeepsCover covers fetching covers once and answering from the disk afterwards. A PNG

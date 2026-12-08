@@ -42,11 +42,51 @@ type flight struct {
 	waiters int
 }
 
-// decode decodes a fetched cover and scales it down to the size it is kept at, once a slot is
-// free.
+// take waits for a free slot to fetch a cover from its source, so only a few covers are fetched
+// at once.
 //
 // Parameters:
-//   - ctx: bounds the wait for a slot.
+//   - ctx: bounds the wait.
+//
+// Returns:
+//   - func(): gives the slot back.
+//   - error: ctx's error.
+func (c *Cache) take(ctx context.Context) (func(), error) {
+	select {
+	case c.fetches <- struct{}{}:
+		return func() { <-c.fetches }, nil
+	case <-ctx.Done():
+		return nil, fmt.Errorf("wait for a turn: %w", ctx.Err())
+	}
+}
+
+// room waits until the covers being decoded or scaled leave room for an image of a size, so the
+// pixels held at once stay within 16 million. An image of more pixels than that waits for all of
+// the room.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - pixels: how many pixels the image holds.
+//
+// Returns:
+//   - func(): gives the room back.
+//   - error: ctx's error.
+func (c *Cache) room(ctx context.Context, pixels int) (func(), error) {
+	weight := int64(min(max(pixels, 1), decodePixels))
+
+	err := c.decodes.Acquire(ctx, weight)
+	if err != nil {
+		return nil, fmt.Errorf("wait for room: %w", err)
+	}
+
+	return func() { c.decodes.Release(weight) }, nil
+}
+
+// decode decodes a fetched cover and scales it down to the size it is kept at, once the covers
+// being decoded leave room for it.
+//
+// Parameters:
+//   - ctx: bounds the wait for room.
 //   - data: the encoded cover.
 //   - side: the side in pixels of the picture the cover is kept for.
 //
@@ -54,13 +94,12 @@ type flight struct {
 //   - [image.Image]: the scaled cover.
 //   - error: the failure of a cover gofi cannot decode, or ctx's error.
 func (c *Cache) decode(ctx context.Context, data []byte, side int) (image.Image, error) {
-	select {
-	case c.decodes <- struct{}{}:
-	case <-ctx.Done():
-		return nil, fmt.Errorf("decode cover: %w", ctx.Err())
+	done, err := c.room(ctx, pixelsOf(data))
+	if err != nil {
+		return nil, fmt.Errorf("decode cover: %w", err)
 	}
 
-	defer func() { <-c.decodes }()
+	defer done()
 
 	img, err := decodeImage(data, source.ArtLimit)
 	if err != nil {
@@ -70,13 +109,46 @@ func (c *Cache) decode(ctx context.Context, data []byte, side int) (image.Image,
 	return shrink(img, side), nil
 }
 
-// fetch makes a cover and keeps it. A cover for a smaller picture is scaled down from the album's
-// whole cover while the cache holds that. Otherwise the cover is fetched from its source and
-// scaled down. An album without a cover, or with one that does not decode, is remembered as such.
-// Any other failure is not, so the next call asks again.
+// derive makes a cover for a smaller picture from the album's whole cover, while the cache holds
+// that, and keeps it.
 //
 // Parameters:
-//   - ctx: bounds the fetch.
+//   - ctx: bounds the wait for room.
+//   - want: the cover, at a smaller size than the whole cover.
+//
+// Returns:
+//   - [image.Image]: the scaled cover.
+//   - error: [source.ErrNoArt] for an album remembered as having no cover, ctx's error, or a
+//     failure when the cache holds no whole cover.
+func (c *Cache) derive(ctx context.Context, want *wanted) (image.Image, error) {
+	done, err := c.room(ctx, source.ArtSize*source.ArtSize)
+	if err != nil {
+		return nil, fmt.Errorf("scale cover: %w", err)
+	}
+
+	defer done()
+
+	whole, err := c.lookup(want.whole)
+	if err != nil {
+		if errors.Is(err, source.ErrNoArt) {
+			c.remember(want.name)
+		}
+
+		return nil, err
+	}
+
+	small := shrink(whole, want.side)
+
+	c.keep(want.name, small)
+
+	return small, nil
+}
+
+// fetch makes a cover and keeps it. A cover for a smaller picture is scaled down from the album's
+// whole cover while the cache holds that. Otherwise the cover comes from its source.
+//
+// Parameters:
+//   - ctx: ends the fetch.
 //   - src: the album's source.
 //   - want: the cover.
 //
@@ -85,23 +157,44 @@ func (c *Cache) decode(ctx context.Context, data []byte, side int) (image.Image,
 //   - error: [source.ErrNoArt], the failure of a cover gofi cannot decode, or the fetch failure.
 func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, want *wanted) (image.Image, error) {
 	if want.name != want.whole {
-		whole, err := c.lookup(want.whole)
+		small, err := c.derive(ctx, want)
 
 		switch {
 		case err == nil:
-			small := shrink(whole, want.side)
-
-			c.keep(want.name, small)
-
 			return small, nil
-		case errors.Is(err, source.ErrNoArt):
-			c.remember(want.name)
-
+		case !errors.Is(err, errNotCached):
 			return nil, err
 		default:
 			// The cache holds no whole cover, so the source is asked.
 		}
 	}
+
+	return c.fromSource(ctx, src, want)
+}
+
+// fromSource fetches a cover from its source, scales it down and keeps it, once a slot is free.
+// Eight covers are fetched at a time, and the ones waiting hold nothing. The timeout counts from
+// the slot. An album without a cover, or with one that does not decode, is remembered as such.
+// Any other failure is not, so the next call asks again.
+//
+// Parameters:
+//   - ctx: ends the fetch.
+//   - src: the album's source.
+//   - want: the cover.
+//
+// Returns:
+//   - [image.Image]: the scaled cover.
+//   - error: [source.ErrNoArt], the failure of a cover gofi cannot decode, or the fetch failure.
+func (c *Cache) fromSource(ctx context.Context, src source.ArtFetcher, want *wanted) (image.Image, error) {
+	done, err := c.take(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("fetch cover: %w", err)
+	}
+
+	defer done()
+
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
 
 	body, mediaType, err := src.Art(ctx, want.album)
 	if err != nil {
@@ -156,7 +249,7 @@ func (c *Cache) join(ctx context.Context, src source.ArtFetcher, want *wanted) *
 		return fetch
 	}
 
-	fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), c.timeout)
+	fetchCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	fetch := &flight{img: nil, err: nil, done: make(chan struct{}), cancel: cancel, waiters: 1}
 
 	c.flights[want.name] = fetch

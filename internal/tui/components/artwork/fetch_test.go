@@ -115,6 +115,15 @@ func localFetcher(src source.ArtFetcher) func(string) source.ArtFetcher {
 	}
 }
 
+// awaited marks a tile as loading, as a load the frame still waits for does.
+//
+// Parameters:
+//   - a: the covers.
+//   - key: the tile.
+func awaited(a *Artwork, key tileKey) {
+	a.pending[key] = loading{cancel: func() {}, serial: 0, sent: false}
+}
+
 // TestArtworkLoad covers a load. It marks its tile in flight. It loads the cover from the
 // album's source under the generation's context. It draws the cover at the tile's size, in its
 // depth and over its panel's color. A failed load draws nothing.
@@ -128,7 +137,7 @@ func TestArtworkLoad(t *testing.T) {
 	require.True(t, ok)
 
 	cmd := a.load(key, src, 0)
-	assert.True(t, a.pending[key])
+	assert.Contains(t, a.pending, key)
 
 	msg, isCover := cmd().(coverMsg)
 	require.True(t, isCover)
@@ -162,6 +171,7 @@ func TestArtworkLoad(t *testing.T) {
 //   - an album without a cover is kept as none, so it is not loaded again.
 //   - a load that failed for another reason keeps nothing, and the album waits 30 seconds.
 //   - a tile of an older generation, drawn for colors the screen has left, is dropped.
+//   - the outcome of a load the frame stopped waiting for is dropped, and its image ID goes back.
 func TestArtworkLand(t *testing.T) {
 	t.Parallel()
 
@@ -169,7 +179,7 @@ func TestArtworkLand(t *testing.T) {
 	drawn := memoKey(1)
 	tile := oneCell(panelColor)
 
-	a.pending[drawn] = true
+	awaited(a, drawn)
 
 	assert.True(t, taken(a.land(&coverMsg{err: nil, tile: tile, upload: "", key: drawn, gen: a.gen, image: 0})))
 	assert.NotContains(t, a.pending, drawn)
@@ -179,6 +189,7 @@ func TestArtworkLand(t *testing.T) {
 	assert.Equal(t, tile, kept)
 
 	bare := memoKey(2)
+	awaited(a, bare)
 
 	assert.True(t, taken(a.land(&coverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: bare, gen: a.gen, image: 0})))
 
@@ -189,6 +200,7 @@ func TestArtworkLand(t *testing.T) {
 	clock := time.Unix(1_000, 0)
 	a.now = func() time.Time { return clock }
 	failed := memoKey(4)
+	awaited(a, failed)
 
 	assert.True(t, taken(a.land(&coverMsg{err: errOffline, tile: nil, upload: "", key: failed, gen: a.gen, image: 0})))
 
@@ -203,6 +215,15 @@ func TestArtworkLand(t *testing.T) {
 	clock = clock.Add(coverRetryWait)
 	assert.False(t, a.waiting(failed), "the album is tried again once the wait is over")
 	assert.Empty(t, a.waits)
+
+	left := memoKey(5)
+	a.images.live[7] = true
+
+	assert.True(t, taken(a.land(&coverMsg{err: nil, tile: tile, upload: "", key: left, gen: a.gen, image: 7})))
+
+	_, ok = a.memo.get(left)
+	assert.False(t, ok, "a load the frame stopped waiting for keeps no tile")
+	assert.NotContains(t, a.images.live, graphics.ID(7), "and gives its ID back")
 
 	stale := memoKey(3)
 	old := a.gen
@@ -250,7 +271,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 
 	_, drawn := a.memo.get(key)
 	assert.False(t, drawn, "the tile is not drawn before its image is written")
-	assert.True(t, a.pending[key], "and stays in flight until then")
+	assert.True(t, a.pending[key].sent, "and stays in flight until then")
 
 	_, taken := a.Update(raw)
 	require.True(t, taken, "the written image comes back to the covers")
@@ -316,6 +337,46 @@ func TestFetch(t *testing.T) {
 	assert.Len(t, covers.Loads, 2, "a source without covers keeps the placeholder")
 
 	assert.Nil(t, truecolorArt(t, nil).Fetch(th, playerWant(coverstest.CoverRef), fetcher))
+}
+
+// TestFetchCancelsLeftTiles covers a tile that leaves the frame while its cover loads, as after a
+// scroll. Its load is canceled, so its cover is read for nothing no longer. The canceled load
+// says nothing of the cover: the album does not wait to be tried again, and the tile loads anew
+// once a frame shows it again.
+func TestFetchCancelsLeftTiles(t *testing.T) {
+	t.Parallel()
+
+	covers := coverstest.Known()
+	a := truecolorArt(t, covers)
+	th := gofiTheme(t)
+	fetcher := localFetcher(sourcemocks.NewMockArtFetcher(t))
+
+	left := a.Fetch(th, playerWant(coverstest.CoverRef), fetcher)
+	require.NotNil(t, left)
+	require.Len(t, a.pending, 1)
+
+	other := a.Fetch(th, playerWant(coverstest.BareRef), fetcher)
+	require.Len(t, a.pending, 1, "the tile that left the frame no longer loads")
+
+	collect(t, a, left)
+	require.Len(t, covers.CtxErrs, 1)
+	require.ErrorIs(t, covers.CtxErrs[0], context.Canceled, "the load of the tile that left was canceled")
+	assert.Empty(t, a.waits, "a canceled load is no failure of the cover")
+	assert.Len(t, a.pending, 1, "the canceled load leaves the other tile's load alone")
+
+	collect(t, a, other)
+	collect(t, a, a.Fetch(th, playerWant(coverstest.CoverRef), fetcher))
+	assert.Equal(t, []string{
+		"local/" + coverstest.CoverRef, "local/" + coverstest.BareRef, "local/" + coverstest.CoverRef,
+	}, covers.Loads, "the tile loads once a frame shows it again")
+	require.NoError(t, covers.CtxErrs[len(covers.CtxErrs)-1])
+	assert.Empty(t, a.pending)
+
+	sent := memoKey(9)
+	a.pending[sent] = loading{cancel: func() {}, serial: 0, sent: true}
+
+	a.keepLoading(map[tileKey]struct{}{})
+	assert.Contains(t, a.pending, sent, "a tile whose image is on its way to the terminal stays in flight")
 }
 
 // TestFetchSized covers the size each tile's cover is loaded at. A tile that asks for a sized

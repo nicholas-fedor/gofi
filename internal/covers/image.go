@@ -81,6 +81,27 @@ func decodeImage(data []byte, limit int) (image.Image, error) {
 	return safely(format.name, func() (image.Image, error) { return format.read(data) })
 }
 
+// pixelsOf returns how many pixels an encoded image's header says it holds.
+//
+// Parameters:
+//   - data: the encoded image.
+//
+// Returns:
+//   - int: the pixels, or 0 for bytes that are no image gofi decodes.
+func pixelsOf(data []byte) int {
+	format, ok := sniff(data)
+	if !ok {
+		return 0
+	}
+
+	cfg, err := format.config(bytes.NewReader(data))
+	if err != nil || !decodable(cfg) {
+		return 0
+	}
+
+	return cfg.Width * cfg.Height
+}
+
 // read decodes an image of the codec's format, once its header shows a size it may decode.
 //
 // Parameters:

@@ -14,6 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"golang.org/x/sync/semaphore"
+
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -30,9 +32,12 @@ type Cache struct {
 	// watchers holds a one-slot channel for each caller of [Cache.Stored], which a stored cover
 	// fills.
 	watchers map[chan struct{}]struct{}
-	// decodes holds a slot for each cover being decoded, so a screen of covers decodes a few
-	// at a time rather than all at once.
-	decodes chan struct{}
+	// decodes holds the pixels of the covers being decoded or scaled, up to 16 million at once,
+	// which bounds the memory they take whatever their sizes.
+	decodes *semaphore.Weighted
+	// fetches holds a slot for each cover being fetched from its source, so the covers waiting
+	// their turn hold no bytes.
+	fetches chan struct{}
 	// dir is the cache directory.
 	dir string
 	// wg tracks the fetches in progress.
@@ -75,8 +80,13 @@ const (
 	defaultMissTTL = 24 * time.Hour
 	// defaultTimeout bounds one fetch by default.
 	defaultTimeout = 15 * time.Second
-	// maxDecodes is how many covers decode at once.
-	maxDecodes = 2
+	// decodePixels is how many pixels the covers being decoded or scaled may hold together. A
+	// decoded pixel takes up to 4 bytes, so they take about 64 MiB at most. Eight covers of two
+	// million pixels decode at once, and one of more pixels than this decodes alone.
+	decodePixels = 16 << 20
+	// maxFetches is how many covers are fetched from their sources at once. A fetched cover holds
+	// its whole encoded image, up to 16 MiB, until it has decoded.
+	maxFetches = 8
 )
 
 var (
@@ -110,18 +120,17 @@ func New(opts Options) (*Cache, error) {
 	return &Cache{
 		flights:  map[string]*flight{},
 		watchers: map[chan struct{}]struct{}{},
-		// Each decode holds the image as its source gives it, over a hundred megabytes at worst, so
-		// only a few run at once.
-		decodes: make(chan struct{}, maxDecodes),
-		dir:     opts.Dir,
-		wg:      sync.WaitGroup{},
-		budget:  cmp.Or(opts.Budget, defaultBudget),
-		used:    atomic.Int64{},
-		swept:   atomic.Bool{},
-		encoder: png.Encoder{CompressionLevel: png.DefaultCompression, BufferPool: &encoderPool{pool: sync.Pool{}}},
-		missTTL: cmp.Or(opts.MissTTL, defaultMissTTL),
-		timeout: cmp.Or(opts.Timeout, defaultTimeout),
-		mu:      sync.Mutex{},
+		decodes:  semaphore.NewWeighted(decodePixels),
+		fetches:  make(chan struct{}, maxFetches),
+		dir:      opts.Dir,
+		wg:       sync.WaitGroup{},
+		budget:   cmp.Or(opts.Budget, defaultBudget),
+		used:     atomic.Int64{},
+		swept:    atomic.Bool{},
+		encoder:  png.Encoder{CompressionLevel: png.DefaultCompression, BufferPool: &encoderPool{pool: sync.Pool{}}},
+		missTTL:  cmp.Or(opts.MissTTL, defaultMissTTL),
+		timeout:  cmp.Or(opts.Timeout, defaultTimeout),
+		mu:       sync.Mutex{},
 	}, nil
 }
 
