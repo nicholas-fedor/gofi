@@ -183,13 +183,26 @@ func safely(name string, decode func() (image.Image, error)) (image.Image, error
 // the aspect ratio and uses the Catmull-Rom filter. A smaller image keeps its size. Either way the
 // result is a copy in RGBA.
 //
+// The filter keeps 32 bytes for each pixel of a buffer as wide as its result and as tall as its
+// source, which is 58 MiB for a cover of 3,000 pixels a side. So shrink scales the width first,
+// a strip of 64 rows at a time, and then the height, a strip of 16 columns at a time. A strip
+// scaled along one side alone takes nothing from its neighbors, and the buffer is the size of one
+// strip. The image between the two sides holds 8 bits a channel, so a result can differ by a few
+// levels from one pass over the whole image, most where the filter overshoots black or white.
+//
 // Parameters:
 //   - img: the image.
 //
 // Returns:
 //   - *[image.RGBA]: the scaled copy, with its origin at 0, 0.
 func shrink(img image.Image) *image.RGBA {
-	const side = source.ArtSize
+	const (
+		side = source.ArtSize
+		// rows is how many rows the width is scaled for at a time.
+		rows = 64
+		// columns is how many columns the height is scaled for at a time.
+		columns = 16
+	)
 
 	bounds := img.Bounds()
 	width, height := bounds.Dx(), bounds.Dy()
@@ -206,8 +219,25 @@ func shrink(img image.Image) *image.RGBA {
 		width, height = max(1, width*side/height), side
 	}
 
+	narrow := image.NewRGBA(image.Rect(0, 0, width, bounds.Dy()))
+	byRows := draw.CatmullRom.NewScaler(width, rows, bounds.Dx(), rows)
+
+	for top := 0; top < bounds.Dy(); top += rows {
+		strip := image.Rect(0, top, width, min(top+rows, bounds.Dy()))
+
+		byRows.Scale(narrow, strip, img, image.Rect(bounds.Min.X, bounds.Min.Y+strip.Min.Y, bounds.Max.X,
+			bounds.Min.Y+strip.Max.Y), draw.Src, nil)
+	}
+
 	out := image.NewRGBA(image.Rect(0, 0, width, height))
-	draw.CatmullRom.Scale(out, out.Bounds(), img, bounds, draw.Src, nil)
+	byColumns := draw.CatmullRom.NewScaler(columns, height, columns, bounds.Dy())
+
+	for left := 0; left < width; left += columns {
+		right := min(left+columns, width)
+
+		byColumns.Scale(out, image.Rect(left, 0, right, height), narrow, image.Rect(left, 0, right, bounds.Dy()),
+			draw.Src, nil)
+	}
 
 	return out
 }

@@ -11,10 +11,14 @@ import (
 	"image/color"
 	"image/gif"
 	"image/png"
+	"runtime"
+	"runtime/debug"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/image/draw"
 )
 
 // The offsets of a PNG file's IHDR chunk, which holds the image's size.
@@ -224,4 +228,127 @@ func TestShrink(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestShrinkMatchesFilter covers the pixels of an image shrunk in strips: they are those the
+// Catmull-Rom filter gives in one pass over the whole image, within the rounding to 8 bits
+// between the two sides. The images hold noise, which no filter flatters, in sizes whose strips
+// end unevenly, that are wide, tall, a few pixels thin and away from the origin. The noise keeps
+// away from black and white, where the filter overshoots and the 8 bits between the sides clip
+// it.
+func TestShrinkMatchesFilter(t *testing.T) {
+	t.Parallel()
+
+	// tests lists the bounds of each image.
+	tests := []image.Rectangle{
+		image.Rect(0, 0, 1425, 1425),
+		image.Rect(0, 0, 2000, 700),
+		image.Rect(0, 0, 700, 1900),
+		image.Rect(10, 20, 1310, 1020),
+		image.Rect(0, 0, 2000, 10),
+		image.Rect(0, 0, 10, 2000),
+	}
+
+	for _, bounds := range tests {
+		t.Run(bounds.String(), func(t *testing.T) {
+			t.Parallel()
+
+			src := noise(bounds)
+			out := shrink(src)
+
+			want := image.NewRGBA(out.Bounds())
+			draw.CatmullRom.Scale(want, want.Bounds(), src, bounds, draw.Src, nil)
+
+			worst := 0
+
+			for i := range want.Pix {
+				worst = max(worst, int(want.Pix[i])-int(out.Pix[i]), int(out.Pix[i])-int(want.Pix[i]))
+			}
+
+			assert.LessOrEqual(t, worst, 2, "the largest difference of any channel")
+		})
+	}
+}
+
+// TestShrinkMemory covers the memory a cover of 3,000 pixels a side holds at once while it
+// shrinks: under 32 MiB beside the cover itself, where the filter's buffer for the whole image
+// alone is 58 MiB. The test sets the collector for the whole process and reads its heap, so it
+// runs apart from the parallel tests.
+func TestShrinkMemory(t *testing.T) {
+	const (
+		// side is the cover's width and height.
+		side = 3000
+		// most is the most the heap may grow by.
+		most = 32 << 20
+	)
+
+	src := image.NewGray(image.Rect(0, 0, side, side))
+
+	// A collection at every tenth of growth keeps garbage from counting as memory held.
+	defer debug.SetGCPercent(debug.SetGCPercent(10))
+
+	runtime.GC()
+
+	var before runtime.MemStats
+
+	runtime.ReadMemStats(&before)
+
+	done, highest := make(chan struct{}), make(chan uint64, 1)
+
+	go func() {
+		var (
+			stats runtime.MemStats
+			seen  uint64
+		)
+
+		for {
+			runtime.ReadMemStats(&stats)
+
+			seen = max(seen, stats.HeapAlloc)
+
+			select {
+			case <-done:
+				highest <- seen
+
+				return
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}()
+
+	out := shrink(src)
+
+	close(done)
+
+	peak := <-highest
+
+	assert.Equal(t, image.Rect(0, 0, 600, 600), out.Bounds())
+	assert.Greater(t, peak, before.HeapAlloc, "the heap was read while the cover shrank")
+	assert.Less(t, peak-before.HeapAlloc, uint64(most))
+}
+
+// noise returns an image of pixels that each differ from their neighbors, the same on every run.
+// Each channel is between 48 and 207.
+//
+// Parameters:
+//   - bounds: the image's rectangle.
+//
+// Returns:
+//   - *[image.RGBA]: the image, opaque.
+func noise(bounds image.Rectangle) *image.RGBA {
+	img := image.NewRGBA(bounds)
+	state := uint32(1)
+
+	for i := range img.Pix {
+		// A linear congruential generator, whose upper bits vary most.
+		state = state*1664525 + 1013904223
+
+		img.Pix[i] = 48 + uint8(state>>24)%160
+
+		if i%4 == 3 {
+			img.Pix[i] = 0xFF
+		}
+	}
+
+	return img
 }
