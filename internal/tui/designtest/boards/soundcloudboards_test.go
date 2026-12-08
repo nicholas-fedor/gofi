@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
 )
 
-// The SoundCloud source of the SoundCloud boards. No fake SoundCloud's catalog holds its sample
-// data, so the boards give the views their rows as the YouTube boards do.
+// The SoundCloud source of the SoundCloud boards. A fake SoundCloud's catalog lacks its sample
+// data, and the boards give the views their rows as the YouTube boards do.
 const (
 	// boardSoundCloudKey is the key of the boards' SoundCloud source.
 	boardSoundCloudKey = "soundcloud:6"

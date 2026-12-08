@@ -68,7 +68,7 @@ const (
 	QueueCursor = 7
 	// queueFirstID is the ID of the Queue board's first entry.
 	//
-	// IDs differ from positions, so a test catches one used for the other.
+	// IDs differ from positions, which lets a test catch one used for the other.
 	queueFirstID = 101
 )
 
@@ -293,7 +293,7 @@ func NowPlayingState() playback.State {
 // ListenBrainz comes first, as the scrobbler lists them.
 //
 // Parameters:
-//   - st: the playback state, which names the play on now.
+//   - st: the playback state, which has the play on now.
 //   - listenBrainz: how the play stands with ListenBrainz.
 //   - lastfm: how the play stands with Last.fm.
 //

@@ -65,7 +65,7 @@ func (c EntryChecker) Check(_ context.Context, items []queue.Item) ([]availabili
 	return found, nil
 }
 
-// Check returns whether each favorite can still play, in the order of favs.
+// Check returns whether each favorite can still play, in the favorites' order.
 //
 // Parameters:
 //   - favs: the favorites.

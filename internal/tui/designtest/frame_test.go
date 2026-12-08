@@ -23,7 +23,7 @@ import (
 )
 
 // formDialog is a form dialog titled Add server with its fields, then Cancel and Add, and a status
-// line. It names its blank rows.
+// line. It lists its blank rows.
 type formDialog struct {
 	// status is the status line.
 	status form.Status
@@ -52,7 +52,7 @@ type failing struct {
 	stopped bool
 }
 
-// The fake is a dialog that names its blank rows.
+// The fake is a dialog that lists its blank rows.
 var (
 	_ dialog.Dialog = (*formDialog)(nil)
 	_ box.GapLister = (*formDialog)(nil)
@@ -149,8 +149,8 @@ func TestWarningRow(t *testing.T) {
 }
 
 // TestControl covers finding a control by the text it shows as a whole run. The same text in the
-// title, inside a longer label or right before the caret is passed over. A text no control shows
-// fails the test.
+// title, inside a longer label or right before the caret is passed over. A text that is missing
+// from every control fails the test.
 func TestControl(t *testing.T) {
 	t.Parallel()
 
@@ -191,7 +191,7 @@ func TestFocused(t *testing.T) {
 	}
 }
 
-// TestTitleAndRows covers the title in the top border and the rows inside the border that hold
+// TestTitleAndRows covers the title in the top border and the rows inside the border that have
 // text.
 func TestTitleAndRows(t *testing.T) {
 	t.Parallel()
@@ -202,7 +202,7 @@ func TestTitleAndRows(t *testing.T) {
 	assert.Equal(t, []string{"Name", "Den", "Cancel    Add"}, Rows(t, d))
 }
 
-// TestOpened covers a spec that answers its ask with the secrets gate's, then with an ask of its
+// TestOpened covers a spec that returns the secrets gate's ask for its ask, then an ask of its
 // own, before it opens the dialog.
 func TestOpened(t *testing.T) {
 	t.Parallel()

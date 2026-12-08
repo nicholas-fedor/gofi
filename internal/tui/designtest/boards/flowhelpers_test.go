@@ -46,7 +46,7 @@ func holdJellyfin(cfg *rig.Config) {
 	cfg.SignIn.Jellyfin.Hold = true
 }
 
-// holdPlex makes Plex's sign-in hold its calls, so its link code waits for approval.
+// holdPlex makes Plex's sign-in hold its calls. Its link code then waits for approval.
 //
 // Parameters:
 //   - cfg: the config.
@@ -54,7 +54,7 @@ func holdPlex(cfg *rig.Config) {
 	cfg.SignIn.Plex.Hold = true
 }
 
-// noKeyring makes the secrets store fail every check as a keyring that cannot be reached does.
+// noKeyring makes the secrets store fail every check as an unavailable keyring does.
 //
 // Parameters:
 //   - cfg: the config.
@@ -93,7 +93,7 @@ func quickConnect(r *rig.Rig) {
 	r.Press(keymap.Enter, keymap.NextFocus)
 }
 
-// plexLinkLeft lets the time pass after Plex's link code came, so the code expires in 14:32.
+// plexLinkLeft lets the time pass after Plex's link code came, until the code has 14:32 left.
 func plexLinkLeft(*rig.Rig) {
 	time.Sleep(plextest.LinkExpiresIn*time.Second - accountstest.BoardPlexLeft)
 }

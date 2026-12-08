@@ -7,5 +7,5 @@ import (
 	"errors"
 )
 
-// errWindowLoad stands in for a source that cannot be reached.
+// errWindowLoad is the failure of a source that cannot be reached.
 var errWindowLoad = errors.New("connection refused")

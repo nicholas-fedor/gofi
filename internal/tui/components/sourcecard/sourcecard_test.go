@@ -13,7 +13,7 @@ import (
 )
 
 // TestBackendName covers where the credentials are kept, by the secrets.backend setting. It also
-// covers a setting that names no known place, which shows as it is.
+// covers a setting that is not one of the known backends, which shows as it is.
 func TestBackendName(t *testing.T) {
 	t.Parallel()
 

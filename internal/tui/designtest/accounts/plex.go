@@ -113,8 +113,8 @@ func (f *Plex) begin(context.Context, string, string, *signin.Inputs) (signin.Fl
 	return &plexFlow{fake: f, chosen: nil, prompted: false, offered: false}, nil
 }
 
-// beginAgain starts a sign-in again as an add's starts, since a Plex sign-in names no server until
-// the user picks one.
+// beginAgain starts a sign-in again the way an add starts its own, since a Plex sign-in has no
+// server until the user picks one.
 //
 // Parameters:
 //   - ctx: bounds the start.

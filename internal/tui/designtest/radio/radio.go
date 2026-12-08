@@ -41,7 +41,8 @@ const (
 	codecAAC = "AAC"
 	// codecMP3 is MP3.
 	codecMP3 = "MP3"
-	// codecOGG is Ogg, as the directory names the codec of a FLAC stream in an Ogg container.
+	// codecOGG is Ogg, which is the codec the directory gives for a FLAC stream in an Ogg
+	// container.
 	codecOGG = "OGG"
 )
 
@@ -99,7 +100,7 @@ func Panel() layout.Rect {
 // Epoch returns the time the Radio tests' clocks start at.
 //
 // Returns:
-//   - [time.Time]: the evening of 9 October 2026, in UTC.
+//   - [time.Time]: the evening of October 9, 2026, in UTC.
 func Epoch() time.Time {
 	return time.Date(2026, time.October, 9, 20, 0, 0, 0, time.UTC)
 }
@@ -189,7 +190,7 @@ func Playback() playback.State {
 // ScreenPlayback returns the playback state the whole Radio board shows.
 //
 // The station streams as the last of 18 queue entries, as the board's sidebar counts them. It is
-// an hour and twelve minutes in. It carries what its stream says about itself.
+// an hour and twelve minutes in. It has what its stream says about itself.
 //
 // Returns:
 //   - playback.State: the state.

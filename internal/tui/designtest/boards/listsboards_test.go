@@ -69,8 +69,8 @@ func youtubeListsBoard(keys ...string) boardBuild {
 
 // listsBoard returns the build of a board of a source's playlists.
 //
-// The Playlists view lists each of the named sources in turn, the last on the board. Then the keys
-// are pressed.
+// The Playlists view lists each source by its name, one after the other, and the board shows the
+// last. Then the keys are pressed.
 //
 // Parameters:
 //   - srcs: returns the sources the TUI lists.
@@ -158,8 +158,8 @@ func serverListsSources() []source.Connection {
 	return srcs
 }
 
-// datedSorts returns the orders of the sources whose playlists carry their dates and counts, such as
-// a Subsonic server's and a SoundCloud account's: the newest first, by name, the latest change
+// datedSorts returns the orders of the sources whose playlists have their dates and counts, such
+// as a Subsonic server's and a SoundCloud account's: the newest first, by name, the latest change
 // first and the most tracks first.
 //
 // Returns:
@@ -170,8 +170,8 @@ func datedSorts() []catalog.PlaylistSort {
 	}
 }
 
-// pickListed opens the Playlists view on each source in turn with a click on its row in the
-// sidebar, so the sidebar counts each one's playlists.
+// pickListed opens the Playlists view on one source after another with a click on its row in the
+// sidebar. The sidebar then counts each one's playlists.
 //
 // The first source keeps playlists alone, so a click on it opens the view. A window too small for
 // the sidebar is made the 120x36 board's size for the clicks and then its own again.

@@ -24,9 +24,9 @@ import (
 )
 
 // YouTube is a manager of YouTube sources whose adds and edits answer from memory with the source
-// Source names. Its Google sign-ins run against the fake Google with the fake's own client,
-// whatever client the dialog gives. It records each call. A held wait for approval lasts until
-// its context ends.
+// in its Source field. Its Google sign-ins run against the fake Google with the fake's own client,
+// whatever client the dialog gives. It records each call. A held wait for approval lasts until its
+// context ends.
 type YouTube struct {
 	// Err fails every add, edit and wait when set. It fails the read of the client ID too.
 	Err error
@@ -48,7 +48,7 @@ type YouTube struct {
 
 // Ways are the ways a YouTube sign-in reaches the account, as the YouTube dialogs' rows check them.
 //
-// Its zero value reaches no account.
+// Its zero value turns both ways off.
 type Ways struct {
 	// Cookies is whether yt-dlp reads the user's YouTube session from a browser.
 	Cookies bool
@@ -78,7 +78,7 @@ func WaysOf(login youtubelogin.Login) Ways {
 }
 
 // NewYouTube returns a manager that finds the boards' yt-dlp with Deno. It starts its sign-ins
-// against a fresh fake Google, and adds and edits src.
+// against a fresh fake Google. Its adds and edits return the source passed in.
 //
 // Parameters:
 //   - t: the test, which ends the fake Google.
@@ -210,7 +210,7 @@ func (f *YouTube) beginAgain(ctx context.Context, key, method string, in *signin
 	return f.signIn(ctx, method, in)
 }
 
-// edit records the call with the key, the name and how the source reaches the account after the edit.
+// edit records the call with the key, the name and a summary of the sign-in after the edit.
 //
 // It returns Source, or Err.
 //

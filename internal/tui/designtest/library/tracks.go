@@ -131,8 +131,8 @@ func (b *TracksBrowser) Tracks(ctx context.Context, query catalog.TrackQuery) (c
 }
 
 // pageOf answers a fake's call for a page of a listing, as a source that lists from memory does.
-// Rows past the listing, up to a total that counts more, are filler rows, so the total holds once
-// every page has loaded.
+// Rows past the listing, up to a total that counts more, are filler rows. With them, the listing
+// has as many rows as the total once every page has loaded.
 //
 // Parameters:
 //   - ctx: the call's context, which fails the call once it ends.
@@ -189,11 +189,11 @@ func padded[T any](items []T, query catalog.ListQuery, total int, filler func(in
 	return rows
 }
 
-// BoardTracks returns the tracks the Tracks board lists from the local files. Untitled tracks pad
-// them to a full first page, so the window keeps the total the source reports. Each track's ref is
-// its row, and each named track carries its artist and album refs as the local files give them.
-// Dissolved Girl, the first, carries the tags the track details board shows, with its file's path
-// as its ref.
+// BoardTracks returns the tracks that the Tracks board lists from the local files. Untitled tracks
+// pad them to a full first page. With a full first page, the window keeps the total the source
+// reports. Each track's ref is its row, and each track the board names has its artist and album
+// refs as the local files give them. Dissolved Girl, the first, has the tags the track details
+// board shows, with its file's path as its ref.
 //
 // Returns:
 //   - []catalog.Track: the tracks.

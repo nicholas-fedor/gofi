@@ -140,8 +140,9 @@ func themeImportBoard(t *testing.T, board string, width, height int) *rig.Rig {
 // addFlowBoard returns the build of a board whose add dialog opens from the add menu's row over
 // the Sources board and is filled in by fill.
 //
-// A board whose sign-in holds its calls changes the config with held. The commands that wait on a
-// timer or a held call stay waiting once the Sources board shows.
+// A board whose sign-in makes its calls wait changes the config through a function it passes. The
+// commands that wait on a timer or on such a call are then left waiting once the Sources board
+// shows.
 //
 // Parameters:
 //   - row: the add menu's row.

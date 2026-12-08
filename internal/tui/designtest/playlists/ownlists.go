@@ -23,7 +23,7 @@ import (
 
 // The sample data of the boards of gofi's own lists.
 const (
-	// LateNightID is the ID of Late Night, the gofi playlist the boards open.
+	// LateNightID is the ID of the gofi playlist the boards open, Late Night.
 	//
 	// The user made it last of the four the boards list, so it comes first, the newest.
 	LateNightID = 4
@@ -62,7 +62,7 @@ func OwnPlaylistRows() []catalog.Playlist {
 		},
 	)
 
-	// mine lists the user's playlists with their counts and lengths.
+	// The user's playlists, with their counts and lengths.
 	mine := []struct {
 		title  string
 		length time.Duration

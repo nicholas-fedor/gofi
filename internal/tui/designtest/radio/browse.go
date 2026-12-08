@@ -85,10 +85,10 @@ func NewDirectory(found []directory.Station) *Directory {
 	}
 }
 
-// NewNoter returns a noter that has noted nothing.
+// NewNoter returns a [Noter] that has recorded nothing.
 //
 // Returns:
-//   - *Noter: the noter.
+//   - *Noter: the empty [Noter].
 func NewNoter() *Noter {
 	return &Noter{notes: nil, mu: sync.Mutex{}}
 }

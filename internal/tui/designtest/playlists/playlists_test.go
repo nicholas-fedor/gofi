@@ -73,7 +73,7 @@ func TestPlaylistLister(t *testing.T) {
 }
 
 // TestPlaylistLibrary covers the fake library: a playlist's entries and the items of those that
-// can play, a playlist it holds no entries of, the changes it records, and its failures.
+// can play, a playlist it has no entries for, the changes it records, and its failures.
 func TestPlaylistLibrary(t *testing.T) {
 	t.Parallel()
 

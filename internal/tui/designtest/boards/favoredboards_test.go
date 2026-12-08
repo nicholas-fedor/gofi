@@ -27,13 +27,13 @@ import (
 // favoredBoards returns how the rig builds the boards that mark favorites.
 //
 // Each of these boards plays a favorite, which the player marks:
-//   - the Tracks board with six favorite tracks, Reckoner just marked under its toast, and the
-//     same board with the sort menu open.
+//   - the Tracks board with six favorite tracks, Reckoner marked under its toast, and the same
+//     board with the sort menu open.
 //   - the Albums board listing the local files' twelve favorite albums alone, with the cursor on
 //     Blue Lines.
 //   - the Artists board with six favorite artists, two of Massive Attack's albums and two of
 //     Mezzanine's tracks. The sidebar counts Navidrome's artists too, as they were listed once.
-//   - the album detail board of Mezzanine, a favorite with three of its tracks, Man Next Door just
+//   - the album detail board of Mezzanine, a favorite with three of its tracks, Man Next Door
 //     unmarked under its toast.
 //
 // Parameters:
@@ -81,7 +81,7 @@ func tracksSortMenuBoard(t *testing.T, board string, width, height int) *rig.Rig
 
 // TestContextMenuFavorite covers the favorite entry of a context menu:
 //   - on the Tracks board with its favorite tracks, Unfavorite on a favorite, such as Glory Box,
-//     and Favorite on any other track, such as La femme d'argent.
+//     and Favorite on any other track, such as "La femme d’argent".
 //   - on the Albums board listing the favorite albums alone, Unfavorite on Blue Lines.
 //   - on the Artists board with its favorite artists, Unfavorite on Björk and Favorite on Air.
 func TestContextMenuFavorite(t *testing.T) {

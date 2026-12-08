@@ -40,9 +40,9 @@ type Table struct {
 	Others int
 }
 
-// CursorZone marks where the row under the cursor shows its title. So a menu that acts on the
-// row, such as the Add to playlist menu, hangs under it. A click on it does nothing, since the
-// row's own zone takes the click. That zone is marked after it.
+// CursorZone marks where the row under the cursor shows its title. A menu that acts on the row,
+// such as the Add to playlist menu, hangs under that mark. A click on the mark does nothing, since
+// the row's own zone takes the click. That zone is marked after it.
 type CursorZone struct{}
 
 // Table layout inside a panel.
@@ -57,8 +57,8 @@ const (
 // Columns more than one table lays out, from the 80x24, 120x36 and 200x50 design boards.
 const (
 	// AlbumMaxWidth caps the album column of an album table without the genre column, as the
-	// 120x36 board does. So the artist stays next to the album. A table of playlists caps its
-	// playlist column the same.
+	// 120x36 board does. With the cap, the artist shows next to the album. A table of playlists
+	// caps its playlist column the same.
 	AlbumMaxWidth = 38
 	// ArtistMaxWidth caps the artist column of an album table without the genre column, and the
 	// owner column of a table of playlists.
@@ -101,9 +101,9 @@ func (c Column) DrawValue(cv *canvas.Canvas, row int, text string, paint canvas.
 	cv.Text(start, row, text, paint, c.Width)
 }
 
-// Draw draws the header, the rule and the visible rows of tbl inside area. A right-aligned
-// column's title ends where its values do. The cursor row marks where its title shows, for a
-// menu that hangs under it.
+// Draw draws the header, the rule and the visible rows of a table inside an area. A right-aligned
+// column's title ends where its values do. The cursor row marks where its title shows, for a menu
+// that hangs under it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -163,8 +163,9 @@ func Gutter(area *layout.Rect) layout.Rect {
 	return gutter
 }
 
-// MarkRows marks the visible rows of tbl that hold a value, each with the tag of its place
-// in the listing. So a click on a row selects it. Note rows, such as a loading row, get no zone.
+// MarkRows marks the visible rows of a table that have values, each with the tag of its place in
+// the listing. A click on a marked row then selects it. Note rows, such as a loading row, get no
+// zone.
 //
 // Parameters:
 //   - cv: the canvas to mark.

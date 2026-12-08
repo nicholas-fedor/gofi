@@ -27,7 +27,7 @@ const (
 	BoardBraveProfile = "Default"
 	// BoardZenProfile is the profile the boards find in Zen.
 	BoardZenProfile = "Default (release)"
-	// GoogleCodeLife is how long the fake Google's codes stay valid.
+	// GoogleCodeLife is how long the fake Google's codes are valid.
 	GoogleCodeLife = 30 * time.Minute
 )
 

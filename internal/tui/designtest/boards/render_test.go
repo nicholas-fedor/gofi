@@ -47,8 +47,8 @@ const (
 // board's session starts as a copy of. [TestMain] makes it before the tests run.
 var templateData string
 
-// templateRunner runs the tests after it makes the data directory every board's session copies,
-// so each board skips the migrations.
+// templateRunner runs the tests after it makes the data directory every board's session copies.
+// The copy is already migrated, and each board skips the migrations.
 type templateRunner struct {
 	// m runs the tests.
 	m *testing.M
@@ -131,8 +131,8 @@ func flacState() playback.State {
 	return st
 }
 
-// detailState is the history state whose Mezzanine tracks carry the Refs the album detail
-// board's tracks have, so the detail marks the playing track.
+// detailState is the history state whose Mezzanine tracks have the Refs of the album detail
+// board's tracks. With them the detail marks the playing track.
 func detailState() playback.State {
 	st := designtest.HistoryState()
 	tracks := library.DetailTracks()
@@ -151,13 +151,13 @@ func detailState() playback.State {
 //   - the Now playing board's track with its format and ReplayGain.
 //   - the history state for the other boards of the full layout. It plays from Navidrome where the
 //     Now playing panel names it. The YouTube boards play it from Liked Music on YouTube, and the
-//     200x50 boards from FLAC files. It carries the Refs the Artists and Tracks boards mark the
+//     200x50 boards from FLAC files. It has the Refs the Artists and Tracks boards mark the
 //     playing track by.
 //   - the design state for the rest.
 //
-// The Playlists boards and the playlist detail board play from Liked Music, but the Navidrome board
-// plays from Trip Hop Essentials on Navidrome. The loading boards show the Playlists board's video
-// and the 37x5 mini player's track opening from their start.
+// The Playlists boards and the board of a playlist's detail play from Liked Music, but the
+// Navidrome board plays from Trip Hop Essentials on Navidrome. The loading boards show the
+// Playlists board's video and the 37x5 mini player's track opening from their start.
 func stateFor(file string) playback.State {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 

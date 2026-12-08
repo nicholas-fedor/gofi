@@ -89,8 +89,8 @@ func TestSearchMembers(t *testing.T) {
 
 // TestTimedOut covers the answer of a source that did not answer in time.
 //
-// The answer holds no matches, and its status is a timeout's. It tells nothing of whether its
-// source is up.
+// The answer has no matches, and its status is a timeout's. It tells nothing of whether its source
+// is up.
 func TestTimedOut(t *testing.T) {
 	t.Parallel()
 

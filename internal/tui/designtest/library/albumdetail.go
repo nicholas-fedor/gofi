@@ -49,7 +49,7 @@ func DetailPanel() layout.Rect {
 	return layout.Rect{Col: detailPanelCol, Row: detailPanelRow, Width: detailPanelWidth, Height: detailPanelHeight}
 }
 
-// DetailAlbum returns the album the album detail board shows, as the local files list it.
+// DetailAlbum returns the album of the album detail board, as the local files list it.
 //
 // Returns:
 //   - catalog.Album: Mezzanine.
@@ -63,7 +63,7 @@ func DetailAlbum() catalog.Album {
 	}
 }
 
-// DetailTracks returns the tracks the album detail board lists. They are Mezzanine's tracks as the
+// DetailTracks returns the tracks of the album detail board. They are Mezzanine's tracks as the
 // Artists board lists them, in 16-bit FLAC at 44.1 kHz. Each has its position as its Ref, such as
 // "mezzanine/06" for Dissolved Girl.
 //

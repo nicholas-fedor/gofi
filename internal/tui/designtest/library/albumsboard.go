@@ -56,8 +56,8 @@ const (
 	RowsLoadingTotal = 2104
 	// PageFailedLoaded is how many albums have loaded on the board whose sixth page failed.
 	PageFailedLoaded = 500
-	// AlbumsArtist is the artist the artist albums board lists, whose name is also its local Ref.
-	// It is Boards of Canada, as the search boards name it.
+	// AlbumsArtist is the artist of the board of one artist's albums, whose name is also its local
+	// Ref. It is Boards of Canada, as the search boards name it.
 	AlbumsArtist = SearchArtist
 	// BoardRadiohead is Radiohead, an artist of the Albums boards.
 	BoardRadiohead = "Radiohead"
@@ -153,8 +153,8 @@ func BoardNow() time.Time {
 	return time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)
 }
 
-// daysAgo returns an age of n days and five hours, so the board's added times stay clear of the
-// boundaries between their units.
+// daysAgo returns an age of whole days and five hours. The five hours put the board's added
+// times away from the boundaries between their units.
 //
 // Parameters:
 //   - n: the days.
@@ -169,7 +169,7 @@ func daysAgo(n int) time.Duration {
 // board's listing. Each album has its row as its Ref.
 //
 // Parameters:
-//   - key: the key of the source, which every album carries.
+//   - key: the key of the source, which every album has.
 //   - length: how many albums the listing holds.
 //
 // Returns:
@@ -239,12 +239,12 @@ func RowsLoadingAlbums() []catalog.Album {
 	})
 }
 
-// listing returns a source's listing of albums, with the named albums from row at on and filler
-// albums in every other row. Each album's ref is its row, and its artist's ref is the artist's name, as
-// the local files' index files it.
+// listing returns a source's listing of albums, with the albums the board names starting at a row,
+// and filler albums in every other row. Each album's ref is its row, and its artist's ref is the
+// artist's name, as the local files' index files it.
 //
 // Parameters:
-//   - key: the key of the source, which every album carries.
+//   - key: the key of the source, which every album has.
 //   - length: how many albums the listing holds.
 //   - at: the row of the first named album.
 //   - named: the albums the board names, in order.

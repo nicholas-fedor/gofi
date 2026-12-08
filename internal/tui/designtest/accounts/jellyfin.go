@@ -30,8 +30,8 @@ type Jellyfin struct {
 	Hold bool
 }
 
-// jellyfinFlow is a sign-in of the fake: a password's one step, or Quick Connect's code and then
-// its wait for approval.
+// jellyfinFlow is a sign-in of the fake. A password sign-in is one step. A Quick Connect sign-in
+// gives its code and then waits for approval.
 type jellyfinFlow struct {
 	// fake holds the wait while held.
 	fake *Jellyfin

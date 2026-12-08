@@ -17,7 +17,7 @@ type Row struct {
 	// Note is a message drawn from the first column in place of the cells, such as a loading or
 	// an error row. A row with a note never takes the cursor highlight.
 	Note []style.Segment
-	// Playing marks the row that holds what is being heard.
+	// Playing marks the row of what is being heard.
 	Playing bool
 	// Pending marks a row that is still loading, whose cells are drawn dim.
 	Pending bool
@@ -71,7 +71,7 @@ func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) 
 }
 
 // DrawMarker draws a row's marker cell:
-//   - the playing marker on the row that holds what is being heard.
+//   - the playing marker on the row of what is being heard.
 //   - else the failed mark on a row that would not play.
 //   - else the selection mark on a row the user picked.
 //   - else the favorite's mark on a favorite.
@@ -95,7 +95,7 @@ func DrawMarker(cv *canvas.Canvas, col, row int, data *Row, styles *Styles) {
 	case data.Favorite:
 		cv.Text(col, row, style.GlyphFavorite, styles.Favorite, 1)
 	default:
-		// The marker cell stays blank.
+		// The marker cell is left blank.
 	}
 }
 
@@ -120,7 +120,7 @@ func EmptyRow(note string, pal *style.Palette) Row {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - Row: the row, which names the key that loads the listing again.
+//   - Row: the row, which shows the key that loads the listing again.
 func FailedRow(pal *style.Palette) Row {
 	return Row{Cells: nil, Note: []style.Segment{
 		{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + FailedCopy},

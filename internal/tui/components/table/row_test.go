@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestNoteRows covers the row of a list that holds nothing, with its note in text-dim. It also
-// covers the row of a page that failed to load, which names the key that loads it again.
+// TestNoteRows covers the row of an empty list, with its note in text-dim. It also covers the row
+// of a page that failed to load, which shows the key that loads it again.
 func TestNoteRows(t *testing.T) {
 	t.Parallel()
 

@@ -39,8 +39,8 @@ func TestFrame(t *testing.T) {
 	assert.NotEmpty(t, rows[len(rows)-1])
 }
 
-// TestRegion covers a region being cut from a board by cells, not bytes, so the box-drawing
-// characters count one cell each.
+// TestRegion covers cutting a region from a board by cells. A box-drawing character counts as one
+// cell, whatever its length in bytes.
 func TestRegion(t *testing.T) {
 	t.Parallel()
 
@@ -106,12 +106,12 @@ func TestZoneAt(t *testing.T) {
 	assert.Nil(t, tag)
 }
 
-// TestRunCmds covers RunCmds returning the message of a command, and the messages of a nested batch
-// in order without the nil ones. A nil command delivers nothing.
+// TestRunCmds covers RunCmds returning the message of a command, and the messages of a nested
+// batch in order without the nil ones. RunCmds returns nothing for a nil command.
 func TestRunCmds(t *testing.T) {
 	t.Parallel()
 
-	// deliver returns a command that delivers msg.
+	// deliver returns a command that delivers a message.
 	deliver := func(msg tea.Msg) tea.Cmd {
 		return func() tea.Msg { return msg }
 	}
@@ -144,7 +144,7 @@ func TestRunCmds(t *testing.T) {
 // TestVolumeNear covers the volume matcher.
 //
 // It takes the volume a step down from the boards' volume, which misses 0.67 by a rounding, and
-// the exact volume. It refuses a volume just past the rounding it allows and one a step away.
+// the exact volume. It refuses a volume twice the allowed rounding away and one a step away.
 func TestVolumeNear(t *testing.T) {
 	t.Parallel()
 

@@ -204,7 +204,7 @@ func (b *AlbumsBrowser) Offsets() []int {
 //   - ref: the album's ref.
 //
 // Returns:
-//   - []catalog.Track: the tracks, or none for an album the listing does not hold.
+//   - []catalog.Track: the tracks, or none for an album that is not in the listing.
 func (b *AlbumsBrowser) counted(ref string) []catalog.Track {
 	at := slices.IndexFunc(b.Listing, func(album catalog.Album) bool { return album.Ref == ref })
 	if at < 0 || b.Listing[at].Tracks == 0 {
@@ -246,7 +246,7 @@ func (b *AlbumsBrowser) wait(ctx context.Context, offset int) error {
 	}
 }
 
-// shelved returns the albums of a listing that the genre and the decade a query names hold.
+// shelved returns the albums of a listing that are in the genre and the decade of a query.
 //
 // Parameters:
 //   - listing: the albums.

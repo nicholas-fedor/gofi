@@ -14,8 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
-// TestBoardAlbums covers the local albums of the Albums boards. The named ones come first with
-// their genres, track counts and added times. The rest pad the list to the boards' count.
+// TestBoardAlbums covers the local albums of the Albums boards. The albums the boards name come
+// first with their genres, track counts and added times. The rest pad the list to the boards'
+// count.
 func TestBoardAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -30,8 +31,8 @@ func TestBoardAlbums(t *testing.T) {
 	assert.Equal(t, "Album", albums[AlbumsCount-1].Title)
 }
 
-// TestAlbumsListings covers the Albums boards' listings: the named albums at their rows, the
-// fillers around them, and the totals and counts the boards report.
+// TestAlbumsListings covers the Albums boards' listings: the albums the boards name at their rows,
+// the fillers around them, and the totals and counts the boards report.
 func TestAlbumsListings(t *testing.T) {
 	t.Parallel()
 

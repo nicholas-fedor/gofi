@@ -22,8 +22,8 @@ import (
 // welcomeStartCopy is the Welcome dialog's button that starts gofi.
 const welcomeStartCopy = "Start ▸"
 
-// gapDialogs returns how the rig shows each dialog the compact layout test draws, each over the
-// 80x24 Albums board or the Sources board:
+// gapDialogs returns how the rig shows each dialog that the test of the compact layout draws, each
+// over the 80x24 Albums board or the Sources board:
 //   - the Welcome dialog, with a second folder added and counted, or on its skip.
 //   - the Add Navidrome / Subsonic dialog after its test, with the focus on its password or its
 //     address, or on its user with a warning for an address without TLS.
@@ -151,7 +151,7 @@ func pressedBoard(keys ...string) boardBuild {
 // themeImportDialog returns the build of the Import theme dialog over the Settings view's
 // Appearance section, opened from its Import… button.
 //
-// A read dialog names the board's file and reads it.
+// A dialog that reads a file takes the path of the board's file and reads it.
 //
 // Parameters:
 //   - read: whether the dialog reads a file.

@@ -49,8 +49,8 @@ func sidebarOf(t *testing.T, keys ...string) []string {
 // TestSidebarSelection covers the sidebar selecting the open view and the active source. It covers
 // the Albums view and Local as the boards show, another view and another active source. gofi's
 // built-in lists follow the views. The SOURCES header stands for the Sources view. While the
-// Playlists view lists gofi's own playlists, no source is selected. No view is selected while the
-// Search view shows.
+// Playlists view lists gofi's own playlists, the sidebar leaves the sources unselected. While the
+// Search view shows, it leaves the views unselected.
 func TestSidebarSelection(t *testing.T) {
 	t.Parallel()
 

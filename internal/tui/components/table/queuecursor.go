@@ -41,8 +41,8 @@ type QueueCursor struct {
 	call ask.Call
 	// state returns the latest playback snapshot.
 	state func() *playback.State
-	// cursor is the ID of the highlighted entry, so the cursor stays on it while the queue is
-	// shuffled or entries above it are removed. It is 0 before the list first opens.
+	// cursor is the ID of the highlighted entry. The highlight follows that entry while the queue
+	// is shuffled or entries above it are removed. The ID is 0 before the list first opens.
 	cursor uint64
 	// at is the position of the highlighted entry when the cursor last moved. When the entry
 	// leaves the queue, the cursor takes the entry that moved into its place.
@@ -72,7 +72,7 @@ func NewQueueCursor(player QueuePlayer, call ask.Call, state func() *playback.St
 // Fit takes how many entries the list shows at once.
 //
 // Parameters:
-//   - rows: the entries the list shows, where a negative count shows none.
+//   - rows: how many entries the list shows. A negative count is taken as 0.
 func (c *QueueCursor) Fit(rows int) {
 	c.rows = max(rows, 0)
 }
@@ -120,8 +120,8 @@ func (c *QueueCursor) Key(key string) (tea.Cmd, bool) {
 	}
 }
 
-// Open puts the cursor on the playing entry, or on the first entry when nothing plays. It
-// scrolls so the cursor sits in the middle of the list where the queue allows.
+// Open puts the cursor on the playing entry, or on the first entry when nothing plays. It scrolls
+// so that the cursor is in the middle of the list where the queue allows.
 func (c *QueueCursor) Open() {
 	st := c.state()
 	at := max(st.Index(), 0)
@@ -131,8 +131,7 @@ func (c *QueueCursor) Open() {
 	c.offset, c.free = min(max(at-c.rows/layout.Halves, 0), max(len(st.Queue)-c.rows, 0)), false
 }
 
-// Point puts the cursor on an entry a click picked, keeping the entries that show where they
-// are.
+// Point puts the cursor on an entry a click picked. The entries that show do not move.
 //
 // Parameters:
 //   - st: the playback state whose queue shows.
@@ -261,7 +260,8 @@ func (c *QueueCursor) window(st *playback.State) paging.Position {
 	return paging.Position{Cursor: c.Position(st), Offset: c.offset, Free: c.free}
 }
 
-// withEntry calls fn with the ID of the entry under the cursor, outside the update loop.
+// withEntry runs a controller call on the ID of the entry under the cursor, outside the update
+// loop.
 //
 // Parameters:
 //   - st: the playback state whose queue shows.

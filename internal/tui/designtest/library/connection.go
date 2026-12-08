@@ -15,8 +15,8 @@ type Availabilities map[string]catalog.Availability
 // Availabilities serve the boards as a source's availability.
 var _ source.AvailabilityChecker = Availabilities(nil)
 
-// WithCapabilities returns conn with the capabilities its parts implement, so a fake declares them
-// by its methods.
+// WithCapabilities returns a connection with the capabilities its parts implement. A fake then
+// declares its capabilities by its methods.
 //
 // It reads the artist and track listings and the refresh from the browser. It reads the warmer and
 // the availability from the searcher or the playlists, the searcher's first. A capability conn
@@ -62,8 +62,8 @@ func WithCapabilities(conn *source.Connection) source.Connection {
 //   - ref: the track's Ref.
 //
 // Returns:
-//   - catalog.Availability: the availability the map holds, or [catalog.Available] for a track it
-//     holds none for.
+//   - catalog.Availability: the availability the map has for the track, or [catalog.Available] for
+//     a track that is not in the map.
 func (a Availabilities) Availability(ref string) catalog.Availability {
 	held, ok := a[ref]
 	if !ok {

@@ -15,8 +15,8 @@ import (
 
 // TestMusicSetup covers the library counting what it finds and recording each count.
 //
-// It also covers the library keeping the folders Folders then reads and counting the scans. A
-// count whose context ended fails.
+// It also covers the library keeping the folders that its Folders method then returns, and
+// counting the scans. A count whose context ended fails.
 func TestMusicSetup(t *testing.T) {
 	t.Parallel()
 

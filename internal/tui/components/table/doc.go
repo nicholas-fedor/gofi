@@ -5,6 +5,6 @@
 //   - the header and the rule below it.
 //   - the rows with the playing and favorite markers.
 //   - the cursor's row in the selection colors.
-//   - the note rows that stand in for rows that hold nothing.
+//   - the note rows, which show a message in place of values.
 //   - the column widths more than one table shares.
 package table

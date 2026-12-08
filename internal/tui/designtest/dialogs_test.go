@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// keyDialog is a dialog that records the keys it takes and lands every message, closing on
-// done.
+// keyDialog is a dialog that records its keys and accepts every message. It closes on a done
+// message.
 type keyDialog struct {
 	// keys records each key and its text.
 	keys []string
@@ -113,7 +113,8 @@ func TestNow(t *testing.T) {
 	assert.Equal(t, time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC), Now())
 }
 
-// TestMasks covers telling an empty password field from an empty plain one, which stay empty.
+// TestMasks covers telling an empty password field from an empty plain one. Both fields are empty
+// afterwards.
 func TestMasks(t *testing.T) {
 	t.Parallel()
 
@@ -142,7 +143,7 @@ func (*recordingTB) FailNow() {
 
 // TestAssertSignIn covers the check of an ask for a sign-in again against the key of its source.
 //
-// A sign-in to the source passes. A sign-in to another source fails once. A message that asks for
+// A sign-in to the source passes. A sign-in to another source fails once. A message that requests
 // no sign-in fails at once, before the key is checked.
 func TestAssertSignIn(t *testing.T) {
 	t.Parallel()

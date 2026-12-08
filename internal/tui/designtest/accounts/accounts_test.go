@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 )
 
-// errTest is a failure the tests hand the fakes.
+// errTest is a failure the tests give the fakes.
 var errTest = errors.New("test failure")
 
 // TestDeclared covers handing out the declaration of a kind it declares, and refusing any other.
@@ -35,8 +35,8 @@ func TestDeclared(t *testing.T) {
 	require.ErrorIs(t, err, manager.ErrUnknownKind)
 }
 
-// TestAccounts covers each call reaching the fake of the server's kind: by the kind for a new
-// server and by the key for one added, renames included.
+// TestAccounts covers sending each call to the fake of the server's kind. The kind picks the fake
+// for a new server and the key picks it for an added one, renames included.
 func TestAccounts(t *testing.T) {
 	t.Parallel()
 

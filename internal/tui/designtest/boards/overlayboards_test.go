@@ -36,7 +36,8 @@ func overlayBoards(board string) (boardBuild, bool) {
 
 // notificationsBoard builds the notifications board.
 //
-// The toasts come as the asks a view sends. Their timeouts stay waiting, so all three stay up.
+// The toasts come as the asks a view sends. Their timeouts are left waiting, and all three toasts
+// show at once.
 //
 // Parameters:
 //   - t: the test of the bubble.

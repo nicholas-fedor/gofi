@@ -27,15 +27,15 @@ type Source struct {
 	Name string
 	// Kind is the kind of source, such as "local" or "subsonic".
 	Kind string
-	// Label names the source's kind as its connection does, such as Jellyfin, or is "" for a kind
-	// no driver declares.
+	// Label names the source's kind as its connection does, such as Jellyfin. It is "" for a kind
+	// without a driver's declaration.
 	Label string
 	// Host is the host name a YouTube or SoundCloud card starts its details with, such as
 	// youtube.com.
 	Host string
 	// Status is what the source's last call said about it.
 	Status source.Status
-	// InSearch reports whether a search of every source asks this one.
+	// InSearch reports whether a search of every source includes this one.
 	InSearch bool
 	// Local reports whether the source is the local files, which have no server to test and
 	// cannot be removed.
@@ -53,8 +53,8 @@ type Badge struct {
 	Tone theme.Token
 }
 
-// LocalActivity is what the local files are doing: a scan, and keeping the folders current by
-// watching them or checking them on a timer.
+// LocalActivity is what the local files are doing: a scan, and watching the folders for changes or
+// checking them on a timer.
 type LocalActivity struct {
 	// Folders holds how each music folder is kept current, as the watch last reported it.
 	Folders []source.WatchedFolder
@@ -67,8 +67,8 @@ type LocalActivity struct {
 	Scanning bool
 	// Watching reports whether every folder is watched for changes.
 	Watching bool
-	// Missing reports whether a folder is missing, such as a share that is not mounted. Its
-	// tracks are kept.
+	// Missing reports whether a folder is missing, such as an unmounted share. Its tracks are
+	// kept.
 	Missing bool
 }
 
@@ -105,7 +105,7 @@ const (
 	encryptedFileCopy = "encrypted file"
 	// FilesCopy is the kind of the local files.
 	FilesCopy = "files"
-	// inSearchCopy says a search of every source asks the source.
+	// inSearchCopy says a search of every source includes the source.
 	inSearchCopy = "in search"
 	// notInSearchCopy says a search of every source leaves the source out.
 	notInSearchCopy = "not in search"
@@ -117,7 +117,7 @@ const (
 //   - backend: the secrets.backend setting.
 //
 // Returns:
-//   - string: the place, or the setting as it is when it names no known place.
+//   - string: the place, or the setting as it is when it is not one of the known backends.
 func BackendName(backend string) string {
 	switch backend {
 	case secrets.BackendKeyring:
@@ -144,8 +144,8 @@ func Polling(minutes int) string {
 // KindName names the kind of a source as the Sources cards and the Settings view do.
 //
 // Returns:
-//   - string: the name, such as files or Subsonic, or the kind as it is for a kind no driver
-//     declares.
+//   - string: the name, such as files or Subsonic, or the kind as it is when the source has no
+//     label.
 func (src *Source) KindName() string {
 	if src.Local {
 		return FilesCopy
@@ -154,7 +154,7 @@ func (src *Source) KindName() string {
 	return cmp.Or(src.Label, src.Kind)
 }
 
-// SearchWord says whether a search of every source asks the source.
+// SearchWord says whether a search of every source includes the source.
 //
 // Returns:
 //   - string: in search or not in search.

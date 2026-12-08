@@ -177,7 +177,7 @@ func queueHelpBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 // nowPlayingBoard builds the Now playing board.
 //
-// The playback snapshot names the audio output, and the scrobbler reports the play sent to both
+// The playback snapshot includes the audio output, and the scrobbler reports the play sent to both
 // services.
 //
 // Parameters:

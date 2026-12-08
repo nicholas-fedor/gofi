@@ -224,7 +224,7 @@ func MezzanineTracks() []catalog.Track {
 
 // ArtistsPlayback returns the playback state of the full Artists board. It is the full layout
 // boards' state with Dissolved Girl as the current entry. Dissolved Girl is the sixth track of the
-// board's Mezzanine, so the Tracks column marks it.
+// board's Mezzanine, where the Tracks column marks it.
 //
 // Returns:
 //   - playback.State: the state.

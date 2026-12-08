@@ -148,7 +148,7 @@ func Known() *Loader {
 
 // Albums returns Mezzanine, Blue Lines and fillers, all local.
 //
-// [Known] knows the cover of Mezzanine, and Blue Lines has none. So a grid of them holds a cover,
+// [Known] knows the cover of Mezzanine, and Blue Lines has none. A grid of them then has a cover,
 // an album without one and fillers.
 //
 // Parameters:

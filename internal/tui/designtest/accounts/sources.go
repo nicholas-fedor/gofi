@@ -358,7 +358,7 @@ func googleFields() []string {
 // youtubeAccount returns the YouTube source the YouTube boards list, reading Brave's cookies.
 //
 // Parameters:
-//   - mode: the ways it reaches the account, as the account records them.
+//   - mode: the ways the source signs in, as the account records them.
 //   - fields: the credential fields it keeps, or none.
 //
 // Returns:

@@ -27,9 +27,9 @@ const offscreenRows = 200
 // Control returns the place in a dialog's focus order of the control that shows text.
 //
 // The text must show as a whole run on the control, with only blank cells between it and the edges
-// of the control's zone. So a label that holds the text, such as Server Name for Name, is passed
-// over. So is the same text in a title or a line of copy. The topmost such run wins. It fails the
-// test when no control shows the text.
+// of the control's zone. A longer label that contains the text, such as Server Name for Name, is
+// passed over. The same text in a title or a line of copy is passed over too. Control returns the
+// topmost such run. It fails the test when no control shows the text.
 //
 // Parameters:
 //   - tb: the test.
@@ -178,10 +178,10 @@ func Rows(tb testing.TB, shown box.Drawer) []string {
 // Opened opens the dialog a spec opens for a view's ask, as the TUI does with the secrets store
 // open.
 //
-// A spec may answer the ask with another ask, which it then gets in turn. When that ask is the
-// secrets gate's, the spec gets the ask the gate delivers once the store is open. It fails the
-// test when the spec takes none of them. It also fails when the spec answers one with neither a
-// dialog nor an ask.
+// A spec may answer the ask with another ask, which it gets next. When that ask is the secrets
+// gate's, the spec gets the ask the gate delivers once the store is open. It fails the test when
+// the spec takes none of them. It also fails when the spec answers one with neither a dialog nor
+// an ask.
 //
 // Parameters:
 //   - tb: the test.
@@ -214,14 +214,14 @@ func Opened(tb testing.TB, spec dialog.Spec, rt *dialog.Runtime, msg tea.Msg) (d
 	}
 }
 
-// GapsBlank checks that every row a dialog names among its gaps holds nothing inside its border.
+// GapsBlank checks that every row a dialog lists among its gaps is blank inside its border.
 //
-// So leaving the row out of a short area loses nothing. The dialog draws on a canvas taller than
-// any dialog.
+// Leaving such a row out of a short area then loses nothing. The dialog is drawn on a canvas
+// taller than any dialog.
 //
 // Parameters:
 //   - tb: the test.
-//   - name: the dialog's state, which names each failure.
+//   - name: the dialog's state, which each failure's message includes.
 //   - shown: the dialog, which lists its gaps.
 func GapsBlank(tb testing.TB, name string, shown box.Drawer) {
 	tb.Helper()
@@ -253,7 +253,7 @@ func GapsBlank(tb testing.TB, name string, shown box.Drawer) {
 //   - tb: the test.
 //   - shown: the dialog.
 //   - width: the dialog's width.
-//   - fields: how many fields the dialog's form asks for, which give it its height.
+//   - fields: how many fields the dialog's form has, which give it its height.
 //
 // Returns:
 //   - string: the row's text inside the dialog, trimmed.
@@ -282,7 +282,7 @@ func WarningRow(tb testing.TB, shown box.Drawer, width, fields int) (string, can
 //
 // Parameters:
 //   - tb: the test.
-//   - cv: the canvas the dialog drew on.
+//   - cv: the canvas the dialog was drawn on.
 //   - line: the row's plain text.
 //   - row: the row.
 //   - col: the column of the text's first cell.

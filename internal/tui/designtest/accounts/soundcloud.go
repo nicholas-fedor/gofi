@@ -22,9 +22,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 )
 
-// SoundCloud starts real sign-ins against a fake SoundCloud, each listening on a loopback port
-// of its own. It finishes them as the accounts manager does. It records its calls and the
-// prompts the sign-ins hand out. It adds and signs in to the source Source names.
+// SoundCloud starts real sign-ins against a fake SoundCloud, each listening on a loopback port of
+// its own. It finishes them as the accounts manager does. It records its calls and the prompts the
+// sign-ins hand out. Its adds and sign-ins return the source in its Source field.
 type SoundCloud struct {
 	// StartErr fails the starts.
 	StartErr error
@@ -56,8 +56,8 @@ type recordedFlow struct {
 }
 
 // NewSoundCloud returns a manager of SoundCloud sources against a fresh fake SoundCloud. Each of
-// its sign-ins listens on a port of its own, and it adds src. The sign-ins it started stop
-// listening as the test ends.
+// its sign-ins listens on a port of its own, and its adds return the source passed in. The
+// sign-ins it started stop listening as the test ends.
 //
 // Parameters:
 //   - t: the test.

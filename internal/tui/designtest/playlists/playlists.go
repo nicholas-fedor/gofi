@@ -32,7 +32,7 @@ type PlaylistLister struct {
 	Listing []catalog.Playlist
 	// Tracks are the tracks of any playlist ByRef does not hold.
 	Tracks []catalog.Track
-	// Favs are the favorites Favorites lists.
+	// Favs are the favorites that the Favorites method returns.
 	Favs []favorites.Favorite
 	// Pages records the playlist queries, in order.
 	Pages []catalog.PlaylistQuery
@@ -225,7 +225,7 @@ func (l *PlaylistLibrary) Delete(_ context.Context, id int64, count int) (playli
 //
 // Returns:
 //   - catalog.Page[playlists.Entry]: the entries, with their count as the total.
-//   - error: Err, or [playlists.ErrNoPlaylist] for an ID it holds no entries of.
+//   - error: Err, or [playlists.ErrNoPlaylist] for an ID it has no entries for.
 func (l *PlaylistLibrary) Entries(
 	_ context.Context, id int64, _ catalog.ListQuery,
 ) (catalog.Page[playlists.Entry], error) {
@@ -246,7 +246,7 @@ func (l *PlaylistLibrary) Entries(
 // Returns:
 //   - []queue.Item: the items.
 //   - int: how many entries were left out.
-//   - error: Err, or [playlists.ErrNoPlaylist] for an ID it holds no entries of.
+//   - error: Err, or [playlists.ErrNoPlaylist] for an ID it has no entries for.
 func (l *PlaylistLibrary) Items(_ context.Context, id int64) ([]queue.Item, int, error) {
 	rows, err := l.rows(id)
 	if err != nil {
@@ -331,7 +331,7 @@ func (l *PlaylistLibrary) Remove(_ context.Context, name string, positions []int
 //
 // Returns:
 //   - []playlists.Entry: the entries.
-//   - error: Err, or [playlists.ErrNoPlaylist] for an ID it holds no entries of.
+//   - error: Err, or [playlists.ErrNoPlaylist] for an ID it has no entries for.
 func (l *PlaylistLibrary) rows(id int64) ([]playlists.Entry, error) {
 	if l.Err != nil {
 		return nil, l.Err

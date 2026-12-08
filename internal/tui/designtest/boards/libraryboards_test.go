@@ -172,9 +172,9 @@ func tracksContextBoard(t *testing.T, board string, width, height int) *rig.Rig 
 	return r
 }
 
-// tracksDetailsBoard builds the Tracks board with the details of Dissolved Girl open, as its context
-// menu's Details… entry opens them. gofi heard the track 12 times, the last time yesterday, so its
-// plays show.
+// tracksDetailsBoard builds the Tracks board with the details of Dissolved Girl open, as its
+// context menu's Details… entry opens them. gofi heard the track 12 times, the last time
+// yesterday, and the details show those plays.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -309,12 +309,12 @@ func detailSelectionBoard(t *testing.T, board string, width, height int) *rig.Ri
 	return r
 }
 
-// detailBuild returns the build of an album detail board whose config keep fills.
+// detailBuild returns the build of an album detail board whose config a function fills.
 //
 // Mezzanine's detail opens from its row, with its tracks landed and the cursor on Man Next Door.
 //
 // Parameters:
-//   - keep: changes the config, such as to keep favorites, or nil.
+//   - keep: changes the config, such as by keeping favorites, or nil.
 //
 // Returns:
 //   - boardBuild: the build.
@@ -411,8 +411,8 @@ func artistsContextBoard(t *testing.T, board string, width, height int) *rig.Rig
 
 // artistsAddingBoard builds the Artists board adding Massive Attack's albums.
 //
-// Pressing a on the artist lists its five albums. The first album's add is on its way while the
-// focus is back on the Albums column.
+// Pressing "a" on the artist lists its five albums. The add of the first album is still running,
+// and the focus is back on the Albums column.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -439,14 +439,14 @@ func artistsAddingBoard(t *testing.T, board string, width, height int) *rig.Rig 
 // their end before the local files were made active again.
 var tracksBoard = tracksBuild(nil)
 
-// tracksBuild returns the build of a Tracks board whose config keep fills.
+// tracksBuild returns the build of a Tracks board whose config a function fills.
 //
 // The Tracks view lists the local files' 8,412 tracks with the cursor on Reckoner. The sidebar
 // counts the tracks of the local files and of Navidrome, whose tracks were listed to their end
 // before the local files were made active again.
 //
 // Parameters:
-//   - keep: changes the config, such as to keep favorites, or nil.
+//   - keep: changes the config, such as by keeping favorites, or nil.
 //
 // Returns:
 //   - boardBuild: the build.

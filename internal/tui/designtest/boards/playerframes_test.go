@@ -29,7 +29,7 @@ import (
 )
 
 // framesAt returns the plain rows of the frames one TUI over the design sources draws at a size,
-// one frame for each state it is handed in turn.
+// one frame for each state it is handed, in the order given.
 //
 // Parameters:
 //   - t: the test.
@@ -294,7 +294,7 @@ func TestLiveEntryLength(t *testing.T) {
 
 	// Every snapshot keeps the cursor on an entry up next, so the station's row is the cursor's
 	// while it is the only one. With a track after it and the cursor on the track, the station's
-	// row shows unhighlighted.
+	// row shows without the highlight.
 	followed := st
 	followed.Queue = append(slices.Clone(st.Queue), designtest.State().Queue[2])
 	past := func(t *testing.T, board string, width, height int) *rig.Rig {

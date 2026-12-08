@@ -174,7 +174,7 @@ func YouTubePlayback() playback.State {
 }
 
 // ServerPlaylistRows returns the 11 playlists the Navidrome Playlists board lists in the server's
-// order. They are nick's and sarah's.
+// order. Their owners are "nick" and "sarah".
 //
 // Returns:
 //   - []catalog.Playlist: the playlists.
@@ -199,8 +199,8 @@ func ServerPlaylistRows() []catalog.Playlist {
 	return playlistRows(designtest.ServerKey, "pl-%02d", tripHopRef, listed)
 }
 
-// ServerPlaylistPlayback returns the history state played from Trip Hop Essentials on Navidrome:
-// every entry comes from the server and names the playlist as where it was queued from.
+// ServerPlaylistPlayback returns the history state played from Trip Hop Essentials on Navidrome.
+// Every entry comes from the server and has the playlist as where it was queued from.
 //
 // Returns:
 //   - playback.State: the state.
@@ -219,7 +219,7 @@ func ServerPlaylistPlayback() playback.State {
 //
 // Parameters:
 //   - src: the key of the source that keeps them.
-//   - refFormat: formats a row's number as its playlist's ref, such as pl-%02d.
+//   - refFormat: formats a row's number as its playlist's ref, such as "pl-%02d".
 //   - first: the first playlist's ref.
 //   - listed: the playlists, in the board's order.
 //

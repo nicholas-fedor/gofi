@@ -53,7 +53,7 @@ const (
 	SearchPlexKey = "plex:3"
 )
 
-// ErrHTTP500 stands in for a server that fails the search.
+// ErrHTTP500 is the error of a server that fails the search.
 var ErrHTTP500 = errors.New("HTTP 500")
 
 // The fakes serve the Search view's tests as sources and as the asker.
@@ -126,8 +126,8 @@ func (a SearchAsker) Ask(
 	return answer
 }
 
-// AnswerWith returns a reply that answers with found or fails with err after delay. It fails with
-// the context's error when the context ends first.
+// AnswerWith returns a reply that, after a delay, returns the matches or fails with the error
+// passed in. It fails with the context's error when the context ends first.
 //
 // Parameters:
 //   - delay: how long the reply takes.

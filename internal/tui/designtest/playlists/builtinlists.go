@@ -59,8 +59,8 @@ const (
 	favoritesLength = 8*time.Hour + 41*time.Minute + 12*time.Second
 )
 
-// RecentNow returns the time the Recently played board's plays count from: the evening of
-// Tuesday 13 October 2026.
+// RecentNow returns the time the Recently played board's plays count from, which is the evening of
+// Tuesday, October 13, 2026.
 //
 // Returns:
 //   - [time.Time]: the time.
@@ -68,12 +68,12 @@ func RecentNow() time.Time {
 	return time.Date(2026, time.October, 13, 20, 0, 0, 0, time.UTC)
 }
 
-// BoardFavorites returns the favorites the Favorites board lists.
+// BoardFavorites returns the favorites that the Favorites board lists.
 //
-// There are 148, newest first: 128 tracks, 12 albums, 5 artists and 3 stations. The first 15 are
-// the board's. Teardrop's source is gone and Svefn-g-englar's file is missing. Dissolved Girl is
-// the video the boards play. The tracks after the board's last as long as the gofi board says
-// Favorites lasts in all.
+// It returns 148 of them, newest first: 128 tracks, 12 albums, 5 artists and 3 stations. The first
+// 15 are the board's. Teardrop's source is gone and Svefn-g-englar's file is missing. Dissolved
+// Girl is the video the boards play. The tracks after the board's last as long as the gofi board
+// says Favorites lasts in all.
 //
 // Returns:
 //   - []favorites.Favorite: the favorites.
@@ -191,9 +191,9 @@ func BoardFavorites() []favorites.Favorite {
 	return favs
 }
 
-// BoardPlays returns the plays the Recently played board lists, counted from RecentNow. There are
-// 1,204, newest first, and the first 15 are the board's. The newest is Dissolved Girl, which
-// plays. The plays of two stations are named by what their streams said was on air. An older
+// BoardPlays returns the plays the Recently played board lists, counted from RecentNow. It returns
+// 1,204 of them, newest first, and the first 15 are the board's. The newest is Dissolved Girl,
+// which plays. The plays of two stations are named by what their streams said was on air. An older
 // Teardrop's source is gone.
 //
 // Returns:

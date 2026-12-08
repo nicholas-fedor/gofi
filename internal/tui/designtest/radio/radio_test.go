@@ -20,7 +20,7 @@ import (
 // rule.
 const firstStationRow = 3
 
-// errTest is a failure the tests hand the fakes.
+// errTest is a failure the tests give the fakes.
 var errTest = errors.New("test failure")
 
 // TestRadioStations covers the Radio board's nine stations and the panel they show in.
@@ -79,7 +79,7 @@ func TestRadioPlayback(t *testing.T) {
 // TestRadioScreenPlayback covers the whole Radio board's playback state.
 //
 // Groove Salad streams as the last of 18 queue entries. It is an hour and twelve minutes in. It
-// carries its MP3 stream's details.
+// has its MP3 stream's details.
 func TestRadioScreenPlayback(t *testing.T) {
 	t.Parallel()
 

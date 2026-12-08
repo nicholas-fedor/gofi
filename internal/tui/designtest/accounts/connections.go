@@ -26,7 +26,7 @@ import (
 // Returns:
 //   - source.Connection: the source.
 func ServerConn(key, name, kind string) source.Connection {
-	// A kind no driver declares has no label, as the accounts manager builds its source.
+	// A kind that has no driver has no label, as the accounts manager builds its source.
 	label := ""
 
 	decl, err := (*Accounts)(nil).Declaration(kind)

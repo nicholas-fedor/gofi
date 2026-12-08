@@ -62,7 +62,7 @@ func TestDirectory(t *testing.T) {
 	require.ErrorIs(t, err, errTest)
 }
 
-// TestNoter covers the fake noter recording each play it is told of, in order.
+// TestNoter covers the fake recording each play it is told of, in order.
 func TestNoter(t *testing.T) {
 	t.Parallel()
 

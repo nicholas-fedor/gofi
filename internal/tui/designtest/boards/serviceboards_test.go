@@ -65,8 +65,9 @@ func serviceBoards(t *testing.T, board string) (boardBuild, bool) {
 			paste(r, soundcloudtest.ClientID)
 			r.Press(keymap.NextFocus)
 			paste(r, soundcloudtest.ClientSecret)
-			// The sign-in starts, and its wait for the user to allow gofi stays on its way. The
-			// sign-in listens for the browser's redirect, which a synctest bubble cannot hold.
+			// The sign-in starts, and the command that waits for the user to allow gofi is not
+			// run. The sign-in listens for the browser's redirect, which a synctest bubble cannot
+			// hold.
 			r.Update(r.Pressed(keymap.Enter))
 		}), true
 	default:
@@ -75,10 +76,11 @@ func serviceBoards(t *testing.T, board string) (boardBuild, bool) {
 }
 
 // serviceFlowBoard returns the build of a board whose add dialog opens from the add menu's row
-// over the Sources board, signing in through accts, and is filled in by fill.
+// over the Sources board. The dialog signs in through the fakes passed in, and a function fills it
+// in.
 //
-// For YouTube, the commands that wait on a timer or a held call stay waiting once the Sources
-// board shows.
+// For YouTube, the commands that wait on a timer or on a call its fake makes wait are left waiting
+// once the Sources board shows.
 //
 // Parameters:
 //   - accts: the sign-in.

@@ -16,8 +16,8 @@ const (
 	menuServerCount = 2104
 	// localName is what the sidebar calls the local files.
 	localName = "Local"
-	// youtubeHost is what the sidebar names a YouTube source's host.
+	// youtubeHost is the host the sidebar shows for a YouTube source.
 	youtubeHost = "youtube.com"
-	// soundcloudHost is what the sidebar names a SoundCloud source's host.
+	// soundcloudHost is the host the sidebar shows for a SoundCloud source.
 	soundcloudHost = "soundcloud.com"
 )

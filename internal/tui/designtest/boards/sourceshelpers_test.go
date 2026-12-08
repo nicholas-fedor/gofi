@@ -18,14 +18,14 @@ type boardSource struct {
 	acct accounts.Account
 }
 
-// The fake stands in for a connected server's searcher.
+// The fake is the searcher of a connected server.
 var _ source.Searcher = (*accountstest.TestedServer)(nil)
 
 // youtubeBoardSource returns the YouTube source of the YouTube card boards, connected, with the
 // account its details come from.
 //
 // Parameters:
-//   - acct: the account, which says how the source reaches it.
+//   - acct: the account, which records the ways the source signs in.
 //
 // Returns:
 //   - boardSource: the source and its account.

@@ -47,7 +47,8 @@ func (b *everyBrowser) Refresh() {
 //
 // A plain browser and searcher give none, and keep the listings the connection already sets. A
 // browser that lists artists and tracks and refreshes gives those. The searcher's warmer and
-// availability come before the playlists', and either keeps a warmer the connection already holds.
+// availability come before the playlists', and a warmer the connection already has comes before
+// both.
 func TestWithCapabilities(t *testing.T) {
 	t.Parallel()
 
@@ -95,8 +96,8 @@ func TestWithCapabilities(t *testing.T) {
 	assert.Same(t, searcher, kept.Avail)
 }
 
-// TestAvailabilities covers the availability the map holds for a track, and a track it holds none
-// for playing in full.
+// TestAvailabilities covers the availability the map has for a track, and a track that is not in
+// the map playing in full.
 func TestAvailabilities(t *testing.T) {
 	t.Parallel()
 

@@ -144,10 +144,10 @@ func shownBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 // designConfig returns what the TUI of a design board is built over.
 //
-// The TUI lists the sources. It keeps its settings, its index, a favorites library that holds none
-// and an empty library of its own playlists in one session, so every view offers Favorites only and
-// the sidebar lists gofi's built-in lists. The session's data directory starts as
-// a copy of the template [TestMain] makes, whose store is already migrated. The TUI reads the
+// The TUI lists the sources. It keeps its settings, its index, an empty favorites library and an
+// empty library of its own playlists in one session. With both libraries empty, every view offers
+// Favorites only and the sidebar lists gofi's built-in lists. The session's data directory starts
+// as a copy of the template [TestMain] makes, whose store is already migrated. The TUI reads the
 // accounts of the Sources board and signs in through fakes of Subsonic, Jellyfin and Plex.
 //
 // Parameters:
@@ -168,16 +168,16 @@ func designConfig(t *testing.T, srcs []source.Connection) *rig.Config {
 
 	return &rig.Config{
 		Settings: nil, Options: nil, States: nil, Sources: srcs, Session: sess, Favorites: favorites.NewLibrary(sess.Store, queuetest.Empty, favorites.NewStoreChecker(sess.Store, os.Stat)),
-		// gofi always keeps its own playlists, which the sidebar's built-in lists open.
+		// gofi always has a playlists library of its own, which the sidebar's built-in lists open.
 		Playlists: playlists.NewLibrary(sess.Store, queuetest.Empty, availability.New(sess.Store, os.Stat)),
 		Accounts:  accountstest.BoardSourceAdmin(), SignIn: designSignIn(t), HoldTimers: false,
 	}
 }
 
-// openBoard builds the TUI over cfg at a board's size, with the clock at the time the design boards
-// count from, and hands it the board's playback state.
+// openBoard builds the TUI over a config at a board's size, with the clock at the time the design
+// boards count from, and hands it the board's playback state.
 //
-// The TUI starts as the program starts it, so a toast it shows as it starts times out.
+// The TUI starts as the program starts it, and a toast it shows as it starts times out.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -258,7 +258,7 @@ func designSources() []source.Connection {
 }
 
 // designSource returns a source of the design boards, in search, with the capabilities its browser
-// has and a searcher that finds nothing. The local files name each track's file by its Ref.
+// has and a searcher that finds nothing. The local files return each track's Ref as its file.
 //
 // Parameters:
 //   - browser: the source's browser.
@@ -280,7 +280,7 @@ func designSource(
 		Host: host, Sorts: sorts, Status: status, InSearch: true, PlaylistsOnly: false,
 	})
 
-	// The local files name a track's file by its Ref and list their artists and tracks in every
+	// The local files return a track's Ref as its file and list their artists and tracks in every
 	// order, as the real local files do.
 	if key == source.LocalKey {
 		conn.File = func(ref string) string { return ref }
@@ -313,7 +313,7 @@ func showServer(r *rig.Rig) {
 }
 
 // countServer lists Navidrome once and then the local files again, as the source menu makes each
-// active, so the sidebar counts Navidrome's albums.
+// active. The sidebar then counts Navidrome's albums.
 //
 // Parameters:
 //   - r: the TUI, with the local files active.
@@ -322,8 +322,8 @@ func countServer(r *rig.Rig) {
 	r.Press(keymap.SourceMenu, keymap.Up, keymap.Up, keymap.Enter)
 }
 
-// inFlight hands the TUI keys without running the commands they start, so the pages they ask for
-// stay on their way.
+// inFlight hands the TUI keys without running the commands they start. The pages those commands
+// load then show as loading.
 //
 // Parameters:
 //   - r: the TUI.

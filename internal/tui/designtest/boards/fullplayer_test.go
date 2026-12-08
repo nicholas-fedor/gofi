@@ -121,8 +121,8 @@ func TestNowPlayingColors(t *testing.T) {
 // TestNowPlayingFormat covers the track's format after its source, dim, in windows wide enough for
 // the Up next panel, as the 200x50 board shows it. A server's track shows its codec, bit depth and
 // sample rate without its bitrate. A radio station or another live stream shows nothing, since the
-// live player names its format. The line also leaves the format out in narrower windows and for a
-// track whose format is unknown. It leaves it out where the row has no room for it whole.
+// live player shows the format itself. The line also leaves the format out in narrower windows and
+// for a track whose format is unknown. It leaves it out where the row has no room for it whole.
 func TestNowPlayingFormat(t *testing.T) {
 	t.Parallel()
 

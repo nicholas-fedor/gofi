@@ -98,8 +98,8 @@ func Landed(t *testing.T, open dialog.Dialog, cmd tea.Cmd) bool {
 // Masks reports whether an empty field shows a bullet for each character typed into it, as a
 // password field does.
 //
-// It types an x into the field, reads how it shows, then wipes the field empty again. So it fails
-// the test for a field that holds text.
+// It types an "x" into the field, reads how it shows, then wipes the field empty again. It fails
+// the test for a field that is not empty.
 //
 // Parameters:
 //   - tb: the test.
@@ -131,9 +131,10 @@ func Now() time.Time {
 	return time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)
 }
 
-// AssertSignIn checks that msg asks for the sign-in to the source with key again.
+// AssertSignIn checks that a message requests the sign-in again to the source with the key passed
+// in.
 //
-// It fails the test at once when msg asks for no sign-in.
+// It fails the test at once when the message requests no sign-in.
 //
 // Parameters:
 //   - tb: the test.

@@ -125,7 +125,7 @@ func (r *statusReader) at(place *layout.Rect) (status form.Status, matched, reco
 	return form.Status{Text: "", Tone: form.ToneNone}, false, recolored
 }
 
-// same reports whether another drawing holds the same text in the same style as this one across
+// same reports whether another drawing has the same text in the same style as this one across
 // cells of a row.
 //
 // Parameters:

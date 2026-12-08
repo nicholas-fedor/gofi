@@ -35,9 +35,9 @@ type Accounts struct {
 
 // kindFake is the fake of one kind of source, which answers the calls every kind answers.
 type kindFake interface {
-	// add finishes an add's sign-in and adds the source.
+	// add finishes the sign-in of an add and adds the source.
 	add(ctx context.Context, kind, name string, flow signin.Flow) (source.Connection, signin.Result, error)
-	// begin starts an add's sign-in.
+	// begin starts the sign-in of an add.
 	begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
 	// beginAgain starts a sign-in again to the server with key.
 	beginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
@@ -48,8 +48,8 @@ type kindFake interface {
 // Declared declares kinds of source by name, as the accounts manager hands them out, and no other
 // kind.
 //
-// A test declares a kind no driver declares with it, so the kind's declaration decides what the
-// frontends do and not its name.
+// A test uses it to declare a kind that has no driver. What the frontends do with that kind then
+// comes from its declaration alone.
 type Declared map[string]accounts.Declaration
 
 // NewAccounts returns a manager over a new fake of each kind.
@@ -136,15 +136,15 @@ func (*Accounts) CheckNew(_ context.Context, _, name string) (string, error) {
 	return name, nil
 }
 
-// Declaration returns what the driver of kind declares of it, as the accounts manager hands it
-// out, so the dialogs read each kind's own rules.
+// Declaration returns what a kind's driver declares of it, as the accounts manager hands it out.
+// The dialogs read each kind's own rules from it.
 //
 // Parameters:
 //   - kind: the kind.
 //
 // Returns:
 //   - accounts.Declaration: the declaration.
-//   - error: [manager.ErrUnknownKind] for a kind no driver declares.
+//   - error: [manager.ErrUnknownKind] for a kind that has no driver.
 func (*Accounts) Declaration(kind string) (accounts.Declaration, error) {
 	signer, ok := drivers.Kinds(new(drivers.Config))[kind]
 	if !ok {
@@ -292,7 +292,7 @@ func (d Declared) Declaration(kind string) (accounts.Declaration, error) {
 	return decl, nil
 }
 
-// fakeOf returns the fake of kind, the Subsonic fake for a kind no other fake answers.
+// fakeOf returns the fake of a kind. A kind without a fake of its own gets the Subsonic fake.
 //
 // Parameters:
 //   - kind: the kind.
@@ -319,7 +319,7 @@ func (a *Accounts) fakeOf(kind string) kindFake {
 // kindOf returns the kind a server's key starts with.
 //
 // Parameters:
-//   - key: the server's key, such as jellyfin:2.
+//   - key: the server's key, such as "jellyfin:2".
 //
 // Returns:
 //   - string: the kind, or the whole key when it names none.

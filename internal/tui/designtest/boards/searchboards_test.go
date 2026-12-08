@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// reply is how a fake source answers a search.
+// reply is the function a fake source runs for a search.
 //
 // Parameters:
 //   - ctx: ends the search.
@@ -86,8 +86,8 @@ func searchBoards(board string) (boardBuild, bool) {
 
 // searchingBoard returns the build of a board that searches every source in search for "boards".
 //
-// The local files, Jellyfin and Navidrome reply as given, and Plex is out of search. Each source
-// that replies lands its answer, and one that hangs is still searching.
+// The local files, Jellyfin and Navidrome reply as given, and Plex is out of search. The answer of
+// each source that replies is delivered to the TUI, and one that hangs is still searching.
 //
 // Parameters:
 //   - local: the local files' reply.
@@ -122,7 +122,7 @@ func searchingBoard(local, jellyfin, navidrome reply) boardBuild {
 // its group before the debounce ends.
 //
 // Navidrome answered in 41 ms with one artist, nine albums and 50 tracks, the most a search of one
-// source asks it for.
+// source requests.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -189,7 +189,7 @@ func findBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	return r
 }
 
-// searchSources returns the design boards' sources as the search boards ask them.
+// searchSources returns the design boards' sources as the search boards search them.
 //
 // The local files, Jellyfin and Navidrome give their replies. Plex is out of search and fails the
 // test if it is asked.
@@ -280,23 +280,23 @@ func favorSearchBoard(t *testing.T, favs *favorites.Library) {
 	}
 }
 
-// landAnswers runs the asks of a search, each on its own goroutine, and hands the TUI the first
-// want answers.
+// landAnswers runs the asks of a search, each on its own goroutine, and hands the TUI as many of
+// the first answers as the count passed in.
 //
-// It runs every command each answer starts. An ask still waiting when they have landed keeps
-// waiting, as a source still searching does, and its answer never reaches the TUI.
+// It runs every command each answer starts. An ask still waiting after those answers keeps
+// waiting, as a source still searching does, and the TUI does not receive its answer.
 //
 // Parameters:
 //   - t: the test.
 //   - r: the TUI.
-//   - asks: the command that asks the sources.
+//   - asks: the command that searches the sources.
 //   - want: how many answers to land.
 func landAnswers(t *testing.T, r *rig.Rig, asks tea.Cmd, want int) {
 	t.Helper()
 	require.NotNil(t, asks)
 
-	// The buffer holds an answer for every source of the boards, so an ask that ends with the
-	// test never blocks.
+	// The buffer has room for an answer from every source of the boards, so an ask that ends with
+	// the test never blocks.
 	answers := make(chan tea.Msg, 8)
 
 	var run func(cmd tea.Cmd)

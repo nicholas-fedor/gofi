@@ -139,7 +139,7 @@ func cardBoard(card boardSource, listed string, keys ...string) boardBuild {
 // Its playlists are the account's 14.
 //
 // Parameters:
-//   - acct: the account, which says how the source reaches it.
+//   - acct: the account, which records the ways the source signs in.
 //
 // Returns:
 //   - boardSource: the source and its account.
@@ -174,7 +174,7 @@ func soundcloudCard() boardSource {
 	return boardSource{src: src, acct: accountstest.SoundCloudAccount()}
 }
 
-// showSources builds the TUI over cfg, whose sources are the Sources board's, and shows the
+// showSources builds the TUI over a config, whose sources are the Sources board's, and shows the
 // Sources board, on which Navidrome is focused.
 //
 // Parameters:
@@ -195,7 +195,7 @@ func showSources(t *testing.T, board string, width, height int, cfg *rig.Config)
 	return r
 }
 
-// openSources builds the TUI over cfg, whose sources are the Sources board's, with the music
+// openSources builds the TUI over a config, whose sources are the Sources board's, with the music
 // folders ~/Music and /mnt/nas/music.
 //
 // Each of the board's own four sources counts its albums. Any source after them is not listed.
@@ -233,7 +233,7 @@ func showSourcesTab(r *rig.Rig) {
 	r.Press(keymap.Down, keymap.Down)
 }
 
-// sourcesLineup returns the sources the Sources board lists.
+// sourcesLineup returns the sources that the Sources board lists.
 //
 // The local files, Jellyfin and Navidrome are connected and in search, and list 1,046, 498 and
 // 2,104 albums. Plex is out of search with its credentials missing. Jellyfin and Navidrome answer

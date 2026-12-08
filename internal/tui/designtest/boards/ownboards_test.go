@@ -43,8 +43,9 @@ func ownListsContextBoard(t *testing.T, board string, width, height int) *rig.Ri
 	return r
 }
 
-// ownDetailContextBoard builds the board of Late Night's detail with a right click on Roads, its
-// second entry, which moves the cursor there and opens the entry's context menu below the pointer.
+// ownDetailContextBoard builds the board that shows Late Night's detail with a right click on
+// Roads, its second entry, which moves the cursor there and opens the entry's context menu below
+// the pointer.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -113,7 +114,7 @@ func ownBoards(board string) (boardBuild, bool) {
 	}
 }
 
-// lateNightShown is how many of Late Night's entries its detail shows.
+// lateNightShown is how many entries Late Night's detail shows.
 const lateNightShown = 15
 
 // ownBoard returns the build of a board of gofi's own lists, on which enter opens the list on a
@@ -167,7 +168,7 @@ func ownListsBuild(keep func(t *testing.T, cfg *rig.Config), keys ...string) boa
 // long as the gofi board lists.
 //
 // They are Bristol Sound, Sunday Morning, Road Trip 2026 and Late Night with its 27 entries, made
-// in that order, so the newest first lists them as the board does. Late Night takes the ID the
+// in that order. Listed newest first, they come in the board's order. Late Night takes the ID the
 // boards' playback state names. Glory Box's server is gone.
 //
 // Parameters:
@@ -227,7 +228,7 @@ func keepPlaylist(t *testing.T, cfg *rig.Config, name string, items []queue.Item
 // fillerItems returns count local tracks of a playlist that last length in all.
 //
 // Parameters:
-//   - name: the playlist's name, which the refs carry.
+//   - name: the playlist's name, which each track's Ref includes.
 //   - count: how many tracks.
 //   - length: how long they last in all.
 //
@@ -343,7 +344,7 @@ func newPlaylistBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	return r
 }
 
-// keepLateNight keeps the favorites of Late Night's boards.
+// keepLateNight keeps the favorites for Late Night's boards.
 //
 // They are Hyperballad, Unfinished Sympathy and Roygbiv among its entries, and the video that plays.
 //

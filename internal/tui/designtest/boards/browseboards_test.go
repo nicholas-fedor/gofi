@@ -33,7 +33,7 @@ const (
 	browseFailedID = 900
 )
 
-// errBrowseBoard stands in for a directory that does not answer.
+// errBrowseBoard is the failure of a directory that does not answer.
 var errBrowseBoard = errors.New("no radio-browser server answered")
 
 // browseBoards returns how the rig builds the Browse boards, each with the eclectic tag picked in
@@ -42,7 +42,7 @@ var errBrowseBoard = errors.New("no radio-browser server answered")
 //     is a favorite station the user added, with the stream address the directory lists for it,
 //     and Talk Radio Europe would not play.
 //   - the same with a right click on Ellinikos 93.2, which opens its context menu.
-//   - the board whose first page is still on its way.
+//   - the board whose first page is still loading.
 //   - the board whose directory does not answer.
 //
 // Parameters:
@@ -111,8 +111,8 @@ func pickedBrowseBoard(err error, pick func(r *rig.Rig)) boardBuild {
 
 // loadedBrowseBoard builds the Browse board whose stations have loaded.
 //
-// The end of the listing loads page by page as the cursor reaches it. Then the cursor goes back up
-// to NTS Radio 1.
+// The listing loads a page each time the cursor goes to its end, until its last station shows.
+// Then the cursor goes back up to NTS Radio 1.
 //
 // Parameters:
 //   - t: the test of the bubble.

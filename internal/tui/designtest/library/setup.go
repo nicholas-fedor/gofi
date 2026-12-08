@@ -15,7 +15,8 @@ import (
 // MusicSetup is a music library that answers from memory and records what it is asked, as the
 // library the first run counts, keeps and scans the music folders with.
 type MusicSetup struct {
-	// Music are the music folders Folders reads, which KeepFolders replaces.
+	// Music are the music folders that the Folders method returns and the KeepFolders method
+	// replaces.
 	Music []string
 	// counted records the folders of each count, in order.
 	counted [][]string

@@ -81,8 +81,8 @@ func TestFullViews(t *testing.T) {
 // TestFullListRows covers the Albums list of the full layout paging by the 25 rows its panel
 // shows, as the 120x36 board does, rather than by the 13 of the compact layout.
 //
-// The footer names the rows shown, from the second album on. The cursor is on the last of them,
-// the 26th album.
+// The footer gives the range of the rows shown, from the second album on. The cursor is on the
+// last of them, album 26.
 func TestFullListRows(t *testing.T) {
 	t.Parallel()
 
@@ -98,13 +98,14 @@ func TestFullListRows(t *testing.T) {
 }
 
 // TestFullMenu covers the source menu in the full layout:
-//   - ctrl+s hangs it under the named source picker of the wide Albums panel.
+//   - ctrl+s hangs it under the source picker of the wide Albums panel, which shows the source's
+//     name.
 //   - the sidebar lists the sources with the active one selected.
 //   - enter makes another source active in both.
 //   - a resize keeps the menu open only while the layout still draws the main panel.
 //
-// The mini player draws no menu, so a resize back to the compact layout shows whether the menu
-// stayed open there.
+// The mini player draws no menu, so a resize back to the compact layout shows whether the menu was
+// still open there.
 func TestFullMenu(t *testing.T) {
 	t.Parallel()
 
@@ -141,9 +142,9 @@ func TestFullMenu(t *testing.T) {
 	})
 }
 
-// TestFullSearch covers the Search view in the full layout. The search key opens it in place of the
-// main panel, with the input in the centered search box. The sidebar selects no view while it
-// shows, and esc goes back to the Albums view.
+// TestFullSearch covers the Search view in the full layout. The search key opens it in place of
+// the main panel, with the input in the centered search box. While the Search view shows, the
+// sidebar has no view selected, and esc goes back to the Albums view.
 func TestFullSearch(t *testing.T) {
 	t.Parallel()
 
@@ -215,7 +216,7 @@ func searchModel(t *testing.T) *rig.Rig {
 		key string
 		// name is the source's display name.
 		name string
-		// inSearch is whether a search of every source asks it.
+		// inSearch is whether a search of every source includes it.
 		inSearch bool
 	}{
 		{source.LocalKey, localName, true},
@@ -244,8 +245,8 @@ func searchModel(t *testing.T) *rig.Rig {
 	return r
 }
 
-// searched opens the Search view and types query. It waits out the debounce of the last key and
-// lands every source's answer.
+// searched opens the Search view and types a query. It waits out the debounce of the last key and
+// delivers every source's answer to the TUI.
 //
 // Parameters:
 //   - r: the TUI.

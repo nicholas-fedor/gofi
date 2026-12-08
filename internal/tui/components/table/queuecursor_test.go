@@ -355,7 +355,7 @@ func TestPoint(t *testing.T) {
 
 // TestScrollWindow covers the wheel and a scrollbar moving the list's window:
 //   - the wheel scrolls 3 entries a step.
-//   - a scrollbar shows the window it asks for, kept within the queue.
+//   - a scrollbar moves the window to the entry it gives, kept within the queue.
 //   - the cursor stays on its entry while the window moves away from it.
 //   - a key that moves the cursor brings it back into view.
 func TestScrollWindow(t *testing.T) {

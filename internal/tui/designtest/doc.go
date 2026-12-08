@@ -8,8 +8,8 @@
 //   - The playback states the boards show, with the Queue board's queue and the Now playing
 //     board's output and scrobble report.
 //   - A mock argument matcher for a volume the TUI sets, which allows a floating-point rounding.
-//   - The boards' dialogs: where they show, the clock their countdowns count with, and how a
-//     dialog's calls, keys and outcomes run in a test.
+//   - Where the boards' dialogs show, the clock their countdowns count with, and how a dialog's
+//     calls, keys and outcomes run in a test.
 //   - The frame readers, which read a drawn dialog as a user sees it. They find a control by the
 //     text it shows and the control in focus. They read the status line, the title, the rows, the
 //     box and the warning under a field, and they check the rows a dialog names as blank.

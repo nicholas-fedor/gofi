@@ -56,7 +56,7 @@ var errBoardDiskFull = errors.New("no space left on device")
 
 // settingsSection is where a settings section board's cursor rests.
 //
-// It names the section's row in the section list and the row of its controls the cursor is on.
+// It has the section's row in the section list and the row of its controls the cursor is on.
 type settingsSection struct {
 	// row is the section's row in the section list, from the top.
 	row int
@@ -92,9 +92,9 @@ func themeContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
 //     Sample rate boards open their picker.
 //   - each link board opens the Link dialog of its service from the Scrobbling section and types
 //     its account, and the Last.fm boards start the sign-in.
-//   - the theme editor boards edit a copy of gofi Dark with its accent typed over. The discard
-//     board asks to discard the changes. The saved theme board saves the copy, and the failed save
-//     board fails to.
+//   - the boards of the theme editor edit a copy of gofi Dark with its accent typed over. The
+//     discard board asks to discard the changes. The saved theme board saves the copy, and the
+//     failed save board fails to.
 //
 // Parameters:
 //   - board: the board's name.
@@ -156,11 +156,11 @@ func settingsBoards(board string) (boardBuild, bool) {
 // openSettings builds the TUI of a settings board and opens the Settings view over the Navidrome
 // player, on the Appearance section.
 //
-// The TUI lists the built-in themes, and its theme editor saves to the themes directory. The failed
-// save board's disk is full, so every save fails. It reads the board's settings, links, desktop
-// check, terminals, directories, log level and audio output. The sources are the Sources board's,
-// with Jellyfin not checked yet. Only Navidrome was listed, so the sidebar counts its albums. The
-// music folders are kept current as the Library board says.
+// The TUI lists the built-in themes, and its theme editor saves to the themes directory. The
+// failed save board's saves fail as they do on a full disk. It reads the board's settings, links,
+// desktop check, terminals, directories, log level and audio output. The sources are the Sources
+// board's, with Jellyfin not checked yet. Only Navidrome was listed, and the sidebar counts its
+// albums. The music folders are kept current as the Library board says.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -245,8 +245,8 @@ func openSection(r *rig.Rig, at settingsSection) {
 //   - the Terminal boards open the Terminal picker, the menu board moving its cursor to kitty and
 //     the custom board typing a command into the custom field.
 //   - the Sample rate board opens its picker and moves the cursor to 96 kHz.
-//   - the link boards open their Link dialog and type the account, and the Last.fm boards start
-//     the sign-in, whose wait the authorize board leaves on its way.
+//   - the link boards open their Link dialog and type the account. The Last.fm boards start the
+//     sign-in, and the board of the wait for approval starts that wait without running it.
 //   - the sign-in again board hears the scrobbler's report of ListenBrainz refusing the sign-in
 //     with three plays queued, whose toast stays up.
 //
@@ -369,8 +369,9 @@ func appearanceBoard(t *testing.T, board string, width, height int) *rig.Rig {
 // savedThemeBoard builds the saved theme board and the failed save board, where ctrl+s saves the
 // theme editor's copy of gofi Dark with its accent typed over.
 //
-// The toast that names the saved file stays up. So does the failed save board's error toast, over
-// the editor that stays open.
+// The rig leaves the toasts' timeouts waiting. The saved theme board shows the toast that says
+// which file was saved. The failed save board shows its error toast over the editor, which is
+// still open.
 //
 // Parameters:
 //   - t: the test of the bubble.

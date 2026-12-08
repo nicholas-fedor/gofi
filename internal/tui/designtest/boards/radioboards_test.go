@@ -31,7 +31,7 @@ const (
 	radioCursorName = "NTS Radio 1"
 	// importFileMode is the mode of the playlist the Import board reads.
 	importFileMode = 0o600
-	// importDirMode is the mode of the folders that hold the playlist.
+	// importDirMode is the mode of the folders that contain the playlist.
 	importDirMode = 0o700
 )
 
@@ -185,7 +185,7 @@ func importStations(t *testing.T, r *rig.Rig) {
 	r.Press(keymap.Enter)
 }
 
-// importM3U returns an M3U playlist of entries, each named on its #EXTINF line.
+// importM3U returns an M3U playlist of entries, each with its name on its #EXTINF line.
 //
 // Parameters:
 //   - entries: the stations, in playlist order.

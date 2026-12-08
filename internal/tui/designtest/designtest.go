@@ -21,16 +21,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// boardsDir is where the board exports sit under the module's root.
+// boardsDir is the directory of the board exports, relative to the module's root.
 const boardsDir = "internal/tui/testdata/design"
 
 // volumeRounding is how far a volume [VolumeNear] matches may lie from the one it wants.
 const volumeRounding = 1e-9
 
-// Dir returns the directory the design boards are exported to, internal/tui/testdata/design
-// under the module's root. It finds the root by walking up from the test's working directory to
-// go.mod. So a test in any package of the module reads the same boards, built with -trimpath or
-// not.
+// Dir returns the directory the design boards are exported to, internal/tui/testdata/design under
+// the module's root. It finds the root by walking up from the test's working directory to go.mod.
+// A test in any package of the module then reads the same boards, built with -trimpath or not.
 //
 // Parameters:
 //   - t: the test.
@@ -182,14 +181,14 @@ func ZoneAt(tb testing.TB, cv *canvas.Canvas, text string) (any, bool) {
 
 // RunCmds runs a command and each command of a batch, and returns the messages they deliver.
 //
-// It leaves out nil messages. It runs no command a message leads to, so a test hands each message
-// to the part under test itself.
+// It leaves out nil messages. It does not run the commands a message leads to. A test hands each
+// message to the part under test itself.
 //
 // Parameters:
 //   - cmd: the command, or nil.
 //
 // Returns:
-//   - []tea.Msg: the messages, in the order the batch holds their commands.
+//   - []tea.Msg: the messages, in the order of their commands in the batch.
 func RunCmds(cmd tea.Cmd) []tea.Msg {
 	if cmd == nil {
 		return nil

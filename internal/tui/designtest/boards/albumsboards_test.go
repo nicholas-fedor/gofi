@@ -20,8 +20,8 @@ import (
 //   - the boards of the local files, with Moon Safari, the third album, under the cursor, and with
 //     or without the source or sort menu open, with the sidebar in focus, or as cards with
 //     Jellyfin offline.
-//   - the 120x36 sort menu board, which lists Navidrome's albums, with Genre… and Decade… in it,
-//     with the menu of Navidrome's genres in its place, and with Trip hop's albums listed.
+//   - the 120x36 board of the sort menu, which lists Navidrome's albums, with Genre… and Decade…
+//     in it, with the menu of Navidrome's genres in its place, and with Trip hop's albums listed.
 //   - the 80x24 boards of Navidrome loading its first or second page, or failing to load its
 //     first or its sixth page.
 //   - the 80x24 board of one artist's local albums.
@@ -67,8 +67,8 @@ func albumsBoards(board string) (boardBuild, bool) {
 		return serverAlbumsBoard(&library.AlbumsBrowser{Err: errWindowLoad, Total: catalog.TotalUnknown}), true
 	case "albums-80x24-page-failed":
 		// G goes to the last row that loaded, which asks for the next page, five times over. The
-		// sixth page fails, so the sixth G goes to the failure row. Ten rows up is Disintegration,
-		// the third row shown.
+		// sixth page fails, and the sixth G goes to the failure row. Disintegration, the third row
+		// shown, is ten rows up from it.
 		files := &library.AlbumsBrowser{
 			Listing: library.PageFailedAlbums(), Total: catalog.TotalUnknown, FailFrom: library.PageFailedLoaded,
 		}
@@ -154,7 +154,8 @@ func gridBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	return r
 }
 
-// serverSortBoard builds the 120x36 sort menu board, with Navidrome listing the Albums boards' albums.
+// serverSortBoard builds the 120x36 board of the sort menu, with Navidrome listing the Albums
+// boards' albums.
 //
 // Moon Safari, the third album, is highlighted. The sort menu is open on recently added. The
 // playing album plays from the local files, so it shows no marker there.
@@ -208,7 +209,7 @@ func serverAlbumsBoard(files *library.AlbumsBrowser, keys ...[]string) boardBuil
 
 // firstPageBoard builds the board of Navidrome's first page loading.
 //
-// The source menu makes Navidrome active, and the page it asks for is still on its way.
+// The source menu makes Navidrome active, and the first page of its albums is still loading.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -230,9 +231,10 @@ func firstPageBoard(t *testing.T, board string, width, height int) *rig.Rig {
 
 // rowsLoadingBoard builds the board of Navidrome's second page loading.
 //
-// The server's pages after the first take a minute to arrive, and the TUI holds the commands that
-// wait on a timer once it has started, so the second page is still on its way. The cursor goes to row 107, past the
-// first page. It then goes back to Tomorrow’s Harvest, the third row shown.
+// The server's pages after the first take a minute to arrive. Once the TUI has started, the rig
+// leaves each command that waits on a timer waiting. The second page is still loading when the
+// board shows. The cursor goes to row 107, past the first page. It then goes back to Tomorrow’s
+// Harvest, the third row shown.
 //
 // Parameters:
 //   - t: the test of the bubble.

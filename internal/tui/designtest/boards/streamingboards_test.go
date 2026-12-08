@@ -52,8 +52,8 @@ func streamingBoards(board string) (boardBuild, bool) {
 
 // serviceSearchBoard returns the build of a streaming service's search board.
 //
-// The Playlists view lists the service. Then the search for "teardrop" lands every answer that
-// comes, and the keys are pressed. The service is the last of the sources.
+// The Playlists view lists the service. Then the search for "teardrop" delivers every answer that
+// comes to the TUI, and the keys are pressed. The service is the last of the sources.
 //
 // Parameters:
 //   - srcs: returns the sources the TUI lists.
