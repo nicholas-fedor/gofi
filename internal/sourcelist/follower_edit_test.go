@@ -25,7 +25,7 @@ func TestLineupDrop(t *testing.T) {
 		dropped string
 		// want is the keys of the sources left, in order.
 		want []string
-		// held is whether the follower held the source.
+		// held is whether the follower had the source.
 		held bool
 	}{
 		{name: "the first", dropped: "s0", want: []string{"s1", "s2", "s3"}, held: true},
@@ -101,7 +101,7 @@ func TestLineupReplace(t *testing.T) {
 }
 
 // TestLineupMarkInSearch covers putting a source in search or leaving it out, and a key the
-// follower does not hold changing nothing.
+// follower does not have, which changes nothing.
 func TestLineupMarkInSearch(t *testing.T) {
 	t.Parallel()
 
@@ -229,8 +229,8 @@ func TestLineupTakeLocalSearch(t *testing.T) {
 	assert.False(t, held.InSearch)
 }
 
-// TestNewSignIns covers the servers that need signing in to and did not before: one that needed it
-// before is left out, and with nothing listed before every server that needs it is returned.
+// TestNewSignIns covers the servers that need signing in to and did not before. One that needed
+// it before is left out. With nothing listed before, the servers that need it are returned.
 func TestNewSignIns(t *testing.T) {
 	t.Parallel()
 
@@ -284,8 +284,8 @@ func TestApplyLocalSearch(t *testing.T) {
 	assert.True(t, on[0].InSearch)
 }
 
-// TestLineupIndexOf covers where each source sits in display order, and a key the follower does not
-// hold sitting nowhere.
+// TestLineupIndexOf covers each source's position in display order, and a key the follower does
+// not have, which has no position.
 func TestLineupIndexOf(t *testing.T) {
 	t.Parallel()
 

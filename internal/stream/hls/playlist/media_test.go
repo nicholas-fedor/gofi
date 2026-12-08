@@ -124,8 +124,8 @@ func TestParseMediaRanges(t *testing.T) {
 //   - a DRM key.
 //   - playlists that break the format.
 //
-// Among those playlists are an initialization section that names no address or a range that does
-// not parse, and a second initialization section.
+// Among those playlists are ones whose initialization section has no address or a range that
+// does not parse, and ones with a second initialization section.
 func TestParseMediaRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -180,8 +180,8 @@ func TestParseMediaKeyNone(t *testing.T) {
 	assert.Len(t, parsed.Segments, 1)
 }
 
-// TestParseMediaMap covers an EXT-X-MAP tag, which names the initialization section of
-// fragmented MP4 segments:
+// TestParseMediaMap covers an EXT-X-MAP tag, which gives the address of the initialization
+// section of fragmented MP4 segments:
 //   - its address resolves against the playlist's.
 //   - its sub-range is kept.
 //   - the same section named again is no second one.

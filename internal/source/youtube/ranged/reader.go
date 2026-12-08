@@ -36,8 +36,8 @@ type Reader struct {
 	ref string
 	// pos is the next byte to read.
 	pos int64
-	// end is the byte after the last of the range being read, or -1 for a response that holds
-	// the rest of the file.
+	// end is the byte after the last of the range being read, or -1 for a response with the rest
+	// of the file.
 	end int64
 	// size is the file's size, or -1 until a response gives it.
 	size int64
@@ -51,7 +51,7 @@ type Reader struct {
 
 // Dropped connections.
 const (
-	// maxDrops is how many failed requests and reads in a row a stream survives before it fails.
+	// maxDrops is how many requests and reads that fail in a row make a stream fail.
 	maxDrops = 4
 	// dropPause is how long the stream waits after its first drop in a row before it asks again,
 	// and each later drop in a row waits as much longer.
@@ -187,7 +187,7 @@ func (r *Reader) dropped(err error) error {
 }
 
 // ended handles the end of a range's body. A range read to its last byte makes way for the next
-// one. A body that ends early is asked for again from where it stopped.
+// one. A body that ends before its range does is asked for again from where it stopped.
 //
 // Parameters:
 //   - err: the read error, [io.EOF] at the end of the body.

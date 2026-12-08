@@ -23,7 +23,7 @@ import (
 // Parameters:
 //   - t: the test.
 //   - path: the database file.
-//   - version: the schema version the backup holds.
+//   - version: the schema version of the database in the backup.
 //
 // Returns:
 //   - []string: the backup files.
@@ -56,15 +56,15 @@ func File(t *testing.T, db *store.Store) string {
 	return file
 }
 
-// Outdated creates the database at path one schema migration behind the latest, with no rows. That
-// is how the gofi before the last migration left it.
+// Outdated creates a database that is one schema migration behind the latest, with no rows, as
+// the gofi before the last migration left it.
 //
 // Parameters:
 //   - t: the test.
 //   - path: the database file, which must not exist yet.
 //
 // Returns:
-//   - int: the schema version the database holds.
+//   - int: the schema version of the database.
 func Outdated(t *testing.T, path string) int {
 	t.Helper()
 

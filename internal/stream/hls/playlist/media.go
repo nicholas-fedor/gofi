@@ -21,8 +21,7 @@ type Media struct {
 	Segments []Segment
 	// Target is the longest a segment lasts, which paces the reloads of a live playlist.
 	Target time.Duration
-	// Ended reports that the playlist holds an EXT-X-ENDLIST tag, so no segment follows the
-	// last.
+	// Ended reports that the playlist has an EXT-X-ENDLIST tag, so no segment follows the last.
 	Ended bool
 }
 
@@ -69,19 +68,19 @@ const (
 	// maxSegmentSeconds is the longest a segment or a target duration may be: a day. That is far
 	// past any real stream's seconds and short of what a duration overflows at.
 	maxSegmentSeconds = 24 * 60 * 60
-	// keyMethod is the attribute that names the encryption.
+	// keyMethod is the attribute for the encryption method.
 	keyMethod = "METHOD"
 	// keyNone is the method of segments that are not encrypted.
 	keyNone = "NONE"
-	// keyFormat is the attribute that names the key's format, which a DRM system sets.
+	// keyFormat is the attribute for the key's format, which a DRM system sets.
 	keyFormat = "KEYFORMAT"
 	// identityFormat is the key format of a key served as it is, with no DRM system.
 	identityFormat = "identity"
 	// sampleAES starts the methods that encrypt samples, which DRM systems use.
 	sampleAES = "SAMPLE-AES"
-	// keyURI is the attribute that names an initialization section's address.
+	// keyURI is the attribute for an initialization section's address.
 	keyURI = "URI"
-	// keyRange is the attribute that names an initialization section's sub-range.
+	// keyRange is the attribute for an initialization section's sub-range.
 	keyRange = "BYTERANGE"
 )
 
@@ -171,9 +170,9 @@ func (p *mediaParser) end(string) error {
 	return nil
 }
 
-// fragmented reads an EXT-X-MAP tag, which names the initialization section of fragmented MP4
-// segments, and its sub-range when it has one. A stream refuses the playlist unless it reads
-// fragmented MP4.
+// fragmented reads an EXT-X-MAP tag, which gives the address of the initialization section of
+// fragmented MP4 segments, and its sub-range when it has one. A stream refuses the playlist
+// unless it reads fragmented MP4.
 //
 // Parameters:
 //   - value: the tag's attribute list, such as URI="init.mp4".
@@ -259,8 +258,8 @@ func (p *mediaParser) inf(value string) error {
 	return nil
 }
 
-// key reads an EXT-X-KEY tag, refusing any encryption. A key that names a DRM system, through
-// a SAMPLE-AES method or a key format other than the identity one, is refused as DRM.
+// key reads an EXT-X-KEY tag, refusing any encryption. A key with a SAMPLE-AES method or a key
+// format other than the identity one is for a DRM system, and is refused as DRM.
 //
 // Parameters:
 //   - value: the tag's attribute list.
@@ -388,7 +387,7 @@ func (p *mediaParser) uri(line string) error {
 	return nil
 }
 
-// NewSegment returns a segment no tag has described yet: the whole of its resource.
+// NewSegment returns a segment before any tag describes it, which is the whole of its resource.
 //
 // Returns:
 //   - [Segment]: the segment.

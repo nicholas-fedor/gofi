@@ -19,7 +19,7 @@ import (
 )
 
 // owners names, for each table, the packages under internal that may query it. Every other
-// package reaches the table's rows through one of them.
+// package reads and writes the table's rows through one of them.
 var owners = map[string][]string{
 	"albums":           {"source/local/index", "source/local/scan/scanner"},
 	"episodes":         {"library/podcasts", "library/podcasts/private"},
@@ -47,8 +47,8 @@ var owners = map[string][]string{
 // tableName matches a table an SQL statement names, after the uppercase keyword that names it.
 var tableName = regexp.MustCompile(`\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+([a-z_]+)\b`)
 
-// TestTablesHaveOwners covers every table a migrated database holds having the packages that
-// may query it named, besides SQLite's own and the shadow tables of the full-text index.
+// TestTablesHaveOwners covers the tables of a migrated database. Each has the packages that may
+// query it listed, besides SQLite's own tables and the shadow tables of the full-text index.
 func TestTablesHaveOwners(t *testing.T) {
 	t.Parallel()
 
@@ -77,7 +77,7 @@ func TestTablesHaveOwners(t *testing.T) {
 }
 
 // TestTablesQueriedByOwners covers the production code under internal naming each table in SQL
-// only in the packages that own it, so no package reads or writes another aggregate's rows.
+// only in the packages that own it, so no package reads or writes rows that belong to another.
 func TestTablesQueriedByOwners(t *testing.T) {
 	t.Parallel()
 

@@ -46,7 +46,7 @@ func (c *testClock) advance(by time.Duration) {
 	c.at = c.at.Add(by)
 }
 
-// newTestClock returns a clock at noon UTC on 16 October 2026, when the tests' clocks start.
+// newTestClock returns a clock at noon UTC on October 16, 2026, when the tests' clocks start.
 //
 // Returns:
 //   - *testClock: the clock.
@@ -95,9 +95,9 @@ func TestURLExpiry(t *testing.T) {
 	}
 }
 
-// TestResolveCacheFresh covers hits until a margin before the URL expires, and the formats the
-// cache never keeps: one whose URL says nothing of its expiry, and one already inside the
-// margin.
+// TestResolveCacheFresh covers hits until a margin before the URL expires. It also covers two
+// formats the cache does not keep: one whose URL says nothing of its expiry, and one already
+// inside the margin.
 func TestResolveCacheFresh(t *testing.T) {
 	t.Parallel()
 

@@ -20,7 +20,7 @@ type goneWarmer struct{}
 // heldChecker says the item preview plays only a preview.
 type heldChecker struct{}
 
-// The fakes stand in for a source's warmer and its availability.
+// The fakes implement a source's warmer and its availability checker.
 var (
 	_ source.Warmer              = goneWarmer{}
 	_ source.AvailabilityChecker = heldChecker{}
@@ -73,8 +73,8 @@ func TestAvailability(t *testing.T) {
 	assert.Nil(t, listed.ArtFetcher(source.LocalKey), "a source with no fetcher fetches none")
 }
 
-// TestKeepArt covers the art of a source no list shows, such as internet radio's: kept, then
-// dropped by keeping none.
+// TestKeepArt covers the art of a source the lists leave out, such as internet radio's. It is
+// kept, then dropped by keeping none.
 func TestKeepArt(t *testing.T) {
 	t.Parallel()
 

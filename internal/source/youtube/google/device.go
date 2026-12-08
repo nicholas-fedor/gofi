@@ -35,7 +35,7 @@ const (
 	// defaultInterval is how long to wait between checks when Google does not say, as RFC 8628
 	// asks.
 	defaultInterval = 5 * time.Second
-	// defaultLife is how long a code stays valid when Google does not say.
+	// defaultLife is how long a code is valid when Google does not say.
 	defaultLife = 30 * time.Minute
 )
 
@@ -103,7 +103,7 @@ func (c *Client) waitDevice(ctx context.Context, device *deviceSignIn) (oauth.To
 	token, err := oauth.Call(ctx, c.http, service, func(ctx context.Context) (*oauth2.Token, error) {
 		return c.config.DeviceAccessToken(ctx, auth)
 	}, func(err error) error {
-		// A wait that outlives the code ends without an answer.
+		// A wait that lasts longer than the code is valid ends without an answer.
 		if _, answered := errors.AsType[*oauth2.RetrieveError](err); !answered && !time.Now().Before(device.Expires) {
 			return errCodeExpired
 		}

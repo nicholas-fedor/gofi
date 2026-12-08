@@ -14,7 +14,7 @@ import (
 )
 
 // TestAlbumOrderBy covers each supported order, either way, ending with a stable album order,
-// and the refusal naming the order it cannot list in.
+// and the refusal, which includes the name of the order it cannot list in.
 func TestAlbumOrderBy(t *testing.T) {
 	t.Parallel()
 

@@ -35,7 +35,7 @@ func newTestClient(fake *googletest.Fake) *Client {
 // too. It adds 5 seconds to every later wait, as RFC 8628 section 3.5 asks. A refusal, an
 // expired code, a refused client and a client of the Desktop type each end the wait with their
 // own error. Every request names Google's OAuth host. The clock is the fake one of a synctest
-// bubble, so the waits take no time.
+// bubble, where the waits take no time.
 func TestDeviceFlow(t *testing.T) {
 	t.Parallel()
 

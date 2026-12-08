@@ -153,9 +153,9 @@ func exec(t *testing.T, db *store.Store, statements string) {
 }
 
 // TestLiveSourcesMigration covers migrating a version 9 database:
-//   - the synced songs leave the library and the full-text index while the local ones stay
-//     findable.
-//   - the delete trigger still keeps the index current.
+//   - the synced songs leave the library and the full-text index while the local ones can still
+//     be found.
+//   - the delete trigger still removes a deleted track from the index.
 //   - the source columns of the tracks are gone.
 //   - the sources keep their IDs and details without the sync time, and no ID is given out again.
 //   - the queue is untouched.

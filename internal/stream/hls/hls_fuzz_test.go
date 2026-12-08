@@ -8,8 +8,8 @@ import (
 )
 
 // FuzzID3Title feeds arbitrary bytes to the ID3 reader, as the segments of a station's stream
-// can start with. It checks that the reader reads a title without panicking, however the frames
-// and their encodings lie.
+// can start with. It checks that the reader reads a title without panicking, even when the
+// frames and their encodings lie.
 //
 // The seed corpus holds ID3v2.3 and ID3v2.4 tags with Latin-1, UTF-16 and UTF-8 title frames,
 // an extended header and a footer.

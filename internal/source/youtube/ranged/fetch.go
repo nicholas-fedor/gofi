@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
-// next opens the next range. A request that did not reach YouTube, or whose answer did not come
-// back, counts as a drop and is asked again by the next step.
+// next opens the next range. A request that YouTube did not receive, or whose answer did not
+// come back, counts as a drop and is asked again by the next step.
 //
 // Returns:
 //   - [io.ReadCloser]: the range's body, or nil when there is none to read now.
@@ -74,7 +74,7 @@ func (r *Reader) renew() error {
 	return nil
 }
 
-// request asks once for the next range, with the URL the reader holds. The first request of an
+// request asks once for the next range, with the reader's current URL. The first request of an
 // open makes it alone. The open resolves a cached URL YouTube refuses once more. For a fresh URL,
 // it falls back to yt-dlp's download, since a URL resolved a moment ago that YouTube refuses
 // would be refused again.
@@ -165,7 +165,7 @@ func (r *Reader) take(resp *http.Response, last int64) error {
 //   - err: the request failure, or nil.
 //
 // Returns:
-//   - bool: whether the request is worth asking again.
+//   - bool: true for such a failure, which the reader counts as a drop and asks again.
 func unreached(err error) bool {
 	var urlErr *url.Error
 

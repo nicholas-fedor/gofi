@@ -53,7 +53,7 @@ const (
 	encodingUTF8
 )
 
-// id3Title returns the title an ID3v2.3 or ID3v2.4 tag gives: Artist - Title when it names
+// id3Title returns the title an ID3v2.3 or ID3v2.4 tag gives: Artist - Title when it has
 // both, or the title alone.
 //
 // Parameters:

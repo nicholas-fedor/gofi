@@ -122,7 +122,7 @@ func TestOpenReadOnlyRefuses(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// allButLast returns gofi's own migrations without the last one, as the gofi before it shipped
+// allButLast returns gofi's own migrations without the last one, as the gofi before it had
 // them.
 //
 // Parameters:

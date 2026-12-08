@@ -96,8 +96,8 @@ func OpenResponse(ctx context.Context, client *http.Client, resp *http.Response,
 }
 
 // play plays a parsed playlist: a master playlist's chosen variant, or a media playlist itself.
-// It queues the segments from the live edge, or from the segment of a playlist that ends that
-// holds [Options.Start]. Then it opens the first one, whose bytes tell the segments' format.
+// It queues the segments from the live edge or, for a playlist that ends, from the segment that
+// contains [Options.Start]. Then it opens the first one, whose bytes tell the segments' format.
 //
 // Parameters:
 //   - parsed: the playlist the stream's address gave.

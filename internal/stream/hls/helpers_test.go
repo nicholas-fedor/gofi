@@ -173,8 +173,8 @@ func textFrameV23(id string, encoding byte, value []byte) []byte {
 	return append(frame, body...)
 }
 
-// livePlaylist returns a live media playlist of count segments of target seconds each, from
-// sequence first, named seg<N>.mp3.
+// livePlaylist returns a live media playlist of a count of segments named "seg<N>.mp3", numbered
+// from a first sequence number. Each lasts a target duration in seconds.
 func livePlaylist(first, count, target int) string {
 	var b strings.Builder
 
@@ -187,8 +187,8 @@ func livePlaylist(first, count, target int) string {
 	return b.String()
 }
 
-// segmentPages returns pages for the segments seg<N>.mp3 from first to last: each an ID3 tag
-// titled Song N, then frames silent frames.
+// segmentPages returns pages for the segments "seg<N>.mp3" from a first number to a last one.
+// Each is an ID3 tag titled Song N, then a count of silent frames.
 func segmentPages(pages map[string]page, first, last, frames int) map[string]page {
 	for n := first; n <= last; n++ {
 		pages[fmt.Sprintf("/seg%d.mp3", n)] = fixed(segmentBytes(n, frames))

@@ -60,9 +60,9 @@ type PlaylistPage struct {
 const (
 	// PageSize is the most items one page of the Data API holds.
 	PageSize = 50
-	// listParts are the parts gofi asks for of playlists and their items.
+	// listParts are the parts of playlists and their items that gofi requests.
 	listParts = "snippet,contentDetails"
-	// partParam names the parts of a resource a call asks for.
+	// partParam is the query parameter that lists the parts of a resource a call requests.
 	partParam = "part"
 )
 

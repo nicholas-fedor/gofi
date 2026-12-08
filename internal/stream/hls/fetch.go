@@ -19,7 +19,7 @@ import (
 )
 
 // playlistTypes are the media types servers send HLS playlists with, in lower case. Plain M3U
-// lists of stream addresses come with some of them too, so the playlist's text decides.
+// lists of stream addresses come with some of them too, and the text alone tells the two apart.
 var playlistTypes = []string{
 	"application/vnd.apple.mpegurl", "application/x-mpegurl", "audio/mpegurl", "audio/x-mpegurl",
 }
@@ -86,7 +86,7 @@ func (s *Stream) fetchMedia(target *url.URL) (*playlist.Media, error) {
 //   - list: the media playlist.
 //
 // Returns:
-//   - error: a refusal for a stream that did not ask for fragmented MP4 or a live one,
+//   - error: a refusal for a stream opened without [Options.Fragmented] or a live one,
 //     [playlist.ErrBadPlaylist] for a section over 1 MiB, or the request failure.
 func (s *Stream) fragments(list *playlist.Media) error {
 	if list.Init == nil {
@@ -153,7 +153,7 @@ func get(
 
 	resp, err := client.Do(req)
 	if err != nil {
-		// The address can carry a token, so the failure leaves its query string out.
+		// The address can include a token. The failure leaves its query string out.
 		return nil, fmt.Errorf("request: %w", httpx.Redact(err))
 	}
 

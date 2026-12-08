@@ -45,8 +45,8 @@ func differing(t *testing.T, db *store.Store) int {
 }
 
 // TestAlbumsFollowTracks covers the albums table staying a grouping of the tracks through random
-// inserts, deletes and updates. The updates are touches, retags that keep a track in its album and
-// raise its values, and ones that lower them or move it to another album or artist.
+// inserts, deletes and updates. The updates are touches, tag changes that keep a track in its
+// album and raise its values, and ones that lower them or move it to another album or artist.
 func TestAlbumsFollowTracks(t *testing.T) {
 	t.Parallel()
 
@@ -79,15 +79,16 @@ func TestAlbumsFollowTracks(t *testing.T) {
 					AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL
 					AND ? IS NOT NULL AND ? IS NOT NULL`
 			case op < 9:
-				// Moves, lowers and raises, as a retag does.
+				// Moves, lowers and raises, as a change of tags does.
 				stmt = `UPDATE tracks SET artist = ?, album_artist = ?, album = ?, year = ?, duration_ms = ?, genre = ?,
 					mtime = ? WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
 			case op < 10 && rng.IntN(2) == 0:
-				// A touch: the change time moves on and nothing else changes.
+				// A touch moves the change time on and changes nothing else.
 				stmt = `UPDATE tracks SET mtime = mtime + 1 + 0 * (? || ? || ? || ? || ? || ? || ?)
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
 			default:
-				// A retag that keeps the track in its album: its length changes and nothing drops.
+				// A change of tags that keeps the track in its album. Its length changes and nothing
+				// drops.
 				stmt = `UPDATE tracks SET duration_ms = ?5, year = max(year, ?4), genre = max(genre, ?6),
 					mtime = mtime + ?7 + 0 * (?1 || ?2 || ?3) WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
 			}
@@ -104,8 +105,8 @@ func TestAlbumsFollowTracks(t *testing.T) {
 	assert.Zero(t, differing(t, db))
 }
 
-// TestAlbumsMigration covers migrating a version 26 database: the albums table starts out as a
-// grouping of the tracks the database held.
+// TestAlbumsMigration covers migrating a version 26 database. The albums table starts out as a
+// grouping of the tracks that were in the database.
 func TestAlbumsMigration(t *testing.T) {
 	t.Parallel()
 

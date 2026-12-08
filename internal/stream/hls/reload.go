@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
-// queue takes in a loaded playlist: its target duration, whether it ends, and the segments it
-// holds from index from on that come after the last one queued.
+// queue takes in a loaded playlist: its target duration, whether it ends, and its segments, from
+// an index on, that come after the last one queued.
 //
 // Parameters:
 //   - list: the playlist.

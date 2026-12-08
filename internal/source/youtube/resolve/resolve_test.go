@@ -75,7 +75,7 @@ func newTestResolver(yt *ytdlptest.Fake, cookies bool) *Resolver {
 	return New(yt.Runner(), args, trustsMedia)
 }
 
-// withCookies reports whether a run carries the cookie pair.
+// withCookies reports whether a run's arguments include the cookie pair.
 //
 // Parameters:
 //   - run: the run's arguments.
@@ -159,7 +159,7 @@ func TestResolveBotCheck(t *testing.T) {
 }
 
 // TestUnavailableVideos covers the videos YouTube reports unavailable. A removed one on a
-// source with cookies runs no resolve with them and is marked. So warming it again runs no
+// source with cookies runs no resolve with them and is marked. Warming it again then runs no
 // yt-dlp. A private one the account cannot see either is marked after both resolves.
 func TestUnavailableVideos(t *testing.T) {
 	t.Parallel()
@@ -214,7 +214,7 @@ func TestSignInIsNotUnavailable(t *testing.T) {
 }
 
 // TestCookieNeedKeptOnSuccess covers a video whose resolve with cookies fails too. It keeps no
-// need for the cookies, so its next resolve tries without them first again.
+// need for the cookies. Its next resolve tries without them first again.
 func TestCookieNeedKeptOnSuccess(t *testing.T) {
 	t.Parallel()
 

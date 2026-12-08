@@ -79,7 +79,7 @@ func (r *Resolver) Unavailable(ref string) bool {
 // Warm resolves a video into the cache, so an open of it soon after runs no yt-dlp. A warm of a
 // video that is fresh in the cache, or already resolving, waits for that one rather than
 // running another. At most two warms resolve at once. A video YouTube reports unavailable is
-// marked as [Resolver.Unavailable] says, and nothing else of a failed warm stays. It plays
+// marked as [Resolver.Unavailable] says. A failed warm keeps that mark alone. The warm plays
 // nothing.
 //
 // Parameters:

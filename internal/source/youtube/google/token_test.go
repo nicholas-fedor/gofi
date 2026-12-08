@@ -16,8 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin/oauth"
 )
 
-// refreshOnly returns a token that holds the fake's refresh token alone, as a stored sign-in
-// does.
+// refreshOnly returns a token with the fake's refresh token alone, as a stored sign-in has.
 //
 // Returns:
 //   - *oauth.Token: the token.
@@ -27,7 +26,7 @@ func refreshOnly() *oauth.Token {
 
 // TestSessionRenews covers the access token. The first call renews it from the refresh token,
 // and later calls reuse it. Calls that the API refuses together renew it once. The renewal ahead
-// of the token's expiry is the oauth package's.
+// of the token's expiry is the work of [oauth.Session].
 func TestSessionRenews(t *testing.T) {
 	t.Parallel()
 
@@ -86,8 +85,8 @@ func TestSessionSignedOut(t *testing.T) {
 	require.ErrorIs(t, err, ErrSignedOut)
 }
 
-// TestRefreshKeepsToken covers a renewal. Google gives no refresh token with it, so the one
-// held stays.
+// TestRefreshKeepsToken covers a renewal that Google gives no refresh token with. The token
+// returned has the refresh token the renewal used.
 func TestRefreshKeepsToken(t *testing.T) {
 	t.Parallel()
 

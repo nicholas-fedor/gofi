@@ -15,8 +15,8 @@ import (
 )
 
 // TestLoginOf covers reading every way back from what an account records, with its summary and
-// its details. The single ways, as accounts have always recorded them, read unchanged. Cookies
-// and a Google account together read in either order.
+// its details. A way recorded alone reads as that way. Cookies and a Google account together
+// read in either order.
 func TestLoginOf(t *testing.T) {
 	t.Parallel()
 

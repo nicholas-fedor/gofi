@@ -69,7 +69,7 @@ func (s *Store) apply(ctx context.Context, steps []migration) error {
 // compact rewrites the database with VACUUM when at least a quarter of its pages are free, such as
 // after a migration deleted most of its rows. Then it checkpoints the log so the file shrinks at
 // once. It runs on the writer outside any transaction, before the read pool opens. The backup a
-// migration takes still holds the rows it deleted.
+// migration takes still has the rows it deleted.
 //
 // Parameters:
 //   - ctx: bounds the checks and the rewrite.
@@ -211,16 +211,16 @@ func schemaVersion(ctx context.Context, db *sql.DB) (int, error) {
 //   - total: every page, free or not, from PRAGMA page_count.
 //
 // Returns:
-//   - bool: whether the database is worth compacting.
+//   - bool: true for a database with pages, a quarter or more of them free.
 func mostlyFree(free, total int64) bool {
 	return total > 0 && free*compactShare >= total
 }
 
 // Rewrite rebuilds the database file with VACUUM. Then it checkpoints the write-ahead log and
-// truncates it. So the bytes of rows that earlier writes deleted or overwrote are gone from the
+// truncates it. That removes the bytes of rows that earlier writes deleted or overwrote from the
 // free space of the file and from its log. Run after a write that removes something private, such
 // as a credential, it leaves only the rows there are. It runs on the writer outside any
-// transaction. A reader that holds a snapshot keeps the log from being truncated until the reader
+// transaction. A reader with an open snapshot stops the log from being truncated until the reader
 // ends. The backups taken before migrations keep what they held.
 //
 // Parameters:

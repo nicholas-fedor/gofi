@@ -14,7 +14,7 @@ import (
 )
 
 // TestChannel covers the account's channel: its name and its liked videos, and an account with
-// no channel, which has neither. Every call names the Data API's host.
+// no channel, which has neither. Every call is sent to the Data API's host.
 func TestChannel(t *testing.T) {
 	t.Parallel()
 

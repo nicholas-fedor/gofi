@@ -17,7 +17,8 @@ import (
 )
 
 // trackFormatVersion returns the schema version of the migration that adds the track format
-// columns, read from its file name. So the test follows the migration wherever it is numbered.
+// columns, read from its file name. Reading the name lets the test follow the migration wherever
+// it is numbered.
 //
 // Parameters:
 //   - t: the test.
@@ -43,8 +44,8 @@ func trackFormatVersion(t *testing.T) int {
 // track format migration:
 //   - the old database is backed up.
 //   - the tracks gain the format columns after their own.
-//   - the tracks indexed before read with no format and as not probed, so the next scan probes
-//     them.
+//   - the tracks indexed before read with no format and as not probed, which makes the next scan
+//     probe them.
 //   - the full-text index still follows tag changes, from updates and upserts alike, while its
 //     update trigger leaves format changes alone.
 func TestTrackFormatMigration(t *testing.T) {

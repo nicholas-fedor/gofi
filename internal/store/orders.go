@@ -39,11 +39,11 @@ const (
 // The ORDER BY terms of the track orders, over a table of tracks aliased t with the columns
 // artist, album, title, disc_no, track_no, duration_ms, mtime and path. Each ends with the path, so
 // every page of a listing is stable. Names compare ignoring ASCII case, and then exactly. A track
-// missing what an order sorts by comes after every track that has it, whichever way the order runs.
+// missing what an order sorts by comes after the tracks that have it, whichever way the order runs.
 const (
 	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
 	// album, with the tracks without an artist last. Disc and track number follow, so the tracks of
-	// an artist's album stay in their order. The tracks_listing index holds the same terms.
+	// an artist's album stay in their order. The tracks_listing index has the same terms.
 	trackOrder = "t.artist = '', t.artist COLLATE NOCASE, t.artist, t.album COLLATE NOCASE, t.album, t.disc_no, " +
 		"t.track_no, t.path"
 	// trackArtistReversed sorts tracks by their own artist from Z to A, each artist's albums and
@@ -70,8 +70,8 @@ const (
 
 // The ORDER BY terms of the album orders, over a table of albums aliased a with the columns who,
 // album, year, genre, tracks, duration_ms and added. Each ends with the artist order below, so
-// every page of a listing is stable. Names compare ignoring ASCII case, and
-// then exactly. An album missing what an order sorts by comes after every album that has it.
+// every page of a listing is stable. Names compare ignoring ASCII case, and then exactly. An album
+// missing what an order sorts by comes after the albums that have it.
 const (
 	// artistOrder lists the albums by artist and then title, the albums without an artist last.
 	artistOrder = "a.who = '', a.who COLLATE NOCASE, a.album COLLATE NOCASE, a.who, a.album"
@@ -80,8 +80,8 @@ const (
 	// nameOrder lists the albums by title, the albums without a title last.
 	nameOrder = "a.album = '', a.album COLLATE NOCASE, a.album, " + artistOrder
 	// yearOrder lists the albums by the latest year of their tracks, which is the year an album
-	// carries. It lists the oldest first and then by title. Albums without a year have year 0,
-	// and come last.
+	// has. It lists the oldest first and then by title. Albums without a year have year 0, and
+	// come last.
 	yearOrder = "a.year = 0, a.year, " + nameOrder
 	// genreOrder lists the albums by genre from A to Z, each genre's albums by artist and title,
 	// the albums without a genre last.

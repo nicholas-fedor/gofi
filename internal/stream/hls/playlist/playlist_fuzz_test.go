@@ -62,7 +62,7 @@ func FuzzParsePlaylist(f *testing.F) {
 	})
 }
 
-// checkMedia fails the test for a media playlist the parser should not let through.
+// checkMedia fails the test for a media playlist the parser should have refused.
 //
 // Parameters:
 //   - t: the test.

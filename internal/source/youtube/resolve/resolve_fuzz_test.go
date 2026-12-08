@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// maxFuzzOutput is the largest yt-dlp output the fuzz target reads, which holds every seed and
-// keeps each run fast.
+// maxFuzzOutput is the largest yt-dlp output the fuzz target reads. It is larger than every seed
+// and small enough for a fast run.
 const maxFuzzOutput = 1 << 16
 
 // FuzzResolveOutput feeds arbitrary bytes to the reading of a resolve's output, as the media
@@ -21,7 +21,7 @@ const maxFuzzOutput = 1 << 16
 // cookies in the video, in the format or in its headers.
 //
 // The seed corpus holds resolves of the test video with a plain format and with one whose
-// headers and fields carry cookies, a resolve with no video ID, and output with lines before
+// headers and fields include cookies, a resolve with no video ID, and output with lines before
 // the JSON.
 func FuzzResolveOutput(f *testing.F) {
 	video := `{"id":"dQw4w9WgXcQ","title":"Never Gonna","extractor":"youtube","live_status":"not_live",` +
@@ -66,7 +66,7 @@ func FuzzResolveOutput(f *testing.F) {
 }
 
 // checkInfo fails the test for download info that is not one JSON object holding a video ID and
-// the format as its only one, or that carries cookies in the video, the format or its headers.
+// the format as its only one, or that has cookies in the video, the format or its headers.
 //
 // Parameters:
 //   - t: the test.

@@ -19,8 +19,8 @@ import (
 // before the gain migration:
 //   - the old database is backed up.
 //   - the tracks gain the gain columns after their own.
-//   - the tracks indexed before read with no gain data and with their loudness tags not read, so
-//     the next scan reads them.
+//   - the tracks indexed before read with no gain data and with their loudness tags not read,
+//     which makes the next scan read them.
 //   - the queue gains its gain columns with NULL for the entry queued before.
 //   - recording gain data leaves the full-text index alone.
 func TestTrackGainMigration(t *testing.T) {

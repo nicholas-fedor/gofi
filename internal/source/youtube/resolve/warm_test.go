@@ -98,7 +98,7 @@ func TestWarmMerges(t *testing.T) {
 }
 
 // TestWarmCanceled covers a warm canceled while it resolves. It keeps nothing, and an open that
-// waited on it resolves itself.
+// waited on it runs a resolve of its own.
 func TestWarmCanceled(t *testing.T) {
 	t.Parallel()
 

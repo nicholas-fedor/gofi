@@ -23,7 +23,8 @@ import (
 //   - the sources stay as they were.
 //   - the old database is backed up first.
 //
-// The version comes from the migration's file name, so the test follows it when it is renumbered.
+// The version comes from the migration's file name, which lets the test follow the migration when
+// it is renumbered.
 func TestScrobbleQueueMigration(t *testing.T) {
 	t.Parallel()
 

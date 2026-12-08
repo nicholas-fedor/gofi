@@ -65,7 +65,7 @@ const (
 	codeInvalidClient = "invalid_client"
 	// codeInvalidGrant is a device code or a refresh token Google no longer accepts.
 	codeInvalidGrant = "invalid_grant"
-	// messageLimit is the most runes of Google's description an error carries.
+	// messageLimit is the most runes of Google's description that an error includes.
 	messageLimit = 200
 )
 
@@ -105,7 +105,8 @@ var (
 	errBadResponse = errors.New("the answer from Google is not one gofi reads")
 	// errUnauthorized is an access token the YouTube Data API refuses, which a new one fixes.
 	errUnauthorized = errors.New("the access token was refused")
-	// reasonErrors are the errors the API's reasons give, the first that matches winning:
+	// reasonErrors are the errors the API's reasons give. An answer gets the error of the first
+	// entry that matches one of its reasons. The entries are for:
 	//   - a project without the API enabled.
 	//   - a project over its quota.
 	//   - a token without the scope.
@@ -170,8 +171,8 @@ func oauthAnswer(answer *oauth2.RetrieveError) *oauthError {
 //
 // Returns:
 //   - error: a failure for a sign-in the user denied, a failure for an expired code, a refusal of
-//     the OAuth client, grant, or an error carrying Google's answer for an error answer, or a
-//     failure for an answer gofi cannot read.
+//     the OAuth client, the error passed in for invalid_grant, an error with Google's answer for
+//     any other error answer, or a failure for an answer gofi cannot read.
 func oauthFailure(err, grant error) error {
 	answer, ok := errors.AsType[*oauth2.RetrieveError](err)
 	if !ok {

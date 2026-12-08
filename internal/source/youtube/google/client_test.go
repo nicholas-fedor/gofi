@@ -20,7 +20,7 @@ import (
 )
 
 // failingTransport fails every request, which the HTTP client reports as a [*url.Error] that
-// names the request's full URL.
+// includes the request's full URL.
 type failingTransport struct{}
 
 // errUnreachable is what failingTransport fails with.
@@ -31,8 +31,8 @@ func (failingTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errUnreachable
 }
 
-// TestRequestFailuresRedacted covers requests that fail on the way: the error names neither the
-// query string nor any credential the request carried.
+// TestRequestFailuresRedacted covers requests that fail on the way. The error leaves out the
+// query string and each credential the request had.
 func TestRequestFailuresRedacted(t *testing.T) {
 	t.Parallel()
 
@@ -109,8 +109,8 @@ func TestBadAnswers(t *testing.T) {
 	})
 }
 
-// TestAddresses covers a client reaching Google itself, and a server at a base URL with Google's
-// paths.
+// TestAddresses covers the addresses of Google itself, and those of a server at a base URL with
+// Google's paths.
 func TestAddresses(t *testing.T) {
 	t.Parallel()
 
@@ -125,7 +125,7 @@ func TestAddresses(t *testing.T) {
 	assert.Equal(t, "http://127.0.0.1:9/youtube/v3", api)
 }
 
-// assertClean checks that an error holds none of the fake's credentials or codes.
+// assertClean checks that an error's text includes none of the fake's credentials or codes.
 //
 // Parameters:
 //   - t: the test.

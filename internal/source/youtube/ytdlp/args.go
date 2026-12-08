@@ -14,7 +14,7 @@ import (
 // The link or search term comes last, after "--", so it never reads as an option. The browser
 // and profile of a source that reads the user's browser cookies pass as one fixed
 // --cookies-from-browser pair before it. The cookies themselves never pass through gofi. The
-// zero Args reads YouTube as an anonymous viewer.
+// zero value reads YouTube as an anonymous viewer.
 type Args struct {
 	// cookies is the --cookies-from-browser pair, or nil for a source that reads YouTube as an
 	// anonymous viewer.
@@ -30,8 +30,8 @@ const (
 	// then any audio-only format, such as a live stream's HLS, then the best format of all.
 	AudioFormat = "bestaudio[protocol=https]/bestaudio[protocol=http]/bestaudio/best"
 	// mediaTemplate prints the chosen format, with its media URL, its manifest or fragments and
-	// its request headers, and the video's details a download from them needs. It names every
-	// field it prints, so the cookies yt-dlp keeps with a format never reach gofi.
+	// its request headers, and the video's details a download from them needs. It lists each
+	// field it prints, which leaves out the cookies yt-dlp keeps with a format.
 	mediaTemplate = `{"video":%(.{id,title,extractor,extractor_key,webpage_url,is_live,live_status})j,` +
 		`"format":%(.{format_id,url,manifest_url,fragment_base_url,fragments,ext,acodec,vcodec,container,` +
 		`protocol,filesize,duration,http_headers,downloader_options})j}`
@@ -101,9 +101,9 @@ func (a Args) Pipe(page, format string) []string {
 
 // PipeInfo returns the run that downloads a video's audio to yt-dlp's output from the info a
 // resolve printed. yt-dlp reads the info on its input, so it skips extracting the video again.
-// The run names no link. yt-dlp takes the video from the info, and extracts it again from the
-// info's watch page only when the download from the info fails. --abort-on-error makes a refused
-// download such a failure, since yt-dlp otherwise only reports it and ends.
+// The arguments include no link. yt-dlp takes the video from the info, and extracts it again from
+// the info's watch page only when the download from the info fails. --abort-on-error makes a
+// refused download such a failure, since yt-dlp otherwise only reports it and ends.
 //
 // Parameters:
 //   - format: the format ID, or [AudioFormat].
@@ -187,9 +187,10 @@ func (a Args) Video(page string) []string {
 	return slices.Concat(a.base(), []string{"--no-playlist", "--print", videoTemplate, "--", page})
 }
 
-// base returns the options every run that reaches YouTube starts with, then the cookie pair of a
-// source that reads the user's browser cookies. yt-dlp reads neither the user's configuration
-// nor the plugins in its plugin folders, which run as code inside it.
+// base returns the options every run that contacts YouTube starts with, then the cookie pair of
+// a source that reads the user's browser cookies. The options stop yt-dlp from reading the
+// user's configuration and from loading the plugins in its plugin folders, which run as code
+// inside it.
 //
 // Returns:
 //   - []string: the options, in a new slice.

@@ -40,7 +40,7 @@ var ErrRefused = errors.New("YouTube refused the stream")
 // Parameters:
 //   - client: the HTTP client, pinned to the hosts the source trusts.
 //   - resolver: the source's resolver.
-//   - idle: how long one read may wait before its range is asked for again, usually
+//   - idle: how long one read may wait before its range is asked for again. A source passes
 //     [readahead.StreamIdle].
 //
 // Returns:

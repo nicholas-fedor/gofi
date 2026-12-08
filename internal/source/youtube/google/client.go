@@ -28,7 +28,7 @@ type Client struct {
 	api string
 }
 
-// Google's addresses, and the scope gofi asks for.
+// Google's addresses, and the scope gofi requests.
 const (
 	// deviceURL starts a device sign-in.
 	deviceURL = "https://oauth2.googleapis.com/device/code"
@@ -38,7 +38,7 @@ const (
 	apiURL = "https://www.googleapis.com/youtube/v3"
 	// scope is the only scope gofi asks for: a read-only view of the account's YouTube.
 	scope = "https://www.googleapis.com/auth/youtube.readonly"
-	// bodyLimit is the most of an API answer gofi reads.
+	// bodyLimit is the most bytes gofi reads of an answer from the API.
 	bodyLimit = 4 << 20
 	// service is what errors call Google.
 	service = "Google"
@@ -48,7 +48,7 @@ const (
 //
 // Parameters:
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because its requests
-//     carry the client secret and the tokens.
+//     include the client secret and the tokens.
 //   - base: the base URL of a server with Google's paths, such as the end-to-end tests' fake, or
 //     "" for Google.
 //   - id: the OAuth client ID.
@@ -103,7 +103,7 @@ func (c *Client) do(req *http.Request) (int, []byte, error) {
 //   - ctx: bounds the call.
 //   - access: the access token, which travels in the Authorization header alone.
 //   - resource: the resource, such as playlists.
-//   - query: the query, which carries no credential.
+//   - query: the query, which includes no credential.
 //   - into: what a successful answer decodes into.
 //
 // Returns:
@@ -135,8 +135,8 @@ func (c *Client) getAPI(ctx context.Context, access secrets.Secret, resource str
 	return decode(body, into)
 }
 
-// addresses returns the addresses a client reaches: Google's own, or those of the server at
-// base with Google's paths, such as the end-to-end tests' fake.
+// addresses returns the addresses a client sends its requests to. They are Google's own, or
+// those of a server with Google's paths, such as the end-to-end tests' fake.
 //
 // Parameters:
 //   - base: the server's base URL, or "" for Google.

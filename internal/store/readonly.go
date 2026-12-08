@@ -13,13 +13,13 @@ import (
 	"path/filepath"
 )
 
-// emptyDSN names a private database in memory. Every connection to it opens a database of its
-// own, so the store keeps exactly one connection open.
+// emptyDSN names a private database in memory. Because every connection to it opens a database
+// of its own, the store keeps exactly one connection open.
 const emptyDSN = "file::memory:?_foreign_keys=1"
 
 var (
 	// ErrNoDatabase is returned by [OpenReadOnly] for a database that does not exist yet, or
-	// holds no schema, as before gofi first opened it.
+	// has no schema, as before gofi first opened it.
 	ErrNoDatabase = errors.New("no database yet")
 	// ErrReadOnly is returned by the writes of a store opened with [OpenReadOnly].
 	ErrReadOnly = errors.New("database is open read-only")
@@ -28,10 +28,10 @@ var (
 	ErrSchemaOutdated = errors.New("database needs migrating")
 )
 
-// OpenReadOnly opens the database at path for reading only, such as for a command that reads the
-// settings while no gofi owns the data directory. It takes no lock and runs no migration. It
-// creates nothing, so it never stands in the way of a gofi that starts meanwhile. Writes through
-// the store fail with [ErrReadOnly].
+// OpenReadOnly opens the database at a path for reading only, such as for a command that reads
+// the settings while no gofi runs on the data directory. It takes no lock and runs no migration.
+// It creates nothing, so it never obstructs a gofi that starts meanwhile. Writes through the
+// store fail with [ErrReadOnly].
 //
 // Parameters:
 //   - ctx: bounds reading the schema version.
@@ -142,7 +142,7 @@ func OpenEmpty(ctx context.Context) (*Store, error) {
 		return nil, fmt.Errorf("open empty database: %w", err)
 	}
 
-	// The database lives as long as its one connection, which stays open and idle between reads.
+	// The database lasts as long as its one connection, which is kept open and idle between reads.
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 	db.SetConnMaxIdleTime(0)

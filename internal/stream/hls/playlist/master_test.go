@@ -87,9 +87,9 @@ func TestParseMasterRefuses(t *testing.T) {
 }
 
 // TestChoose covers picking a variant:
-//   - the audio-only variant with the highest bandwidth beats the others.
-//   - a variant of unknown codecs beats one with video.
-//   - the lowest of the variants with video wins when only they are left.
+//   - the audio-only variant with the highest bandwidth is picked over the others.
+//   - a variant of unknown codecs is picked over one with video.
+//   - the lowest of the variants with video is picked when only they are left.
 //   - a video variant's own audio rendition plays instead of it when it has one.
 func TestChoose(t *testing.T) {
 	t.Parallel()

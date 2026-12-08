@@ -48,7 +48,7 @@ func argCases(a Args) []argCase {
 	}
 }
 
-// TestArgs covers every argument list that reaches YouTube:
+// TestArgs covers the argument lists of the runs that contact YouTube:
 //   - the user's configuration and plugins are ignored.
 //   - every runtime is enabled.
 //   - the link or search term comes last, after "--", so a query that starts with a dash never
@@ -76,9 +76,9 @@ func TestArgs(t *testing.T) {
 	}
 }
 
-// TestCookieArgs covers a source that reads the user's browser cookies. Every argument list
-// that reaches YouTube carries --cookies-from-browser once, before "--". The browser and profile
-// pass as one argument, and no list names a cookie file.
+// TestCookieArgs covers a source that reads the user's browser cookies. Each argument list of a
+// run that contacts YouTube has --cookies-from-browser once, before "--". The browser and
+// profile pass as one argument, and the lists leave out the option for a cookie file.
 func TestCookieArgs(t *testing.T) {
 	t.Parallel()
 
@@ -121,13 +121,13 @@ func TestResolveArgs(t *testing.T) {
 	assert.Contains(t, info, "--abort-on-error", "a refused download extracts the video again")
 }
 
-// assertCookies checks that a run's arguments carry the cookie option once, before "--", with
-// spec as its one value. They name no cookie file.
+// assertCookies checks that a run's arguments have the cookie option once, before "--", with
+// the browser and profile as its one value. They leave out the option for a cookie file.
 //
 // Parameters:
 //   - t: the test.
 //   - args: the run's arguments.
-//   - spec: the browser and profile, such as firefox.
+//   - spec: the browser and profile, such as "firefox".
 func assertCookies(t *testing.T, args []string, spec string) {
 	t.Helper()
 

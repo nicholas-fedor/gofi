@@ -21,7 +21,7 @@ import (
 var errAbort = errors.New("abort")
 
 // TestOpenCreatesDatabaseAtExactPath covers Open on a path that needs URI escaping:
-//   - the file lands at the literal path.
+//   - the file is created at the literal path.
 //   - the folder gets mode 0700.
 //   - the writer runs in WAL mode with foreign keys and NORMAL sync.
 //   - every embedded migration is applied.

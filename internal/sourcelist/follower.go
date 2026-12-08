@@ -18,18 +18,18 @@ import (
 // learns:
 //   - each source's status from the calls made for it.
 //   - the counts its listings told.
-//   - whether a search of every source asks the music folders, which search.local decides.
+//   - whether a search of every source includes the music folders, which search.local decides.
 //
-// Each frontend keeps its own Follower and takes each listing when its own loop gets to it, so
-// a status it learns shows in the same update. A Follower holds no lock, so only one goroutine,
-// such as the TUI's update loop, may use it.
+// Each frontend has a Follower of its own and takes each listing when its loop gets to it. A
+// status the frontend learns then shows in the same update. A Follower has no lock, so only one
+// goroutine, such as the TUI's update loop, may use it.
 type Follower struct {
 	// counts holds how many albums, artists, tracks and playlists each source lists, by key and
 	// kind, once a listing of that kind has told.
 	counts map[sourceCount]int
 	// builds counts the registry's puts of each source the follower took a listing of, by key.
 	builds map[string]uint64
-	// art fetches the covers of the sources no list shows, such as internet radio's, by key.
+	// art fetches the covers of the sources the lists leave out, such as internet radio's, by key.
 	art map[string]source.ArtFetcher
 	// own is gofi's own playlists, which the Playlists view lists first, or nil without them. It
 	// is no source of the sidebar, the search or the views that list albums.
@@ -74,7 +74,7 @@ func (f *Follower) All() []source.Connection {
 }
 
 // ArtFetcher returns what fetches the covers of the source with a key: a listed source's, or
-// the one [Follower.KeepArt] keeps for a source no list shows.
+// the one [Follower.KeepArt] keeps for a source the lists leave out.
 //
 // Parameters:
 //   - key: the source's key.
@@ -125,7 +125,7 @@ func (f *Follower) Availability(key, ref string) catalog.Availability {
 //
 // Returns:
 //   - source.Connection: the source.
-//   - bool: false when the follower holds no source with key.
+//   - bool: false when the follower has no source with that key.
 func (f *Follower) ByKey(key string) (source.Connection, bool) {
 	index := f.IndexOf(key)
 	if index < 0 {
@@ -141,7 +141,7 @@ func (f *Follower) ByKey(key string) (source.Connection, bool) {
 //   - key: the key of the source. A key the follower does not hold changes nothing.
 //
 // Returns:
-//   - bool: whether the follower held the source.
+//   - bool: whether the follower had the source.
 func (f *Follower) Drop(key string) bool {
 	index := f.IndexOf(key)
 	if index < 0 {
@@ -160,13 +160,13 @@ func (f *Follower) Drop(key string) bool {
 //   - key: the key of the source.
 //
 // Returns:
-//   - int: the position, or -1 when the follower holds no source with key.
+//   - int: the position, or -1 when the follower has no source with that key.
 func (f *Follower) IndexOf(key string) int {
 	return slices.IndexFunc(f.list, func(src source.Connection) bool { return src.Key == key })
 }
 
-// KeepArt keeps what fetches the covers of a source no list shows, such as internet radio, whose
-// stations name their art.
+// KeepArt keeps what fetches the covers of a source the lists leave out, such as internet radio,
+// whose stations give their art.
 //
 // Parameters:
 //   - key: the source's key.
@@ -181,7 +181,7 @@ func (f *Follower) KeepArt(key string, art source.ArtFetcher) {
 	f.art[key] = art
 }
 
-// MarkInSearch records whether a search of every source asks the source with key.
+// MarkInSearch records whether a search of every source includes the source with a key.
 //
 // Parameters:
 //   - key: the key of the source. A key the follower does not hold changes nothing.
@@ -227,7 +227,7 @@ func (f *Follower) NewSignIns(before []Choice) []source.Connection {
 //   - src: the server. A key the follower does not hold changes nothing.
 //
 // Returns:
-//   - bool: whether the follower held the server.
+//   - bool: whether the follower had the server.
 func (f *Follower) Replace(src *source.Connection) bool {
 	index := f.IndexOf(src.Key)
 	if index < 0 {
@@ -355,12 +355,12 @@ func (f *Follower) place(src *source.Connection) int {
 	return len(f.list)
 }
 
-// ApplyLocalSearch puts the music folders in search or leaves them out of it in listed, as the
-// search.local setting says. The servers keep their own place in search.
+// ApplyLocalSearch puts the music folders in search or leaves them out of it, in a list of
+// sources, as the search.local setting says. Each server's place in search is unchanged.
 //
 // Parameters:
 //   - listed: the sources, which change in place.
-//   - on: whether a search of every source asks the music folders.
+//   - on: whether a search of every source includes the music folders.
 func ApplyLocalSearch(listed []source.Connection, on bool) {
 	for i := range listed {
 		if listed[i].Key == source.LocalKey {

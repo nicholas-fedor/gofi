@@ -93,8 +93,8 @@ func testMedia(server *youtubetest.Media, data []byte, sig string) *resolve.Audi
 }
 
 // TestRangedReader covers reading a file in ranges. Every byte comes back, in ranges of the
-// chunk size one after another. Each range carries the format's headers, and the end is a bare
-// io.EOF.
+// chunk size one after another. Each range's request has the format's headers, and the end is a
+// bare io.EOF.
 func TestRangedReader(t *testing.T) {
 	t.Parallel()
 

@@ -40,7 +40,7 @@ type (
 	channelItem struct {
 		// Snippet holds its name.
 		Snippet channelSnippet `json:"snippet"`
-		// ContentDetails holds its own playlists.
+		// ContentDetails contains the channel's own playlists.
 		ContentDetails channelDetails `json:"contentDetails"`
 	}
 

@@ -35,8 +35,8 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// TestRunnerOutput covers a run's output. What yt-dlp prints comes back whole, and the
-// arguments reach it as given. A failed run gives an error with yt-dlp's last error line and
+// TestRunnerOutput covers a run's output. What yt-dlp prints comes back whole, and yt-dlp
+// receives the arguments as given. A failed run gives an error with yt-dlp's last error line and
 // the kind of failure it names. The line's links are cut to their hosts.
 func TestRunnerOutput(t *testing.T) {
 	t.Parallel()
@@ -101,8 +101,8 @@ func TestRunnerOutput(t *testing.T) {
 	}
 }
 
-// TestRunnerLimits covers a run that prints more than gofi reads, which is killed, and one that
-// outlives its context, which is killed and reports the context's end.
+// TestRunnerLimits covers a run that prints more than gofi reads, which is killed, and one
+// still running when its context ends, which is killed and reports the context's end.
 func TestRunnerLimits(t *testing.T) {
 	t.Parallel()
 
@@ -240,7 +240,7 @@ func TestPipe(t *testing.T) {
 	})
 }
 
-// errNotOnPath is what the tests' lookups return for a program they do not hold.
+// errNotOnPath is what the tests' lookups return for a program they do not list.
 var errNotOnPath = errors.New("not on the PATH")
 
 // lookIn returns a lookup that finds only the programs named, under /fake.
@@ -301,8 +301,8 @@ func TestProbe(t *testing.T) {
 	assert.Len(t, yt.Runs(t), 5, "yt-dlp twice and three runtimes once each, QuickJS never")
 }
 
-// TestProbeMissing covers a PATH without yt-dlp or any runtime, and a runtime whose --version
-// prints nothing gofi reads.
+// TestProbeMissing covers a PATH without yt-dlp or any runtime, and a runtime whose version
+// output is not one gofi reads.
 func TestProbeMissing(t *testing.T) {
 	t.Parallel()
 

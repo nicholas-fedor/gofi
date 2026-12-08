@@ -90,8 +90,8 @@ func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 		return nil, fmt.Errorf("open writer: %w", err)
 	}
 
-	// SQLite allows one writer. A single connection serializes writes in Go instead of
-	// returning busy errors.
+	// SQLite allows one writer. Limiting the writer to one connection serializes writes in Go
+	// instead of returning busy errors.
 	writer.SetMaxOpenConns(1)
 
 	opened := &Store{writer: writer, reader: nil, tightened: tightened, path: abs}
@@ -110,8 +110,8 @@ func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 		return nil, err
 	}
 
-	// The read pool opens after migration and compaction, so it never sees a half-migrated
-	// schema and never holds a read that would stall the rewrite.
+	// The read pool opens after migration and compaction. It then reads only the migrated
+	// schema, and has no read open that would stall the rewrite.
 	reader, err := sql.Open("sqlite", dsn(abs, readerParams))
 	if err != nil {
 		_ = writer.Close()
@@ -126,8 +126,8 @@ func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 	return opened, nil
 }
 
-// Backup writes a consistent copy of the database to dest, readable by the owner only. The file
-// dest must not exist yet. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
+// Backup writes a consistent copy of the database to a file, readable by the owner only. The
+// file must not exist yet. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
 func (s *Store) Backup(ctx context.Context, dest string) error {
 	if s.writer == nil {
 		return ErrReadOnly
@@ -180,7 +180,7 @@ func (s *Store) View(ctx context.Context, read func(tx *sql.Tx) error) error {
 		return fmt.Errorf("begin read: %w", err)
 	}
 
-	// A read changes nothing, so its transaction ends either way without a commit.
+	// A read changes nothing. Its transaction ends without a commit whether the read failed or not.
 	return errors.Join(read(tx), rollback(tx))
 }
 
@@ -230,7 +230,7 @@ func dsn(path, params string) string {
 	return uri.String()
 }
 
-// rollback rolls tx back, ignoring a transaction that already ended.
+// rollback rolls a transaction back, ignoring one that already ended.
 func rollback(tx *sql.Tx) error {
 	err := tx.Rollback()
 	if err != nil && !errors.Is(err, sql.ErrTxDone) {

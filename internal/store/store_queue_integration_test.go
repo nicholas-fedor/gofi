@@ -76,8 +76,8 @@ func TestQueueAlbumRefMigration(t *testing.T) {
 	assert.Equal(t, []string{"", "al-42"}, refs, "an entry queued before the migration has no album ref")
 }
 
-// TestQueueTrackNumberMigration covers migrating a database at the version before the queue learns
-// where its entries sit on their albums:
+// TestQueueTrackNumberMigration covers migrating a database at the version before the queue
+// records where its entries are on their albums:
 //   - the old database is backed up.
 //   - the queue gains the disc, track_number and track_count columns after its own.
 //   - an entry queued before reads with none of them known.

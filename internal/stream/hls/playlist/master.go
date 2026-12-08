@@ -53,27 +53,27 @@ type Choice struct {
 	Bandwidth int64
 }
 
-// Variant classes, from the least to the most wanted.
+// Variant classes, from the one chosen last to the one chosen first.
 const (
-	// classVideo is a variant that carries video as well as audio.
+	// classVideo is a variant with video as well as audio.
 	classVideo = iota
 	// classUnknown is a variant whose codecs the playlist does not give.
 	classUnknown
-	// classAudio is a variant that carries audio only.
+	// classAudio is a variant with audio only.
 	classAudio
 )
 
 // ErrNoAudio is returned for a master playlist that offers no stream gofi can play.
 var ErrNoAudio = errors.New("the playlist offers no audio gofi plays")
 
-// audioCodecs are the prefixes of the codecs that carry audio, in lower case.
+// audioCodecs are the prefixes of the audio codecs, in lower case.
 var audioCodecs = []string{"mp4a", "ac-3", "ec-3", "opus", "flac", "alac", "mp3"}
 
-// Choose picks the variant to play. An audio-only variant beats one whose codecs are unknown,
-// which beats one with video. Among audio-only variants and among unknown ones, the highest
-// bandwidth wins, for the best sound. Among variants with video, the lowest wins, since only
-// their audio plays. A variant with video whose audio group has a rendition of its own plays
-// that rendition, which carries audio alone.
+// Choose picks the variant to play. An audio-only variant is picked over one whose codecs are
+// unknown, which is picked over one with video. Among audio-only variants and among unknown
+// ones, it picks the highest bandwidth, for the best sound. Among variants with video, it picks
+// the lowest, since only their audio plays. A variant with video whose audio group has a
+// rendition of its own plays that rendition, which has audio alone.
 //
 // Returns:
 //   - [Choice]: the media playlist to play.
@@ -222,7 +222,7 @@ func parseRendition(base *url.URL, value string) (rendition, bool, error) {
 //
 // Returns:
 //   - int: the variant's class. A variant of audio only ranks highest. One whose codecs the
-//     playlist does not give ranks next, and one that carries video as well as audio lowest.
+//     playlist does not give ranks next, and one with video as well as audio lowest.
 func classOf(codecs []string) int {
 	if len(codecs) == 0 {
 		return classUnknown
@@ -235,7 +235,7 @@ func classOf(codecs []string) int {
 	return classVideo
 }
 
-// AudioOnly returns the codecs that carry audio.
+// AudioOnly returns the audio codecs of a list of codecs.
 //
 // Parameters:
 //   - codecs: the codecs.
@@ -254,7 +254,7 @@ func AudioOnly(codecs []string) []string {
 	return kept
 }
 
-// isAudio reports whether a codec carries audio.
+// isAudio reports whether a codec is an audio codec.
 //
 // Parameters:
 //   - codec: the codec, such as mp4a.40.2 or avc1.64001f.

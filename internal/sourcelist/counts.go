@@ -175,7 +175,7 @@ func (f *Follower) sidebarCount(src *source.Connection, kind CountKind) (int, bo
 //   - totals: the listings' sizes.
 //
 // Returns:
-//   - map[CountKind]int: how many of each kind the source holds, for each listing that reported
+//   - map[CountKind]int: how many of each kind the source has, for each listing that reported
 //     its size.
 func CountsOf(totals source.Totals) map[CountKind]int {
 	counts := make(map[CountKind]int)

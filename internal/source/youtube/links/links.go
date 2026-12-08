@@ -54,8 +54,8 @@ const (
 	// cookies reach, since the Data API leaves it empty.
 	WatchLater = "WL"
 	// History is the ref of the videos the user watched. It is YouTube's browse ID for the
-	// history page, which has no playlist ID. Only browser cookies reach it, since the Data API
-	// has no history.
+	// history page, which has no playlist ID. It is read only with browser cookies, since the Data
+	// API has no history.
 	History = "FEhistory"
 )
 
@@ -85,8 +85,9 @@ func IsLink(text string) bool {
 	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")
 }
 
-// Parse reads what a YouTube link names. Only links on youtube.com, its www, m and music hosts,
-// and youtu.be are taken, so yt-dlp is never asked to fetch any other site.
+// Parse reads what a YouTube link names. Only links on "youtube.com", "www.youtube.com",
+// "m.youtube.com", "music.youtube.com" and "youtu.be" are taken, so yt-dlp is never asked to
+// fetch any other site.
 //
 // Parameters:
 //   - raw: the link, such as https://youtu.be/dQw4w9WgXcQ.
@@ -255,7 +256,8 @@ func pageTarget(path, v string, found Target) Target {
 	case len(parts) == 2 && parts[0] == "browse" && strings.HasPrefix(parts[1], albumPrefix):
 		found.Playlist = parts[1]
 	default:
-		// A playlist page names only its list, and other pages name nothing gofi plays.
+		// A playlist page gives only its list, which the target already has. Any other page gives
+		// nothing that gofi plays.
 	}
 
 	return found

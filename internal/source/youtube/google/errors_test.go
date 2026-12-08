@@ -130,8 +130,8 @@ func TestCut(t *testing.T) {
 	assert.Equal(t, strings.Repeat("é", messageLimit)+"…", cut(strings.Repeat("é", messageLimit+5)))
 }
 
-// TestCodeExpiredCategory covers each failure of a Google sign-in falling in the category the
-// frontends word it by, wrapped or not, with the message it has always had.
+// TestCodeExpiredCategory covers each failure of a Google sign-in. Wrapped or not, it matches
+// the category the frontends word it by, and its message reads as the case lists it.
 func TestCodeExpiredCategory(t *testing.T) {
 	t.Parallel()
 

@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// shippedVersion returns the version of the one shipped migration whose name ends in suffix,
-// so a test of that migration follows it when it is renumbered.
+// shippedVersion returns the version of gofi's one migration whose file name ends in a suffix.
+// A test of that migration then follows it when it is renumbered.
 //
 // Parameters:
 //   - t: the test.
@@ -43,7 +43,7 @@ func shippedVersion(t *testing.T, suffix string) int {
 // TestStationDetailsMigration covers migrating a database with stations and a queue entry from the
 // version before the station details:
 //   - the stations gain the detail columns after their own.
-//   - every detail of a station added before reads as NULL, so a stream's report fills it.
+//   - every detail of a station added before reads as NULL, which a stream's report fills.
 //   - the queue gains its bitrate column with 0 for the entry queued before.
 //   - the old database is backed up first.
 func TestStationDetailsMigration(t *testing.T) {

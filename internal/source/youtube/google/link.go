@@ -92,7 +92,7 @@ func Start(ctx context.Context, client *http.Client, base string, id, secret sec
 //
 // Returns:
 //   - *Link: the sign-in.
-//   - error: [secrets.ErrNotFound] for a client the store does not hold, a refusal of an empty
+//   - error: [secrets.ErrNotFound] for a client the store does not have, a refusal of an empty
 //     client ID or secret, a refusal of the OAuth client, or the call failure.
 func StartAgain(
 	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
@@ -180,7 +180,8 @@ func (l *Link) Wait(ctx context.Context) error {
 		return err
 	}
 
-	// The access token the approval gave is fresh, so the lookup renews nothing to keep.
+	// The access token the approval gave is fresh. The lookup renews no token for the keeper to
+	// store.
 	channel, err := l.client.Session(&oauth.MemoryKeeper{}, &token).Channel(ctx)
 	if err != nil {
 		return err

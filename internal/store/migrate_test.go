@@ -75,7 +75,7 @@ func TestMigrationUpgradeBacksUp(t *testing.T) {
 }
 
 // TestMigrationErrors covers the migrations Open refuses: a database newer than the
-// known steps, a failing step that rolls back, and badly numbered migration files.
+// known steps, a failing step that rolls back, and migration files numbered wrong.
 func TestMigrationErrors(t *testing.T) {
 	t.Parallel()
 
@@ -112,7 +112,7 @@ func TestMigrationErrors(t *testing.T) {
 		assert.Equal(t, "1", pragma(t, s.writer, "user_version"))
 	})
 
-	// tests lists migration folders with misnumbered files, which wrap ErrBadMigration.
+	// tests lists migration folders whose files are numbered wrong, which wrap ErrBadMigration.
 	tests := []struct {
 		files fstest.MapFS
 		name  string
@@ -135,7 +135,7 @@ func TestMigrationErrors(t *testing.T) {
 	}
 }
 
-// TestEmbeddedMigrationsAreValid covers loading the shipped migrations folder, which
+// TestEmbeddedMigrationsAreValid covers loading the embedded migrations folder, which
 // yields one step per file.
 func TestEmbeddedMigrationsAreValid(t *testing.T) {
 	t.Parallel()
@@ -149,11 +149,11 @@ func TestEmbeddedMigrationsAreValid(t *testing.T) {
 }
 
 // TestMostlyFree covers the threshold for compacting: an empty database, exactly a quarter of
-// the pages free, just under a quarter, and every page free.
+// the pages free, one page under a quarter, and every page free.
 func TestMostlyFree(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each page count and whether the database is worth compacting.
+	// tests lists each page count and whether it meets the threshold.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -161,7 +161,7 @@ func TestMostlyFree(t *testing.T) {
 		free int64
 		// total is the number of pages.
 		total int64
-		// want is whether the database is worth compacting.
+		// want is whether the counts meet the threshold.
 		want bool
 	}{
 		{name: "no pages", free: 0, total: 0, want: false},
@@ -261,8 +261,8 @@ func TestCompactClosed(t *testing.T) {
 
 // TestRewrite covers rewriting the database after a write that removed a secret. The update leaves
 // the old value in the free space of its page. Once the file is rewritten and its log truncated,
-// neither the database file nor the log holds the secret's bytes. That holds while the store is
-// still open, before closing it could checkpoint anything.
+// the secret's bytes are gone from the database file and from the log. They are gone while the
+// store is still open, before closing it could checkpoint anything.
 func TestRewrite(t *testing.T) {
 	t.Parallel()
 

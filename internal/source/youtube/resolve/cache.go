@@ -30,7 +30,8 @@ type resolveCache struct {
 	gone map[string]bool
 	// cookied holds the IDs of the videos that resolve only with the browser cookies.
 	cookied map[string]bool
-	// seq numbers the entries in the order they were kept, so the oldest goes first.
+	// seq numbers the entries in the order they were kept. The entry with the lowest number is
+	// dropped first.
 	seq uint64
 	// mu guards every field but now.
 	mu sync.Mutex
@@ -142,8 +143,8 @@ func (c *resolveCache) begin(ref string) (*Audio, *flight, bool) {
 	return nil, running, true
 }
 
-// botChecked records that YouTube's bot check refused a resolve without cookies, so every video
-// resolves with them for ten minutes.
+// botChecked records that YouTube's bot check refused a resolve without cookies. Every video
+// resolves with them for the next ten minutes.
 func (c *resolveCache) botChecked() {
 	c.mu.Lock()
 	defer c.mu.Unlock()

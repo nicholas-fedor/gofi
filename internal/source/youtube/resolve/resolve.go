@@ -150,8 +150,8 @@ func (r *Resolver) resolveWay(ctx context.Context, ref, selector string) (*Audio
 			return nil, err
 		}
 
-		// The bot check pauses resolves without cookies at once, and a video's own need for them
-		// is kept once they resolve it.
+		// A bot check at once pauses every resolve that runs without cookies. A video's own need
+		// for them is kept once they resolve it.
 		if errors.Is(err, ytdlp.ErrBotCheck) {
 			r.botChecked()
 		} else {

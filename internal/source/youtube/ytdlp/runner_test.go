@@ -41,8 +41,8 @@ func TestRunError(t *testing.T) {
 	require.ErrorIs(t, &runError{Err: ended, kind: nil, Message: ""}, ended)
 }
 
-// TestLastError covers picking yt-dlp's message. The last error line wins and a long one is
-// cut. Nothing written gives nothing.
+// TestLastError covers picking yt-dlp's message. The last error line is picked and a long one
+// is cut. Empty output gives an empty message.
 func TestLastError(t *testing.T) {
 	t.Parallel()
 
@@ -85,7 +85,7 @@ const (
 )
 
 // TestFailureKinds covers what each of yt-dlp's messages names, among them the ones the user's
-// log holds. A sign-in YouTube asks for comes before the video's availability, and so does any
+// log holds. A sign-in YouTube requires comes before the video's availability, and so does any
 // reason yt-dlp follows with its hint to pass cookies. A private video is both unavailable and
 // fixed by the account's cookies, though its message asks to sign in too. YouTube's rate limit
 // marks no video unavailable.

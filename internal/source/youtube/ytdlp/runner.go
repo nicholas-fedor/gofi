@@ -38,8 +38,8 @@ type runError struct {
 	Message string
 }
 
-// CommandFunc builds a process that runs name with args, bound to ctx, as [exec.CommandContext]
-// does. Tests build processes of their own.
+// CommandFunc builds a process that runs a program with arguments, bound to a context, as
+// [exec.CommandContext] does. Tests build processes of their own.
 type CommandFunc func(ctx context.Context, name string, args ...string) *exec.Cmd
 
 // tailBuffer keeps the last bytes written to it, for yt-dlp's error stream, which ends with the
@@ -61,7 +61,7 @@ const (
 	outputLimit = 16 << 20
 	// stderrLimit is how much of yt-dlp's error stream is kept.
 	stderrLimit = 64 << 10
-	// messageLimit is the most runes of yt-dlp's message an error carries.
+	// messageLimit is the most runes of yt-dlp's message that an error includes.
 	messageLimit = 300
 	// waitDelay bounds waiting for yt-dlp's pipes once it is killed.
 	waitDelay = 2 * time.Second
@@ -94,20 +94,20 @@ var (
 var (
 	// botPhrases name YouTube's check that the viewer is not a bot.
 	botPhrases = []string{"not a bot"}
-	// privatePhrases name a private video.
+	// privatePhrases mean a private video.
 	privatePhrases = []string{"private video", "this video is private"}
-	// signInPhrases name a failure that signing in fixes, such as an age-restricted or
+	// signInPhrases mean a failure that signing in fixes, such as an age-restricted or
 	// members-only video, or any reason YouTube gives that yt-dlp follows with its hint to pass
 	// cookies.
 	signInPhrases = []string{
 		"sign in to confirm", "confirm your age", "inappropriate for some users", "members-only",
 		"--cookies for the authentication", "login details are needed", "available for registered users",
 	}
-	// transientPhrases name a refusal that passes, such as YouTube's rate limit, which no video
+	// transientPhrases mean a refusal that passes, such as YouTube's rate limit, which no video
 	// is marked unavailable for.
 	transientPhrases = []string{"try again later", "rate-limited"}
-	// unavailablePhrases name a video or playlist that is not there to play: removed, or blocked
-	// where the user is.
+	// unavailablePhrases mean a video or playlist that is not there to play: removed, or
+	// blocked where the user is.
 	unavailablePhrases = []string{
 		"video unavailable", "has been removed", "is not available", "no longer available", "does not exist",
 		"available in your country", "not available from your location", "blocked it in your country",
@@ -158,10 +158,11 @@ func (e *runError) Error() string {
 	return "yt-dlp: " + e.Message
 }
 
-// Unwrap returns how the run ended, and the kind of failure its message names.
+// Unwrap returns how the run ended, and the kind of failure its message describes.
 //
 // Returns:
-//   - []error: the run's error, then [ErrUnavailable] or [ErrSignIn] when the message names one.
+//   - []error: the run's error, then [ErrUnavailable] or [ErrSignIn] when the message describes
+//     one.
 func (e *runError) Unwrap() []error {
 	if e.kind == nil {
 		return []error{e.Err}

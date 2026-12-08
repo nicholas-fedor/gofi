@@ -18,7 +18,7 @@ import (
 
 // Login is how a YouTube account signs in, as the database records it: through a browser's
 // cookies, through a Google account, through both, or through neither, as an anonymous viewer.
-// It holds no secret, so the Sources view shows it without the secrets store.
+// It includes no secret, which lets the Sources view show it without the secrets store.
 type Login struct {
 	// Cookies are the browser and profile yt-dlp reads the user's YouTube session from, or nil
 	// for a source that reads no browser's cookies.
@@ -34,7 +34,7 @@ type Login struct {
 // The fields of a YouTube sign-in and edit beyond its credentials, and the values that turn its
 // Google account on and off.
 const (
-	// FieldBrowser is the browser yt-dlp reads cookies from, or "" for none. An edit or a
+	// FieldBrowser is the browser whose cookies yt-dlp reads, or "" for none. An edit or a
 	// sign-in again that leaves it out keeps the source's cookies.
 	FieldBrowser = "browser"
 	// FieldProfile is the browser's profile, or "" for its default one.
@@ -53,20 +53,20 @@ const (
 
 // What a YouTube account records.
 const (
-	// extraMode is the account detail that names the ways: cookies, google, both joined by a plus
+	// extraMode is the account detail that records the ways: cookies, google, both joined by a plus
 	// sign, or none at all.
 	extraMode = "mode"
-	// extraBrowser is the account detail that names the browser that cookies are read from, which
-	// the edit field of the same name sets.
+	// extraBrowser is the account detail that records the browser that cookies are read from,
+	// which the edit field of the same name sets.
 	extraBrowser = FieldBrowser
-	// extraProfile is the account detail that names the browser profile, when there is one, which
-	// the edit field of the same name sets.
+	// extraProfile is the account detail that records the browser profile, when there is one,
+	// which the edit field of the same name sets.
 	extraProfile = FieldProfile
-	// modeCookies is the part of the mode detail that names browser cookies, as the sign-in method
-	// does.
+	// modeCookies is the part of the mode detail for browser cookies, which is the sign-in
+	// method's name.
 	modeCookies = signin.MethodCookies
-	// modeGoogle is the part of the mode detail that names a Google account, as the sign-in method
-	// does.
+	// modeGoogle is the part of the mode detail for a Google account, which is the sign-in
+	// method's name.
 	modeGoogle = signin.MethodGoogle
 	// modeJoin joins the parts of the mode detail, such as cookies+google.
 	modeJoin = "+"
@@ -129,7 +129,7 @@ func Of(acct *accounts.Account) (Login, error) {
 	return login, nil
 }
 
-// Anonymous reports whether the sign-in reaches no account, so the source reads YouTube as an
+// Anonymous reports whether the source signs in to no account. Such a source reads YouTube as an
 // anonymous viewer: search, links and public playlists, with no playlists of the user's own.
 //
 // Returns:
@@ -211,8 +211,8 @@ func badLogin(acct *accounts.Account, mode string) error {
 // secret and refresh token for a YouTube source. The account's credential fields record that,
 // whether the source uses them now or not.
 //
-// An account of another kind keeps none, even one whose own credentials share the fields' names,
-// as a SoundCloud source's do.
+// An account of another kind keeps none. That is so even for one whose credentials have the same
+// field names, as a SoundCloud source's do.
 //
 // Parameters:
 //   - acct: the source.

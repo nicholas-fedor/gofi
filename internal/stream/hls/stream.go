@@ -21,7 +21,7 @@ import (
 
 // Options configures a [Stream].
 type Options struct {
-	// Title receives the title of what plays as each segment that names one starts to be read.
+	// Title receives the title of what plays as each segment that has one starts to be read.
 	// The title comes from the segment's ID3 tag or its EXTINF tag, once per change. It runs on
 	// the goroutine that reads the stream, so it must not block. The text comes from the server
 	// as it is, so it must be cleaned before it is shown. Nil drops the titles.
@@ -91,7 +91,7 @@ type Stream struct {
 	mu sync.Mutex
 	// finished reports that the stream read the last segment of a playlist that ends.
 	finished atomic.Bool
-	// ended reports that the playlist holds an EXT-X-ENDLIST tag.
+	// ended reports that the playlist has an EXT-X-ENDLIST tag.
 	ended bool
 	// closed reports that Close was called.
 	closed bool
@@ -101,8 +101,8 @@ type Stream struct {
 const (
 	// maxPlaylist is the most bytes of a playlist read, about a day of 6-second segments.
 	maxPlaylist = 2 << 20
-	// maxInit is the most bytes of a fragmented MP4 initialization section read, many times
-	// what an audio track's holds.
+	// maxInit is the most bytes read of the initialization section of fragmented MP4, many times
+	// the size of an audio track's.
 	maxInit = 1 << 20
 	// playlistTimeout bounds loading one playlist.
 	playlistTimeout = 15 * time.Second
@@ -196,7 +196,7 @@ func (s *Stream) Encoding() audio.Codec {
 }
 
 // Ended reports whether the stream read the last segment of a playlist that ends, such as a
-// finished event, rather than losing its connection.
+// finished event. It is false for a stream that lost its connection.
 //
 // Returns:
 //   - bool: whether the stream ended with its playlist.
@@ -253,7 +253,7 @@ func (s *Stream) Read(dst []byte) (int, error) {
 	}
 }
 
-// Start returns where the stream starts in its playlist: the start of the segment that holds
+// Start returns where the stream starts in its playlist: the start of the segment that contains
 // [Options.Start], or 0.
 //
 // Returns:

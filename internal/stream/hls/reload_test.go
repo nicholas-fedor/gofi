@@ -20,8 +20,8 @@ import (
 // liveTarget is the target duration of the tests' live playlists, in seconds.
 const liveTarget = 6
 
-// growing is a live playlist page that holds three segments and gains one on each load: the
-// load numbered hit holds segments hit to hit+2.
+// growing is a live playlist page that lists three segments and gains one on each load. Load N
+// lists segments N to N+2.
 func growing(hit int, _ *http.Request) (int, []byte) {
 	return http.StatusOK, []byte(livePlaylist(hit, 3, liveTarget))
 }
@@ -108,8 +108,8 @@ func TestStartFrom(t *testing.T) {
 	assert.Equal(t, 10*time.Second, playLength(segments))
 }
 
-// TestOpenPartway covers opening a playlist that ends partway through: reading starts at the
-// segment that holds the start, which the stream reports with the playlist's length.
+// TestOpenPartway covers opening a playlist that ends partway through. Reading starts at the
+// segment that contains the start, which the stream reports with the playlist's length.
 func TestOpenPartway(t *testing.T) {
 	t.Parallel()
 
@@ -178,8 +178,8 @@ func TestReloadPaces(t *testing.T) {
 }
 
 // TestReloadStale covers a live playlist that stops gaining segments. After a load that finds
-// nothing new, the next waits half a target duration. Four target durations after the last new
-// segment, the stream gives up with ErrStale, so it can be opened again.
+// nothing new, the next waits half a target duration. The stream gives up with ErrStale four
+// target durations after the last new segment, so it can be opened again.
 func TestReloadStale(t *testing.T) {
 	t.Parallel()
 

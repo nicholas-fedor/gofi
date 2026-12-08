@@ -30,7 +30,7 @@ type Audio struct {
 	trusts func(target *url.URL) bool
 	// URL is the signed media URL, or "" for a format yt-dlp gives none for.
 	URL string
-	// FormatID names the format, so a renewal resolves the same file.
+	// FormatID is the format's ID, which a renewal resolves the same file by.
 	FormatID string
 	// ext is the file extension of the format, such as webm or m4a.
 	ext string
@@ -42,7 +42,7 @@ type Audio struct {
 	Info []byte
 	// Size is the file's size in bytes, or -1 when yt-dlp does not give it.
 	Size int64
-	// Chunk is the most bytes one request asks for.
+	// Chunk is the most bytes one request fetches.
 	Chunk int64
 	// Duration is the video's length, or 0 when unknown.
 	Duration time.Duration
@@ -82,13 +82,13 @@ type format struct {
 //
 //nolint:tagliatelle // The fields match yt-dlp's info dictionary.
 type downloaderOptions struct {
-	// ChunkSize is the most bytes one request may ask for, or 0.
+	// ChunkSize is the most bytes one request may fetch, or 0.
 	ChunkSize int64 `json:"http_chunk_size"`
 }
 
 // Fetching the media.
 const (
-	// maxChunk is the most bytes one request asks for: YouTube throttles larger requests.
+	// maxChunk is the most bytes one request fetches, since YouTube throttles larger requests.
 	maxChunk = 10 << 20
 	// defaultExt names a stream whose format yt-dlp does not name, which ffmpeg probes.
 	defaultExt = "webm"
@@ -132,8 +132,8 @@ func (a *Audio) Codec() audio.Codec {
 // Fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file at an
 // address the resolver trusts, such as an https address on one of YouTube's media hosts. Its URL
 // is signed, so gofi asks for it without cookies even when yt-dlp holds some for its host. A URL
-// YouTube refuses without them goes to yt-dlp's download instead. So does media anywhere else,
-// which gofi does not fetch on yt-dlp's word.
+// YouTube refuses without them goes to yt-dlp's download instead. Media anywhere else goes there
+// too, since gofi does not fetch it on yt-dlp's word.
 //
 // Returns:
 //   - bool: whether the direct path plays it.
@@ -148,7 +148,7 @@ func (a *Audio) Fetchable() bool {
 }
 
 // resolve asks yt-dlp for a video's audio format and its media URL, without downloading, with
-// the cookie pair args holds or none.
+// the arguments' cookie pair or none.
 //
 // Parameters:
 //   - ctx: bounds the run.
@@ -166,7 +166,7 @@ func (r *Resolver) resolve(ctx context.Context, ref, selector string, args ytdlp
 	}
 
 	// The controller opens a track on its own goroutine, so a slow resolve must not hold it
-	// for long. The stream itself outlives this bound.
+	// for long. The bound applies to the resolve alone. The stream that follows may last longer.
 	ctx, cancel := context.WithTimeout(ctx, resolveLimit)
 	defer cancel()
 
