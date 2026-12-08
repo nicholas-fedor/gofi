@@ -75,10 +75,7 @@ func (s *server) Playlists(
 //   - error: an error for a ref that is not a rating key, [pms.ErrNotFound] for a
 //     playlist the server does not have, or the call failure.
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]catalog.Track, error) {
-	entries, err := catalog.Collect(ctx, plexPage,
-		func(ctx context.Context, start int) (catalog.Page[pms.Metadata], error) {
-			return s.playlistEntries(ctx, playlist, start)
-		})
+	entries, err := s.allEntries(ctx, playlist)
 	if err != nil {
 		return nil, err
 	}
@@ -127,6 +124,27 @@ func (s *server) playlist(list *pms.Metadata) catalog.Playlist {
 		Source: s.key, Ref: string(list.RatingKey), Title: list.Title, Owner: "", Count: list.LeafCount,
 		Duration: list.Length(), Smart: list.Smart, ReadOnly: false,
 	}
+}
+
+// allEntries returns every entry of a playlist, in pages of 500.
+//
+// Parameters:
+//   - ctx: bounds the calls, each within the API timeout.
+//   - playlist: the playlist's rating key.
+//
+// Returns:
+//   - []pms.Metadata: the entries, in playlist order.
+//   - error: an error for a ref that is not a rating key, [pms.ErrNotFound], or the call failure.
+func (s *server) allEntries(ctx context.Context, playlist string) ([]pms.Metadata, error) {
+	entries, err := catalog.Collect(ctx, plexPage,
+		func(ctx context.Context, start int) (catalog.Page[pms.Metadata], error) {
+			return s.playlistEntries(ctx, playlist, start)
+		})
+	if err != nil {
+		return nil, err
+	}
+
+	return entries, nil
 }
 
 // playlistEntries returns one page of a playlist's entries, renewing the token once when the

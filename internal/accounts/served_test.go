@@ -101,6 +101,10 @@ func TestServe(t *testing.T) {
 		assert.Same(t, server, src.Report, "the server hears of its plays")
 		assert.Same(t, server, src.Mirror, "the server answers a copy of its listings itself, past the cache")
 
+		server.EXPECT().RenamePlaylist(mock.Anything, "pl-1", "Day").Return(nil).Once()
+		require.NotNil(t, src.Editor, "the server changes its playlists")
+		require.NoError(t, src.Editor.RenamePlaylist(t.Context(), "pl-1", "Day"))
+
 		track := &catalog.Track{Source: "subsonic:3", Ref: "s1", Title: "Teardrop"}
 		server.EXPECT().PlayCount(mock.Anything, track).Return(catalog.PlayCount{Count: 4}, nil).Once()
 		require.NotNil(t, src.PlayCount, "the server counts its plays")
@@ -138,6 +142,7 @@ func TestServe(t *testing.T) {
 		assert.Nil(t, src.Open, "it registers no player")
 		assert.Nil(t, src.PlayCount, "it asks for no play counts")
 		assert.Nil(t, src.Lyrics, "it asks for no lyrics")
+		assert.Nil(t, src.Editor, "it changes no playlists")
 		assert.Nil(t, src.Mirror, "it names no server to copy")
 		require.ErrorContains(t, src.Err, "connect parlor")
 		assert.Equal(t, catalog.AlbumSorts(), src.Sorts)

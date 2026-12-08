@@ -50,6 +50,9 @@ type Item struct {
 	ID string `json:"Id"`
 	// Name is the track or album title, or the artist's name.
 	Name string `json:"Name"`
+	// PlaylistItemID identifies a playlist's entry, for removing or moving it. It is "" for an
+	// item that is not listed as a playlist's entry.
+	PlaylistItemID string `json:"PlaylistItemId"`
 	// Album is a track's album title.
 	Album string `json:"Album"`
 	// AlbumID identifies a track's album item, or "".

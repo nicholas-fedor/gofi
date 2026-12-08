@@ -168,7 +168,7 @@ func (k Kind) Connect(
 ) source.Connection {
 	label := k.Declaration().Label
 	conn := source.Connection{
-		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false,
+		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Editor: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
 		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Reversible: nil, ArtistSorts: nil, TrackSorts: nil,

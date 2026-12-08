@@ -44,8 +44,8 @@ type browser struct {
 	rows int
 	// held is how many rows the kept answers hold.
 	held int
-	// generation counts the calls to Refresh. A call keeps its answer only when no Refresh ran
-	// while it waited on next.
+	// generation counts the calls to Refresh and the playlist changes. A call keeps its answer only
+	// when neither ran while it waited on next.
 	generation uint64
 	// mu guards entries, order and generation.
 	mu sync.Mutex

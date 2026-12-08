@@ -191,6 +191,7 @@ type Server interface {
 	ArtistBrowser
 	TrackBrowser
 	PlaylistBrowser
+	PlaylistEditor
 	ArtFetcher
 	Reporter
 

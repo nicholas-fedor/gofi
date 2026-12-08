@@ -35,6 +35,9 @@ type Connection struct {
 	// keeps none, such as the local files. A server that could not be connected lists them through
 	// a browser whose every call fails with Err, so it still shows in the Playlists view.
 	Lists PlaylistBrowser
+	// Editor changes the source's playlists as the source lets its user, or is nil for a source
+	// whose playlists gofi cannot change. A server that could not be connected has none.
+	Editor PlaylistEditor
 	// Searcher answers the source's searches, and every source has one.
 	//
 	// A server that could not be connected gets a searcher whose every call fails with Err.

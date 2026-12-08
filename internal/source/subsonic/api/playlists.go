@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -38,6 +39,17 @@ type Playlist struct {
 	// Readonly reports whether the server refuses the signed-in user's changes to the playlist,
 	// as an OpenSubsonic server says. A server that does not say leaves it false.
 	Readonly bool `json:"readonly"`
+}
+
+// PlaylistChange is what an updatePlaylist call changes in a playlist.
+type PlaylistChange struct {
+	// Name is the playlist's new name, or "" to keep its name.
+	Name string
+	// Add are the IDs of the songs to add to the end of the playlist, in order.
+	Add []string
+	// Remove are the positions of the entries to remove, from 0, counted before any is removed.
+	// The server removes them before it adds the songs of Add.
+	Remove []int
 }
 
 // playlistList is the getPlaylists result.
@@ -132,4 +144,78 @@ func (c *Client) Playlist(ctx context.Context, id string) (Playlist, []Song, err
 	}
 
 	return *resp.Playlist.Playlist, resp.Playlist.Entry, nil
+}
+
+// CreatePlaylist creates a playlist of songs through createPlaylist.
+//
+// See https://opensubsonic.netlify.app/docs/endpoints/createplaylist/ for the call.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - via: where the request puts its parameters.
+//   - name: the playlist's name.
+//   - songs: the IDs of the playlist's songs, in order, or none.
+//
+// Returns:
+//   - Playlist: the playlist, or the zero Playlist when the server's answer leaves it out, as a
+//     server that speaks an API older than 1.14.0 does.
+//   - error: the call failure.
+func (c *Client) CreatePlaylist(ctx context.Context, via Encoding, name string, songs []string) (Playlist, error) {
+	resp, err := c.write(ctx, via, "createPlaylist", url.Values{"name": {name}, "songId": songs})
+	if err != nil {
+		return Playlist{}, err
+	}
+
+	if resp.Playlist == nil || resp.Playlist.Playlist == nil {
+		return Playlist{}, nil
+	}
+
+	return *resp.Playlist.Playlist, nil
+}
+
+// UpdatePlaylist changes a playlist's name and entries through one updatePlaylist call. Only the
+// playlist's owner may change it.
+//
+// See https://opensubsonic.netlify.app/docs/endpoints/updateplaylist/ for the call.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - via: where the request puts its parameters.
+//   - id: the playlist ID.
+//   - change: the new name, the songs to add and the entries to remove.
+//
+// Returns:
+//   - error: an error matching [source.ErrNotAllowed] for a playlist the user may not change,
+//     [ErrNotFound] for a playlist the server does not have, or the call failure.
+func (c *Client) UpdatePlaylist(ctx context.Context, via Encoding, id string, change *PlaylistChange) error {
+	params := url.Values{"playlistId": {id}, "songIdToAdd": change.Add}
+
+	if change.Name != "" {
+		params.Set("name", change.Name)
+	}
+
+	for _, at := range change.Remove {
+		params.Add("songIndexToRemove", strconv.Itoa(at))
+	}
+
+	_, err := c.write(ctx, via, "updatePlaylist", params)
+
+	return err
+}
+
+// DeletePlaylist deletes a playlist through deletePlaylist.
+//
+// See https://opensubsonic.netlify.app/docs/endpoints/deleteplaylist/ for the call.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - id: the playlist ID.
+//
+// Returns:
+//   - error: an error matching [source.ErrNotAllowed] for a playlist the user may not delete,
+//     [ErrNotFound] for a playlist the server does not have, or the call failure.
+func (c *Client) DeletePlaylist(ctx context.Context, id string) error {
+	_, err := c.call(ctx, "deletePlaylist", url.Values{"id": {id}})
+
+	return err
 }

@@ -99,3 +99,30 @@ func TestOfferedPlaylistSorts(t *testing.T) {
 
 	assert.Equal(t, PlaylistAdded, declared[0])
 }
+
+// TestPlaylistEditable covers which edits a playlist's source takes: every edit of a plain
+// playlist, a new name or a delete of a smart one, and none of a read-only one.
+func TestPlaylistEditable(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		playlist Playlist
+		editable bool
+		entries  bool
+	}{
+		{name: "plain", playlist: Playlist{Smart: false, ReadOnly: false}, editable: true, entries: true},
+		{name: "smart", playlist: Playlist{Smart: true, ReadOnly: false}, editable: true, entries: false},
+		{name: "read-only", playlist: Playlist{Smart: false, ReadOnly: true}, editable: false, entries: false},
+		{name: "both", playlist: Playlist{Smart: true, ReadOnly: true}, editable: false, entries: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.editable, tt.playlist.Editable())
+			assert.Equal(t, tt.entries, tt.playlist.EntriesEditable())
+		})
+	}
+}

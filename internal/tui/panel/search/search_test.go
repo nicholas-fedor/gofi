@@ -590,7 +590,7 @@ func searchSources() ([]source.Connection, searchFakes) {
 
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
 		srcs = append(srcs, source.Connection{
-			Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil, Searcher: searcher,
+			Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil, Editor: nil, Searcher: searcher,
 			Link: nil, Art: nil, Avail: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil, Key: entry.key, Name: entry.name,
 			Kind: "subsonic", Label: "Subsonic", Host: "", Sorts: catalog.AlbumSorts(), Status: source.StatusUnchecked,
 			InSearch: entry.inSearch, PlaylistsOnly: false,
@@ -868,7 +868,7 @@ func playlistsRig(t *testing.T, own *playlists.Library, more ...source.Connectio
 //   - source.Connection: the source.
 func localFiles(files *library.AlbumsBrowser) source.Connection {
 	return source.Connection{
-		Player: source.Player{}, Browser: files, Artists: nil, Tracks: nil, Lists: nil, Searcher: emptySearcher(),
+		Player: source.Player{}, Browser: files, Artists: nil, Tracks: nil, Lists: nil, Editor: nil, Searcher: emptySearcher(),
 		Link: nil, Art: nil, Avail: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil, Key: source.LocalKey, Name: "Local",
 		Kind: source.LocalKey, Label: "", Host: "", Sorts: nil, Status: source.StatusConnected, InSearch: true,
 		PlaylistsOnly: false,

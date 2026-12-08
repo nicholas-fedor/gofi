@@ -29,6 +29,8 @@ type Metadata struct {
 	ParentRatingKey flexString `json:"parentRatingKey"`
 	// GrandparentRatingKey identifies a track's album artist.
 	GrandparentRatingKey flexString `json:"grandparentRatingKey"`
+	// PlaylistItemID identifies a playlist's entry, for removing or moving it, or is "".
+	PlaylistItemID flexString `json:"playlistItemID"` //nolint:tagliatelle // The Plex wire format names it so.
 	// Type is the item type: [ItemArtist], [ItemAlbum] or [ItemTrack].
 	Type string `json:"type"`
 	// Title is an artist's name, or an album's or track's title.

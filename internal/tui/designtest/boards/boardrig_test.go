@@ -274,7 +274,7 @@ func designSource(
 	browser source.Browser, key, name, host string, sorts []catalog.AlbumSort, status source.Status,
 ) source.Connection {
 	conn := library.WithCapabilities(&source.Connection{
-		Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil,
+		Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil, Editor: nil,
 		Searcher: &library.Searcher{Reply: library.AnswerWith(0, catalog.Results{}, nil)}, Link: nil, Art: nil,
 		Avail: nil, File: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil, Key: key, Name: name, Kind: "", Label: "",
 		Host: host, Sorts: sorts, Status: status, InSearch: true, PlaylistsOnly: false,

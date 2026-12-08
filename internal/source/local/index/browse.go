@@ -91,7 +91,7 @@ func NewConnection(db *store.Store) source.Connection {
 
 	return source.Connection{
 		Open: &local.Source{}, Seek: nil, Warm: nil, Report: nil, Live: false,
-		Browser: files, Lists: nil, Searcher: files, Link: nil, Art: files, Artists: files, Tracks: files,
+		Browser: files, Lists: nil, Editor: nil, Searcher: files, Link: nil, Art: files, Artists: files, Tracks: files,
 		Avail: nil, File: local.File, Genres: files.genres, Decades: files.decades, Refresh: nil, Mirror: nil,
 		Test: nil, PlayCount: nil, Lyrics: local.Lyrics, Err: nil,
 		Sorts: store.AlbumOrders(), Reversible: store.AlbumOrders(),

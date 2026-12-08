@@ -441,7 +441,7 @@ func newPlaylistLister() *playliststest.PlaylistLister {
 func youtubeLister(searcher *library.Searcher, lister *playliststest.PlaylistLister) source.Connection {
 	return source.Connection{
 		Player: source.Player{}, Browser: rig.ListingBrowser(youtubeKey, 0, 0), Artists: nil, Tracks: nil,
-		Lists: lister, Searcher: searcher, Link: nil, Art: nil, Avail: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
+		Lists: lister, Editor: nil, Searcher: searcher, Link: nil, Art: nil, Avail: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
 		Key: youtubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube", Host: "",
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Status: source.StatusUnchecked, InSearch: true,
 		PlaylistsOnly: true,

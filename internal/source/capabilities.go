@@ -55,6 +55,32 @@ type Linker interface {
 	Link(ctx context.Context, raw string) ([]catalog.Track, int, error)
 }
 
+// PlaylistEditor changes the playlists a source keeps for its user, as a music server lets its
+// user change them. A playlist is named by its Ref, and its tracks by theirs. An entry is named
+// by a [catalog.PlaylistEntry].
+//
+// Its callers offer only the edits [catalog.Playlist.Editable] and
+// [catalog.Playlist.EntriesEditable] allow. A change the source refuses the user matches
+// [ErrNotAllowed].
+type PlaylistEditor interface {
+	// CreatePlaylist creates a playlist of tracks, in order, and returns it.
+	CreatePlaylist(ctx context.Context, name string, tracks []string) (catalog.Playlist, error)
+	// RenamePlaylist gives a playlist a new name.
+	RenamePlaylist(ctx context.Context, playlist, name string) error
+	// DeletePlaylist deletes a playlist.
+	DeletePlaylist(ctx context.Context, playlist string) error
+	// AddToPlaylist adds tracks to the end of a playlist, in order.
+	AddToPlaylist(ctx context.Context, playlist string, tracks []string) error
+	// RemoveFromPlaylist removes entries from a playlist. It fails with [ErrNoEntry] for an entry
+	// the playlist no longer has, and then removes none.
+	RemoveFromPlaylist(ctx context.Context, playlist string, entries []catalog.PlaylistEntry) error
+	// MoveInPlaylist moves an entry of a playlist to follow another, or to the start when after is
+	// nil. It fails with [ErrNoEntry] for an entry the playlist no longer has.
+	MoveInPlaylist(
+		ctx context.Context, playlist string, entry catalog.PlaylistEntry, after *catalog.PlaylistEntry,
+	) error
+}
+
 // Reporter tells a server what its user plays, so the server's play counts and what it shows
 // as playing now follow gofi. Each kind of server hears what it understands, and leaves the
 // rest out.
@@ -150,6 +176,10 @@ var ErrLibraryBusy = errors.New("the server is scanning its library")
 // ErrUnknownTrack is returned by a server's play report, play count or lyrics when the server does
 // not have the track it names, so asking again cannot succeed.
 var ErrUnknownTrack = errors.New("the server does not have the track")
+
+// ErrNoEntry is returned by a [PlaylistEditor] for an entry the playlist no longer has, such as
+// one another client removed since the playlist was listed.
+var ErrNoEntry = errors.New("the playlist no longer has that entry")
 
 // Cover turns a server's cover art download into the cover an [ArtFetcher] returns, telling an
 // album without one apart from a failure.

@@ -98,7 +98,7 @@ func (c *Client) PrimaryImage(ctx context.Context, id string, size int) (httpx.I
 	}
 
 	//nolint:bodyclose // ReadImage closes the body.
-	resp, err := c.send(ctx, http.MethodGet, path, query, nil, http.Header{"Accept": {"image/*"}})
+	resp, err := c.send(ctx, http.MethodGet, path, query, nil, http.Header{headerAccept: {"image/*"}})
 	if err != nil {
 		return httpx.Image{}, err
 	}

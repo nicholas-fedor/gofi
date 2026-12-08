@@ -52,6 +52,69 @@ func (_m *MockServer) EXPECT() *MockServer_Expecter {
 	return &MockServer_Expecter{mock: &_m.Mock}
 }
 
+// AddToPlaylist provides a mock function for the type MockServer
+func (_mock *MockServer) AddToPlaylist(ctx context.Context, playlist string, tracks []string) error {
+	ret := _mock.Called(ctx, playlist, tracks)
+
+	if len(ret) == 0 {
+		panic("no return value specified for AddToPlaylist")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string) error); ok {
+		r0 = returnFunc(ctx, playlist, tracks)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockServer_AddToPlaylist_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddToPlaylist'
+type MockServer_AddToPlaylist_Call struct {
+	*mock.Call
+}
+
+// AddToPlaylist is a helper method to define mock.On call
+//   - ctx context.Context
+//   - playlist string
+//   - tracks []string
+func (_e *MockServer_Expecter) AddToPlaylist(ctx any, playlist any, tracks any) *MockServer_AddToPlaylist_Call {
+	return &MockServer_AddToPlaylist_Call{Call: _e.mock.On("AddToPlaylist", ctx, playlist, tracks)}
+}
+
+func (_c *MockServer_AddToPlaylist_Call) Run(run func(ctx context.Context, playlist string, tracks []string)) *MockServer_AddToPlaylist_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_AddToPlaylist_Call) Return(err error) *MockServer_AddToPlaylist_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockServer_AddToPlaylist_Call) RunAndReturn(run func(ctx context.Context, playlist string, tracks []string) error) *MockServer_AddToPlaylist_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // AlbumTracks provides a mock function for the type MockServer
 func (_mock *MockServer) AlbumTracks(ctx context.Context, album string) ([]catalog.Track, error) {
 	ret := _mock.Called(ctx, album)
@@ -326,6 +389,135 @@ func (_c *MockServer_Artists_Call) RunAndReturn(run func(ctx context.Context, q 
 	return _c
 }
 
+// CreatePlaylist provides a mock function for the type MockServer
+func (_mock *MockServer) CreatePlaylist(ctx context.Context, name string, tracks []string) (catalog.Playlist, error) {
+	ret := _mock.Called(ctx, name, tracks)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreatePlaylist")
+	}
+
+	var r0 catalog.Playlist
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string) (catalog.Playlist, error)); ok {
+		return returnFunc(ctx, name, tracks)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []string) catalog.Playlist); ok {
+		r0 = returnFunc(ctx, name, tracks)
+	} else {
+		r0 = ret.Get(0).(catalog.Playlist)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, []string) error); ok {
+		r1 = returnFunc(ctx, name, tracks)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_CreatePlaylist_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreatePlaylist'
+type MockServer_CreatePlaylist_Call struct {
+	*mock.Call
+}
+
+// CreatePlaylist is a helper method to define mock.On call
+//   - ctx context.Context
+//   - name string
+//   - tracks []string
+func (_e *MockServer_Expecter) CreatePlaylist(ctx any, name any, tracks any) *MockServer_CreatePlaylist_Call {
+	return &MockServer_CreatePlaylist_Call{Call: _e.mock.On("CreatePlaylist", ctx, name, tracks)}
+}
+
+func (_c *MockServer_CreatePlaylist_Call) Run(run func(ctx context.Context, name string, tracks []string)) *MockServer_CreatePlaylist_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 []string
+		if args[2] != nil {
+			arg2 = args[2].([]string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_CreatePlaylist_Call) Return(playlist catalog.Playlist, err error) *MockServer_CreatePlaylist_Call {
+	_c.Call.Return(playlist, err)
+	return _c
+}
+
+func (_c *MockServer_CreatePlaylist_Call) RunAndReturn(run func(ctx context.Context, name string, tracks []string) (catalog.Playlist, error)) *MockServer_CreatePlaylist_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// DeletePlaylist provides a mock function for the type MockServer
+func (_mock *MockServer) DeletePlaylist(ctx context.Context, playlist string) error {
+	ret := _mock.Called(ctx, playlist)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeletePlaylist")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = returnFunc(ctx, playlist)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockServer_DeletePlaylist_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeletePlaylist'
+type MockServer_DeletePlaylist_Call struct {
+	*mock.Call
+}
+
+// DeletePlaylist is a helper method to define mock.On call
+//   - ctx context.Context
+//   - playlist string
+func (_e *MockServer_Expecter) DeletePlaylist(ctx any, playlist any) *MockServer_DeletePlaylist_Call {
+	return &MockServer_DeletePlaylist_Call{Call: _e.mock.On("DeletePlaylist", ctx, playlist)}
+}
+
+func (_c *MockServer_DeletePlaylist_Call) Run(run func(ctx context.Context, playlist string)) *MockServer_DeletePlaylist_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_DeletePlaylist_Call) Return(err error) *MockServer_DeletePlaylist_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockServer_DeletePlaylist_Call) RunAndReturn(run func(ctx context.Context, playlist string) error) *MockServer_DeletePlaylist_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Describe provides a mock function for the type MockServer
 func (_mock *MockServer) Describe(ctx context.Context) (string, error) {
 	ret := _mock.Called(ctx)
@@ -541,6 +733,75 @@ func (_c *MockServer_Marker_Call) Return(s string, err error) *MockServer_Marker
 }
 
 func (_c *MockServer_Marker_Call) RunAndReturn(run func(ctx context.Context) (string, error)) *MockServer_Marker_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// MoveInPlaylist provides a mock function for the type MockServer
+func (_mock *MockServer) MoveInPlaylist(ctx context.Context, playlist string, entry catalog.PlaylistEntry, after *catalog.PlaylistEntry) error {
+	ret := _mock.Called(ctx, playlist, entry, after)
+
+	if len(ret) == 0 {
+		panic("no return value specified for MoveInPlaylist")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, catalog.PlaylistEntry, *catalog.PlaylistEntry) error); ok {
+		r0 = returnFunc(ctx, playlist, entry, after)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockServer_MoveInPlaylist_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MoveInPlaylist'
+type MockServer_MoveInPlaylist_Call struct {
+	*mock.Call
+}
+
+// MoveInPlaylist is a helper method to define mock.On call
+//   - ctx context.Context
+//   - playlist string
+//   - entry catalog.PlaylistEntry
+//   - after *catalog.PlaylistEntry
+func (_e *MockServer_Expecter) MoveInPlaylist(ctx any, playlist any, entry any, after any) *MockServer_MoveInPlaylist_Call {
+	return &MockServer_MoveInPlaylist_Call{Call: _e.mock.On("MoveInPlaylist", ctx, playlist, entry, after)}
+}
+
+func (_c *MockServer_MoveInPlaylist_Call) Run(run func(ctx context.Context, playlist string, entry catalog.PlaylistEntry, after *catalog.PlaylistEntry)) *MockServer_MoveInPlaylist_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 catalog.PlaylistEntry
+		if args[2] != nil {
+			arg2 = args[2].(catalog.PlaylistEntry)
+		}
+		var arg3 *catalog.PlaylistEntry
+		if args[3] != nil {
+			arg3 = args[3].(*catalog.PlaylistEntry)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_MoveInPlaylist_Call) Return(err error) *MockServer_MoveInPlaylist_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockServer_MoveInPlaylist_Call) RunAndReturn(run func(ctx context.Context, playlist string, entry catalog.PlaylistEntry, after *catalog.PlaylistEntry) error) *MockServer_MoveInPlaylist_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -785,6 +1046,132 @@ func (_c *MockServer_Playlists_Call) Return(page catalog.Page[catalog.Playlist],
 }
 
 func (_c *MockServer_Playlists_Call) RunAndReturn(run func(ctx context.Context, q catalog.PlaylistQuery) (catalog.Page[catalog.Playlist], error)) *MockServer_Playlists_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RemoveFromPlaylist provides a mock function for the type MockServer
+func (_mock *MockServer) RemoveFromPlaylist(ctx context.Context, playlist string, entries []catalog.PlaylistEntry) error {
+	ret := _mock.Called(ctx, playlist, entries)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RemoveFromPlaylist")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, []catalog.PlaylistEntry) error); ok {
+		r0 = returnFunc(ctx, playlist, entries)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockServer_RemoveFromPlaylist_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RemoveFromPlaylist'
+type MockServer_RemoveFromPlaylist_Call struct {
+	*mock.Call
+}
+
+// RemoveFromPlaylist is a helper method to define mock.On call
+//   - ctx context.Context
+//   - playlist string
+//   - entries []catalog.PlaylistEntry
+func (_e *MockServer_Expecter) RemoveFromPlaylist(ctx any, playlist any, entries any) *MockServer_RemoveFromPlaylist_Call {
+	return &MockServer_RemoveFromPlaylist_Call{Call: _e.mock.On("RemoveFromPlaylist", ctx, playlist, entries)}
+}
+
+func (_c *MockServer_RemoveFromPlaylist_Call) Run(run func(ctx context.Context, playlist string, entries []catalog.PlaylistEntry)) *MockServer_RemoveFromPlaylist_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 []catalog.PlaylistEntry
+		if args[2] != nil {
+			arg2 = args[2].([]catalog.PlaylistEntry)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_RemoveFromPlaylist_Call) Return(err error) *MockServer_RemoveFromPlaylist_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockServer_RemoveFromPlaylist_Call) RunAndReturn(run func(ctx context.Context, playlist string, entries []catalog.PlaylistEntry) error) *MockServer_RemoveFromPlaylist_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RenamePlaylist provides a mock function for the type MockServer
+func (_mock *MockServer) RenamePlaylist(ctx context.Context, playlist string, name string) error {
+	ret := _mock.Called(ctx, playlist, name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RenamePlaylist")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, playlist, name)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockServer_RenamePlaylist_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RenamePlaylist'
+type MockServer_RenamePlaylist_Call struct {
+	*mock.Call
+}
+
+// RenamePlaylist is a helper method to define mock.On call
+//   - ctx context.Context
+//   - playlist string
+//   - name string
+func (_e *MockServer_Expecter) RenamePlaylist(ctx any, playlist any, name any) *MockServer_RenamePlaylist_Call {
+	return &MockServer_RenamePlaylist_Call{Call: _e.mock.On("RenamePlaylist", ctx, playlist, name)}
+}
+
+func (_c *MockServer_RenamePlaylist_Call) Run(run func(ctx context.Context, playlist string, name string)) *MockServer_RenamePlaylist_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_RenamePlaylist_Call) Return(err error) *MockServer_RenamePlaylist_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockServer_RenamePlaylist_Call) RunAndReturn(run func(ctx context.Context, playlist string, name string) error) *MockServer_RenamePlaylist_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -158,7 +158,7 @@ func nothingFound() *library.Searcher {
 //   - source.Connection: the source.
 func youtubeSource(lister *fakeLister) source.Connection {
 	return source.Connection{
-		Player: source.Player{}, Browser: lister.albums, Artists: nil, Tracks: nil, Lists: lister.lists,
+		Player: source.Player{}, Browser: lister.albums, Artists: nil, Tracks: nil, Lists: lister.lists, Editor: nil,
 		Searcher: nothingFound(), Link: nil, Art: nil, Avail: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
 		Key: accountstest.YouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube, Label: "YouTube", Host: "",
 		Sorts: []catalog.AlbumSort{catalog.SortAdded}, Status: source.StatusUnchecked, InSearch: true,
@@ -177,7 +177,7 @@ func youtubeSource(lister *fakeLister) source.Connection {
 //   - source.Connection: the source.
 func serverSource(key, name string, lister *fakeLister) source.Connection {
 	return source.Connection{
-		Player: source.Player{}, Browser: lister.albums, Artists: nil, Tracks: nil, Lists: lister.lists,
+		Player: source.Player{}, Browser: lister.albums, Artists: nil, Tracks: nil, Lists: lister.lists, Editor: nil,
 		Searcher: nothingFound(), Link: nil, Art: nil, Avail: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
 		Key: key, Name: name, Kind: "subsonic", Label: "Subsonic", Host: "", Sorts: nil,
 		Status: source.StatusConnected, InSearch: true, PlaylistsOnly: false,

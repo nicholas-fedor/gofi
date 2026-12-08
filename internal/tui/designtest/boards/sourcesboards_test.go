@@ -256,7 +256,7 @@ func sourcesLineup() []source.Connection {
 	navidrome.Host = ""
 
 	plex := source.Connection{
-		Player: source.Player{}, Browser: source.Unreachable{Err: nil}, Artists: nil, Tracks: nil, Lists: nil,
+		Player: source.Player{}, Browser: source.Unreachable{Err: nil}, Artists: nil, Tracks: nil, Lists: nil, Editor: nil,
 		Searcher: source.Unreachable{Err: nil}, Link: nil, Art: nil, Avail: nil, Refresh: nil, Mirror: nil, Test: nil,
 		Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound), Key: accountstest.PlexKey,
 		Name: "Plex", Kind: accounts.KindPlex, Label: "Plex", Host: "", Sorts: nil, Status: source.StatusSignIn,

@@ -6,6 +6,7 @@ package api
 import (
 	"math"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestPlaylists covers getPlaylists being read whole, with the fields gofi lists and sorts by. It
@@ -139,4 +141,73 @@ func TestPlaylistDates(t *testing.T) {
 	assert.Equal(t, created, playlist.Updated().UTC())
 	assert.Zero(t, (&Playlist{}).Added())
 	assert.Zero(t, (&Playlist{Changed: "16 March 2023"}).Updated())
+}
+
+// TestPlaylistChanges covers the parameters createPlaylist, updatePlaylist and deletePlaylist send.
+// It also covers a createPlaylist answer without the playlist and a refused change.
+func TestPlaylistChanges(t *testing.T) {
+	t.Parallel()
+
+	queries := make(chan url.Values, 1)
+
+	server := subsonictest.NewServer(t, func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		queries <- query
+
+		switch {
+		case query.Get("name") == "Old":
+			subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok"}}`)
+		case r.URL.Path == "/rest/createPlaylist":
+			subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok","playlist":{"id":"pl9","name":"Road",
+				"songCount":2}}}`)
+		case query.Get("playlistId") == "theirs" || query.Get("id") == "theirs":
+			subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"failed","error":{"code":50,"message":"no"}}}`)
+		default:
+			subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok"}}`)
+		}
+	})
+	client := newClient(t, server, subsonictest.ServerPassword)
+	ctx := t.Context()
+
+	created, err := client.CreatePlaylist(ctx, InQuery, "Road", []string{"s2", "s1"})
+	require.NoError(t, err)
+	assert.Equal(t, "pl9", created.ID)
+	assert.Equal(t, 2, created.SongCount)
+
+	sent := <-queries
+	assert.Equal(t, "Road", sent.Get("name"))
+	assert.Equal(t, []string{"s2", "s1"}, sent["songId"])
+
+	created, err = client.CreatePlaylist(ctx, InQuery, "Old", nil)
+	require.NoError(t, err)
+	assert.Empty(t, created.ID)
+
+	sent = <-queries
+	assert.NotContains(t, sent, "songId")
+
+	err = client.UpdatePlaylist(ctx, InQuery, "pl0", &PlaylistChange{Name: "", Add: []string{"s3", "s1"}, Remove: []int{4, 0}})
+	require.NoError(t, err)
+
+	sent = <-queries
+	assert.Equal(t, "pl0", sent.Get("playlistId"))
+	assert.NotContains(t, sent, "name")
+	assert.Equal(t, []string{"s3", "s1"}, sent["songIdToAdd"])
+	assert.Equal(t, []string{"4", "0"}, sent["songIndexToRemove"])
+
+	err = client.UpdatePlaylist(ctx, InQuery, "pl0", &PlaylistChange{Name: "Day", Add: nil, Remove: nil})
+	require.NoError(t, err)
+
+	sent = <-queries
+	assert.Equal(t, "Day", sent.Get("name"))
+	assert.NotContains(t, sent, "songIdToAdd")
+
+	err = client.UpdatePlaylist(ctx, InQuery, "theirs", &PlaylistChange{Name: "Day", Add: nil, Remove: nil})
+	require.ErrorIs(t, err, source.ErrNotAllowed)
+	<-queries
+
+	require.NoError(t, client.DeletePlaylist(ctx, "pl0"))
+	assert.Equal(t, "pl0", (<-queries).Get("id"))
+
+	require.ErrorIs(t, client.DeletePlaylist(ctx, "theirs"), source.ErrNotAllowed)
+	<-queries
 }

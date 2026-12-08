@@ -219,6 +219,23 @@ func (k Kind) String() string {
 	}
 }
 
+// Editable reports whether the playlist's source lets the user rename or delete the playlist.
+//
+// Returns:
+//   - bool: false for a read-only playlist.
+func (p *Playlist) Editable() bool {
+	return !p.ReadOnly
+}
+
+// EntriesEditable reports whether the playlist's source lets the user add, remove or move its
+// entries. A smart playlist's source fills it by its rules alone.
+//
+// Returns:
+//   - bool: false for a read-only or a smart playlist.
+func (p *Playlist) EntriesEditable() bool {
+	return !p.ReadOnly && !p.Smart
+}
+
 // Origin returns the origin of the items the playlist queues.
 //
 // Returns:

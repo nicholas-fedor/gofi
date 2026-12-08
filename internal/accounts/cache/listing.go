@@ -15,7 +15,8 @@ import (
 // one cache in front of them. The cache keeps answers up to a limit of rows, each for a time to
 // live. The listings are the connection's artists, its tracks and its playlists. A listing the
 // connection lacks is nil in the copy too. The copy's Refresh drops every kept answer, listings
-// included, then runs the connection's own Refresh, such as a server's Forget.
+// included, then runs the connection's own Refresh, such as a server's Forget. Each change the
+// copy's Editor makes drops the kept playlists and their tracks.
 //
 // Parameters:
 //   - conn: the connection whose browser and listings answer what the cache does not hold. It
@@ -53,6 +54,10 @@ func Wrap(conn *source.Connection, ttl time.Duration, rows int) source.Connectio
 
 	if conn.Lists != nil {
 		wrapped.Lists = cached
+	}
+
+	if conn.Editor != nil {
+		wrapped.Editor = &editor{next: conn.Editor, cache: cached}
 	}
 
 	return wrapped

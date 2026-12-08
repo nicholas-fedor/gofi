@@ -503,7 +503,7 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 				Status: source.StatusConnected, InSearch: true,
 			},
 			{
-				Browser: rig.ListingBrowser(accountstest.YouTubeKey, 0, 0), Lists: lister, Searcher: nothing,
+				Browser: rig.ListingBrowser(accountstest.YouTubeKey, 0, 0), Lists: lister, Editor: nil, Searcher: nothing,
 				Key: accountstest.YouTubeKey, Name: youtubeName,
 				Kind: accounts.KindYouTube, Label: youtubeName, Sorts: []catalog.AlbumSort{catalog.SortAdded},
 				Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: true,

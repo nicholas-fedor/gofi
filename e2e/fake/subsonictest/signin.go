@@ -26,9 +26,9 @@ const (
 )
 
 // NewServer starts a server that answers like a Subsonic server. It checks the protocol
-// parameters and the credentials the way real servers do: a salted token made from
-// [ServerPassword] for [ServerUser], or [CatalogKey]. It hands each authenticated request to
-// handle, and fails the test for a password sent in the clear.
+// parameters and the credentials the way real servers do, in the query or in a POST form: a
+// salted token made from [ServerPassword] for [ServerUser], or [CatalogKey]. It hands each
+// authenticated request to handle, and fails the test for a password sent in the clear.
 //
 // Parameters:
 //   - t: the test.
@@ -40,7 +40,13 @@ func NewServer(t *testing.T, handle func(resp http.ResponseWriter, req *http.Req
 	t.Helper()
 
 	server := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		query := req.URL.Query()
+		if req.ParseForm() != nil {
+			http.Error(resp, "malformed parameters", http.StatusBadRequest)
+
+			return
+		}
+
+		query := req.Form
 
 		if query.Get("v") != protocolVersion || query.Get("c") != build.Name || query.Get("f") != "json" {
 			http.Error(resp, "missing protocol parameters", http.StatusBadRequest)

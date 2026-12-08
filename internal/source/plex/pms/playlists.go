@@ -124,7 +124,7 @@ func (s *MediaServer) Timeline(ctx context.Context, ratingKey, state string, len
 		"duration":  {strconv.FormatInt(length.Milliseconds(), 10)},
 	}.Encode()
 
-	return s.call(ctx, target)
+	return s.send(ctx, http.MethodGet, target)
 }
 
 // Scrobble marks the track with ratingKey played once more, which adds one to its play count.
@@ -147,7 +147,7 @@ func (s *MediaServer) Scrobble(ctx context.Context, ratingKey string) error {
 
 	target.RawQuery = url.Values{"key": {ratingKey}, "identifier": {libraryIdentifier}}.Encode()
 
-	return s.call(ctx, target)
+	return s.send(ctx, http.MethodGet, target)
 }
 
 // pageAt returns one page of the listing at a URL, through one request. A page of none is
@@ -219,25 +219,6 @@ func playlistOrder(query *catalog.PlaylistQuery) (string, error) {
 	}
 
 	return forward, nil
-}
-
-// call sends one request whose answer has nothing to read.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - target: the URL.
-//
-// Returns:
-//   - error: the call failure.
-func (s *MediaServer) call(ctx context.Context, target *url.URL) error {
-	resp, err := do(ctx, s.http, s.id, http.MethodGet, target, s.token)
-	if err != nil {
-		return err
-	}
-
-	_ = resp.Body.Close()
-
-	return nil
 }
 
 // Art returns the server path of a playlist's image: its own poster, or else the composite the

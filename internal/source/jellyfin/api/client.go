@@ -44,6 +44,8 @@ const (
 	maxValues = 256 << 10
 	// jsonType is the media type of API requests and responses.
 	jsonType = "application/json"
+	// headerAccept names the header that lists the media types a response may have.
+	headerAccept = "Accept"
 )
 
 var (
@@ -99,6 +101,46 @@ func (c *Client) authorization() string {
 	return header
 }
 
+// change sends one request that changes something on the server, and decodes its JSON answer.
+// The server answers HTTP 403 for a change the user may not make, which is no refusal of the
+// credentials.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - method: the HTTP method.
+//   - path: the API path, such as /Playlists.
+//   - query: the query parameters, or nil.
+//   - body: a value to send as JSON, or nil.
+//   - result: where the answer is decoded, or nil to leave it unread.
+//
+// Returns:
+//   - error: an error matching [source.ErrNotAllowed] for HTTP 403, a refusal of the credentials,
+//     [ErrNotFound], a failure for an answer that is not Jellyfin's, or the redacted transport
+//     failure.
+func (c *Client) change(ctx context.Context, method, path string, query url.Values, body, result any) error {
+	resp, err := c.exchange(ctx, method, path, query, body, http.Header{headerAccept: {jsonType}})
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode == http.StatusForbidden {
+		return fmt.Errorf("%s: %w", path, source.ErrNotAllowed)
+	}
+
+	err = statusError(resp.StatusCode)
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+
+	if result == nil {
+		return nil
+	}
+
+	return decodeResponse(resp.Body, path, result)
+}
+
 // do sends one request that accepts JSON and returns the response for the caller to read and
 // close.
 //
@@ -114,7 +156,59 @@ func (c *Client) authorization() string {
 //   - error: a refusal of the credentials, [ErrNotFound], a failure for an answer that is not
 //     Jellyfin's, or the redacted transport failure.
 func (c *Client) do(ctx context.Context, method, path string, query url.Values, body any) (*http.Response, error) {
-	return c.send(ctx, method, path, query, body, http.Header{"Accept": {jsonType}})
+	return c.send(ctx, method, path, query, body, http.Header{headerAccept: {jsonType}})
+}
+
+// exchange sends one request and returns the response for the caller to read and close, whatever
+// status it has.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - method: the HTTP method.
+//   - path: the API path, such as /System/Info.
+//   - query: the query parameters, or nil.
+//   - body: a value to send as JSON, or nil.
+//   - header: the headers to add, such as Accept with the media types the response may have.
+//
+// Returns:
+//   - *[http.Response]: the response.
+//   - error: the redacted transport failure.
+func (c *Client) exchange(
+	ctx context.Context, method, path string, query url.Values, body any, header http.Header,
+) (*http.Response, error) {
+	target := c.base.JoinPath(path)
+
+	target.RawQuery = query.Encode()
+
+	var reader io.Reader
+
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return nil, fmt.Errorf("encode request: %w", err)
+		}
+
+		reader = bytes.NewReader(raw)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, target.String(), reader)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
+	}
+
+	maps.Copy(req.Header, header)
+	req.Header.Set("Authorization", c.authorization())
+
+	if body != nil {
+		req.Header.Set("Content-Type", jsonType)
+	}
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
+	}
+
+	return resp, nil
 }
 
 // getJSON sends a GET and decodes the JSON response into result.
@@ -155,36 +249,9 @@ func (c *Client) getJSON(ctx context.Context, path string, query url.Values, res
 func (c *Client) send(
 	ctx context.Context, method, path string, query url.Values, body any, header http.Header,
 ) (*http.Response, error) {
-	target := c.base.JoinPath(path)
-
-	target.RawQuery = query.Encode()
-
-	var reader io.Reader
-
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return nil, fmt.Errorf("encode request: %w", err)
-		}
-
-		reader = bytes.NewReader(raw)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, method, target.String(), reader)
+	resp, err := c.exchange(ctx, method, path, query, body, header)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
-	}
-
-	maps.Copy(req.Header, header)
-	req.Header.Set("Authorization", c.authorization())
-
-	if body != nil {
-		req.Header.Set("Content-Type", jsonType)
-	}
-
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
+		return nil, err
 	}
 
 	err = statusError(resp.StatusCode)
@@ -207,7 +274,7 @@ func (c *Client) send(
 // Returns:
 //   - [http.Header]: the Accept and Range headers.
 func audioRange(first, last int64) http.Header {
-	return http.Header{"Accept": {anyType}, "Range": {httpx.RangeHeader(first, last)}}
+	return http.Header{headerAccept: {anyType}, "Range": {httpx.RangeHeader(first, last)}}
 }
 
 // decodeResponse reads a JSON response.

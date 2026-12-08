@@ -98,9 +98,8 @@ func (c *Client) AllPlaylists(ctx context.Context, userID string) ([]Item, error
 	return lists, nil
 }
 
-// PlaylistTracks returns a playlist's audio entries in playlist order, with their genres and
-// streams. It sends as many requests as the playlist's length takes, and reads at most 100,000
-// entries. A playlist can hold videos too, which are left out.
+// PlaylistTracks returns a playlist's audio entries in playlist order, as
+// [Client.PlaylistEntries] lists them. A playlist can hold videos too, which are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -109,14 +108,35 @@ func (c *Client) AllPlaylists(ctx context.Context, userID string) ([]Item, error
 //
 // Returns:
 //   - []Item: the audio entries.
+//   - error: the failures [Client.PlaylistEntries] returns.
+func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) ([]Item, error) {
+	entries, err := c.PlaylistEntries(ctx, userID, playlistID)
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.DeleteFunc(entries, func(entry Item) bool { return entry.Type != typeAudio }), nil
+}
+
+// PlaylistEntries returns every entry of a playlist the user may see, in playlist order, with
+// their genres, streams and entry IDs. It sends as many requests as the playlist's length takes,
+// and reads at most 100,000 entries.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - userID: the user playing the playlist.
+//   - playlistID: the playlist's item ID.
+//
+// Returns:
+//   - []Item: the entries, of any kind.
 //   - error: [ErrNotFound] for a playlist the server does not have, or for an empty playlist
 //     ID without a request. Otherwise the call failure.
-func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) ([]Item, error) {
+func (c *Client) PlaylistEntries(ctx context.Context, userID, playlistID string) ([]Item, error) {
 	if playlistID == "" {
 		return nil, fmt.Errorf("playlist tracks: %w", ErrNotFound)
 	}
 
-	path := "/Playlists/" + url.PathEscape(playlistID) + "/Items"
+	path := playlistPath(playlistID) + "/Items"
 
 	entries, err := catalog.Collect(ctx, itemPage, func(ctx context.Context, offset int) (catalog.Page[Item], error) {
 		query := userQuery(userID)
@@ -130,7 +150,7 @@ func (c *Client) PlaylistTracks(ctx context.Context, userID, playlistID string) 
 		return nil, fmt.Errorf("playlist tracks: %w", err)
 	}
 
-	return slices.DeleteFunc(entries, func(entry Item) bool { return entry.Type != typeAudio }), nil
+	return entries, nil
 }
 
 // PlaylistLength returns a playlist's length: its cumulative length, or its own when the server
@@ -192,4 +212,15 @@ func playlistQuery(userID string) url.Values {
 	query.Set("Fields", playlistFields)
 
 	return query
+}
+
+// playlistPath returns the API path of a playlist.
+//
+// Parameters:
+//   - playlistID: the playlist's item ID.
+//
+// Returns:
+//   - string: the path, such as /Playlists/abc.
+func playlistPath(playlistID string) string {
+	return "/Playlists/" + url.PathEscape(playlistID)
 }

@@ -141,7 +141,7 @@ func TestTabPlaylists(t *testing.T) {
 
 	server := &playlists.PlaylistLister{}
 	set := NewSources(t.Context(), sourcelist.NewFollower([]source.Connection{
-		{Browser: &library.AlbumsBrowser{}, Lists: server, Key: "subsonic:1", Name: "Zeta"},
+		{Browser: &library.AlbumsBrowser{}, Lists: server, Editor: nil, Key: "subsonic:1", Name: "Zeta"},
 	}))
 	tab := set.ForTab(sourcelist.CountPlaylists, nil, "")
 
