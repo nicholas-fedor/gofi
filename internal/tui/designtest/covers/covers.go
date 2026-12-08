@@ -37,8 +37,9 @@ type Loader struct {
 	Srcs []source.ArtFetcher
 	// CtxErrs records the error of each load's context when it ran, in order.
 	CtxErrs []error
-	// Sides records the side in pixels each load asked for, or 0 for the whole cover, in order.
-	Sides []int
+	// Sizes records the picture in pixels each load asked for, or the zero point for the whole
+	// cover, in order.
+	Sizes []image.Point
 }
 
 // Album refs the cover tests play and list.
@@ -61,9 +62,11 @@ const (
 // Returns:
 //   - [image.Image]: the cover.
 //   - error: the context's error, Err, or [source.ErrNoArt] for an album without a cover.
-func (f *Loader) Load(ctx context.Context, src source.ArtFetcher, key, album string, side int) (image.Image, error) {
+func (f *Loader) Load(
+	ctx context.Context, src source.ArtFetcher, key, album string, size image.Point,
+) (image.Image, error) {
 	f.Loads = append(f.Loads, key+"/"+album)
-	f.Sides = append(f.Sides, side)
+	f.Sizes = append(f.Sizes, size)
 	f.Srcs = append(f.Srcs, src)
 	f.CtxErrs = append(f.CtxErrs, ctx.Err())
 
@@ -93,7 +96,7 @@ func (f *Loader) Load(ctx context.Context, src source.ArtFetcher, key, album str
 func Known() *Loader {
 	return &Loader{
 		Err: nil, Covers: map[string]image.Image{CoverRef: Quadrants()}, Loads: nil, Srcs: nil, CtxErrs: nil,
-		Sides: nil,
+		Sizes: nil,
 	}
 }
 

@@ -41,6 +41,9 @@ const (
 	maxCMYKPixels = maxPixels / 4
 )
 
+// halves splits what a cover has too much of along one side between its two ends.
+const halves = 2
+
 // The leading bytes that name each image format.
 const (
 	// pngMagic starts every PNG file.
@@ -200,36 +203,56 @@ func safely(name string, decode func() (image.Image, error)) (image.Image, error
 	return img, nil
 }
 
-// fitted returns the size a cover is kept at. The whole cover is kept with its longer side at
-// most [source.ArtSize] pixels. A cover kept for a smaller picture is scaled until its shorter
-// side is the picture's, so it fills a square picture of that side, and its longer side stays
-// within the whole cover's. A cover is never scaled up, and each side keeps at least one pixel.
+// framed returns the part of a cover that is kept and the size it is kept at. The whole cover is
+// kept with its longer side at most [source.ArtSize] pixels. A cover kept for a picture keeps the
+// part at its center that has the picture's shape, at the picture's size. A cover is never scaled
+// up, so one with fewer pixels than its picture keeps that part as it is. Each side keeps at
+// least one pixel.
 //
 // Parameters:
 //   - bounds: the cover's rectangle.
-//   - side: the picture's side in pixels, or [source.ArtSize] for the whole cover.
+//   - size: the picture in pixels, or the zero point for the whole cover.
 //
 // Returns:
-//   - width: the width to keep.
-//   - height: the height to keep.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func fitted(bounds image.Rectangle, side int) (width, height int) {
-	width, height = bounds.Dx(), bounds.Dy()
+//   - [image.Rectangle]: the part of the cover that is kept.
+//   - [image.Point]: the size it is kept at.
+func framed(bounds image.Rectangle, size image.Point) (image.Rectangle, image.Point) {
+	width, height := bounds.Dx(), bounds.Dy()
 
-	if shorter := min(width, height); side < source.ArtSize && shorter > side {
-		width, height = width*side/shorter, height*side/shorter
+	if size == (image.Point{}) {
+		if longer := max(width, height); longer > source.ArtSize {
+			width, height = max(1, width*source.ArtSize/longer), max(1, height*source.ArtSize/longer)
+		}
+
+		return bounds, image.Pt(width, height)
 	}
 
-	if longer := max(width, height); longer > source.ArtSize {
-		width, height = max(1, width*source.ArtSize/longer), max(1, height*source.ArtSize/longer)
+	part := bounds
+
+	if width*size.Y > height*size.X {
+		wide := max(1, height*size.X/size.Y)
+
+		part.Min.X += (width - wide) / halves
+
+		part.Max.X = part.Min.X + wide
+	} else {
+		tall := max(1, width*size.Y/size.X)
+
+		part.Min.Y += (height - tall) / halves
+
+		part.Max.Y = part.Min.Y + tall
 	}
 
-	return width, height
+	if part.Dx() < size.X || part.Dy() < size.Y {
+		return part, part.Size()
+	}
+
+	return part, size
 }
 
-// shrink scales an image down to the size a cover is kept at. It keeps the aspect ratio and uses
-// the Catmull-Rom filter. An image that fits keeps its size. Either way the result is a copy in
+// shrink scales an image down to the size a cover is kept at, with the Catmull-Rom filter. The
+// whole cover keeps its aspect ratio. A cover kept for a picture keeps the part at its center
+// that fills the picture. A part that fits keeps its size. Either way the result is a copy in
 // RGBA.
 //
 // The filter keeps 32 bytes for each pixel of a buffer as wide as its result and as tall as its
@@ -241,12 +264,11 @@ func fitted(bounds image.Rectangle, side int) (width, height int) {
 //
 // Parameters:
 //   - img: the image.
-//   - side: the side in pixels of the picture the cover is kept for, or [source.ArtSize] for the
-//     whole cover.
+//   - size: the picture the cover is kept for, in pixels, or the zero point for the whole cover.
 //
 // Returns:
 //   - *[image.RGBA]: the scaled copy, with its origin at 0, 0.
-func shrink(img image.Image, side int) *image.RGBA {
+func shrink(img image.Image, size image.Point) *image.RGBA {
 	const (
 		// rows is how many rows the width is scaled for at a time.
 		rows = 64
@@ -254,33 +276,31 @@ func shrink(img image.Image, side int) *image.RGBA {
 		columns = 16
 	)
 
-	bounds := img.Bounds()
-	width, height := fitted(bounds, side)
+	part, kept := framed(img.Bounds(), size)
+	out := image.NewRGBA(image.Rectangle{Min: image.Point{}, Max: kept})
 
-	if width == bounds.Dx() && height == bounds.Dy() {
-		out := image.NewRGBA(image.Rect(0, 0, width, height))
-		draw.Draw(out, out.Bounds(), img, bounds.Min, draw.Src)
+	if kept == part.Size() {
+		draw.Draw(out, out.Bounds(), img, part.Min, draw.Src)
 
 		return out
 	}
 
-	narrow := image.NewRGBA(image.Rect(0, 0, width, bounds.Dy()))
-	byRows := draw.CatmullRom.NewScaler(width, rows, bounds.Dx(), rows)
+	narrow := image.NewRGBA(image.Rect(0, 0, kept.X, part.Dy()))
+	byRows := draw.CatmullRom.NewScaler(kept.X, rows, part.Dx(), rows)
 
-	for top := 0; top < bounds.Dy(); top += rows {
-		strip := image.Rect(0, top, width, min(top+rows, bounds.Dy()))
+	for top := 0; top < part.Dy(); top += rows {
+		bottom := min(top+rows, part.Dy())
 
-		byRows.Scale(narrow, strip, img, image.Rect(bounds.Min.X, bounds.Min.Y+strip.Min.Y, bounds.Max.X,
-			bounds.Min.Y+strip.Max.Y), draw.Src, nil)
+		byRows.Scale(narrow, image.Rect(0, top, kept.X, bottom), img,
+			image.Rect(part.Min.X, part.Min.Y+top, part.Max.X, part.Min.Y+bottom), draw.Src, nil)
 	}
 
-	out := image.NewRGBA(image.Rect(0, 0, width, height))
-	byColumns := draw.CatmullRom.NewScaler(columns, height, columns, bounds.Dy())
+	byColumns := draw.CatmullRom.NewScaler(columns, kept.Y, columns, part.Dy())
 
-	for left := 0; left < width; left += columns {
-		right := min(left+columns, width)
+	for left := 0; left < kept.X; left += columns {
+		right := min(left+columns, kept.X)
 
-		byColumns.Scale(out, image.Rect(left, 0, right, height), narrow, image.Rect(left, 0, right, bounds.Dy()),
+		byColumns.Scale(out, image.Rect(left, 0, right, kept.Y), narrow, image.Rect(left, 0, right, part.Dy()),
 			draw.Src, nil)
 	}
 

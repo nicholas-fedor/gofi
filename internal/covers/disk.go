@@ -4,6 +4,7 @@
 package covers
 
 import (
+	"bytes"
 	"cmp"
 	"crypto/sha256"
 	"encoding/binary"
@@ -50,21 +51,28 @@ const (
 	dirMode = 0o700
 )
 
-// fileName names the cache files of an album's cover at one size by a hash of the size, the
-// source key and the album's ref, so no ref reaches the file system. The size goes first, so a
-// cover kept at one size is never taken for the cover at another. The key's length goes next, so
-// no two pairs hash alike.
+// fileName names the cache files of an album's cover for one picture by a hash of the picture's
+// size, the source key and the album's ref, so no ref reaches the file system. The size goes
+// first, so a cover kept for one picture is never taken for the cover of another. The key's
+// length goes next, so no two pairs hash alike.
 //
 // Parameters:
-//   - side: the side in pixels the cover is kept at, which is [source.ArtSize] for the whole
-//     cover.
+//   - size: the picture the cover is kept for, in pixels, or the zero point for the whole cover.
 //   - key: the source's key.
 //   - album: the album's Ref.
 //
 // Returns:
 //   - string: the name, in hexadecimal, without an extension.
-func fileName(side int, key, album string) string {
-	data := binary.AppendUvarint(nil, uint64(side)) //nolint:gosec // A side is between 1 and 600.
+func fileName(size image.Point, key, album string) string {
+	// The whole cover is named by its longer side at most. A picture is named by a zero, which
+	// no side is, and its two sides.
+	data := binary.AppendUvarint(nil, source.ArtSize)
+
+	if size != (image.Point{}) {
+		data = binary.AppendUvarint(data[:0], 0)
+		data = binary.AppendUvarint(data, uint64(size.X)) //nolint:gosec // A side is between 1 and 600.
+		data = binary.AppendUvarint(data, uint64(size.Y)) //nolint:gosec // A side is between 1 and 600.
+	}
 
 	data = binary.AppendUvarint(data, uint64(len(key)))
 
@@ -88,7 +96,7 @@ func fileName(side int, key, album string) string {
 //   - string: the path of the cover, a PNG image.
 //   - bool: whether the cache keeps the cover now.
 func (c *Cache) Path(key, album string) (string, bool) {
-	path := filepath.Join(c.dir, fileName(source.ArtSize, key, album)+pngExt)
+	path := filepath.Join(c.dir, fileName(image.Point{}, key, album)+pngExt)
 
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() {
@@ -110,34 +118,68 @@ func (c *Cache) Path(key, album string) (string, bool) {
 //   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when
 //     the cache holds no answer.
 func (c *Cache) lookup(name string) (image.Image, error) {
+	data, err := c.read(name)
+	if err != nil {
+		return nil, err
+	}
+
+	img, err := decodeImage(data, source.ArtLimit)
+	if err != nil {
+		_ = os.Remove(filepath.Join(c.dir, name+pngExt))
+
+		return nil, c.missing(name)
+	}
+
+	return img, nil
+}
+
+// read returns the PNG file the cache keeps of a cover, which it marks as used, or else what
+// the album's marker says.
+//
+// Parameters:
+//   - name: the cache file name.
+//
+// Returns:
+//   - []byte: the kept file.
+//   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when
+//     the cache holds no answer.
+func (c *Cache) read(name string) ([]byte, error) {
 	path := filepath.Join(c.dir, name+pngExt)
 
 	data, err := os.ReadFile(path)
-	if err == nil {
-		img, decodeErr := decodeImage(data, source.ArtLimit)
-		if decodeErr == nil {
-			touch(path)
-
-			return img, nil
-		}
-
-		_ = os.Remove(path)
+	if err != nil {
+		return nil, c.missing(name)
 	}
 
+	touch(path)
+
+	return data, nil
+}
+
+// missing returns why the cache holds no cover under a name. A fresh marker says the album has
+// none. A stale marker is removed, so the cover is fetched again.
+//
+// Parameters:
+//   - name: the cache file name.
+//
+// Returns:
+//   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when
+//     the cache holds no answer.
+func (c *Cache) missing(name string) error {
 	marker := filepath.Join(c.dir, name+missExt)
 
 	info, err := os.Stat(marker)
 	if err != nil {
-		return nil, errNotCached
+		return errNotCached
 	}
 
 	if time.Since(info.ModTime()) < c.missTTL {
-		return nil, fmt.Errorf("cached cover: %w", source.ErrNoArt)
+		return fmt.Errorf("cached cover: %w", source.ErrNoArt)
 	}
 
 	_ = os.Remove(marker)
 
-	return nil, errNotCached
+	return errNotCached
 }
 
 // remember marks an album as having no cover.
@@ -147,34 +189,6 @@ func (c *Cache) lookup(name string) (image.Image, error) {
 func (c *Cache) remember(name string) {
 	//nolint:errcheck // A marker that cannot be written only means the source is asked again.
 	_ = c.write(name+missExt, func(io.Writer) error { return nil })
-}
-
-// store keeps a cover as a PNG file.
-//
-// Parameters:
-//   - name: the cache file name.
-//   - img: the cover.
-//
-// Returns:
-//   - int64: the file's size.
-//   - error: the write failure.
-func (c *Cache) store(name string, img image.Image) (int64, error) {
-	var size int64
-
-	err := c.write(name+pngExt, func(w io.Writer) error {
-		counted := &countingWriter{w: w, n: 0}
-
-		err := c.encoder.Encode(counted, img)
-		if err != nil {
-			return fmt.Errorf("encode cover: %w", err)
-		}
-
-		size = counted.n
-
-		return nil
-	})
-
-	return size, err
 }
 
 // sweep lists the kept covers. On the way, it removes the stale markers and the files left
@@ -226,19 +240,35 @@ func (c *Cache) sweep(keep string) ([]cachedFile, int64) {
 	return covers, total
 }
 
-// keep stores a cover and keeps the cache within its budget, then tells the callers of
-// [Cache.Stored]. The cache is best effort: a cover that cannot be kept is fetched again next
-// time.
+// keep encodes a cover as a PNG file, stores it and keeps the cache within its budget, then tells
+// the callers of [Cache.Stored]. The cache is best effort: a cover that cannot be stored is
+// fetched again next time.
 //
 // Parameters:
 //   - name: the cache file name.
 //   - img: the cover.
-func (c *Cache) keep(name string, img image.Image) {
-	size, err := c.store(name, img)
+//
+// Returns:
+//   - *kept: the cover with its file, which is nil when the cover did not encode.
+func (c *Cache) keep(name string, img image.Image) *kept {
+	var file bytes.Buffer
+
+	err := c.encoder.Encode(&file, img)
+	if err != nil {
+		return &kept{img: img, file: nil}
+	}
+
+	err = c.write(name+pngExt, func(w io.Writer) error {
+		_, writeErr := w.Write(file.Bytes())
+
+		return writeErr //nolint:wrapcheck // The write below names the failure.
+	})
 	if err == nil {
-		c.trim(name+pngExt, size)
+		c.trim(name+pngExt, int64(file.Len()))
 		c.tell()
 	}
+
+	return &kept{img: img, file: file.Bytes()}
 }
 
 // trim removes the least recently used covers until the cache fits its budget. It keeps the

@@ -68,7 +68,9 @@ var _ artwork.CoverLoader = boardCovers{}
 // Returns:
 //   - [image.Image]: the cover.
 //   - error: [source.ErrNoArt] for any other album.
-func (c boardCovers) Load(_ context.Context, _ source.ArtFetcher, _, album string, _ int) (image.Image, error) {
+func (c boardCovers) Load(
+	_ context.Context, _ source.ArtFetcher, _, album string, _ image.Point,
+) (image.Image, error) {
 	if album != coverRef {
 		return nil, source.ErrNoArt
 	}

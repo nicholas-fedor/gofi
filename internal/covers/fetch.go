@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// wanted names one cover a caller asks for: an album's whole cover, or its cover at the size of
-// a smaller picture.
+// wanted names one cover a caller asks for: an album's whole cover, or its cover for a smaller
+// picture.
 type wanted struct {
 	// album is the album's Ref, which its source fetches the cover by.
 	album string
@@ -23,15 +23,22 @@ type wanted struct {
 	// whole is the cache file name of the album's whole cover, which a smaller one is made from
 	// while the cache holds it.
 	whole string
-	// side is the side in pixels of the picture the cover is kept for, which is [source.ArtSize]
-	// for the whole cover.
-	side int
+	// size is the picture the cover is kept for, in pixels, or the zero point for the whole cover.
+	size image.Point
+}
+
+// kept is a cover as the cache keeps it.
+type kept struct {
+	// img holds the cover's pixels.
+	img image.Image
+	// file is the cover's PNG file.
+	file []byte
 }
 
 // flight is one fetch in progress, which every caller asking for the same cover waits on.
 type flight struct {
-	// img is the cover, set before done closes.
-	img image.Image
+	// cover is the cover, set before done closes.
+	cover *kept
 	// err is the fetch's failure, set before done closes.
 	err error
 	// done closes when the fetch ends.
@@ -40,6 +47,26 @@ type flight struct {
 	cancel context.CancelFunc
 	// waiters counts the callers waiting on the fetch.
 	waiters int
+}
+
+// newWanted names the cover a caller asks for.
+//
+// Parameters:
+//   - key: the source's key.
+//   - album: the album's Ref.
+//   - size: the picture the caller draws the cover in, in pixels. The zero point is the whole
+//     cover, and so is a picture with a side over [source.ArtSize].
+//
+// Returns:
+//   - wanted: the cover.
+func newWanted(key, album string, size image.Point) wanted {
+	if size.X <= 0 || size.Y <= 0 || size.X > source.ArtSize || size.Y > source.ArtSize {
+		size = image.Point{}
+	}
+
+	return wanted{
+		album: album, name: fileName(size, key, album), whole: fileName(image.Point{}, key, album), size: size,
+	}
 }
 
 // take waits for a free slot to fetch a cover from its source, so only a few covers are fetched
@@ -88,17 +115,16 @@ func (c *Cache) room(ctx context.Context, pixels int) (func(), error) {
 // Parameters:
 //   - ctx: bounds the wait for room.
 //   - data: the encoded cover.
-//   - side: the side in pixels of the picture the cover is kept for.
+//   - size: the picture the cover is kept for, in pixels, or the zero point for the whole cover.
 //
 // Returns:
 //   - [image.Image]: the scaled cover.
 //   - error: the failure of a cover gofi cannot decode, or ctx's error.
-func (c *Cache) decode(ctx context.Context, data []byte, side int) (image.Image, error) {
+func (c *Cache) decode(ctx context.Context, data []byte, size image.Point) (image.Image, error) {
 	done, err := c.room(ctx, pixelsOf(data))
 	if err != nil {
 		return nil, fmt.Errorf("decode cover: %w", err)
 	}
-
 	defer done()
 
 	img, err := decodeImage(data, source.ArtLimit)
@@ -106,7 +132,7 @@ func (c *Cache) decode(ctx context.Context, data []byte, side int) (image.Image,
 		return nil, err
 	}
 
-	return shrink(img, side), nil
+	return shrink(img, size), nil
 }
 
 // derive makes a cover for a smaller picture from the album's whole cover, while the cache holds
@@ -114,13 +140,13 @@ func (c *Cache) decode(ctx context.Context, data []byte, side int) (image.Image,
 //
 // Parameters:
 //   - ctx: bounds the wait for room.
-//   - want: the cover, at a smaller size than the whole cover.
+//   - want: the cover, for a smaller picture than the whole cover.
 //
 // Returns:
-//   - [image.Image]: the scaled cover.
+//   - *kept: the scaled cover.
 //   - error: [source.ErrNoArt] for an album remembered as having no cover, ctx's error, or a
 //     failure when the cache holds no whole cover.
-func (c *Cache) derive(ctx context.Context, want *wanted) (image.Image, error) {
+func (c *Cache) derive(ctx context.Context, want *wanted) (*kept, error) {
 	done, err := c.room(ctx, source.ArtSize*source.ArtSize)
 	if err != nil {
 		return nil, fmt.Errorf("scale cover: %w", err)
@@ -137,11 +163,7 @@ func (c *Cache) derive(ctx context.Context, want *wanted) (image.Image, error) {
 		return nil, err
 	}
 
-	small := shrink(whole, want.side)
-
-	c.keep(want.name, small)
-
-	return small, nil
+	return c.keep(want.name, shrink(whole, want.size)), nil
 }
 
 // fetch makes a cover and keeps it. A cover for a smaller picture is scaled down from the album's
@@ -153,9 +175,9 @@ func (c *Cache) derive(ctx context.Context, want *wanted) (image.Image, error) {
 //   - want: the cover.
 //
 // Returns:
-//   - [image.Image]: the scaled cover.
+//   - *kept: the scaled cover.
 //   - error: [source.ErrNoArt], the failure of a cover gofi cannot decode, or the fetch failure.
-func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, want *wanted) (image.Image, error) {
+func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, want *wanted) (*kept, error) {
 	if want.name != want.whole {
 		small, err := c.derive(ctx, want)
 
@@ -183,9 +205,9 @@ func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, want *wanted) 
 //   - want: the cover.
 //
 // Returns:
-//   - [image.Image]: the scaled cover.
+//   - *kept: the scaled cover.
 //   - error: [source.ErrNoArt], the failure of a cover gofi cannot decode, or the fetch failure.
-func (c *Cache) fromSource(ctx context.Context, src source.ArtFetcher, want *wanted) (image.Image, error) {
+func (c *Cache) fromSource(ctx context.Context, src source.ArtFetcher, want *wanted) (*kept, error) {
 	done, err := c.take(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("fetch cover: %w", err)
@@ -212,7 +234,7 @@ func (c *Cache) fromSource(ctx context.Context, src source.ArtFetcher, want *wan
 		return nil, fmt.Errorf("read cover: %w", err)
 	}
 
-	small, err := c.decode(ctx, data, want.side)
+	small, err := c.decode(ctx, data, want.size)
 	if errors.Is(err, errBadImage) {
 		c.remember(want.name)
 
@@ -223,9 +245,7 @@ func (c *Cache) fromSource(ctx context.Context, src source.ArtFetcher, want *wan
 		return nil, err
 	}
 
-	c.keep(want.name, small)
-
-	return small, nil
+	return c.keep(want.name, small), nil
 }
 
 // join adds the caller to the fetch of a cover, starting the fetch when none is in progress.
@@ -250,7 +270,7 @@ func (c *Cache) join(ctx context.Context, src source.ArtFetcher, want *wanted) *
 	}
 
 	fetchCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-	fetch := &flight{img: nil, err: nil, done: make(chan struct{}), cancel: cancel, waiters: 1}
+	fetch := &flight{cover: nil, err: nil, done: make(chan struct{}), cancel: cancel, waiters: 1}
 
 	c.flights[want.name] = fetch
 
@@ -293,7 +313,7 @@ func (c *Cache) leave(name string, fetch *flight) {
 func (c *Cache) run(ctx context.Context, fetch *flight, src source.ArtFetcher, want *wanted) {
 	defer func() {
 		if r := recover(); r != nil {
-			fetch.img, fetch.err = nil, fmt.Errorf("%w: %v", errPanic, r)
+			fetch.cover, fetch.err = nil, fmt.Errorf("%w: %v", errPanic, r)
 		}
 
 		fetch.cancel()
@@ -309,5 +329,5 @@ func (c *Cache) run(ctx context.Context, fetch *flight, src source.ArtFetcher, w
 		close(fetch.done)
 	}()
 
-	fetch.img, fetch.err = c.fetch(ctx, src, want)
+	fetch.cover, fetch.err = c.fetch(ctx, src, want)
 }

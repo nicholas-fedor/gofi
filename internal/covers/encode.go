@@ -5,7 +5,6 @@ package covers
 
 import (
 	"image/png"
-	"io"
 	"sync"
 )
 
@@ -14,14 +13,6 @@ import (
 type encoderPool struct {
 	// pool holds the buffers.
 	pool sync.Pool
-}
-
-// countingWriter counts the bytes written through it.
-type countingWriter struct {
-	// w receives the bytes.
-	w io.Writer
-	// n is how many bytes were written.
-	n int64
 }
 
 // Get returns buffers to encode with, or nil for the encoder to allocate them.
@@ -43,20 +34,4 @@ func (p *encoderPool) Get() *png.EncoderBuffer {
 //   - buf: the buffers.
 func (p *encoderPool) Put(buf *png.EncoderBuffer) {
 	p.pool.Put(buf)
-}
-
-// Write writes p and counts it.
-//
-// Parameters:
-//   - p: the bytes.
-//
-// Returns:
-//   - int: how many bytes were written.
-//   - error: the write failure.
-func (w *countingWriter) Write(p []byte) (int, error) {
-	n, err := w.w.Write(p)
-
-	w.n += int64(n)
-
-	return n, err //nolint:wrapcheck // The writer passes its destination's errors on as they are.
 }

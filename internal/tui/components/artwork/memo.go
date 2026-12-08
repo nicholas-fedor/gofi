@@ -4,6 +4,7 @@
 package artwork
 
 import (
+	"image"
 	"image/color"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
@@ -91,13 +92,14 @@ func (t *Tile) Sixel() string {
 	return t.sixel
 }
 
-// pixels returns the longer side of the tile in the terminal's pixels, which is the size its
-// cover is drawn at.
+// picture returns the tile's size in the terminal's pixels, which is the size its cover is drawn
+// at.
 //
 // Returns:
-//   - int: the side, or 0 for a tile of cells, which is drawn from the whole cover.
-func (k *tileKey) pixels() int {
-	return max(k.size.Cols*k.cell.Width, k.size.Rows*k.cell.Height)
+//   - [image.Point]: the size, or the zero point for a tile of cells, which is drawn from the
+//     whole cover.
+func (k *tileKey) picture() image.Point {
+	return image.Pt(k.size.Cols*k.cell.Width, k.size.Rows*k.cell.Height)
 }
 
 // newTileMemo returns an empty memo that keeps 64 tiles.

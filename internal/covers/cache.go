@@ -135,8 +135,8 @@ func New(opts Options) (*Cache, error) {
 }
 
 // Load returns an album's cover for a picture of a given size. It answers from the disk when the
-// cache holds the cover at that size or remembers that the album has none. Otherwise it makes the
-// cover from the album's whole cover, when the cache holds that, or fetches the cover from src
+// cache holds the cover for that picture or remembers that the album has none. Otherwise it makes
+// the cover from the album's whole cover, when the cache holds that, or fetches the cover from src
 // and scales it down. Then it keeps it. Callers asking for the same cover at the same time share
 // one fetch, which ends once every one of them has gone. A cover that cannot be written to disk
 // is still returned, and fetched again next time.
@@ -146,25 +146,21 @@ func New(opts Options) (*Cache, error) {
 //   - src: the album's source.
 //   - key: the source's key, such as "local" or "subsonic:3".
 //   - album: the album's Ref in its source.
-//   - side: the side in pixels of the square picture the caller draws the cover in, or 0 for the
-//     whole cover. A side of [source.ArtSize] or more is the whole cover too.
+//   - size: the picture the caller draws the cover in, in pixels, or the zero point for the whole
+//     cover. A picture with a side over [source.ArtSize] is the whole cover too.
 //
 // Returns:
 //   - [image.Image]: the cover, an [*image.RGBA]. The whole cover is at most [source.ArtSize]
-//     pixels a side. A cover for a smaller picture has its shorter side at the picture's, unless
-//     the source's own is smaller. The callers that share a fetch share the image, so none may
-//     change it.
+//     pixels a side. A cover for a smaller picture is the part at the cover's center that fills
+//     the picture, at the picture's size unless the source's own has fewer pixels. The callers
+//     that share a fetch share the image, so none may change it.
 //   - error: [source.ErrNoArt] for an album without a cover. For one whose image does not
 //     decode, it also says the image does not decode. Otherwise the context's end or the source's
 //     failure.
-func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album string, side int) (image.Image, error) {
-	if side <= 0 || side > source.ArtSize {
-		side = source.ArtSize
-	}
-
-	want := wanted{
-		album: album, name: fileName(side, key, album), whole: fileName(source.ArtSize, key, album), side: side,
-	}
+func (c *Cache) Load(
+	ctx context.Context, src source.ArtFetcher, key, album string, size image.Point,
+) (image.Image, error) {
+	want := newWanted(key, album, size)
 
 	img, err := c.lookup(want.name)
 
@@ -177,20 +173,53 @@ func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album stri
 		// The cache holds no answer, so the cover is made or the source is asked.
 	}
 
-	fetch := c.join(ctx, src, &want)
-
-	select {
-	case <-fetch.done:
-		if fetch.err != nil {
-			return nil, fetch.err
-		}
-
-		return fetch.img, nil
-	case <-ctx.Done():
-		c.leave(want.name, fetch)
-
-		return nil, fmt.Errorf("load cover: %w", ctx.Err())
+	cover, err := c.fetched(ctx, src, &want)
+	if err != nil {
+		return nil, err
 	}
+
+	return cover.img, nil
+}
+
+// Picture returns an album's cover for a picture of a given size as the PNG file the cache keeps
+// of it, which a caller that shows PNG images needs no pixels for. It finds the cover as
+// [Cache.Load] does.
+//
+// Parameters:
+//   - ctx: bounds the wait. The fetch runs for as long as any caller waits, within the timeout.
+//   - src: the album's source.
+//   - key: the source's key, such as "local" or "subsonic:3".
+//   - album: the album's Ref in its source.
+//   - size: the picture the caller draws the cover in, in pixels, or the zero point for the whole
+//     cover. A picture with a side over [source.ArtSize] is the whole cover too.
+//
+// Returns:
+//   - []byte: the PNG file, which the caller must not change. It holds the picture [Cache.Load]
+//     returns.
+//   - error: [source.ErrNoArt] for an album without a cover, or else the context's end or the
+//     source's failure.
+func (c *Cache) Picture(
+	ctx context.Context, src source.ArtFetcher, key, album string, size image.Point,
+) ([]byte, error) {
+	want := newWanted(key, album, size)
+
+	file, err := c.read(want.name)
+
+	switch {
+	case err == nil:
+		return file, nil
+	case !errors.Is(err, errNotCached):
+		return nil, err
+	default:
+		// The cache holds no answer, so the cover is made or the source is asked.
+	}
+
+	cover, err := c.fetched(ctx, src, &want)
+	if err != nil {
+		return nil, err
+	}
+
+	return cover.file, nil
 }
 
 // Stored tells of each cover the cache stores from now on, so a caller that found no file for a
@@ -226,6 +255,34 @@ func (c *Cache) Stored(ctx context.Context) <-chan struct{} {
 // Wait blocks until every fetch in progress has ended, such as before the program exits.
 func (c *Cache) Wait() {
 	c.wg.Wait()
+}
+
+// fetched returns a cover the cache holds no answer for, from the fetch its callers share. A
+// caller whose context ends first leaves the fetch.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - src: the album's source.
+//   - want: the cover.
+//
+// Returns:
+//   - *kept: the cover.
+//   - error: the fetch's failure or ctx's error.
+func (c *Cache) fetched(ctx context.Context, src source.ArtFetcher, want *wanted) (*kept, error) {
+	fetch := c.join(ctx, src, want)
+
+	select {
+	case <-fetch.done:
+		if fetch.err != nil {
+			return nil, fetch.err
+		}
+
+		return fetch.cover, nil
+	case <-ctx.Done():
+		c.leave(want.name, fetch)
+
+		return nil, fmt.Errorf("load cover: %w", ctx.Err())
+	}
 }
 
 // tell tells every caller of [Cache.Stored] that a cover was stored, without waiting for any.

@@ -6,6 +6,7 @@ package artwork
 import (
 	"context"
 	"errors"
+	"image"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -258,12 +259,13 @@ func (a *Artwork) request(key tileKey, want *Want, fetcher func(key string) sour
 		return nil, false
 	}
 
-	side := 0
+	var size image.Point
+
 	if want.Sized {
-		side = key.pixels()
+		size = key.picture()
 	}
 
-	cmd := a.load(key, src, side)
+	cmd := a.load(key, src, size)
 
 	return cmd, cmd != nil
 }
@@ -301,12 +303,13 @@ func (a *Artwork) show(written tea.RawMsg) bool {
 // Parameters:
 //   - key: the tile, from key.
 //   - src: the album's source.
-//   - side: the side in pixels the cover is loaded for, or 0 for the album's whole cover.
+//   - size: the picture the cover is loaded for, in pixels, or the zero point for the album's
+//     whole cover.
 //
 // Returns:
 //   - tea.Cmd: the command, whose message is a CoverMsg, or nil when no image ID is free for a
 //     kitty graphics tile.
-func (a *Artwork) load(key tileKey, src source.ArtFetcher, side int) tea.Cmd {
+func (a *Artwork) load(key tileKey, src source.ArtFetcher, size image.Point) tea.Cmd {
 	ctx, gen, loader, term := a.ctx, a.gen, a.loader, a.gfx.term
 
 	var id graphics.ID
@@ -326,7 +329,7 @@ func (a *Artwork) load(key tileKey, src source.ArtFetcher, side int) tea.Cmd {
 	a.pending[key] = loading{cancel: cancel, serial: serial, sent: false}
 
 	return func() tea.Msg {
-		img, err := loader.Load(ctx, src, key.source, key.album, side)
+		img, err := loader.Load(ctx, src, key.source, key.album, size)
 		if err != nil {
 			return coverMsg{err: err, tile: nil, upload: "", key: key, gen: gen, serial: serial, image: id}
 		}

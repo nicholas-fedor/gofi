@@ -30,21 +30,3 @@ func TestEncoderPool(t *testing.T) {
 	_, err := png.Decode(&out)
 	require.NoError(t, err, "a pooled encoder writes a valid PNG")
 }
-
-// TestCountingWriter covers the bytes written being passed on and counted.
-func TestCountingWriter(t *testing.T) {
-	t.Parallel()
-
-	var out bytes.Buffer
-
-	counted := &countingWriter{w: &out, n: 0}
-
-	_, err := counted.Write([]byte("cover"))
-	require.NoError(t, err)
-
-	_, err = counted.Write([]byte("s"))
-	require.NoError(t, err)
-
-	assert.Equal(t, int64(6), counted.n)
-	assert.Equal(t, "covers", out.String())
-}

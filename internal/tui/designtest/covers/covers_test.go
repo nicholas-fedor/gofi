@@ -29,23 +29,23 @@ func TestLoader(t *testing.T) {
 	src := sourcemocks.NewMockArtFetcher(t)
 	loader := Known()
 
-	img, err := loader.Load(t.Context(), src, source.LocalKey, CoverRef, 0)
+	img, err := loader.Load(t.Context(), src, source.LocalKey, CoverRef, image.Point{})
 	require.NoError(t, err)
 	assert.Equal(t, Quadrants(), img)
 
-	_, err = loader.Load(t.Context(), src, source.LocalKey, BareRef, 0)
+	_, err = loader.Load(t.Context(), src, source.LocalKey, BareRef, image.Point{})
 	require.ErrorIs(t, err, source.ErrNoArt)
 
 	offline := errors.New("offline")
 	loader.Err = offline
 
-	_, err = loader.Load(t.Context(), src, source.LocalKey, CoverRef, 0)
+	_, err = loader.Load(t.Context(), src, source.LocalKey, CoverRef, image.Point{})
 	require.ErrorIs(t, err, offline)
 
 	ended, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = loader.Load(ended, src, source.LocalKey, CoverRef, 0)
+	_, err = loader.Load(ended, src, source.LocalKey, CoverRef, image.Point{})
 	require.ErrorIs(t, err, context.Canceled)
 
 	key := source.LocalKey + "/"

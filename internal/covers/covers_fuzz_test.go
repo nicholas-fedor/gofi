@@ -5,6 +5,7 @@ package covers
 
 import (
 	"errors"
+	"image"
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -61,7 +62,7 @@ func FuzzDecodeImage(f *testing.F) {
 			t.Fatalf("decoded an image of %v", bounds)
 		}
 
-		small := shrink(img, source.ArtSize).Bounds()
+		small := shrink(img, image.Point{}).Bounds()
 		if small.Empty() || small.Dx() > source.ArtSize || small.Dy() > source.ArtSize {
 			t.Fatalf("shrank %v to %v", bounds, small)
 		}

@@ -6,6 +6,7 @@ package artwork
 import (
 	"context"
 	"fmt"
+	"image"
 	"slices"
 	"strings"
 	"testing"
@@ -136,7 +137,7 @@ func TestArtworkLoad(t *testing.T) {
 	key, ok := a.key(source.LocalKey, coverstest.CoverRef, nowViewSize, panelColor)
 	require.True(t, ok)
 
-	cmd := a.load(key, src, 0)
+	cmd := a.load(key, src, image.Point{})
 	assert.Contains(t, a.pending, key)
 
 	msg, isCover := cmd().(coverMsg)
@@ -153,12 +154,12 @@ func TestArtworkLoad(t *testing.T) {
 
 	covers.Err = errOffline
 
-	msg, isCover = a.load(key, src, 0)().(coverMsg)
+	msg, isCover = a.load(key, src, image.Point{})().(coverMsg)
 	require.True(t, isCover)
 	require.ErrorIs(t, msg.err, errOffline)
 	assert.Nil(t, msg.tile)
 
-	stale := a.load(key, src, 0)
+	stale := a.load(key, src, image.Point{})
 	a.bump()
 
 	msg, isCover = stale().(coverMsg)
@@ -256,7 +257,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 	key, _ = a.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
 	assert.Equal(t, graphics.Size{Width: 9, Height: 19}, key.cell)
 
-	msg, isCover := a.load(key, src, 0)().(coverMsg)
+	msg, isCover := a.load(key, src, image.Point{})().(coverMsg)
 	require.True(t, isCover)
 	require.NoError(t, msg.err)
 	require.NotZero(t, msg.image)
@@ -283,7 +284,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 	staleKey := key
 	staleKey.size = cardSize
 
-	stale, _ := a.load(staleKey, src, 0)().(coverMsg)
+	stale, _ := a.load(staleKey, src, image.Point{})().(coverMsg)
 	require.NotZero(t, stale.image)
 	a.bump()
 
@@ -300,7 +301,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 	}
 
 	key, _ = narrow.key(source.LocalKey, coverstest.CoverRef, playerSize, panelColor)
-	assert.Nil(t, narrow.load(key, src, 0), "no 8-bit ID is free")
+	assert.Nil(t, narrow.load(key, src, image.Point{}), "no 8-bit ID is free")
 	assert.NotContains(t, narrow.pending, key)
 }
 
@@ -432,19 +433,19 @@ func TestFetchSized(t *testing.T) {
 	kitty := kittyArt(t, pictures)
 
 	collect(t, kitty, kitty.Fetch(th, want(true), fetcher))
-	assert.Equal(t, []int{160}, pictures.Sides)
+	assert.Equal(t, []image.Point{image.Pt(160, 160)}, pictures.Sizes)
 
 	whole := coverstest.Known()
 	kitty = kittyArt(t, whole)
 
 	collect(t, kitty, kitty.Fetch(th, want(false), fetcher))
-	assert.Equal(t, []int{0}, whole.Sides)
+	assert.Equal(t, []image.Point{{}}, whole.Sizes)
 
 	cells := coverstest.Known()
 	blocks := truecolorArt(t, cells)
 
 	collect(t, blocks, blocks.Fetch(th, want(true), fetcher))
-	assert.Equal(t, []int{0}, cells.Sides)
+	assert.Equal(t, []image.Point{{}}, cells.Sizes)
 }
 
 // TestFetchRetriesFailedCover covers a cover that failed to load for another reason than the

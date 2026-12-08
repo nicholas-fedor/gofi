@@ -56,11 +56,11 @@ func TestCacheAcrossRuns(t *testing.T) {
 	first, err := covers.New(covers.Options{Dir: dir, Budget: 0, MissTTL: 0, Timeout: 0})
 	require.NoError(t, err)
 
-	img, err := first.Load(t.Context(), src, "local", "Mezzanine", 0)
+	img, err := first.Load(t.Context(), src, "local", "Mezzanine", image.Point{})
 	require.NoError(t, err)
 	assert.Equal(t, image.Pt(600, 450), img.Bounds().Size())
 
-	_, err = first.Load(t.Context(), src, "local", "Homogenic", 0)
+	_, err = first.Load(t.Context(), src, "local", "Homogenic", image.Point{})
 	require.ErrorIs(t, err, source.ErrNoArt)
 
 	first.Wait()
@@ -70,13 +70,13 @@ func TestCacheAcrossRuns(t *testing.T) {
 
 	none := fileSource{}
 
-	img, err = later.Load(t.Context(), none, "local", "Mezzanine", 0)
+	img, err = later.Load(t.Context(), none, "local", "Mezzanine", image.Point{})
 	require.NoError(t, err, "the kept cover answers without the source")
 	assert.Equal(t, image.Pt(600, 450), img.Bounds().Size())
 
-	_, err = later.Load(t.Context(), src, "local", "Homogenic", 0)
+	_, err = later.Load(t.Context(), src, "local", "Homogenic", image.Point{})
 	require.ErrorIs(t, err, source.ErrNoArt, "the album without a cover is remembered")
 
-	_, err = later.Load(t.Context(), none, "subsonic:3", "Mezzanine", 0)
+	_, err = later.Load(t.Context(), none, "subsonic:3", "Mezzanine", image.Point{})
 	require.ErrorIs(t, err, source.ErrNoArt, "another source's album of the same ref is its own")
 }
