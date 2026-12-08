@@ -21,8 +21,8 @@ type HelpZone struct{}
 type Values struct {
 	// Crumbs is the breadcrumb after gofi's name, the last one being the current place.
 	Crumbs []string
-	// Note sits left of the help hint, such as the sleep timer's time left, as the texts to try
-	// in turn, widest first, or is nil.
+	// Note is the text left of the help hint, such as the sleep timer's time left. It lists the
+	// forms of that text from the widest, and the first that fits is drawn. It is nil for no note.
 	Note []string
 	// Box is the search box.
 	Box Box
@@ -58,10 +58,11 @@ const (
 // hint.
 //
 // The box goes 20 cells in from each side of the window in the compact layout, and 44 cells wide
-// in the middle of the full one. It starts further right when the breadcrumb reaches it. The
-// breadcrumb is cut short where it would leave the box narrower than its least width. The note
-// ends 3 cells before the help hint, in its first text that leaves a blank cell after the box, or
-// not at all. A click on the box opens the search, and one on the hint opens the help overlay.
+// in the middle of the full one. It starts further right, 2 cells after the breadcrumb, when the
+// breadcrumb would otherwise end nearer to it. The breadcrumb is cut short where it would leave
+// the box narrower than its least width. The note ends 3 cells before the help hint, in its first
+// text that leaves a blank cell after the box, or not at all. A click on the box opens the
+// search, and one on the hint opens the help overlay.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -123,7 +124,7 @@ func boxPlace(width int, mode layout.Mode) layout.Rect {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - int: the column just right of the breadcrumb.
+//   - int: the first column right of the breadcrumb.
 func drawCrumbs(cv *canvas.Canvas, crumbs []string, end int, pal *style.Palette) int {
 	col := layout.Margin + cv.Text(layout.Margin, 0, build.Name, pal.Style(theme.Accent, theme.Surface, true), -1)
 

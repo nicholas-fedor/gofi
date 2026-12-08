@@ -16,7 +16,7 @@ import (
 // sheetPath is the docs site's committed style sheet, relative to this package directory.
 const sheetPath = "../../../../../../docs/assets/css/custom.css"
 
-// TestSiteColorsMatchTokens fails when the docs site's style sheet carries other colors than the
+// TestSiteColorsMatchTokens fails when the docs site's style sheet has other colors than the
 // design tokens generate for the gofi themes. Run task generate after re-exporting tokens from
 // Penpot.
 func TestSiteColorsMatchTokens(t *testing.T) {

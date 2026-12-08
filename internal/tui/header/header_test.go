@@ -27,7 +27,7 @@ func header(t *testing.T, width int, crumbs []string, mode layout.Mode) *canvas.
 	return cv
 }
 
-// zoneOf returns the zone of a tag a canvas holds.
+// zoneOf returns the zone a canvas has for a tag.
 func zoneOf(t *testing.T, cv *canvas.Canvas, tag any) canvas.Zone {
 	t.Helper()
 
@@ -98,7 +98,7 @@ func TestDrawHeaderZones(t *testing.T) {
 
 // TestDrawCrumbZones covers the parts of the breadcrumb a click goes back to: each part before the
 // current place takes the clicks on its own cells, naming how many places back it is. The current
-// place and the app name take none.
+// place takes no clicks, and the app name takes none either.
 func TestDrawCrumbZones(t *testing.T) {
 	t.Parallel()
 

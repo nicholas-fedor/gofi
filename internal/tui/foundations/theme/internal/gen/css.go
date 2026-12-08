@@ -13,19 +13,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// siteThemes are the themes whose colors the docs site's style sheet carries, as CSS variables.
+// siteThemes are the themes whose colors the docs site's style sheet has as CSS variables.
 var siteThemes = []string{"gofi-light", "gofi-dark"}
 
 var (
 	// errNoBlock is returned when the style sheet lacks a theme's marked block.
 	errNoBlock = errors.New("no generated block")
-	// errNoToken is returned when a theme lacks a token the style sheet carries.
+	// errNoToken is returned when a theme lacks a token the style sheet has a variable for.
 	errNoToken = errors.New("theme lacks a token")
 )
 
-// writeCSS rewrites the blocks of the docs site's style sheet that carry the colors of the gofi
-// themes, one --gofi-<token> variable per token. Each block sits between a begin and an end
-// comment that name its theme. The rest of the style sheet stays as it is.
+// writeCSS rewrites the blocks of the docs site's style sheet that define the colors of the gofi
+// themes, one --gofi-<token> variable per token. Each block is between a begin and an end
+// comment that name its theme. The rest of the style sheet is left as it is.
 //
 // Parameters:
 //   - path: the style sheet.

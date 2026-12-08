@@ -86,7 +86,7 @@ func TestANSIColors(t *testing.T) {
 	}
 }
 
-// TestBuiltinThemesMeetContrastPolicy covers every built-in theme with fixed colors meeting
+// TestBuiltinThemesMeetContrastPolicy covers the built-in themes with fixed colors meeting
 // each minimum ratio in the design's contrast policy. The Terminal theme is exempt, because the
 // terminal sets its colors. TestTerminalPairsStayReadable checks it instead.
 func TestBuiltinThemesMeetContrastPolicy(t *testing.T) {
@@ -159,8 +159,8 @@ func TestContrast(t *testing.T) {
 	assert.InDelta(t, 4.54, contrast(gray, white), 0.01, "the classic AA gray")
 }
 
-// fixed returns the fixed color of tok in th, failing the test when tok takes a color of the
-// terminal.
+// fixed returns the fixed color of a token in a theme, failing the test when the token takes a
+// color of the terminal.
 //
 // Parameters:
 //   - t: the test.

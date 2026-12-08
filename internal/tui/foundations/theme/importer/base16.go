@@ -22,8 +22,8 @@ import (
 // base16File is a base16 or base24 scheme in either layout tinted-theming has used. The flat
 // layout puts the slots beside the scheme's name. The other layout holds them in a palette.
 type base16File struct {
-	// Slots are the flat layout's slots, base00 to base0F or base17. They also hold any key the
-	// file has that no field below names, which ParseBase16 then refuses.
+	// Slots are the flat layout's slots, base00 to base0F or base17. The map also takes every
+	// other key of the file that no field below has, and a file with such a key is refused.
 	Slots map[string]string `yaml:",inline"`
 	// Palette is the palette layout's slots.
 	Palette map[string]string `yaml:"palette"`
@@ -66,7 +66,7 @@ var (
 // have, a key twice, a value of the wrong type, or a second document is an error. The tokens
 // take the slots the scheme format gives each use, which base24 shares with base16:
 //
-//   - base00, the default background: bg, accent-fg.
+//   - base00, the default background: "bg", accent-fg.
 //   - base01, the lighter background: surface, art-placeholder.
 //   - base02, the selection background: surface-alt, selection-bg, progress-track.
 //   - base03, comments: border, text-dim.

@@ -15,8 +15,8 @@ import (
 )
 
 // TestSaveLoadDir covers keeping a theme in a new directory only the user can read and reading
-// it back by its file name. A second keep is refused, and a directory that is not there holds no
-// theme.
+// it back by its file name. A second keep is refused, and a directory that is not there is read
+// as an empty one.
 func TestSaveLoadDir(t *testing.T) {
 	t.Parallel()
 
@@ -114,7 +114,7 @@ func TestReplaceDir(t *testing.T) {
 
 // TestLoadAll covers the themes to choose from: the built-in set first, then the ones the themes
 // directory keeps. A file that is no theme is left out with its failure returned. A directory
-// that is not there holds none.
+// that is not there is read as an empty one.
 func TestLoadAll(t *testing.T) {
 	t.Parallel()
 

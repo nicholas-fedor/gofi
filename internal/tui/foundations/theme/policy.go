@@ -49,7 +49,7 @@ const (
 	nonTextMin = 3
 	// selectionMin is the least ratio of the cursor row's fill on the background.
 	selectionMin = 1.5
-	// searchSteps is how many halvings Adjust takes to find the least change.
+	// searchSteps is how many times Adjust halves the range to find the least change.
 	searchSteps = 24
 	// tenths turns a ratio into tenths for display.
 	tenths = 10
@@ -101,20 +101,20 @@ func policy() []Rule {
 	return append(rules, others...)
 }
 
-// Adjust returns a copy of t whose fixed colors meet the contrast policy. Each token whose pairs
-// fall short moves the least it must until every one of its pairs passes, as the built-in
-// themes' adjustments did. It moves toward white when it is lighter than its background, and
-// toward black otherwise. When the cursor row's text cannot pass on its fill even so, the fill
-// moves the least it must away from the text. Catppuccin Latte's fill moved that way. Pairs with
-// a color the terminal sets are not checked. A pair that cannot be met keeps the extremes, which
-// Unmet then reports.
+// Adjust returns a copy of t whose fixed colors meet the contrast policy. Each token with a pair
+// below its least ratio moves the least it must until every one of its pairs passes, as the
+// built-in themes' adjustments did. It moves toward white when it is lighter than its
+// background, and toward black otherwise. When the cursor row's text cannot pass on its fill
+// even so, the fill moves the least it must away from the text. Catppuccin Latte's fill moved
+// that way. Pairs with a color the terminal sets are not checked. A pair that cannot be met
+// keeps the extremes, which Unmet then reports.
 //
 // Parameters:
 //   - t: the theme.
 //
 // Returns:
-//   - *Theme: the adjusted copy, or a copy of t when nothing falls short.
-//   - []Adjustment: the changes, in policy order.
+//   - *Theme: the adjusted copy, or a copy of the theme when every pair passes.
+//   - [][Adjustment]: the changes, in policy order.
 func Adjust(t *Theme) (*Theme, []Adjustment) {
 	adjusted := &Theme{colors: maps.Clone(t.colors), ID: t.ID, Name: t.Name, Appearance: t.Appearance}
 
@@ -151,7 +151,7 @@ func Adjust(t *Theme) (*Theme, []Adjustment) {
 //   - t: the theme.
 //
 // Returns:
-//   - []Rule: the pairs that fall short, in policy order.
+//   - []Rule: the pairs the theme does not meet, in policy order.
 func Unmet(t *Theme) []Rule {
 	var unmet []Rule
 
@@ -166,7 +166,7 @@ func Unmet(t *Theme) []Rule {
 }
 
 // String describes the change as the import dialog lists it, such as "text-dim 3.8 → 4.6:1".
-// Each ratio is cut to one decimal, so a pair that falls short never reads as passing.
+// Each ratio is cut to one decimal. Rounding could show a pair below its least ratio as passing.
 //
 // Returns:
 //   - string: the token and its lowest ratio before and after.
@@ -174,8 +174,8 @@ func (a Adjustment) String() string {
 	return fmt.Sprintf("%s %.1f → %.1f:1", a.Token, floorTenth(a.Before), floorTenth(a.After))
 }
 
-// leastMix finds how little a token's color has to move toward white or black for every pair of
-// rules to pass, as a fraction of the way there. It finds it by halving.
+// leastMix finds how little a token's color has to move toward white or black for each of the
+// pairs to pass, as a fraction of the distance to that color. It finds the fraction by halving.
 //
 // Parameters:
 //   - rules: the pairs that must pass.
@@ -184,7 +184,7 @@ func (a Adjustment) String() string {
 //   - target: white or black.
 //
 // Returns:
-//   - float64: the fraction, 1 when even the target falls short.
+//   - float64: the fraction, 1 when a pair fails even at the target.
 func (t *Theme) leastMix(rules []Rule, tok Token, from, target color.RGBA) float64 {
 	low, high := 0.0, 1.0
 
@@ -248,7 +248,7 @@ func (t *Theme) meets(rules []Rule) bool {
 //   - changes: the changes so far.
 //
 // Returns:
-//   - []Adjustment: the changes, with the background's.
+//   - [][Adjustment]: the changes, with the background's.
 func (t *Theme) moveFill(rule Rule, changes []Adjustment) []Adjustment {
 	before, ok := t.ratio(rule)
 	if !ok || before >= rule.Min {
@@ -296,7 +296,7 @@ func (t *Theme) ratio(rule Rule) (float64, bool) {
 	return contrast(fg, bg), true
 }
 
-// checkable returns the pairs that draw tok with both colors fixed.
+// checkable returns the pairs that draw a token and have both colors fixed.
 //
 // Parameters:
 //   - t: the theme.

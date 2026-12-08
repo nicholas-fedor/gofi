@@ -31,8 +31,8 @@ const (
 // lower-case ASCII:
 //   - a letter with a diacritic as its base letter.
 //   - an ordinal indicator or the micro sign as the letter it is written as.
-//   - a ligature or a letter of its own as the letters it is written with, such as ß as ss and
-//     Þ as th.
+//   - a ligature or a letter of its own as the letters it is written with, such as ß as "ss"
+//     and Þ as "th".
 //
 // The symbols and signs of the range, which are not letters, spell nothing. A theme ID made of
 // these letters reads the same on every file system, which an accented letter does not. macOS
@@ -43,29 +43,29 @@ var latinFolds = [foldEnd - foldStart]string{
 	// From U+00B0: symbols and signs, with the micro sign µ at U+00B5 and the masculine ordinal º
 	// at U+00BA.
 	"", "", "", "", "", "u", "", "", "", "", "o", "", "", "", "", "",
-	// From U+00C0: À Á Â Ã Ä Å Æ Ç È É Ê Ë Ì Í Î Ï.
+	// From U+00C0: "À Á Â Ã Ä Å Æ Ç È É Ê Ë Ì Í Î Ï".
 	"a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",
-	// From U+00D0: Ð Ñ Ò Ó Ô Õ Ö × Ø Ù Ú Û Ü Ý Þ ß.
+	// From U+00D0: "Ð Ñ Ò Ó Ô Õ Ö × Ø Ù Ú Û Ü Ý Þ ß".
 	"d", "n", "o", "o", "o", "o", "o", "", "o", "u", "u", "u", "u", "y", "th", "ss",
-	// From U+00E0: à á â ã ä å æ ç è é ê ë ì í î ï.
+	// From U+00E0: "à á â ã ä å æ ç è é ê ë ì í î ï".
 	"a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",
-	// From U+00F0: ð ñ ò ó ô õ ö ÷ ø ù ú û ü ý þ ÿ.
+	// From U+00F0: "ð ñ ò ó ô õ ö ÷ ø ù ú û ü ý þ ÿ".
 	"d", "n", "o", "o", "o", "o", "o", "", "o", "u", "u", "u", "u", "y", "th", "y",
-	// From U+0100: Ā ā Ă ă Ą ą Ć ć Ĉ ĉ Ċ ċ Č č Ď ď.
+	// From U+0100: "Ā ā Ă ă Ą ą Ć ć Ĉ ĉ Ċ ċ Č č Ď ď".
 	"a", "a", "a", "a", "a", "a", "c", "c", "c", "c", "c", "c", "c", "c", "d", "d",
-	// From U+0110: Đ đ Ē ē Ĕ ĕ Ė ė Ę ę Ě ě Ĝ ĝ Ğ ğ.
+	// From U+0110: "Đ đ Ē ē Ĕ ĕ Ė ė Ę ę Ě ě Ĝ ĝ Ğ ğ".
 	"d", "d", "e", "e", "e", "e", "e", "e", "e", "e", "e", "e", "g", "g", "g", "g",
-	// From U+0120: Ġ ġ Ģ ģ Ĥ ĥ Ħ ħ Ĩ ĩ Ī ī Ĭ ĭ Į į.
+	// From U+0120: "Ġ ġ Ģ ģ Ĥ ĥ Ħ ħ Ĩ ĩ Ī ī Ĭ ĭ Į į".
 	"g", "g", "g", "g", "h", "h", "h", "h", "i", "i", "i", "i", "i", "i", "i", "i",
-	// From U+0130: İ ı Ĳ ĳ Ĵ ĵ Ķ ķ ĸ Ĺ ĺ Ļ ļ Ľ ľ Ŀ.
+	// From U+0130: "İ ı Ĳ ĳ Ĵ ĵ Ķ ķ ĸ Ĺ ĺ Ļ ļ Ľ ľ Ŀ".
 	"i", "i", "ij", "ij", "j", "j", "k", "k", "k", "l", "l", "l", "l", "l", "l", "l",
-	// From U+0140: ŀ Ł ł Ń ń Ņ ņ Ň ň ŉ Ŋ ŋ Ō ō Ŏ ŏ.
+	// From U+0140: "ŀ Ł ł Ń ń Ņ ņ Ň ň ŉ Ŋ ŋ Ō ō Ŏ ŏ".
 	"l", "l", "l", "n", "n", "n", "n", "n", "n", "n", "ng", "ng", "o", "o", "o", "o",
-	// From U+0150: Ő ő Œ œ Ŕ ŕ Ŗ ŗ Ř ř Ś ś Ŝ ŝ Ş ş.
+	// From U+0150: "Ő ő Œ œ Ŕ ŕ Ŗ ŗ Ř ř Ś ś Ŝ ŝ Ş ş".
 	"o", "o", "oe", "oe", "r", "r", "r", "r", "r", "r", "s", "s", "s", "s", "s", "s",
-	// From U+0160: Š š Ţ ţ Ť ť Ŧ ŧ Ũ ũ Ū ū Ŭ ŭ Ů ů.
+	// From U+0160: "Š š Ţ ţ Ť ť Ŧ ŧ Ũ ũ Ū ū Ŭ ŭ Ů ů".
 	"s", "s", "t", "t", "t", "t", "t", "t", "u", "u", "u", "u", "u", "u", "u", "u",
-	// From U+0170: Ű ű Ų ų Ŵ ŵ Ŷ ŷ Ÿ Ź ź Ż ż Ž ž ſ.
+	// From U+0170: "Ű ű Ų ų Ŵ ŵ Ŷ ŷ Ÿ Ź ź Ż ż Ž ž ſ".
 	"u", "u", "u", "u", "w", "w", "y", "y", "y", "z", "z", "z", "z", "z", "z", "s",
 }
 
@@ -73,8 +73,8 @@ var latinFolds = [foldEnd - foldStart]string{
 //
 // The ID is made only of a to z, 0 to 9 and dashes, so that it reads the same on every file
 // system. It is the name in lower case, where:
-//   - each letter of Latin-1 Supplement or Latin Extended-A that carries a diacritic or is a
-//     ligature is spelled in ASCII, such as é as e and ß as ss.
+//   - each letter of Latin-1 Supplement or Latin Extended-A that has a diacritic or is a
+//     ligature is spelled in ASCII, such as é as "e" and ß as "ss".
 //   - a dash takes the place of each run of what is neither a letter nor a digit, and none is
 //     left at either end.
 //   - a combining mark, as a decomposed é carries after its e, is dropped with the letter before
@@ -123,7 +123,7 @@ func Slug(name string) string {
 // Taken reports whether a theme of themes, a family or the Terminal theme has id, or a theme of
 // themes or a family has name.
 //
-// The name matches in any case. An imported theme tells a taken ID or name the same way.
+// The name matches in any case. An import checks the ID and the name of its theme the same way.
 //
 // Parameters:
 //   - themes: the themes there are.
@@ -163,7 +163,7 @@ func IsBuiltin(id string) bool {
 	})
 }
 
-// Value returns the color of tok as a theme file gives it.
+// Value returns a token's color as a theme file gives it.
 //
 // Parameters:
 //   - tok: the token.
@@ -174,9 +174,9 @@ func (t *Theme) Value(tok Token) string {
 	return formatColor(t.colors[tok])
 }
 
-// Shortfall describes a pair of the contrast policy as t falls short on it, such as "accent on
-// bg 1.8 < 4.5:1". The ratio is cut to one decimal, so a pair that falls short never reads as
-// passing.
+// Shortfall describes a pair of the contrast policy that a theme does not meet, such as
+// "accent on bg 1.8 < 4.5:1". The ratio is cut to one decimal. Rounding could show such a pair
+// as passing.
 //
 // Parameters:
 //   - t: the theme.

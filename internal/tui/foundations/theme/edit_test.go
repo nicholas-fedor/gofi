@@ -22,8 +22,8 @@ func TestSlug(t *testing.T) {
 	assert.Equal(t, FallbackID, Slug("!!"))
 }
 
-// TestTaken covers the IDs and names a new theme must not take: a theme's ID and its name in
-// any case, a family's ID and name, and the Terminal theme's ID. A free ID and name pass.
+// TestTaken covers the IDs and the names that a new theme must not take: a theme's ID and its
+// name in any case, a family's ID and name, and the Terminal theme's ID. A free ID and name pass.
 func TestTaken(t *testing.T) {
 	t.Parallel()
 
@@ -79,8 +79,8 @@ func TestValue(t *testing.T) {
 	assert.Equal(t, "default", term.Value(Background))
 }
 
-// TestShortfall covers a pair that falls short, with its ratio cut to a tenth and its least
-// ratio as the policy gives it. A pair with a color the terminal sets is named alone.
+// TestShortfall covers a pair the theme does not meet, with its ratio cut to a tenth and its
+// least ratio as the policy gives it. A pair with a color the terminal sets is named alone.
 func TestShortfall(t *testing.T) {
 	t.Parallel()
 
@@ -92,8 +92,8 @@ func TestShortfall(t *testing.T) {
 		Unmet(th), "the board's accent leaves the buttons' text hard to read too")
 }
 
-// asciiID matches an ID made only of the characters a folded ID holds, with no dash at either
-// end and no two in a row.
+// asciiID matches an ID made only of a to z, 0 to 9 and dashes, with no dash at either end and
+// no two in a row.
 var asciiID = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 // TestIDOf covers names turned into IDs:
@@ -142,7 +142,7 @@ func TestIDOf(t *testing.T) {
 	}
 }
 
-// TestLatinFolds covers every code point of Latin-1 Supplement's printable half and Latin
+// TestLatinFolds covers each code point of Latin-1 Supplement's printable half and Latin
 // Extended-A. Each letter spells one to two lower-case ASCII letters. An upper-case letter
 // spells what its lower-case letter does. The symbols and signs, which are not letters, spell
 // nothing.

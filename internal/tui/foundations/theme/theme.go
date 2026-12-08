@@ -248,7 +248,7 @@ func HasColors(data []byte) bool {
 	return toml.Unmarshal(data, &parsed) == nil && len(parsed.Colors) > 0
 }
 
-// Color returns the color of tok, ready to draw: a cell style takes it as it is.
+// Color returns a token's color, which a cell style takes as it is.
 //
 // Parameters:
 //   - tok: the token.
@@ -256,7 +256,7 @@ func HasColors(data []byte) bool {
 // Returns:
 //   - [color.Color]: a [color.RGBA] for a fixed color, an [ansi.BasicColor] for one of the
 //     terminal's 16 colors, or nil for the terminal's default foreground or background,
-//     whichever tok is drawn as.
+//     whichever the token is drawn as.
 func (t *Theme) Color(tok Token) color.Color {
 	return t.colors[tok]
 }
@@ -278,15 +278,15 @@ func (t *Theme) Encode() []byte {
 		strings.Join(lines, ""))
 }
 
-// RGB returns the fixed color of tok for checks that need its red, green and blue values, such
-// as contrast ratios.
+// RGB returns a token's fixed color for checks that need its red, green and blue values, such as
+// contrast ratios.
 //
 // Parameters:
 //   - tok: the token.
 //
 // Returns:
-//   - [color.RGBA]: the fixed color, or the zero color when tok has none.
-//   - bool: false when tok takes a color of the terminal, whose values the terminal sets.
+//   - [color.RGBA]: the fixed color, or the zero color when the token has none.
+//   - bool: false when the token takes a color of the terminal, whose values the terminal sets.
 func (t *Theme) RGB(tok Token) (color.RGBA, bool) {
 	rgb, ok := t.colors[tok].(color.RGBA)
 

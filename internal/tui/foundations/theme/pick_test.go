@@ -129,7 +129,7 @@ func TestResolverPickFor(t *testing.T) {
 	}
 }
 
-// TestResolverPickForRoundTrips covers every built-in theme picked under each appearance on a
+// TestResolverPickForRoundTrips covers each built-in theme picked under each appearance on a
 // dark and a light terminal. Each pick paints with that same theme.
 func TestResolverPickForRoundTrips(t *testing.T) {
 	t.Parallel()

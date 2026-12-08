@@ -15,8 +15,8 @@ import (
 // It checks that a theme it reads names a color for every token. The theme must encode to gofi
 // TOML that reads back to the same theme, and go through the contrast checks and adjustments.
 //
-// The seed corpus holds every built-in theme encoded, a Ghostty theme, a Base16 scheme and a
-// gofi theme with a color that does not parse.
+// The seed corpus has each built-in theme encoded, a Ghostty theme, a Base16 scheme and a gofi
+// theme with a color that does not parse.
 func FuzzImport(f *testing.F) {
 	themes, err := theme.Builtin()
 	if err != nil {
@@ -52,8 +52,8 @@ func FuzzImport(f *testing.F) {
 			}
 		}
 
-		// The theme read back names a color for every token, so it equals the theme read only
-		// when that theme names one for every token too.
+		// The theme read back has a color for every token. It equals the theme read only when
+		// that theme has one for every token too.
 		if !assert.ObjectsAreEqual(again, th) {
 			t.Fatalf("read a theme without a color for every token:\n%s", th.Encode())
 		}

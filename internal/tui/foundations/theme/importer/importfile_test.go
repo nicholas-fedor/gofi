@@ -17,14 +17,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
-// TestMain runs the tests with the home and XDG directories in a temporary directory, so the
-// theme files read from the home directory never touch the user's own.
+// TestMain runs the tests with the home and XDG directories in a temporary directory. The theme
+// files read from the home directory are then never the user's own.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestImportFormats covers each format told apart by what its file holds. The theme is named by
-// the file, or by its file name when it gives no name. An ID or name a theme has takes a number.
+// TestImportFormats covers each format told apart by what its file contains. The theme takes
+// the name the file gives, or else the file's name title-cased. An ID or a name that a theme
+// already has takes a number.
 func TestImportFormats(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +82,8 @@ func TestImportFormats(t *testing.T) {
 	require.ErrorIs(t, err, theme.ErrInvalidTheme)
 }
 
-// TestImportAdjusts covers a theme whose colors fall short coming with an adjusted copy that
-// meets the contrast policy, and the original left as the file gives it.
+// TestImportAdjusts covers a theme whose colors do not meet the contrast policy. It comes with
+// an adjusted copy that meets the policy, and the original is left as the file gives it.
 func TestImportAdjusts(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +130,8 @@ func TestFreeID(t *testing.T) {
 	assert.Equal(t, []string{"dusk-3", "Dusk 3"}, []string{id, name})
 }
 
-// TestTitleCase covers file names turned into theme names, split at dashes, underscores and
-// dots, with their accents kept.
+// TestTitleCase covers file names turned into theme names, split at "-", "_" and ".", with
+// their accents kept.
 func TestTitleCase(t *testing.T) {
 	t.Parallel()
 
@@ -139,9 +140,10 @@ func TestTitleCase(t *testing.T) {
 	assert.Equal(t, "Rosé Pine Moon", titleCase("rosé-pine-moon"))
 }
 
-// TestImportKeepsASCIIIDs covers a theme whose name carries accents, kept and read back. Its ID
-// and its file name are the same ASCII text, which every file system hands back unchanged. So
-// the ID the import gave is the one the themes directory reads, while the name keeps its accents.
+// TestImportKeepsASCIIIDs covers a theme whose name has accents, kept and read back. Its ID and
+// its file name are the same ASCII text, which every file system returns unchanged. The ID the
+// import gave is then the one the themes directory reads, and the name is read back with its
+// accents.
 func TestImportKeepsASCIIIDs(t *testing.T) {
 	t.Parallel()
 

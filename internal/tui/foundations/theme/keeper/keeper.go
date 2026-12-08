@@ -41,7 +41,7 @@ func NewKeeper(dir string) Keeper {
 	return Keeper{dir: dir}
 }
 
-// CreateTheme keeps th in the themes directory as gofi TOML, in a new file named by its ID.
+// CreateTheme keeps a theme in the themes directory as gofi TOML, in a new file named by its ID.
 //
 // Parameters:
 //   - _: the context, which writing the file does not need.
@@ -54,9 +54,9 @@ func (k Keeper) CreateTheme(_ context.Context, th *theme.Theme) (string, error) 
 	return SaveDir(k.dir, th)
 }
 
-// ExportTheme writes th as gofi TOML to the themes directory's exported folder, as gofi theme
-// export writes it. The file is named by the theme's ID, and only the user can read it. The
-// folder is made when it is not there, and a theme exported before is written again.
+// ExportTheme writes a theme as gofi TOML to the themes directory's exported folder, as
+// "gofi theme export" writes it. The file is named by the theme's ID. Only the user can read it.
+// The folder is made when it is not there, and a theme exported before is written again.
 //
 // Parameters:
 //   - _: the context, which writing the file does not need.
@@ -83,7 +83,7 @@ func (k Keeper) ExportTheme(_ context.Context, th *theme.Theme) (string, error) 
 	return path, nil
 }
 
-// KeepTheme keeps th in the themes directory as gofi TOML.
+// KeepTheme keeps a theme in the themes directory as gofi TOML.
 //
 // Parameters:
 //   - _: the context, which writing the file does not need.
@@ -116,7 +116,8 @@ func (k Keeper) LoadThemes(_ context.Context) ([]*theme.Theme, error) {
 	return loadDir(k.dir, builtin)
 }
 
-// ReplaceTheme keeps th in the themes directory as gofi TOML, over the file named by its ID.
+// ReplaceTheme keeps a theme in the themes directory as gofi TOML, over the file named by its
+// ID.
 //
 // Parameters:
 //   - _: the context, which writing the file does not need.

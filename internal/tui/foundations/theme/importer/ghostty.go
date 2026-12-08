@@ -73,8 +73,8 @@ func parseGhostty(id, name string, data []byte) (*theme.Theme, error) {
 
 			colors[tok] = theme.Hex(entry)
 		default:
-			// The terminal's default colors: the background for the fills, and the foreground
-			// for text.
+			// A token the Terminal theme draws in a default color takes the file's background
+			// if it is a fill, and the file's foreground if it is text.
 			colors[tok] = theme.Hex(fg)
 			if tok == theme.Background || tok == theme.Surface || tok == theme.SurfaceAlt {
 				colors[tok] = theme.Hex(bg)
@@ -123,7 +123,7 @@ func looksGhostty(data []byte) bool {
 //   - map[int][color.RGBA]: the palette entries, by number.
 //   - [color.RGBA]: the background.
 //   - [color.RGBA]: the foreground.
-//   - error: the failure of a theme without the background or the foreground, or of a bad
+//   - error: the failure of a theme that lacks the background or the foreground, or of a bad
 //     color.
 //
 //nolint:nonamedreturns // Same-type returns need names.

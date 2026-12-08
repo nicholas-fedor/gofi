@@ -23,7 +23,7 @@ type Resolver struct {
 	Detected Appearance
 }
 
-// The ui.appearance values, and the family a pick that names no theme paints with.
+// The ui.appearance values, and the family a pick paints with when no theme is found for it.
 const (
 	// ModeAuto follows the terminal background.
 	ModeAuto = "auto"
@@ -31,7 +31,7 @@ const (
 	ModeDark = "dark"
 	// ModeLight uses the light variant of a theme family.
 	ModeLight = "light"
-	// FallbackFamily is the family a pick paints with when it names no theme there is.
+	// FallbackFamily is the family a pick paints with when no theme is found for it.
 	FallbackFamily = "gofi"
 )
 
@@ -61,8 +61,8 @@ func FamilyOf(id string) (Family, bool) {
 	return Family{ID: "", Name: "", Dark: "", Light: ""}, false
 }
 
-// With returns a copy of themes with th in place of the theme of its ID, or at the end when none
-// has it.
+// With returns a copy of the themes with one theme put in place of the theme that has its ID, or
+// at the end when none has it.
 //
 // Parameters:
 //   - themes: the themes.
@@ -84,12 +84,12 @@ func With(themes []*Theme, th *Theme) []*Theme {
 }
 
 // PickFor returns the pick that paints with a theme, given the appearance chosen with the
-// appearance choice. A variant of a family is picked by the family, so the appearance keeps
-// choosing between its variants. The pick is under the chosen appearance when the family paints
-// with the variant under it. Otherwise it is under the appearance of the variant's slot in the
-// family. Picking the family also keeps a dark variant whose ID is the family's own from
-// painting as its light variant. Tokyo Night is such a variant. Any other theme is picked by its
-// ID under the chosen appearance.
+// appearance choice. A variant of a family is picked by the family, which leaves the choice
+// between its variants to the appearance. The pick is under the chosen appearance when the
+// family paints with the variant under it. Otherwise it is under the appearance of the variant's
+// slot in the family. Picking the family also keeps a dark variant whose ID is the family's own
+// from painting as its light variant. Tokyo Night is such a variant. Any other theme is picked
+// by its ID under the chosen appearance.
 //
 // Parameters:
 //   - chosen: the theme.
@@ -115,7 +115,7 @@ func (r *Resolver) PickFor(chosen *Theme, mode string) Pick {
 	return Pick{Name: family.ID, Mode: ModeDark}
 }
 
-// Resolve returns the theme a pick paints with. A pick that names no theme paints with
+// Resolve returns the theme a pick paints with. A pick that no theme is found for paints with
 // [FallbackFamily].
 //
 // Parameters:

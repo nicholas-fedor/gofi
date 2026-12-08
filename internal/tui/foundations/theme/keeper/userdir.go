@@ -51,8 +51,9 @@ func LoadAll(dir string) ([]*theme.Theme, error) {
 }
 
 // loadDir reads the themes kept in dir: each gofi TOML file there, whose ID is its file name.
-// A directory that is not there holds none. A file that does not parse is left out, and so is
-// one whose ID a built-in theme or a family has. Its failure is returned with the themes read.
+// A directory that is not there is read as an empty one. A file that does not parse is left out,
+// and so is one whose ID a built-in theme or a family has. Its failure is returned with the
+// themes read.
 //
 // Parameters:
 //   - dir: the themes directory.

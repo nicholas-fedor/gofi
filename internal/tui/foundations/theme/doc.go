@@ -1,8 +1,8 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package theme maps gofi's semantic color tokens to colors. The TUI draws only with tokens, so
-// a theme changes every color at once.
+// Package theme maps gofi's semantic color tokens to colors. Because the TUI draws only with
+// tokens, a theme changes every color at once.
 //
 // A token's color is a fixed RGB color, one of the terminal's 16 ANSI colors, or the terminal's
 // default foreground or background. Built-in themes are generated from the locked design tokens
@@ -12,8 +12,8 @@
 // # Contrast
 //
 // The design's contrast policy sets the least ratio of each pair of tokens drawn one on the
-// other. [Unmet] lists the pairs a theme falls short on. [Adjust] moves each color that
-// falls short the least it must toward white or black, as the built-in themes' adjustments did.
+// other. [Unmet] lists the pairs a theme does not meet. [Adjust] moves each color of such a pair
+// the least it must toward white or black, as the built-in themes' adjustments did.
 //
 // # Picks
 //
@@ -22,7 +22,7 @@
 // finds the pick that paints with a theme. [FamilyOf] names a built-in theme's family, and
 // [With] puts a theme in place of the one of its ID.
 //
-// # Theme files
+// # Theme Files
 //
 // A theme file is gofi TOML, which [Parse] reads and [Theme.Encode] writes, named by the theme's
 // ID with [FileExt]. [ReadCapped] reads one no larger than gofi reads. The TUI's theme editor

@@ -16,14 +16,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// scopeTag is the tag the tests hand the open box for its scope, as the Search view hands its own.
+// scopeTag is the tag the tests give the open box for its scope, as the Search view gives its own.
 type scopeTag struct{}
 
 // Where the compact header at 80 columns places the search box.
 const (
 	// boxCol is the box's first column.
 	boxCol = 20
-	// boxEnd is the column just right of the box.
+	// boxEnd is the first column right of the box.
 	boxEnd = 60
 	// allSources is the scope of a search that asks every source.
 	allSources = "all sources"

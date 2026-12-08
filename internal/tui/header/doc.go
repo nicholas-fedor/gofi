@@ -4,6 +4,6 @@
 // Package header draws the title bar above the main panel: gofi's name and the breadcrumb, the
 // search box and the help hint.
 //
-// It draws the values it is handed and keeps no state. It marks the box and the hint with its own
-// zone tags, and the open box's scope with the tag its caller hands it.
+// It draws the values it is given and keeps no state. It marks the box and the hint with its own
+// zone tags, and the open box's scope with the tag its caller gives it.
 package header

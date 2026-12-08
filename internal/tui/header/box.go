@@ -18,7 +18,7 @@ type Box struct {
 	Query string
 	// Scope names the sources the search asks, such as "all sources" or "Navidrome".
 	Scope string
-	// Kind names the kind of match a find asks for, such as albums, or is "" for a search of
+	// Kind names the kind of match a find requests, such as albums, or is "" for a search of
 	// every kind.
 	Kind string
 	// Open reports whether the Search view shows, which turns the box into its input. The query,
@@ -32,8 +32,8 @@ type Box struct {
 const (
 	// glyphInputEdge marks the left edge of the search box while it is the search input.
 	glyphInputEdge = "▎"
-	// shortPlaceholder is the hint in a search box too narrow for "Search artists, albums,
-	// tracks…", such as the one a long breadcrumb pushes right.
+	// shortPlaceholder is the hint in a search box too narrow for the full hint,
+	// "Search artists, albums, tracks…", such as the box a long breadcrumb pushes right.
 	shortPlaceholder = "Search…"
 	// placeholder is the hint in the empty search box.
 	placeholder = "Search artists, albums, tracks…"
@@ -51,15 +51,15 @@ const (
 //
 // Closed, it shows the slash and the placeholder, cut short when the box is narrow. Open, it
 // shows an edge in the accent color, the slash, the query and the caret. At its right it shows
-// the scope, a find's kind and a menu arrow. The scope is cut short where the box is too narrow
-// for them, so the kind shows whole. The end of a long query stays next to the caret. The caret
-// takes the accent color while the input has focus. The scope takes clicks under the box's
+// the scope, a find's kind and a menu arrow. The scope alone is cut short where the box is too
+// narrow for them, and the kind shows whole. A long query shows its end, next to the caret. The
+// caret takes the accent color while the input has focus. The scope takes clicks under the box's
 // ScopeTag.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - col: the first column of the box.
-//   - end: the column just right of the box.
+//   - end: the first column right of the box.
 //   - pal: the styles to draw with.
 func (b Box) drawOn(cv *canvas.Canvas, col, end int, pal *style.Palette) {
 	cv.Fill(col, 0, end-col, 1, pal.Style(theme.Text, theme.SurfaceAlt, false))
@@ -82,7 +82,7 @@ func (b Box) drawOn(cv *canvas.Canvas, col, end int, pal *style.Palette) {
 		kind = style.Separator + b.Kind
 	}
 
-	// The scope, the kind and the arrow take up to half the box, so the query keeps the rest.
+	// The scope, the kind and the arrow take up to half the box. The rest is left for the query.
 	scope := canvas.Fit(b.Scope, (end-col)/layout.Halves-canvas.Width(kind+style.MenuArrow)) + kind + style.MenuArrow
 	scopeCol := end - scopeEndGap - canvas.Width(scope)
 	cv.Text(scopeCol, 0, scope, pal.Style(theme.TextMuted, theme.SurfaceAlt, false), -1)

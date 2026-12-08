@@ -47,8 +47,8 @@ const (
 // errUnknownFormat is returned for a file that is not a theme in a format gofi imports.
 var errUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 
-// importData reads a theme file in gofi TOML, Ghostty, base16 or base24. It tells them apart by what
-// the file holds: TOML with a colors table, then a scheme's base00 slot, then Ghostty's
+// importData reads a theme file in gofi TOML, Ghostty, base16 or base24. It tells them apart by
+// what the file contains: TOML with a colors table, then a scheme's base00 slot, then Ghostty's
 // background or palette. The theme takes the name the file gives, as gofi's name or the
 // scheme's. Without one it takes the file's name title-cased, which keeps its accents. Its ID is
 // the name in lower-case ASCII, with each accented Latin letter spelled without its accent and
@@ -57,7 +57,7 @@ var errUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 // against the contrast policy and an adjusted copy made.
 //
 // Parameters:
-//   - fileName: the file's name, which names a theme that gives no name.
+//   - fileName: the file's name, from which a theme without a name of its own takes its name.
 //   - data: the file.
 //   - taken: the themes there are, whose IDs and names the import must not take.
 //
@@ -134,7 +134,7 @@ func ReadTheme(_ context.Context, path string, taken []*theme.Theme) (*Imported,
 	return ReadImport(expanded, taken)
 }
 
-// parseAny reads data in the first format it holds.
+// parseAny reads a theme file in the first format its contents match.
 //
 // Parameters:
 //   - data: the file.
@@ -186,8 +186,8 @@ func parseAny(data []byte) (*theme.Theme, string, error) {
 //
 // Parameters:
 //   - taken: the themes there are.
-//   - id: the ID wanted.
-//   - name: the name wanted.
+//   - id: the preferred ID.
+//   - name: the preferred name.
 //
 // Returns:
 //   - string: the ID.
@@ -204,8 +204,8 @@ func freeID(taken []*theme.Theme, id, name string) (freeID, freeName string) {
 	return freeID, freeName
 }
 
-// titleCase turns a file name into a theme name. It splits the name into words at dashes,
-// underscores, dots and spaces, and puts each word's first letter in capitals.
+// titleCase turns a file name into a theme name. It splits the name into words at "-", "_",
+// "." and spaces, and puts each word's first letter in capitals.
 //
 // Parameters:
 //   - fileName: the file name without its extension, such as rose-pine-moon.

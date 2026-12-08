@@ -61,7 +61,7 @@ func TestBuiltinThemes(t *testing.T) {
 // picker on the Settings › Appearance board shows them, with the same names and appearances.
 // The Terminal theme comes third, right after gofi Light. Its appearance is auto. The board
 // shows a selection of the themes, so its rows must appear in Builtin in order. Its first three
-// rows must be Builtin's first three themes.
+// rows must be the first three themes that Builtin lists.
 func TestBuiltinFollowsAppearanceBoard(t *testing.T) {
 	t.Parallel()
 
@@ -89,14 +89,15 @@ func TestBuiltinFollowsAppearanceBoard(t *testing.T) {
 }
 
 // TestResolve covers Resolve picking the variant of a family for an appearance and keeping
-// dark-only families dark. A single theme such as the Terminal theme resolves whatever the
-// appearance. An unknown name is rejected with errUnknownTheme.
+// dark-only families dark. A theme's own ID, such as the Terminal theme's, resolves to that
+// theme whatever the appearance. An unknown name is rejected with errUnknownTheme.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
 	themes := builtins(t)
 
-	// tests lists family names, the requested appearance and the theme ID Resolve picks.
+	// tests lists each ui.theme value with the requested appearance and the ID of the theme that
+	// Resolve picks.
 	tests := []struct {
 		name       string
 		want       string
@@ -105,7 +106,7 @@ func TestResolve(t *testing.T) {
 		{name: "gofi", appearance: Dark, want: "gofi-dark"},
 		{name: "gofi", appearance: Light, want: "gofi-light"},
 		{name: "catppuccin", appearance: Light, want: "catppuccin-latte"},
-		// A dark-only family stays dark.
+		// A family with no light variant resolves to its dark one.
 		{name: "nord", appearance: Light, want: "nord"},
 		{name: "rose-pine-moon", appearance: Light, want: "rose-pine-moon"},
 		{name: terminalID, appearance: Dark, want: terminalID},
@@ -122,8 +123,8 @@ func TestResolve(t *testing.T) {
 	require.ErrorIs(t, err, errUnknownTheme)
 }
 
-// TestFamiliesReferenceBuiltins covers every family naming built-in themes of the right
-// appearance for its dark and optional light variants.
+// TestFamiliesReferenceBuiltins covers the dark variant of each family being a dark built-in
+// theme, and its light variant, when it has one, being a light built-in theme.
 func TestFamiliesReferenceBuiltins(t *testing.T) {
 	t.Parallel()
 
@@ -141,7 +142,7 @@ func TestFamiliesReferenceBuiltins(t *testing.T) {
 	}
 }
 
-// drawnPair is a foreground token the TUI draws on a background token.
+// drawnPair is a foreground token and the background token the TUI draws it on.
 type drawnPair struct {
 	// fg is the text or glyph token.
 	fg Token
@@ -223,8 +224,8 @@ func TestTerminalPairsStayReadable(t *testing.T) {
 		Success, Warning, Error, ProgressFill, ProgressTrack,
 	}
 
-	// tests lists each foreground token the TUI draws on a background token: every text and
-	// glyph token on each plain background, then the pairs drawn on a highlight.
+	// tests lists each foreground token with a background token the TUI draws it on: every text
+	// and glyph token on each plain background, then the pairs drawn on a highlight.
 	tests := make([]drawnPair, 0, len(backgrounds)*len(foregrounds)+5)
 
 	for _, bg := range backgrounds {

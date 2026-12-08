@@ -50,9 +50,9 @@ func changed(t *testing.T, id string, changes map[Token]string) *Theme {
 	return th
 }
 
-// TestAdjust covers a dark theme whose dim text and error fall short. Each moves toward white
-// just far enough that every pair passes. The original is left as it was. A theme that meets
-// the policy is left alone.
+// TestAdjust covers a dark theme whose dim text and error color are below their least ratios.
+// Each moves toward white only as far as it takes for every pair to pass. The original is left
+// as it was. A theme that meets the policy is left alone.
 func TestAdjust(t *testing.T) {
 	t.Parallel()
 

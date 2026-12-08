@@ -12,11 +12,12 @@ import (
 	"strings"
 )
 
-// How a theme file is named and found, and how large a file gofi reads.
+// The extension of a theme file, the largest size gofi reads and the prefix of a home path.
 const (
 	// FileExt is the extension of a theme file in gofi TOML.
 	FileExt = ".toml"
-	// maxFileSize is the largest theme file gofi reads. Theme files are a few kilobytes.
+	// maxFileSize is the size of the largest theme file that gofi reads, in bytes. Theme files are
+	// a few kilobytes.
 	maxFileSize = 1 << 20
 	// homePrefix starts a path in the user's home directory, as a shell writes it.
 	homePrefix = "~/"
