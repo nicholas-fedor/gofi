@@ -29,6 +29,7 @@ Thank you for helping with gofi. This guide covers the tools, the checks every c
 | ffmpeg                                                 | Any              | The ffmpeg tests, and `task fixtures` |
 | dbus-daemon                                            | Any              | The D-Bus tests on Linux              |
 | Qt 6 `qmllint`                                         | 6.x              | `task qmllint` on Linux, optional     |
+| [Vale](https://vale.sh/docs/install)                   | 3.x              | `task prose`                          |
 
 The ffmpeg and D-Bus tests skip themselves when their tool is missing, so install both to run the whole suite. `task qmllint` skips the Plasma widget's QML where Qt 6 is missing. `task fixtures` also needs `flac`, `metaflac` and `python3`. betteralign, mockery and govulncheck run through `go tool` at the versions `go.mod` pins, so they need no install.
 
@@ -58,8 +59,9 @@ task e2e
 5. `test`: every package with the race detector, and a gate of 80% total coverage.
 6. `lint`: `go mod tidy -diff`, golangci-lint with `build/golangci-lint/golangci-lint.yaml`, and betteralign. It must report 0 issues.
 7. `qmllint`: lints the Plasma widget's QML with Qt 6 `qmllint` on Linux.
-8. `policy-check`: fails on a broken repository policy, such as a hand-written file over 400 lines or a doc link to an unexported name.
-9. `vuln`: govulncheck.
+8. `prose`: checks the hand-written Markdown with Vale.
+9. `policy-check`: fails on a broken repository policy, such as a hand-written file over 400 lines or a doc link to an unexported name.
+10. `vuln`: govulncheck.
 
 The lint config enables every linter and sets `issues.fix`, so `task check` can rewrite files. Review `git diff` after it runs, before you commit. CI fails when golangci-lint would still rewrite a file.
 
@@ -78,7 +80,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task mocks`            | Regenerates the mockery mocks                                                              |
 | `task generate`         | Regenerates the built-in themes and the docs site's theme colours from `design/tokens.json` |
 | `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures                     |
-| `task prose`            | Checks the hand-written Markdown with [Vale](https://vale.sh), which you install           |
+| `task prose`            | Checks the hand-written Markdown with [Vale](https://vale.sh)                              |
 | `task bench`            | Runs the benchmarks                                                                        |
 | `task fuzz`             | Runs each fuzz target for 30 seconds, or `FUZZTIME`                                        |
 | `task release:snapshot` | Builds every release artifact locally, without signing or publishing                       |

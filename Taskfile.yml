@@ -416,7 +416,7 @@ tasks:
       - go tool govulncheck ./...
 
   check:
-    desc: "Run fmt, vet, modernize, mocks:check, test, lint, qmllint, policy-check, then vuln"
+    desc: "Run fmt, vet, modernize, mocks:check, test, lint, qmllint, prose, policy-check, then vuln"
     cmds:
       - task: fmt
       - task: vet
@@ -425,6 +425,7 @@ tasks:
       - task: test
       - task: lint
       - task: qmllint
+      - task: prose
       - task: policy-check
       - task: vuln
 
