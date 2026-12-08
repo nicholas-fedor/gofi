@@ -142,7 +142,7 @@ func (p *Panel) Cursor() int {
 //
 // Returns:
 //   - uint64: the entry's ID in the queue.
-//   - bool: whether the queue holds an entry.
+//   - bool: whether the queue has an entry.
 func (p *Panel) CursorEntry(st *playback.State) (uint64, bool) {
 	if len(st.Queue) == 0 {
 		return 0, false
@@ -250,8 +250,8 @@ func (p *Panel) Point(st *playback.State, id uint64) {
 	}
 }
 
-// ScrollTo shows the window a press or a drag on the Up next panel's scrollbar asks for, held
-// while the entry current now stays current.
+// ScrollTo shows the window a press or a drag on the Up next panel's scrollbar selects, until
+// another entry becomes current.
 //
 // Parameters:
 //   - to: the window.

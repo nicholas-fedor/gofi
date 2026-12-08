@@ -183,7 +183,7 @@ func drive(ctx context.Context, cfg *config) error {
 	return runCommands(ctx, term, in, os.Stdout)
 }
 
-// seed returns the sandbox setup the flags ask for.
+// seed returns the sandbox setup the flags select.
 //
 // Parameters:
 //   - cfg: the flags.
@@ -209,8 +209,8 @@ func seed(cfg *config, server *subsonictest.Fake, passphrase string) func(contex
 	}
 }
 
-// input opens where the commands come from. A FIFO is opened for writing too, so it stays open
-// between the writers that send commands to it.
+// input opens where the commands come from. A FIFO is opened for writing too, which prevents an
+// end of input between the writers that send commands to it.
 //
 // Parameters:
 //   - path: the file or FIFO, or "" for standard input.

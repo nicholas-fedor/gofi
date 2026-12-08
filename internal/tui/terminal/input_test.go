@@ -151,8 +151,8 @@ func TestInputDecodes(t *testing.T) {
 	assert.IsType(t, uv.MouseReleaseEvent{}, events[1])
 }
 
-// TestInputFile covers the input standing in for its file: it tells the file's descriptor and
-// name, writes to it and closes it, and hands on a bare end of input.
+// TestInputFile covers the input used in place of its file. It returns the file's descriptor and
+// name. It writes to the file and closes it. Its read returns a bare end of input.
 func TestInputFile(t *testing.T) {
 	t.Parallel()
 

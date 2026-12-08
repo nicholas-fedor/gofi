@@ -10,8 +10,9 @@ import (
 
 // FollowMenus makes the terminal report the pointer as an open menu needs it. While a menu of the
 // main panel or of a dialog shows, it asks for a report of every move, so the menu can highlight
-// the entry under the pointer. Once no menu shows, it goes back to the reports of a move with a
-// button held, which is all the rest of the TUI reads. The update loop calls it after each message.
+// the entry under the pointer. Once no menu shows, it goes back to reports of the moves made with
+// a button pressed, which is all the rest of the TUI reads. The update loop calls it after each
+// message.
 //
 // Returns:
 //   - tea.Cmd: what changes the terminal's reports, or nil while they are as the menus need.

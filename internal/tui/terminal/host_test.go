@@ -92,8 +92,8 @@ func (s *hostedScreen) waitDrawn(t *testing.T, text string) {
 	}, screenTimeout, 10*time.Millisecond, "the program draws %q", text)
 }
 
-// newFakeHost returns a host of fake models, which records each model it builds and resumes
-// while resume holds true.
+// newFakeHost returns a host whose models are fakes. It records each model it builds, and it
+// resumes while the flag passed in is true.
 func newFakeHost(t *testing.T, resume *bool) (*Host, *[]*fakeModel) {
 	t.Helper()
 

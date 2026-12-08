@@ -21,8 +21,9 @@ import (
 // picker is a view whose rows the user picks several of, which takes a click with ctrl or shift
 // held on its rows.
 type picker interface {
-	// Pick acts on a click with a modifier held, as pick names it, on the zone with tag. It
-	// reports false for a zone that holds none of its rows.
+	// Pick acts on a click made with ctrl or shift pressed. It takes the tag of the zone the
+	// click hit and the kind of pick the modifier makes. It reports false for a zone that holds
+	// none of its rows.
 	Pick(tag any, pick view.Pick) (tea.Cmd, bool)
 }
 
@@ -239,8 +240,8 @@ func (m *Mouse) openLink(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// viewClick hands a click to the open dialog or the view whose zone it hit, among the dialogs and
-// views that own their zones.
+// viewClick passes a click to the open dialog or the view whose zone it hit, among the dialogs
+// and views that handle their own zones.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

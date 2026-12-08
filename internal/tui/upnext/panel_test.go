@@ -154,9 +154,9 @@ func TestUpNextScroll(t *testing.T) {
 	assert.Equal(t, 0, scroll.first(&short, 10), "a queue that fits does not scroll")
 }
 
-// TestUpNextPanelZones covers the zones of the panel's entries: each row inside the border
-// holds its entry's ID and how many entries the panel shows, and the rows below the last entry
-// hold none.
+// TestUpNextPanelZones covers the zones of the panel's entries. The zone of each row inside the
+// border has its entry's ID and how many entries the panel shows. The rows below the last entry
+// have no zone.
 func TestUpNextPanelZones(t *testing.T) {
 	t.Parallel()
 

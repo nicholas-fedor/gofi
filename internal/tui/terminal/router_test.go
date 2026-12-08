@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRouterKeeps covers what lands while no program runs. It is kept in order and handed to the
-// next program as it attaches. That program then takes what lands at once.
+// TestRouterKeeps covers what is delivered while no program runs. It is kept in order and handed
+// to the next program as it attaches. After that, a delivery goes to that program at once.
 func TestRouterKeeps(t *testing.T) {
 	t.Parallel()
 

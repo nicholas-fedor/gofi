@@ -13,7 +13,7 @@ import (
 )
 
 // sideways is a view whose rows also lie side by side, such as the Artists view's columns or a grid
-// of cards, so a sideways step of the wheel moves through them.
+// of cards. A sideways step of the wheel moves through them.
 type sideways interface {
 	// ScrollSideways acts on a sideways step of the wheel over the zone with tag, where key is
 	// left or right. It reports false for a zone that does not move sideways.
@@ -102,8 +102,8 @@ func (m *Mouse) sidewaysScroll(at tea.Mouse, key string) tea.Cmd {
 	return nil
 }
 
-// viewScroll hands a step of the wheel to the view whose zone it turned over, among the views
-// that own their zones.
+// viewScroll passes a step of the wheel to the view whose zone it turned over, among the views
+// that handle their own zones.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.

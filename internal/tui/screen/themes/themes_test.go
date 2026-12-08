@@ -60,7 +60,7 @@ type shownToast struct {
 type listedTheme struct {
 	// name is the theme's name.
 	name string
-	// kept reports whether the row carries the mark of the theme the settings keep.
+	// kept reports whether the row shows the mark of the theme the settings keep.
 	kept bool
 	// cursor reports whether the cursor is on the row.
 	cursor bool
@@ -70,7 +70,7 @@ type listedTheme struct {
 type logLine struct {
 	// Message is the line's message.
 	Message string `json:"message"`
-	// Error is the error the line carries, or empty for none.
+	// Error is the line's error, or empty for none.
 	Error string `json:"error"`
 }
 
@@ -120,8 +120,8 @@ func editorRig(t *testing.T, keeper *settings.ThemeFiles) *flowRig {
 	return editorRigWith(t, keeper, func(*assembly.Options) {})
 }
 
-// editorRigWith returns the editor rig over options that change changes further, such as to hand
-// the TUI a secrets store.
+// editorRigWith returns the editor rig over options that a function changes further, such as by
+// giving the TUI a secrets store.
 //
 // Parameters:
 //   - t: the test.
@@ -323,7 +323,7 @@ func assertPaints(t *testing.T, r *rig.Rig, th *theme.Theme, msgAndArgs ...any) 
 }
 
 // shownToasts returns the toasts the frame shows, top down, and fails the test for a toast whose
-// mark does not show bold in its kind's color in th.
+// mark does not show bold in its kind's color in the theme.
 //
 // Parameters:
 //   - t: the test.
@@ -354,7 +354,7 @@ func shownToasts(t *testing.T, r *rig.Rig, th *theme.Theme) []shownToast {
 		case style.GlyphSignIn:
 			kind, tone = ask.Warning, theme.Warning
 		default:
-			// The i marks an info toast.
+			// The "i" marks an info toast.
 		}
 
 		assert.Equal(t, designtest.SGR(pal.Style(tone, theme.Surface, true)),
@@ -550,7 +550,8 @@ func builtin(t *testing.T, id string) *theme.Theme {
 
 // importedTheme returns a theme as an import keeps it, under an ID of its own.
 //
-// It is Rosé Pine Moon's colors named Dusk, so the frame tells it from gofi Dark.
+// It is Rosé Pine Moon's colors named Dusk. A frame painted with it differs from one painted with
+// gofi Dark.
 //
 // Parameters:
 //   - t: the test.
@@ -699,8 +700,8 @@ func TestThemeEditorShrinks(t *testing.T) {
 
 // TestThemeEditorSaved covers a new theme saved. The editor closes. The theme joins the TUI's
 // themes and the Settings view's list with the cursor on it, in use and kept. The screen paints in
-// it, and an info toast names the file. The theme carries the board's accent, so the frame tells
-// it from gofi Dark.
+// it, and an info toast gives the file's path. The theme has the board's accent. A frame painted
+// with it differs from one painted with gofi Dark.
 func TestThemeEditorSaved(t *testing.T) {
 	t.Parallel()
 
@@ -871,11 +872,11 @@ func TestThemeEditorZones(t *testing.T) {
 
 // TestEditorHeldWithoutEdits covers the flows a theme editor lets open: one asked while the editor
 // shows in the full layout, and one asked while a smaller window hides an editor without edits.
-// Neither raises a toast. The flow dialog replaces the editor, which stays closed in the full
-// layout.
+// Neither raises a toast. The flow dialog replaces the editor, which does not show again in the
+// full layout.
 //
-// The rig holds the toasts' timers, so a toast either flow raised would show once esc closes the
-// Import theme dialog.
+// The rig leaves the toasts' timers waiting. A toast that either flow raised would then show once
+// esc closes the Import theme dialog.
 func TestEditorHeldWithoutEdits(t *testing.T) {
 	t.Parallel()
 
@@ -915,8 +916,8 @@ func TestEditorHeldWithoutEdits(t *testing.T) {
 // unsaved edits. The dialog does not open, and the editor keeps its place and its edits. A warning
 // toast says why. The editor shows again with its edits once the window grows back.
 //
-// The secrets store is a mock that expects no call, so the secrets store is not asked for a flow
-// that cannot open.
+// The secrets store is a mock that expects no call. The test fails if a flow that cannot open
+// calls the store.
 func TestEditorHeldRefusesFlows(t *testing.T) {
 	t.Parallel()
 
@@ -1144,11 +1145,12 @@ func TestThemeEditorPaintsAsItOpens(t *testing.T) {
 	})
 }
 
-// TestDetectedAppearance covers the terminal's appearance reaching what opens after it is known.
+// TestDetectedAppearance covers the use of the terminal's appearance by what opens after it is
+// known.
 //
 // With ui.appearance on auto and a light terminal, the first run's Welcome dialog names the light
-// variant of the gofi theme. So does the Settings view's theme picker, whose list has its cursor on
-// the light variant.
+// variant of the gofi theme. The Settings view's theme picker shows the same variant, and its list
+// has its cursor on it.
 func TestDetectedAppearance(t *testing.T) {
 	t.Parallel()
 

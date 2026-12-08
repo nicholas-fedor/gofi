@@ -10,7 +10,7 @@ import (
 )
 
 // DetachMsg quits the TUI without a quit key, as when another terminal takes it over or gofi stops.
-// Nothing else stops with it.
+// It stops nothing but the TUI.
 type DetachMsg struct{}
 
 // Quit holds the quit rules of a TUI: the last key press, which tells a quit from a close, and
@@ -23,7 +23,7 @@ type Quit struct {
 	stopServe func()
 	// lastKey is the last key press, which tells a quit from a close.
 	lastKey string
-	// quits reports whether ui.q makes q quit gofi serve, as the settings last said.
+	// quits reports whether the "q" key quits gofi serve, as the ui.q setting last said.
 	quits bool
 }
 
@@ -47,7 +47,7 @@ func NewQuit(stopServe func(), quits bool) *Quit {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Msg: msg.
+//   - tea.Msg: the message, unchanged.
 //
 //nolint:ireturn // [tea.WithFilter] takes a filter that returns a tea.Msg.
 func (q *Quit) Filter(msg tea.Msg) tea.Msg {

@@ -26,7 +26,8 @@ type Hosted interface {
 	// Filter is the program's filter of every message, such as one that acts as the program
 	// quits.
 	Filter(msg tea.Msg) tea.Msg
-	// Detach returns the message that quits the program gracefully, as its context ends.
+	// Detach returns the message that quits the program as its context ends. A program that
+	// quits on it is not killed.
 	Detach() tea.Msg
 	// Farewell returns what the program writes to its terminal on the way out, such as the
 	// deletes of the pictures it uploaded.
@@ -62,8 +63,8 @@ func Run(ctx context.Context, model Hosted, term *tty.Terminal) error {
 }
 
 // runProgram runs the model as [Run] does. With a router, the model's commands and what the
-// program follows go through it. So what lands after the program ends reaches the next program
-// that runs the model. The program first takes what landed while none ran.
+// program follows go through it. The router delivers what arrives after the program ends to the
+// next program that runs the model. The program first takes what arrived while none ran.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
@@ -74,8 +75,8 @@ func Run(ctx context.Context, model Hosted, term *tty.Terminal) error {
 // Returns:
 //   - error: nil for a clean quit, or the program's failure.
 func runProgram(ctx context.Context, model Hosted, term *tty.Terminal, route *router) error {
-	// The program quits gracefully when ctx is canceled, and is killed through its own context
-	// only when it does not.
+	// The program quits on the model's detach message when the context is canceled. It is killed
+	// through its own context only when it does not.
 	running, kill := context.WithCancel(context.WithoutCancel(ctx))
 	defer kill()
 
@@ -159,7 +160,7 @@ func programOptions(
 	return options, term.Out, term.Resized
 }
 
-// sendAll hands msgs to the program in order, once it runs.
+// sendAll passes the messages to the program in order, once it runs.
 //
 // Parameters:
 //   - msgs: the messages.
@@ -170,12 +171,12 @@ func sendAll(msgs []tea.Msg, send func(tea.Msg)) {
 	}
 }
 
-// farewell writes the model's farewell to the terminal the program drew on. The screen is the
-// shell's again by then.
+// farewell writes the model's farewell to the program's terminal. The screen is the shell's again
+// by then.
 //
 // Parameters:
 //   - model: the model the program ran.
-//   - out: the terminal the program drew on.
+//   - out: the program's terminal.
 func farewell(model Hosted, out io.Writer) {
 	_, _ = io.WriteString(out, model.Farewell()) //nolint:errcheck // Nothing is left to report to.
 }
@@ -198,7 +199,7 @@ func forwardResizes(ctx context.Context, resized <-chan tty.Size, send func(tea.
 	}
 }
 
-// endOnDone quits the program gracefully once ctx is canceled by sending the model's detach
+// endOnDone quits the program once the context is canceled, by sending the model's detach
 // message. It kills the program when it has not quit after 2 seconds. It returns once the
 // program has ended.
 //

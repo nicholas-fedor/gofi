@@ -15,9 +15,9 @@ type (
 	firstMsg struct{}
 	// secondMsg is another message.
 	secondMsg struct{}
-	// noteMsg is a message that carries text.
+	// noteMsg is a message with a text.
 	noteMsg struct {
-		// text is what the message carries.
+		// text is the message's text.
 		text string
 	}
 	// detachedMsg is the fake model's detach message.
@@ -45,7 +45,7 @@ func (*fakeModel) Init() tea.Cmd {
 	return func() tea.Msg { return firstMsg{} }
 }
 
-// Update records msg and answers it.
+// Update records the message and returns the command that answers it.
 //
 // Parameters:
 //   - msg: the message.
@@ -66,7 +66,7 @@ func (f *fakeModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 }
 
-// View draws a line.
+// View returns a view of one line.
 //
 // Returns:
 //   - tea.View: the view.
@@ -83,13 +83,13 @@ func (*fakeModel) Follow(ctx context.Context, _ func(tea.Msg)) {
 	<-ctx.Done()
 }
 
-// Filter passes every message.
+// Filter returns each message unchanged.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Msg: msg.
+//   - tea.Msg: the message, unchanged.
 func (*fakeModel) Filter(msg tea.Msg) tea.Msg {
 	return msg
 }

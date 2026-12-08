@@ -98,8 +98,8 @@ type Mouse struct {
 	drag player.SeekDrag
 	// barWaits reports whether a check of whether the dragged thumb rests waits.
 	barWaits bool
-	// hovering reports whether the terminal was asked to report every move of the pointer, as it
-	// is while a menu shows.
+	// hovering reports whether the terminal was asked to report every move of the pointer, which
+	// happens while a menu shows.
 	hovering bool
 	// on reports whether gofi takes the mouse, as ui.mouse says.
 	on bool
@@ -114,7 +114,7 @@ const doubleClick = 400 * time.Millisecond
 //   - deps: the clock, the setting and what the mouse acts on.
 //
 // Returns:
-//   - *Mouse: the mouse, with no zones and no click.
+//   - *Mouse: the mouse, whose zones and last click are unset.
 func New(deps *Deps) *Mouse {
 	return &Mouse{
 		at: time.Time{}, last: nil, clock: deps.Clock, state: deps.State, size: deps.Size, key: deps.Key,
@@ -216,8 +216,8 @@ func (m *Mouse) Reset() {
 // clickTag clicks a zone. A click with shift held on a row of a view whose rows the user picks
 // several of picks a range, and one with ctrl held picks the row. A second click on the same zone within
 // 400 ms of the first opens it when it opens, and starts the count over. A second click on a zone
-// that toggles does nothing, so a double-click on it acts once. The zones of the views that own
-// their zones take their clicks and double-clicks through the views.
+// that toggles does nothing, so a double-click on it acts once. A zone that a view handles
+// itself takes its clicks and double-clicks through that view.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil for a click on no zone.
@@ -259,7 +259,7 @@ func (m *Mouse) clickTag(tag any, mod tea.KeyMod) tea.Cmd {
 }
 
 // doubleClick opens what a double-click hit, when the zone is one a double-click opens: an entry
-// of the chrome's up next lists, or a zone of a view that owns its zones.
+// of the chrome's up next lists, or a zone that a view handles itself.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
@@ -283,10 +283,10 @@ func (m *Mouse) doubleClick(tag any) (tea.Cmd, bool) {
 
 // leftClick handles a press of the left button. An open source, sort or add source menu takes
 // every click, and a click outside it closes it. The Sources view's remove dialog keeps every
-// click from the zones outside it, as it keeps every key. So do the flow dialogs and the first
-// run's Welcome dialog, the one on top. A toast shows over them all and takes a click on it. A
-// press no menu, dialog or toast takes gives the focus to the panel it hits. A press on the
-// progress bar starts a drag.
+// click from the zones outside it, as it keeps every key. The flow dialogs and the first run's
+// Welcome dialog do the same, whichever of them is on top. A toast shows over them all and takes a
+// click on it. A press no menu, dialog or toast takes gives the focus to the panel it hits. A press
+// on the progress bar starts a drag.
 //
 // Parameters:
 //   - at: where the press came.

@@ -67,9 +67,10 @@ func generate(root *cobra.Command, out string) error {
 	return prune(out, written)
 }
 
-// prune removes the pages in out that the last run did not write, so a removed or renamed
-// command leaves no page behind. Then it removes the directories that held only such a page. Only
-// the page file of each directory is removed. Every other file stays with its directory.
+// prune removes the pages in the output directory that the last run did not write, which leaves
+// no page behind for a removed or renamed command. It then removes the directories that contained
+// only such a page. Only the page file of each directory is removed. Every other file stays with
+// its directory.
 //
 // Parameters:
 //   - out: the output directory.

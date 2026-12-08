@@ -142,8 +142,8 @@ func TestPruneMissing(t *testing.T) {
 	assert.Contains(t, err.Error(), "list pages")
 }
 
-// TestRemoveStaleFailures covers a stale page that cannot be removed because a directory holds
-// its name and something else. The failure is reported rather than skipped.
+// TestRemoveStaleFailures covers a stale page that cannot be removed because its name is that of
+// a directory that is not empty. The failure is reported rather than skipped.
 func TestRemoveStaleFailures(t *testing.T) {
 	t.Parallel()
 

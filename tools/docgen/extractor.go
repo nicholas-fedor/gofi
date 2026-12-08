@@ -65,7 +65,8 @@ type indexDoc struct {
 // Where the pages go on the site.
 const (
 	// indexFile is the page of every directory. For the root command it is the reference's index.
-	// Each other command's page sits in a directory of its own, so its subcommands nest below it.
+	// Each other command's page is in a directory of its own, and the pages of its subcommands
+	// nest below it.
 	indexFile = "_index.md"
 	// sectionURL is the address of the reference on the site, which every page's address starts
 	// with.
@@ -76,7 +77,7 @@ const (
 // value of their flag's type.
 var zeroDefaults = []string{"", "false", "0", "0s", "[]"}
 
-// extract builds the pages of cmd and of its available subcommands. Hidden and deprecated
+// extract builds the pages of a command and of its available subcommands. Hidden and deprecated
 // commands and cobra's help command are left out, as the binary's help leaves them out.
 //
 // Parameters:

@@ -19,7 +19,7 @@ import (
 
 // Up next list geometry.
 const (
-	// queueIndexEnd is the column just right of the queue row numbers.
+	// queueIndexEnd is the first column to the right of the queue row numbers.
 	queueIndexEnd = 4
 	// queueTitleCol is the first column of the queue titles.
 	queueTitleCol = 5
@@ -35,7 +35,7 @@ const (
 // DrawMiniQueue draws the up next header and the up next rows above the Mini player's divider,
 // below the title bar's row, as height allows.
 //
-// Their right edge lines up with the player's.
+// Their right edge is at the same column as the player's.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -72,7 +72,7 @@ func DrawMiniQueue(cv *canvas.Canvas, st *playback.State, cursor, divider int, p
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - area: the rows to draw on, whose width ends just right of the lengths.
+//   - area: the rows to draw on, whose width ends at the first column right of the lengths.
 //   - entries: the up next entries.
 //   - cursor: the index of the highlighted entry.
 //   - pal: the styles to draw with.

@@ -21,8 +21,8 @@ type panelBar struct{}
 // scrollOffset is how far the wheel has scrolled the Up next panel from where the panel follows the
 // current entry.
 //
-// The scroll lasts while the entry that was current when the wheel last turned stays current, so
-// the panel follows the queue again once another entry plays.
+// The scroll lasts while the entry that was current when the wheel last turned is still current.
+// The panel follows the queue again once another entry plays.
 type scrollOffset struct {
 	// anchor is the ID of the entry that was current when the wheel last turned, or 0 when none
 	// was.
@@ -46,7 +46,7 @@ type Look struct {
 const (
 	// panelTitle is the name in the panel's top border.
 	panelTitle = "Up next"
-	// panelHistory is how many played entries the panel keeps above the current one when the
+	// panelHistory is how many played entries the panel shows above the current one when the
 	// queue is longer than the panel.
 	panelHistory = 5
 	// upNextMarkerInset is how far the playing marker sits from the inside of the left border.
@@ -166,8 +166,8 @@ func firstRow(playing, length, rows int) int {
 
 // first returns the first entry the Up next panel shows.
 //
-// It is where the panel follows the current entry. While the entry the wheel was turned at stays
-// current, the wheel's shift moves it. It never leaves rows empty at the bottom.
+// It is where the panel follows the current entry. While the entry the wheel was turned at is
+// still current, the wheel's shift moves it. It never leaves rows empty at the bottom.
 //
 // Parameters:
 //   - st: the playback state whose queue is shown.
@@ -184,9 +184,9 @@ func (s *scrollOffset) first(st *playback.State, rows int) int {
 	return max(min(follow+s.shift, len(st.Queue)-rows), 0)
 }
 
-// hold keeps the panel starting at an entry while the entry current now stays current.
+// hold makes the panel start at an entry until another entry becomes current.
 //
-// The entry goes no further than the queue reaches.
+// The position is clamped to the range the queue scrolls over.
 //
 // Parameters:
 //   - st: the playback state whose queue is shown.
@@ -215,7 +215,7 @@ func (s *scrollOffset) reveal(st *playback.State, rows, at int) {
 
 // step scrolls the Up next panel's entries 3 rows for a step of the wheel.
 //
-// The entries go as far as the queue reaches. It anchors the scroll to the current entry.
+// The scroll stops at either end of the queue. It anchors the scroll to the current entry.
 //
 // Parameters:
 //   - st: the playback state whose queue is shown.

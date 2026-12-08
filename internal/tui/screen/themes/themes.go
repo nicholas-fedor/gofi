@@ -21,10 +21,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Loader reads the themes the themes directory keeps, such as one gofi theme import kept while the
+// Loader reads the themes in the themes directory, such as one gofi theme import kept while the
 // TUI runs. Its calls run outside the update loop.
 type Loader interface {
-	// LoadThemes reads the themes the themes directory keeps.
+	// LoadThemes reads the themes in the themes directory.
 	LoadThemes(ctx context.Context) ([]*theme.Theme, error)
 }
 
@@ -41,7 +41,8 @@ type Deps struct {
 	Run ask.Run
 	// Toasts is the stack the outcomes push their toasts onto.
 	Toasts *toast.Stack
-	// Draft returns the theme the theme editor edits, and reports whether the editor is open.
+	// Draft returns the theme being edited in the theme editor, and reports whether the editor is
+	// open.
 	Draft func() (*theme.Theme, bool)
 	// Settings returns the Settings view while it shows, or nil.
 	Settings func() view.Settings
@@ -57,8 +58,8 @@ type Deps struct {
 	Themes []*theme.Theme
 }
 
-// Themes holds the themes the TUI paints with, the pick the screen shows and the pick the settings
-// hold, and the styles of the theme in use.
+// Themes holds the themes the TUI paints with, the pick the screen shows, the pick stored in the
+// settings and the styles of the theme in use.
 type Themes struct {
 	// log receives the failures the themes log.
 	log *zerolog.Logger
@@ -70,7 +71,8 @@ type Themes struct {
 	store settings.Setter
 	// toasts is the stack the outcomes push their toasts onto.
 	toasts *toast.Stack
-	// draft returns the theme the theme editor edits, and reports whether the editor is open.
+	// draft returns the theme being edited in the theme editor, and reports whether the editor is
+	// open.
 	draft func() (*theme.Theme, bool)
 	// settings returns the Settings view while it shows, or nil.
 	settings func() view.Settings
@@ -92,8 +94,8 @@ type Themes struct {
 	detected theme.Appearance
 }
 
-// ReadMsg delivers the themes the themes directory keeps, read again for a pick whose theme
-// the TUI did not know.
+// ReadMsg delivers the themes in the themes directory, read again for a pick whose theme the TUI
+// did not know.
 type ReadMsg struct {
 	// err is why some themes did not load, or nil.
 	err error
@@ -110,7 +112,7 @@ type SettingsSavedMsg struct {
 }
 
 // New returns the themes of a TUI that has not painted yet, on a dark terminal until the terminal
-// says otherwise. Its settings hold the pick it starts with.
+// says otherwise. It takes the pick it starts with as the one stored in the settings.
 //
 // Parameters:
 //   - deps: the themes, the pick and what the themes reach outside themselves through.
@@ -229,7 +231,7 @@ func (t *Themes) Repaint() {
 // Settings view's list while it shows.
 //
 // Parameters:
-//   - read: the themes the themes directory keeps.
+//   - read: the themes in the themes directory.
 func (t *Themes) know(read []*theme.Theme) {
 	var added []*theme.Theme
 
@@ -269,7 +271,7 @@ func (t *Themes) knows(name string) bool {
 // does not know.
 //
 // Parameters:
-//   - pick: the pick the settings hold.
+//   - pick: the pick stored in the settings.
 //
 // Returns:
 //   - tea.Cmd: the read, which delivers a [ReadMsg].

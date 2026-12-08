@@ -9,19 +9,19 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// router hands the model of gofi serve what reaches it outside its program to the program that
-// runs it now. That is the results of its commands and what the program follows. A model that
-// opens again as it was left runs in a new program on each terminal. So a result that lands
-// after its terminal closed reaches the next one, such as a page loaded or a toast's timer.
-// While no terminal is attached, the router keeps what lands in order. What the model follows
-// from outside waits in the model's own subscriptions meanwhile, so only what was on its way as
-// the program ended lands here.
+// router passes the messages for the model of gofi serve to the program that runs the model now.
+// Those messages are the results of the model's commands and what the program follows. A model
+// that opens again as it was left runs in a new program on each terminal. A result that arrives
+// after its terminal closed, such as a page loaded or a toast's timer, is delivered to the next
+// program. While no terminal is attached, the router keeps what arrives, in order. What the model
+// follows from outside waits in the model's own subscriptions meanwhile. Of that, the router keeps
+// only what was being delivered as the program ended.
 type router struct {
 	// send hands a message to the program that runs now, or is nil while none runs.
 	send func(tea.Msg)
 	// kept is what landed while no program ran, in order.
 	kept []tea.Msg
-	// gen counts the programs, so a command knows whether the program that started it runs.
+	// gen counts the programs, which tells whether the program that started a command still runs.
 	gen uint64
 	// mu guards every field.
 	mu sync.Mutex
@@ -51,7 +51,7 @@ func (r routed) Init() tea.Cmd {
 	return r.route.wrap(r.model.Init())
 }
 
-// Update hands msg to the model, with its commands routed.
+// Update passes the message to the model, with its commands routed.
 //
 // Parameters:
 //   - msg: the message.
@@ -97,7 +97,7 @@ func (r *router) attach(send func(tea.Msg)) []tea.Msg {
 	return kept
 }
 
-// deliver hands msg to the program that runs now, or keeps it until one runs.
+// deliver passes the message to the program that runs now, or keeps it until one runs.
 //
 // Parameters:
 //   - msg: the message.
@@ -125,7 +125,7 @@ func (r *router) detach() {
 	r.send = nil
 }
 
-// keep holds msg until a program runs. r.mu is held.
+// keep stores the message until a program runs. The caller must have locked the router.
 //
 // Parameters:
 //   - msg: the message.
@@ -176,7 +176,7 @@ func (r *router) route(gen uint64, msg tea.Msg) tea.Msg {
 	}
 }
 
-// wrap routes cmd's result for the program that runs now.
+// wrap routes the result of a command for the program that runs now.
 //
 // Parameters:
 //   - cmd: the command, or nil.
@@ -192,10 +192,10 @@ func (r *router) wrap(cmd tea.Cmd) tea.Cmd {
 	return r.wrapFor(gen, cmd)
 }
 
-// wrapFor routes cmd's result for the program gen.
+// wrapFor routes the result of a command for one program.
 //
 // Parameters:
-//   - gen: the program that runs cmd.
+//   - gen: the program that runs the command.
 //   - cmd: the command, or nil.
 //
 // Returns:

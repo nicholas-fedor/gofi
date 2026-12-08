@@ -57,8 +57,8 @@ const (
 const pixelsWait = 250 * time.Millisecond
 
 // Probe asks the terminal for its cell size and whether it knows SGR-Pixels reports, while gofi
-// takes the mouse. A terminal that knows them reports the pointer in pixels a moment later, so a
-// scrollbar drag follows the pointer within a cell.
+// takes the mouse. A terminal that knows them reports the pointer in pixels a moment later. A
+// scrollbar drag then follows the pointer within a cell.
 //
 // Returns:
 //   - tea.Cmd: the questions, or nil while ui.mouse is off.
@@ -69,7 +69,7 @@ func (m *Mouse) Probe() tea.Cmd {
 
 	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsAsked}
 
-	// The cell size comes first, so it is known once the mode's report lands.
+	// The cell size is requested first, which makes it known once the mode's report arrives.
 	return tea.Raw(graphics.CellQuery + ansi.RequestModeMouseExtSgrPixel)
 }
 
@@ -82,9 +82,9 @@ func (m *Mouse) UsesCellSize() bool {
 	return m.ptr.step == pixelsOn
 }
 
-// Filter readies the pointer's reports for the TUI, as the program hands it every message
-// before the TUI hears it. It notes the cell size the terminal reports. While the terminal
-// reports pixels, each report's place becomes its cell. A motion report that changes nothing the
+// Filter readies the pointer's reports for the TUI. The program passes it every message before
+// the TUI receives it. It notes the cell size the terminal reports. While the terminal reports
+// pixels, each report's place becomes its cell. A motion report that changes nothing the
 // TUI shows is dropped: one that stays in its cell while no scrollbar is dragged, or that leaves a
 // dragged scrollbar's window as it is. One that moves a dragged scrollbar's window becomes the
 // window.
@@ -109,7 +109,7 @@ func (m *Mouse) Filter(msg tea.Msg) tea.Msg {
 	case tea.MouseMotionMsg:
 		return m.motion(tea.Mouse(msg))
 	default:
-		// Every other message reaches the TUI as it is.
+		// Every other message is passed to the TUI as it is.
 	}
 
 	return msg
@@ -180,8 +180,8 @@ func (m *Mouse) pixelMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 		m.ptr.step = pixelsTurning
 
-		// The terminal answers the question after it turns pixel reports on, so the reports
-		// before the answer are still in cells.
+		// The terminal replies to the request only after it has turned pixel reports on. A
+		// pointer report that arrives before the reply is still in cells.
 		return tea.Raw(ansi.SetModeMouseExtSgrPixel + ansi.RequestModeMouseExtSgrPixel), true
 	default:
 		return nil, false
@@ -189,7 +189,7 @@ func (m *Mouse) pixelMsg(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // cellOf returns the cell of a pointer report and keeps its place. While the terminal reports
-// pixels, the place is the report's pixel row and the cell holds the pixels.
+// pixels, the place is the report's pixel row and the cell is the one that pixel is in.
 //
 // Parameters:
 //   - at: the report.

@@ -238,8 +238,8 @@ func TestWheel(t *testing.T) {
 	assert.Equal(t, scrollOffset{anchor: st.Current, shift: 3}, panel.Look().scroll)
 }
 
-// TestScrollTo covers the Up next panel's scrollbar holding the panel at the entry it asks for,
-// and leaving another list's scrollbar to the caller.
+// TestScrollTo covers the Up next panel's scrollbar, which starts the panel at the entry it
+// selects, and another list's scrollbar, which the panel leaves to the caller.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
 

@@ -11,12 +11,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 )
 
-// Host runs gofi serve's model on each terminal that attaches, one at a time. While the model's
-// owner says the model opens as it was left, the same model runs on each terminal. It forgets
-// only what belonged to the terminal before. Otherwise each attach starts a model
-// afresh. A terminal that attaches while another shows the model takes it over.
+// Host runs the model of gofi serve on each terminal that attaches, one at a time. While the
+// model's owner says the model opens as it was left, the same model runs on each terminal. It
+// forgets only what belonged to the terminal before. Otherwise each attach starts a model afresh.
+// A terminal that attaches while another shows the model takes it over.
 type Host struct {
-	// ctx is gofi serve's lifetime, which each model's derives from.
+	// ctx is the lifetime of gofi serve, which each model's context derives from.
 	ctx context.Context //nolint:containedctx // The model outlives each attach, as gofi serve does.
 	// build returns a new model.
 	build func(ctx context.Context) (Hosted, error)
@@ -53,10 +53,10 @@ type attached struct {
 // The host runs the model on the terminals the socket's server takes.
 var _ tty.Attacher = (*Host)(nil)
 
-// NewHost returns the host of gofi serve's model.
+// NewHost returns the host that runs the model of gofi serve.
 //
 // Parameters:
-//   - ctx: gofi serve's lifetime, which the kept model lives within.
+//   - ctx: the lifetime of gofi serve, which each model's context derives from.
 //   - build: returns a new model, whose context derives from the one it is given.
 //   - resumes: reports whether the next terminal runs the model kept rather than a new one.
 //
@@ -130,8 +130,8 @@ func (h *Host) model(ctx context.Context) (*keptModel, error) {
 		return h.kept, nil
 	}
 
-	// The model outlives the attach, as gofi serve does. So its context derives from gofi
-	// serve's.
+	// The model lasts longer than the attach, as gofi serve does. Its context derives from the
+	// context of gofi serve for that reason.
 	modelCtx, stop := context.WithCancel(h.ctx)
 
 	model, err := h.build(modelCtx) //nolint:contextcheck // The model outlives ctx.

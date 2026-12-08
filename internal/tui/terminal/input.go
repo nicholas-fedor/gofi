@@ -15,7 +15,8 @@ import (
 // A terminal that reports the pointer in pixels reports a pointer outside its window with a
 // negative coordinate, as a drag that leaves the window does. The decoder takes no minus sign in
 // a report. It gives the report up there and reads the rest as typed keys, the last of them the m
-// that ends a release, which mutes. So each negative coordinate is read as 0, the window's edge.
+// that ends a release, which mutes. To prevent that, the input reads each negative coordinate as
+// 0, the window's edge.
 //
 // It stays a file to the program, which puts the terminal in raw mode through its descriptor.
 type input struct {
@@ -88,8 +89,8 @@ func (i *input) Name() string {
 //   - buf: takes the bytes read.
 //
 // Returns:
-//   - int: how many bytes buf holds, which is fewer than the terminal sent where a negative
-//     coordinate was read, and may be 0.
+//   - int: how many bytes were put in the buffer, which is fewer than the terminal sent where a
+//     negative coordinate was read, and may be 0.
 //   - error: the read failure, bare as the terminal gave it.
 func (i *input) Read(buf []byte) (int, error) {
 	read, err := i.file.Read(buf)

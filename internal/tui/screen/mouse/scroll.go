@@ -15,7 +15,7 @@ import (
 
 // barScroller is a view with a list that a scrollbar scrolls, such as the Albums view.
 type barScroller interface {
-	// ScrollTo shows the window a press or a drag on a scrollbar asks for, and reports whether the
+	// ScrollTo shows the window a press or a drag on a scrollbar selects, and reports whether the
 	// scrollbar is the view's.
 	ScrollTo(to scrollbar.To) (tea.Cmd, bool)
 }
@@ -31,7 +31,8 @@ type barMoveMsg struct {
 type barRestMsg struct{}
 
 // barRest is how long the thumb of a dragged scrollbar rests before its list loads the window
-// under it: as long as a pause in a drag lasts, so a fast drag asks for none of the rows it passes.
+// under it. It is as long as a pause in a drag lasts. A fast drag then loads none of the rows it
+// passes.
 const barRest = 120 * time.Millisecond
 
 // Scrolling reports whether a drag moves a scrollbar's thumb and has not rested since. The covers
@@ -158,7 +159,7 @@ func (m *Mouse) barWheel(tag any, key string) (tea.Cmd, bool) {
 	return m.scrollTo(to), true
 }
 
-// scrollTo hands the window a scrollbar asks for to the view whose list it scrolls, or to the Up
+// scrollTo passes the window a scrollbar selects to the view whose list it scrolls, or to the Up
 // next panel.
 //
 // Parameters:

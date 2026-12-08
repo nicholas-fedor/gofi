@@ -123,7 +123,7 @@ func TestForwardResizes(t *testing.T) {
 	wg.Wait()
 }
 
-// TestFarewellWrites covers the model's farewell going to the terminal the program drew on.
+// TestFarewellWrites covers the model's farewell, which is written to the program's terminal.
 func TestFarewellWrites(t *testing.T) {
 	t.Parallel()
 

@@ -46,10 +46,10 @@ func (m *Mouse) OpenMenu(target func(tag any) bool) tea.Cmd {
 }
 
 // contextAt opens the context menu of a zone at a cell: an Up next entry's, a row's of the view the
-// main panel shows, or the view's own menu where the main panel holds no zone. It closes the Add
-// to playlist menu or a context menu already open first. While a view's menu, the help overlay or a
-// dialog is open, it does nothing. It gives the focus to the panel the cell lies in, as a click
-// does.
+// main panel shows, or the view's own menu for a cell of the main panel that is in no zone. It
+// closes the Add to playlist menu or a context menu already open first. While a view's menu, the
+// help overlay or a dialog is open, it does nothing. It gives the focus to the panel the cell lies
+// in, as a click does.
 //
 // Parameters:
 //   - col: the cell's column, where the menu opens.

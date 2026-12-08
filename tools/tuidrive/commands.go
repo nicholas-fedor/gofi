@@ -109,7 +109,7 @@ func pair(args []string) (first, second int, err error) {
 	return first, second, nil
 }
 
-// point runs a mouse command: click X Y, dclick X Y, or wheel up or down X Y.
+// point runs a mouse command: "click X Y", "dclick X Y", "wheel up X Y" or "wheel down X Y".
 //
 // Parameters:
 //   - term: the running gofi.
@@ -172,7 +172,7 @@ func resize(term *harness.Process, args []string) error {
 //
 // Parameters:
 //   - ctx: cuts the pause short.
-//   - args: the duration, such as 500ms.
+//   - args: the duration, such as "500ms".
 //
 // Returns:
 //   - error: [ErrBadArguments], or ctx's error.

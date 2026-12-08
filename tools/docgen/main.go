@@ -64,9 +64,9 @@ func run(args []string, stderr io.Writer) int {
 	return 0
 }
 
-// document writes the reference of gofi's command tree into out. The completion command is added
-// the way cobra adds it when the binary runs. The pages show the bootstrap flags' built-in
-// defaults, since the environment reaches the flags only when a command runs.
+// document writes the reference of gofi's command tree into the output directory. The completion
+// command is added the way cobra adds it when the binary runs. The pages show the bootstrap flags'
+// built-in defaults, since the environment is applied to the flags only when a command runs.
 //
 // Parameters:
 //   - out: the output directory.
@@ -76,7 +76,8 @@ func run(args []string, stderr io.Writer) int {
 func document(out string) error {
 	// The reference documents the commands without running them, so no player is built. The kinds
 	// declare what the source commands' help names, such as SoundCloud's redirect address, and
-	// sign in to nothing here. The scrobbling services name the scrobble commands and call nothing either.
+	// sign in to nothing here. The scrobbling services give the scrobble commands their names and
+	// call nothing either.
 	tree := cmd.NewRootCmd(sourcecmd.Deps{
 		Kinds: drivers.Kinds(new(drivers.Config)),
 		Ytdlp: nil,

@@ -25,7 +25,7 @@ var headingLine = regexp.MustCompile(`^#{1,6}\s+(.+?)\s*$`)
 
 // helpMarkdown turns a command's long help text into Markdown that reads the way the terminal
 // shows it. Each run of tab-indented lines becomes a fenced code block. Each heading becomes a
-// bold line, so the text keeps the page's own heading levels.
+// bold line, which leaves the page's own heading levels undisturbed.
 //
 // Parameters:
 //   - text: the help text.

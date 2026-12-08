@@ -133,7 +133,7 @@ func TestQuitFilter(t *testing.T) {
 
 // TestCloseQuitsHeld covers what q does once the TUI runs.
 //
-// ui.q is read as the TUI starts and followed after each change of it, so the quit reads no
+// ui.q is read as the TUI starts and followed after each change of it. The quit itself reads no
 // database. A store that cannot be read by then still quits as ui.q said. A change to close takes
 // it back.
 func TestCloseQuitsHeld(t *testing.T) {

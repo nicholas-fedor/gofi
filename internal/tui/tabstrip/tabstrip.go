@@ -30,7 +30,7 @@ const tabsCol = 2
 
 // Draw draws the tab strip on a row.
 //
-// Each tab shows as " N Name " with no cells between them, so the seven tabs fit in 80 columns.
+// Each tab shows as " N Name " with no cells between them, which fits the seven tabs in 80 columns.
 // The open tab shows in the selection colors. A click on a tab opens its view.
 //
 // Parameters:

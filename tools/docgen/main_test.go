@@ -61,7 +61,7 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// TestDocument covers the pages of gofi's real command tree, so a change to the shipped commands
+// TestDocument covers the pages of gofi's real command tree, so a change to the binary's commands
 // shows up here. The bootstrap flags' environment variables are set to prove the pages show the
 // built-in defaults instead, so the test does not run in parallel.
 func TestDocument(t *testing.T) {
