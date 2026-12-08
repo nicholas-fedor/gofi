@@ -51,7 +51,7 @@ func (f *Fake) Issue() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	_, refresh := f.mint()
+	_, refresh := f.newTokens()
 
 	return refresh
 }
@@ -208,7 +208,7 @@ func (f *Fake) renew(resp http.ResponseWriter, form url.Values) {
 // Parameters:
 //   - resp: the response.
 func (f *Fake) tokens(resp http.ResponseWriter) {
-	access, refresh := f.mint()
+	access, refresh := f.newTokens()
 
 	expires := f.opts.ExpiresIn
 	if expires <= 0 {
@@ -220,7 +220,7 @@ func (f *Fake) tokens(resp http.ResponseWriter) {
 	})
 }
 
-// mint hands out a new access token and refresh token, and makes the refresh token the only
+// newTokens hands out a new access token and refresh token, and makes the refresh token the only
 // one the token endpoint accepts.
 //
 // The caller holds the lock.
@@ -230,7 +230,7 @@ func (f *Fake) tokens(resp http.ResponseWriter) {
 //   - string: the refresh token.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (f *Fake) mint() (access, refresh string) {
+func (f *Fake) newTokens() (access, refresh string) {
 	f.issued++
 
 	access = AccessPrefix + strconv.Itoa(f.issued)
