@@ -343,7 +343,14 @@ func Pixmap(img image.Image, width, height int, bg color.RGBA) *image.RGBA {
 	draw.Draw(out, out.Bounds(), image.NewUniform(panel), image.Point{}, draw.Src)
 
 	src := fit(img.Bounds(), out.Bounds().Dx(), out.Bounds().Dy())
-	if !src.Empty() {
+
+	switch {
+	case src.Empty():
+		// The panel's color shows alone.
+	case src.Size() == out.Bounds().Size():
+		// A cover kept at the picture's size is copied, with nothing to scale.
+		draw.Draw(out, out.Bounds(), img, src.Min, draw.Over)
+	default:
 		draw.CatmullRom.Scale(out, out.Bounds(), img, src, draw.Over, nil)
 	}
 

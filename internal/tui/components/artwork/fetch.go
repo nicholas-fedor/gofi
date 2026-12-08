@@ -29,6 +29,10 @@ type Want struct {
 	// shows many covers at once does. Otherwise the tile is drawn from the album's whole cover,
 	// which the desktop's media controls show too.
 	Sized bool
+	// Ahead marks a tile the frame does not show yet, such as a card a scroll would bring into
+	// view. Its cover loads once the covers of the tiles the frame shows have, and it follows
+	// those tiles in the frame's list.
+	Ahead bool
 }
 
 // loading is one load of a tile that has not landed.
@@ -82,7 +86,8 @@ const coverRetryWait = 30 * time.Second
 // A source that fetches no covers keeps the placeholder. A theme that
 // changed starts a new generation of loads first. The tiles on screen are marked as just used,
 // so the memo keeps them. A tile that was loading and that the frame no longer shows stops
-// loading. An artwork that loads no covers loads nothing.
+// loading. A tile the frame does not show yet waits for the loads of the tiles it shows. An
+// artwork that loads no covers loads nothing.
 //
 // Parameters:
 //   - th: the theme the screen is painted in, whose colors the panels behind the tiles take.
@@ -101,7 +106,11 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 	a.follow(th)
 	a.memo.bound(len(wanted))
 
-	var cmds []tea.Cmd
+	var (
+		cmds []tea.Cmd
+		// showing counts the loads of the tiles the frame shows.
+		showing int
+	)
 
 	shown := make(map[tileKey]struct{}, len(wanted))
 
@@ -113,21 +122,18 @@ func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string)
 
 		shown[key] = struct{}{}
 
-		if _, inFlight := a.pending[key]; inFlight || a.memo.touch(key) || a.waiting(key) {
+		if want.Ahead && showing > 0 {
+			a.memo.touch(key)
+
 			continue
 		}
 
-		src := fetcher(want.Source)
-		if src == nil {
-			continue
+		cmd, loading := a.request(key, &want, fetcher)
+		if loading && !want.Ahead {
+			showing++
 		}
 
-		side := 0
-		if want.Sized {
-			side = key.pixels()
-		}
-
-		cmds = append(cmds, a.load(key, src, side))
+		cmds = append(cmds, cmd)
 	}
 
 	a.keepLoading(shown)
@@ -224,6 +230,42 @@ func (a *Artwork) land(msg *coverMsg) (tea.Cmd, bool) {
 	a.pending[msg.key] = flight
 
 	return tea.Raw(upload{tile: msg.tile, sequence: msg.upload, key: msg.key, gen: msg.gen}), true
+}
+
+// request starts the load of a tile's cover. It starts none for a tile that is drawn or loading,
+// for one waiting to try again after a failure, or for one whose source fetches no covers. A
+// drawn tile is marked as just used.
+//
+// Parameters:
+//   - key: the tile.
+//   - want: the tile as the frame asks for it.
+//   - fetcher: returns the covers of a source by its key, or nil.
+//
+// Returns:
+//   - tea.Cmd: the load, or nil.
+//   - bool: whether the tile's cover is loading.
+func (a *Artwork) request(key tileKey, want *Want, fetcher func(key string) source.ArtFetcher) (tea.Cmd, bool) {
+	if flight, ok := a.pending[key]; ok {
+		return nil, !flight.sent
+	}
+
+	if a.memo.touch(key) || a.waiting(key) {
+		return nil, false
+	}
+
+	src := fetcher(want.Source)
+	if src == nil {
+		return nil, false
+	}
+
+	side := 0
+	if want.Sized {
+		side = key.pixels()
+	}
+
+	cmd := a.load(key, src, side)
+
+	return cmd, cmd != nil
 }
 
 // show keeps a tile whose kitty graphics image the program has written to the terminal, so the

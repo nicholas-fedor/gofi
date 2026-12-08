@@ -48,21 +48,51 @@ func TestCardTile(t *testing.T) {
 	assert.Equal(t, artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}, CardTile())
 }
 
-// TestArt covers the art tiles of the cards in view, one per loaded card on the panel's
-// background, and none for the cards still loading.
+// TestArt covers the art tiles the grid asks for, each on the panel's background and at the
+// card's own size:
+//   - the cards in view come first, in order.
+//   - the cards of the two screens after the view follow, then those of the screen before it,
+//     each marked as one the frame does not show yet.
+//   - a card whose row is still loading has no tile, in view or near it.
 func TestArt(t *testing.T) {
 	t.Parallel()
 
 	g := newBoardGrid()
 	board := boardList(t)
 	area := layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}
+	screen := boardGrid.cols * boardGrid.rows
+
+	tile := func(at int) artwork.Want {
+		row, ok := board.Row(at)
+		require.True(t, ok, "row %d is loaded", at)
+
+		return artwork.Want{
+			Source: row.Source, Album: row.Ref, BG: theme.Background, Size: CardTile(), Sized: true, Ahead: false,
+		}
+	}
+	near := func(at int) artwork.Want {
+		want := tile(at)
+		want.Ahead = true
+
+		return want
+	}
 
 	wanted := g.Art(board, area)
-	require.Len(t, wanted, boardGrid.cols*boardGrid.rows)
+	require.Len(t, wanted, (1+aheadScreens)*screen, "the view and the screens after it, with none before the top")
+	assert.Equal(t, tile(0), wanted[0])
+	assert.Equal(t, tile(screen-1), wanted[screen-1])
+	assert.Equal(t, near(screen), wanted[screen], "the first card after the view")
 
-	first, _ := board.Row(0)
-	assert.Equal(t, artwork.Want{Source: first.Source, Album: first.Ref, BG: theme.Background, Size: CardTile(), Sized: true},
-		wanted[0])
+	board.Point(2 * screen)
+
+	first, _ := g.Span(area.Width, area.Height, board.Cursor(), board.Bound())
+	require.GreaterOrEqual(t, first, screen, "the view left the top by a screen or more")
+
+	wanted = g.Art(board, area)
+	require.Len(t, wanted, (1+aheadScreens+behindScreens)*screen)
+	assert.Equal(t, tile(first), wanted[0], "the cards in view come first")
+	assert.Equal(t, near(first+screen), wanted[screen], "then the cards after the view")
+	assert.Equal(t, near(first-screen), wanted[(1+aheadScreens)*screen], "then the cards before it")
 
 	board.Window.Reset()
 	assert.Empty(t, g.Art(board, area), "the cards still loading have no tile")

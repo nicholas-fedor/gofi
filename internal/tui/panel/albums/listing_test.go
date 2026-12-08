@@ -108,5 +108,5 @@ func TestPlace(t *testing.T) {
 	grid, _ := boardState(t)
 	_, ok := grid.Key(keymap.ViewToggle, "")
 	require.True(t, ok)
-	assert.Len(t, grid.Art(area), 10, "one cover per card in view")
+	assert.Len(t, grid.Art(area), 30, "one cover per card in view and in the two screens after it")
 }

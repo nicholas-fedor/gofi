@@ -379,6 +379,41 @@ func TestFetchCancelsLeftTiles(t *testing.T) {
 	assert.Contains(t, a.pending, sent, "a tile whose image is on its way to the terminal stays in flight")
 }
 
+// TestFetchAhead covers a tile the frame does not show yet, such as a card a scroll would bring
+// into view. Its cover waits while the cover of a tile the frame shows loads, and loads once
+// that one has landed. A tile near the view that is drawn already stays marked as used.
+func TestFetchAhead(t *testing.T) {
+	t.Parallel()
+
+	covers := coverstest.Known()
+	a := truecolorArt(t, covers)
+	th := gofiTheme(t)
+	fetcher := localFetcher(sourcemocks.NewMockArtFetcher(t))
+	wanted := []Want{
+		{Source: source.LocalKey, Album: coverstest.CoverRef, BG: theme.Surface, Size: playerSize},
+		{Source: source.LocalKey, Album: coverstest.BareRef, BG: theme.Surface, Size: playerSize, Ahead: true},
+	}
+
+	shown := a.Fetch(th, wanted, fetcher)
+	require.Len(t, a.pending, 1, "the tile near the view waits for the one in view")
+
+	collect(t, a, shown)
+	assert.Equal(t, []string{"local/" + coverstest.CoverRef}, covers.Loads)
+
+	collect(t, a, a.Fetch(th, wanted, fetcher))
+	assert.Equal(t, []string{"local/" + coverstest.CoverRef, "local/" + coverstest.BareRef}, covers.Loads,
+		"the tile near the view loads once the one in view has")
+
+	near, ok := a.key(source.LocalKey, coverstest.BareRef, playerSize, th.Color(theme.Surface))
+	require.True(t, ok)
+
+	a.memo.clock += 10
+	wanted[0] = Want{Source: source.LocalKey, Album: "an album still loading", BG: theme.Surface, Size: playerSize}
+
+	_ = a.Fetch(th, wanted, fetcher)
+	assert.Equal(t, a.memo.clock, a.memo.entries[near].used, "a drawn tile near the view is still marked as used")
+}
+
 // TestFetchSized covers the size each tile's cover is loaded at. A tile that asks for a sized
 // cover on a terminal that draws pictures loads it at the tile's longer side in pixels, here 16
 // cells of 10 pixels. A tile that does not ask loads the whole cover. So does every tile of

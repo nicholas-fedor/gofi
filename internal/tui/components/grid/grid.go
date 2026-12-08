@@ -176,30 +176,6 @@ func (g *State) Visible() int {
 	return g.size.cols * g.size.rows
 }
 
-// shown returns the rows of the cards a panel shows, as Span lays them out.
-//
-// A card whose row is still loading is left out.
-//
-// Parameters:
-//   - rows: the rows the grid shows.
-//   - width: the width of the panel, including its border.
-//   - height: the height of the panel, including its border.
-//
-// Returns:
-//   - []catalog.Album: the loaded rows in view, in order.
-func (g *State) shown(rows *list.List[catalog.Album], width, height int) []catalog.Album {
-	first, cards := g.Span(width, height, rows.Cursor(), rows.Bound())
-	shown := make([]catalog.Album, 0, cards)
-
-	for i := first; i < first+cards; i++ {
-		if row, ok := rows.Row(i); ok {
-			shown = append(shown, row)
-		}
-	}
-
-	return shown
-}
-
 // toggle shows the grid in place of the list, or the list in place of the grid. The grid opens
 // scrolled to the cursor's row.
 //

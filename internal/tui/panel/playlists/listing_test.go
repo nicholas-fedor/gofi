@@ -88,7 +88,7 @@ func TestPlace(t *testing.T) {
 	_, ok := r.s.Click(toggleZone{Grid: true})
 	require.True(t, ok)
 	assert.Nil(t, r.s.load(), "the cards in view have loaded")
-	assert.Len(t, r.s.Art(area), 10, "one cover per card in view")
+	assert.Len(t, r.s.Art(area), 14, "one cover per card in view and per card after it")
 
 	_, ok = r.s.Click(toggleZone{Grid: false})
 	require.True(t, ok)

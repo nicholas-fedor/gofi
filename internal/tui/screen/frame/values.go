@@ -298,7 +298,7 @@ func wantedArt(width, height int, st *playback.State, shown func(area layout.Rec
 
 	if key, ref := st.Cover(); key != "" && mode == layout.Full {
 		wanted = append(wanted, artwork.Want{
-			Source: key, Album: ref, BG: theme.Surface, Size: full.PlayerTile(), Sized: false,
+			Source: key, Album: ref, BG: theme.Surface, Size: full.PlayerTile(), Sized: false, Ahead: false,
 		})
 	}
 

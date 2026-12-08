@@ -44,6 +44,14 @@ const (
 	playingMarkCells = 2
 )
 
+// The cards near the view whose covers are drawn ahead of a scroll.
+const (
+	// aheadScreens is how many screens of cards after the view have their covers drawn.
+	aheadScreens = 2
+	// behindScreens is how many screens of cards before the view have their covers drawn.
+	behindScreens = 1
+)
+
 // DrawCards draws a grid's cards inside a panel:
 //   - a loaded row shows its cover once loaded, or the art placeholder until then. Its title,
 //     artist and year show below.
@@ -125,7 +133,8 @@ func CardTile() artwork.TileSize {
 }
 
 // Art returns the art tiles of the cards a panel shows, whose covers load for the main panel's
-// background.
+// background. The tiles of the cards two screens after the view and one screen before it follow,
+// so their covers are drawn before a scroll shows them.
 //
 // A card whose row is still loading has no tile.
 //
@@ -134,15 +143,30 @@ func CardTile() artwork.TileSize {
 //   - area: the panel, including its border.
 //
 // Returns:
-//   - []artwork.Want: one tile per loaded card in view.
+//   - []artwork.Want: one tile per loaded card in view, then one per loaded card near the view.
 func (g *State) Art(rows *list.List[catalog.Album], area layout.Rect) []artwork.Want {
-	shown := g.shown(rows, area.Width, area.Height)
-	wanted := make([]artwork.Want, 0, len(shown))
+	first, cards := g.Span(area.Width, area.Height, rows.Cursor(), rows.Bound())
+	wanted := make([]artwork.Want, 0, (1+aheadScreens+behindScreens)*cards)
 
-	for i := range shown {
-		wanted = append(wanted, artwork.Want{
-			Source: shown[i].Source, Album: shown[i].Ref, BG: theme.Background, Size: CardTile(), Sized: true,
-		})
+	// The cards in view come first, which the covers ask of the tiles a frame shows.
+	spans := [][2]int{
+		{first, first + cards},
+		{first + cards, first + (1+aheadScreens)*cards},
+		{first - behindScreens*cards, first},
+	}
+
+	for _, span := range spans {
+		for i := max(span[0], 0); i < span[1]; i++ {
+			row, ok := rows.Row(i)
+			if !ok {
+				continue
+			}
+
+			wanted = append(wanted, artwork.Want{
+				Source: row.Source, Album: row.Ref, BG: theme.Background, Size: CardTile(), Sized: true,
+				Ahead: span[0] != first,
+			})
+		}
 	}
 
 	return wanted

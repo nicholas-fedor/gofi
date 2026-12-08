@@ -131,7 +131,7 @@ func (s *State) Art(area layout.Rect) []artwork.Want {
 		return nil
 	}
 
-	return []artwork.Want{{Source: key, Album: ref, BG: theme.Background, Size: size, Sized: false}}
+	return []artwork.Want{{Source: key, Album: ref, BG: theme.Background, Size: size, Sized: false, Ahead: false}}
 }
 
 // Close hides the view. A nil view, as a TUI without one leaves it, has nothing to hide.

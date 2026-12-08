@@ -309,28 +309,3 @@ func TestSize(t *testing.T) {
 
 	assert.Equal(t, boardGrid, g.size)
 }
-
-// TestShown covers the rows of the cards the grid shows in a panel, as it lays them out. It
-// leaves out the cards whose rows are still loading, and shows none while every card loads.
-func TestShown(t *testing.T) {
-	t.Parallel()
-
-	g := New()
-	g.Fit(fullWidth, fullHeight)
-
-	board := boardList(t)
-
-	shown := g.shown(board, fullWidth, fullHeight)
-	require.Len(t, shown, 10)
-	assert.Equal(t, "Mezzanine", shown[0].Title)
-
-	board.Point(100)
-
-	assert.Len(t, g.shown(board, fullWidth, fullHeight), 5, "the cards of the second page have not loaded")
-
-	assert.Equal(t, gridSize{cols: 5, rows: 2}, g.size)
-
-	board.Window.Reset()
-	assert.Empty(t, g.shown(board, fullWidth, fullHeight), "the cards still loading are left out")
-	assert.Equal(t, []catalog.Album{}, g.shown(board, fullWidth, fullHeight))
-}
