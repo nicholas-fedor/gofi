@@ -271,26 +271,40 @@ func (a *Artwork) request(key tileKey, want *Want, fetcher func(key string) sour
 	return cmd, cmd != nil
 }
 
+// written takes in what the program wrote to the terminal, when it is a tile's kitty graphics
+// image or the control icons' images.
+//
+// Parameters:
+//   - msg: what the program wrote.
+//
+// Returns:
+//   - tea.Cmd: the deletes of the images that are no longer drawn, or nil.
+//   - bool: whether it was one of the covers' own writes.
+func (a *Artwork) written(msg tea.RawMsg) (tea.Cmd, bool) {
+	switch sent := msg.Msg.(type) {
+	case upload:
+		a.show(&sent)
+
+		return nil, true
+	case iconsUpload:
+		return a.showIcons(sent), true
+	default:
+		return nil, false
+	}
+}
+
 // show keeps a tile whose kitty graphics image the program has written to the terminal, so the
 // next frame draws it. The terminal holds the image whether or not the frame still waits for the
 // tile, so the tile is kept either way. The image of a tile of an older generation is deleted
 // from the terminal.
 //
 // Parameters:
-//   - written: what the program wrote to the terminal.
-//
-// Returns:
-//   - bool: whether it was a tile's image.
-func (a *Artwork) show(written tea.RawMsg) bool {
-	sent, ok := written.Msg.(upload)
-	if !ok {
-		return false
-	}
-
+//   - sent: the tile and its image.
+func (a *Artwork) show(sent *upload) {
 	if sent.gen != a.gen {
 		a.images.drop(sent.tile.image)
 
-		return true
+		return
 	}
 
 	a.landed(sent.key, sent.serial)
@@ -298,8 +312,6 @@ func (a *Artwork) show(written tea.RawMsg) bool {
 	delete(a.waits, coverAlbum{source: sent.key.source, album: sent.key.album})
 
 	a.memo.put(sent.key, sent.tile)
-
-	return true
 }
 
 // load starts loading one tile under the current generation, marking it in flight. The command

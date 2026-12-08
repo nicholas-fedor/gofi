@@ -4,6 +4,7 @@
 package artwork
 
 import (
+	"fmt"
 	"image/color"
 	"testing"
 
@@ -15,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/icon"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/render"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -39,17 +41,30 @@ func iconArt(t *testing.T, protocol graphics.Protocol) *Artwork {
 	return a
 }
 
-// TestDrawControlIconsKitty covers the icons on a kitty graphics screen: every shape is drawn in
-// each ink on each panel under an ID of its own, two cells wide. The same screen draws nothing
-// again. A change of what the pictures are drawn for draws them again and gives the old IDs
-// back.
+// TestDrawControlIconsKitty covers the icons on a kitty graphics screen:
+//   - every shape is drawn in each ink on each panel under an ID of its own, two cells wide.
+//   - the pictures are in use only once the program has written their images, and are not drawn
+//     again while they are on their way or in use.
+//   - a change of what the pictures are drawn for draws them again, and gives the old IDs back
+//     once the new pictures are in use.
+//   - pictures the screen stopped waiting for give their IDs back.
 func TestDrawControlIconsKitty(t *testing.T) {
 	t.Parallel()
 
 	a := iconArt(t, graphics.Kitty)
 	th := gofiTheme(t)
 
-	require.NotNil(t, a.DrawControlIcons(th))
+	draw := a.DrawControlIcons(th)
+	require.NotNil(t, draw)
+	assert.Empty(t, a.icons.tiles, "no picture is in use before its image is written")
+	assert.Nil(t, a.DrawControlIcons(th), "pictures on their way are not drawn again")
+
+	raw, isRaw := draw().(tea.RawMsg)
+	require.True(t, isRaw)
+	assert.Contains(t, fmt.Sprint(raw.Msg), "\x1b_G", "the program writes the images' sequences")
+
+	_, taken := a.Update(raw)
+	require.True(t, taken)
 
 	tiles := a.icons.tiles
 	require.NotEmpty(t, tiles)
@@ -74,9 +89,34 @@ func TestDrawControlIconsKitty(t *testing.T) {
 		old[tile.image] = true
 	}
 
+	a.profile = render.ANSI256
+
+	stale := a.DrawControlIcons(th)
+	require.NotNil(t, stale)
+
+	a.profile = render.TrueColor
 	a.icons.made.profile = 0
 
-	require.NotNil(t, a.DrawControlIcons(th))
+	again := a.DrawControlIcons(th)
+	require.NotNil(t, again)
+
+	for id := range old {
+		assert.True(t, a.images.live[id], "image %d is drawn until the new pictures are in use", id)
+	}
+
+	left, _ := stale().(tea.RawMsg)
+	_, taken = a.Update(left)
+	require.True(t, taken)
+
+	sent, _ := left.Msg.(iconsUpload)
+	for _, tile := range sent.icons.tiles {
+		assert.False(t, a.images.live[tile.image], "pictures the screen stopped waiting for give their IDs back")
+	}
+
+	assert.Len(t, a.icons.tiles, len(tiles), "and leave the pictures in use alone")
+
+	_, taken = a.Update(again())
+	require.True(t, taken)
 	assert.Len(t, a.icons.tiles, len(tiles))
 
 	for id := range old {

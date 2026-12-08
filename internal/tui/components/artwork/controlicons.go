@@ -50,6 +50,19 @@ type ControlIcons struct {
 	made controlIconsFor
 }
 
+// iconsUpload is a set of control icon pictures whose kitty graphics images are on their way to
+// the terminal. The program writes it as the sequences it prints as, and then hands it to the
+// update loop. So the terminal holds the images before any frame draws the pictures' cells,
+// which stay empty when they are drawn first.
+type iconsUpload struct {
+	// pool is the pool the pictures' image IDs came from.
+	pool *imagePool
+	// sequence holds the kitty graphics sequences that send the images.
+	sequence string
+	// icons are the pictures.
+	icons ControlIcons
+}
+
 // ControlIconWidth is the width of the shuffle, repeat and favorite icons in cells, the width of a
 // skip control.
 const ControlIconWidth = 2
@@ -93,39 +106,46 @@ func (i *ControlIcons) Tile(shape icon.Shape, ink, bg color.Color) *Tile {
 }
 
 // DrawControlIcons draws the control icon pictures again when the theme, the cell size, the graphics
-// or the color depth changed. It uploads the kitty graphics images among them. The images of
-// the pictures it replaces go back to the pool. Colors the terminal sets have no picture, since
-// their values are the terminal's own. The Terminal theme's colors are such colors.
+// or the color depth changed. Pictures that are kitty graphics images replace the ones in use
+// once the program has written their images to the terminal, and the players draw glyphs until
+// then. Colors the terminal sets have no picture, since their values are the terminal's own. The
+// Terminal theme's colors are such colors.
 //
 // Parameters:
 //   - th: the theme the screen is painted in, or nil before the first paint.
 //
 // Returns:
-//   - tea.Cmd: the uploads and the deletes of the replaced images, or nil.
+//   - tea.Cmd: the uploads, or the deletes of the replaced images, or nil.
 func (a *Artwork) DrawControlIcons(th *theme.Theme) tea.Cmd {
 	if a == nil || th == nil {
 		return nil
 	}
 
 	want := controlIconsFor{theme: th, cell: a.gfx.answers.Cell, protocol: a.gfx.protocol, profile: a.profile}
-	if want == a.icons.made && a.icons.tiles != nil {
+	if want == a.icons.made && a.icons.tiles != nil || want == a.uploading {
 		return nil
 	}
 
-	for _, tile := range a.icons.tiles {
-		if tile.image != 0 {
-			a.images.drop(tile.image)
-		}
-	}
+	next := ControlIcons{tiles: map[controlIconKey]*Tile{}, made: want}
 
-	a.icons = ControlIcons{tiles: map[controlIconKey]*Tile{}, made: want}
-
-	uploads := a.drawIcons(&want)
+	uploads := a.drawIcons(&next)
 	if uploads == "" {
-		return a.release()
+		a.uploading = controlIconsFor{}
+
+		return a.useIcons(next)
 	}
 
-	return tea.Batch(tea.Raw(uploads), a.release())
+	a.uploading = want
+
+	return tea.Raw(iconsUpload{pool: a.images, sequence: uploads, icons: next})
+}
+
+// String returns the sequences the program writes to the terminal.
+//
+// Returns:
+//   - string: the kitty graphics sequences.
+func (u iconsUpload) String() string {
+	return u.sequence
 }
 
 // Icons returns the pictures of the control icons, for the players to draw.
@@ -140,15 +160,57 @@ func (a *Artwork) Icons() *ControlIcons {
 	return &a.icons
 }
 
-// drawIcons draws every control icon picture the player may show into the icons, for a screen that
+// showIcons puts into use the control icon pictures whose images the program has written to the
+// terminal. Pictures the screen stopped waiting for, as after another change of theme, give their
+// images back instead.
+//
+// Parameters:
+//   - sent: the pictures.
+//
+// Returns:
+//   - tea.Cmd: the deletes of the images given back, or nil.
+func (a *Artwork) showIcons(sent iconsUpload) tea.Cmd {
+	if sent.icons.made != a.uploading {
+		for _, tile := range sent.icons.tiles {
+			sent.pool.drop(tile.image)
+		}
+
+		return a.release()
+	}
+
+	a.uploading = controlIconsFor{}
+
+	return a.useIcons(sent.icons)
+}
+
+// useIcons puts a set of control icon pictures into use. The images of the pictures it replaces
+// go back to the pool.
+//
+// Parameters:
+//   - next: the pictures.
+//
+// Returns:
+//   - tea.Cmd: the deletes of the replaced images, or nil.
+func (a *Artwork) useIcons(next ControlIcons) tea.Cmd {
+	for _, tile := range a.icons.tiles {
+		a.images.drop(tile.image)
+	}
+
+	a.icons = next
+
+	return a.release()
+}
+
+// drawIcons draws every control icon picture the player may show into a set, for a screen that
 // draws pictures. It draws each ink on each panel the theme gives a fixed color.
 //
 // Parameters:
-//   - made: what the pictures are drawn for.
+//   - icons: the set, which says what the pictures are drawn for.
 //
 // Returns:
 //   - string: the kitty graphics uploads, or "" for none.
-func (a *Artwork) drawIcons(made *controlIconsFor) string {
+func (a *Artwork) drawIcons(icons *ControlIcons) string {
+	made := &icons.made
 	if made.profile == 0 || (made.protocol != graphics.Kitty && made.protocol != graphics.Sixel) {
 		return ""
 	}
@@ -161,7 +223,7 @@ func (a *Artwork) drawIcons(made *controlIconsFor) string {
 	var uploads strings.Builder
 
 	for _, shape := range controlIconShapes {
-		uploads.WriteString(a.drawIconShape(shape, cell, made))
+		uploads.WriteString(a.drawIconShape(shape, cell, icons))
 	}
 
 	return uploads.String()
@@ -173,27 +235,27 @@ func (a *Artwork) drawIcons(made *controlIconsFor) string {
 // Parameters:
 //   - shape: the icon.
 //   - cell: the size of a terminal cell in pixels.
-//   - made: what the pictures are drawn for.
+//   - icons: the set the pictures go into, which says what they are drawn for.
 //
 // Returns:
 //   - string: the kitty graphics uploads, or "" for none.
-func (a *Artwork) drawIconShape(shape icon.Shape, cell graphics.Size, made *controlIconsFor) string {
+func (a *Artwork) drawIconShape(shape icon.Shape, cell graphics.Size, icons *ControlIcons) string {
 	var uploads strings.Builder
 
 	for _, inkTok := range controlIconInks {
-		ink, fixedInk := made.theme.RGB(inkTok)
+		ink, fixedInk := icons.made.theme.RGB(inkTok)
 
 		for _, bgTok := range controlIconBacks {
-			bg, fixedBg := made.theme.RGB(bgTok)
+			bg, fixedBg := icons.made.theme.RGB(bgTok)
 
 			key := controlIconKey{shape: shape, ink: ink, bg: bg}
-			if !fixedInk || !fixedBg || a.icons.tiles[key] != nil {
+			if !fixedInk || !fixedBg || icons.tiles[key] != nil {
 				continue
 			}
 
-			tile, upload := a.paintControlIcon(&key, cell, made)
+			tile, upload := a.paintControlIcon(&key, cell, &icons.made)
 			if tile != nil {
-				a.icons.tiles[key] = tile
+				icons.tiles[key] = tile
 
 				uploads.WriteString(upload)
 			}

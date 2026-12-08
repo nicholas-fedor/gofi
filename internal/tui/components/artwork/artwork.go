@@ -96,6 +96,9 @@ type Artwork struct {
 	sixel sixel.Painter
 	// icons are the pictures of the player's shuffle, repeat and favorite icons.
 	icons ControlIcons
+	// uploading says what the control icon pictures on their way to the terminal are drawn for.
+	// It is the zero value while none are.
+	uploading controlIconsFor
 	// gfx is how the terminal draws covers.
 	gfx coverGraphics
 	// gen counts the generations, starting at 1.
@@ -143,8 +146,8 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 	return &Artwork{
 		parent: ctx, ctx: genCtx, cancel: cancel, loader: loader, log: log, theme: nil, memo: newTileMemo(),
 		images: newImagePool(), pending: map[tileKey]loading{}, loads: 0, waits: map[coverAlbum]time.Time{},
-		now: time.Now,
-		gen: 1, profile: 0, gfx: gfx, icons: ControlIcons{tiles: nil, made: controlIconsFor{}}, sixel: sixel.New(),
+		now: time.Now, gen: 1, profile: 0, gfx: gfx, sixel: sixel.New(),
+		icons: ControlIcons{tiles: nil, made: controlIconsFor{}}, uploading: controlIconsFor{},
 	}
 }
 
@@ -236,7 +239,7 @@ func (a *Artwork) Reattach() {
 	a.memo, a.images = newTileMemo(), newImagePool()
 	a.waits = map[coverAlbum]time.Time{}
 	a.profile = 0
-	a.icons = ControlIcons{tiles: nil, made: controlIconsFor{}}
+	a.icons, a.uploading = ControlIcons{tiles: nil, made: controlIconsFor{}}, controlIconsFor{}
 	a.sixel = sixel.New()
 }
 
@@ -288,7 +291,7 @@ func (a *Artwork) Update(msg tea.Msg) (tea.Cmd, bool) {
 
 		return nil, true
 	case tea.RawMsg:
-		return nil, a.show(msg)
+		return a.written(msg)
 	default:
 		return a.probe(msg)
 	}
