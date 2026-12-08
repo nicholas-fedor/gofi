@@ -44,3 +44,28 @@ func (f *Form) Click(at int) Press {
 
 	return Press{Submit: false, Closed: false}
 }
+
+// Hover puts the cursor of the open picker menu on its entry at a place in the focus order, as
+// the pointer moves over it. Any other place, and a closed menu, changes nothing.
+//
+// Parameters:
+//   - at: the place in the focus order under the pointer.
+func (f *Form) Hover(at int) {
+	if !f.menu.open {
+		return
+	}
+
+	names, _ := f.menuEntries(f.menu.control)
+
+	if entry := at - menuItems; entry >= 0 && entry < len(names) {
+		f.menu.cursor = entry
+	}
+}
+
+// MenuOpen reports whether the browser or the profile picker's menu shows.
+//
+// Returns:
+//   - bool: whether a picker's menu shows.
+func (f *Form) MenuOpen() bool {
+	return f.menu.open
+}

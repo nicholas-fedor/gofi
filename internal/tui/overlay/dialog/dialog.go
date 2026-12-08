@@ -84,6 +84,17 @@ type Scroller interface {
 	Scroll(key string) tea.Cmd
 }
 
+// Hoverer is a dialog with a menu that follows the pointer, such as the browser picker's menu of
+// Add YouTube.
+type Hoverer interface {
+	// MenuOpen reports whether the dialog shows an open menu. While it does, the TUI asks the
+	// terminal to report every move of the pointer.
+	MenuOpen() bool
+	// Hover puts the open menu's cursor on its entry at a place in the focus order. Any other
+	// place leaves the cursor where it is.
+	Hover(at int)
+}
+
 // Outcome is the outcome of one of a dialog's calls, which names the dialog and the call.
 type Outcome interface {
 	// Call returns the dialog that asked and the call's number in it.

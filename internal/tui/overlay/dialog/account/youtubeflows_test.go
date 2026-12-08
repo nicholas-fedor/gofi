@@ -405,3 +405,51 @@ func TestYouTubeScrollPicker(t *testing.T) {
 	land(t, d, ytSubmit(d))
 	assert.Equal(t, "cookies firefox:work", adder.Called())
 }
+
+// TestYouTubeHoverPicker covers the pointer over the dialog while the browser picker's menu is
+// open. The dialog says its menu shows, and the entry under the pointer takes the menu's cursor,
+// so enter chooses that browser. A zone that is no entry leaves the cursor. A dialog without the
+// YouTube form shows no menu and takes no hover.
+func TestYouTubeHoverPicker(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	d := browserMenuBoard(t)
+	require.True(t, d.MenuOpen())
+
+	area := dialog.Area(120, 36)
+	cv := canvas.New(120, 36, pal.Base)
+	box.DrawFitted(cv, &area, d, pal)
+
+	entry := -1
+
+	for row, line := range strings.Split(cv.Plain(), "\n") {
+		before, _, found := strings.Cut(line, "│ Zen ")
+		if !found {
+			continue
+		}
+
+		zone, _ := cv.Zones().At(len([]rune(before))+2, row)
+		tag, isControl := zone.Tag.(dialog.ControlZone)
+		require.True(t, isControl, "the entry is a control of the dialog")
+
+		entry = tag.Index
+	}
+
+	require.GreaterOrEqual(t, entry, 0, "the menu lists Zen")
+
+	d.Hover(entry)
+	d.Hover(0)
+	designtest.Keys(t, d, keymap.Enter)
+	assert.False(t, d.MenuOpen(), "enter closed the menu")
+
+	plain := drawn(t, d).Plain()
+	assert.Contains(t, plain, "Zen", "enter chose the entry under the pointer")
+	assert.NotContains(t, plain, "Brave")
+
+	fields := New(ytDeps(t, newFakeYouTube(t), youtubelogin.Login{}), named(t, gofiaccounts.KindSubsonic))
+	t.Cleanup(fields.Release)
+
+	fields.Hover(0)
+	assert.False(t, fields.MenuOpen())
+}

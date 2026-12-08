@@ -97,13 +97,14 @@ const (
 	modeEdit
 )
 
-// The dialog is an open dialog that names its blank rows, draws its own form's menus over itself
-// and moves through them with the wheel.
+// The dialog is an open dialog that names its blank rows, draws its own form's menus over itself,
+// moves through them with the wheel and has them follow the pointer.
 var (
 	_ dialog.Dialog   = (*Dialog)(nil)
 	_ box.GapLister   = (*Dialog)(nil)
 	_ box.OverDrawer  = (*Dialog)(nil)
 	_ dialog.Scroller = (*Dialog)(nil)
+	_ dialog.Hoverer  = (*Dialog)(nil)
 )
 
 // New returns the dialog that adds a source of kind, with its fields empty and the focus on the

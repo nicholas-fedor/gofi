@@ -133,6 +133,37 @@ func (h *Host) Scroll(key string, width, height int) tea.Cmd {
 	return scroller.Scroll(key)
 }
 
+// Hover hands the zone under the pointer to the dialog open over the screen, when it has a menu
+// that follows the pointer. The dialog moves its open menu's cursor to the entry the zone is.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer, or nil.
+func (h *Host) Hover(tag any) {
+	control, ok := tag.(ControlZone)
+	if !ok {
+		return
+	}
+
+	if follows, ok := h.dialog.(Hoverer); ok {
+		follows.Hover(control.Index)
+	}
+}
+
+// MenuOpen reports whether the dialog open over the screen shows an open menu that follows the
+// pointer, in a layout that draws the dialog.
+//
+// Parameters:
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - bool: whether such a menu shows.
+func (h *Host) MenuOpen(width, height int) bool {
+	follows, ok := h.dialog.(Hoverer)
+
+	return ok && h.shows(width, height) && follows.MenuOpen()
+}
+
 // Land hands an outcome to the dialog open over the screen, then to the dialog beneath it, whether
 // either shows or not.
 //

@@ -42,3 +42,24 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 
 	return d.press()
 }
+
+// Hover puts the cursor of the open menu of the kind's own form on its entry at a place in the
+// focus order, such as an entry of the YouTube form's browser menu. Every other place, and a
+// dialog without that form, changes nothing.
+//
+// Parameters:
+//   - at: the place in the focus order under the pointer.
+func (d *Dialog) Hover(at int) {
+	if d.ownShows() {
+		d.own.Hover(at)
+	}
+}
+
+// MenuOpen reports whether a menu of the kind's own form shows, such as the YouTube form's
+// browser menu.
+//
+// Returns:
+//   - bool: whether a menu shows.
+func (d *Dialog) MenuOpen() bool {
+	return d.ownShows() && d.own.MenuOpen()
+}

@@ -28,6 +28,26 @@ func (d *scrollingDialog) Scroll(key string) tea.Cmd {
 	return nil
 }
 
+// hoveringDialog is a dialog with a menu that follows the pointer, which records each hover.
+type hoveringDialog struct {
+	fakeDialog
+
+	// hovers are the places in the focus order the pointer moved over, in order.
+	hovers []int
+	// open reports whether the dialog's menu shows.
+	open bool
+}
+
+// Hover records the place.
+func (d *hoveringDialog) Hover(at int) {
+	d.hovers = append(d.hovers, at)
+}
+
+// MenuOpen reports whether the dialog's menu shows.
+func (d *hoveringDialog) MenuOpen() bool {
+	return d.open
+}
+
 // emptyHost returns a host with no dialog open and no specs.
 //
 // Returns:
@@ -104,4 +124,36 @@ func TestHostScroll(t *testing.T) {
 	h.Scroll(keymap.Up, 120, 36)
 	h.Scroll(keymap.Down, 30, 5)
 	assert.Equal(t, []string{keymap.Down, keymap.Up}, scrolling.steps)
+}
+
+// TestHostHover covers the pointer over the dialogs:
+//   - a dialog with a menu that follows the pointer takes the place of each of its controls under
+//     the pointer, and no other zone.
+//   - its open menu counts only in a window that shows the dialog.
+//   - a dialog without such a menu and no dialog take no hover and show no menu.
+func TestHostHover(t *testing.T) {
+	t.Parallel()
+
+	h := emptyHost()
+	h.Hover(ControlZone{Index: 3})
+	assert.False(t, h.MenuOpen(120, 36), "no dialog")
+
+	h.dialog = &fakeDialog{}
+	h.Hover(ControlZone{Index: 3})
+	assert.False(t, h.MenuOpen(120, 36), "a dialog without a menu that follows the pointer")
+
+	hovering := &hoveringDialog{fakeDialog: fakeDialog{}, hovers: nil, open: false}
+	h.dialog = hovering
+	assert.False(t, h.MenuOpen(120, 36), "its menu is closed")
+
+	hovering.open = true
+	assert.True(t, h.MenuOpen(120, 36))
+	assert.False(t, h.MenuOpen(30, 5), "a window too small to show the dialog")
+
+	h.Hover(ControlZone{Index: 3})
+	h.Hover(box.Zone{})
+	h.Hover(BeneathZone{Index: 4})
+	h.Hover(nil)
+	h.Hover(ControlZone{Index: 12})
+	assert.Equal(t, []int{3, 12}, hovering.hovers)
 }
