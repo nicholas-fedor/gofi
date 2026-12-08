@@ -6,5 +6,5 @@
 //
 // It never stores or sends the user's password. Login turns the password into the salted
 // token the Subsonic API accepts, or uses an API key on servers that offer the OpenSubsonic
-// apiKeyAuthentication extension. Errors never carry request URLs with their query strings.
+// apiKeyAuthentication extension. Errors never include request URLs with their query strings.
 package api

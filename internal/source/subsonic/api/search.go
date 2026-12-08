@@ -75,7 +75,7 @@ func (c *Client) Search(ctx context.Context, query string, artists, albums, song
 	}, nil
 }
 
-// searchCount bounds a search3 count to what one call asks for.
+// searchCount bounds a search3 count to the most one call may request.
 //
 // Parameters:
 //   - count: the count the caller asked for.

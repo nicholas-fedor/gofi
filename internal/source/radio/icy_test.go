@@ -131,8 +131,8 @@ func TestICYReaderTruncated(t *testing.T) {
 	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
 }
 
-// TestMetaField covers pulling a field out of metadata text, as the title cleans it, with escapes
-// dropped and Latin-1 read as such.
+// TestMetaField covers pulling a field out of metadata text, as the title cleans it, with escape
+// characters dropped and Latin-1 text decoded.
 func TestMetaField(t *testing.T) {
 	t.Parallel()
 
@@ -155,8 +155,8 @@ func TestMetaField(t *testing.T) {
 	assert.Equal(t, "https://x.example/a.jpg", metaField("StreamTitle='A';StreamUrl='https://x.example/a.jpg';", artKey))
 }
 
-// TestArtLink covers the art links kept: absolute http and https links to a host, and nothing
-// else a station might send in StreamUrl.
+// TestArtLink covers the art links kept, which are absolute http and https links to a host. It
+// also covers other values a station might send in StreamUrl, which are dropped.
 func TestArtLink(t *testing.T) {
 	t.Parallel()
 

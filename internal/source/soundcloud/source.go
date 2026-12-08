@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
-// service plays, searches and lists one SoundCloud account. Every item it lists carries its key,
+// service plays, searches and lists one SoundCloud account. Every item it lists has its key,
 // and its refs are URNs. Build one service for each account in a process, so one session spends
 // the account's refresh tokens. It is safe for concurrent use.
 type service struct {
@@ -54,11 +54,11 @@ type note struct {
 	access catalog.Availability
 }
 
-// noted is one ref's note, linked to the refs listed just before and just after it.
+// noted is one ref's note, linked to its neighbors in the order the refs were listed.
 type noted struct {
-	// older is the ref listed just before, or nil for the oldest.
+	// older is the neighbor listed before it, or nil for the oldest.
 	older *noted
-	// newer is the ref listed just after, or nil for the newest.
+	// newer is the neighbor listed after it, or nil for the newest.
 	newer *noted
 	// ref is the ref.
 	ref string
@@ -68,7 +68,7 @@ type noted struct {
 
 // notes remembers what the listings said, by ref, of the 20,000 refs listed last.
 type notes struct {
-	// byRef holds each ref's note.
+	// byRef maps each ref to its note.
 	byRef map[string]*noted
 	// oldest is the ref listed longest ago, or nil when none is held.
 	oldest *noted
@@ -176,8 +176,8 @@ func (s card) String() string {
 // newService returns the source of a signed-in account.
 //
 // Parameters:
-//   - client: the HTTP client: the API gets guarded copies, and the CDN a copy that reaches
-//     SoundCloud's CDN hosts alone.
+//   - client: the HTTP client. The API gets guarded copies, and the CDN a copy that sends
+//     requests to SoundCloud's CDN hosts alone.
 //   - session: the account's session.
 //   - base: the API's address.
 //   - key: the source's key.
@@ -211,7 +211,7 @@ func newNotes() *notes {
 //
 // Returns:
 //   - note: the note, or the zero note.
-//   - bool: whether a listing named the ref.
+//   - bool: whether the notes remember the ref.
 func (n *notes) get(ref string) (note, bool) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -307,7 +307,7 @@ func refused(err error) bool {
 //   - ctx: bounds the credential reads.
 //   - creds: the secrets store, which also keeps the refresh tokens renewals give.
 //   - acct: the SoundCloud account.
-//   - client: the HTTP client, usually [httpx.NewClient].
+//   - client: the HTTP client, such as one from [httpx.NewClient].
 //   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
 //     fake, or "" for SoundCloud.
 //

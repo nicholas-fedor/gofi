@@ -46,8 +46,8 @@ type enclosure struct {
 	redact func(err error) error
 	// address is the file's address.
 	address string
-	// origin is the address of the feed that names the file, whose network the file's requests
-	// keep to.
+	// origin is the address of the feed that lists the file. The file is fetched from the user's
+	// own network only when the feed is on it.
 	origin string
 }
 
@@ -68,7 +68,7 @@ var (
 //
 // Parameters:
 //   - db: the database.
-//   - client: the HTTP client, usually [httpx.NewClient].
+//   - client: the HTTP client, such as one from [httpx.NewClient].
 //   - locate: the [podcasts.Library] of db, which finds the addresses of the audio.
 //
 // Returns:
@@ -77,9 +77,9 @@ func NewSource(db *store.Store, client *http.Client, locate *podcasts.Library) *
 	return &Source{db: db, http: client, private: httpx.Private(client), locate: locate}
 }
 
-// Open streams an episode's audio from its start. It reads ahead on its own goroutine, so the
-// decoder waits on memory instead of on the host. When the host sends ranges, a connection that
-// drops or stalls asks for the rest of the file from the next byte.
+// Open streams an episode's audio from its start. It reads ahead on its own goroutine, and the
+// decoder then waits on memory instead of on the host. When the host sends ranges and the
+// connection drops or stalls, the stream requests the rest of the file from the next byte.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -170,8 +170,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status.
-//   - error: an error when the host answers with a status other than 2xx, or the redacted request
-//     failure.
+//   - error: an error when the host's status is not 2xx, or the redacted request failure.
 func (e enclosure) Fetch(ctx context.Context, first, last int64) (*http.Response, error) {
 	return e.get(ctx, http.Header{"Range": {httpx.RangeHeader(first, last)}})
 }
@@ -179,7 +178,7 @@ func (e enclosure) Fetch(ctx context.Context, first, last int64) (*http.Response
 // enclosureOf returns the file of an episode's audio, at the address the locator finds. A
 // private feed's episode, whose row keeps no address, is fetched by a client that passes the
 // address to no other server. A failure shows only the address's scheme and host, since its path
-// can hold the feed's token.
+// can contain the feed's token.
 //
 // Parameters:
 //   - ctx: bounds finding the address.

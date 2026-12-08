@@ -24,7 +24,7 @@ type user struct {
 	AvatarURL string `json:"avatar_url"`
 }
 
-// account is the signed-in user, from /me.
+// account is the signed-in user, from "/me".
 //
 //nolint:tagliatelle // The fields match SoundCloud's API.
 type account struct {
@@ -112,8 +112,9 @@ const (
 	accessPreview = "preview"
 	// accessBlocked is a track the account may not stream.
 	accessBlocked = "blocked"
-	// artSize is the artwork size gofi asks for: 500 pixels a side. That is the largest square
-	// SoundCloud's artwork addresses name below the original, and close to [source.ArtSize].
+	// artSize is the size of the artwork gofi requests, which is 500 pixels a side. That is the
+	// largest square SoundCloud's artwork addresses offer below the original, and close to
+	// [source.ArtSize].
 	artSize = "t500x500"
 )
 
@@ -240,10 +241,11 @@ func availabilityOf(access string) catalog.Availability {
 // artURL returns an artwork address at the size gofi shows.
 //
 // Parameters:
-//   - raw: the address the API gave, at its default size, such as ...-large.jpg.
+//   - raw: the address the API gave, at its default size, such as one ending in "-large.jpg".
 //
 // Returns:
-//   - string: the address naming the t500x500 size, or raw when it names no size gofi knows.
+//   - string: the address with the "t500x500" size, or the address unchanged when it has no size
+//     gofi recognizes.
 func artURL(raw string) string {
 	return artSuffix.ReplaceAllString(raw, "-"+artSize+".$2")
 }

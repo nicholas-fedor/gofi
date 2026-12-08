@@ -22,10 +22,10 @@ type signInError struct {
 	Status int
 }
 
-// errorBody is SoundCloud's own shape of an error answer of its token endpoint, {"code": 400,
-// "message": "invalid_grant"}, beside OAuth's {"error": "invalid_grant"}.
+// errorBody is an error answer of SoundCloud's token endpoint in SoundCloud's own format,
+// {"code": 400, "message": "invalid_grant"}, beside OAuth's {"error": "invalid_grant"}.
 type errorBody struct {
-	// Message is SoundCloud's message, which holds the code in its own shape.
+	// Message is the message, which is the OAuth error code in SoundCloud's own format.
 	Message string `json:"message"`
 }
 
@@ -96,7 +96,8 @@ func (e *signInError) Error() string {
 }
 
 // tokenFailure turns the token endpoint's answer to a failed call into the error the callers
-// check. It never quotes the answer beyond SoundCloud's code, since the answer may hold a token.
+// check. It never quotes the answer beyond SoundCloud's code, since the answer may contain a
+// token.
 //
 // Parameters:
 //   - err: the call's failure, as [oauth2.Config] returns it for an answer.

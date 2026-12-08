@@ -11,8 +11,8 @@ import (
 	"unicode/utf8"
 )
 
-// maxFuzzBody is the largest answer the fuzz targets read, which holds every seed and keeps each
-// run fast.
+// maxFuzzBody is the largest answer the fuzz targets read. Every seed fits in it, and the bound
+// makes each run fast.
 const maxFuzzBody = 1 << 16
 
 // FuzzDecodeListing feeds arbitrary bytes to the decoder of a listing page, as the API can send,
@@ -68,10 +68,10 @@ func FuzzDecodeListing(f *testing.F) {
 }
 
 // FuzzAPIAnswer feeds arbitrary bytes to the reader of an error answer, as the API can send with
-// a status gofi does not name. It checks that the failure carries that status and a message of
+// a status gofi does not name. It checks that the failure has that status and a message of
 // valid UTF-8 cut to 200 characters and an ellipsis.
 //
-// The seed corpus holds an answer with a message, one whose message is longer than the limit and
+// The seed corpus has an answer with a message, one whose message is longer than the limit and
 // ends in a character of several bytes, and answers that do not decode.
 func FuzzAPIAnswer(f *testing.F) {
 	long := make([]byte, 0, 3*messageLimit)

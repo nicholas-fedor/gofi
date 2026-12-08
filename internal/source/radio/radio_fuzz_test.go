@@ -18,7 +18,7 @@ import (
 // holds. It also checks that the reader reports only titles that are safe to show: valid UTF-8
 // with no control characters, at most 200 bytes, none empty and none twice in a row.
 //
-// The seed corpus holds a stream with a title, one with an empty and a full metadata block, a
+// The seed corpus has a stream with a title, one with an empty and a full metadata block, a
 // title with an escape sequence, one in Latin-1 and a metadata length past the end.
 func FuzzICYReader(f *testing.F) {
 	block := func(meta string) []byte {

@@ -39,10 +39,10 @@ type callback struct {
 }
 
 // Waiting for the browser.
-// The redirect address gofi signs in through. SoundCloud matches the redirect address a sign-in
-// sends against the one registered with the app exactly, port included. Its own sign-in script
-// works the same way, with its fixed 127.0.0.1:8765 callback. So gofi always listens on the same
-// address.
+// The redirect address gofi signs in through. gofi always listens on the same address, because
+// SoundCloud matches the redirect address a sign-in sends against the one registered with the app
+// exactly, port included. SoundCloud's own sign-in script works the same way, with its fixed
+// 127.0.0.1:8765 callback.
 const (
 	// ListenAddress is the loopback address gofi listens on for the browser.
 	ListenAddress = "127.0.0.1:8765"
@@ -63,8 +63,8 @@ const (
 	formLimit = 16 << 10
 	// signedInPage is what the browser shows once gofi has the code.
 	signedInPage = "<!doctype html><title>gofi</title><p>gofi has the sign-in. You can close this tab.</p>\n"
-	// failedPage is what the browser shows when the redirect brought no code gofi takes. The
-	// reason shows in gofi, so nothing the redirect brought is repeated here.
+	// failedPage is what the browser shows when gofi takes no code from the redirect. The reason
+	// shows in gofi, and the page repeats none of what the redirect brought.
 	failedPage = "<!doctype html><title>gofi</title><p>gofi could not sign in. See gofi for why.</p>\n"
 )
 
@@ -145,8 +145,8 @@ func (l *Listener) Redirect() *url.URL {
 	return &copied
 }
 
-// Wait serves the browser until one request reaches the redirect path. It checks that the request
-// brings back the sign-in's state and a code, answers it, then closes. It waits at most
+// Wait serves the browser until one request arrives on the redirect path. It checks that the
+// request brings back the sign-in's state and a code, answers it, then closes. It waits at most
 // [WaitTimeout].
 //
 // Parameters:
@@ -167,7 +167,8 @@ func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, erro
 	server := new(http.Server)
 
 	server.Handler, server.ReadHeaderTimeout = l.handler(state, got), headerTimeout
-	// The TUI holds the terminal, so the server's own complaints go nowhere.
+	// The server's own errors are discarded, since the TUI is using the terminal they would be
+	// written to.
 	server.ErrorLog = log.New(io.Discard, "", 0)
 
 	var wg sync.WaitGroup
@@ -186,7 +187,8 @@ func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, erro
 		result = callback{err: fmt.Errorf("wait for the browser: %w", context.Cause(ctx)), code: secrets.Secret{}}
 	}
 
-	// The browser's answer is written before the code is sent, so a short grace finishes it.
+	// The handler writes the browser's page before it sends the code. The shutdown allows 5
+	// seconds for that answer to finish.
 	stop, cancelStop := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancelStop()
 
@@ -203,10 +205,10 @@ func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, erro
 }
 
 // handler answers the browser. It answers the redirect path once and sends the outcome on got.
-// It answers any other path with 404, such as the favicon the browser asks for. Only a request
-// that brings the sign-in's state ends the sign-in. Another program on this computer can reach
-// the address too, as can an old browser tab. So a request that brings another state or none
-// gets the failure page, and the wait goes on.
+// It answers any other path with 404, such as the favicon the browser requests. Only a request
+// that brings the sign-in's state ends the sign-in, because another program on this computer or
+// an old browser tab can also send a request to the address. A request that brings another state
+// or none gets the failure page, and the wait goes on.
 //
 // Parameters:
 //   - state: the sign-in's state.

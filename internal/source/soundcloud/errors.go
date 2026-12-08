@@ -27,11 +27,11 @@ type apiBody struct {
 	Message string `json:"message"`
 }
 
-// messageLimit is the most runes of SoundCloud's message an error carries.
+// messageLimit is the most runes of SoundCloud's message an error includes.
 const messageLimit = 200
 
 var (
-	// errPreviewOnly is returned for a track SoundCloud serves to the account as a 30-second
+	// errPreviewOnly is returned for a track SoundCloud serves the account as a 30-second
 	// preview alone, which gofi does not play.
 	errPreviewOnly = errors.New("preview only: SoundCloud serves this account a 30-second preview of the track alone")
 	// errUnavailable is returned for a track SoundCloud does not stream to the account.
@@ -49,7 +49,7 @@ var (
 	errUnauthorized = errors.New("the access token was refused")
 	// errForbidden is a request the API refuses for the account.
 	errForbidden = errors.New("SoundCloud refused the request")
-	// errArtRefused is an artwork request the CDN answers with neither the image nor 404.
+	// errArtRefused is an artwork request the CDN refuses with a status other than 404.
 	errArtRefused = errors.New("the CDN refused the artwork")
 )
 
@@ -75,8 +75,8 @@ func (e *apiError) Error() string {
 //
 // Returns:
 //   - error: a refused access token for 401, a refused request for 403, a not-found error for
-//     404, [auth.ErrRateLimited] for 429, or an error that carries any other status and
-//     SoundCloud's message.
+//     404, [auth.ErrRateLimited] for 429, or an error with any other status and SoundCloud's
+//     message.
 func apiAnswer(status int, body []byte) error {
 	switch status {
 	case http.StatusUnauthorized:

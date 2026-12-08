@@ -163,7 +163,7 @@ func subscribed(t *testing.T, served *host) (*Source, *store.Store, map[string]p
 const testToken = "tok-91be44d0c7"
 
 // privateFeed is the host's feed at an address with the token in its path. Its audio and cover
-// art addresses carry the token in their query strings. It lists an MP3 episode served with
+// art addresses have the token in their query strings. It lists an MP3 episode served with
 // ranges and one the host does not have. %[1]s becomes the host's address and %[2]s the token.
 const privateFeed = `<?xml version="1.0"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>

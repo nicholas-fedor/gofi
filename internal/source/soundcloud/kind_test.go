@@ -185,8 +185,8 @@ func keysOf(fields map[string]secrets.Secret) []string {
 	return keys
 }
 
-// TestKindRevise covers an edit, which changes the account's name alone, leaving the account as
-// it is.
+// TestKindRevise covers an edit returning the account as it is, since an edit changes the
+// account's name alone.
 func TestKindRevise(t *testing.T) {
 	t.Parallel()
 
@@ -240,8 +240,8 @@ func methodNames(methods []signin.Method) []string {
 
 // TestKindDeclaration covers what a SoundCloud source tells the frontends: its own name, tracks
 // its users post that are no videos, the redirect address to register, a check that renews the
-// sign-in, an edit that renames or signs in again, and the credential items a sign-in keeps, whose
-// names must never change so the stored credentials stay readable.
+// sign-in, an edit that renames or signs in again, and the credential items a sign-in keeps. The
+// items' names must never change, or gofi could not read the credentials already stored.
 func TestKindDeclaration(t *testing.T) {
 	t.Parallel()
 

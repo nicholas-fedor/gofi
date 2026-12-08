@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
 
-// listing remembers the last listing of the account's playlists, so the pages after the first
-// come from the same listing.
+// listing remembers the last listing of the account's playlists. The pages after the first come
+// from that listing.
 type listing struct {
 	// at is when the listing was read, or the zero time before the first.
 	at time.Time
@@ -42,8 +42,9 @@ const (
 	maxTracks = maxPages * pageLimit
 	// listingTTL is how long a listing serves the pages after its first.
 	listingTTL = time.Minute
-	// everyAccess asks a listing for every track whatever the account's access, so the tracks
-	// SoundCloud serves as a preview, or blocks, are listed with their availability.
+	// everyAccess is the access value that requests every track of a listing, whatever the
+	// account's access. The tracks SoundCloud serves as a preview, or blocks, are listed with
+	// their availability.
 	everyAccess = "playable,preview,blocked"
 )
 
@@ -82,12 +83,12 @@ func (s *service) PlaylistTracks(ctx context.Context, ref string) ([]catalog.Tra
 	return s.tracksOf(items), nil
 }
 
-// Playlists returns one page of the playlists the Playlists view lists for the account: Likes,
-// Reposts, then the account's own playlists in the query's order.
+// Playlists returns one page of what the Playlists view lists for the account: Likes, Reposts,
+// then the account's own playlists in the query's order.
 //
-// The API's /me/playlists takes no order, so gofi sorts them from the whole listing by their
-// created_at, title, last_modified and track_count. The first page reads the listing again, and the
-// pages after it come from that listing while it is fresh.
+// The API's "/me/playlists" takes no order. gofi sorts the playlists from the whole listing by
+// their created_at, title, last_modified and track_count. The first page reads the listing again,
+// and the pages after it come from that listing while it is fresh.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -163,8 +164,8 @@ func (s *service) listing(ctx context.Context) ([]catalog.DatedPlaylist, account
 		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
 			Source: s.key, Ref: likesRef, Title: likesTitle, Owner: me.Username, Count: likes, Duration: 0,
 		}},
-		// The account's reposts count its reposted playlists too, so the tracks' count stays
-		// unknown.
+		// The account's count of reposts includes its reposted playlists too. The number of
+		// reposted tracks is unknown.
 		catalog.DatedPlaylist{Created: time.Time{}, Changed: time.Time{}, Playlist: catalog.Playlist{
 			Source: s.key, Ref: repostsRef, Title: repostsTitle, Owner: me.Username, Count: 0, Duration: 0,
 		}},

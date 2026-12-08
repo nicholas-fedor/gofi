@@ -25,9 +25,9 @@ func fakeHTTP() *http.Client {
 	return &http.Client{}
 }
 
-// TestSummary covers the card's summary of the username and the playlists the Playlists view
-// lists, Likes and Reposts among them. It also covers a store that could not keep a renewed
-// refresh token. The summary reports it while the account works on.
+// TestSummary covers the card's summary of the username and the count of playlists in the
+// Playlists view, Likes and Reposts among them. It also covers a store that could not keep a
+// renewed refresh token. The summary reports it while the account works on.
 func TestSummary(t *testing.T) {
 	t.Parallel()
 
@@ -56,8 +56,8 @@ func TestSummary(t *testing.T) {
 
 // TestNotes covers the notes holding at most 20,000 refs. Each ref past that bound drops the
 // ref listed longest ago and keeps every other note. A ref listed again, the oldest or one from
-// the middle, counts as listed last. The order the notes keep links every note the map holds,
-// read from the oldest and from the newest alike.
+// the middle, counts as listed last. The order the notes keep links every note in the map, read
+// from the oldest and from the newest alike.
 func TestNotes(t *testing.T) {
 	t.Parallel()
 

@@ -26,13 +26,13 @@ const (
 )
 
 // Pasted reads the address a browser ended on after the sign-in. The user pastes it when the
-// browser runs on another machine, such as over SSH, and the loopback listener never hears from
-// it. It is checked as the listener checks the redirect. It must have the same scheme, host, port
-// and path as the redirect address, the sign-in's state, and a code. An address pasted without
-// its scheme gets http://.
+// browser runs on another machine, such as over SSH, where its redirect cannot arrive at the
+// loopback listener. It is checked as the listener checks the redirect. It must have the same
+// scheme, host, port and path as the redirect address, the sign-in's state, and a code. An address
+// pasted without its scheme gets http://.
 //
 // Parameters:
-//   - raw: the address, such as http://127.0.0.1:8765/callback?code=...&state=....
+//   - raw: the address, such as "http://127.0.0.1:8765/callback?code=abc&state=xyz".
 //   - redirect: the sign-in's redirect address.
 //   - state: the sign-in's state.
 //
@@ -66,8 +66,8 @@ func Pasted(raw string, redirect *url.URL, state string) (secrets.Secret, error)
 // Returns:
 //   - secrets.Secret: the code.
 //   - error: an error matching [signin.ErrOtherSignIn] for another sign-in's state or a missing
-//     code, one matching [signin.ErrDenied] for a refused sign-in, or an error naming any other
-//     error code.
+//     code, one matching [signin.ErrDenied] for a refused sign-in, or an error with SoundCloud's
+//     error code for any other error.
 func redirectCode(values url.Values, state string) (secrets.Secret, error) {
 	if subtle.ConstantTimeCompare([]byte(values.Get(paramState)), []byte(state)) != 1 || state == "" {
 		return secrets.Secret{}, errState
@@ -93,8 +93,8 @@ func redirectCode(values url.Values, state string) (secrets.Secret, error) {
 	return secrets.New(code), nil
 }
 
-// sameEndpoint reports whether an address names the redirect address: the same scheme, host,
-// port and path, a trailing slash aside.
+// sameEndpoint reports whether an address has the redirect address's scheme, host, port and
+// path, a trailing slash aside.
 //
 // Parameters:
 //   - got: the address.

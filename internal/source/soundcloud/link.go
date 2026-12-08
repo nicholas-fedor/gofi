@@ -63,7 +63,7 @@ var (
 
 // startAt starts a sign-in to a SoundCloud account with the user's app, listening on a loopback
 // address for the browser, such as [auth.ListenAddress] or 127.0.0.1:0 for a free port. The
-// redirect address then names the port. A redirect address another program holds leaves the
+// redirect address then has the port bound. A redirect address another program holds leaves the
 // sign-in to a pasted address alone, as the sign-in says. It sends no request.
 //
 // Parameters:
@@ -210,7 +210,7 @@ func (l *appSignIn) listening() error {
 // pageURL returns the link to SoundCloud's sign-in page that the user opens.
 //
 // Returns:
-//   - string: the link, which carries the client ID, the challenge and the state, and no secret.
+//   - string: the link, which includes the client ID, the challenge and the state, and no secret.
 func (l *appSignIn) pageURL() string {
 	return l.app.AuthorizeURL(l.pkce)
 }
@@ -221,7 +221,7 @@ func (l *appSignIn) pageURL() string {
 //
 // Parameters:
 //   - ctx: bounds the trade and the account's read.
-//   - address: the address, such as http://127.0.0.1:8765/callback?code=...&state=....
+//   - address: the address, such as "http://127.0.0.1:8765/callback?code=abc&state=xyz".
 //
 // Returns:
 //   - error: nil once approved, by this paste or a wait before it, or as [auth.Pasted]
@@ -258,9 +258,9 @@ func (l *appSignIn) username() string {
 	return l.user
 }
 
-// wait waits for the browser to reach the redirect address. It checks the browser's request and
-// trades its code. A paste that approves the sign-in first ends the wait. Without a listener, it
-// waits for a paste alone.
+// wait waits for the browser's request to the redirect address. It checks that request and trades
+// its code. A paste that approves the sign-in first ends the wait. Without a listener, it waits
+// for a paste alone.
 //
 // Parameters:
 //   - ctx: bounds the wait, the trade and the account's read.
@@ -319,7 +319,8 @@ func (l *appSignIn) wait(ctx context.Context) error {
 //
 // Returns:
 //   - *appSignIn: the sign-in, which the caller closes.
-//   - error: [secrets.ErrNotFound] for an app the store does not hold, or as starting the sign-in returns.
+//   - error: [secrets.ErrNotFound] for an app that is not in the store, or as starting the
+//     sign-in returns.
 func startAgain(
 	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
 ) (*appSignIn, error) {

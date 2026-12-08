@@ -36,8 +36,8 @@ const everyKind = `{"subsonic-response":{"status":"ok","searchResult3":{
 }}}`
 
 // TestSearch covers the query and counts sent for each kind. A count of 0 skips its kind even
-// when the server answers with it. Counts are held to the page limit, and an overfilled answer
-// is cut to the counts. It also covers answers that found nothing.
+// when the server sends results of that kind. Counts are capped at the page limit, and an
+// overfilled answer is cut to the counts. It also covers answers that found nothing.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -223,7 +223,7 @@ func TestSearchErrors(t *testing.T) {
 		password string
 		// body is the server's answer.
 		body string
-		// status is the HTTP status the server answers with.
+		// status is the HTTP status of the server's answer.
 		status int
 	}{
 		{

@@ -76,8 +76,8 @@ func TestTokenFailure(t *testing.T) {
 	assert.Equal(t, "renew the SoundCloud sign-in: SoundCloud's sign-in answered HTTP 400", long.Error())
 }
 
-// TestFailureCategories covers each failure of a SoundCloud sign-in falling in the category the
-// frontends word it by, wrapped or not, with the message it has always had.
+// TestFailureCategories covers each failure of a SoundCloud sign-in matching the category the
+// frontends word it by, wrapped or not, with its own message unchanged.
 func TestFailureCategories(t *testing.T) {
 	t.Parallel()
 

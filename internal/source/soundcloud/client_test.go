@@ -120,8 +120,8 @@ func TestListQuery(t *testing.T) {
 	require.ErrorIs(t, err, auth.ErrBadResponse)
 }
 
-// TestAddresses covers a source reaching SoundCloud itself, and a server at a base URL with
-// SoundCloud's paths.
+// TestAddresses covers the addresses of SoundCloud itself, and those of a server at a base URL
+// with SoundCloud's paths.
 func TestAddresses(t *testing.T) {
 	t.Parallel()
 

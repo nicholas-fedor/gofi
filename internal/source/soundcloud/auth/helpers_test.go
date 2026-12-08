@@ -40,7 +40,7 @@ func fakeClient(fake *soundcloudtest.Fake, client *http.Client) *Client {
 // client.
 //
 // Parameters:
-//   - client: the HTTP client, such as one that answers every request with one canned answer.
+//   - client: the HTTP client, such as one that returns the same canned answer to every request.
 //
 // Returns:
 //   - *Client: the client.

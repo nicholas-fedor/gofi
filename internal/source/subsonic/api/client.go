@@ -74,7 +74,7 @@ const (
 	// maxValues bounds the objects and arrays an API response may open, since a body of empty
 	// objects would decode each 3 bytes into a whole item. Real items take far more than 64
 	// bytes each. getPlaylist and getArtists answer with the whole list, and an OpenSubsonic
-	// song opens about ten. So the bound leaves room for a playlist of 100,000 songs.
+	// song opens about ten. The bound leaves room for a playlist of 100,000 such songs.
 	maxValues = maxResponse / 64
 )
 
@@ -87,7 +87,7 @@ const (
 	// codeMethodUnsupported means the server does not take the sign-in method the request used,
 	// such as a server that takes only API keys.
 	codeMethodUnsupported = 42
-	// codeMethodConflict means the request carried more than one sign-in method, such as an API
+	// codeMethodConflict means the request used more than one sign-in method, such as an API
 	// key with a user name.
 	codeMethodConflict = 43
 	// codeBadAPIKey means the OpenSubsonic API key is not valid.
@@ -135,8 +135,8 @@ var (
 // Parameters:
 //   - rawURL: the server address, such as https://music.example.com.
 //   - auth: the credentials.
-//   - client: the HTTP client, usually [httpx.NewClient]. The client keeps a copy from
-//     [httpx.Guard], because every request carries the credentials in its query.
+//   - client: the HTTP client, such as one from [httpx.NewClient]. The client keeps a copy from
+//     [httpx.Guard], because every request has the credentials in its query.
 //
 // Returns:
 //   - *Client: the client.
@@ -246,8 +246,8 @@ func (c *Client) get(ctx context.Context, method string, params url.Values) (*ht
 }
 
 // send sends one signed request with JSON responses asked for, whatever status it gets back.
-// The signature goes in the query, as the Subsonic API requires. So a failure's URL is
-// redacted before it is returned.
+// A failure's URL is redacted before it is returned, because the signature goes in the query, as
+// the Subsonic API requires.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -262,8 +262,8 @@ func (c *Client) send(ctx context.Context, method string, params url.Values) (*h
 }
 
 // sendWith sends one signed request with extra headers, such as a Range header, whatever status
-// it gets back. The signature goes in the query, as the Subsonic API requires. So a failure's
-// URL is redacted before it is returned.
+// it gets back. A failure's URL is redacted before it is returned, because the signature goes in
+// the query, as the Subsonic API requires.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -347,7 +347,7 @@ func decodeResponse(body io.Reader, method string) (*response, error) {
 //
 // Returns:
 //   - error: the [*APIError] the server sent, a refusal of the credentials for HTTP 401, or a
-//     failure carrying the status for an answer that is not Subsonic's.
+//     failure with the status for an answer that is not Subsonic's.
 func statusFailure(resp *http.Response, method string) error {
 	defer func() { _ = resp.Body.Close() }()
 

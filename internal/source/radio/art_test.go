@@ -56,9 +56,10 @@ func artServer(t *testing.T) *httptest.Server {
 // TestArt covers fetching the art a station named:
 //   - an image, with its media type.
 //   - a page and an image that is gone, which have no art.
-//   - a server failure, which is no lack of art, so the art cache tries again later.
-//   - a public station's link to the user's own network, which is refused, as is a link no
-//     stream named, such as a logo the directory lists.
+//   - a server failure, which is not a lack of art. The art cache may try the link again later.
+//   - a public station's link to the user's own network, which is refused.
+//   - a link to the user's own network that came from no stream, such as a logo the directory
+//     lists, which is refused too.
 func TestArt(t *testing.T) {
 	t.Parallel()
 
@@ -88,7 +89,7 @@ func TestArt(t *testing.T) {
 	require.Error(t, err)
 	require.NotErrorIs(t, err, source.ErrNoArt)
 
-	// A fresh source holds no connection to the server, which the guard would reuse unchecked.
+	// A fresh source has no open connection to the server, which the guard would reuse unchecked.
 	public := NewSource(httpx.NewClient())
 	public.links.name(server.URL+"/logo.png", "https://station.example/stream")
 

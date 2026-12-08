@@ -9,11 +9,11 @@
 //
 // SoundCloud's refresh tokens are single use. Every renewal spends the one it sends and answers
 // with a new one. The session keeps the new one before anything uses the new access token. An
-// access token lives in memory alone.
+// access token is kept in memory alone.
 //
 // The [Client] sends its grants through golang.org/x/oauth2, with the client ID and secret in the
-// form. Every token, code and verifier it hands out or takes travels as a [secrets.Secret]. Every
-// request goes through a client from [httpx.Guard]. Every [*url.Error] is redacted before it is
-// returned, and an error answer is never quoted beyond SoundCloud's code, so no error carries a
-// token, a code, the client secret or a query string.
+// form. Every token, code and verifier it returns or takes is a [secrets.Secret]. Every request
+// goes through a client from [httpx.Guard]. Every [*url.Error] is redacted before it is returned.
+// An error quotes only SoundCloud's code from an error answer. That keeps tokens, codes, the
+// client secret and query strings out of the errors.
 package auth

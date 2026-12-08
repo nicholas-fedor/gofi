@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// artLinks remembers which station named each art link its stream sent, the latest 64 of them.
+// artLinks remembers which station's stream sent each art link, the latest 64 of them.
 type artLinks struct {
-	// station holds the stream URL of the station that named each link, by link.
+	// station maps each link to the stream URL of the station that sent it.
 	station map[string]string
 	// order lists the links, the oldest first.
 	order []string
@@ -31,13 +31,13 @@ type artLinks struct {
 const keptLinks = 64
 
 // Art fetches the art of a station: what its stream named with what is on air, such as the
-// album's cover, or its logo. A link a stream named reaches the user's own network only when that
-// station is on it, as the station's stream does. Any other link, such as a logo radio-browser.info
-// lists, never reaches it.
+// album's cover, or its logo. A link a stream sent is fetched from the user's own network only
+// when that station is on it, as the station's stream is. Any other link, such as a logo
+// radio-browser.info lists, is never fetched from that network.
 //
 // Parameters:
 //   - ctx: bounds the request and the read.
-//   - link: the art link, as [audio.OnAir] or a station's logo carries it.
+//   - link: the art link, as an [audio.OnAir] or a station's logo gives it.
 //
 // Returns:
 //   - [io.ReadCloser]: the image.
@@ -75,8 +75,8 @@ func (s *Source) Art(ctx context.Context, link string) (io.ReadCloser, string, e
 		return nil, "", fmt.Errorf("fetch station art: %w: HTTP %d", errStation, resp.StatusCode)
 	}
 
-	// A link that leads to a page, an empty answer or an image too large has no art to show,
-	// so the art cache asks for it no more.
+	// A link that leads to a page, an empty answer or an image too large has no art to show.
+	// With this error the art cache does not request the link again.
 	image, err := httpx.ReadImage(resp, source.ArtLimit)
 	if err != nil {
 		return nil, "", fmt.Errorf("%w: %w", source.ErrNoArt, err)
@@ -85,7 +85,7 @@ func (s *Source) Art(ctx context.Context, link string) (io.ReadCloser, string, e
 	return io.NopCloser(bytes.NewReader(image.Data)), image.Type, nil
 }
 
-// name remembers that a station named an art link. The oldest link goes once 64 are kept.
+// name remembers the station whose stream sent an art link. The oldest link goes once 64 are kept.
 //
 // Parameters:
 //   - link: the art link, or "" for none, which changes nothing.
@@ -111,14 +111,14 @@ func (l *artLinks) name(link, station string) {
 	}
 }
 
-// namedBy returns the station that named an art link.
+// namedBy returns the station whose stream sent an art link.
 //
 // Parameters:
 //   - link: the art link.
 //
 // Returns:
 //   - string: the station's stream URL.
-//   - bool: whether a station named the link.
+//   - bool: whether the source remembers a station for the link.
 func (l *artLinks) namedBy(link string) (string, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

@@ -70,8 +70,8 @@ func browse(t *testing.T, fake *soundcloudtest.Fake, link *appSignIn) string {
 	return location.String()
 }
 
-// TestLinkWait covers the browser on the same machine reaching the loopback listener. The wait
-// trades the code and reads the username. A paste after it changes nothing.
+// TestLinkWait covers a browser on the same machine, whose redirect the loopback listener
+// receives. The wait trades the code and reads the username. A paste after it changes nothing.
 func TestLinkWait(t *testing.T) {
 	t.Parallel()
 

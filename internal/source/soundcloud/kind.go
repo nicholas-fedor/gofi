@@ -40,10 +40,9 @@ type linkFlow struct {
 	done bool
 }
 
-// host is what the sidebar names a SoundCloud source's host.
 // What a SoundCloud source records, and its name.
 const (
-	// host is what the sidebar names a SoundCloud source's host.
+	// host is the host name the sidebar shows for a SoundCloud source.
 	host = "soundcloud.com"
 	// extraRedirect is the detail that records the redirect address the account signed in with,
 	// which every grant sends again.
@@ -145,8 +144,8 @@ func (Kind) CheckEdit(*accounts.Account, *signin.Inputs) error {
 // SoundCloud. The source keeps playlists alone and lists them in the order they were added. It
 // searches and fetches covers. It tells how much of each track SoundCloud lets gofi play. A
 // source that could not be built fails every listing and search with the reason. Its status says
-// why, so a sign-in the store does not hold asks to sign in again. A source named soundcloud
-// shows as SoundCloud.
+// why. A sign-in that is missing from the store gives the status for signing in again. A source
+// named "soundcloud" shows as SoundCloud.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -283,7 +282,7 @@ func (Kind) Ready(context.Context) error {
 //
 // Parameters:
 //   - acct: the account.
-//   - _: what the edit gives, which names nothing to change.
+//   - _: the edit's inputs, none of which changes the account.
 //
 // Returns:
 //   - accounts.Account: the account.

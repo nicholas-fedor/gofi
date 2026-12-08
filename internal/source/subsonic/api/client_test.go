@@ -187,8 +187,8 @@ const redirectRefusal = "refused a redirect that would take credentials to anoth
 
 // TestRedirectsKeepTheCredentials covers a server that redirects every request to another
 // server, query and all. The redirect goes over plain http or from https to plain http. The
-// request fails with a refusal naming both addresses, and the other server hears nothing. The error
-// holds no credential, for a salted token and for an API key.
+// request fails with a refusal that gives both addresses, and the other server receives no
+// request. The error contains no credential, for a salted token and for an API key.
 func TestRedirectsKeepTheCredentials(t *testing.T) {
 	t.Parallel()
 
@@ -221,7 +221,8 @@ func TestRedirectsKeepTheCredentials(t *testing.T) {
 
 			assert.Empty(t, rec.Requests(), "the other server hears nothing")
 
-			// The same redirect without the guard carries the credentials over, so the test can fail.
+			// Without the guard the same redirect sends the credentials to the other server, which
+			// shows the test can fail.
 			leaks := httpxtest.NewRecorder(t)
 			leaky := start(t, leaks.URL(), http.StatusFound)
 

@@ -24,14 +24,14 @@ import (
 
 // Source plays stations by their stream URL. Each stream is read ahead on its own goroutine,
 // which also strips the ICY metadata and sets the stream's titles in its [audio.LiveFeed]. A
-// station that answers with an HLS playlist plays its segments in order, read ahead the same
+// station whose response is an HLS playlist plays its segments in order, read ahead the same
 // way. What a station says about its stream in its response headers, or its playlist, is the
 // feed's Info. A station whose connection drops is redialed with backoff while it plays
 // silence, and its titles go on into the same feed.
 type Source struct {
 	// http sends the requests.
 	http *http.Client
-	// links remembers which station named each art link, for [Source.Art].
+	// links remembers which station's stream sent each art link, for [Source.Art].
 	links *artLinks
 	// backoff paces the redials of a dropped station.
 	backoff backoff
@@ -79,10 +79,10 @@ var (
 )
 
 // NewSource returns a source that plays stations. Its requests send no Referer when a station
-// redirects, since a station's address can carry a listener key.
+// redirects, since a station's address can contain a listener key.
 //
 // Parameters:
-//   - client: the HTTP client, usually [httpx.NewClient].
+//   - client: the HTTP client, such as one from [httpx.NewClient].
 //
 // Returns:
 //   - *Source: the source.
@@ -97,7 +97,7 @@ func NewSource(client *http.Client) *Source {
 }
 
 // Open starts a station's stream and asks for ICY metadata, or follows its HLS playlist. It waits
-// for its first audio. The stream redials when its connection drops. Its feed holds what the
+// for its first audio. The stream redials when its connection drops. Its feed has what the
 // station said about its stream, and the titles the station sends as it plays.
 //
 // Parameters:
@@ -223,8 +223,8 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 }
 
 // sendWithin sends a station request and ends it unless the station answers within the source's
-// wait for headers, 15 seconds. The body outlives the call, so only a late answer ends the
-// request. Closing the body ends it afterwards.
+// wait for headers, 15 seconds. A request answered in time is still open when the call returns,
+// since the caller reads its body. Closing the body ends it.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.

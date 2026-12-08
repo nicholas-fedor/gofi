@@ -45,7 +45,7 @@ const (
 	tokenURL = "https://secure.soundcloud.com/oauth/token"
 	// bodyLimit is the most of one answer gofi reads.
 	bodyLimit = 8 << 20
-	// pageLimit is the most entries one page asks for, the API's own most.
+	// pageLimit is the most entries requested for one page, the API's own limit.
 	pageLimit = 200
 	// maxPages is the most pages one listing reads, 5,000 entries at the most.
 	maxPages = 25
@@ -314,7 +314,7 @@ func (a *api) send(
 // listQuery returns the query of a listing's first page.
 //
 // Parameters:
-//   - limit: the most entries a page holds.
+//   - limit: the most entries in a page.
 //   - more: more parameters, in pairs, such as access and playable.
 //
 // Returns:
@@ -329,8 +329,8 @@ func listQuery(limit int, more ...string) url.Values {
 	return query
 }
 
-// addresses returns the addresses a source reaches: SoundCloud's own, or those of the server at
-// base with SoundCloud's paths, such as the end-to-end tests' fake.
+// addresses returns the addresses a source sends its requests to. They are SoundCloud's own, or
+// those of a server with SoundCloud's paths at a base URL, such as the end-to-end tests' fake.
 //
 // Parameters:
 //   - base: the server's base URL, or "" for SoundCloud.

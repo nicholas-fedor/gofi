@@ -18,7 +18,7 @@ import (
 
 // Endpoints are the addresses of SoundCloud's sign-in.
 type Endpoints struct {
-	// Authorize is the page that asks the user to let the app in, such as
+	// Authorize is the page where the user lets the app in, such as
 	// https://secure.soundcloud.com/authorize.
 	Authorize string
 	// Token is the endpoint that gives tokens, such as https://secure.soundcloud.com/oauth/token.
@@ -36,14 +36,14 @@ type Client struct {
 }
 
 // PKCE is one sign-in's proof key (RFC 7636) and its state:
-//   - the verifier, which only gofi holds until it trades the code. The sign-in link carries its
-//     S256 challenge.
+//   - the verifier, which only gofi holds until it trades the code. The sign-in link includes
+//     its S256 challenge.
 //   - the random state the redirect must bring back, which keeps another site from finishing a
 //     sign-in gofi did not start.
 type PKCE struct {
 	// Verifier is the code verifier: 43 characters of base64url, 256 random bits.
 	Verifier secrets.Secret
-	// State is the random value the redirect must carry back.
+	// State is the random value the redirect must bring back.
 	State string
 }
 
@@ -62,7 +62,7 @@ var _ oauth.Refresher = (*Client)(nil)
 //
 // Parameters:
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because its requests
-//     carry the client secret, codes and tokens.
+//     contain the client secret, codes and tokens.
 //   - endpoints: the sign-in's addresses.
 //   - id: the client ID.
 //   - secret: the client secret.

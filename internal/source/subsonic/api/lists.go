@@ -24,13 +24,13 @@ type genreList struct {
 	Genre []Genre `json:"genre"`
 }
 
-// Genre is one genre of the server, with how many albums carry it.
+// Genre is one genre of the server, with how many albums have it.
 type Genre struct {
 	// Value is the genre's name.
 	Value string `json:"value"`
-	// AlbumCount is how many albums carry it.
+	// AlbumCount is how many albums have the genre.
 	AlbumCount int `json:"albumCount"`
-	// SongCount is how many songs carry it.
+	// SongCount is how many songs have the genre.
 	SongCount int `json:"songCount"`
 }
 
@@ -63,13 +63,13 @@ const (
 	firstYear = "0"
 	// lastYear is the toYear of the byYear list, a year after every album's.
 	lastYear = "9999"
-	// typeParam is the getAlbumList2 parameter that names the list.
+	// typeParam is the getAlbumList2 parameter that selects the list.
 	typeParam = "type"
 )
 
 // matchAll is the search3 query that matches everything. OpenSubsonic servers must answer an
 // empty query with the whole library, and the spec spells it as two double quotes. Navidrome
-// and gonic both recognize that form, and Navidrome releases such as 0.55 recognize no other.
+// and Gonic both recognize that form, and Navidrome releases such as 0.55 recognize no other.
 const matchAll = `""`
 
 // listParams returns the getAlbumList2 parameters that select a listing: one genre's albums, one
@@ -166,9 +166,9 @@ func (c *Client) Genres(ctx context.Context) ([]Genre, error) {
 // index groups joined into one list.
 //
 // The list keeps the server's order, which is by name with leading articles such as The
-// ignored. So The Beatles sorts under B. Sorting it again by the raw name would undo that. The
-// whole index arrives in one response, bounded like every other response. So even a library of
-// tens of thousands of artists takes a single request.
+// ignored, as when The Beatles sorts under B. Sorting the list again by the raw name would undo
+// that. The whole index arrives in one response, bounded like every other response. A library of
+// tens of thousands of artists takes one request.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -210,8 +210,8 @@ func (c *Client) ScanStatus(ctx context.Context) (ScanStatus, error) {
 	return *resp.ScanStatus, nil
 }
 
-// flatten joins the index groups into one list with a single allocation. The list is in group
-// order and then in the order within each group.
+// flatten joins the index groups into one list with one allocation. The list is in group order
+// and then in the order within each group.
 //
 // Parameters:
 //   - groups: the index groups.

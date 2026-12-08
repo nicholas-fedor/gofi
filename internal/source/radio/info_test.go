@@ -64,7 +64,7 @@ func TestStreamInfoCodecs(t *testing.T) {
 	}
 }
 
-// TestBitrate covers plain, padded and repeated icy-br values, and values that hold no bitrate.
+// TestBitrate covers plain, padded and repeated icy-br values, and values that give no bitrate.
 func TestBitrate(t *testing.T) {
 	t.Parallel()
 

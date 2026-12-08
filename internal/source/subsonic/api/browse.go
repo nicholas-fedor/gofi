@@ -132,8 +132,8 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 //   - []Album: the page, shorter than size at the end of the list.
 //   - int: how many albums the list holds, from the x-total-count header Navidrome sends. It
 //     is [catalog.TotalUnknown] when the server sends none.
-//   - error: [catalog.ErrUnsupportedSort] for an order with no list and no genre or decade, which
-//     sends no request. Otherwise the call failure.
+//   - error: [catalog.ErrUnsupportedSort] for an order without a list, unless the query gives a
+//     genre or a decade. It is returned before any request. Otherwise the call failure.
 func (c *Client) AlbumList(
 	ctx context.Context, query *catalog.AlbumQuery, offset, size int,
 ) ([]Album, int, error) {

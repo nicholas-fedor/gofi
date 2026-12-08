@@ -89,7 +89,8 @@ func (f *flakyStation) serve(w http.ResponseWriter, r *http.Request) {
 	case 1:
 		w.Header().Set("Icy-Metaint", "1000")
 
-		// More audio than a live stream buffers, so the drop waits until the listener plays it.
+		// This is more audio than a live stream buffers. The stream meets the drop only once the
+		// listener has played some of it.
 		mp3 := append(silentFrames(100), silentFrames(1)[:200]...)
 		_, _ = w.Write(icyStream(mp3, 1000, []string{"StreamTitle='First';"}))
 
@@ -190,8 +191,8 @@ func TestRedialRecovers(t *testing.T) {
 	})
 }
 
-// TestRedialLogsOnce covers each failed attempt to reach a dropped station being logged once,
-// then the attempt that answers.
+// TestRedialLogsOnce covers each failed attempt to reconnect to a dropped station being logged
+// once, then the attempt that answers.
 func TestRedialLogsOnce(t *testing.T) {
 	t.Parallel()
 

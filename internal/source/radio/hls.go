@@ -38,12 +38,12 @@ var (
 	errNotHLS = errors.New("the station sent a playlist that is not HLS")
 )
 
-// connectHLS plays a station that answers with an HLS playlist. The HLS reader follows the
-// playlist and fetches its segments on the read-ahead's goroutine, so the decoder and the audio
-// thread below it wait only on memory. The segments carry no ICY metadata, so the titles come
-// from their ID3 tags or EXTINF tags. The titles are cleaned as a station's headers are. The
-// stream redials when a reload of its playlist or a segment fails, as a dropped connection does.
-// It ends with an error once a playlist that ends has played out, and is not opened again.
+// connectHLS plays a station whose response is an HLS playlist. The HLS reader follows the
+// playlist and fetches its segments on the read-ahead's goroutine. The decoder and the audio
+// thread below it wait only on memory. The segments have no ICY metadata. Their titles come from
+// their ID3 tags or EXTINF tags, and are cleaned as a station's headers are. The stream redials
+// when a reload of its playlist or a segment fails, as a dropped connection does. It ends with an
+// error once a playlist that ends has played out, and is not opened again.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -106,8 +106,9 @@ func (s *Source) connectHLS(
 	return &connection{stream: opened, ahead: ahead, info: info}, nil
 }
 
-// playlistResponse reports whether a station answered with a playlist: a playlist media type,
-// or a path ending in .m3u8 with a media type that names no audio gofi decodes.
+// playlistResponse reports whether a station's response may be an HLS playlist. It may be one
+// when its media type is a playlist's. It may also be one when its path ends in ".m3u8" and its
+// media type is not a type of audio that gofi decodes.
 //
 // Parameters:
 //   - resp: the station's answer.

@@ -26,7 +26,7 @@ import (
 	hlsplaylist "github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
-// trackLength is how long the fake's audio lasts, a frame's worth either side.
+// trackLength is how long the fake's audio lasts, to within a frame.
 const trackLength = 4 * time.Second
 
 // registered returns a registry with the source registered under its key, and the item of a
@@ -190,14 +190,14 @@ func TestOpenAAC(t *testing.T) {
 }
 
 // TestOpenRefuses covers the tracks gofi does not play:
-//   - a preview, refused from the streams answer, and without asking once a listing named its
-//     access.
+//   - a preview, refused from the streams answer, and refused without a request once a listing
+//     gave its access.
 //   - a blocked track.
 //   - a track whose stream names a DRM key.
 //   - a ref that is no track's URN.
 //   - a track SoundCloud does not have.
 //
-// No error holds a secret or a signed address.
+// The test checks each error for secrets and signed addresses.
 func TestOpenRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -245,7 +245,7 @@ func TestOpenRefuses(t *testing.T) {
 // TestArt covers artwork:
 //   - a listed track's own, asked for at 500 pixels.
 //   - a track without its own artwork, which shows its uploader's avatar.
-//   - a track and a playlist no listing named, which are looked up first.
+//   - a track and a playlist that were not listed, which are looked up first.
 //   - Likes, which has none.
 func TestArt(t *testing.T) {
 	t.Parallel()

@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// Software describes the server software a ping reached.
+// Software describes the server software that answered a ping.
 type Software struct {
-	// Type names the server software, such as navidrome, or "" when it does not say.
+	// Type names the server software, such as "navidrome", or "" when it does not say.
 	Type string
 	// Version is the server software's version, or "".
 	Version string
@@ -64,7 +64,7 @@ type response struct {
 	Status string `json:"status"`
 	// Version is the API version the server speaks.
 	Version string `json:"version"`
-	// Type names the server software, such as navidrome.
+	// Type names the server software, such as "navidrome".
 	Type string `json:"type"`
 	// ServerVersion is the server software's version.
 	ServerVersion string `json:"serverVersion"`
@@ -106,7 +106,7 @@ type Song struct {
 	DisplayAlbumArtist string `json:"displayAlbumArtist"`
 	// Genre is the genre, or "".
 	Genre string `json:"genre"`
-	// Suffix is the file extension, such as flac.
+	// Suffix is the file extension, such as "flac".
 	Suffix string `json:"suffix"`
 	// ContentType is the file's media type.
 	ContentType string `json:"contentType"`
@@ -175,7 +175,7 @@ func (s *Song) AlbumArtistID() string {
 // the subtype of its media type when the server sends no suffix. It names audio/mpeg MP3.
 //
 // Returns:
-//   - string: the name, or "" when the server sends neither.
+//   - string: the name, or "" when the suffix is empty and the media type gives no subtype.
 func (s *Song) Codec() string {
 	if s.Suffix != "" {
 		return strings.ToUpper(s.Suffix)
@@ -222,8 +222,8 @@ func (s *Song) Length() time.Duration {
 // String names the server's software and version.
 //
 // Returns:
-//   - string: the name, such as "navidrome 0.53.3". It is the software alone when it names no
-//     version, or "Subsonic API 1.16.1" when the server does not name its software.
+//   - string: the name, such as "navidrome 0.53.3". It is the software alone when the server
+//     gives no version, or "Subsonic API 1.16.1" when the server does not say what software it is.
 func (s Software) String() string {
 	if s.Type == "" {
 		return "Subsonic API " + s.API
@@ -259,7 +259,7 @@ func (c *Client) Ping(ctx context.Context) (Software, error) {
 // Stream opens a song's audio as the original file, without transcoding.
 //
 // Parameters:
-//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - ctx: bounds the whole stream, and must not end before the read does.
 //   - id: the song ID.
 //
 // Returns:
@@ -289,7 +289,7 @@ func (c *Client) Stream(ctx context.Context, id string) (*Stream, error) {
 //   - contentType: the Content-Type header, parameters allowed.
 //
 // Returns:
-//   - bool: whether the body holds an error rather than a file.
+//   - bool: whether the body is an error in place of a file.
 func errorBody(contentType string) bool {
 	mediaType, _, err := mime.ParseMediaType(contentType)
 	if err != nil {
@@ -311,7 +311,7 @@ func errorBody(contentType string) bool {
 //   - method: the method name, for errors.
 //
 // Returns:
-//   - error: the [*APIError] the server sent, or an error for a body that holds none.
+//   - error: the [*APIError] the server sent, or an error for a body without one.
 func failure(body io.ReadCloser, method string) error {
 	defer func() { _ = body.Close() }()
 

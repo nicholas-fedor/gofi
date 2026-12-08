@@ -130,9 +130,9 @@ func TestAlbumList(t *testing.T) {
 	}
 }
 
-// TestAlbum covers reading an album with its songs kept in the server's order. Each song carries
-// the bitrate and the album ID it reports. It also covers an album with no songs and answers
-// that leave the album out.
+// TestAlbum covers reading an album with its songs kept in the server's order. Each song has
+// the bitrate and the album ID the server reports for it. It also covers an album with no songs,
+// and responses that leave the album out.
 func TestAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -152,7 +152,7 @@ func TestAlbum(t *testing.T) {
 		// wantSongs describes the songs Album returns in order, as disc.track, ID, bitrate and album
 		// ID. The album ID is - for a song without one.
 		wantSongs []string
-		// want is the album Album returns.
+		// want is the album that Album returns.
 		want Album
 	}{
 		{
@@ -309,7 +309,7 @@ func TestSong(t *testing.T) {
 		name string
 		// body is the server's answer.
 		body string
-		// want is the song Song returns.
+		// want is the song that Song returns.
 		want Song
 	}{
 		{
@@ -383,7 +383,7 @@ func TestBrowseErrors(t *testing.T) {
 		password string
 		// body is the server's answer.
 		body string
-		// status is the HTTP status the server answers with.
+		// status is the HTTP status of the server's answer.
 		status int
 	}{
 		{

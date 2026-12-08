@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// approve runs the browser's part of a sign-in against the fake: it opens the sign-in link and
-// reads the redirect it answers with, without following it.
+// approve runs the browser's part of a sign-in against the fake. It opens the sign-in link and
+// reads the redirect the fake sends back, without following it.
 //
 // Parameters:
 //   - t: the test.
@@ -56,7 +56,7 @@ func approve(t *testing.T, fake *soundcloudtest.Fake, link string) *url.URL {
 }
 
 // TestSignIn covers the whole sign-in against the fake:
-//   - the link carries the app, the redirect address, the S256 challenge and the state, and no
+//   - the link includes the app, the redirect address, the S256 challenge and the state, and no
 //     secret.
 //   - the address the browser ends on gives the code.
 //   - the code trades once, with the verifier, for an access token and a refresh token.
@@ -128,8 +128,8 @@ func TestRefreshShapes(t *testing.T) {
 	}
 }
 
-// TestTokenLifetime covers how long a renewed access token lasts: the seconds SoundCloud gives,
-// or an hour for a lifetime too long for a Duration, rather than one that wraps into the past.
+// TestTokenLifetime covers how long a renewed access token lasts. It lasts the seconds SoundCloud
+// gives. A lifetime too long for a Duration, which would wrap into the past, becomes an hour.
 func TestTokenLifetime(t *testing.T) {
 	t.Parallel()
 
@@ -249,7 +249,7 @@ func TestRefreshRotation(t *testing.T) {
 	assert.Equal(t, "r", token.Refresh.Reveal())
 }
 
-// TestChallenge covers the S256 challenge the sign-in link carries, with RFC 7636's own example.
+// TestChallenge covers the S256 challenge in the sign-in link, with RFC 7636's own example.
 func TestChallenge(t *testing.T) {
 	t.Parallel()
 

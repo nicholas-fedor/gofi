@@ -156,7 +156,8 @@ func (s *service) fetchArt(ctx context.Context, target *url.URL) (io.ReadCloser,
 	return io.NopCloser(bytes.NewReader(image.Data)), image.Type, nil
 }
 
-// lookUp reads a track or a playlist no listing named, for its artwork.
+// lookUp reads from SoundCloud a track or a playlist missing from the listings' notes, for its
+// artwork.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -294,7 +295,7 @@ func (s *service) streams(ctx context.Context, ref string) (streamLinks, error) 
 //   - raw: the stream link.
 //
 // Returns:
-//   - *[url.URL]: the CDN address, which holds its signature and lives in memory alone.
+//   - *[url.URL]: the CDN address, which includes its signature and is kept in memory alone.
 //   - error: an error for an address that is not https, an error saying SoundCloud does not
 //     stream the track for a link the API refuses, [auth.ErrBadResponse] for an answer without a
 //     redirect, or the API call's other failure, such as [auth.ErrSignedOut] wrapped with

@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestArtURL covers asking for the artwork at 500 pixels whatever size the API's address names,
-// and leaving an address that names no size as it is.
+// TestArtURL covers asking for the artwork at 500 pixels whatever size the API's address has,
+// and leaving an address without a size as it is.
 func TestArtURL(t *testing.T) {
 	t.Parallel()
 

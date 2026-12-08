@@ -47,7 +47,7 @@ const (
 	fieldEnd = "';"
 )
 
-// newICYReader returns a reader of the audio in src.
+// newICYReader returns a reader of the audio in a station's stream.
 //
 // Parameters:
 //   - src: the station's stream.

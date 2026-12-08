@@ -53,8 +53,8 @@ func TestAPIKeyAuth(t *testing.T) {
 	require.ErrorIs(t, empty.apply(url.Values{}), errNoCredentials)
 }
 
-// TestFieldsRoundTrip covers token and API key credentials surviving the trip through stored
-// fields, and fields that hold neither being refused.
+// TestFieldsRoundTrip covers token and API key credentials coming back unchanged from their
+// stored fields. It also covers refusing fields without an API key that lack a salt or a user name.
 func TestFieldsRoundTrip(t *testing.T) {
 	t.Parallel()
 

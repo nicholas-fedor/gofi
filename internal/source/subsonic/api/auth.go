@@ -102,8 +102,8 @@ func APIKeyAuth(key secrets.Secret) Auth { //nolint:revive // It pairs with Toke
 //
 // Returns:
 //   - Auth: the credentials.
-//   - error: an error matching [source.ErrSignIn] when the fields hold neither an API key nor a
-//     token and salt.
+//   - error: an error matching [source.ErrSignIn] when the fields have no API key and the user
+//     name, the salt or the token is missing.
 func AuthFromFields(user string, fields map[string]secrets.Secret) (Auth, error) {
 	if key, ok := fields[signin.FieldAPIKey]; ok && !key.Empty() {
 		return APIKeyAuth(key), nil
@@ -135,8 +135,8 @@ func (a *Auth) Fields() map[string]secrets.Secret {
 //   - query: the request parameters.
 //
 // Returns:
-//   - error: an error matching [source.ErrSignIn] when the Auth holds neither a token nor an API
-//     key.
+//   - error: an error matching [source.ErrSignIn] when the credentials have no API key and the
+//     user name, the token or the salt is missing.
 func (a *Auth) apply(query url.Values) error {
 	switch {
 	case !a.APIKey.Empty():

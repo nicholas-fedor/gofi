@@ -11,7 +11,7 @@
 //   - the address the browser ended on, pasted by hand when the browser runs on another machine.
 //
 // The app's client ID and client secret and the account's refresh token go to the secrets store,
-// one item each. The access token lives in memory. Every renewal spends the refresh token and
+// one item each. The access token is kept in memory. Every renewal spends the refresh token and
 // keeps the new one at once, in one place: [oauth.Session.Access].
 //
 // The Playlists view lists Likes, Reposts, then the account's playlists. Each is read in cursor
@@ -23,8 +23,8 @@
 // A track plays from GET /tracks/{urn}/streams as AAC over HLS in fragmented MP4, which ffmpeg
 // decodes. It plays at 160 kbit/s, or else at 96 kbit/s. The stream links need the account's
 // token and redirect to signed CDN addresses. gofi follows them by hand and fetches them without
-// the token. A signed address lives in memory for one open alone. It is never stored, logged,
-// sent over IPC or put in an error. A stream that names a DRM key is refused, and so is any other
+// the token. A signed address is kept in memory for one open alone. It is never stored, logged,
+// sent over IPC or put in an error. A stream protected by DRM is refused, and so is any other
 // encrypted stream. Seeks open the stream again at the HLS segment that holds the new position.
 //
 // Every request to SoundCloud's API and sign-in goes through a client from [httpx.Guard]. Every

@@ -40,7 +40,7 @@ const threeGroups = `{"subsonic-response":{"status":"ok","version":"1.16.1","typ
 	]}}}`
 
 // TestArtists covers getArtists being asked without a music folder. The index groups are joined
-// in the server's order rather than sorted again. It also covers indexes that hold no artists.
+// in the server's order rather than sorted again. It also covers indexes without artists.
 func TestArtists(t *testing.T) {
 	t.Parallel()
 
@@ -155,8 +155,8 @@ func TestScanStatus(t *testing.T) {
 	}
 }
 
-// TestArtistsLargeIndex covers a library of 12,000 artists across 24 groups arriving through a
-// single request, every artist kept in the server's order.
+// TestArtistsLargeIndex covers a library of 12,000 artists across 24 groups arriving through
+// one request, every artist kept in the server's order.
 func TestArtistsLargeIndex(t *testing.T) {
 	t.Parallel()
 
@@ -231,7 +231,7 @@ func TestArtistsErrors(t *testing.T) {
 		password string
 		// body is the server's answer.
 		body string
-		// status is the HTTP status the server answers with.
+		// status is the HTTP status of the server's answer.
 		status int
 	}{
 		{
@@ -288,7 +288,7 @@ func TestArtistsServerMessage(t *testing.T) {
 	assert.Equal(t, "getArtists: server error 0: database locked", err.Error())
 }
 
-// TestAlbumListSorts covers the getAlbumList2 list each album order asks for and its type. The
+// TestAlbumListSorts covers the getAlbumList2 list requested for each album order and its type. The
 // byYear list spans every year from 0 so that albums without a year are listed too. The other
 // lists send no years. The paging stays the caller's.
 func TestAlbumListSorts(t *testing.T) {
@@ -400,7 +400,7 @@ func TestGenres(t *testing.T) {
 	assert.Nil(t, genres)
 }
 
-// TestAlbumListUnknownSort covers refusing a value that names no order before any request,
+// TestAlbumListUnknownSort covers refusing a value that is no album order before any request,
 // with an error that matches the contract's refusal and errors.ErrUnsupported.
 func TestAlbumListUnknownSort(t *testing.T) {
 	t.Parallel()
@@ -620,7 +620,7 @@ func TestSongsWalk(t *testing.T) {
 
 // TestSongs covers decoding a song's fields, its bitrate among them. Songs ignores artists and
 // albums a server sends despite counts of 0 and cuts a page the server overfills. It also
-// covers answers that hold no songs.
+// covers answers without songs.
 func TestSongs(t *testing.T) {
 	t.Parallel()
 
@@ -709,7 +709,7 @@ func TestSongsErrors(t *testing.T) {
 		password string
 		// body is the server's answer.
 		body string
-		// status is the HTTP status the server answers with.
+		// status is the HTTP status of the server's answer.
 		status int
 	}{
 		{

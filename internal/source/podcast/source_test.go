@@ -51,8 +51,8 @@ func TestOpen(t *testing.T) {
 	assert.Equal(t, 26*time.Second, stream.Length)
 }
 
-// TestOpenResumes covers an episode whose connection drops halfway from its start. The rest is
-// asked for from the next byte, so the whole file arrives.
+// TestOpenResumes covers an episode whose connection drops halfway from its start. The source
+// requests the rest from the next byte, and the stream delivers the whole file.
 func TestOpenResumes(t *testing.T) {
 	t.Parallel()
 
@@ -70,7 +70,7 @@ func TestOpenResumes(t *testing.T) {
 	assert.False(t, served.dropOnce.Load(), "the connection dropped")
 }
 
-// TestOpenRefuses covers episodes that do not open: a format gofi cannot tell, a file the host
+// TestOpenRefuses covers episodes that do not open: a format gofi does not decode, a file the host
 // does not have, a ref that is no episode's ID, and an episode that is not in the database. The
 // failure never shows an enclosure's token.
 func TestOpenRefuses(t *testing.T) {

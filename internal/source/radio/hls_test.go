@@ -32,8 +32,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
 
-// hlsStation is a fake HLS station. Its playlist at /live gains a segment on each load. The
-// segments, seg<N>.mp3, are silent MP3 frames after an ID3 tag titled Song N. A segment listed
+// hlsStation is a fake HLS station. Its playlist at /live gains a segment on each load. Segment
+// N, served as "seg<N>.mp3", is silent MP3 frames after an ID3 tag titled Song N. A segment listed
 // in failOnce fails its first request.
 type hlsStation struct {
 	// failOnce lists the segments whose first request fails.
@@ -51,7 +51,7 @@ type hlsStation struct {
 	mu sync.Mutex
 }
 
-// hlsFrames is how many silent frames each segment of the fake holds, about a second.
+// hlsFrames is how many silent frames each segment of the fake has, about a second of audio.
 const hlsFrames = 38
 
 // growingPlaylist returns a live playlist of three one-second segments from sequence hit.
@@ -126,7 +126,7 @@ func newHLSStation(t *testing.T, station *hlsStation) *httptest.Server {
 	return server
 }
 
-// id3Title returns an ID3v2.4 tag whose title frame holds title in UTF-8.
+// id3Title returns an ID3v2.4 tag that gives a title in UTF-8 in its TIT2 frame.
 func id3Title(title string) []byte {
 	body := append([]byte{3}, title...)
 	frame := append([]byte("TIT2"), 0, 0, 0, byte(len(body)), 0, 0)
@@ -137,7 +137,7 @@ func id3Title(title string) []byte {
 
 // TestOpenHLS covers a station whose address answers with an HLS master playlist. Its variant
 // plays as one stream named for the native MP3 decoder, without the segments' ID3 tags. The
-// tags' titles reach the stream's feed cleaned of control characters. The feed's info says the
+// stream's feed receives the tags' titles cleaned of control characters. The feed's info says the
 // variant's codec and bitrate, and that the station sends no ICY metadata.
 func TestOpenHLS(t *testing.T) {
 	t.Parallel()
@@ -333,8 +333,8 @@ func TestHLSThroughFFmpeg(t *testing.T) {
 	}
 }
 
-// TestOpenHLSUserAgent covers every request of an HLS station, its playlist and its segments,
-// naming gofi and its version to the station.
+// TestOpenHLSUserAgent covers the requests of an HLS station, for its playlist and for its
+// segments, each sending gofi's name and version as its User-Agent.
 func TestOpenHLSUserAgent(t *testing.T) {
 	t.Parallel()
 

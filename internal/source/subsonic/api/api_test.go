@@ -20,7 +20,8 @@ import (
 )
 
 // TestSongCodec covers naming a song's format from its suffix, or from its media type when the
-// server sends no suffix. It names nothing when the server sends neither.
+// server sends no suffix. The name is empty when the suffix is empty and the media type is
+// malformed or empty too.
 func TestSongCodec(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +51,8 @@ func TestSongCodec(t *testing.T) {
 }
 
 // TestSongAlbumArtistID covers the album artist a song names: the first album artist an
-// OpenSubsonic server sends, or else the song's artist, or none. A song decoded from the server's
-// field names names it too.
+// OpenSubsonic server sends, or else the song's artist, or none. It also covers a song decoded
+// from the server's own field names.
 func TestSongAlbumArtistID(t *testing.T) {
 	t.Parallel()
 
@@ -123,7 +124,7 @@ func TestSongLastPlayed(t *testing.T) {
 	}
 }
 
-// TestSongReplayGain covers decoding an OpenSubsonic song's replay gain. It covers every value
+// TestSongReplayGain covers decoding an OpenSubsonic song's replay gain. It covers each value
 // the server sends and the values it leaves out. The base and fallback gains are not read. It
 // also covers a song from a server without the extension.
 func TestSongReplayGain(t *testing.T) {
@@ -262,8 +263,8 @@ func scrobbles(t *testing.T) (*Client, func() []url.Values) {
 	}
 }
 
-// TestNowPlaying covers the now-playing report, a scrobble call that is no submission and
-// carries no time. It also covers the server's not found for a song it does not have.
+// TestNowPlaying covers the now-playing report, a scrobble call that is not a submission and
+// has no time. It also covers the server's not found for a song it does not have.
 func TestNowPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -278,7 +279,7 @@ func TestNowPlaying(t *testing.T) {
 	}, seen())
 }
 
-// TestScrobble covers the play report, a submission that carries when the play started in
+// TestScrobble covers the play report, a submission with the time the play started in
 // milliseconds. It also covers the server's not found for a song it does not have.
 func TestScrobble(t *testing.T) {
 	t.Parallel()

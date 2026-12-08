@@ -91,8 +91,8 @@ func TestCoverArt(t *testing.T) {
 	})
 }
 
-// TestCoverArtRedactsCredentials covers a server that cannot be reached: the failure names the
-// call but leaves out the signed query.
+// TestCoverArtRedactsCredentials covers a server that cannot be reached. The failure gives the
+// call's name and leaves out the signed query.
 func TestCoverArtRedactsCredentials(t *testing.T) {
 	t.Parallel()
 

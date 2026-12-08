@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// maxFuzzBody is the largest response body the fuzz target reads, which holds every seed and
-// keeps each run fast.
+// maxFuzzBody is the largest response body the fuzz target reads. Every seed fits in it, and
+// the bound makes each run fast.
 const maxFuzzBody = 1 << 16
 
 // FuzzDecode feeds arbitrary bytes to the response decoder, as any server can send. It checks

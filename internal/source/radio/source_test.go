@@ -106,7 +106,7 @@ func station(t *testing.T, mp3 []byte) *httptest.Server {
 	return server
 }
 
-// TestOpen covers a station's audio arriving without its metadata and its title reaching the
+// TestOpen covers a station's audio arriving without its metadata and its title being set in the
 // stream's feed.
 func TestOpen(t *testing.T) {
 	t.Parallel()
@@ -173,7 +173,7 @@ func TestOpenRefusals(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestOpenReportsStream covers what a station's response says about its stream reaching the
+// TestOpenReportsStream covers what a station's response says about its stream being set in the
 // stream's feed as it opens. It covers a station that sends every header and one that sends only
 // its media type. The audio arrives intact either way.
 func TestOpenReportsStream(t *testing.T) {
@@ -228,8 +228,7 @@ func TestOpenReportsStream(t *testing.T) {
 }
 
 // TestOpenWaitsForAnswer covers the first connection to a station:
-//   - one that never answers with its headers fails with errNoAnswer once the wait for headers
-//     ends.
+//   - one that never sends its headers fails with errNoAnswer once the wait for headers ends.
 //   - one that answers but sends no audio fails within the wait for its first audio.
 //   - a station that answers in time keeps playing well past both waits.
 func TestOpenWaitsForAnswer(t *testing.T) {

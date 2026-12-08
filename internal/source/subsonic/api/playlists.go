@@ -86,7 +86,7 @@ func (p *Playlist) Updated() time.Time {
 
 // Playlists returns every playlist the user may play through one getPlaylists call: the user's
 // own and the public ones of other users. They come in the server's order. The call takes no
-// paging, so the whole list arrives at once.
+// paging. The whole list arrives at once.
 //
 // Parameters:
 //   - ctx: bounds the call.
