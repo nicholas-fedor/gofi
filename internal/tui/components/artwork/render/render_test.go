@@ -267,9 +267,10 @@ func TestPixmapSize(t *testing.T) {
 	assert.Equal(t, image.Rect(0, 0, 1, 1), Pixmap(img, 0, -3, bg).Bounds())
 }
 
-// TestPixmapSameSize covers a cover whose shorter side is the picture's, as the art cache keeps
-// it for a tile: the picture shows its pixels as they are, cropped about the center, with none
-// scaled. It holds for a square cover, a wide one, a tall one and a picture that is not square.
+// TestPixmapSameSize covers a cover whose shorter side is the picture's: the picture shows its
+// pixels as they are, cropped about the center, with none scaled. A cover of the picture's own
+// size, as the art cache keeps it for a tile, is such a cover. It holds for a square cover, a
+// wide one, a tall one and a picture that is not square.
 func TestPixmapSameSize(t *testing.T) {
 	t.Parallel()
 
