@@ -233,8 +233,9 @@ func (s *State) sources() []listedSource {
 		count, counted := s.deps.Sources.PlaylistTotal(src.Key)
 
 		offered = append(offered, listedSource{
-			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Sorts: src.PlaylistSorts, Paging: src.Paging,
-			Key: src.Key, Name: src.Name, Count: count, Status: src.Status, Counted: counted,
+			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Sorts: src.PlaylistSorts,
+			Paging: src.PlaylistPaging(),
+			Key:    src.Key, Name: src.Name, Count: count, Status: src.Status, Counted: counted,
 		})
 	}
 

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -65,4 +66,48 @@ func TestMarkSignIn(t *testing.T) {
 
 	other := errors.New("offline")
 	assert.Equal(t, other, MarkSignIn(other, signedOut))
+}
+
+// copiedServer is a server whose listings gofi copies, which lists nothing.
+type copiedServer struct{}
+
+// Albums lists no album.
+//
+// Returns:
+//   - catalog.Page[catalog.Album]: an empty page.
+//   - error: always nil.
+func (copiedServer) Albums(context.Context, catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	return catalog.Page[catalog.Album]{}, nil
+}
+
+// Marker says nothing of the library.
+//
+// Returns:
+//   - string: "".
+//   - error: always nil.
+func (copiedServer) Marker(context.Context) (string, error) {
+	return "", nil
+}
+
+// Tracks lists no track.
+//
+// Returns:
+//   - catalog.Page[catalog.Track]: an empty page.
+//   - error: always nil.
+func (copiedServer) Tracks(context.Context, catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
+	return catalog.Page[catalog.Track]{}, nil
+}
+
+// TestPlaylistPaging covers how a source's playlists load: as its other listings do, but never
+// from this computer for a server whose album and track listings gofi copies, since such a server
+// still lists its playlists itself.
+func TestPlaylistPaging(t *testing.T) {
+	t.Parallel()
+
+	own := Connection{Paging: catalog.Paging{Rows: 0, Local: true}}
+	assert.Equal(t, catalog.Paging{Rows: 0, Local: true}, own.PlaylistPaging())
+
+	copied := Connection{Paging: catalog.Paging{Rows: 500, Local: true}, Mirror: copiedServer{}}
+	assert.Equal(t, catalog.Paging{Rows: 500, Local: false}, copied.PlaylistPaging())
+	assert.True(t, copied.Paging.Local, "the connection's own paging stays")
 }

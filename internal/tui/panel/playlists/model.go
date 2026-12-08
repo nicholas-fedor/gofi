@@ -40,7 +40,7 @@ type listedSource struct {
 	Name string
 	// Sorts are the orders the source lists its playlists in, in menu order, its default first.
 	Sorts []catalog.PlaylistSort
-	// Paging is how the source's listings load.
+	// Paging is how the source's listing of playlists loads.
 	Paging catalog.Paging
 	// Count is how many playlists the source keeps, once Counted.
 	Count int

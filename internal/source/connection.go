@@ -114,9 +114,9 @@ type Connection struct {
 	// A source that names none lists in [catalog.PlaylistSourceOrder] alone, as
 	// [catalog.OfferedPlaylistSorts] reads it.
 	PlaylistSorts []catalog.PlaylistSort
-	// Paging is how the source's listings load: the rows a page holds and whether a frontend
-	// fills a listing in the background. Its zero value suits a source whose pages cost no round
-	// trip, such as the local files.
+	// Paging is how the source's listings of albums, artists and tracks load: the rows a page
+	// holds and whether the source answers from this computer. [Connection.PlaylistPaging] is how
+	// its playlists load.
 	Paging catalog.Paging
 	// Status is what the sidebar says about the source.
 	Status Status
@@ -268,4 +268,19 @@ func MarkSignIn(err, signedOut error) error {
 	}
 
 	return err
+}
+
+// PlaylistPaging returns how the source's listing of playlists loads. A server whose album and
+// track listings gofi copies still lists its playlists itself, so they do not answer from this
+// computer.
+//
+// Returns:
+//   - catalog.Paging: the paging.
+func (c *Connection) PlaylistPaging() catalog.Paging {
+	pages := c.Paging
+	if c.Mirror != nil {
+		pages.Local = false
+	}
+
+	return pages
 }
