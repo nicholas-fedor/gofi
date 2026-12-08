@@ -78,12 +78,15 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task mocks`            | Regenerates the mockery mocks                                                              |
 | `task generate`         | Regenerates the built-in themes and the docs site's theme colors from `design/tokens.json` |
 | `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures                     |
+| `task prose`            | Checks the hand-written Markdown with [Vale](https://vale.sh), which you install           |
 | `task bench`            | Runs the benchmarks                                                                        |
 | `task fuzz`             | Runs each fuzz target for 30 seconds, or `FUZZTIME`                                        |
 | `task release:snapshot` | Builds every release artifact locally, without signing or publishing                       |
 | `task clean`            | Removes `bin/`, `dist/` and the coverage profile                                           |
 
 Run `task docs` after any change to a command's description, arguments, examples or flags, and commit the regenerated pages. `task test` fails while the committed pages differ from what the command tree generates. Run `task mocks` after changing an interface. Never edit the generated mocks, themes or CLI pages by hand.
+
+`task prose` downloads Vale's style packages into `build/vale/styles/` on its first run. The configuration is `.vale.ini`. gofi's own rules are in `build/vale/styles/Overrides/`, and the words it accepts are in `build/vale/styles/config/vocabularies/`. Each rule the configuration turns off has its reason beside it.
 
 The documentation site in `docs/` is a Hugo site with the Hextra theme, pulled in as a Hugo module, so building it needs Hugo and Go. `hugo server --source docs` previews it, and `hugo --source docs` builds it into `docs/public/`.
 

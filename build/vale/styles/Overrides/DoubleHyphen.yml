@@ -1,0 +1,15 @@
+# Overrides.DoubleHyphen
+#
+# Replaces `ai-tells.DoubleHyphen`. It accepts a command-line flag, such as
+# `--data-dir`.
+
+# The synced rule, whose message and level this rule keeps.
+extends: ai-tells.DoubleHyphen
+
+# The double hyphens to report. A flag matches neither entry.
+tokens:
+  # A double hyphen that follows something other than a space or an opening
+  # parenthesis.
+  - '(?<![\s(])--'
+  # A double hyphen that a lowercase letter does not follow.
+  - '--(?![a-z])'

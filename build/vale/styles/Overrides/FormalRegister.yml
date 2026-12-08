@@ -1,0 +1,12 @@
+# Overrides.FormalRegister
+#
+# Replaces `ai-tells.FormalRegister`. It accepts "implement" and its forms,
+# which is Go's own word for a type that has an interface's methods.
+
+# The synced rule, whose message, level and word list this rule keeps.
+extends: ai-tells.FormalRegister
+
+# Patterns placed before each word in the list.
+raw:
+  # Skip "implement", "implements", "implementing" and "implementation".
+  - (?!implement)

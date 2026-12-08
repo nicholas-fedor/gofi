@@ -1,0 +1,27 @@
+# Overrides.Headings
+#
+# Replaces `Google.Headings`, which asks for sentence case. gofi's headings
+# capitalize every major word.
+
+extends: capitalization
+message: "'%s' should capitalize every major word."
+level: warning
+scope: heading
+match: $title
+style: Chicago
+# Names and commands that keep their own capitals in a heading. The headings
+# listed whole capitalize the "In" of the verb "sign in", which the Chicago
+# style takes for a preposition.
+exceptions:
+  - gofi
+  - doctor
+  - macOS
+  - radio-browser\.info
+  - ffmpeg
+  - kitty
+  - sixel
+  - tmux
+  - yt-dlp
+  - Built-In
+  - Signing In Again
+  - Signing In Over SSH

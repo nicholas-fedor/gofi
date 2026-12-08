@@ -22,6 +22,13 @@ core.[0-9]*
 /dist/
 /build/plasmoid/
 
+# Vale styles and grammars that vale sync downloads
+/build/vale/styles/*
+!/build/vale/styles/Overrides/
+!/build/vale/styles/config/
+/build/vale/styles/config/*
+!/build/vale/styles/config/vocabularies/
+
 pkg/
 src/
 

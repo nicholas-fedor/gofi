@@ -1,0 +1,20 @@
+# Overrides.Adverbs
+#
+# Replaces `write-good.Adverbs`. It accepts these words:
+#   - "only", which states a limit in a rule or a fact.
+#   - "recently", which is part of the names of gofi's sort orders and views,
+#     such as Recently added.
+#   - "many", as in "how many".
+#   - "exactly", which says that a value must match to the letter.
+#   - an adverb that ends a hyphenated compound, such as the "only" of
+#     read-only.
+
+# The synced rule, whose message, level and word list this rule keeps.
+extends: write-good.Adverbs
+
+# Patterns placed before each word in the list.
+raw:
+  # Skip a word after a hyphen.
+  - (?<!-)
+  # Skip "only", "recently", "many" and "exactly".
+  - (?!(?:only|recently|many|exactly)\b)
