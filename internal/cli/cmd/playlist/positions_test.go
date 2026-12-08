@@ -14,7 +14,7 @@ import (
 //   - a name of several words, then positions.
 //   - a quoted name that ends in a number.
 //   - an unquoted name that ends in a number, which reads its number as a position.
-//   - a line with no name, no position, or a position below 1, which is refused.
+//   - a line that lacks a name or a position, or has a position below 1, which is refused.
 func TestRemoveArgs(t *testing.T) {
 	t.Parallel()
 

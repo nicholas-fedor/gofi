@@ -38,7 +38,7 @@ func NewCommand(rootFlags *root.Flags, services scrobble.Services) *cobra.Comman
 	return cmd
 }
 
-// serviceCommand returns scrobble <service>, such as scrobble listenbrainz, with its login.
+// serviceCommand returns scrobble <service>, such as "scrobble listenbrainz", with its login.
 //
 // Parameters:
 //   - rootFlags: the root flags.

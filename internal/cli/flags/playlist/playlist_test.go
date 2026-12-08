@@ -87,7 +87,7 @@ func TestBindList(t *testing.T) {
 	}
 }
 
-// TestBindListHelp covers the help of --sort, which names the orders gofi lists its own playlists
+// TestBindListHelp covers the help of --sort, which gives the orders gofi lists its own playlists
 // in, as the playlists library names them.
 func TestBindListHelp(t *testing.T) {
 	t.Parallel()

@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 )
 
-// TestRemove covers unsubscribing from a podcast, reported by its title, and a name no podcast
-// matches.
+// TestRemove covers unsubscribing from a podcast, reported by its title, and a name that matches
+// no podcast.
 func TestRemove(t *testing.T) {
 	t.Parallel()
 

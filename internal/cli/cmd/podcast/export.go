@@ -72,7 +72,7 @@ func exportPodcasts(ctx context.Context, out, warn io.Writer, sess *session.Sess
 //   - opts: opens the secrets store.
 //
 // Returns:
-//   - error: the store failure, which names the podcast by title, or the query or write failure.
+//   - error: the store failure, which gives the podcast's title, or the query or write failure.
 func exportWithCredentials(
 	ctx context.Context, out io.Writer, sess *session.Session, path string, opts *options,
 ) error {
@@ -103,7 +103,7 @@ func exportWithCredentials(
 //
 // Parameters:
 //   - out: where the result is reported, or the list goes for -.
-//   - list: the feeds, with the addresses the list holds.
+//   - list: the feeds, with the addresses that go in the list.
 //   - path: the file to write, replaced when it exists, or - for out.
 //
 // Returns:

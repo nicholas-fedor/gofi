@@ -27,7 +27,7 @@ import (
 // started is when the tests' first play starts.
 var started = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)
 
-// gofi runs the root command with args against a data directory, with no terminal on its
+// gofi runs the root command with arguments against a data directory, with no terminal on its
 // input.
 //
 // Parameters:

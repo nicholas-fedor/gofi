@@ -39,8 +39,8 @@ const (
 	apiKey = "key-123"
 )
 
-// testKinds returns the kinds the tests sign in with, each against the address its test reaches
-// it at:
+// testKinds returns the kinds the tests sign in with, each set up for the address its test
+// uses:
 //   - a sign-in that waits for approval checks every millisecond.
 //   - SoundCloud listens on a free port.
 //   - YouTube finds yt-dlp.
@@ -69,8 +69,8 @@ func withKind(opts *options, kind string, signer accounts.Kind) {
 	opts.Kinds = kinds
 }
 
-// readyYouTube is the YouTube kind with the readiness the test gives, so an add checks no yt-dlp
-// it would run.
+// readyYouTube is the YouTube kind with the readiness the test gives, in place of a check that
+// runs yt-dlp.
 type readyYouTube struct {
 	youtube.Kind
 
@@ -111,7 +111,7 @@ func youTubeKind(found bool) readyYouTube {
 	}
 }
 
-// addSubsonic adds a Subsonic server as gofi source add subsonic NAME URL does.
+// addSubsonic adds a Subsonic server as "gofi source add subsonic NAME URL" does.
 //
 // Parameters:
 //   - ctx: bounds the add.
@@ -123,7 +123,7 @@ func youTubeKind(found bool) readyYouTube {
 //   - opts: the options.
 //
 // Returns:
-//   - error: the add's failure.
+//   - error: the failure of the add.
 func addSubsonic(
 	ctx context.Context, out io.Writer, sess *session.Session, name, rawURL string, af sourceflags.AddFlags,
 	opts *options,
@@ -131,7 +131,7 @@ func addSubsonic(
 	return addSource(ctx, out, sess, additionOf(accounts.KindSubsonic), name, []string{rawURL}, &af, opts)
 }
 
-// addJellyfin adds a Jellyfin server as gofi source add jellyfin NAME URL does.
+// addJellyfin adds a Jellyfin server as "gofi source add jellyfin NAME URL" does.
 //
 // Parameters:
 //   - ctx: bounds the add.
@@ -143,7 +143,7 @@ func addSubsonic(
 //   - opts: the options.
 //
 // Returns:
-//   - error: the add's failure.
+//   - error: the failure of the add.
 func addJellyfin(
 	ctx context.Context, out io.Writer, sess *session.Session, name, rawURL string, af sourceflags.AddFlags,
 	opts *options,
@@ -151,7 +151,7 @@ func addJellyfin(
 	return addSource(ctx, out, sess, additionOf(accounts.KindJellyfin), name, []string{rawURL}, &af, opts)
 }
 
-// addPlex adds a Plex server as gofi source add plex NAME does.
+// addPlex adds a Plex server as "gofi source add plex NAME" does.
 //
 // Parameters:
 //   - ctx: bounds the add.
@@ -162,14 +162,14 @@ func addJellyfin(
 //   - opts: the options.
 //
 // Returns:
-//   - error: the add's failure.
+//   - error: the failure of the add.
 func addPlex(
 	ctx context.Context, out io.Writer, sess *session.Session, name string, af sourceflags.AddFlags, opts *options,
 ) error {
 	return addSource(ctx, out, sess, additionOf(accounts.KindPlex), name, nil, &af, opts)
 }
 
-// addSoundCloud adds a SoundCloud account as gofi source add soundcloud [NAME] does.
+// addSoundCloud adds a SoundCloud account as "gofi source add soundcloud [NAME]" does.
 //
 // Parameters:
 //   - ctx: bounds the add.
@@ -179,12 +179,12 @@ func addPlex(
 //   - opts: the options.
 //
 // Returns:
-//   - error: the add's failure.
+//   - error: the failure of the add.
 func addSoundCloud(ctx context.Context, out io.Writer, sess *session.Session, name string, opts *options) error {
 	return addSource(ctx, out, sess, additionOf(accounts.KindSoundCloud), name, nil, &sourceflags.AddFlags{}, opts)
 }
 
-// addYouTube turns YouTube on as gofi source add youtube [NAME] does.
+// addYouTube turns YouTube on as "gofi source add youtube [NAME]" does.
 //
 // Parameters:
 //   - ctx: bounds the add.
@@ -195,7 +195,7 @@ func addSoundCloud(ctx context.Context, out io.Writer, sess *session.Session, na
 //   - opts: the options.
 //
 // Returns:
-//   - error: the add's failure.
+//   - error: the failure of the add.
 func addYouTube(
 	ctx context.Context, out io.Writer, sess *session.Session, name string, af sourceflags.AddFlags, opts *options,
 ) error {
@@ -233,13 +233,13 @@ func navidrome(t *testing.T) *httptest.Server {
 	return server
 }
 
-// TestAddReservedName covers every add command refusing the name of the local music folders,
-// in any case. Each refuses before it asks for anything or opens the secrets store, which is down
-// here. Nothing is added.
+// TestAddReservedName covers each add command refusing the name of the local music folders, in
+// any case. Each refuses before it asks for anything or opens the secrets store, which is down
+// here, and adds nothing.
 func TestAddReservedName(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each add command, run with the given name.
+	// tests lists each add command with the name it is run with.
 	tests := []struct {
 		// add runs the command.
 		add func(t *testing.T, out *bytes.Buffer, sess *session.Session, name string, opts *options) error
@@ -357,7 +357,7 @@ func TestAddTakenName(t *testing.T) {
 }
 
 // reroute is a transport that sends every request to one test server, whatever its address.
-// So an add can name a public host without leaving the machine.
+// With it, the requests of an add to a public host's address never leave the machine.
 type reroute struct {
 	// to is the test server's address.
 	to *url.URL
@@ -368,7 +368,7 @@ type reroute struct {
 // failingWriter refuses every write.
 type failingWriter struct{}
 
-// errWrite stands in for output that cannot be written.
+// errWrite is the failure of output that cannot be written.
 var errWrite = errors.New("closed")
 
 // RoundTrip sends the request to the test server.

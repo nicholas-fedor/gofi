@@ -141,7 +141,7 @@ func TestAddPickedRefusals(t *testing.T) {
 	assert.Contains(t, listed(t, data), "No stations yet", "nothing is added")
 }
 
-// TestAddPickedWithInstance covers picking a station while gofi runs. The command asks the
+// TestAddPickedWithInstance covers picking a station while gofi runs. The command queries the
 // directory itself, and the running gofi adds the station with every listed detail. A refusal of
 // the running gofi reads as its own message.
 func TestAddPickedWithInstance(t *testing.T) {

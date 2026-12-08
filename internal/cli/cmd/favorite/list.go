@@ -19,9 +19,9 @@ import (
 // unknown stands for a length that is not known.
 const unknown = "-"
 
-// listFavorites writes one line per favorite of kind, newest first. A line holds the favorite's
-// kind when every kind is listed. Then it holds the title or name, artist, album and length. A
-// favorite that cannot play also says why, such as source removed.
+// listFavorites writes one line per favorite of a kind, newest first. A line starts with the
+// favorite's kind when every kind is listed. Then it has the title or name, artist, album and
+// length. A favorite that cannot play also says why, such as source removed.
 //
 // Parameters:
 //   - ctx: bounds the queries and the check.

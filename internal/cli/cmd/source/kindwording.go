@@ -21,7 +21,7 @@ import (
 
 // addRefused names the manager's refusal of an add before anything is asked. A name no source may
 // take, or one another source has, fails as it is. A kind that is not ready fails as its sign-in's
-// failures do, so a missing yt-dlp says to install it.
+// failures do, as when a missing yt-dlp says to install it.
 //
 // Parameters:
 //   - add: the kind's addition, whose failure starts the refusal's text.
@@ -102,7 +102,7 @@ func addedSummary(out io.Writer, added *addedSource) error {
 	return output.Line(out, "Added %s (%s).\n", added.name, added.found.Summary)
 }
 
-// addedPlex reports a Plex server added, with the address gofi reaches it at.
+// addedPlex reports a Plex server added, with the address gofi connects to it at.
 //
 // Parameters:
 //   - out: where the report goes.
@@ -156,7 +156,7 @@ func addedYouTube(out io.Writer, added *addedSource) error {
 	}
 }
 
-// youTubeHelp returns the full help of source add youtube.
+// youTubeHelp returns the full help of "source add youtube".
 //
 // Parameters:
 //   - decl: YouTube's declaration, whose name a source gets unless the user names it.
@@ -178,7 +178,7 @@ func youTubeHelp(decl *accounts.Declaration) string {
 		"through the API. Watch later, History, search and playback then read the browser's session."
 }
 
-// soundCloudHelp returns the full help of source add soundcloud.
+// soundCloudHelp returns the full help of "source add soundcloud".
 //
 // Parameters:
 //   - decl: SoundCloud's declaration, whose app method names the redirect address to register and

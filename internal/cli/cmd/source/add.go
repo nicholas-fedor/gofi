@@ -59,7 +59,7 @@ type addedSource struct {
 const plainWarning = "Warning: the address is plain http outside a private network, so credentials travel " +
 	"unencrypted. Use https if the server offers it.\n"
 
-// addCommand returns source add, which holds one subcommand per kind of source.
+// addCommand returns source add, which has one subcommand per kind of source.
 //
 // Parameters:
 //   - rootFlags: the root flags.
@@ -86,7 +86,7 @@ func addCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 }
 
 // addSubcommand returns the source add subcommand of one kind, as its addition and the kind's
-// declaration declare it. NAME is optional for a kind that names its sources itself.
+// declaration declare it. NAME is optional for a kind with a default name for its sources.
 //
 // Parameters:
 //   - rootFlags: the root flags.
@@ -137,8 +137,8 @@ func addSubcommand(rootFlags *root.Flags, add *addition, decl *accounts.Declarat
 
 // addSource signs in to a new source of a kind and adds it through the accounts manager. It checks
 // what the add takes before anything is asked, signs in, and stores the source only once the
-// service accepts the sign-in. A kind that names its sources itself takes a free variant of its
-// name when the user names none.
+// service accepts the sign-in. A kind with a default name for its sources takes a free variant of
+// that name when the user gives none.
 //
 // Parameters:
 //   - ctx: bounds the questions, the sign-in and the writes.

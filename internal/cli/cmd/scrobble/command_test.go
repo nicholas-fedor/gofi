@@ -28,8 +28,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// terminal is a fake terminal. It answers each question in turn and records the questions. When
-// a hook is set for a question, it runs the hook before the answer.
+// terminal is a fake terminal. It gives its answers in order, one per question, and records the
+// questions. When a hook is set for a question, it runs the hook before the answer.
 type terminal struct {
 	// hooks run before the answer to a question, by question.
 	hooks map[string]func()
@@ -90,8 +90,8 @@ func (term *terminal) asker() secrets.Asker {
 	}
 }
 
-// world is what a scrobble command reaches: a session, a memory secrets store, the fakes, and
-// options that reach both fakes through a fake terminal.
+// world is what a scrobble command works with: a session, a memory secrets store, the fakes, and
+// options that connect to both fakes through a fake terminal.
 type world struct {
 	// sess is the session.
 	sess *session.Session

@@ -38,10 +38,10 @@ var errPrivateArg = errors.New("private feed: add it with gofi podcast add -, wh
 
 // addPodcast subscribes to a podcast. While gofi runs, the running gofi fetches a public feed
 // and adds it. Otherwise the command does, under the instance lock. A private feed is one whose
-// URL carries credentials or which the user marks private. Only the command adds a private
-// feed, and it keeps the feed's URL in the secrets store. The command asks for the URL when
-// feed's is -. A private URL given on the command line is refused. So is a private feed while
-// gofi runs, since its URL never crosses gofi's socket.
+// URL has credentials in it or which the user marks private. Only the command adds a private
+// feed, and it keeps the feed's URL in the secrets store. The command prompts for the URL when
+// the argument is "-". A private URL given on the command line is refused. A private feed is
+// refused too while gofi runs, since its URL never crosses gofi's socket.
 //
 // Parameters:
 //   - ctx: bounds asking, connecting, the fetch and the write.

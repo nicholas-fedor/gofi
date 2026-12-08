@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
-// TestRename covers renaming a playlist, which is reported with the given name cleaned. It also
-// covers a name nothing has.
+// TestRename covers renaming a playlist, which is reported with the name passed in, cleaned. It
+// also covers a name nothing has.
 func TestRename(t *testing.T) {
 	t.Parallel()
 

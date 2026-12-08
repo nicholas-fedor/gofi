@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
-// importTheme keeps a theme file in the themes directory as gofi TOML. The file holds a gofi,
+// importTheme keeps a theme file in the themes directory as gofi TOML. The file is a gofi,
 // Ghostty, base16 or base24 theme, which takes its name from the file. Its colors change to meet
 // the contrast policy unless opts keeps the original. The theme's ID and name take a number when
 // a theme has them.

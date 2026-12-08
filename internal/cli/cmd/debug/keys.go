@@ -132,7 +132,7 @@ func parseKeys(input []byte) []key {
 	return keys
 }
 
-// byteKey maps a single input byte to a control.
+// byteKey maps an input byte to a control.
 func byteKey(b byte) (key, bool) {
 	switch b {
 	case ' ':

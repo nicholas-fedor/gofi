@@ -156,8 +156,8 @@ func editInputs(acct *accounts.Account, decl *accounts.Declaration, change *edit
 	}
 }
 
-// youTubeEditClashes reports whether a YouTube edit both sets and clears a way to reach the
-// account, or names --no-account with another way but --forget-google.
+// youTubeEditClashes reports whether a YouTube edit both sets and clears a way to access the
+// account, or has --no-account with another way but --forget-google.
 //
 // Parameters:
 //   - change: what changes.
@@ -180,7 +180,7 @@ func youTubeEditClashes(change *edit) bool {
 // youTubeInputs returns what an edit's flags give a YouTube source. The cookies are the browser
 // and profile --cookies-from-browser names, or none for --no-cookies and --no-account. The Google
 // account is on for --google, forgotten for --forget-google, or off for --no-google and
-// --no-account. A way the flags do not name is left out, so the source keeps it.
+// --no-account. The inputs leave out a way the flags do not name, and the source keeps that way.
 //
 // Parameters:
 //   - change: what changes.

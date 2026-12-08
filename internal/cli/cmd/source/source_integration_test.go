@@ -39,7 +39,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
-// gofi runs the root command with args against a data directory, with every kind of source. It
+// gofi runs the root command with arguments against a data directory, with every kind of source. It
 // signs YouTube sources in with a kind that looks for yt-dlp on the PATH, as gofi does.
 //
 // Parameters:
@@ -121,7 +121,7 @@ func TestSourceSearchCommand(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each command line after source search, in order on one data directory. Each
-	// case holds what it writes or the error it wraps, and the search.local setting it leaves.
+	// case gives what it writes or the error it wraps, and the search.local setting it leaves.
 	tests := []struct {
 		// wantErr is the error the command wraps, or nil.
 		wantErr error
@@ -172,8 +172,8 @@ func TestSourceSearchCommand(t *testing.T) {
 // instance lock. Source search goes through the running gofi. Source list and source test read
 // the database alongside it. Source test opens the secrets store itself, as credentials never
 // cross the socket. Source add and source remove, which change credentials, are refused before
-// anything asks for a password. So is source edit. Each refusal is a plain error that points to
-// its Sources view.
+// anything asks for a password. Source edit is refused too. Each refusal is a plain error that
+// points to its Sources view.
 func TestSourceCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -237,9 +237,9 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 }
 
 // TestSourceReadsOutdated covers source list on a database an older gofi wrote. It runs with no
-// gofi running, and while the older gofi still holds the instance lock after an upgrade. The
-// list refuses and says how to upgrade the database, rather than that gofi runs. It migrates
-// nothing.
+// gofi running, and while the older gofi still holds the instance lock after an upgrade. In both
+// cases the list refuses and says how to upgrade the database. It does not report that gofi runs,
+// and it migrates nothing.
 func TestSourceReadsOutdated(t *testing.T) {
 	t.Parallel()
 
@@ -281,8 +281,8 @@ func TestSourceAddYouTubeWithoutYtdlp(t *testing.T) {
 	assert.Contains(t, out, "No sources yet")
 }
 
-// TestSourceAddYouTubeFlags covers the flags that reach a YouTube account: both go together, and a
-// browser yt-dlp does not read cookies from is refused before yt-dlp is looked for or the Google
+// TestSourceAddYouTubeFlags covers the flags that access a YouTube account. Both go together, and
+// a browser yt-dlp does not read cookies from is refused before yt-dlp is looked for or the Google
 // sign-in starts. Neither records a source.
 func TestSourceAddYouTubeFlags(t *testing.T) {
 	t.Parallel()

@@ -14,7 +14,7 @@ import (
 )
 
 // importStations adds every station of an M3U or PLS playlist, skipping names already in use.
-// The command reads the playlist itself, so a relative path names a file in its working
+// The command reads the playlist itself. A relative path is read from the command's working
 // directory. While gofi runs, the running gofi adds the stations, and its Radio view lists them
 // at once.
 //

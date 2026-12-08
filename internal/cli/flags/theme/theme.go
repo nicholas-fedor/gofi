@@ -10,7 +10,7 @@ import (
 // ImportFlags contains the flags of theme import.
 type ImportFlags struct {
 	// KeepOriginal keeps the file's colors as they are, without the changes the contrast policy
-	// asks for.
+	// requires.
 	KeepOriginal bool
 }
 

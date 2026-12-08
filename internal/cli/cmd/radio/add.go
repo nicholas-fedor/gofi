@@ -42,7 +42,7 @@ func addStation(
 
 // addPicked adds a station picked from radio-browser.info, with what the directory lists of it.
 // That is its genre from its first tags, and its country, codec, bitrate, homepage and UUID. The
-// station keeps them so each play of it tells the directory. The command asks the directory
+// station keeps them so each play of it tells the directory. The command queries the directory
 // itself. While gofi runs, the running gofi then adds the station and its Radio view lists it at
 // once. Otherwise the command adds it to the database under the instance lock.
 //

@@ -42,8 +42,8 @@ func TestLine(t *testing.T) {
 	require.ErrorIs(t, Line(failingWriter{}, "x"), errFull)
 }
 
-// TestLineControls covers escape sequences in the values reaching the terminal as text, with
-// the newlines and tabs of the format kept.
+// TestLineControls covers escape sequences in the values being written to the terminal as text,
+// with the newlines and tabs of the format kept.
 func TestLineControls(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +80,8 @@ func TestTable(t *testing.T) {
 	require.ErrorIs(t, broken.Flush(), errFull)
 }
 
-// TestFlagsBind covers --json, which has no shorthand and is off by default. It carries the
-// command's help.
+// TestFlagsBind covers --json, which has no shorthand and is off by default. Its help is the
+// text the command gives.
 func TestFlagsBind(t *testing.T) {
 	t.Parallel()
 

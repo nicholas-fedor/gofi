@@ -34,8 +34,8 @@ import (
 )
 
 // Player builds the player and runs it until the user quits or ctx is canceled. The root command
-// calls it only when it runs without a subcommand and finds no gofi serve to open the TUI of, so
-// the other commands never open audio or the TUI.
+// calls it only when it runs without a subcommand and finds no gofi serve to open the TUI of. The
+// other commands never open audio or the TUI.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run.

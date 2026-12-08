@@ -18,8 +18,7 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestNewCommand covers the subcommands the playlist command holds, in the order help lists
-// them.
+// TestNewCommand covers the subcommands of the playlist command, in the order help lists them.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
 

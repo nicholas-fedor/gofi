@@ -27,7 +27,7 @@ var errNeedsYes = errors.New("deleting a playlist asks first: pass --yes when no
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
 //   - name: the playlist's name.
-//   - ask: asks whether to delete it.
+//   - ask: confirms the deletion with the user.
 //
 // Returns:
 //   - error: a playlists error such as [playlists.ErrChanged], the refusal of ask with no

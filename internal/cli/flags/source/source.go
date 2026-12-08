@@ -26,7 +26,7 @@ type AddFlags struct {
 	Google bool
 }
 
-// The flags of source add youtube, which source edit takes too.
+// The flags of "source add youtube", which source edit takes too.
 const (
 	// CookiesFlag names the flag that reads a browser's cookies.
 	CookiesFlag = "cookies-from-browser"
@@ -34,7 +34,7 @@ const (
 	GoogleFlag = "google"
 )
 
-// BindJellyfin registers the flags of source add jellyfin: the user of a password login, and
+// BindJellyfin registers the flags of "source add jellyfin": the user of a password login, and
 // Quick Connect.
 //
 // Parameters:
@@ -62,7 +62,7 @@ func (af *AddFlags) BindSubsonic(flags *pflag.FlagSet) {
 	flags.BoolVarP(&af.APIKey, "api-key", "", false, "Sign in with an API key instead of a password")
 }
 
-// BindYouTube registers the flags of source add youtube: a browser's cookies, a Google account,
+// BindYouTube registers the flags of "source add youtube": a browser's cookies, a Google account,
 // or both.
 //
 // Parameters:

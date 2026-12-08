@@ -14,7 +14,7 @@ import (
 )
 
 // errRemoveWhileRunning is returned by source remove while gofi runs. Credentials never cross
-// gofi's socket, so the running gofi's Sources view removes its sources.
+// gofi's socket. The running gofi's Sources view removes its sources instead.
 var errRemoveWhileRunning = errors.New("already running: remove sources from its Sources view, or quit it first")
 
 // removeSource deletes a source and its credentials through the accounts manager, which drops its

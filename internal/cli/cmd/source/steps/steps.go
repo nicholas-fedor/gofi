@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// Options is what the steps reach the terminal and the clock through.
+// Options is what connects the steps to the terminal and the clock.
 type Options struct {
 	// Ask asks for secrets and for a pasted address.
 	Ask secrets.Asker
@@ -32,9 +32,9 @@ type Stepper struct {
 	Prompt func(prompt signin.Prompt) string
 }
 
-// Question is how the terminal asks for one secret field of a sign-in.
+// Question is how the terminal prompts for one secret field of a sign-in.
 type Question struct {
-	// Prompt is shown before the answer, with %s for the user where it names one.
+	// Prompt is shown before the answer, with %s for the user in a prompt that includes one.
 	Prompt string
 	// Failure names the failure to read the answer.
 	Failure string
@@ -86,8 +86,8 @@ func AskSecrets(
 
 // Take takes a sign-in's steps on the terminal until it is done, and hands back a flow whose only
 // step is the result, for the accounts manager to store. Each prompt shows, and the step that
-// follows it waits for the user's approval, as long as the prompt's code stays valid or five
-// minutes when the service names no expiry. A choice of one option takes it. A prompt that takes
+// follows it waits for the user's approval, as long as the prompt's code is valid or five
+// minutes when the service gives no expiry. A choice of one option takes it. A prompt that takes
 // a pasted address waits for whichever comes first: the browser at the loopback listener, which
 // the user confirms with enter, or an address pasted on the terminal. The sign-in is closed as its
 // steps end.
@@ -150,8 +150,8 @@ func failure(waitCtx context.Context, err error) error {
 	return err
 }
 
-// next takes the sign-in's next step before deadline, and sets deadline to the wait a prompt
-// allows when the options name no wait of their own.
+// next takes the sign-in's next step before the deadline, and sets the deadline to the wait a
+// prompt allows when the options give no wait of their own.
 //
 // Parameters:
 //   - ctx: bounds the steps.

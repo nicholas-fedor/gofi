@@ -23,21 +23,21 @@ import (
 // addition is how source add adds one kind of source. It holds:
 //   - the subcommand as users see it.
 //   - the arguments and flags that pick its sign-in method and fill the method's fields.
-//   - how the terminal asks for its secrets and takes its steps.
+//   - how the terminal prompts for its secrets and takes its steps.
 //   - the hooks for what the kind says.
 type addition struct {
 	// running is the refusal while gofi runs, which adds sources from its Sources view.
 	running error
 	// steps is how the terminal takes the sign-in's steps.
 	steps steps.Stepper
-	// questions is how the terminal asks for each secret field, by field name.
+	// questions is how the terminal prompts for each secret field, by field name.
 	questions map[string]steps.Question
 	// missing is the refusal of each text field a sign-in method needs that the arguments and
 	// flags leave empty, by field name, or nil for a kind that refuses none before it signs in.
 	missing map[string]error
 	// bind binds the subcommand's flags, or is nil for none.
 	bind func(af *sourceflags.AddFlags, flags *pflag.FlagSet)
-	// method picks the sign-in method the flags ask for.
+	// method picks the sign-in method the flags select.
 	method func(af *sourceflags.AddFlags) string
 	// prepare checks and fills what the kind takes beyond its flags before anything is asked. It
 	// is nil for a kind with nothing to prepare.
@@ -95,9 +95,9 @@ const (
 
 var (
 	// errAddWhileRunning is returned by source add while gofi runs. Credentials never cross gofi's
-	// socket, so the running gofi's Sources view adds its sources.
+	// socket. The running gofi's Sources view adds its sources instead.
 	errAddWhileRunning = errors.New("already running: add sources from its Sources view, or quit it first")
-	// errAddYouTubeWhileRunning is returned by source add youtube while gofi runs, whose Sources
+	// errAddYouTubeWhileRunning is returned by "source add youtube" while gofi runs, whose Sources
 	// view adds YouTube.
 	errAddYouTubeWhileRunning = errors.New("already running: add YouTube from its Sources view, or quit it first")
 	// errNoUser is returned when a password login to a Subsonic server has no user name.
@@ -111,7 +111,7 @@ var (
 // passwordQuestion asks for a server's password.
 var passwordQuestion = steps.Question{Prompt: "Password for %s: ", Failure: "ask for password"}
 
-// additions are the kinds source add adds, in the order its help lists them.
+// additions are the kinds that "source add" adds, in the order its help lists them.
 var additions = []addition{
 	{
 		kind: accounts.KindSubsonic, use: "subsonic NAME URL",
@@ -188,7 +188,7 @@ var additions = []addition{
 	},
 }
 
-// clientQuestions returns how the terminal asks for the client ID and the client secret of the
+// clientQuestions returns how the terminal prompts for the client ID and the client secret of the
 // user's own app, which a SoundCloud source and a YouTube source's Google account sign in
 // through.
 //
@@ -222,8 +222,8 @@ func additionOf(kind string) *addition {
 	return nil
 }
 
-// fill returns the text fields an add's sign-in takes, from the arguments after NAME, the flags
-// and what the kind prepares.
+// fill returns the text fields the sign-in of an add takes, from the arguments after NAME, the
+// flags and what the kind prepares.
 //
 // It refuses a field the method needs that they leave empty, as the addition words the refusal.
 //
@@ -294,7 +294,7 @@ func jellyfinMethod(af *sourceflags.AddFlags) string {
 	return signin.MethodPassword
 }
 
-// youTubeMethod picks how a YouTube source reaches the account: a Google account, with or
+// youTubeMethod picks how a YouTube source accesses the account: a Google account, with or
 // without a browser's cookies, a browser's cookies alone, or no account.
 //
 // Parameters:

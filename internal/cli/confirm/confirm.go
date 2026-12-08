@@ -15,7 +15,7 @@ import (
 	"golang.org/x/term"
 )
 
-// Func asks a yes or no question, and reports whether the answer is yes.
+// Func asks a yes-or-no question, and reports whether the answer is yes.
 type Func func(question string) (bool, error)
 
 // Flags holds --yes, which answers yes to every question a command that loses data asks.
@@ -27,7 +27,7 @@ type Flags struct {
 // answerYes answers yes to every question, for --yes.
 //
 // Parameters:
-//   - _: the question, which goes unasked.
+//   - _: the question, which is not asked.
 //
 // Returns:
 //   - bool: always true.
@@ -41,8 +41,8 @@ func answerYes(string) (bool, error) {
 // not mean to give.
 //
 // Parameters:
-//   - in: where answers come from, usually standard input.
-//   - out: where the questions go, usually standard error.
+//   - in: where answers come from, which is standard input for a command.
+//   - out: where the questions go, which is standard error for a command.
 //   - refusal: the error without a terminal, which says to pass --yes.
 //
 // Returns:
@@ -100,8 +100,8 @@ func (f *Flags) Bind(flags *pflag.FlagSet, action string) {
 // answer.
 //
 // Parameters:
-//   - in: where answers come from, usually standard input.
-//   - out: where the questions go, usually standard error.
+//   - in: where answers come from, which is standard input for a command.
+//   - out: where the questions go, which is standard error for a command.
 //   - refusal: the error without a terminal, which says to pass --yes.
 //
 // Returns:

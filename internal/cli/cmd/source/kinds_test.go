@@ -228,8 +228,8 @@ func fastPlex(opts *options, fake *plextest.Fake, server string) sourceflags.Add
 //   - adding the only server, with its tokens kept in the secrets store, then testing it.
 //   - a test after the server gave gofi a new token. plex.tv renews it for the test alone, and
 //     the secrets store does not keep it.
-//   - a test once plex.tv refuses the sign-in, which names the commands that link the server
-//     again.
+//   - a test once plex.tv refuses the sign-in, whose failure gives the commands that link the
+//     server again.
 func TestPlexLifecycle(t *testing.T) {
 	t.Parallel()
 
@@ -384,8 +384,9 @@ func TestAdditionFill(t *testing.T) {
 // the redirect URI to register and the link. A pasted address from elsewhere is reported, and
 // another is asked for. The right one finishes the sign-in, and the secrets store keeps the app
 // and the refresh token. Then source test renews the sign-in and stores the new refresh token. It
-// names the account and its playlists. Then source edit --sign-in signs in again through the
-// loopback listener. Last, a sign-in SoundCloud no longer takes names the command that fixes it.
+// reports the account and its playlists. Then "source edit --sign-in" signs in again through the
+// loopback listener. Last, a sign-in that SoundCloud has stopped accepting fails, and the failure
+// gives the command that fixes it.
 func TestAddSoundCloud(t *testing.T) {
 	t.Parallel()
 
@@ -437,7 +438,7 @@ func TestAddSoundCloud(t *testing.T) {
 	assertNoSoundCloudSecrets(t, err.Error())
 }
 
-// TestAddSoundCloudRefusals covers what source add soundcloud refuses:
+// TestAddSoundCloudRefusals covers what "source add soundcloud" refuses:
 //   - a name already taken, before anything is asked.
 //   - an empty client.
 //   - input that ends before the sign-in is approved.
@@ -492,7 +493,7 @@ type soundCloudUser struct {
 	fake *soundcloudtest.Fake
 	// out is where the command prints the link.
 	out *bytes.Buffer
-	// steps answer the address prompts in turn.
+	// steps answer the address prompts in order.
 	steps []func(user *soundCloudUser) string
 }
 
@@ -547,7 +548,7 @@ func paste(user *soundCloudUser) string {
 	return user.approved()
 }
 
-// arrive is a step that lets the browser reach the loopback listener, then presses enter.
+// arrive is a step that sends the browser's request to the loopback listener, then presses enter.
 func arrive(user *soundCloudUser) string {
 	req, err := http.NewRequestWithContext(user.t.Context(), http.MethodGet, user.approved(), http.NoBody)
 	require.NoError(user.t, err)
@@ -577,7 +578,7 @@ func soundCloudOptions(fake *soundcloudtest.Fake, store *secretstest.Memory, use
 	}
 }
 
-// assertNoSoundCloudSecrets checks that a text holds none of the fake's secrets.
+// assertNoSoundCloudSecrets checks that a text has none of the fake's secrets in it.
 func assertNoSoundCloudSecrets(t *testing.T, text string) {
 	t.Helper()
 

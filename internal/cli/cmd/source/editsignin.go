@@ -128,7 +128,7 @@ func beginAgain(
 //   - method: the sign-in method.
 //
 // Returns:
-//   - bool: whether the source's credential fields hold each of the method's secret fields.
+//   - bool: whether the source's credential fields include each of the method's secret fields.
 func keepsSecrets(acct *accounts.Account, method *signin.Method) bool {
 	for _, field := range method.Fields {
 		if field.Secret && !slices.Contains(acct.Fields, field.Name) {

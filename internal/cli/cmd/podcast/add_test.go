@@ -30,7 +30,7 @@ import (
 // Parameters:
 //   - t: the test.
 //   - title: the podcast's title.
-//   - failing: makes the feed fail when it holds true.
+//   - failing: makes the feed fail while it is true.
 //
 // Returns:
 //   - string: the feed's address.
@@ -195,8 +195,8 @@ func TestAddRefusesPrivateURL(t *testing.T) {
 	}
 }
 
-// TestAddPrivateFailsClosed covers a private feed with no secrets store: the add is refused,
-// and no podcast is kept.
+// TestAddPrivateFailsClosed covers a private feed with no secrets store. The add is refused, and
+// the database keeps no podcast.
 func TestAddPrivateFailsClosed(t *testing.T) {
 	t.Parallel()
 

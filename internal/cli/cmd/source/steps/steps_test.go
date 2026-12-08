@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// scriptedFlow is a sign-in that hands out its steps in turn. Then it fails with err, or blocks
+// scriptedFlow is a sign-in that hands out its steps in order. Then it fails with err, or blocks
 // until its context ends when err is nil.
 type scriptedFlow struct {
 	// err is the failure after the steps, or nil to block.
@@ -140,7 +140,7 @@ func TestStepperTake(t *testing.T) {
 }
 
 // TestStepperTakeWaits covers how long the wait after a prompt lasts: as long as the prompt's code
-// stays valid, or five minutes for a prompt whose service names no expiry, as Jellyfin's Quick
+// is valid, or five minutes for a prompt whose service gives no expiry, as Jellyfin's Quick
 // Connect does. Either wait that runs out reads as not approved.
 func TestStepperTakeWaits(t *testing.T) {
 	t.Parallel()

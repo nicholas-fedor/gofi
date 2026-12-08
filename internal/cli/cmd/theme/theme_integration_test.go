@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/cmd"
 )
 
-// gofi runs the root command with args.
+// gofi runs the root command with arguments.
 //
 // Parameters:
 //   - t: the test.
@@ -48,8 +48,8 @@ func gofi(t *testing.T, args ...string) (string, error) {
 // TestThemeCommands covers importing a Ghostty theme into the themes directory under the XDG
 // config directory, with and without --keep-original. The import takes a number, since a
 // built-in theme has its name. The test also covers exporting the theme to standard output and to
-// a file, and the commands' argument counts. The commands share the themes directory TestMain
-// sets, so the test runs alone.
+// a file, and the commands' argument counts. The test runs alone because the commands share the
+// themes directory TestMain sets.
 func TestThemeCommands(t *testing.T) {
 	lines := make([]string, 0, 18)
 	lines = append(lines, "background = 232136", "foreground = e0def4")
@@ -63,7 +63,8 @@ func TestThemeCommands(t *testing.T) {
 
 	ghostty := strings.Join(lines, "\n") + "\n"
 
-	// The themes directory outlives the test, so a run starts with no theme imported.
+	// The themes directory lasts longer than the test. Removing it starts a run with no theme
+	// imported.
 	themesDir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "gofi", "themes")
 	require.NoError(t, os.RemoveAll(themesDir))
 

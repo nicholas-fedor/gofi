@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme/keeper"
 )
 
-// tomorrowNight is the Tomorrow Night base16 scheme, whose comment gray falls short of the dim
-// text's contrast on its selection background.
+// tomorrowNight is the Tomorrow Night base16 scheme, whose comment gray does not meet the contrast
+// the dim text needs on its selection background.
 const tomorrowNight = `scheme: "Tomorrow Night"
 author: "Chris Kempson"
 base00: "1d1f21"

@@ -90,7 +90,7 @@ func approvePasted(
 }
 
 // readAddresses reads what the user types until the sign-in is approved: a pasted address, or
-// enter once the browser reached the listener.
+// enter once the listener received the browser's request.
 //
 // Parameters:
 //   - ctx: bounds the questions and the trades.
@@ -123,8 +123,8 @@ func readAddresses(
 }
 
 // takeAnswer takes one answer at the address prompt. Enter alone finishes the sign-in once the
-// browser reached the listener. Any other answer is a pasted address, which ends the wait once it
-// approves the sign-in.
+// listener received the browser's request. Any other answer is a pasted address, which ends the
+// wait once it approves the sign-in.
 //
 // Parameters:
 //   - ctx: bounds the trade.

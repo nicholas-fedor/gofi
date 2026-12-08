@@ -71,9 +71,10 @@ func insertRow(t *testing.T, data, rawURL string) {
 	require.NoError(t, sess.Close())
 }
 
-// TestPrivateWhileRunning covers private feeds while gofi runs. Three are refused before anything
-// reaches the running gofi: podcast add - with a private URL, one marked private, and an import of
-// a list with one. The running gofi keeps no podcast. A public feed is still added through it.
+// TestPrivateWhileRunning covers private feeds while gofi runs. The commands refuse three before
+// they send anything to the running gofi: podcast add - with a private URL, one marked private,
+// and an import of a list with one. The running gofi keeps no podcast. A public feed is still
+// added through it.
 func TestPrivateWhileRunning(t *testing.T) {
 	t.Parallel()
 

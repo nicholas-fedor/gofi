@@ -24,7 +24,7 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// fakeFinder returns a finder that asks a fake radio-browser and remembers its searches in a
+// fakeFinder returns a finder that queries a fake radio-browser and remembers its searches in a
 // file of the test's own.
 //
 // Parameters:

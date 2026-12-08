@@ -55,7 +55,7 @@ func TestSearchStations(t *testing.T) {
 	assert.Equal(t, directorytest.Arte, station.UUID, "the search is remembered")
 }
 
-// TestSearchCriteria covers what each search asks the directory:
+// TestSearchCriteria covers the request each search sends to the directory:
 //   - a top list without criteria, by votes or by clicks.
 //   - the stations by name without criteria.
 //   - a country's name.

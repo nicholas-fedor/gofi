@@ -18,9 +18,9 @@ import (
 // unknown stands for a date the feed does not give.
 const unknown = "-"
 
-// listEpisodes writes one line per episode of a podcast, newest first. A line holds the
-// episode's number, which podcast play takes. Then it holds the date, the length, how far it
-// played and the title.
+// listEpisodes writes one line per episode of a podcast, newest first. A line starts with the
+// episode's number, which podcast play takes. Then it has the date, the length, how far it played
+// and the title.
 //
 // Parameters:
 //   - ctx: bounds the queries.

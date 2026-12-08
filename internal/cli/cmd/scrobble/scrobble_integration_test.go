@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
-// gofi runs the root command with args against a data directory.
+// gofi runs the root command with arguments against a data directory.
 //
 // Parameters:
 //   - t: the test.
@@ -55,7 +55,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 //   - logins that fail closed before anything is asked, because the secrets file the settings
 //     name does not exist.
 //
-// No credential ever comes from the command line.
+// The commands never take a credential from the command line.
 func TestScrobbleCommands(t *testing.T) {
 	t.Parallel()
 

@@ -78,8 +78,8 @@ func TestYouTubeLifecycle(t *testing.T) {
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }
 
-// TestAddYouTubeCookies covers turning YouTube on with a browser's cookies: the database keeps
-// the browser and the profile, and the secrets store is never opened.
+// TestAddYouTubeCookies covers turning YouTube on with a browser's cookies. The database keeps
+// the browser and the profile, and the add does not open the secrets store.
 func TestAddYouTubeCookies(t *testing.T) {
 	t.Parallel()
 
@@ -108,7 +108,7 @@ func TestAddYouTubeCookies(t *testing.T) {
 //   - with a yt-dlp that does not run.
 //   - under a name no source may take.
 //   - twice under one name.
-//   - with both ways to reach the account.
+//   - with both ways to access the account.
 //   - with a browser yt-dlp does not support, or a profile that would read as an option.
 //
 // None leaves a source behind.
@@ -176,8 +176,8 @@ func TestAddYouTubeDefaultName(t *testing.T) {
 // Google account opens it.
 var errSecretsOpened = errors.New("the secrets store was opened")
 
-// checkedKind is the YouTube kind with its check replaced, so a test checks a source without
-// running yt-dlp.
+// checkedKind is the YouTube kind with its check replaced, which lets a test check a source
+// without running yt-dlp.
 type checkedKind struct {
 	accounts.Kind
 
@@ -238,10 +238,10 @@ func describing(base accounts.Kind, summary string, err error, check func(creds 
 	}}
 }
 
-// youTubeOptions returns options whose yt-dlp check is ytdlp, which also tells whether the YouTube
-// kind is ready to add a source. Their YouTube sources check as yt-dlp 2026.08.19. Their secrets
-// store fails the test that opens it. Without a yt-dlp check, the add and its sign-in find no
-// yt-dlp.
+// youTubeOptions returns options with the yt-dlp check passed in, which also decides whether the
+// YouTube kind is ready to add a source. Their YouTube sources check as yt-dlp 2026.08.19. Their
+// secrets store fails the test that opens it. Without a yt-dlp check, the add and its sign-in find
+// no yt-dlp.
 //
 // Parameters:
 //   - t: the test.

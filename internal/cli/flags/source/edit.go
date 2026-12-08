@@ -48,7 +48,7 @@ const (
 	urlFlag = "url"
 	// userFlag names the flag that changes the account name.
 	userFlag = "user"
-	// PasswordFlag names the flag that asks for a new password.
+	// PasswordFlag names the flag that prompts for a new password.
 	PasswordFlag = "password"
 	// QuickConnectFlag names the flag that signs in to Jellyfin with a Quick Connect code.
 	QuickConnectFlag = "quick-connect"

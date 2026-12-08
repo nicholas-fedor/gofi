@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// options holds what the scrobble commands reach the outside world through.
+// options holds the parts of the outside world the scrobble commands use.
 type options struct {
 	// secrets opens the credential store the user chose.
 	secrets func(ctx context.Context) (secrets.Store, error)
@@ -28,8 +28,8 @@ type options struct {
 	services scrobble.Services
 }
 
-// newOptions returns what the scrobble commands reach the secrets store, the terminal and the
-// services through.
+// newOptions returns what connects the scrobble commands to the secrets store, the terminal and
+// the services.
 //
 // Parameters:
 //   - cmd: the command, whose standard error takes the questions.

@@ -35,7 +35,7 @@ func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
 }
 
-// runTo runs gofi with --data-dir dataDir and args, writing its output to out.
+// runTo runs gofi with arguments on a data directory and writes its output to a writer.
 func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	t.Helper()
 
@@ -47,7 +47,7 @@ func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	return root.ExecuteContext(t.Context())
 }
 
-// mustRun runs gofi with --data-dir dataDir and args and returns its output.
+// mustRun runs gofi with arguments on a data directory and returns its output.
 func mustRun(t *testing.T, dataDir string, args ...string) string {
 	t.Helper()
 
@@ -91,7 +91,7 @@ func TestLibraryScanAndSearch(t *testing.T) {
 
 // TestLocalSearchReads covers local search reading without the instance lock. A fresh data
 // directory finds nothing and keeps no database. While gofi runs and holds the lock, the search
-// finds what the index holds.
+// finds what is in the index.
 func TestLocalSearchReads(t *testing.T) {
 	t.Parallel()
 
@@ -124,7 +124,7 @@ func TestLocalSearchOutdated(t *testing.T) {
 // TestLibraryErrors covers these failures:
 //   - argument validation.
 //   - a scan without folders.
-//   - an unopenable data directory.
+//   - a data directory that cannot be opened.
 //   - a search whose output cannot be written.
 func TestLibraryErrors(t *testing.T) {
 	t.Parallel()

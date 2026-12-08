@@ -23,15 +23,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// errTestWhileRunning is returned by source test for a SoundCloud source while gofi runs: the test
-// renews the sign-in, which spends the refresh token the running gofi holds.
+// errTestWhileRunning is returned by source test for a SoundCloud source while gofi runs. The test
+// renews the sign-in, which spends the refresh token the running gofi has.
 var errTestWhileRunning = errors.New("already running: a SoundCloud test renews its sign-in, so quit gofi first")
 
-// testSource opens the session source test needs and tests the source, logging in with its stored
-// credentials. For a source whose check writes nothing, the session is read-only, which works
-// alongside a running gofi. A source whose check renews its sign-in, as a SoundCloud source's
-// does, stores the new credential. So its session holds the instance lock, and the test is
-// refused while gofi runs, since the running gofi could spend the same credential.
+// testSource opens the session that "source test" needs and tests the source, logging in with its
+// stored credentials. For a source whose check writes nothing, the session is read-only, which
+// works alongside a running gofi. A source whose check renews its sign-in, as a SoundCloud
+// source's does, stores the new credential. Its session holds the instance lock for that write,
+// and the test is refused while gofi runs, since the running gofi could spend the same credential.
 //
 // Parameters:
 //   - cmd: the running command, whose context bounds the sessions and the calls and whose output
@@ -73,10 +73,10 @@ func testSource(
 
 // testAccount logs in to a source with its stored credentials through the accounts manager. A
 // check that renews a credential writes nothing, unless the kind's check spends the credential it
-// signs in with. A server of a kind that signs in by linking, such as Plex, whose sign-in is no
-// longer accepted names the commands that link it again. A source of a kind that signs in again
-// with --sign-in, such as YouTube or SoundCloud, that needs a new sign-in names the command that
-// signs it in again.
+// signs in with. When the sign-in of a server of a kind that signs in by linking, such as Plex, is
+// refused, the failure gives the commands that link it again. When a source of a kind that signs
+// in again with --sign-in, such as YouTube or SoundCloud, needs a new sign-in, the failure gives
+// the command that signs it in again.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -132,9 +132,9 @@ func tested(
 	return testedServer(out, acct, decl, found, err)
 }
 
-// testedServer reports the check of a server, by the software it runs. A server of a kind that
-// signs in by linking, such as Plex, whose sign-in is no longer accepted names the commands that
-// link it again.
+// testedServer reports the check of a server, by the software it runs. When the sign-in of a
+// server of a kind that signs in by linking, such as Plex, is refused, the failure gives the
+// commands that link it again.
 //
 // Parameters:
 //   - out: where the result is reported.
@@ -160,8 +160,8 @@ func testedServer(
 }
 
 // testedSignIn reports the check of a source of a kind that signs in again with --sign-in, such
-// as YouTube, whose yt-dlp runs, or SoundCloud, which renewed its sign-in. It names what the
-// check read of the account.
+// as YouTube, whose yt-dlp runs, or SoundCloud, which renewed its sign-in. The report includes
+// what the check read of the account.
 //
 // Parameters:
 //   - out: where the result is reported.
@@ -191,8 +191,8 @@ func testedSignIn(
 // signInAgainHint says how to sign a source in again once its sign-in is refused.
 //
 // A source whose test runs beside a running gofi signs in again on its card in gofi's Sources
-// view too. A source whose test renews its sign-in was tested with gofi quit, so the hint names
-// gofi source edit NAME --sign-in alone.
+// view too. A source whose test renews its sign-in was tested with gofi quit. Its hint gives
+// "gofi source edit NAME --sign-in" alone.
 //
 // Parameters:
 //   - acct: the source.

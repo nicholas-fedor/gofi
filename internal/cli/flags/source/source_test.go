@@ -12,7 +12,7 @@ import (
 )
 
 // TestBind covers each kind's add flags defaulting to empty and taking values, and a kind's flag
-// set holding only its own flags.
+// set having only its own flags.
 func TestBind(t *testing.T) {
 	t.Parallel()
 

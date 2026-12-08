@@ -28,7 +28,7 @@ const (
 	dataDirEnv = "GOFI_DATA_DIR"
 	// logLevelEnv sets the log level when --log-level is not given.
 	logLevelEnv = "GOFI_LOG_LEVEL"
-	// defaultLogLevel is the log level when neither the flag nor the variable is set.
+	// defaultLogLevel is the log level when both the flag and the variable are unset.
 	defaultLogLevel = "info"
 	// debugLogLevel is the log level --debug stands for.
 	debugLogLevel = "debug"
@@ -72,8 +72,8 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 	rf.dataDirFlag, rf.logLevelFlag = flags.Lookup(dataDirName), flags.Lookup(logLevelName)
 }
 
-// FromEnv takes GOFI_DATA_DIR and GOFI_LOG_LEVEL for the flags the command line did not give,
-// so a flag wins over the environment and the environment over the built-in default. A variable
+// FromEnv takes GOFI_DATA_DIR and GOFI_LOG_LEVEL for the flags the command line did not give. A
+// flag comes before the environment, and the environment before the built-in default. A variable
 // that is empty changes nothing. It runs once the command line is parsed and before the command
 // reads the flags.
 //
@@ -90,8 +90,8 @@ func (rf *Flags) FromEnv(getenv func(key string) string) {
 }
 
 // Level returns the lowest level written to the log file. A --log-level on the command line
-// wins. Otherwise --debug asks for the debug level, ahead of GOFI_LOG_LEVEL, as a flag comes
-// before the environment. Without either flag, it is GOFI_LOG_LEVEL, or info.
+// comes first. Otherwise --debug asks for the debug level, ahead of GOFI_LOG_LEVEL, as a flag
+// comes before the environment. Without either flag, it is GOFI_LOG_LEVEL, or info.
 //
 // Returns:
 //   - string: the log level, such as debug or info.

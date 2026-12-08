@@ -30,7 +30,7 @@ func TestOnState(t *testing.T) {
 	failed := playback.State{Queue: queued, Current: 1, Status: playback.StatusStopped, Err: errors.New("gone")}
 	ended := playback.State{Queue: queued, Status: playback.StatusStopped}
 
-	// tests lists the states in turn with whether the last one ends the session and how.
+	// tests lists the states in order, with whether the last one ends the session and how.
 	tests := []struct {
 		err    error
 		name   string
@@ -64,8 +64,8 @@ func TestOnState(t *testing.T) {
 	}
 }
 
-// TestPlayFilesWithoutFiles covers the refusal of a debug play session whose options name no
-// files.
+// TestPlayFilesWithoutFiles covers the refusal of a debug play session without files in its
+// options.
 func TestPlayFilesWithoutFiles(t *testing.T) {
 	t.Parallel()
 

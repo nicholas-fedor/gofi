@@ -27,7 +27,7 @@ var errNeedsYes = errors.New("clearing the history asks first: pass --yes when n
 //   - ctx: bounds the read, connecting and the write.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
-//   - ask: asks whether to clear the plays.
+//   - ask: confirms clearing the plays with the user.
 //
 // Returns:
 //   - error: the refusal of ask with no terminal, or the read, connect or write failure.

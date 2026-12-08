@@ -32,8 +32,8 @@ type Table struct {
 // columnGap is the space between two columns.
 const columnGap = 2
 
-// Line writes formatted text with every control character but newline and tab replaced. So text
-// from a tag, a station or a server cannot send the terminal escape sequences.
+// Line writes formatted text with every control character but newline and tab replaced, which
+// stops text from a tag, a station or a server from sending the terminal escape sequences.
 //
 // Parameters:
 //   - out: where the text goes.

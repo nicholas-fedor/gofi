@@ -52,7 +52,7 @@ func TestUnknownSource(t *testing.T) {
 }
 
 // TestTestSource covers source test's sessions. A SoundCloud test takes the instance lock, which
-// a running gofi holds. It runs once gofi is gone. Other sources test beside the running gofi.
+// is taken while gofi runs. It runs once gofi is gone. Other sources test beside the running gofi.
 func TestTestSource(t *testing.T) {
 	t.Parallel()
 
@@ -112,7 +112,7 @@ func TestTestYouTubeFails(t *testing.T) {
 }
 
 // TestTestedServerLinks covers the hint for a server whose sign-in is refused. A server of a kind
-// that declares the link method names the commands that link it again, whatever the kind's name.
+// that declares the link method gets the commands that link it again, whatever the kind's name.
 // A kind named plex that declares no link method gets no hint.
 func TestTestedServerLinks(t *testing.T) {
 	t.Parallel()

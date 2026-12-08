@@ -18,18 +18,18 @@ import (
 // errBadTarget is returned for --album or --artist with --station, and for an empty --station.
 var errBadTarget = errors.New("--album and --artist go with --current, and --station takes a name")
 
-// withFavorites runs fn with the favorites of a data directory. While gofi runs, they are the
-// running gofi's. Otherwise they are a session's of the command's own, whose current item is
+// withFavorites runs a command with the favorites of a data directory. While gofi runs, they are
+// the running gofi's. Otherwise they are a session's of the command's own, whose current item is
 // the saved queue's.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and fn.
+//   - ctx: bounds connecting, opening and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - fn: the command.
 //
 // Returns:
-//   - error: the failures of fn and of closing what it ran with, joined, or the connect or open
-//     failure.
+//   - error: the failures of the command and of closing what it ran with, joined, or the connect
+//     or open failure.
 func withFavorites(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, svc favorites.Service) error,
 ) error {

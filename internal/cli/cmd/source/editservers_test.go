@@ -19,7 +19,7 @@ import (
 
 // TestEditSubsonic covers editing a Subsonic server. A new address keeps the stored token. A new
 // password stores a new salted token and never the password. A rename keeps the source's ID and
-// key, so its queued songs stay its own.
+// key, and with them its queued songs.
 func TestEditSubsonic(t *testing.T) {
 	t.Parallel()
 

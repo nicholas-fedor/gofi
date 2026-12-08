@@ -19,8 +19,8 @@ import (
 func TestBind(t *testing.T) {
 	t.Parallel()
 
-	// tests lists environment values and arguments with the data directory, the --log-level
-	// value and the resolved log level they give.
+	// tests lists the values of the environment and the arguments, with the data directory, the
+	// --log-level value and the resolved log level they give.
 	tests := []struct {
 		// env holds the environment variables FromEnv reads.
 		env map[string]string
@@ -32,7 +32,7 @@ func TestBind(t *testing.T) {
 		wantDataDir string
 		// wantLogLevel is the --log-level value.
 		wantLogLevel string
-		// wantLevel is the log level Level resolves.
+		// wantLevel is the resolved log level.
 		wantLevel string
 		// wantDebug is the --debug value.
 		wantDebug bool

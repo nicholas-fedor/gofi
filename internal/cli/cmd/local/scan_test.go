@@ -187,7 +187,7 @@ var errNoFolders = refusal.New("no music folders, set local.paths with gofi conf
 func TestPrintResult(t *testing.T) {
 	t.Parallel()
 
-	// tests lists scan results and the summary lines written for each after 2ms.
+	// tests lists scan results and the summary lines written for each after two milliseconds.
 	tests := []struct {
 		name string
 		res  source.ScanResult

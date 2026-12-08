@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// options holds what the podcast commands reach the outside world through.
+// options holds the parts of the outside world the podcast commands use.
 type options struct {
 	// openSecrets opens the credential store the user chose, for a session the command holds.
 	openSecrets func(ctx context.Context, sess *session.Session) (secrets.Store, error)
@@ -31,25 +31,25 @@ type options struct {
 	warn io.Writer
 }
 
-// errSomeFailed is returned when some of the feeds a command fetched failed, after the command
+// errSomeFailed is returned when some fetches of a command's feeds failed, after the command
 // reported each.
 var errSomeFailed = errors.New("some feeds failed")
 
-// withPodcasts runs fn with the podcasts of a data directory. While gofi runs, they are the
-// running gofi's, which refuse a private feed since its address never crosses gofi's socket.
+// withPodcasts runs a command with the podcasts of a data directory. While gofi runs, they are
+// the running gofi's, which refuse a private feed since its address never crosses gofi's socket.
 // Otherwise they are those of a session of the command's own. That session's library keeps the
 // private feeds' addresses in the secrets store. It has moved there those the database still
 // holds. A move that fails is reported as a warning, and the command goes on.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and fn.
+//   - ctx: bounds connecting, opening and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - opts: opens the secrets store for a session of the command's own.
 //   - fn: the command.
 //
 // Returns:
-//   - error: the failures of fn and of closing what it ran with, joined, or the connect or open
-//     failure.
+//   - error: the failures of the command and of closing what it ran with, joined, or the connect
+//     or open failure.
 func withPodcasts(
 	ctx context.Context, dataDir string, opts *options, fn func(ctx context.Context, svc podcasts.Service) error,
 ) error {
@@ -97,10 +97,10 @@ func useSession(ctx context.Context, sess *session.Session, opts *options, lib *
 		"The private podcast feeds moved to the secrets store, but the database was not rewritten: %v\n", err)
 }
 
-// commandOptions returns the outside world the podcast commands use. The terminal asks for the
-// private feed's URL and the secrets file's passphrase, which share its input. The credential
-// store is the one the session's settings name. When the secrets file keeps the credentials, the
-// store opens asking for the passphrase on that terminal. The error stream takes the warnings.
+// commandOptions returns the outside world the podcast commands use. The private feed's URL and
+// the secrets file's passphrase are read from the same terminal input. The credential store is
+// the one the session's settings name. When the secrets file keeps the credentials, the store
+// opens asking for the passphrase on that terminal. The error stream takes the warnings.
 //
 // Parameters:
 //   - cmd: the running command, whose error stream shows questions and warnings.

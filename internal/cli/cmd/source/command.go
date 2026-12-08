@@ -153,7 +153,7 @@ func testCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 //
 // Parameters:
 //   - rootFlags: the root flags.
-//   - deps: the kinds, which the options carry.
+//   - deps: the kinds, which go into the options.
 //
 // Returns:
 //   - *cobra.Command: the command.

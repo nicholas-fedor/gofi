@@ -77,10 +77,10 @@ func assertNoSecrets(t *testing.T, text string) {
 
 // TestAddYouTubeGoogle covers adding a Google account. The client ID and secret are asked for.
 // The device step prints Google's page and the code as Google gives it, with how long it lasts.
-// Once approved, the secrets store keeps the client and the refresh token, and the result names
-// the channel. Nothing printed holds a secret, a token or the device code. The source test then
-// reads the credentials without changing them. A sign-in Google no longer accepts names the
-// commands that sign in again.
+// Once approved, the secrets store keeps the client and the refresh token, and the result shows
+// the channel. The secrets, the tokens and the device code are not printed. The source test then
+// reads the credentials without changing them. A sign-in that Google has stopped accepting fails,
+// and the failure gives the commands that sign in again.
 func TestAddYouTubeGoogle(t *testing.T) {
 	t.Parallel()
 
@@ -141,7 +141,7 @@ func TestAddYouTubeGoogle(t *testing.T) {
 
 // TestAddYouTubeBoth covers adding a source with a browser's cookies and a Google account
 // together. The account records the browser and profile as details. It keeps the client and
-// refresh token in the secrets store. The result names both.
+// refresh token in the secrets store. The result shows both.
 func TestAddYouTubeBoth(t *testing.T) {
 	t.Parallel()
 
@@ -170,7 +170,7 @@ func TestAddYouTubeBoth(t *testing.T) {
 }
 
 // TestAddYouTubeGoogleFails covers a Google sign-in that cannot finish:
-//   - a client of the Desktop type, which the message names the right type for.
+//   - a client of the Desktop type, whose message gives the right type.
 //   - a refusal.
 //   - a code that expires.
 //   - a wait that runs out.

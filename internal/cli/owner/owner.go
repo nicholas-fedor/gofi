@@ -17,7 +17,7 @@ import (
 // Reading returns the run function of a command that only reads.
 //
 // It opens a read-only session for the length of the command. The session takes no instance lock,
-// so the command works the same beside a running gofi.
+// which lets the command work the same beside a running gofi.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.

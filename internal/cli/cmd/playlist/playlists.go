@@ -14,18 +14,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// withPlaylists runs fn with the playlists of a data directory. While gofi runs, they are the
-// running gofi's. Otherwise they are a session's of the command's own, whose adds take from the
-// saved queue gofi resumes.
+// withPlaylists runs a command with the playlists of a data directory. While gofi runs, they are
+// the running gofi's. Otherwise they are a session's of the command's own, whose adds take from
+// the saved queue gofi resumes.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and fn.
+//   - ctx: bounds connecting, opening and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - fn: the command.
 //
 // Returns:
-//   - error: the failures of fn and of closing what it ran with, joined, or the connect or open
-//     failure.
+//   - error: the failures of the command and of closing what it ran with, joined, or the connect
+//     or open failure.
 func withPlaylists(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, svc playlists.Service) error,
 ) error {

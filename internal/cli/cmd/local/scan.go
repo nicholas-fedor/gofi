@@ -20,7 +20,7 @@ import (
 
 // progressPrinter prints how far a scan has come, at most once a second.
 //
-// It prints nothing in the first second, so a quick scan prints only its summary.
+// It prints nothing in the first second. A quick scan prints only its summary.
 type progressPrinter struct {
 	// next is the earliest time the next line prints.
 	next time.Time

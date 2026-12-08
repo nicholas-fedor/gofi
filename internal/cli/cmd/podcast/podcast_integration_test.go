@@ -42,7 +42,7 @@ const feed = `<?xml version="1.0"?>
     <itunes:duration>1:02:03</itunes:duration><enclosure url="%[1]s/1.mp3" type="audio/mpeg"/></item>
 </channel></rss>`
 
-// gofi runs the root command with args against a data directory.
+// gofi runs the root command with arguments against a data directory.
 //
 // Parameters:
 //   - t: the test.
@@ -67,7 +67,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
-// The private feeds the tests give.
+// The values that the tests of private feeds use.
 const (
 	// privateToken is the token of the private feed addresses.
 	privateToken = "tok-6a2f0e9b14"
@@ -76,7 +76,7 @@ const (
 )
 
 // newHost starts a fake podcast host whose feed is at /feed.xml, sent with an entity tag so a
-// refresh asks for it only when it changed. The test closes it.
+// refresh downloads it only when it changed. The test closes it.
 //
 // Parameters:
 //   - t: the test.
@@ -191,10 +191,10 @@ func TestPodcastCommands(t *testing.T) {
 }
 
 // TestPodcastCommandsWhileRunning covers the podcast commands while gofi runs. Adding,
-// refreshing and removing go through the running gofi, which fetches the feed into its own
-// database. The episodes list reads alongside it. Playing replaces its queue with the episode and
-// resumes it where it stopped. The name play takes is every word given, as the other commands
-// take theirs. The --episode flag names the episode.
+// refreshing and removing go through the running gofi, which fetches the feed and stores it in
+// its own database. The episodes list reads alongside it. Playing replaces its queue with the
+// episode and resumes it where it stopped. The name play takes is every word given, as the other
+// commands take theirs. The --episode flag takes the episode's number.
 func TestPodcastCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 

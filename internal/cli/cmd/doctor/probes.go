@@ -37,14 +37,14 @@ func openAudio(ctx context.Context, opts output.Options, src output.FrameSource)
 	return out, nil
 }
 
-// askRunning returns how the doctor asks the gofi that runs on a data directory for its audio
-// output and ffmpeg checks, through [session.Running].
+// askRunning returns how the doctor requests the audio output and ffmpeg checks of the gofi that
+// runs on a data directory, through [session.Running].
 //
 // Parameters:
 //   - dataDir: the data directory override, or "" for the default.
 //
 // Returns:
-//   - doctor.RunningProbe: the ask, which returns [ipc.ErrNotRunning] when no gofi runs.
+//   - doctor.RunningProbe: the request, which returns [ipc.ErrNotRunning] when no gofi runs.
 func askRunning(dataDir string) doctor.RunningProbe {
 	return func(ctx context.Context) ([]doctor.Check, error) {
 		var checks []doctor.Check

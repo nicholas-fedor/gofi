@@ -37,7 +37,7 @@ func service(t *testing.T, opts *options, name string) scrobble.Service {
 }
 
 // TestLoginListenBrainz covers linking ListenBrainz. The token is asked for, checked and stored.
-// The status names the account, and nothing printed holds the token.
+// The status shows the account, and the token is not printed.
 func TestLoginListenBrainz(t *testing.T) {
 	t.Parallel()
 
@@ -61,8 +61,8 @@ func TestLoginListenBrainz(t *testing.T) {
 }
 
 // TestLoginListenBrainzRefused covers a token ListenBrainz refuses, an empty answer, a closed
-// terminal and a secrets store that is down. None of them links anything. The store is opened
-// before anything is asked.
+// terminal and a secrets store that is down. Each leaves ListenBrainz unlinked. The store is
+// opened before anything is asked.
 func TestLoginListenBrainzRefused(t *testing.T) {
 	t.Parallel()
 
@@ -94,7 +94,7 @@ func TestLoginListenBrainzRefused(t *testing.T) {
 
 // TestLoginLastfm covers linking Last.fm. The API key and the shared secret are asked for, and
 // the authorization page is printed. The login waits for the user to allow gofi, then the session
-// key is stored. Neither the secret nor the session key is printed.
+// key is stored. The secret and the session key are never printed.
 func TestLoginLastfm(t *testing.T) {
 	t.Parallel()
 
@@ -125,7 +125,7 @@ func TestLoginLastfm(t *testing.T) {
 //   - a user who does not allow gofi before the wait ends.
 //   - a missing answer.
 //
-// None of them stores anything.
+// Each leaves the secrets store empty.
 func TestLoginLastfmRefused(t *testing.T) {
 	t.Parallel()
 

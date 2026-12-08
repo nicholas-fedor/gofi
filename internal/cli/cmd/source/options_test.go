@@ -19,7 +19,7 @@ import (
 // errNoAnswer is what the test asker returns when it runs out of answers.
 var errNoAnswer = errors.New("no answer")
 
-// answers returns an asker that gives each answer in turn.
+// answers returns an asker that gives the answers in order.
 //
 // Parameters:
 //   - replies: the answers.

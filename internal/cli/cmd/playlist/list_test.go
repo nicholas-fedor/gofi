@@ -44,7 +44,8 @@ func TestList(t *testing.T) {
 }
 
 // TestListSort covers the playlists in each order gofi lists its own in: the default, the most
-// recently created first, and by name. A name no order has is refused before anything is written.
+// recently created first, and by name. A name that is not an order's is refused before anything
+// is written.
 func TestListSort(t *testing.T) {
 	t.Parallel()
 

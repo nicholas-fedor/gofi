@@ -20,8 +20,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestNewCommand covers the command wiring. Running the command opens the audio device, so the
-// test only checks the definition and the argument validation that runs before it.
+// TestNewCommand covers the command wiring. The test only checks the definition and the argument
+// validation that runs before the command, because running the command opens the audio device.
 func TestNewCommand(t *testing.T) {
 	t.Parallel()
 

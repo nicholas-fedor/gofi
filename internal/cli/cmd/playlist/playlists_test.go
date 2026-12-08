@@ -117,7 +117,7 @@ func readOnly(t *testing.T, data string) *session.Session {
 
 // TestEditAlone covers the changes without a running gofi, each reported:
 //   - creating.
-//   - adding the saved queue's current item and every item it holds, with the station left out.
+//   - adding the saved queue's current item and every item in the queue, with the station left out.
 //   - removing a position named twice, which removes one entry.
 //   - moving and renaming.
 //

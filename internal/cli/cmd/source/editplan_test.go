@@ -22,8 +22,8 @@ import (
 //   - --google on a source that uses its Google account, which does nothing, and --sign-in,
 //     which signs in again with the kept client.
 //   - the Google account off and no account, which keep its client and refresh token. Then
-//     --google turns the kept sign-in on again with no device step. None of these opens the
-//     store.
+//     --google turns the kept sign-in on again with no device step. These run without opening
+//     the store.
 //   - --forget-google, alone and with no account, which deletes them. After that --google signs
 //     in again.
 //

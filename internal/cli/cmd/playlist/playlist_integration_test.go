@@ -29,7 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// gofi runs the root command with args against a data directory, with no terminal on its
+// gofi runs the root command with arguments against a data directory, with no terminal on its
 // input.
 //
 // Parameters:
@@ -189,7 +189,7 @@ func TestPlaylistCommandsRunning(t *testing.T) {
 	}).Once()
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, nil).Once()
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
-	// The play queues the entry naming the playlist as where it came from. The playlist is the first
+	// The play queues the entry with the playlist as where it came from. The playlist is the first
 	// gofi made.
 	queued := items[1]
 	queued.From = playlists.Origin(1)

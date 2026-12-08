@@ -30,7 +30,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// gofi runs the root command with args against a data directory, with no terminal on its
+// gofi runs the root command with arguments against a data directory, with no terminal on its
 // input.
 //
 // Parameters:

@@ -16,17 +16,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// withStations runs fn with the stations of a data directory: the running gofi's while one
-// runs, or a session's of the command's own otherwise.
+// withStations runs a command with the stations of a data directory. While gofi runs, they are
+// the running gofi's. Otherwise they are a session's of the command's own.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and fn.
+//   - ctx: bounds connecting, opening and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - fn: the command.
 //
 // Returns:
-//   - error: the failures of fn and of closing what it ran with, joined, or the connect or open
-//     failure.
+//   - error: the failures of the command and of closing what it ran with, joined, or the connect
+//     or open failure.
 func withStations(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, svc stations.Service) error,
 ) error {

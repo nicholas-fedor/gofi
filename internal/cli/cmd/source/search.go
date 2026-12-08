@@ -29,9 +29,9 @@ var errNotOnOff = errors.New("the value is on or off")
 
 // setSearch puts a source in search of every source, or leaves it out. The name local, in any
 // case, means the music folders. Any other name is a source the user added. While gofi runs, the
-// running gofi makes the change. Its search then asks the new members at once. Otherwise the
-// command changes the database under the instance lock. Nothing reaches a server or the secrets
-// store.
+// running gofi makes the change. Its search then queries the new members at once. Otherwise the
+// command changes the database under the instance lock. The change does not connect to a server
+// or open the secrets store.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and the change.

@@ -26,12 +26,12 @@ import (
 type Deps struct {
 	// Kinds are the kinds the commands sign in with, by kind, such as [accounts.KindSubsonic].
 	Kinds map[string]accounts.Kind
-	// Ytdlp looks for yt-dlp on the PATH and asks it for its version, which source add youtube
+	// Ytdlp looks for yt-dlp on the PATH and reads its version, which "source add youtube"
 	// reports.
 	Ytdlp func(ctx context.Context) (string, error)
 }
 
-// options holds what the source commands reach the outside world through.
+// options holds the parts of the outside world the source commands use.
 type options struct {
 	// Secrets opens the credential store the user chose.
 	Secrets func(ctx context.Context) (secrets.Store, error)
@@ -41,7 +41,7 @@ type options struct {
 	HTTP *http.Client
 	// Kinds are the kinds the commands sign in with, by kind.
 	Kinds map[string]accounts.Kind
-	// Ytdlp looks for yt-dlp on the PATH and asks it for its version, as [Deps] gives it.
+	// Ytdlp looks for yt-dlp on the PATH and reads its version, as [Deps] gives it.
 	Ytdlp func(ctx context.Context) (string, error)
 	// Wait is how long a sign-in may take, or 0 for as long as each of its prompts allows.
 	Wait time.Duration
