@@ -15,8 +15,6 @@ import (
 // TestSealReleasesDerivation covers the memory a key derivation takes, 32 MiB at the work factor
 // of 15 used here: sealing and unsealing each leave it collected, a wrong passphrase included. The
 // test reads the heap of the whole process, so it runs apart from the parallel tests.
-//
-
 func TestSealReleasesDerivation(t *testing.T) {
 	const (
 		// workFactor makes each derivation take 32 MiB.
