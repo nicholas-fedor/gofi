@@ -47,7 +47,7 @@ type SettingsDeps struct {
 // Parameters:
 //   - deps: what the views are built over.
 //   - rts: the runtimes the views run over.
-//   - now: the Now playing view, which names the audio output the Playback section shows.
+//   - now: the Now playing view, which gives the audio output the Playback section shows.
 //   - sources: the Sources view, whose sources, music folders and activity the sections read.
 //
 // Returns:

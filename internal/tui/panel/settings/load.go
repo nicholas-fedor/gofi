@@ -37,8 +37,7 @@ type writtenMsg struct {
 	value settings.Value
 }
 
-// Noted logs the failure a message of the Settings view carries, whether the view still shows or
-// not.
+// Noted logs the failure in a message of the Settings view, whether the view still shows or not.
 //
 // The caller then hands the message to the view while it shows.
 //
@@ -62,7 +61,7 @@ func Noted(msg tea.Msg, log *zerolog.Logger) bool {
 	case scrobbling.LinksMsg:
 		err, what = msg.Err, "could not read the scrobble links"
 	case desktop.CheckMsg, desktop.TerminalsMsg:
-		// The check and the terminals carry no failure of their own.
+		// The messages of the check and the terminals have no failure of their own.
 	default:
 		return false
 	}
@@ -80,7 +79,7 @@ func Noted(msg tea.Msg, log *zerolog.Logger) bool {
 // the desktop check. A change of the links made elsewhere reads them again. Update also takes text
 // pasted while a text setting is edited in its field. It takes each playback snapshot, whose audio
 // output the Output row names once an output reports one. A failed read keeps what the view shows.
-// A failed change reads the settings again, so the view shows what they hold.
+// After a failed change, Update reads the settings again and the view shows what is stored.
 //
 // Parameters:
 //   - msg: the message.
@@ -139,7 +138,7 @@ func (s *State) Values() settings.Values {
 }
 
 // Open reads the settings the sections show, outside the update loop, as the view opens and again
-// once a change made outside it lands. A view without a lister shows the defaults.
+// after a change made outside it. A view without a lister shows the defaults.
 //
 // Returns:
 //   - tea.Cmd: the read, which delivers the settings read, or nil.
@@ -162,8 +161,8 @@ func (s *State) Open() tea.Cmd {
 // Write stores a setting the view changed and shows the new text at once.
 //
 // The writes of one setting go to the store one at a time. A change made while one is in flight
-// waits for it, in place of any change that waited before it. So the store ends on the last change.
-// A view without a store changes the setting it shows alone.
+// waits for it, in place of any change that waited before it. The last change made is then the
+// last one written. A view without a store changes the setting it shows alone.
 //
 // Parameters:
 //   - key: the setting.
@@ -193,7 +192,7 @@ func (s *State) Write(key string, args ...string) tea.Cmd {
 }
 
 // landValues takes in the settings as they were read. A failed read keeps the values the view
-// shows. So does a setting with a write in flight, which shows the change it writes.
+// shows. A setting with a write in flight keeps its value too, which is the change it writes.
 //
 // Parameters:
 //   - msg: the settings.
@@ -211,7 +210,7 @@ func (s *State) landValues(msg *readMsg) {
 
 // landWritten takes in the outcome of a write. The change that waited for it goes to the store
 // next. With none waiting, the view shows the setting as it was stored, when the store said.
-// After a failed write, it reads what the settings hold instead.
+// After a failed write, it reads the stored settings instead.
 //
 // Parameters:
 //   - msg: the outcome.

@@ -165,7 +165,8 @@ func (s *State) YouTubeLogin(key string) (youtubelogin.Login, bool) {
 	return s.details.logins[key], s.details.googles[key]
 }
 
-// focusedSource returns the source of the focused card, keeping the cursor on the list.
+// focusedSource returns the source of the focused card. It first moves a cursor that is past the
+// list back onto it.
 //
 // Returns:
 //   - sourcecard.Source: the source.

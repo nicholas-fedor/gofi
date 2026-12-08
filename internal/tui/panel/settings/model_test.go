@@ -66,7 +66,7 @@ const (
 	settingsPanelHeight = 29
 )
 
-// errFake is a failure the tests hand the fakes.
+// errFake is a failure the tests give the fakes.
 var errFake = errors.New("fake failure")
 
 // TestMain points the home and XDG directories at a temporary directory, since the tests that run
@@ -148,8 +148,8 @@ func newSectionRig(t *testing.T, board string) *sectionRig {
 	return rig
 }
 
-// press sends keys to the view in turn and runs what each starts. It lands the writes and reads
-// back in the view and returns every other message the keys led to.
+// press sends keys to the view one after another and runs what each starts. It gives the view the
+// outcomes of the writes and reads, and returns every other message the keys led to.
 func (r *sectionRig) press(t *testing.T, keys ...string) []tea.Msg {
 	t.Helper()
 
@@ -163,8 +163,8 @@ func (r *sectionRig) press(t *testing.T, keys ...string) []tea.Msg {
 	return others
 }
 
-// land runs a command and lands its writes and reads in the view. It returns every other message
-// the command led to.
+// land runs a command and gives the view the outcomes of its writes and reads. It returns every
+// other message the command led to.
 func (r *sectionRig) land(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 
@@ -223,7 +223,7 @@ func TestSettingsRows(t *testing.T) {
 }
 
 // TestSettingsSectionList covers the section list. Esc in a section goes back to it. The list
-// keys show the section under its cursor, which names the breadcrumb. Left does nothing. Right
+// keys show the section under its cursor, whose name is the breadcrumb. Left does nothing. Right
 // and enter open the section's controls, the Appearance section on its theme list. Esc there is
 // left to the parent, which closes the view.
 func TestSettingsSectionList(t *testing.T) {

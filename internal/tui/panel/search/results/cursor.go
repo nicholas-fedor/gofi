@@ -8,7 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 )
 
-// RowKey identifies one result row, so the cursor stays on the same match when answers
+// RowKey identifies one result row. The cursor is one, which selects the same match after answers
 // arrive and the rows move.
 type RowKey struct {
 	// Key is the Key of the source the match comes from, or "" for the first row.
@@ -181,7 +181,7 @@ func (l *List) firstRow(lines []resultLine) int {
 }
 
 // frame returns the lines of the results for a panel rows lines tall, and the line the cursor
-// is on. When every source is searched, the lines are cut to fit, so the cursor only reaches
+// is on. When every source is searched, the lines are cut to fit, which limits the cursor to
 // rows that show. When one source is searched, every line is returned and the view scrolls.
 //
 // Parameters:
@@ -214,8 +214,8 @@ func (l *List) heldBack(line *resultLine) bool {
 
 // locate returns the index of the cursor's line among lines. A cursor whose row no longer shows
 // falls back to the nearest earlier row of the same kind. Failing that, it falls back to the
-// group's first row, and then to the first row of all that plays in full. So the cursor never
-// starts on a track that does not play in full while another row shows.
+// group's first row, and then to the first row of all that plays in full. That last choice
+// starts the cursor on a row that plays in full whenever one shows.
 //
 // Parameters:
 //   - lines: the lines of the results.

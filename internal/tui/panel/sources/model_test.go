@@ -27,7 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// fakeLineup is a lineup that holds the sources in memory and counts them from maps. It records
+// fakeLineup is a lineup that lists the sources from memory and counts them from maps. It records
 // the outcomes reported for them.
 type fakeLineup struct {
 	// reported holds the outcome last reported for each source, by key.
@@ -50,7 +50,7 @@ const (
 	boardServerName = "Navidrome"
 )
 
-// The fake stands in for the lineup.
+// fakeLineup implements [Lineup].
 var _ Lineup = (*fakeLineup)(nil)
 
 // Albums returns the albums counted for the source with key.
@@ -86,7 +86,7 @@ func (f *fakeLineup) Drop(key string) bool {
 	return true
 }
 
-// MarkInSearch records whether a search asks the source with key.
+// MarkInSearch records whether a search includes the source with a key.
 //
 // Parameters:
 //   - key: the key of the source.
@@ -152,7 +152,8 @@ func (f *fakeLineup) Add(src *source.Connection) {
 	f.list = append(f.list, sourcecard.Source{Key: src.Key, Name: src.Name, Kind: src.Kind, Label: src.Label})
 }
 
-// Replace renames the source with src's key, and reports whether it is the active one.
+// Replace gives the source with a connection's key that connection's name, and reports whether it
+// is the active one.
 //
 // Parameters:
 //   - src: the source.
@@ -249,7 +250,7 @@ func testState(t *testing.T, list []sourcecard.Source) *State {
 	return newViewOf(t, newFakeLineup(list), accountstest.NewSourceAdmin(), &log)
 }
 
-// boardList returns the sources the Sources board lists: the local files, Jellyfin and
+// boardList returns the sources that the Sources board lists: the local files, Jellyfin and
 // Navidrome connected and in search, and Plex out of search with its credentials missing.
 // Jellyfin and Navidrome answer their tests through server.
 func boardList(server *accountstest.TestedServer) []sourcecard.Source {
@@ -332,8 +333,8 @@ func TestTab(t *testing.T) {
 	}, Tab())
 }
 
-// TestFollow covers follow moving the cursor to a source's card, and leaving it for a key the
-// sources do not hold. An ask to focus a source's card follows it too.
+// TestFollow covers follow moving the cursor to a source's card, and leaving it for a key no
+// source has. An ask to focus a source's card follows it too.
 func TestFollow(t *testing.T) {
 	t.Parallel()
 

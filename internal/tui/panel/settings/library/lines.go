@@ -38,9 +38,9 @@ const (
 	pollCopy = "Check every"
 	// pollHintCopy starts the line below the checks, before their range.
 	pollHintCopy = "Folders gofi cannot watch, such as shares, "
-	// includeCopy labels whether a search asks the music folders.
+	// includeCopy labels whether a search includes the music folders.
 	includeCopy = "Include in search"
-	// includeHintCopy follows whether a search asks the music folders.
+	// includeHintCopy follows whether a search includes the music folders.
 	includeHintCopy = "A search of every source asks the music folders."
 	// folderStatusInset is where a folder's status starts in the pane.
 	folderStatusInset = 35
@@ -116,7 +116,7 @@ func (s *State) folderStatus(folder string) string {
 //
 // The music folders come first, each with how it is kept current, and the cursor's row has a Remove
 // button. Then come the watch, the checks of the folders gofi cannot watch, and whether a search
-// asks the folders.
+// includes the folders.
 //
 // Parameters:
 //   - title: the section's title.

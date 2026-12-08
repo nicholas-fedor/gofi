@@ -35,8 +35,8 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// listLineup is a lineup that holds the sources in memory and counts nothing. It takes in a change
-// of a source's search, which the Sources section makes through the Sources view.
+// listLineup is a lineup that lists the sources from memory and counts nothing. It takes in a
+// change of a source's search, which the Sources section makes through the Sources view.
 type listLineup struct {
 	// list holds the sources, in display order.
 	list []sourcecard.Source
@@ -48,7 +48,7 @@ type fakeReports struct {
 	report scrobble.Report
 }
 
-// The fakes stand in for the lineup and the scrobbler.
+// The fakes implement [sourcesview.Lineup] and [scrobbling.Reporter].
 var (
 	_ sourcesview.Lineup  = (*listLineup)(nil)
 	_ scrobbling.Reporter = (*fakeReports)(nil)
@@ -71,7 +71,7 @@ func (*listLineup) Connection(string) (source.Connection, bool) { return source.
 // Drop removes nothing.
 func (*listLineup) Drop(string) bool { return false }
 
-// MarkInSearch records whether a search of every source asks the source with key.
+// MarkInSearch records whether a search of every source includes the source with a key.
 func (l *listLineup) MarkInSearch(key string, on bool) {
 	for i := range l.list {
 		if l.list[i].Key == key {
@@ -138,13 +138,13 @@ func settingsBoardState(t *testing.T, board string, changes ...func(deps *Deps))
 	return state
 }
 
-// boardLive gives a view's deps what the settings section boards show that the rest of the TUI
-// keeps.
+// boardLive gives a view's dependencies what the settings section boards show that the rest of the
+// TUI keeps.
 //
 // The sources are those of the Sources board, with Jellyfin not checked yet. The music folders are
 // kept current as the Library board says. ListenBrainz is linked as nick and Last.fm is not, except
 // on the board that links ListenBrainz. The scrobbler has reported nothing, and the output is a
-// device that names no backend. gofi's directories are under the home directory, and the log level
+// device with an empty backend. gofi's directories are under the home directory, and the log level
 // is info.
 func boardLive(t *testing.T, deps *Deps, board string) {
 	t.Helper()
@@ -176,7 +176,7 @@ func boardLive(t *testing.T, deps *Deps, board string) {
 		settingstest.BoardLogLevel
 }
 
-// boardSources returns the sources the Sources board lists, as the Settings view's Sources
+// boardSources returns the sources that the Sources board lists, as the Settings view's Sources
 // section shows them. The local files and Navidrome are connected and in search. Jellyfin is in
 // search and not checked yet. Plex is out of search with its credentials missing.
 func boardSources() []sourcecard.Source {
@@ -228,9 +228,9 @@ func labelOf(lines []pane.Line, label string) pane.Line {
 }
 
 // TestDesktopLinesPerPlatform covers the Desktop section on the other systems. macOS keeps what q
-// does and the reopen. The cursor moves between them and clicks reach them. A cursor kept from
+// does and the reopen. The cursor moves between them and they take clicks. A cursor kept from
 // Linux's longer list is clamped to them. Windows reads that it has none and takes every key
-// without a row to act on. It reads neither the desktop nor the terminals.
+// without a row to act on. It does not read the desktop or the terminals.
 func TestDesktopLinesPerPlatform(t *testing.T) {
 	t.Parallel()
 
@@ -270,10 +270,10 @@ func TestDesktopLinesPerPlatform(t *testing.T) {
 	assert.True(t, ok)
 }
 
-// TestSourcesLines covers the Sources section. The button asks the caller for the Sources view.
-// Each source shows its kind and its status as its card shows it, the local files' scan among
-// them. Each also shows whether it is in search, which a flip changes through the Sources view's
-// admin.
+// TestSourcesLines covers the Sources section. The button requests the Sources view from the
+// caller. Each source shows its kind and its status as its card shows it, the local files' scan
+// among them. Each also shows whether it is in search, which a flip changes through the Sources
+// view's admin.
 func TestSourcesLines(t *testing.T) {
 	t.Parallel()
 

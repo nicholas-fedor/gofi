@@ -65,7 +65,8 @@ func New(deps *Deps) *Tabs {
 //   - the tracks in the Tracks view.
 //   - the playlists in the Playlists view and a playlist's detail.
 //
-// The views that list no one kind count albums, such as the Queue, Radio and Sources views.
+// The sidebar counts albums for the views that list no one kind, such as the Queue, Radio and
+// Sources views.
 //
 // Returns:
 //   - sourcelist.CountKind: what to count.
@@ -195,7 +196,7 @@ func (t *Tabs) PartsAll(msg tea.Msg) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// PartsMsg offers a message to each view in turn, until one takes it.
+// PartsMsg offers a message to one view after another, until one takes it.
 //
 // Parameters:
 //   - msg: the message.

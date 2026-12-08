@@ -47,7 +47,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// The sources the Sources view lists in these tests.
+// The sources that the Sources view lists in these tests.
 const (
 	// localName is the name of the local files.
 	localName = "Local"
@@ -67,7 +67,7 @@ const (
 var errUnreachable = errors.New("connection refused")
 
 // TestCardSources covers the sources as the Sources view's cards know them: each source's
-// details and status, and the local files marked as such.
+// details and status, and the local files marked as local.
 func TestCardSources(t *testing.T) {
 	t.Parallel()
 
@@ -100,8 +100,8 @@ func TestCardSources(t *testing.T) {
 
 // TestSourcesSourceSet covers the lineup the Sources view counts from and changes.
 //
-// The lineup holds the albums a listing counted. It holds the playlists of a source that keeps
-// playlists alone. It puts a source in search and removes it. The outcome of a test sets a
+// The lineup returns the albums a listing counted. It returns the playlists of a source that
+// keeps playlists alone. It puts a source in search and removes it. The outcome of a test sets a
 // source's status.
 func TestSourcesSourceSet(t *testing.T) {
 	t.Parallel()
@@ -235,7 +235,7 @@ func TestSourcesReadAgain(t *testing.T) {
 
 // TestSourcesTestBuiltServer covers t on a server built as at startup.
 //
-// The test asks the server itself, once. Its answer sets the status.
+// The test sends the server itself one request. Its answer sets the status.
 func TestSourcesTestBuiltServer(t *testing.T) {
 	t.Parallel()
 
@@ -266,7 +266,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 				acct := accounts.Account{ID: 3, Name: boardServerName, Kind: accounts.KindSubsonic, InSearch: true}
 				conn := accountstest.Served(t, &acct, server, nil)
 
-				// The local files come first, so the albums the TUI opens on are theirs.
+				// The local files come first, which makes the albums the TUI opens on theirs.
 				srcs := []source.Connection{flowSources()[0], conn}
 				r := newSourcesRig(t, srcs, accountstest.NewSourceAdmin(), nil)
 				r.Press(panelview.TabSources.Key())
@@ -518,7 +518,7 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 	})
 }
 
-// boardLineup returns the sources the Sources board lists.
+// boardLineup returns the sources that the Sources board lists.
 //
 // The local files, Jellyfin and Navidrome are connected and in search. Plex is out of search with
 // its credentials missing. Jellyfin and Navidrome answer their tests through server. The local
@@ -617,7 +617,7 @@ func flowSources() []source.Connection {
 	}
 }
 
-// sourceOf returns the source with key, failing the test when srcs holds none.
+// sourceOf returns the source with a key, and fails the test when the sources have none.
 //
 // Parameters:
 //   - t: the test.
@@ -640,8 +640,8 @@ func sourceOf(t *testing.T, srcs []source.Connection, key string) source.Connect
 	return source.Connection{}
 }
 
-// newSourcesRig builds the TUI at 120x36 over srcs, which the Sources view changes through admin
-// and whose add, sign-in and Edit dialogs go to accts.
+// newSourcesRig builds the TUI at 120x36 over a list of sources. The Sources view changes them
+// through its accounts, and their add, sign-in and Edit dialogs go to the dialogs' accounts.
 //
 // It is called inside a synctest bubble.
 //
@@ -672,8 +672,8 @@ func newSourcesRig(
 	return r
 }
 
-// newMouseRig builds the TUI at 120x36 over srcs as newSourcesRig does, then plays the design
-// state.
+// newMouseRig builds the TUI at 120x36 over a list of sources as newSourcesRig does, then plays
+// the design state.
 //
 // It is called inside a synctest bubble.
 //
@@ -711,7 +711,7 @@ func clickCard(t *testing.T, r *rig.Rig, name string) {
 	require.Equal(t, []string{name}, focusedCards(t, r))
 }
 
-// showsSources reports whether the header's breadcrumb names the Sources view as the open view.
+// showsSources reports whether the header's breadcrumb shows the Sources view as the open view.
 //
 // Parameters:
 //   - r: the rig.
@@ -835,8 +835,8 @@ func serverBadge(kind string, status source.Status) string {
 	}
 }
 
-// assertSignIn checks that msg asks for the sign-in to the source with key again, with the
-// source's account.
+// assertSignIn checks that a message requests the sign-in to the source with a key again, with
+// the source's account.
 //
 // Parameters:
 //   - t: the test.

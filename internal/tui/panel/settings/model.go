@@ -76,7 +76,7 @@ type Deps struct {
 	Apply func(name, mode string)
 	// Dirs are gofi's directories.
 	Dirs dirs.Dirs
-	// Kept is the pick the settings hold when the view opens.
+	// Kept is the pick stored in the settings when the view opens.
 	Kept theme.Pick
 	// LogLevel is the level gofi logs at, such as info.
 	LogLevel string
@@ -159,13 +159,13 @@ type State struct {
 	store settings.Setter
 	// lister reads the settings the sections show, or is nil.
 	lister Lister
-	// stops holds each section's cursor, as its place among the lines the cursor stops on.
+	// stops is each section's cursor, as its place among the lines the cursor stops on.
 	stops [sectionCount]int
 	// button is the button in focus on the cursor's line, among several.
 	button int
 	// section is the section the list's cursor is on, which shows at the right.
 	section section
-	// listFocus reports whether the section list has focus, rather than the section's controls.
+	// listFocus reports whether the section list has focus. Otherwise the section's controls do.
 	listFocus bool
 }
 
@@ -241,7 +241,7 @@ func New(rt *view.Runtime, deps *Deps) *State {
 	return state
 }
 
-// Appearance returns the Appearance section, which the caller hands the themes imported, saved
+// Appearance returns the Appearance section, which the caller gives the themes imported, saved
 // and read elsewhere, and the terminal's appearance as it changes.
 //
 // Returns:
@@ -278,8 +278,8 @@ func (s *State) Focused() (view.Row, bool) {
 	return view.Row{}, false
 }
 
-// Help returns a group with no entries, so the help overlay lists only the global groups over
-// the view.
+// Help returns a group with no entries, which leaves the help overlay only the global groups to
+// list over the view.
 //
 // Returns:
 //   - keymap.Group: the empty group.

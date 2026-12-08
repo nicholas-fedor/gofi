@@ -17,14 +17,15 @@ import (
 )
 
 // ToggleSearch puts the source with key in search or leaves it out, unless a change of it is in
-// flight. The Sources view's i and the Settings view's Sources section toggle a source this way.
+// flight. The Sources view's "i" key and the Settings view's Sources section toggle a source this
+// way.
 //
 // Parameters:
 //   - key: the source's key.
 //
 // Returns:
 //   - tea.Cmd: the command that records the change and delivers a [view.SourceSearchMsg], or nil
-//     for a source the sources do not hold.
+//     when no source has the key.
 func (s *State) ToggleSearch(key string) tea.Cmd {
 	src, ok := s.byKey(key)
 	if !ok {
@@ -123,8 +124,8 @@ func (s *State) landSearch(msg *view.SourceSearchMsg) tea.Cmd {
 
 // landTest takes in the outcome of testing a source and sets its status, as any other call to
 // the source does. It keeps what a SoundCloud source's test read of its account for its card.
-// The report counts in the current generation, because a test belongs to no listing. So a
-// source switch while it ran does not make it stale.
+// The report counts in the current generation, because a test belongs to no listing. A source
+// switch while the test ran does not make the report stale.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -224,7 +225,7 @@ func (s *State) signIn(key string) tea.Cmd {
 //   - the local files.
 //   - a source already being tested, which is not tested twice.
 //   - a source with neither a server to check nor a reason.
-//   - a source the sources do not hold.
+//   - a key that no source has.
 //
 // Parameters:
 //   - key: the source's key.

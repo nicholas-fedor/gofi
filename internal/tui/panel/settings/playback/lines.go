@@ -80,7 +80,7 @@ func (s *State) Lines(title string) []pane.Line {
 
 // rateMenu returns the Sample rate menu, with Auto and then each rate the setting offers.
 //
-// The cursor is on the one the setting holds.
+// The cursor is on the setting's value.
 //
 // Returns:
 //   - *pane.PickerMenu: the menu.
@@ -112,7 +112,7 @@ func (s *State) rateMenu() *pane.PickerMenu {
 
 // ratePickerValue returns the Sample rate row's picker, as wide as the rate it shows.
 //
-// The picker carries its menu while open.
+// The picker has its menu while open.
 //
 // Parameters:
 //   - values: the settings.

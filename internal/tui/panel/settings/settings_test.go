@@ -66,7 +66,7 @@ const (
 	helpTitle = "Keyboard shortcuts"
 )
 
-// Fake failures of what the TUI reaches.
+// Fake failures of what the TUI calls.
 var (
 	// errDiskFull is a write failure of the fake theme keeper.
 	errDiskFull = errors.New("no space left on device")
@@ -197,7 +197,7 @@ func paints(t *testing.T, r *rig.Rig, id string) bool {
 		corner == designtest.SGR(pal.Style(theme.Border, theme.Background, false))
 }
 
-// cursorTheme returns the name of the theme the theme list's cursor is on.
+// cursorTheme returns the name of the theme under the cursor of the theme list.
 //
 // The Settings view previews the theme under its cursor. The cursor's row is then the one row whose
 // name shows bold on the cursor's fill in that theme's own colors. The theme list draws it so with
@@ -272,8 +272,8 @@ func delivered(cmd tea.Cmd) []tea.Msg {
 	return msgs
 }
 
-// export clicks Export… and hands the TUI the outcome of the export without running the command
-// it starts, so a toast stays rather than leave once its timer ends.
+// export clicks "Export…" and gives the TUI the outcome of the export. It does not run the command
+// the outcome starts, which leaves a toast showing where its timer would end it.
 //
 // Parameters:
 //   - t: the test.
@@ -373,7 +373,7 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 }
 
 // TestSettingsClosedUnderTheWelcome covers the Settings view closing as the Welcome dialog opens
-// in its place, rather than waiting beneath it.
+// in its place.
 //
 // Closing the Welcome dialog shows the open tab, the Albums view, and not the Settings view.
 func TestSettingsClosedUnderTheWelcome(t *testing.T) {
@@ -421,9 +421,9 @@ func TestSettingsRescan(t *testing.T) {
 // TestSettingsMsgsWithoutTheView covers the Settings view's messages once it closed.
 //
 // The TUI takes them and drops them. They are a write and a read that land after the view closed,
-// and the links and checks it asked for. A failure they carry is still logged, such as a write
+// and the links and checks it asked for. A failure in one of them is still logged, such as a write
 // that fails once the store closed. A change to the stations is no message of the Settings view's,
-// so the Radio view lists the stations again.
+// and the Radio view lists the stations again after it.
 func TestSettingsMsgsWithoutTheView(t *testing.T) {
 	t.Parallel()
 
@@ -512,8 +512,8 @@ func typesOf(msgs []tea.Msg) []string {
 
 // TestThemeExport covers a click on Export… writing the theme under the Settings view's cursor.
 //
-// An info toast names the theme over the file's path. A failure shows an error toast that points
-// at the log. The log holds the failure.
+// An info toast shows the theme's name over the file's path. A failure shows an error toast that
+// points at the log, where the failure is written.
 func TestThemeExport(t *testing.T) {
 	t.Parallel()
 

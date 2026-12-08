@@ -22,8 +22,8 @@ import (
 //
 // A click on a theme previews it with the focus on the theme list. The wheel moves the cursor and
 // previews the theme under it. A double-click keeps the theme. A click on an appearance choice
-// previews that appearance with the focus on the choice. The buttons ask for the theme editor on a
-// copy and for the Import theme dialog, and a zone of no section is left to the caller.
+// previews that appearance with the focus on the choice. The buttons request the theme editor on a
+// copy and the Import theme dialog, and a zone of no section is left to the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()
 

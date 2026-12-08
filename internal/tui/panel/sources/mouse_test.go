@@ -135,9 +135,9 @@ func TestSourcesRemoveClick(t *testing.T) {
 	assert.Equal(t, []string{designtest.ServerKey}, admin.Removed)
 }
 
-// TestSourcesScrollWindow covers the cards of a panel that holds two of the four:
+// TestSourcesScrollWindow covers the cards of a panel that fits two of the four:
 //   - the wheel over a card scrolls one card and leaves the cursor on its card.
-//   - the scrollbar shows the cards from the one nearest the row it asks for, kept within the
+//   - the scrollbar shows the cards from the one nearest the row it is moved to, kept within the
 //     cards there are.
 //   - another list's scrollbar is left to the caller.
 //   - a key that moves the cursor shows the cursor's page again.
@@ -204,7 +204,7 @@ func TestSourcesDoubleClickAndScroll(t *testing.T) {
 //   - the Add source button opens the menu.
 //   - a click in the menu's box keeps it open, and the wheel over it moves its cursor.
 //   - the wheel and a double-click elsewhere do nothing, and a click elsewhere closes it.
-//   - a click on an entry asks for its kind's add flow.
+//   - a click on an entry requests its kind's add flow.
 //   - while the remove dialog shows, a click outside it, the wheel and a double-click do nothing.
 func TestSourcesMenuPointer(t *testing.T) {
 	t.Parallel()

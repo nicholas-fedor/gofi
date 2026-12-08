@@ -30,7 +30,7 @@ type fakeReports struct {
 	report scrobble.Report
 }
 
-// errFake is a failure the tests hand the fakes.
+// errFake is a failure the tests give the fakes.
 var errFake = errors.New("fake failure")
 
 // Report returns the latest report.
@@ -59,8 +59,8 @@ func boardSection(t *testing.T) *State {
 
 // TestScrobbleLines covers the Scrobbling section. ListenBrainz and Last.fm come first, each with
 // its link and its Send plays toggle. Then come the music servers' toggle and
-// radio-browser.info's, which is on by default. The link row asks the caller to unlink a linked
-// service and to link one that is not.
+// radio-browser.info's, which is on by default. The link row requests from the caller the question
+// before an unlink for a linked service, and the link dialog for one that is not.
 func TestScrobbleLines(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +119,8 @@ func TestLinkValue(t *testing.T) {
 	assert.Equal(t, sourcecard.NotLinkedCopy, state.linkValue(scrobble.Lastfm).Text)
 }
 
-// TestLoadLinks covers reading the links: nothing to read with, a read that lands, and a failed
-// read.
+// TestLoadLinks covers reading the links: nothing to read with, a read that succeeds, and a
+// failed read.
 func TestLoadLinks(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +141,8 @@ func TestLoadLinks(t *testing.T) {
 	require.ErrorIs(t, msg.Err, errFake)
 }
 
-// TestUnlinkQuestion covers the question before a service is unlinked: it names the account, and
-// its line counts the queued plays the unlink drops. A link with no account names none.
+// TestUnlinkQuestion covers the question before a service is unlinked. It shows the account, and
+// its line counts the queued plays the unlink drops. A link with no account shows none.
 func TestUnlinkQuestion(t *testing.T) {
 	t.Parallel()
 
@@ -176,7 +176,7 @@ func TestUnlinkQuestion(t *testing.T) {
 }
 
 // TestUnlink covers the question's yes, which unlinks the service and reads the links again, and
-// a failed unlink, which also asks for its log. Nothing unlinks without the links.
+// a failed unlink, which also requests its log. Without the links, the section unlinks nothing.
 func TestUnlink(t *testing.T) {
 	t.Parallel()
 

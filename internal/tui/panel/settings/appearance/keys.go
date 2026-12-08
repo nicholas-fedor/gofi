@@ -17,11 +17,11 @@ import (
 // Key handles a key press while the section's controls have focus.
 //
 // Enter keeps the pick. Esc puts back the kept pick, and is left to the caller when there is
-// nothing to put back. From either control, i asks for the Import theme dialog. n asks for the
-// theme editor with a copy of the theme under the cursor, and e asks for the theme editor on it. In
-// the theme list the movement keys move the cursor and preview the theme under it. Down past the
-// last theme moves to the Auto, Dark and Light choice. There, left and right preview another
-// appearance and up goes back to the list.
+// nothing to put back. From either control, "i" requests the Import theme dialog. The "n" key
+// requests the theme editor with a copy of the theme under the cursor, and "e" requests the theme
+// editor on it. In the theme list the movement keys move the cursor and preview the theme under
+// it. Down past the last theme moves to the Auto, Dark and Light choice. There, left and right
+// preview another appearance and up goes back to the list.
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
@@ -80,7 +80,7 @@ func (s *State) choiceKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// copyAsk returns the command that asks for the theme editor with a copy of the theme under the
+// copyAsk returns the command that requests the theme editor with a copy of the theme under the
 // cursor.
 //
 // Returns:
@@ -94,7 +94,7 @@ func (s *State) copyAsk() tea.Cmd {
 	return ask.Ask(ask.EditThemeMsg{Theme: chosen, InPlace: false})
 }
 
-// editAsk returns the command that asks for the theme editor on the theme under the cursor.
+// editAsk returns the command that requests the theme editor on the theme under the cursor.
 //
 // The editor changes a theme the user saved itself, and a built-in theme only as a copy.
 //
@@ -109,17 +109,17 @@ func (s *State) editAsk() tea.Cmd {
 	return ask.Ask(ask.EditThemeMsg{Theme: chosen, InPlace: !theme.IsBuiltin(chosen.ID)})
 }
 
-// themeAsk returns the command that asks the caller for a dialog of the Appearance section's
-// keys: i for the Import theme dialog, n for the theme editor with a copy of the theme under the
-// cursor, and e for the theme editor on it. The editor changes a theme the user saved itself, and
-// a built-in theme only as a copy.
+// themeAsk returns the command that requests the dialog of one of the Appearance section's keys
+// from the caller: "i" for the Import theme dialog, "n" for the theme editor with a copy of the
+// theme under the cursor, and "e" for the theme editor on it. The editor changes a theme the user
+// saved itself, and a built-in theme only as a copy.
 //
 // Parameters:
 //   - key: the key press.
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers the ask.
-//   - bool: whether the key asks for a dialog.
+//   - bool: whether the key requests a dialog.
 func (s *State) themeAsk(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Import:

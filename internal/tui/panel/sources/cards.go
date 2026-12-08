@@ -109,7 +109,7 @@ func (s *State) localBadge() sourcecard.Badge {
 // localCard returns the card of the local files. It shows the music folders and the albums once
 // a listing has counted them. It shows how the folders are kept current and whether they are in
 // search. The scan is the status while it runs. The folders read watching for changes while gofi
-// watches every one. They read checking every 15 min, or the minutes the settings hold, while
+// watches every one. They read "checking every 15 min", with the minutes from the settings, while
 // gofi checks any on a timer. A missing folder, such as a share that is not mounted, reads folder
 // missing and tracks kept in place of either. With local.watch off, they read none of it. Its one
 // button, Edit, opens the Settings view's Library section.
@@ -254,12 +254,12 @@ func (s *State) soundcloudCard(src *sourcecard.Source) card.Card {
 }
 
 // youtubeCard returns the card of a YouTube source. It shows its host and how it reaches the
-// account. A source with browser cookies and a Google account names both ways. A Google account
-// turned off whose client and token the source keeps is named too. The card shows the playlists
-// once a listing has counted them, and whether the source is in search. Only a Google account
-// keeps credentials, whether it is on or off. They live where the settings say. The card of a
-// source whose Google account is on, beside cookies or not, offers Sign in after Test. So a
-// sign-in Google refuses can be renewed. Browser cookies alone and a Google account turned off
+// account. The card of a source with browser cookies and a Google account shows both ways. A
+// Google account turned off whose client and token the source keeps is named too. The card shows
+// the playlists once a listing has counted them, and whether the source is in search. Only a
+// Google account keeps credentials, whether it is on or off. They live where the settings say.
+// The card of a source whose Google account is on, beside cookies or not, offers Sign in after
+// Test, to renew a sign-in Google refuses. Browser cookies alone and a Google account turned off
 // offer Test without Sign in. A browser's session is signed in to in the browser. A source with
 // no account has nothing to sign in to. Edit and Remove end every card.
 //
@@ -299,9 +299,9 @@ func (s *State) youtubeCard(src *sourcecard.Source) card.Card {
 	return shown
 }
 
-// loginParts returns how a YouTube card names the ways a source reaches the account. It is the
-// sign-in's summary. For a Google account turned off whose client and token the source keeps, it
-// is the browser cookies, if any, and the Google account off.
+// loginParts returns the parts of a YouTube card's details that say how a source signs in to the
+// account. That is the sign-in's summary. For a Google account turned off whose client and token
+// the source keeps, it is the browser cookies, if any, and the Google account off.
 //
 // Parameters:
 //   - login: the sign-in.

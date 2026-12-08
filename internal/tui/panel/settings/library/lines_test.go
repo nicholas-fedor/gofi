@@ -26,7 +26,7 @@ type watched struct {
 	local sourcecard.LocalActivity
 }
 
-// The fake stands in for the Sources view.
+// watched implements [Activity].
 var _ Activity = (*watched)(nil)
 
 // Local returns what the local files are doing.
@@ -51,10 +51,10 @@ func boardSection() (*State, *settingstest.Host, *watched) {
 
 // TestLibraryLines covers the Library section.
 //
-// The buttons ask the caller for the Add folder dialog and a rescan. Each music folder shows how it
-// is kept current, with a Remove that asks the caller about the folder, saying whether other
-// folders stay. Then come the watch's toggle, the checks' stepper with its range from the setting,
-// and the search's toggle.
+// The buttons request the Add folder dialog and a rescan from the caller. Each music folder shows
+// how it is kept current. Its Remove button requests the question about the folder from the
+// caller, and says whether other folders are left. Then come the watch's toggle, the checks'
+// stepper with its range from the setting, and the search's toggle.
 func TestLibraryLines(t *testing.T) {
 	t.Parallel()
 

@@ -188,8 +188,8 @@ func ownLists(deps *Deps) *library.Lists {
 	return library.NewLists(deps.Playlists, deps.Favorites, deps.History)
 }
 
-// addKinds returns the kinds the account dialog adds, in its order, as the add source menu lists
-// them, each with the label accts declare of it.
+// addKinds returns the kinds the account dialog adds, in its order, as entries of the add source
+// menu. Each has the label its kind declares.
 //
 // Parameters:
 //   - accts: hands out what each kind declares, or nil.

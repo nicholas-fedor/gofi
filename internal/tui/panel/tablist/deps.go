@@ -54,15 +54,15 @@ type StationEditor interface {
 // RadioOptions configures the Radio view's listing, its dialogs and Browse.
 type RadioOptions struct {
 	// Stations adds, changes, removes and imports the stations the Radio view lists, and adds
-	// the station the first run asks for. Without it, the Radio view opens none of its dialogs.
+	// the station the first run requests. Without it, the Radio view opens none of its dialogs.
 	Stations StationEditor
 	// Listing lists the stations the Radio view shows. Without it, the Radio view lists none.
 	Listing radio.StationLister
 	// Directory is radio-browser.info, which Browse asks once it opens. Without it, the Radio
 	// view offers no Browse.
 	Directory browse.Directory
-	// Picks remembers the stations played from Browse, so their starts tell the directory, or is
-	// nil.
+	// Picks remembers the stations played from Browse, whose starts are then reported to the
+	// directory, or is nil.
 	Picks browse.Noter
 }
 
@@ -96,8 +96,8 @@ type Deps struct {
 	Backend sourcesview.Backend
 	// Folders reads the music folders the Sources view names.
 	Folders sourcesview.Folders
-	// Kinds declares the kinds of source the add source menu lists. The Playlists and Search views
-	// read what each declares of its tracks. It is nil to declare none.
+	// Kinds declares the kinds of source listed in the add source menu. The Playlists and Search
+	// views read what each declares of its tracks. It is nil to declare none.
 	Kinds accounts.Declarer
 	// Scrobble holds the scrobbler's latest report, which the Now playing view shows.
 	Scrobble *scrobble.Reports

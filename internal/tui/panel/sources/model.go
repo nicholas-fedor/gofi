@@ -30,8 +30,8 @@ import (
 type Accounts interface {
 	// Accounts lists the servers the user added.
 	Accounts(ctx context.Context) ([]accounts.Account, error)
-	// SetInSearch records whether a search of every source asks the source with key, which is
-	// the local files' key for the music folders.
+	// SetInSearch records whether a search of every source includes the source with a key, which
+	// is the local files' key for the music folders.
 	SetInSearch(ctx context.Context, key string, on bool) error
 	// Remove deletes the server with key, its credentials and its songs in the queue.
 	Remove(ctx context.Context, key string) error
@@ -64,7 +64,7 @@ type Lineup interface {
 	Playlists(key string) (int, bool)
 	// Drop removes the source with key and reports whether the active source changed.
 	Drop(key string) bool
-	// MarkInSearch records whether a search of every source asks the source with key.
+	// MarkInSearch records whether a search of every source includes the source with a key.
 	MarkInSearch(key string, on bool)
 	// Noted sets the status of the source with key from the outcome of a call made for it.
 	Noted(key string, err error)
@@ -96,12 +96,12 @@ type Deps struct {
 	Declarer accounts.Declarer
 	// Log receives the failures of the calls that set no source's status.
 	Log *zerolog.Logger
-	// Kinds are the kinds of source the add source menu lists, in its order.
+	// Kinds are the kinds of source listed in the add source menu, in its order.
 	Kinds []AddKind
 }
 
 // State is the state of the Sources view: the card under the cursor, the calls in flight, the
-// source the remove dialog asks about, and the add source menu.
+// source the remove dialog is open for, and the add source menu.
 //
 // It holds no lock, so only the update loop may use it. Its calls run outside the loop and hand
 // their outcome back as messages for Update.
@@ -117,7 +117,7 @@ type State struct {
 	// summaries holds what the last test of each source read of its account, by key, which a
 	// SoundCloud source's card shows.
 	summaries map[string]source.Tested
-	// removing is the key of the source the remove dialog asks about, or "" when it is closed.
+	// removing is the key of the source the remove dialog is open for, or "" when it is closed.
 	removing string
 	// details holds what the cards show beyond the source list.
 	details details
@@ -147,8 +147,8 @@ var (
 	_ Accounts = (*manager.Manager)(nil)
 )
 
-// New returns the Sources view, with the first card focused, no details read yet and the add
-// source menu closed.
+// New returns the Sources view with the first card focused, the add source menu closed and the
+// details still to read.
 //
 // Parameters:
 //   - rt: how the view's calls run.
@@ -175,7 +175,7 @@ func New(rt *view.Runtime, deps Deps) *State {
 // Tab returns the Sources tab, which finds no one kind and has the sidebar count each source's
 // albums.
 //
-// The sidebar heads its sources with the Sources view, so the tab shows no icon.
+// The tab shows no icon, because the sidebar heads its sources with the Sources view.
 //
 // Returns:
 //   - view.Tab: the tab.

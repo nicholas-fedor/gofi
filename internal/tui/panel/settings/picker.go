@@ -100,7 +100,7 @@ func (s *State) MenuOf(key string) *pane.PickerMenu {
 	return s.menu
 }
 
-// openMenu opens the menu of a picker, with the cursor on the entry the setting holds.
+// openMenu opens the menu of a picker, with the cursor on the entry of the setting's value.
 //
 // Parameters:
 //   - act: the picker's act, which builds its menu.

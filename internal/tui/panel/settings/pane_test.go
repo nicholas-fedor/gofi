@@ -73,8 +73,8 @@ func TestPaneStepperKeys(t *testing.T) {
 	assert.Len(t, rig.store.Writes(), 3+18, "the steps past the end write nothing")
 }
 
-// TestPaneRateMenu covers the Sample rate picker. Enter opens its menu with the cursor on the rate
-// the setting holds. The list keys move the cursor. Enter chooses and writes the rate, which the
+// TestPaneRateMenu covers the Sample rate picker. Enter opens its menu with the cursor on the
+// setting's rate. The list keys move the cursor. Enter chooses and writes the rate, which the
 // picker then names at its width. Esc closes the menu without choosing.
 func TestPaneRateMenu(t *testing.T) {
 	t.Parallel()

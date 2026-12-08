@@ -30,7 +30,7 @@ const Title = "Sources"
 // with the cursor, unless a scrollbar or the wheel moved them. The bottom border then shows the
 // cards in view, and a scrollbar shows in the last column. While the remove dialog is
 // open, it shows over the cards and the panel loses its focus colors. The open add source menu
-// hangs under the add source button, over everything else. The panel takes these clicks:
+// is drawn under the add source button, over everything else. The panel takes these clicks:
 //   - a click on a card focuses it.
 //   - a double-click presses the button enter presses.
 //   - a click on a button presses it.

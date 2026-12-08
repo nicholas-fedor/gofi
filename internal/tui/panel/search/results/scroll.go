@@ -18,7 +18,7 @@ func (l *List) Follow() {
 	l.offset = l.top(len(lines), at, l.rows)
 }
 
-// ScrollTo shows the window a press or a drag on the results' scrollbar asks for. The cursor
+// ScrollTo shows the window that a press or a drag on the results' scrollbar selects. The cursor
 // stays on its result.
 //
 // Parameters:
@@ -47,8 +47,8 @@ func (l *List) Wheel(key string) {
 	l.hold(len(lines), l.top(len(lines), at, l.rows)+paging.WheelStep(key), l.rows)
 }
 
-// hold shows the window that starts at first, within the lines there are, whether or not it
-// shows the cursor.
+// hold shows the window that starts at a line, within the lines there are, even when the cursor
+// is outside it.
 //
 // Parameters:
 //   - count: how many lines there are.

@@ -46,7 +46,7 @@ type removedMsg struct {
 
 // details is what the cards show beyond the source list.
 type details struct {
-	// servers holds each server's address and user, by key.
+	// servers maps each server's key to its address and user.
 	servers map[string]serverAccount
 	// logins holds how each YouTube source signs in, by key.
 	logins map[string]youtubelogin.Login
@@ -174,7 +174,7 @@ func (s *State) failed(err error, what string) bool {
 // join adds a new server to the sources and tests it.
 //
 // Parameters:
-//   - msg: the add's outcome.
+//   - msg: the outcome of the add.
 //
 // Returns:
 //   - tea.Cmd: the read of the details and the test.
@@ -195,7 +195,7 @@ func (s *State) join(msg *ask.ServerAddedMsg) tea.Cmd {
 //   - a server signed in to again or edited takes its old connection's place, among the sources by
 //     its name, and a renamed source takes its new name.
 //
-// Each is tested at once, so its card shows whether it works, and the cursor stays on the card it
+// Each is tested at once, for its card to show whether it works. The cursor stays on the card it
 // was on. A replaced active source asks the TUI to list it again. A failed call is logged unless its
 // dialog stopped it as it closed, and the dialog says why.
 //
@@ -332,7 +332,7 @@ func readDetails(ctx context.Context, deps *Deps) (details, error) {
 }
 
 // readLogins reads how each YouTube account signs in, by key, for the cards. An account whose
-// sign-in gofi cannot read is left out, so its card names no way.
+// sign-in gofi cannot read is left out, and its card shows no way to sign in.
 //
 // Parameters:
 //   - all: the accounts.

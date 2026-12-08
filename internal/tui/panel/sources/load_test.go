@@ -96,10 +96,13 @@ func TestSourcesOpen(t *testing.T) {
 	assert.False(t, ok, "other messages are the caller's")
 }
 
-// TestLandAccount covers what an account dialog did reaching the view: an added server joins the
-// sources with its album count, a server signed in to again takes its place and, as the active
-// source, asks to be listed again, a renamed source takes its new name, and a failure is logged
-// unless its dialog stopped it as it closed. A message of no dialog is left.
+// TestLandAccount covers the view taking in what an account dialog did:
+//   - an added server joins the sources with its album count.
+//   - a server signed in to again takes its place, and the active source is then listed again.
+//   - a renamed source takes its new name.
+//   - a failure is logged unless its dialog stopped it as it closed.
+//
+// A message of no dialog is left.
 func TestLandAccount(t *testing.T) {
 	t.Parallel()
 
@@ -138,8 +141,8 @@ func TestLandAccount(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// delivered returns what a command delivers, each command of a batch in turn, without handing the
-// view any of it.
+// delivered returns what a command delivers, with each command of a batch run in order, without
+// handing the view any of it.
 //
 // Parameters:
 //   - cmd: the command.

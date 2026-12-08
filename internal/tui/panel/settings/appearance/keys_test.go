@@ -20,8 +20,8 @@ import (
 )
 
 // TestSettingsThemeKeys covers the movement keys previewing the theme under the cursor at once.
-// The preview names a family when the family paints with that theme. Left and right do nothing
-// rather than seek, and other keys are left to the parent.
+// The preview's name is a family's when the family paints with that theme. Left and right do
+// nothing rather than seek, and other keys are left to the parent.
 func TestSettingsThemeKeys(t *testing.T) {
 	t.Parallel()
 
@@ -171,9 +171,9 @@ func TestSettingsRevert(t *testing.T) {
 	assert.False(t, rig.state.Revert(), "nothing is left to put back")
 }
 
-// TestSettingsPreviewPaintsTheCursorTheme covers every built-in theme the cursor lands on being
-// the theme the caller paints with. It resolves each preview as the TUI's repaint does, under
-// each appearance on a dark and a light terminal.
+// TestSettingsPreviewPaintsTheCursorTheme covers the caller painting with the theme under the
+// cursor, for each built-in theme the cursor moves to. It resolves each preview as the TUI's
+// repaint does, under each appearance on a dark and a light terminal.
 func TestSettingsPreviewPaintsTheCursorTheme(t *testing.T) {
 	t.Parallel()
 
@@ -212,9 +212,10 @@ func TestSettingsPreviewPaintsTheCursorTheme(t *testing.T) {
 	}
 }
 
-// TestThemeAsk covers i, n and e asking for the Import theme dialog and the theme editor on the
-// theme under the cursor. e edits a theme the user saved in place and a built-in theme as a copy,
-// n always opens a copy, and an empty list asks for no editor. Any other key asks for nothing.
+// TestThemeAsk covers "i", "n" and "e" requesting the Import theme dialog and the theme editor on
+// the theme under the cursor. The "e" key edits a theme the user saved in place and a built-in
+// theme as a copy. The "n" key opens a copy of either. An empty list requests no editor, and any
+// other key requests nothing.
 func TestThemeAsk(t *testing.T) {
 	t.Parallel()
 

@@ -109,7 +109,7 @@ func TestServerCard(t *testing.T) {
 		},
 	}
 
-	// The labels the drivers declare, as each source's connection carries its own.
+	// The labels the drivers declare, as each source's connection has its own.
 	kindLabels := map[string]string{
 		accounts.KindSubsonic: "Subsonic", accounts.KindJellyfin: "Jellyfin", accounts.KindPlex: "Plex",
 	}
@@ -164,8 +164,8 @@ func TestServerCardLinks(t *testing.T) {
 	}
 }
 
-// TestServerCardBeforeDetails covers a server's card before its details are read: its first row
-// says only whether it is in search, and its second names no place for its credentials.
+// TestServerCardBeforeDetails covers a server's card before its details are read. Its first row
+// says only whether it is in search, and its second gives no place for its credentials.
 func TestServerCardBeforeDetails(t *testing.T) {
 	t.Parallel()
 
@@ -364,7 +364,7 @@ func TestSoundCloudTest(t *testing.T) {
 	assert.NotContains(t, s.summaries, accountstest.SoundCloudKey, "a removed source's summary goes")
 }
 
-// TestYouTubeCards covers the cards of YouTube sources in each way of reaching the account. A
+// TestYouTubeCards covers the cards of YouTube sources for each kind of sign-in to the account. A
 // card shows:
 //   - the host.
 //   - the way, as youtubelogin.Of reads it.

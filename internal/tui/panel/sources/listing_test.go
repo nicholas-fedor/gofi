@@ -61,7 +61,7 @@ func TestSourcesFocused(t *testing.T) {
 }
 
 // TestServer covers the address and user of a server's account as the board's admin reads them,
-// and blanks for a key the details do not hold.
+// and blanks for a key the details do not have.
 func TestServer(t *testing.T) {
 	t.Parallel()
 

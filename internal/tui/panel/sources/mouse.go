@@ -258,8 +258,8 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// hold shows the cards from one card, within the cards there are, whether or not they show the
-// cursor.
+// hold shows the cards from one card, within the cards there are, even when the cursor is on none
+// of them.
 //
 // Parameters:
 //   - first: the first card to show.
@@ -268,7 +268,7 @@ func (s *State) hold(first, count int) {
 	s.first, s.free = max(min(first, count-s.visible), 0), true
 }
 
-// menuClick acts on a click while the add source menu shows. An entry picks its kind, a click in
+// menuClick acts on a click while the add source menu is open. An entry picks its kind, a click in
 // the menu's box does nothing, and a click anywhere else closes the menu.
 //
 // Parameters:

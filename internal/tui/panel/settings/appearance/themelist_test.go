@@ -50,8 +50,8 @@ func TestDrawThemeRow(t *testing.T) {
 	want.Text(4, 0, "Terminal (ANSI)", pal.Text, -1)
 	want.Text(25, 0, "auto", pal.Dim, -1)
 
-	// The Terminal theme's own background and text are the terminal's defaults, so its swatches
-	// sample the terminal's palette, as the board shows.
+	// Because the Terminal theme's own background and text are the terminal's defaults, its
+	// swatches sample the terminal's palette, as the board shows.
 	for i, sample := range []color.Color{ansi.Black, ansi.Red, ansi.Green, ansi.Blue, ansi.White} {
 		want.Fill(59+3*i, 0, 2, 1, canvas.Style{FG: nil, BG: sample})
 	}

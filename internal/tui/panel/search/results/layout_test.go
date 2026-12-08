@@ -85,7 +85,7 @@ func youtubeState(t *testing.T, rows int) *List {
 // 5 albums, 10 tracks and 5 playlists with blank lines between kinds while they fit, as the
 // YouTube board shows its videos and playlists. It drops those blank lines first. Then it shares
 // the rows out among the kinds as the 80x24 board does, and keeps every header while it can. One
-// source searched shows up to 50 of each kind, unclipped, for the view to scroll.
+// source searched shows up to 50 of each kind and cuts none to fit, for the view to scroll.
 func TestSearchLines(t *testing.T) {
 	t.Parallel()
 
@@ -185,8 +185,8 @@ func TestShareOut(t *testing.T) {
 }
 
 // TestKindLabel covers the labels of the kinds of match. The group of a kind that declares videos,
-// such as YouTube, calls its tracks VIDEOS, and any other group calls them TRACKS. Every group
-// calls its playlists PLAYLISTS.
+// such as YouTube, calls its tracks "VIDEOS", and any other group calls them "TRACKS". Every
+// group calls its playlists "PLAYLISTS".
 func TestKindLabel(t *testing.T) {
 	t.Parallel()
 

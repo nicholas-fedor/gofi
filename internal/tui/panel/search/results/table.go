@@ -60,10 +60,11 @@ func (l *List) Counts() string {
 
 // nothingFound reports whether the search has finished and found nothing.
 //
-// Every source it asked has finished and at least one of them answered. No answer holds a match.
+// Every source in the search has finished and at least one of them answered. Every answer is
+// empty.
 //
 // Returns:
-//   - bool: whether the results are empty for good.
+//   - bool: whether the results are empty and no answer is still to come.
 func (l *List) nothingFound() bool {
 	answered := false
 
@@ -80,7 +81,7 @@ func (l *List) nothingFound() bool {
 
 			answered = true
 		case statusOut, statusTimedOut, statusFailed:
-			// No answer, and nothing more to wait for.
+			// The source gave no answer and will give none.
 		default:
 			// No other statuses exist.
 		}

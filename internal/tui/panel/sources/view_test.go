@@ -82,7 +82,7 @@ const (
 ╰──────────────────────────────────────────────────────────────────────────────────────────────╯`
 )
 
-// panelCanvas draws the Sources view of s in a panel of the given size and returns the canvas.
+// panelCanvas draws a Sources view in a panel of a width and a height, and returns the canvas.
 func panelCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 	t.Helper()
 
@@ -96,7 +96,7 @@ func panelCanvas(t *testing.T, s *State, width, height int) *canvas.Canvas {
 }
 
 // TestDrawSourcesMatchesBoard covers the Sources panel reproducing the 120x36 board. The top
-// border holds the count and the add source button. Then each source has a card with its name,
+// border shows the count and the add source button. Then each source has a card with its name,
 // kind and status in its top border. The card shows its details, where its credentials are kept
 // and its button. The focused card, Navidrome, takes the focus colors while the sidebar keeps
 // Local active.
@@ -213,8 +213,8 @@ func TestDrawSourcesPages(t *testing.T) {
 			state := *s
 			state.cursor = tt.cursor
 
-			// Three cards fit: a blank row and three cards of four rows with a blank row
-			// between them.
+			// The panel fits three cards. It has a blank row, then three cards of four rows with a
+			// blank row between them.
 			text := panelCanvas(t, &state, 60, 17).Plain()
 
 			assert.Contains(t, text, "╭─ "+tt.first+" ─")

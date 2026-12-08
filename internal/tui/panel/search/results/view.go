@@ -21,7 +21,8 @@ type columns struct {
 	first int
 	// second is the column of details, such as an album's artist and year.
 	second int
-	// end is the column just right of the last text, which keeps the last inside cell free.
+	// end is the column right of the last text. It is the last inside cell, which the text leaves
+	// free.
 	end int
 	// firstWidth is the width of names and titles.
 	firstWidth int
@@ -37,7 +38,7 @@ type itemStyles struct {
 	muted canvas.Style
 	// dim styles an artist's album count and a track's length.
 	dim canvas.Style
-	// mark styles the favorite's mark in the gutter left of the title.
+	// mark styles the favorite's mark in the one-cell gutter left of the title.
 	mark canvas.Style
 }
 
@@ -64,7 +65,7 @@ const (
 	resultInset = 1
 	// secondInset is how far left of the middle of the panel the details start.
 	secondInset = 4
-	// secondMax caps the width of details, so a track's length keeps to the right.
+	// secondMax caps the width of details, which leaves the right of the row to a track's length.
 	secondMax = 30
 	// lengthRoom is the room kept right of a track's album for its length.
 	lengthRoom = 8
@@ -119,7 +120,7 @@ func (l *List) Draw(cv *canvas.Canvas, inside *layout.Rect, look view.Marks, pal
 		case lineLabel:
 			drawLabel(cv, row, &cols, l, line, pal)
 		default:
-			// Blank lines stay empty.
+			// A blank line draws nothing.
 		}
 	}
 

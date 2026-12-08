@@ -41,7 +41,7 @@ const (
 	linkedAsCopy = linkedCopy + asCopy
 	// linkedCopy says a service is linked to an account the view does not know yet.
 	linkedCopy = "linked"
-	// signInAgainCopy says a service refused the sign-in, so the user signs in again.
+	// signInAgainCopy says a service refused the sign-in and the user must sign in again.
 	signInAgainCopy = "sign in again"
 	// asCopy comes between how a link stands and its account.
 	asCopy = " as "
@@ -147,9 +147,9 @@ func (s *State) link(service string) scrobble.Status {
 	return scrobble.StatusOf(service, s.links, reports)
 }
 
-// unlinkQuestion returns the ask for the question before a scrobbling service is unlinked. It
-// names the account and warns of the queued plays the unlink drops. Its yes unlinks the service
-// outside the update loop.
+// unlinkQuestion returns the ask for the question before a scrobbling service is unlinked. The
+// question shows the account and warns of the queued plays the unlink drops. Its yes unlinks the
+// service outside the update loop.
 //
 // Parameters:
 //   - service: [scrobble.ListenBrainz] or [scrobble.Lastfm].
@@ -167,7 +167,7 @@ func (s *State) unlinkQuestion(service string) ask.ConfirmMsg {
 	case status.Queued > 1:
 		drops = dropsCopy + format.Thousands(status.Queued) + queuedPlaysCopy
 	default:
-		// No play waits.
+		// The service has no queued play.
 	}
 
 	lines := []ask.ConfirmLine{{Text: drops, Tone: theme.TextDim}}

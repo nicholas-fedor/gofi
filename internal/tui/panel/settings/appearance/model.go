@@ -18,7 +18,7 @@ import (
 // Exporter writes a theme as gofi TOML, as gofi theme export does. Its calls run outside the
 // update loop.
 type Exporter interface {
-	// ExportTheme writes th and returns the path of the file.
+	// ExportTheme writes a theme and returns the path of the file.
 	ExportTheme(ctx context.Context, th *theme.Theme) (string, error)
 }
 
@@ -31,7 +31,7 @@ type Deps struct {
 	// Apply paints the whole TUI with a pick at once. The caller sets its theme and appearance
 	// to name and mode and repaints.
 	Apply func(name, mode string)
-	// Kept is the pick the settings hold when the view opens.
+	// Kept is the pick stored in the settings when the view opens.
 	Kept theme.Pick
 	// Themes are the themes to choose from, in display order.
 	Themes []*theme.Theme
@@ -56,7 +56,7 @@ type State struct {
 	keepPick func(pick theme.Pick) tea.Cmd
 	// apply paints the whole TUI with a pick.
 	apply func(name, mode string)
-	// kept is the pick the settings hold.
+	// kept is the pick stored in the settings.
 	kept theme.Pick
 	// pick is the pick the TUI shows now, kept or not.
 	pick theme.Pick
@@ -133,7 +133,7 @@ func New(rt *view.Runtime, deps *Deps) *State {
 	return state
 }
 
-// Add lists a theme just imported and previews it. Then it keeps the theme, as enter keeps a
+// Add lists a newly imported theme and previews it. Then it keeps the theme, as enter keeps a
 // theme.
 //
 // Parameters:
@@ -168,7 +168,7 @@ func (s *State) FocusThemes() {
 	s.focus = focusThemes
 }
 
-// Offer adds themes to the end of the theme list, leaving the pick and the cursor as they are.
+// Offer adds themes to the end of the theme list. The pick and the cursor do not change.
 //
 // Parameters:
 //   - added: the themes, which the list does not have yet.
@@ -231,24 +231,24 @@ func (s *State) Revert() bool {
 	return true
 }
 
-// Stored takes the pick the settings hold after a change made elsewhere, such as through gofi
-// config set. The view puts that pick back when it closes without keeping another.
+// Stored takes the pick the settings have after a change made elsewhere, such as through
+// "gofi config set". The view puts that pick back when it closes without keeping another.
 //
 // Parameters:
-//   - pick: the pick the settings hold.
+//   - pick: the pick the settings have.
 func (s *State) Stored(pick theme.Pick) {
 	s.kept = pick
 }
 
-// choose previews another appearance. The pick names the family of the theme under the cursor,
-// when it has one, so the appearance picks between the family's variants.
+// choose previews another appearance. The pick takes the family of the theme under the cursor as
+// its name, when the theme has one. The appearance then selects one of the family's variants.
 //
 // Parameters:
 //   - mode: the ui.appearance value.
 //
 // Returns:
-//   - tea.Cmd: the terminal background request when mode is auto, which the terminal answers
-//     with its appearance, or nil.
+//   - tea.Cmd: the terminal background request when the value is "auto", or nil. The terminal's
+//     reply gives its appearance.
 func (s *State) choose(mode string) tea.Cmd {
 	if mode == s.pick.Mode {
 		return nil

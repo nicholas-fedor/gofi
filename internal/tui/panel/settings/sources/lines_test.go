@@ -29,7 +29,7 @@ type listed struct {
 	list []sourcecard.Source
 }
 
-// The fake stands in for the Sources view.
+// listed implements [Sources].
 var _ Sources = (*listed)(nil)
 
 // Badge marks every source as ready.
@@ -47,7 +47,7 @@ func (*listed) ToggleSearch(key string) tea.Cmd {
 
 // TestLines covers the Sources section.
 //
-// Its title's button asks for the Sources view. Each source shows its kind, its badge and whether
+// Its title's button requests the Sources view. Each source shows its kind, its badge and whether
 // it is in search, which a flip changes through the Sources view.
 //
 // With no Sources view it lists no source.

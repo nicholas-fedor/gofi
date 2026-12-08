@@ -61,7 +61,7 @@ const (
 	// kindInset is how far the kind starts from the rule cell after the name: the rule cell
 	// and a space.
 	kindInset = 2
-	// cardTitleChrome is how many cells of the top border hold neither the name, the kind nor
+	// cardTitleChrome is how many cells of the top border are outside the name, the kind and
 	// the status:
 	//   - the corner, a rule cell and a space before the name.
 	//   - the space, rule cell and space before the kind.
@@ -148,7 +148,7 @@ func Draw(cv *canvas.Canvas, rect *layout.Rect, item *Card, pal *style.Palette) 
 //   - item: the card.
 //
 // Returns:
-//   - string: the row, which names no place while it is not known.
+//   - string: the row, which gives no place while it is not known.
 func CredentialsLine(item *Card) string {
 	if item.Stored == "" {
 		return credentialsCopy

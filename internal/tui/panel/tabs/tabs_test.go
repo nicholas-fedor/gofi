@@ -91,7 +91,7 @@ func mouseRig(t *testing.T, width, height int, browser source.Browser) *rig.Rig 
 	return r
 }
 
-// TestTabSpecs covers the tabs the compact tab strip shows and the panels their keys open.
+// TestTabSpecs covers the tabs shown in the compact tab strip and the panels their keys open.
 //
 // The strip shows one named entry per tab in key order. Each key opens a panel titled with its
 // name. 0 opens nothing.
@@ -181,7 +181,7 @@ func TestTracksInModel(t *testing.T) {
 // TestTracksAddAlbum covers A in the Tracks view, which adds the album of the track under the cursor.
 //
 // A does the same on a track in the Artists view. The album loads from the listed source with each
-// item's place on the album. The load sets the source's status. A track that names no album adds
+// item's place on the album. The load sets the source's status. A track with no album adds
 // nothing.
 func TestTracksAddAlbum(t *testing.T) {
 	t.Parallel()
@@ -196,7 +196,7 @@ func TestTracksAddAlbum(t *testing.T) {
 		}
 		files.Listing[1].AlbumRef = "al-1"
 
-		// The server only takes the active source's place, so the sidebar shows the local files'
+		// The server only takes the active source's place. The sidebar then shows the local files'
 		// status in its own color.
 		server := &library.TracksBrowser{
 			Browser: rig.ListingBrowser("server:1", 0, 0), Err: nil, Listing: nil, Queries: nil, Total: 0,
@@ -320,7 +320,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 // TestArtistsAlbumOrder covers the Artists view listing an artist's albums in the order the Albums
 // tab uses for one artist's albums.
 //
-// The order holds only as far as the active source offers it. The local files keep no play
+// The order applies only while the active source offers it. The local files keep no play
 // counts, so most played lists as the most recently added.
 func TestArtistsAlbumOrder(t *testing.T) {
 	t.Parallel()
@@ -375,7 +375,7 @@ func TestArtistsAlbumOrder(t *testing.T) {
 		r.Put(&srcs[0])
 		r.Press(keymap.Esc)
 
-		// The Artists view kept its place, so the cursor moves on to the third artist.
+		// The Artists view kept its place, and the cursor moves on to the third artist.
 		assert.Equal(t, catalog.AlbumQuery{
 			Artist: "artist-2", Offset: 0, Limit: catalog.DefaultPageSize, Sort: catalog.SortAdded,
 		}, listed(), "the local files keep no play counts")
@@ -386,12 +386,12 @@ func TestArtistsAlbumOrder(t *testing.T) {
 //   - 1 opens it on the active source's artists.
 //   - the arrows move between its columns rather than seek.
 //   - enter on a track plays its album from it.
-//   - ], ctrl+r and a source menu choice list the new generation from the top.
+//   - "]", "ctrl+r" and a choice in the source menu list the new generation from the top.
 func TestArtistsInModel(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		// firstPage is the one page of artists a listing from the top asks for.
+		// firstPage is the one page of artists a listing from the top requests.
 		firstPage := []catalog.ArtistQuery{{Offset: 0, Limit: catalog.DefaultPageSize}}
 
 		files, server := library.ArtistsBoard(), library.ArtistsBoard()
@@ -484,8 +484,8 @@ func TestArtistsRowZones(t *testing.T) {
 }
 
 // TestParts covers the tabs' parts. A tab's view is its part. A resize fits each part to the main
-// panel. A message goes to the parts in turn until one takes it, and none takes one that is no
-// part's.
+// panel. A message goes to one part after another until one takes it, and none takes one that is
+// no part's.
 func TestParts(t *testing.T) {
 	t.Parallel()
 

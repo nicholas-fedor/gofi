@@ -29,9 +29,9 @@ type addMenu struct {
 	open bool
 }
 
-// AddKind is one kind of source the add source menu lists.
+// AddKind is one kind of source listed in the add source menu.
 type AddKind struct {
-	// Name is the kind, as the accounts manager names it, such as jellyfin.
+	// Name is the kind, as the accounts manager names it, such as "jellyfin".
 	Name string
 	// Label names the kind in the menu, such as Jellyfin.
 	Label string
@@ -167,7 +167,7 @@ func (s *State) menuKey(key string) tea.Cmd {
 	return nil
 }
 
-// menuOpen reports whether the add source menu shows. A nil view, as a model leaves it before
+// menuOpen reports whether the add source menu is open. A nil view, as a model leaves it before
 // the view is built, shows none.
 //
 // Returns:
@@ -176,7 +176,7 @@ func (s *State) menuOpen() bool {
 	return s != nil && s.adding.open
 }
 
-// remove removes the source the remove dialog asks about, and closes the dialog.
+// remove removes the source the remove dialog is open for, and closes the dialog.
 //
 // Returns:
 //   - tea.Cmd: the command that removes it and delivers a removedMsg.

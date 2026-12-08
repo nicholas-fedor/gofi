@@ -34,7 +34,7 @@ type fakeMarks struct {
 	track func(track *catalog.Track) bool
 }
 
-// The fake stands in for the TUI's marks.
+// fakeMarks implements [view.Marks].
 var _ view.Marks = fakeMarks{album: nil, track: nil}
 
 // Album reports what the album predicate says.
@@ -107,7 +107,8 @@ func styleOf(t *testing.T, row, text string) string {
 	return row[start : start+strings.Index(row[start:], "m")+1]
 }
 
-// drawn draws l in a Search panel of the given size and returns the canvas.
+// drawn draws a list of results in a Search panel that fills a canvas of a width and a height, and
+// returns the canvas.
 func drawn(t *testing.T, l *List, width, height int) *canvas.Canvas {
 	t.Helper()
 
@@ -341,8 +342,8 @@ func TestFavorite(t *testing.T) {
 	}
 }
 
-// TestDrawMarks covers the favorites' marks in the gutter left of their titles, as the marks
-// call them, and none on the rows that are no favorites.
+// TestDrawMarks covers the mark in the one-cell gutter left of each title the marks call a
+// favorite, and none on the other rows.
 func TestDrawMarks(t *testing.T) {
 	t.Parallel()
 

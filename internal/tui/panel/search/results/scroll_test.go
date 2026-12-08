@@ -14,8 +14,9 @@ import (
 )
 
 // TestTop covers the first line a panel shows. A window that keeps the cursor's line in view is
-// clamped so the panel stays full, and the first line, no line or an unknown height gives the
-// top. A window a scrollbar or the wheel moved stays where it is, within the lines there are.
+// clamped to a full panel. A cursor on the first line or on no line gives the top, and so does an
+// unknown height. A window a scrollbar or the wheel moved stays where it is, within the lines
+// there are.
 func TestTop(t *testing.T) {
 	t.Parallel()
 
@@ -56,7 +57,7 @@ func TestTop(t *testing.T) {
 
 // TestScrollWindow covers one source's 22 lines in a panel 15 lines tall:
 //   - the wheel scrolls 3 lines a step and leaves the cursor on its result.
-//   - the results' scrollbar shows the window it asks for, kept within the lines.
+//   - the results' scrollbar shows the window it is moved to, kept within the lines.
 //   - another list's scrollbar is left to the caller.
 //   - a click keeps the lines that show where they are.
 //   - a key that moves the cursor brings it back into view.

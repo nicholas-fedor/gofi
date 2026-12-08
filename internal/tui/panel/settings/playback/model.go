@@ -8,7 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 )
 
-// State is the Playback section, which names the audio output.
+// State is the Playback section, which shows what the audio output plays through.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {

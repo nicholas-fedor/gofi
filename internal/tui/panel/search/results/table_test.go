@@ -32,8 +32,9 @@ var (
 	// drivers declares the kinds of source the drivers declare, as the accounts manager hands
 	// them out.
 	drivers = &accounts.Accounts{}
-	// clipKinds declares kinds no driver declares: clips, whose users post videos, and a youtube
-	// kind that declares neither, so a test shows a kind's declaration decides and not its name.
+	// clipKinds declares two kinds no driver declares. The "clips" kind plays videos, which its
+	// users post. The "youtube" kind declares neither, for the tests to show that a kind's
+	// declaration decides and not its name.
 	clipKinds = accounts.Declared{
 		"clips":   {Name: "clips", PlaysVideos: true, UserPosted: true},
 		"youtube": {Name: "youtube"},

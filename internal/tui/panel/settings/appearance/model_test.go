@@ -44,7 +44,7 @@ const (
 	panelHeight = 29
 )
 
-// errFake is a failure the tests hand the fakes.
+// errFake is a failure the tests give the fakes.
 var errFake = errors.New("fake failure")
 
 // newSettingsRig returns the Appearance section of themes with kept as the kept pick, on a dark
@@ -105,8 +105,8 @@ func (r *settingsRig) pressAll(keys ...string) (tea.Cmd, bool) {
 
 // TestNewSettingsState covers the cursor opening on the theme the kept pick paints with, among
 // every built-in theme. The pick names it by family and appearance or by theme ID. A family with no
-// light theme, such as Nord, opens on its dark theme under Light. A name no theme has opens on the
-// gofi family.
+// light theme, such as Nord, opens on its dark theme under Light. A pick with an unknown name opens
+// on the gofi family.
 func TestNewSettingsState(t *testing.T) {
 	t.Parallel()
 
@@ -168,7 +168,7 @@ func TestSettingsResize(t *testing.T) {
 	assert.Equal(t, 1, themeRows(5, 24), "at least one row shows")
 }
 
-// TestSettingsAdd covers a theme just imported joining the list with the cursor on it. The theme
+// TestSettingsAdd covers a newly imported theme joining the list with the cursor on it. The theme
 // paints the screen and is kept. The pick names it and keeps the appearance chosen.
 func TestSettingsAdd(t *testing.T) {
 	t.Parallel()
@@ -229,7 +229,7 @@ func TestSettingsPut(t *testing.T) {
 	assert.Equal(t, []theme.Pick{{Name: "dusk", Mode: theme.ModeAuto}}, rig.kept)
 }
 
-// TestSettingsStored covers the pick the settings hold after a change elsewhere becoming the one
+// TestSettingsStored covers the pick the settings have after a change elsewhere becoming the one
 // the view puts back as it closes, and a terminal that turns light moving the cursor to the
 // theme the pick then paints with.
 func TestSettingsStored(t *testing.T) {

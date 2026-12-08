@@ -17,9 +17,9 @@ import (
 
 // TestPlaybackLines covers the Playback section.
 //
-// The sample rate's picker names the rate the setting holds and opens its menu. The output shows as
-// the Now playing view names it, and is left out for a device not known. ReplayGain's mode,
-// steppers and clip limit follow, with the gains' ranges from their settings.
+// The sample rate's picker shows the setting's rate and opens its menu. The output shows as the
+// Now playing view names it, and is left out for a device not known. ReplayGain's mode, steppers
+// and clip limit follow, with the gains' ranges from their settings.
 func TestPlaybackLines(t *testing.T) {
 	t.Parallel()
 
@@ -51,9 +51,9 @@ func TestPlaybackLines(t *testing.T) {
 
 // TestRateMenu covers the Sample rate menu, with Auto and each rate the setting offers.
 //
-// It is as wide as the longest, with the cursor on the rate held.
+// It is as wide as the longest, with the cursor on the setting's rate.
 //
-// The picker carries the menu while it is open.
+// The picker has the menu while it is open.
 func TestRateMenu(t *testing.T) {
 	t.Parallel()
 

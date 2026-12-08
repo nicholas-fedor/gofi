@@ -78,8 +78,8 @@ const (
 //
 // When every source is searched, each group shows up to 3 artists, 5 albums, 10 tracks and 5
 // playlists, with a blank line between kinds. When that does not fit, the blank lines go first.
-// Then the rows are shared out among the kinds one at a time, so every kind keeps some rows and
-// every group keeps its header. When one source is searched, it shows up to 50 of each kind.
+// Then the rows are shared out among the kinds one at a time, which leaves every kind some rows
+// and every group its header. When one source is searched, it shows up to 50 of each kind.
 //
 // Parameters:
 //   - rows: how many lines fit inside the panel, or 0 or less for no limit.

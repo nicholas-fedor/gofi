@@ -37,7 +37,7 @@ func drawnSettingsBoard(t *testing.T, state *State) *canvas.Canvas {
 //   - The stepper's arrows are dimmer than its value.
 //   - The buttons and a text setting's field are on the alternate surface.
 //   - Read-only values are in text-muted, and hints are in text-dim.
-//   - A list's columns keep their own colors away from the cursor.
+//   - A list's columns are in their own colors on the rows the cursor is not on.
 func TestSettingsSectionStyles(t *testing.T) {
 	t.Parallel()
 

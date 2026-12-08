@@ -86,9 +86,10 @@ func sectionNames() []string {
 }
 
 // drawSections draws the section list below a blank row, with the section under its cursor
-// selected. The selected section has an accent marker at the left edge. It sits on the alternate
-// surface while the section's own controls have focus, as the boards show a selected section. It
-// sits on the selection colors while the list has focus. A click on a section opens it.
+// selected. The selected section has an accent marker at the left edge. It is drawn on the
+// alternate surface while the section's own controls have focus, as the boards show a selected
+// section. It is drawn in the selection colors while the list has focus. A click on a section
+// opens it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
