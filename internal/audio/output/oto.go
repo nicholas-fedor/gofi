@@ -26,7 +26,7 @@ type Fixed struct {
 
 var _ Sink = (*Fixed)(nil)
 
-// Open opens the audio device and returns a paused sink that pulls frames from src.
+// Open opens the audio device and returns a paused sink that pulls frames from a frame source.
 //
 // The device can be opened only once per process. A sink that fails later must be replaced by
 // restarting gofi.
@@ -79,8 +79,8 @@ func (s *Fixed) Buffered() int {
 }
 
 // Device returns what the output plays through: its sample rate and format. oto picks its
-// backend on its own, such as PulseAudio with ALSA as the fallback on Linux. It does not say
-// which one it opened, so the backend stays unknown.
+// backend on its own, such as PulseAudio with ALSA as the fallback on Linux. Since it does not
+// say which one it opened, the backend is empty.
 //
 // Returns:
 //   - Device: the device, with no backend.
@@ -98,7 +98,7 @@ func (s *Fixed) Err() error {
 	return nil
 }
 
-// Flush discards buffered frames and runs fn while no read is in flight.
+// Flush discards buffered frames and runs a function while no read is in flight.
 func (s *Fixed) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -106,13 +106,13 @@ func (s *Fixed) Flush(fn func()) {
 	s.reader.onFlush = fn
 
 	// The player clears its buffer and waits for any in-flight Read. Then it calls reader.Seek,
-	// which runs fn. The reader always implements io.Seeker, so Seek cannot fail.
+	// which runs the function. The reader always implements io.Seeker, so Seek cannot fail.
 	_, _ = s.player.Seek(0, io.SeekStart) //nolint:errcheck // pcmReader.Seek never fails.
 
 	s.reader.onFlush = nil
 }
 
-// Pause stops output immediately.
+// Pause stops output at once.
 func (s *Fixed) Pause() {
 	s.player.Pause()
 }

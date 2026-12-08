@@ -28,7 +28,7 @@ func TestMain(m *testing.M) {
 func TestFirstOr(t *testing.T) {
 	t.Parallel()
 
-	// tests lists argument slices and what each yields with a fallback of "fallback".
+	// tests lists slices of arguments and what each yields with a fallback of "fallback".
 	tests := []struct {
 		name string
 		args []string

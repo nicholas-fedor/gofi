@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// maxImport is the largest settings file import reads, far above any file export writes.
+// maxImport is the largest settings file an import reads, far above any file an export writes.
 const maxImport = 256 << 10
 
 // errImportTooLarge is returned for a settings file larger than any export.

@@ -62,13 +62,14 @@ func newFollowingOutput(
 
 	out.use(stream)
 
-	// The pump stops with ctx, which outlives the player as a device would.
+	// The pump stops when the context ends. The context lasts longer than the player, as a device
+	// does.
 	go out.run(ctx)
 
 	return out, nil
 }
 
-// fail records the device's failure, keeping the first one.
+// fail records the device's failure, unless one is already recorded.
 //
 // Parameters:
 //   - err: the failure.
@@ -83,10 +84,11 @@ func (s *Following) fail(err error) {
 
 // fill pulls frames from the source into the ring while the sink plays and the ring has room.
 //
-// It pulls nothing while the source asks for another rate, which would only be silence.
+// It pulls nothing while the source requests another rate, since the source would stream only
+// silence.
 //
 // Returns:
-//   - int: the rate the source asks the output to switch to, or 0.
+//   - int: the rate the source requests, or 0.
 func (s *Following) fill() int {
 	for s.playing.Load() {
 		count := min(s.ring.room(), followChunk)
@@ -154,13 +156,13 @@ func (s *Following) shutdown() {
 	s.release()
 }
 
-// switchRate lets the device play what the ring and the device hold, then replaces the stream with
-// one at the rate the source asks for.
+// switchRate lets the device play the frames in the ring and in the device, then replaces the
+// stream with one at the rate the source requests.
 //
 // A device that refuses the rate keeps the old one, and the source resamples to it. A flush while
-// the ring drains, such as a skip, may change what the source asks for. The switch then follows the
-// new rate. The streams change outside the lock, so a sound server that never starts the new stream
-// silences the output and holds up no flush.
+// the ring drains, such as a skip, may change the rate the source requests. The switch then follows
+// the new rate. The streams change outside the lock, so a sound server that never starts the new
+// stream stops the sound and holds up no flush.
 //
 // Parameters:
 //   - ctx: ends the wait for the ring to drain.
@@ -187,7 +189,7 @@ func (s *Following) switchRate(ctx context.Context, tick <-chan time.Time) {
 	old := s.stream
 	old.Stop()
 
-	// The frames the device holds play out before the stream closes.
+	// The frames the device has taken play out before the stream closes.
 	select {
 	case <-ctx.Done():
 	case <-time.After(old.Latency()):
@@ -228,10 +230,10 @@ func (s *Following) use(stream deviceStream) {
 	}
 }
 
-// wantRate returns the rate the source asks for.
+// wantRate returns the rate the source requests.
 //
 // Returns:
-//   - int: the rate, or 0 when the source asks for none or follows no rate.
+//   - int: the rate, or 0 when the source requests none or follows no rate.
 func (s *Following) wantRate() int {
 	if s.follower == nil {
 		return 0

@@ -13,7 +13,7 @@ import (
 type ListQuery struct {
 	// Offset is how many entries of the listing come before the page.
 	Offset int
-	// Limit is the most entries the page holds.
+	// Limit is the most entries the page has.
 	Limit int
 }
 
@@ -29,7 +29,7 @@ type AlbumQuery struct {
 	Decade int
 	// Offset is how many albums of the listing come before the page.
 	Offset int
-	// Limit is the most albums the page holds.
+	// Limit is the most albums the page has.
 	Limit int
 	// Sort is the order of the listing. The zero value, [SortAdded], lists the most recently
 	// added albums first.
@@ -44,7 +44,7 @@ type AlbumQuery struct {
 type ArtistQuery struct {
 	// Offset is how many artists of the listing come before the page.
 	Offset int
-	// Limit is the most artists the page holds.
+	// Limit is the most artists the page has.
 	Limit int
 	// Sort is the order of the listing. The zero value, [ArtistName], lists the artists by name.
 	Sort ArtistSort
@@ -57,7 +57,7 @@ type ArtistQuery struct {
 type TrackQuery struct {
 	// Offset is how many tracks of the listing come before the page.
 	Offset int
-	// Limit is the most tracks the page holds.
+	// Limit is the most tracks the page has.
 	Limit int
 	// Sort is the order of the listing. The zero value, [TrackArtist], lists the tracks by artist.
 	Sort TrackSort
@@ -73,7 +73,7 @@ type TrackQuery struct {
 type PlaylistQuery struct {
 	// Offset is how many playlists of the listing come before the page.
 	Offset int
-	// Limit is the most playlists the page holds.
+	// Limit is the most playlists the page has.
 	Limit int
 	// Sort is the order of the listing, one of those the source offers.
 	Sort PlaylistSort
@@ -104,8 +104,8 @@ var (
 // It matches [errors.ErrUnsupported].
 var ErrUnsupportedSort = fmt.Errorf("%w: sort", errors.ErrUnsupported)
 
-// CheckTrackQuery refuses a track page that starts before the first track or holds none, and an
-// order outside [TrackSorts]. Neither then costs a request.
+// CheckTrackQuery refuses a track page that starts before the first track or has none, and an
+// order outside [TrackSorts]. A refused query costs no request.
 //
 // Parameters:
 //   - query: the page.
@@ -125,8 +125,8 @@ func CheckTrackQuery(query TrackQuery) error {
 	return nil
 }
 
-// CheckArtistQuery refuses an artist page that starts before the first artist or holds none, and
-// an order outside [ArtistSorts]. Neither then costs a request.
+// CheckArtistQuery refuses an artist page that starts before the first artist or has none, and
+// an order outside [ArtistSorts]. A refused query costs no request.
 //
 // Parameters:
 //   - query: the page.
@@ -158,9 +158,9 @@ func DecadeOf(year int) int {
 	return year / DecadeYears * DecadeYears
 }
 
-// CheckAlbumQuery refuses an album page that starts before the first album or holds none. It
-// refuses a value that names no album order too, and a random order run the other way. None of
-// these then costs a request. Each source refuses the orders it does not list in itself.
+// CheckAlbumQuery refuses an album page that starts before the first album or has none. It
+// refuses a value that is no album order too, and a random order run the other way. A refused
+// query costs no request. Each source refuses the orders it does not list in itself.
 //
 // Parameters:
 //   - query: the page.
@@ -179,7 +179,7 @@ func CheckAlbumQuery(query AlbumQuery) error {
 	return nil
 }
 
-// CheckListQuery refuses a listing page that starts before the first entry or holds none.
+// CheckListQuery refuses a listing page that starts before the first entry or has none.
 //
 // Parameters:
 //   - query: the page.
@@ -194,10 +194,10 @@ func CheckListQuery(query ListQuery) error {
 	return nil
 }
 
-// CheckPlaylistQuery refuses a playlist page that starts before the first playlist or holds none.
+// CheckPlaylistQuery refuses a playlist page that starts before the first playlist or has none.
 //
 // It refuses an order the source does not offer too, and the source's own order run the other way.
-// None of them then costs a request.
+// A refused query costs no request.
 //
 // Parameters:
 //   - query: the page.

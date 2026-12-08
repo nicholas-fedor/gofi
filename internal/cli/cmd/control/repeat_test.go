@@ -16,7 +16,7 @@ import (
 // TestSetRepeat covers these cases:
 //   - a mode sent to the running gofi.
 //   - a mode that does not parse.
-//   - a failed call naming what failed.
+//   - a failed call, whose error says what failed.
 func TestSetRepeat(t *testing.T) {
 	t.Parallel()
 

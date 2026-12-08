@@ -85,9 +85,10 @@ func TestBusPublish(t *testing.T) {
 }
 
 // TestBusFallsBehind covers a subscriber that takes nothing for a long while, such as gofi serve
-// playing for days with no terminal attached to the TUI it keeps. It holds one change of each
-// kind however often it lands. A scan that changed nothing keeps an earlier scan's change. Each
-// source's search keeps its latest, and so does each server's new copy.
+// playing for days with no terminal attached to the TUI it keeps. Its subscription has one
+// change of each kind pending, even after a thousand of a kind. A scan that changed nothing
+// keeps an earlier scan's change. Each source's search keeps its latest, and so does each
+// server's new copy.
 func TestBusFallsBehind(t *testing.T) {
 	t.Parallel()
 
@@ -138,9 +139,9 @@ func TestBusFallsBehind(t *testing.T) {
 }
 
 // TestBusHeld covers what a new subscription starts with. That is how far a running scan has
-// come, how the folders are watched and how scrobbling stands, as the folder watcher's first report
-// reaches a TUI that starts after it. A change that only said something changed before the subscription is not
-// handed over.
+// come, how the folders are watched and how scrobbling stands, as the folder watcher's first
+// report reaches a TUI that starts after it. A change of another kind published before the
+// subscription is not handed over.
 func TestBusHeld(t *testing.T) {
 	t.Parallel()
 
@@ -205,7 +206,7 @@ func TestPublishNeverWaits(t *testing.T) {
 }
 
 // TestSubscribeEnds covers a subscription whose context ends. Its channel closes and the bus
-// forgets it, so a later publish reaches no one.
+// drops it. A later publish is then delivered to no subscription.
 func TestSubscribeEnds(t *testing.T) {
 	t.Parallel()
 

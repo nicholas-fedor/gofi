@@ -130,7 +130,7 @@ func moveEntry(ctx context.Context, player Player, idArg, offsetArg string) erro
 	return wrap("move in queue", player.Move(ctx, id, offset))
 }
 
-// writeQueue writes one line per queue entry. A line holds a marker on the current entry, then
+// writeQueue writes one line per queue entry. A line has a marker on the current entry, then
 // the entry's ID, what it is and its length. A radio station shows live in place of a length.
 //
 // Parameters:
@@ -187,7 +187,7 @@ func byID(a, b remote.Entry) int {
 //
 // Returns:
 //   - uint64: the ID.
-//   - error: a failure when arg is not a positive number.
+//   - error: a failure when the argument is not a positive number.
 func parseID(arg string) (uint64, error) {
 	id, err := strconv.ParseUint(arg, 10, 64)
 	if err != nil || id == 0 {
@@ -197,14 +197,14 @@ func parseID(arg string) (uint64, error) {
 	return id, nil
 }
 
-// parseOffset returns how many places a move argument asks for.
+// parseOffset returns how many places a move argument moves an entry.
 //
 // Parameters:
 //   - arg: a whole number such as 2, +2 or -1. A negative offset moves up.
 //
 // Returns:
 //   - int: the offset.
-//   - error: a failure showing the accepted forms when arg is not a whole number.
+//   - error: a failure showing the accepted forms when the argument is not a whole number.
 func parseOffset(arg string) (int, error) {
 	offset, err := strconv.Atoi(arg)
 	if err != nil {

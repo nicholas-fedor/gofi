@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// TestWithPlayer covers a command failing with ipc.ErrNotRunning while no gofi owns the data
+// TestWithPlayer covers a command failing with ipc.ErrNotRunning while no gofi runs on the data
 // directory, then reaching a gofi that serves on its socket.
 func TestWithPlayer(t *testing.T) {
 	t.Parallel()
@@ -40,7 +40,7 @@ func TestWithPlayer(t *testing.T) {
 // TestWrap covers these cases:
 //   - server errors passing through as they are.
 //   - other failures getting the action that failed.
-//   - success staying nil.
+//   - success returning nil.
 func TestWrap(t *testing.T) {
 	t.Parallel()
 

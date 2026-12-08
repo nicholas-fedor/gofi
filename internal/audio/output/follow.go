@@ -18,9 +18,9 @@ import (
 type deviceStream interface {
 	// Rate returns the rate the stream runs at, which the device may have chosen.
 	Rate() int
-	// Latency returns how long the frames the device holds take to play.
+	// Latency returns how long the device takes to play the frames it has taken.
 	Latency() time.Duration
-	// Stop stops the stream asking for frames. The frames it holds still play.
+	// Stop stops the stream asking for frames. The frames it has taken still play.
 	Stop()
 	// Close closes the stream.
 	Close()
@@ -33,9 +33,9 @@ type deviceStream interface {
 type deviceOpener func(rate int, fill func(samples []float32)) (deviceStream, error)
 
 // Following is the [Sink] that follows its source's rate, such as an engine that plays
-// each track at its own rate. A pump goroutine pulls frames from the source into a ring that the
-// device stream drains, as a device player does. When the source asks for another rate, the pump
-// lets the device play what it holds. Then it opens a stream at that rate.
+// each track at its own rate. A goroutine, the pump, pulls frames from the source into a ring that
+// the device stream drains, as a device player does. When the source requests another rate, the
+// pump lets the device play out the frames already pulled. Then it opens a stream at that rate.
 type Following struct {
 	// feed is what the device streams read, which the pump fills.
 	feed
@@ -60,7 +60,7 @@ type Following struct {
 	buffer time.Duration
 	// rate is the output's rate.
 	rate atomic.Int64
-	// mu is held across each pull, each flush and the install of a new stream, so none of them
+	// mu is locked for each pull, each flush and the install of a new stream, so none of them
 	// runs during another.
 	mu sync.Mutex
 	// errMu guards failure.
@@ -69,7 +69,7 @@ type Following struct {
 
 // Tuning of the following output.
 const (
-	// followBuffer is how much audio the ring holds when the options name no length.
+	// followBuffer is how much audio the ring holds when the options set no length.
 	followBuffer = 150 * time.Millisecond
 	// followTick is how often the pump looks for room in the ring without being woken.
 	followTick = 10 * time.Millisecond
@@ -108,9 +108,9 @@ func (s *Following) Err() error {
 	return nil
 }
 
-// Flush discards the frames pulled and not yet taken by the device, then runs fn while no pull
-// is in flight. What the device holds plays out, as it does through oto. A PulseAudio flush of
-// the stream would stall it, waiting to fill again.
+// Flush discards the frames pulled and not yet taken by the device, then runs a function while
+// no pull is in flight. What the device holds plays out, as it does through oto. A PulseAudio
+// flush of the stream would stall it, waiting to fill again.
 //
 // Parameters:
 //   - fn: runs between the discard and the next pull.

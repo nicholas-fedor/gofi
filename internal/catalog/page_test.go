@@ -15,7 +15,7 @@ import (
 )
 
 // TestCheckAlbumQuery covers the album pages every source refuses before it lists: a page that
-// starts before the first album or holds none, a value that names no order, and a random order
+// starts before the first album or has none, a value that is no order, and a random order
 // run the other way. Every order is accepted, from Recently added to Length, and any other order
 // run the other way.
 func TestCheckAlbumQuery(t *testing.T) {
@@ -83,7 +83,7 @@ func TestPageItems(t *testing.T) {
 		want []int
 		// offset is how many items come before the page.
 		offset int
-		// limit is the most items the page holds.
+		// limit is the most items the page has.
 		limit int
 	}{
 		{name: "first page", offset: 0, limit: 2, want: []int{1, 2}},

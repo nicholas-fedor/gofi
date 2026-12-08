@@ -40,7 +40,7 @@ func TestPlay(t *testing.T) {
 
 // TestPlayRefusals covers these refusals:
 //   - files and links together.
-//   - a failed resume naming what failed.
+//   - a failed resume, whose error says what failed.
 func TestPlayRefusals(t *testing.T) {
 	t.Parallel()
 

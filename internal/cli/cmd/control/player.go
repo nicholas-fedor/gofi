@@ -29,7 +29,8 @@ type Player interface {
 	Status(ctx context.Context) (remote.Status, error)
 	// Queue returns the whole queue in play order.
 	Queue(ctx context.Context) (remote.QueuePage, error)
-	// Follow streams the playback state to fn until ctx is canceled or the connection ends.
+	// Follow streams the playback state to a function until the context is canceled or the
+	// connection ends.
 	Follow(ctx context.Context, fn func(st *remote.Status) error) error
 	// Play replaces the queue with files and folders and plays them from the first file.
 	Play(ctx context.Context, paths []string) error

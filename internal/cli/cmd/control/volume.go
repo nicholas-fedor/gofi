@@ -40,7 +40,7 @@ func setVolume(ctx context.Context, player Player, arg string) error {
 	return wrap("volume", player.SetVolume(ctx, target))
 }
 
-// parseVolume returns the gain a volume argument asks for. A leading + or - changes the
+// parseVolume returns the gain a volume argument sets. A leading + or - changes the
 // current volume by that many percent.
 //
 // Parameters:
@@ -49,7 +49,7 @@ func setVolume(ctx context.Context, player Player, arg string) error {
 //
 // Returns:
 //   - float64: the gain from 0 to 1.
-//   - error: a failure showing the accepted forms when arg does not parse.
+//   - error: a failure showing the accepted forms when the argument does not parse.
 func parseVolume(arg string, current float64) (float64, error) {
 	body := strings.TrimSuffix(arg, "%")
 	relative := strings.HasPrefix(body, "+") || strings.HasPrefix(body, "-")

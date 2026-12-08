@@ -23,7 +23,7 @@ import (
 type syncBuffer struct {
 	// buf holds what was written.
 	buf bytes.Buffer
-	// mu guards buf.
+	// mu guards the buffer.
 	mu sync.Mutex
 }
 

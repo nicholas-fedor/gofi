@@ -10,11 +10,11 @@ import (
 	"sync"
 )
 
-// newFill returns the callback a device stream asks for frames with.
+// newFill returns the callback that gives a device stream its frames.
 //
 // It hands over the ring's frames at the volume it ramps to. While the sink is paused or the ring
-// runs dry, it hands over silence. Each stream's callback keeps its own gain, so the end of an old
-// stream's last read never races the new stream's first.
+// runs dry, it hands over silence. Each stream's callback has a gain of its own, so the end of an
+// old stream's last read never races the new stream's first.
 //
 // Returns:
 //   - func([]float32): the callback.
@@ -43,7 +43,7 @@ func (f *feed) newFill() func(samples []float32) {
 // Parameters:
 //   - samples: the samples, two a frame.
 //   - from: the gain the last read ended at.
-//   - to: the gain to reach.
+//   - to: the gain to ramp to.
 //
 // Returns:
 //   - float64: the gain the samples end at, which is to.
@@ -63,18 +63,19 @@ func rampGain(samples []float32, from, to float64) float64 {
 	return to
 }
 
-// newFrameRing returns an empty ring that can hold up to capacity frames.
+// newFrameRing returns an empty ring with a capacity in frames.
 //
 // Parameters:
-//   - capacity: the most frames the ring holds at any rate.
+//   - capacity: the most frames the ring has room for at any rate.
 //
 // Returns:
-//   - *frameRing: the ring, which holds up to capacity frames until reset says otherwise.
+//   - *frameRing: the ring, which takes that many frames until a reset sets another limit.
 func newFrameRing(capacity int) *frameRing {
 	return &frameRing{samples: make([]float32, channels*capacity), mu: sync.Mutex{}, head: 0, size: 0, limit: capacity}
 }
 
-// read moves frames from the ring into dst, as many as dst holds or the ring has.
+// read moves frames from the ring into a buffer, as many as the buffer has room for or the ring
+// has.
 //
 // Parameters:
 //   - dst: where the samples go, two a frame.

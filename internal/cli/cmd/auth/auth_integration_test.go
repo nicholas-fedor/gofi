@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// gofi runs the root command with args against a data directory.
+// gofi runs the root command with arguments against a data directory.
 //
 // Parameters:
 //   - t: the test.

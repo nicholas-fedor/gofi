@@ -94,7 +94,7 @@ func seqTrack(id float64, frames, rate int) (*engine.Track, *seqStream) {
 	return engine.NewTrack(dec, 1), stream
 }
 
-// TestFollowingOutputPlays covers the frames reaching the device in order while the output
+// TestFollowingOutputPlays covers the device receiving the frames in order while the output
 // plays. It covers silence while the output is paused, with the frames kept. It also covers the
 // ring's frames counted as buffered.
 func TestFollowingOutputPlays(t *testing.T) {
@@ -171,7 +171,7 @@ func TestFollowingOutputSwitchesRate(t *testing.T) {
 	})
 }
 
-// TestFollowingOutputRefusedRate covers a device that refuses the rate a track asks for: the
+// TestFollowingOutputRefusedRate covers a device that refuses the rate a track requests. The
 // output reopens at the old rate, and the track plays resampled to it.
 func TestFollowingOutputRefusedRate(t *testing.T) {
 	t.Parallel()
@@ -241,7 +241,7 @@ func TestFollowingOutputFlushAndFailure(t *testing.T) {
 }
 
 // TestNullOutputFollowsRates covers a source that follows its tracks' rates. The null sink
-// switches to the rate a track asks for. The track then plays, and the clock pulls at that rate.
+// switches to the rate a track requests. The track then plays, and the clock pulls at that rate.
 func TestNullOutputFollowsRates(t *testing.T) {
 	t.Parallel()
 

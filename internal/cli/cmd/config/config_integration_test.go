@@ -35,7 +35,8 @@ func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
 }
 
-// runTo runs the config command with args against dataDir, writing its output to out.
+// runTo runs the config command with arguments against a data directory, writing its output to
+// a writer.
 func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	t.Helper()
 
@@ -47,7 +48,7 @@ func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	return cmd.ExecuteContext(t.Context())
 }
 
-// run runs the config command with args against dataDir and returns its output.
+// run runs the config command with arguments against a data directory and returns its output.
 func run(t *testing.T, dataDir string, args ...string) (string, error) {
 	t.Helper()
 
@@ -242,7 +243,7 @@ func startInstance(t *testing.T, dataDir string) *settings.Settings {
 	return sess.Settings
 }
 
-// TestConfigWithInstance covers every config command while gofi runs. Each reaches the instance
+// TestConfigWithInstance covers the config commands while gofi runs. Each reaches the instance
 // over its socket. The instance holds the lock, so none could have opened the database itself. A
 // change is written through the instance's own settings, whose watchers hear of it. A relative
 // path is made absolute against the command's working directory. The output matches the output

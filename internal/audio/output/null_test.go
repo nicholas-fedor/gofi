@@ -19,14 +19,14 @@ type frameCounter struct {
 	frames atomic.Int64
 }
 
-// Stream counts dst as pulled and fills it with silence.
+// Stream counts the frames as pulled and fills them with silence.
 func (c *frameCounter) Stream(dst [][2]float64) {
 	clear(dst)
 	c.frames.Add(int64(len(dst)))
 }
 
-// TestNullOutputPullsInRealTime covers that the null sink pulls frames at the sample rate while
-// it plays, and none while it is paused or after its context ends.
+// TestNullOutputPullsInRealTime covers the null sink, which pulls frames at the sample rate
+// while it plays, and none while it is paused or after its context ends.
 func TestNullOutputPullsInRealTime(t *testing.T) {
 	t.Parallel()
 

@@ -37,7 +37,7 @@ type frameRing struct {
 	head int
 	// size is how many frames are held.
 	size int
-	// limit is the most frames held, which the store holds at any rate.
+	// limit is the most frames held, which is never more than the store has room for.
 	limit int
 }
 

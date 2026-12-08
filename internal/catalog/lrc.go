@@ -198,7 +198,7 @@ func lrcTime(stamp string) (time.Duration, bool) {
 		time.Duration(millis)*time.Millisecond, true
 }
 
-// lrcNumber reads a number of at most limit digits.
+// lrcNumber reads a number that has no more digits than a limit.
 //
 // Parameters:
 //   - digits: the number's text.
@@ -228,7 +228,7 @@ func allDigits(text string) bool {
 	return !strings.ContainsFunc(text, func(r rune) bool { return r < '0' || r > '9' })
 }
 
-// lrcTag reads a line that holds one of the tags of an LRC file, such as [ar:Portishead].
+// lrcTag reads a line that is one of the tags of an LRC file, such as [ar:Portishead].
 //
 // Parameters:
 //   - line: the line, trimmed.

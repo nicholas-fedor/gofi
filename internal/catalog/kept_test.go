@@ -16,8 +16,8 @@ var errKept = errors.New("kept: read failed")
 
 // TestKeptPage covers the pages of a kept listing:
 //   - a listing is read once and its pages are cut from it, each a copy.
-//   - a page past the end holds no rows and still counts the listing.
-//   - the 2 listings last asked for are kept, so a third drops the one asked for longest ago.
+//   - a page past the end has no rows and still counts the listing.
+//   - the 2 listings last asked for are kept, and a third drops the one asked for longest ago.
 //   - a new version reads every listing again.
 //   - a failure of the version or of the read comes back, and keeps nothing.
 func TestKeptPage(t *testing.T) {

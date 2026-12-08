@@ -7,11 +7,11 @@ import "strconv"
 
 // AlbumSort is an order of an album listing, which [AlbumQuery.Sort] selects. Each source
 // lists the orders it supports, and its album listing refuses the others with
-// [ErrUnsupportedSort]. Gofi sorts albums itself for the local catalog and for an artist's album
-// listing that a server sends whole. There every tie is broken the same way on every page, so
-// pages never repeat or skip an album. Where a server sorts them, ties fall to the server's own
-// tiebreak. They fall to the album name where gofi asks the server for one. [SortRandom] pages
-// as it describes.
+// [ErrUnsupportedSort]. For the local catalog and for an artist's album listing that a server
+// sends whole, gofi sorts the albums itself. There every tie is broken the same way on every
+// page, so pages never repeat or skip an album. Where a server sorts them, ties fall to the
+// server's own tiebreak. They fall to the album name where gofi asks the server for one.
+// [SortRandom] pages as it describes.
 type AlbumSort int
 
 // ArtistSort is the order of an artist listing. The zero value is [ArtistName].
@@ -25,13 +25,13 @@ type TrackSort int
 // Each source offers the orders it lists its playlists in, its default first, and its listing
 // refuses the others with [ErrUnsupportedSort]. Where a source sends its playlists whole, gofi
 // sorts them itself, and ties fall to the playlists' names and then their refs. Where a server
-// sorts them, ties fall to the server's own tiebreak. The zero value names no order.
+// sorts them, ties fall to the server's own tiebreak. The zero value is no order.
 type PlaylistSort int
 
 // The album orders.
 const (
 	// SortAdded lists the most recently added albums first. It is the zero value, so a query
-	// that names no order gets it. Every source supports it.
+	// that sets no order gets it. Every source supports it.
 	SortAdded AlbumSort = iota
 	// SortName lists albums by title, A to Z.
 	SortName
@@ -46,9 +46,9 @@ const (
 	// source without play counts does not support it.
 	SortPlays
 	// SortRandom lists albums in a random order. Servers shuffle again on every request, so the
-	// pages of one listing would repeat some albums and skip others. A random listing therefore
-	// holds one sample. The page at offset 0 holds up to [AlbumQuery.Limit] albums, with
-	// [Page.Total] set to how many it holds. A page at any later offset is empty, with a Total of
+	// pages of one listing would repeat some albums and skip others. A random listing is one
+	// sample instead. The page at offset 0 has up to [AlbumQuery.Limit] albums, with [Page.Total]
+	// set to how many it has. A page at any later offset is empty, with a Total of
 	// [TotalUnknown]. Asking for the page at offset 0 again draws a new sample, such as after a
 	// cache refresh.
 	SortRandom
@@ -63,7 +63,7 @@ const (
 
 // Artist orders, in menu order.
 const (
-	// ArtistName lists artists by name, A to Z. It is the zero value, so a query that names no
+	// ArtistName lists artists by name, A to Z. It is the zero value, so a query that sets no
 	// order lists by name.
 	ArtistName ArtistSort = iota
 	// ArtistAlbums lists the artists with the most albums first.
@@ -75,7 +75,7 @@ const (
 // Track orders, in menu order.
 const (
 	// TrackArtist lists tracks by artist, then by album, disc and track number. It is the zero value,
-	// so a query that names no order lists by artist.
+	// so a query that sets no order lists by artist.
 	TrackArtist TrackSort = iota
 	// TrackTitle lists tracks by title, A to Z.
 	TrackTitle
@@ -99,7 +99,7 @@ const (
 	PlaylistName
 	// PlaylistChanged lists the most recently changed playlists first.
 	PlaylistChanged
-	// PlaylistTracks lists the playlists that hold the most tracks first.
+	// PlaylistTracks lists the playlists with the most tracks first.
 	//
 	// A YouTube playlist's videos count as its tracks.
 	PlaylistTracks
@@ -114,7 +114,7 @@ var albumSortNames = [...]string{
 // String names the order, such as added or year.
 //
 // Returns:
-//   - string: the name, or AlbumSort(n) for a value that names no order.
+//   - string: the name, or AlbumSort(n) for a value that is no order.
 func (s AlbumSort) String() string {
 	if !s.named() {
 		return "AlbumSort(" + strconv.Itoa(int(s)) + ")"
@@ -126,7 +126,7 @@ func (s AlbumSort) String() string {
 // String names the order, such as name or albums.
 //
 // Returns:
-//   - string: the name, or ArtistSort(n) for a value that names no order.
+//   - string: the name, or ArtistSort(n) for a value that is no order.
 func (s ArtistSort) String() string {
 	switch s {
 	case ArtistName:
@@ -143,7 +143,7 @@ func (s ArtistSort) String() string {
 // String names the order, such as added or tracks.
 //
 // Returns:
-//   - string: the name, or PlaylistSort(n) for a value that names no order.
+//   - string: the name, or PlaylistSort(n) for a value that is no order.
 func (s PlaylistSort) String() string {
 	switch s {
 	case PlaylistSourceOrder:
@@ -164,7 +164,7 @@ func (s PlaylistSort) String() string {
 // String names the order, such as artist or length.
 //
 // Returns:
-//   - string: the name, or TrackSort(n) for a value that names no order.
+//   - string: the name, or TrackSort(n) for a value that is no order.
 func (s TrackSort) String() string {
 	switch s {
 	case TrackArtist:
@@ -199,7 +199,7 @@ func TrackSorts() []TrackSort {
 	return []TrackSort{TrackArtist, TrackTitle, TrackAlbum, TrackAdded, TrackLength}
 }
 
-// named reports whether the value names an album order.
+// named reports whether the value is an album order.
 //
 // Returns:
 //   - bool: whether it does.

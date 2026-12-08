@@ -49,7 +49,7 @@ type fakeDevice struct {
 // errRefused is the failure of a device that refuses a rate.
 var errRefused = errors.New("rate refused")
 
-// errLost is the failure of a device that went away.
+// errLost is the failure of a device that is lost.
 var errLost = errors.New("device lost")
 
 // Close closes the stream.
@@ -156,7 +156,7 @@ func (d *fakeDevice) release() {
 	d.released = true
 }
 
-// openFake opens a following output on a fake device at rate, playing from src.
+// openFake opens a following output that plays a frame source on a fake device at a rate.
 //
 // Parameters:
 //   - ctx: the output's lifetime.
@@ -196,7 +196,7 @@ func take(device *fakeDevice, frames int) []float32 {
 // frameSilence is a frame source of silence.
 type frameSilence struct{}
 
-// Stream fills dst with silence.
+// Stream fills the frames with silence.
 //
 // Parameters:
 //   - dst: where the frames go.

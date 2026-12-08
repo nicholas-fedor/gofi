@@ -29,12 +29,12 @@ const (
 
 var _ io.ReadSeeker = (*pcmReader)(nil)
 
-// newPCMReader returns a reader that pulls frames from src.
+// newPCMReader returns a reader that pulls frames from a frame source.
 func newPCMReader(src FrameSource) *pcmReader {
 	return &pcmReader{src: src, onFlush: nil, frames: nil}
 }
 
-// Read fills buf with whole frames from the source. It never returns an error, because the
+// Read fills a buffer with whole frames from the source. It never returns an error, because the
 // backend closes a stream permanently on any error other than [io.EOF].
 func (r *pcmReader) Read(buf []byte) (int, error) {
 	count := len(buf) / bytesPerFrame

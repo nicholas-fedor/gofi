@@ -4,10 +4,10 @@
 // Package build describes the running gofi binary: its name, version, commit and build time.
 //
 // The version comes from the linker when the release build sets it, and from the module's build
-// information otherwise. A go install build therefore reports its module version. Every reader goes
-// through [Version], [Read] or [UserAgent], which resolve it once.
+// information otherwise, which is where a go install build gets its module version. Every reader
+// goes through [Version], [Read] or [UserAgent], which resolve it once.
 //
-// # Build-time injection
+// # Build-Time Injection
 //
 // The release and install builds set the three values with ldflags:
 //

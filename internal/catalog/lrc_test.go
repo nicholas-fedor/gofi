@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// line returns a lyric line sung at the given number of milliseconds.
+// line returns a lyric line sung at a time in milliseconds.
 func line(text string, millis int) LyricLine {
 	return LyricLine{Text: text, Start: time.Duration(millis) * time.Millisecond}
 }

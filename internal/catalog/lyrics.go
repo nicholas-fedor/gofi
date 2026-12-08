@@ -39,8 +39,8 @@ func (l Lyrics) LineAt(position time.Duration) int {
 		return -1
 	}
 
-	// The comparison never reports a match, so the search lands on the first line that starts
-	// after position, which follows the line sung.
+	// Since the comparison never reports a match, the search returns the first line that starts
+	// after the position, which follows the line sung.
 	next, _ := slices.BinarySearchFunc(l.Lines, position, func(line LyricLine, at time.Duration) int {
 		if line.Start <= at {
 			return -1

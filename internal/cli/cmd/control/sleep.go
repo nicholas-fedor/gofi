@@ -34,12 +34,12 @@ var errBadSleep = errors.New("sleep takes a duration such as 30m or 1h30m, minut
 // Parameters:
 //   - ctx: bounds the calls.
 //   - player: the running gofi.
-//   - args: a duration, a number of minutes, end or off, or none.
+//   - args: a duration, whole minutes, end or off, or none.
 //   - out: where the timer is printed.
 //   - now: the time the timer is set or read at.
 //
 // Returns:
-//   - error: a failure naming the argument for one it cannot read, or the call failure.
+//   - error: a failure that includes the argument for one it cannot read, or the call failure.
 func setSleep(ctx context.Context, player Player, args []string, out io.Writer, now time.Time) error {
 	if len(args) == 0 {
 		st, err := player.Status(ctx)
@@ -66,12 +66,12 @@ func setSleep(ctx context.Context, player Player, args []string, out io.Writer, 
 // parseSleep reads a sleep argument.
 //
 // Parameters:
-//   - arg: a duration such as 30m, a number of minutes such as 45, end or off.
+//   - arg: a duration such as 30m, whole minutes such as 45, end or off.
 //   - now: the time the timer is set at.
 //
 // Returns:
 //   - sleep.Timer: the timer, the zero timer for off.
-//   - error: a failure naming the argument for anything else, or for a duration of no time.
+//   - error: a failure that includes the argument for anything else, or for a duration of no time.
 func parseSleep(arg string, now time.Time) (sleep.Timer, error) {
 	switch arg {
 	case sleepOff:

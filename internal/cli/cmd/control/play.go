@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/links"
 )
 
-// errMixedArgs is returned when gofi play is given files and links together.
+// errMixedArgs is returned when files and links are passed to gofi play together.
 var errMixedArgs = errors.New("play takes files or links, not both")
 
 // play replaces the queue with files and plays them, or with what links name. The running gofi
@@ -81,7 +81,7 @@ func absolutePaths(args []string) ([]string, error) {
 	return paths, nil
 }
 
-// absolute resolves a leading ~ and makes arg absolute.
+// absolute resolves a leading ~ in a path and makes the path absolute.
 //
 // Parameters:
 //   - arg: the path as typed.

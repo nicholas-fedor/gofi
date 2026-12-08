@@ -33,8 +33,8 @@ func TestKindString(t *testing.T) {
 	}
 }
 
-// TestKindKeep covers each kind keeping its own matches and emptying the others, and every
-// kind keeping them all.
+// TestKindKeep covers each kind keeping the matches of that kind and emptying the others, and
+// every kind keeping them all.
 func TestKindKeep(t *testing.T) {
 	t.Parallel()
 

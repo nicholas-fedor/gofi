@@ -54,11 +54,11 @@ func TestAlbumSorts(t *testing.T) {
 //   - each of those the other way, with albums without a year still last.
 //
 // Albums that tie on everything else keep the order of their refs, so pages cut from the
-// listing stay stable. Each page counts the whole listing.
+// listing are the same from one call to the next. Each page counts the whole listing.
 func TestSortedPage(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each order and page and the refs it should hold.
+	// tests lists each order and page and the refs it should have.
 	tests := []struct {
 		// name names the case.
 		name string
@@ -142,7 +142,7 @@ func TestSortedPage(t *testing.T) {
 }
 
 // TestSortedPageRandom covers a random order of a whole listing. It is one sample of up to the
-// limit that holds each album at most once and counts only itself.
+// limit, with each album at most once, and it counts only itself.
 func TestSortedPageRandom(t *testing.T) {
 	t.Parallel()
 
@@ -165,7 +165,7 @@ func TestSortedPageRandom(t *testing.T) {
 	assert.Equal(t, 5, whole.Total)
 }
 
-// TestSortedPageUnknownSort covers refusing a value that names no order.
+// TestSortedPageUnknownSort covers refusing a value that is no order.
 func TestSortedPageUnknownSort(t *testing.T) {
 	t.Parallel()
 
@@ -247,8 +247,8 @@ func sourcePlaylists() []DatedPlaylist {
 //   - latest change first.
 //   - most tracks first.
 //
-// Playlists that tie fall to their names and then their refs, so pages cut from the listing stay
-// stable.
+// Playlists that tie fall to their names and then their refs, so pages cut from the listing are
+// the same from one call to the next.
 func TestSortPlaylists(t *testing.T) {
 	t.Parallel()
 
@@ -316,7 +316,7 @@ func TestSortPlaylistsReversed(t *testing.T) {
 	assert.Equal(t, "p6", forward[5].Ref, "and its own way")
 }
 
-// TestSortPlaylistsUnknownSort covers a value that names no playlist order being refused.
+// TestSortPlaylistsUnknownSort covers a value that is no playlist order being refused.
 func TestSortPlaylistsUnknownSort(t *testing.T) {
 	t.Parallel()
 

@@ -107,7 +107,7 @@ func setCommand(run func(cmd *cobra.Command, args []string) error) *cobra.Comman
 // withSettings returns what builds the run function of a subcommand whose body runs with the
 // settings reach hands it.
 //
-// The run function names the subcommand in its failure.
+// The run function's failure includes the subcommand's name.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the settings.
@@ -136,7 +136,7 @@ func withSettings[Cfg any](
 	}
 }
 
-// firstOr returns args[0], or fallback when args is empty.
+// firstOr returns the first argument, or a fallback when there are no arguments.
 //
 // Parameters:
 //   - args: the arguments.

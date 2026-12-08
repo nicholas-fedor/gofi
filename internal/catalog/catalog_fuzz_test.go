@@ -8,16 +8,16 @@ import (
 	"testing"
 )
 
-// maxFuzzLyrics is the largest text the lyrics fuzz target reads. A larger one only slows the
-// fuzzer down.
+// maxFuzzLyrics is the largest text the fuzz target for lyrics reads. A larger one only slows
+// the fuzzer down.
 const maxFuzzLyrics = 1 << 16
 
 // FuzzLRC feeds arbitrary text to the lyrics parser. It checks that synced lyrics come in time
-// order and start no earlier than the track, and that lyrics that are not synced carry no times
-// and neither start nor end with a blank line. No line holds a line break or a space at either
-// end.
+// order and start no earlier than the track. It checks that lyrics that are not synced have no
+// times and neither start nor end with a blank line. It also checks that a line contains no line
+// break, and no space at either end.
 //
-// The seed corpus holds a synced file with tags, an offset and word stamps, plain lyrics with
+// The seed corpus is a synced file with tags, an offset and word stamps, plain lyrics with
 // section names, and stamps that are almost valid.
 func FuzzLRC(f *testing.F) {
 	f.Add("[ar:Portishead]\n[offset:+200]\n[00:01.50][00:30.00]Roads\n[00:02.00]<00:02.00>Oh <00:02.50>can't\n")

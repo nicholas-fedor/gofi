@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// The fakes and helpers the integration tests drive the outputs with.
+// The fakes and helpers the integration tests run the outputs with.
 type (
 	// FakeDevice opens fake device streams, as the integration tests drive them.
 	FakeDevice = fakeDevice
@@ -39,7 +39,7 @@ func NewFakeDevice(refuse map[int]bool) *FakeDevice {
 	return &fakeDevice{refuse: refuse, streams: nil, mu: sync.Mutex{}, released: false}
 }
 
-// OpenFake opens a following output on a fake device at rate, playing from src.
+// OpenFake opens a following output that plays a frame source on a fake device at a rate.
 //
 // Parameters:
 //   - ctx: the output's lifetime.

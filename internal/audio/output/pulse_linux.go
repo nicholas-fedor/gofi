@@ -29,13 +29,13 @@ type pulseStream struct {
 
 // Tuning of the PulseAudio output.
 const (
-	// pulseLatency is how much audio the sound server holds when the options name no length,
-	// as oto asks for.
+	// pulseLatency is how much audio the sound server holds when the options set no length. It
+	// is the amount oto requests.
 	pulseLatency = 100 * time.Millisecond
 	// pulseTimeout bounds each request to the sound server.
 	pulseTimeout = 5 * time.Second
 	// pulseStartTimeout bounds the wait for a new stream to start playing. Starting sends two
-	// requests, each bounded by 5 seconds, before it waits on the sound server. So a start still
+	// requests, each bounded by 5 seconds, before it waits on the sound server. A start still
 	// waiting after 15 seconds waits on the server alone, and its stream can be closed.
 	pulseStartTimeout = 3 * pulseTimeout
 	// pipeWire names PipeWire, which says so in its server name.
@@ -54,7 +54,7 @@ var (
 var _ deviceStream = (*pulseStream)(nil)
 
 // OpenFollowing opens an output that follows its source's rate, through PulseAudio or PipeWire.
-// It returns the output paused. It plays each stream at the rate the source asks for. The sound
+// It returns the output paused. It plays each stream at the rate the source requests. The sound
 // server switches the device to that rate when it can, or else resamples.
 //
 // Parameters:

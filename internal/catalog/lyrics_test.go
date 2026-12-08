@@ -56,7 +56,7 @@ func TestLyricsLineAt(t *testing.T) {
 }
 
 // TestLyricsShifted covers moving synced lines earlier and later. A line moved before the start
-// starts at 0, the original lines stay as they were, and lyrics that are not synced stay put.
+// starts at 0. The original lines are not changed, and lyrics that are not synced are not moved.
 func TestLyricsShifted(t *testing.T) {
 	t.Parallel()
 

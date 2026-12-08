@@ -11,14 +11,15 @@ import (
 	"slices"
 )
 
-// Window holds a listing a frontend loads lazily, one page at a time, such as the albums of a
-// source.
+// Window holds a listing a frontend loads on demand, one page at a time, such as the albums of
+// a source.
 //
 // It is pure data. The caller fetches the pages Missing names and reports each one back through
 // Store or Fail. It drops the arrivals of an older generation itself. Pages go in flight only
 // through Missing, and Store and Fail drop any other arrival.
 type Window[T any] struct {
-	// pages holds the loaded pages by index. Page i holds the rows from i*size up to i*size+size.
+	// pages holds the loaded pages by index. Each page has the rows that start at its index times
+	// the page size.
 	pages map[int][]T
 	// loading holds the indexes of the pages requested but neither stored nor failed yet.
 	loading map[int]struct{}
@@ -40,7 +41,7 @@ type Window[T any] struct {
 type Paging struct {
 	// Rows is how many rows a page holds, or 0 for [DefaultPageSize].
 	Rows int
-	// Local reports whether the source answers a page from this computer, at once. A frontend then
+	// Local reports whether the source returns a page from this computer, at once. A frontend then
 	// loads the rows a dragged scrollbar passes as it moves, rather than once its thumb rests.
 	Local bool
 }
@@ -50,10 +51,10 @@ const (
 	// DefaultPageSize is how many rows a page holds unless the window is given another size.
 	DefaultPageSize = 100
 	// prefetchRows is how many rows beyond the visible ones Missing covers on each side of the
-	// cursor, so scrolling rarely reaches a row that is still loading.
+	// cursor, so scrolling seldom reaches a row that is still loading.
 	prefetchRows = 50
-	// inFlight is the most pages Missing has in flight at once. A fast scroll then asks for few
-	// pages of the rows it passes, and each page that lands makes room for the rows in view.
+	// inFlight is the most pages Missing has in flight at once. A fast scroll then requests few
+	// pages of the rows it passes, and each page that arrives makes room for the rows in view.
 	inFlight = 2
 )
 
@@ -92,8 +93,8 @@ func NewWindow[T any](size int) *Window[T] {
 //
 // The rows it covers are the visible rows plus 50 more on each side of the cursor, up to the
 // last row once the total is known. Pages that are loaded or in flight are left out. At most 2
-// pages are in flight at once, the nearest the cursor first, so the caller asks again as each
-// lands. After a failure it returns nothing until a reset, so an unreachable source is not asked
+// pages are in flight at once, the nearest the cursor first. The caller asks again as each one
+// arrives. After a failure it returns nothing until a reset, so an unreachable source is not asked
 // again on every key press.
 //
 // Parameters:
@@ -158,7 +159,7 @@ func (w *Window[T]) nearest(at, low, high int) []int {
 //
 // It keeps a copy of at most size rows of the page. The total becomes the smallest of the
 // totals the pages report and the ends they imply: a page shorter than the page size ends the
-// listing at its last row. Taking the smallest keeps an empty page that lands early from
+// listing at its last row. Taking the smallest keeps an empty page that arrives first from
 // moving the end past a short page before it. A page that is not in flight, such as one
 // requested before a reset, is ignored.
 //
@@ -224,7 +225,7 @@ func (w *Window[T]) Find(match func(row *T) bool) (int, bool) {
 // Idle reports whether no page is in flight.
 //
 // Returns:
-//   - bool: whether every page asked for has landed or failed.
+//   - bool: whether every page asked for has arrived or failed.
 func (w *Window[T]) Idle() bool {
 	return len(w.loading) == 0
 }
@@ -255,7 +256,7 @@ func (w *Window[T]) Row(i int) (T, bool) {
 	return rows[i%w.size], true
 }
 
-// All returns the rows that have loaded, page by page, in no particular order of the pages.
+// All returns the rows that have loaded, page by page, with the pages in any order.
 //
 // Returns:
 //   - [iter.Seq]: the rows.
@@ -286,7 +287,7 @@ func (w *Window[T]) Length() (int, bool) {
 }
 
 // Bound returns how many rows a list of the listing scrolls through. Once the total is known,
-// that is the rows the listing holds. While more may follow there is no bound, since the rows
+// that is how many rows the listing has. While more may follow there is no bound, since the rows
 // past those that loaded show that they are loading or failed to.
 //
 // Returns:
@@ -322,8 +323,8 @@ func (w *Window[T]) Loaded() int {
 	return len(w.pages)
 }
 
-// Trim drops the loaded pages keep does not report, so a listing scrolled from end to end holds
-// only the rows its frontend still shows or acts on. A dropped page loads again once Missing
+// Trim drops the loaded pages its caller does not keep, so a listing scrolled from end to end
+// has only the rows its frontend still shows or acts on. A dropped page loads again once Missing
 // names it. The listing's length stays as it is.
 //
 // Parameters:

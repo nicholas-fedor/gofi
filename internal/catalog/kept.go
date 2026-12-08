@@ -37,15 +37,15 @@ const keptListings = 2
 // Page returns a copy of the rows of one page of a listing, and how many rows the listing holds.
 //
 // It reads the version first, in the caller's read of the backend, and drops the kept listings
-// when the version is not the one they were read at. A listing that is not kept is read whole and
-// becomes the latest of the 2 kept.
+// when the version is not the one they were read at. A listing that is not among them is read
+// whole and becomes the latest of the 2 kept.
 //
 // Parameters:
 //   - version: reads the version of what the listings are read from, such as a counter every
 //     change to them raises.
 //   - key: names the listing.
 //   - offset: how many rows come before the page.
-//   - limit: the most rows the page holds.
+//   - limit: the most rows the page has.
 //   - read: reads every row of the listing, in its order.
 //
 // Returns:

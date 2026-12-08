@@ -118,7 +118,7 @@ func rms(frames [][2]float64, skip int) float64 {
 //
 // Parameters:
 //   - s: the stream.
-//   - size: the frames a read asks for.
+//   - size: how many frames each read takes.
 //
 // Returns:
 //   - [][2]float64: every frame.
@@ -195,8 +195,8 @@ func TestResamplerPassband(t *testing.T) {
 	}
 }
 
-// TestResamplerLength covers the frames made. There are as many as the ratio gives, whatever
-// size the reads are. An empty stream makes none.
+// TestResamplerLength covers how many frames are made. The count is what the ratio gives,
+// whatever size the reads are. An empty stream makes none.
 func TestResamplerLength(t *testing.T) {
 	t.Parallel()
 
@@ -225,9 +225,9 @@ func TestResamplerLength(t *testing.T) {
 	}
 }
 
-// TestResamplerKeepsLevelAtEdges covers a track's first and last frames. The stream is mirrored
-// at its edges. So a level that holds up to the end, as at a gapless change of track, still
-// holds in the last frames made rather than fading toward silence.
+// TestResamplerKeepsLevelAtEdges covers a track's first and last frames. Because the stream is
+// mirrored at its edges, a level that lasts up to the end, as at a gapless change of track, is
+// kept in the last frames made rather than fading toward silence.
 func TestResamplerKeepsLevelAtEdges(t *testing.T) {
 	t.Parallel()
 

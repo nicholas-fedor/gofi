@@ -10,22 +10,23 @@ import (
 
 // FrameSource produces interleaved stereo frames for a [Sink].
 //
-// Stream is called from the sink's read goroutine. It must fill dst completely, using silence
-// when there is nothing to play. It must not block on the network or call back into the sink.
+// Stream is called from the sink's read goroutine. It must fill every frame it is passed, using
+// silence when there is nothing to play. It must not block on the network or call back into the
+// sink.
 type FrameSource interface {
 	Stream(dst [][2]float64)
 }
 
-// Sink is the audio output device stream.
+// Sink is the stream of the audio output device.
 type Sink interface {
 	// Play starts or resumes pulling frames from the source.
 	Play()
-	// Pause stops output immediately, keeping buffered frames for the next Play.
+	// Pause stops output at once and keeps buffered frames for the next Play.
 	Pause()
-	// SetVolume sets the output gain, where 1 is unity. The device ramps to it smoothly.
+	// SetVolume sets the output gain, where 1 is unity. The device ramps to it.
 	SetVolume(volume float64)
-	// Flush discards buffered frames, then runs fn while no Stream call is in flight. A playing
-	// sink keeps playing afterwards.
+	// Flush discards buffered frames, then runs a function while no Stream call is in flight. A
+	// playing sink keeps playing afterwards.
 	Flush(fn func())
 	// Buffered returns the number of frames pulled from the source but not yet sent to the
 	// device.
@@ -58,11 +59,11 @@ type Options struct {
 	StreamBuffer time.Duration
 }
 
-// Device says what an output plays through, as far as gofi can tell. It holds no address or
+// Device says what an output plays through, as far as gofi can tell. It has no address or
 // credential, so it is safe to show.
 type Device struct {
 	// Backend names the sound system the output plays through and its device, such as null, or
-	// "" when the output cannot tell which one it uses.
+	// "" when the output cannot determine which one it uses.
 	Backend string
 	// Format names the sample format the output sends, such as float32.
 	Format string
@@ -71,9 +72,9 @@ type Device struct {
 }
 
 // RateFollower is a [FrameSource] whose output rate follows what it plays, such as an engine
-// that plays each track at its own rate. A sink that can change its rate asks after each Stream
-// call whether the source wants another rate. When it does, the sink plays out what it holds.
-// It opens the output at that rate, or at the nearest one it can, and says so with SetRate. The
+// that plays each track at its own rate. A sink that can change its rate checks after each Stream
+// call whether the source requests another rate. When it does, the sink plays out what it holds.
+// It opens the output at that rate, or at the nearest one it can, and reports it with SetRate. The
 // source streams silence until then.
 type RateFollower interface {
 	FrameSource

@@ -30,7 +30,7 @@ import (
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
-// gofi runs the root command with args against the data directory and returns its output.
+// gofi runs the root command with arguments against the data directory and returns its output.
 //
 // Parameters:
 //   - t: the test.
@@ -113,7 +113,8 @@ func serve(t *testing.T, data string) (*remotemocks.MockController, *resolvers) 
 	return ctrl, items
 }
 
-// TestNotRunning covers a command failing clearly when no gofi owns the data directory.
+// TestNotRunning covers a command failing with ipc.ErrNotRunning when no gofi runs on the data
+// directory.
 func TestNotRunning(t *testing.T) {
 	t.Parallel()
 
@@ -121,7 +122,7 @@ func TestNotRunning(t *testing.T) {
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
 }
 
-// TestCommands covers each command reaching the running instance with its arguments, and
+// TestCommands covers the running instance receiving each command with its arguments, and
 // status and queue printing the state.
 func TestCommands(t *testing.T) {
 	t.Parallel()

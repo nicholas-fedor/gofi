@@ -9,7 +9,7 @@ import (
 
 // Page is one page of a listing, such as a page of a source's albums.
 type Page[T any] struct {
-	// Items are the page's entries in listing order. A page holds fewer than its query asked for
+	// Items are the page's entries in listing order. A page has fewer than its query asked for
 	// only at the end of the listing.
 	Items []T
 	// Total is how many entries the whole listing holds, or [TotalUnknown] when the source does
@@ -100,7 +100,7 @@ func Playable[From any](items []From, convert func(*From) (Track, bool)) []Track
 // Parameters:
 //   - items: the whole listing.
 //   - offset: how many items come before the page, at least 0.
-//   - limit: the most items the page holds, at least 0.
+//   - limit: the most items the page has, at least 0.
 //
 // Returns:
 //   - []T: the page's items, none when offset lies at or past the end.

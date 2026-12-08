@@ -21,7 +21,7 @@ import (
 // Parameters:
 //   - ctx: bounds the keyring check and the settings read.
 //   - out: where the report goes.
-//   - sess: the session whose settings name the store.
+//   - sess: the session whose settings select the store.
 //   - keyring: the OS keyring store.
 //
 // Returns:
@@ -52,7 +52,8 @@ func showStatus(ctx context.Context, out io.Writer, sess *session.Session, keyri
 	return err
 }
 
-// fileStatus describes the secrets file without unlocking it.
+// fileStatus returns the path of the secrets file with its permissions. It does not unlock the
+// file.
 //
 // Parameters:
 //   - path: the secrets file.

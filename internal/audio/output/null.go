@@ -13,8 +13,8 @@ import (
 )
 
 // Null is the [Sink] the end-to-end tests play into, on machines without an audio device. It
-// opens no device. A clock goroutine pulls frames from the source in real time through the same
-// byte stream a device reads. It drops them, so playback advances as it would on a device. A
+// opens no device. A goroutine, the clock, pulls frames from the source in real time through the
+// same byte stream a device reads. It drops them, so playback advances as it would on a device. A
 // source that follows its tracks' rates switches the null output's rate at once whenever it asks.
 type Null struct {
 	// reader turns the frame source into the device byte stream.
@@ -25,7 +25,8 @@ type Null struct {
 	chunk []byte
 	// rate is the output sample rate.
 	rate atomic.Int64
-	// mu is held across each pull and each flush, so a flush never runs during a Stream call.
+	// mu is locked for each pull and each flush, which keeps a flush from running during a Stream
+	// call.
 	mu sync.Mutex
 	// playing reports whether the clock pulls frames.
 	playing atomic.Bool
@@ -46,7 +47,7 @@ const (
 
 var _ Sink = (*Null)(nil)
 
-// OpenNull returns a paused null sink that pulls frames from src until ctx ends.
+// OpenNull returns a paused null sink that pulls frames from a source until the context ends.
 //
 // Parameters:
 //   - ctx: the lifetime of the clock goroutine.
@@ -74,7 +75,8 @@ func OpenNull(ctx context.Context, opts Options, src FrameSource) (*Null, error)
 
 	out.rate.Store(int64(opts.sampleRate()))
 
-	// The clock stops with ctx, which outlives the player as a device would.
+	// The clock stops when the context ends. The context lasts longer than the player, as a device
+	// does.
 	go out.run(ctx)
 
 	return out, nil
@@ -98,7 +100,8 @@ func (*Null) Err() error {
 	return nil
 }
 
-// Flush runs fn while no pull is in flight. Nothing is buffered, so there is nothing to discard.
+// Flush runs a function while no pull is in flight. The null sink buffers no frames, so it has
+// none to discard.
 func (s *Null) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -121,11 +124,11 @@ func (s *Null) SampleRate() int {
 	return int(s.rate.Load())
 }
 
-// SetVolume does nothing, because no sound is made.
+// SetVolume does nothing, because the null sink makes no sound.
 func (*Null) SetVolume(float64) {}
 
-// pull reads frames from the source in chunks, holding the lock for one chunk at a time. The
-// output switches to the rate the source asks for after the chunk that asked.
+// pull reads frames from the source in chunks, holding the lock for one chunk at a time. After
+// each chunk, the output switches to the rate the source requests, if any.
 //
 // Parameters:
 //   - frames: how many frames to read.

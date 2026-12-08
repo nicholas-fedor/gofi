@@ -34,8 +34,8 @@ type DatedPlaylist struct {
 
 // AlbumSorts returns the album orders a server of every kind supports, in menu order: recently
 // added, name, artist, year, most played and random. Subsonic servers, Jellyfin and Plex each
-// list their albums in all six. So does an artist's album listing, which gofi sorts itself
-// where the server does not.
+// list their albums in all six. An artist's album listing comes in all six too, and gofi sorts
+// it where the server does not.
 //
 // Returns:
 //   - []AlbumSort: the orders, in a new slice.
@@ -46,7 +46,7 @@ func AlbumSorts() []AlbumSort {
 	}
 }
 
-// AfterSample returns the page at any offset past 0 of a random listing. Such a listing holds one
+// AfterSample returns the page at any offset past 0 of a random listing. Such a listing is one
 // sample only, as [SortRandom] describes. It costs no request.
 //
 // Returns:
@@ -57,7 +57,7 @@ func AfterSample() Page[Album] {
 
 // albumCompare returns how an album order compares two albums, for the album orders gofi
 // applies itself. Names compare ignoring case, and then exactly. An album missing what the order
-// sorts by, such as a year, comes after every album that has it, whichever way the order runs.
+// sorts by, such as a year, comes after the albums that have it, whichever way the order runs.
 // Each order ends with the albums' titles and refs, so a page cut from the sorted list stays the
 // same from one call to the next.
 //
@@ -67,7 +67,7 @@ func AfterSample() Page[Album] {
 //
 // Returns:
 //   - func(a, b *PlayedAlbum) int: the comparison, negative when a comes first.
-//   - error: [ErrUnsupportedSort] for the random order or a value that names no order.
+//   - error: [ErrUnsupportedSort] for the random order or a value that is no order.
 func albumCompare(query AlbumQuery) (func(a, b *PlayedAlbum) int, error) {
 	key, missing, err := albumKey(query.Sort)
 	if err != nil {
@@ -128,7 +128,7 @@ func turned[T any](key func(a, b T) int) func(a, b T) int {
 // Returns:
 //   - func(a, b *PlayedAlbum) int: the comparison of the order's value, negative when a comes first.
 //   - func(a *PlayedAlbum) bool: whether an album lacks the value.
-//   - error: [ErrUnsupportedSort] for the random order or a value that names no order.
+//   - error: [ErrUnsupportedSort] for the random order or a value that is no order.
 func albumKey(sort AlbumSort) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum) bool, error) {
 	switch sort {
 	case SortAdded:
@@ -167,7 +167,7 @@ func albumKey(sort AlbumSort) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum)
 //
 // Returns:
 //   - func(a, b *DatedPlaylist) int: the comparison, negative when a comes first.
-//   - error: [ErrUnsupportedSort] for a value that names no order.
+//   - error: [ErrUnsupportedSort] for a value that is no order.
 func playlistCompare(query *PlaylistQuery) (func(a, b *DatedPlaylist) int, error) {
 	byName := func(a, b *DatedPlaylist) int { return compareNames(a.Playlist.Title, b.Playlist.Title) }
 	byRef := func(a, b *DatedPlaylist) int { return strings.Compare(a.Playlist.Ref, b.Playlist.Ref) }
@@ -260,7 +260,7 @@ func Sample(albums []Album) Page[Album] {
 //
 // Returns:
 //   - []Playlist: the playlists, in a new slice.
-//   - error: [ErrUnsupportedSort] for a value that names no order.
+//   - error: [ErrUnsupportedSort] for a value that is no order.
 func SortPlaylists(lists []DatedPlaylist, query PlaylistQuery) ([]Playlist, error) {
 	order := make([]*DatedPlaylist, 0, len(lists))
 
@@ -280,19 +280,18 @@ func SortPlaylists(lists []DatedPlaylist, query PlaylistQuery) ([]Playlist, erro
 	return Convert(order, func(list **DatedPlaylist) Playlist { return (*list).Playlist }), nil
 }
 
-// SortedPage returns the page query asks for of an album listing a server sends whole and in
-// its own order, such as an artist's albums. The page is in the order query.Sort names, the other
-// way when query.Reversed is set. It is a
-// window of the sorted listing with its full count. For [SortRandom] it is one shuffled sample
-// of up to query.Limit albums.
+// SortedPage returns one page of an album listing a server sends whole and in its own order,
+// such as an artist's albums. The page is in the query's order, the other way when the query
+// reverses it. It is a window of the sorted listing with its full count. For [SortRandom] it is
+// one shuffled sample of up to the query's limit of albums.
 //
 // Parameters:
 //   - albums: the whole listing, which SortedPage reorders.
 //   - query: the page, already checked, and not one past a random sample.
 //
 // Returns:
-//   - Page[Album]: the albums, and how many the listing or the sample holds.
-//   - error: [ErrUnsupportedSort] for a value that names no order.
+//   - Page[Album]: the albums, and how many are in the listing or the sample.
+//   - error: [ErrUnsupportedSort] for a value that is no order.
 func SortedPage(albums []PlayedAlbum, query AlbumQuery) (Page[Album], error) {
 	order := make([]*PlayedAlbum, 0, len(albums))
 
