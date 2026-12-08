@@ -39,7 +39,7 @@ const (
 	loadingCopy = " loading tracks from "
 	// unlistedCopy is the note of a source that lists no tracks, before its name.
 	unlistedCopy = "no track listing on "
-	// noTracksCopy is the one row of a listing that holds no tracks. No board shows it.
+	// noTracksCopy is the one row of a listing with no tracks. No board shows it.
 	noTracksCopy = "No tracks yet"
 )
 
@@ -56,7 +56,7 @@ const (
 )
 
 // Draw draws the Tracks panel and its visible rows, with the source and sort pickers in its top
-// border once the view lists a source. A wide panel names the pickers. The artist and the album
+// border once the view lists a source. A wide panel labels the pickers. The artist and the album
 // take the body text and only the length is muted, as the 120x36 board shows them. The open
 // source or sort menu hangs over the panel under its picker. Drawing changes nothing in the
 // state: the update loop keeps the scroll position, and drawing only makes sure the cursor row
@@ -165,7 +165,7 @@ func columnsOf(area *layout.Rect) []table.Column {
 // shows the failure, and one that lists no tracks shows the note that says so. Otherwise the
 // rows are the listing's: a loaded track shows its row, and while nothing has loaded one row says
 // the source is loading. After a failure, the first row that did not load says so. A listing
-// that holds no tracks shows one row that says so.
+// with no tracks shows one row that says so.
 //
 // Parameters:
 //   - state: the Tracks view.
@@ -173,7 +173,7 @@ func columnsOf(area *layout.Rect) []table.Column {
 //   - visible: how many rows fit.
 //   - playing: the current item, or the zero item, which marks the playing track.
 //   - favorite: which tracks are favorites.
-//   - pal: the styles of the rows that hold no track.
+//   - pal: the styles of the rows that show no track.
 //
 // Returns:
 //   - []table.Row: the rows, from the first visible one down, or nil before the view lists a
@@ -242,7 +242,7 @@ func loadingRow(source string, pal *style.Palette) table.Row {
 }
 
 // unlistedRow returns the row shown for a source that lists no tracks, such as a plain
-// Subsonic server. It is a note, not a failure.
+// Subsonic server. The row is a muted note with its failure mark unset.
 //
 // Parameters:
 //   - source: the display name of the source.

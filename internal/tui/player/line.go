@@ -40,7 +40,7 @@ func DrawLine(cv *canvas.Canvas, row int, tr transport.Transport, playing *Playi
 
 // DrawShort draws the player of windows too low for the queue. From six rows, it draws the info
 // line, then the controls, then the progress row. From seven rows, a blank row goes between
-// them. Five rows show the times beside the controls instead of the progress row.
+// them. At five rows, the times show beside the controls instead of the progress row.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.

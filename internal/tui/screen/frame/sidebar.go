@@ -23,7 +23,7 @@ import (
 // is the view's own, which is none for gofi's own playlists. Otherwise it is the active source. No
 // view is selected while the Search or the Now playing view shows in the open view's place.
 // Settings is selected while the Settings view shows. The cursor shows while the sidebar has focus.
-// While the first run shows and no server was added, the sidebar lists no source.
+// While the first run shows and the user has added no server, the sidebar lists no source.
 //
 // Parameters:
 //   - st: the playback state, whose queue length the Queue view shows.

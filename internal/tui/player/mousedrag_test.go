@@ -165,7 +165,7 @@ func columnPosition(bar *layout.Rect, col int, length time.Duration) time.Durati
 //
 // The press starts the drag. The bar and the elapsed time follow the pointer while it moves. A
 // move past the bar's end keeps to the bar. The release seeks once to the position under it. The
-// knob the frame draws for that position sits in the column released on.
+// frame draws the knob for that position in the column released on.
 func TestDragSeek(t *testing.T) {
 	t.Parallel()
 
@@ -206,7 +206,7 @@ func TestDragSeek(t *testing.T) {
 
 // TestDragEndsOnPress covers a drag whose release never came.
 //
-// The next press ends the drag, and the release that follows asks for no seek.
+// The next press ends the drag, and the release that follows starts no seek.
 func TestDragEndsOnPress(t *testing.T) {
 	t.Parallel()
 
@@ -228,8 +228,8 @@ func TestDragEndsOnPress(t *testing.T) {
 //
 // The players are nothing current, a track whose length is not known, and a radio station, which
 // draws the live row. A press on any cell of the Now playing panel starts no drag. A move after it
-// leaves the frame as it was, and the release asks for no seek. The presses run no command, so no
-// button of the panel reaches the controller.
+// leaves the frame as it was, and the release starts no seek. The presses run no command, so no
+// button of the panel calls the controller.
 func TestNoSeekWithoutLength(t *testing.T) {
 	t.Parallel()
 

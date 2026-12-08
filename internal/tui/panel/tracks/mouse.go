@@ -26,8 +26,8 @@ type rowZone struct {
 	Index int
 }
 
-// columnZone is the title of a column of the Tracks table that names an order the active source
-// offers. A click lists in that order, or runs it the other way when it is in use.
+// columnZone is the title of a Tracks table column whose order the active source offers. A click
+// lists in that order, or runs it the other way when it is in use.
 type columnZone struct {
 	// Order is the order the column names.
 	Order catalog.TrackSort
@@ -194,8 +194,8 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	return s.load(), true
 }
 
-// ScrollTo shows the window of tracks a press or a drag on the view's scrollbar asks for. The
-// cursor moves with it, so it keeps its row on the screen.
+// ScrollTo shows the window of tracks that a press or a drag on the view's scrollbar chose. The
+// cursor stays on its track, which may then lie outside the window.
 //
 // Parameters:
 //   - to: the window.
@@ -213,8 +213,8 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	return s.list.LoadFor(to, s.load), true
 }
 
-// point puts the cursor on a track a click picked, keeping the rows that show where they are.
-// It asks for the tracks the list may now show.
+// point puts the cursor on a track a click picked and leaves the rows that show where they are.
+// It requests the tracks the list may now show.
 //
 // Parameters:
 //   - index: the track's place in the listing.
@@ -238,8 +238,8 @@ func (s *State) background() view.ContextMenu {
 	return view.ContextMenu{Title: title, Entries: entries, Places: nil}
 }
 
-// markColumns marks the titles of the Tracks table's columns that name an order the active source
-// offers, so a click lists in it.
+// markColumns marks the title of each Tracks table column whose order the active source offers.
+// A click on a marked title lists in that order.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -287,7 +287,7 @@ func arrowed(columns []table.Column, listed *menu.Order[catalog.TrackSort]) []ta
 //
 // Returns:
 //   - catalog.TrackSort: the order.
-//   - bool: whether the column names an order.
+//   - bool: whether the column has an order.
 func columnOrder(column int) (catalog.TrackSort, bool) {
 	switch column {
 	case cellTitle:

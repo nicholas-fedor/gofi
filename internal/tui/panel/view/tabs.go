@@ -23,7 +23,7 @@ type Tab struct {
 	Title string
 	// Icon is the glyph the sidebar shows before the name, or "" for none.
 	Icon string
-	// Find is the kind of match a find in the view asks for, when Finds is true.
+	// Find is the kind of match a find in the view searches for, when Finds is true.
 	Find catalog.Kind
 	// Count is what the sidebar counts for each source while the view shows.
 	Count sourcelist.CountKind
@@ -31,8 +31,8 @@ type Tab struct {
 	Number TabNumber
 	// Finds reports whether the view has a find.
 	Finds bool
-	// Browses reports whether the tab's view lists the active source, so a new generation opens
-	// it again while it shows.
+	// Browses reports whether the tab's view lists the active source. A new generation opens
+	// such a view again while it shows.
 	Browses bool
 }
 

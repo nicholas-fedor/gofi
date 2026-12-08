@@ -28,8 +28,8 @@ type Inputs struct {
 	Settings settings.Reader
 	// Log receives the settings reads that fail.
 	Log *zerolog.Logger
-	// Changes signals each change of the settings, taken before the TUI first read them so that
-	// no change goes unseen.
+	// Changes signals each change of the settings. It is taken before the TUI first reads them,
+	// so that the TUI misses no change.
 	Changes <-chan struct{}
 	// Listings delivers what the source registry lists after each change, or is nil for a TUI
 	// built without a registry.
@@ -62,7 +62,7 @@ type QuitsMsg struct {
 type SearchMsg struct {
 	// Key is the source.
 	Key string
-	// On reports whether a search of every source asks it now.
+	// On reports whether a search of every source now includes it.
 	On bool
 }
 
@@ -73,7 +73,7 @@ type MirroredMsg struct {
 	Key string
 }
 
-// Follow hands a program what reaches the TUI from outside it while the program runs, each as its
+// Follow passes a program what comes to the TUI from outside it while the program runs, each as its
 // message: a [StateMsg] for each playback snapshot, the settings' messages after each change of the
 // settings, an [ask.ListedMsg] for each listing of the source registry, and the message of each change
 // made outside the TUI. It returns once ctx ends, with every forwarding stopped.
@@ -81,8 +81,8 @@ type MirroredMsg struct {
 // Parameters:
 //   - ctx: cancellation for the forwarding, which ends with the program.
 //   - in: what reaches the TUI.
-//   - send: hands a message to the program, or to the router of gofi serve's terminals, which
-//     keeps what lands after the program ended for the next one.
+//   - send: hands a message to the program, or to the router of the terminals of gofi serve,
+//     which keeps what arrives after the program ended for the next one.
 func Follow(ctx context.Context, in *Inputs, send func(tea.Msg)) {
 	var wg sync.WaitGroup
 

@@ -186,7 +186,7 @@ func (s *State) enqueue(act view.Enqueue) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the command that loads and adds the album, or nil when the cursor is on no loaded
-//     track. It is nil too when the track names no album or no source is active.
+//     track. It is nil too when the track has no album or no source is active.
 func (s *State) addAlbum() tea.Cmd {
 	track, ok := s.list.Focused()
 	src, active := s.rt.Lineup.Active()

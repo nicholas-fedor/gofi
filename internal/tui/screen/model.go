@@ -212,7 +212,7 @@ func (m *Model) Detach() tea.Msg {
 	return terminal.DetachMsg{}
 }
 
-// Farewell returns the sequences that delete every kitty graphics image gofi uploaded and turn
+// Farewell returns the sequences that delete every image gofi uploaded as kitty graphics and turn
 // pixel reports of the pointer off, as gofi leaves the terminal. It returns "" for neither.
 //
 // Returns:
@@ -228,7 +228,7 @@ func (m *Model) Farewell() string {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Msg: msg, the report the mouse makes of it, or nil.
+//   - tea.Msg: the message, the report the mouse makes of it, or nil.
 //
 //nolint:ireturn // [tea.WithFilter] takes a filter that returns a tea.Msg.
 func (m *Model) Filter(msg tea.Msg) tea.Msg {
@@ -355,8 +355,8 @@ func (m *Model) View() tea.View {
 	return out
 }
 
-// Welcome opens the first run's Welcome dialog, for a gofi with no music folders and no servers
-// whose first run was not dismissed.
+// Welcome opens the first run's Welcome dialog, for a gofi that lacks both music folders and
+// servers and whose first run was not dismissed.
 //
 // What the dialog starts, such as the count of its folder, waits for the first Init.
 func (m *Model) Welcome() {
@@ -364,7 +364,8 @@ func (m *Model) Welcome() {
 }
 
 // signInToasts pushes a warning for each server that needs signing in to and did not before, such
-// as one whose token was refused. It also warns of each server that needs it from the start.
+// as one whose token was refused. With no earlier listing, it warns of all the servers that need
+// signing in to.
 //
 // A server of a kind that signs in by linking, such as Plex, is warned of as no longer linked, and
 // any other by its name.

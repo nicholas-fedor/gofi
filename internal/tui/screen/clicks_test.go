@@ -39,7 +39,8 @@ func ground(t *testing.T, r *rig.Rig) string {
 	return designtest.CellStyle(t, r.Rows()[0], 0)
 }
 
-// addMenuShows reports whether the add source menu shows, by its entry for Subsonic servers.
+// addMenuShows reports whether the frame shows the add source menu, by its entry for Subsonic
+// servers.
 //
 // Parameters:
 //   - r: the rig.
@@ -242,7 +243,7 @@ func TestHelpZoneCompact(t *testing.T) {
 //
 // YouTube, which lists playlists alone, opens the Playlists view on it from the Albums tab. A
 // server lists its playlists while the Playlists view shows. The local files, which keep none, open
-// the Albums tab. A row that holds no source changes nothing.
+// the Albums tab. A row with no source changes nothing.
 //
 // Which source the Playlists view lists shows in the playlists each source is asked for after the
 // click.
@@ -319,11 +320,11 @@ func TestSortMenuZones(t *testing.T) {
 
 // TestToastZones covers clicks over the toasts.
 //
-// A click dismisses the toast under it and leaves the others. A click where the stack holds no
+// A click dismisses the toast under it and leaves the others. A click where the stack has no
 // toast changes nothing.
 //
-// Two failures show as toasts, which stay until a click dismisses them. A click on the header,
-// where no toast shows, leaves them.
+// The test shows two failures as toasts, which stay until a click dismisses them. A click on the
+// header, where no toast shows, leaves them.
 func TestToastZones(t *testing.T) {
 	t.Parallel()
 

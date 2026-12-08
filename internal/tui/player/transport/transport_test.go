@@ -62,9 +62,9 @@ func TestTransportColumns(t *testing.T) {
 	}
 }
 
-// TestRepeatGlyphsFitTheIcon covers the repeat icon's cells holding the glyph of every mode, which
-// stands in for the icon without graphics. So the icon is all that decides where the text after
-// the controls goes.
+// TestRepeatGlyphsFitTheIcon covers the glyph of every repeat mode fitting the repeat icon's
+// cells. The glyph is drawn in place of the icon without graphics. The icon's width alone then
+// sets where the text after the controls goes.
 func TestRepeatGlyphsFitTheIcon(t *testing.T) {
 	t.Parallel()
 

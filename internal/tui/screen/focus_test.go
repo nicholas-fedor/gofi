@@ -128,8 +128,8 @@ func focused(t *testing.T, r *rig.Rig, width, height int) string {
 	return strings.Join(panels, ",")
 }
 
-// sidebarCursor returns the sidebar's row under the cursor while the cursor rests on a row no
-// marker shows on, or -1 when no such row shows in the selection colors.
+// sidebarCursor returns the sidebar's row under the cursor while the cursor rests on a row
+// without a marker, or -1 when the frame shows no such row in the selection colors.
 //
 // The marker shows on the open view's row and on the active source's row, which show in the
 // selection colors whether the cursor rests on them or not.
@@ -189,9 +189,9 @@ func cursorOnMarked(t *testing.T, r *rig.Rig, below string) bool {
 // The full layout's panels are the sidebar and the main panel, then the Up next panel where it
 // shows. The compact and mini layouts have the main panel alone.
 //
-// The main panel has the focus first, and tab moves it to the next panel and around, so the
-// panels tab reaches from there are the order turned to start after the main panel. Where the main
-// panel is alone, tab changes nothing on the frame.
+// The main panel has the focus first, and tab moves it to the next panel and around. The panels
+// that tab moves through from there are the order turned to start after the main panel. Where the
+// main panel is alone, tab changes nothing on the frame.
 func TestFocusOrder(t *testing.T) {
 	t.Parallel()
 
@@ -345,8 +345,7 @@ func TestSidebarFocusKeys(t *testing.T) {
 // TestSidebarTargets covers the rows the sidebar's cursor stops on, each a row of the sidebar
 // whose zone takes a click.
 //
-// The rows are every view, the sources and the add source row as far as the room reaches, and
-// Settings.
+// The rows are every view, as many of the sources and the add source row as fit, and Settings.
 //
 // The cursor walks down from the first row until it stops. A stop on a marked row shows no row of
 // its own in the selection colors, and the marked rows, the Albums row and the active source's,

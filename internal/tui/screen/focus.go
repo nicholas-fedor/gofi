@@ -96,9 +96,9 @@ func (m *Model) focusPanel(target frame.Focus) {
 
 // focusPress gives the focus to the panel a press of the mouse hit in the full layout: the main
 // panel, or the Up next panel with its cursor on the entry pressed. A press on the sidebar acts on
-// its row and leaves the focus where it is, so the keys then reach what the row opened. So does a
-// press outside the panels, such as on the header or the player, and one that closes the help
-// overlay. The other layouts have no panel to move the focus to.
+// its row and leaves the focus where it is, and the keys then go to what the row opened. A press
+// outside the panels, such as on the header or the player, leaves the focus too, as does one that
+// closes the help overlay. The other layouts have no panel to move the focus to.
 //
 // Parameters:
 //   - col: the column of the press.

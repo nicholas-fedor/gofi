@@ -96,8 +96,9 @@ func (d *SeekDrag) Start(zone *canvas.Zone, col int, length time.Duration) {
 }
 
 // barPosition returns the position a column of the progress bar stands for: the position whose
-// knob the bar draws in that column. Columns past either end of the bar stand for its ends, and
-// the last column stands for a position short of the end, so a seek never ends the track.
+// knob the bar draws in that column. Columns past either end of the bar stand for its ends. The
+// last column stands for a position short of the end, because a seek to the end would end the
+// track.
 //
 // Parameters:
 //   - bar: the bar's cells.

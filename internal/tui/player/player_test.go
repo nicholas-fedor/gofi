@@ -193,7 +193,7 @@ func TestDrawIdleHint(t *testing.T) {
 	tests := []struct {
 		// name names the case.
 		name string
-		// ends are the columns just right of the space for each row.
+		// ends are the first columns right of the space for each row.
 		ends [layout.BlockRows]int
 		// want are the rows.
 		want []string
@@ -250,7 +250,7 @@ func TestDrawInfoLine(t *testing.T) {
 func TestInfoEnds(t *testing.T) {
 	t.Parallel()
 
-	// tests lists a transport.Transport with the columns its info rows end at.
+	// tests lists the controls of a block player with the columns its info rows end at.
 	tests := []struct {
 		name         string
 		tr           transport.Transport

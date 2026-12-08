@@ -38,7 +38,7 @@ func (e EndTime) Toggled() EndTime {
 	return EndLeft
 }
 
-// DrawTimes draws the elapsed time left of the controls and the total time ending just before the
+// DrawTimes draws the elapsed time left of the controls and the total time ending right before the
 // row's edge, each only when it leaves a blank cell beside the controls.
 //
 // A radio station shows the LIVE badge in the total time's place. While the track opens, the
@@ -105,7 +105,7 @@ func EndText(st *playback.State, shown EndTime) string {
 //   - times: how far the entry has played, longest form first.
 //
 // Returns:
-//   - []string: the texts to try in turn.
+//   - []string: the texts to try, in order.
 //   - canvas.Style: the style to draw them in.
 func ElapsedTexts(st *playback.State, pal *style.Palette, times ...string) ([]string, canvas.Style) {
 	if st.Loading {

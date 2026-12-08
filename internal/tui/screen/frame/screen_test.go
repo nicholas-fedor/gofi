@@ -125,8 +125,8 @@ func TestDrawFull(t *testing.T) {
 
 // TestDrawOverlays covers what shows over the compact and full layouts: the dialogs, the toasts
 // over the main panel and the dialogs, and the help overlay. The toast's zone lies over the
-// dialog's zone. The help overlay covers every zone, so a click anywhere closes it. The main panel
-// draws without the focus colors while another panel has focus.
+// dialog's zone. The help overlay's close zone covers the whole window, and a click anywhere
+// closes it. The main panel draws without the focus colors while another panel has focus.
 func TestDrawOverlays(t *testing.T) {
 	t.Parallel()
 

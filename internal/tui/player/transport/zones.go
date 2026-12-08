@@ -27,8 +27,8 @@ type EndZone struct{}
 // FavoriteZone is the favorite star of a player, which a click turns on and off for what plays.
 type FavoriteZone struct{}
 
-// controlPad is how far a control's zone reaches past its glyphs on either side, so a click next
-// to a narrow glyph still hits it.
+// controlPad is how many cells a control's zone extends past its glyphs on either side. A click
+// next to a narrow glyph then still hits the control.
 const controlPad = 1
 
 // markTransport marks the controls tr places but the favorite star. Shuffle and repeat are marked

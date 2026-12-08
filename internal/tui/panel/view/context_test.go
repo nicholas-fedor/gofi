@@ -21,8 +21,8 @@ import (
 )
 
 // TestEntries covers the entries a track's menu takes from a list: Play, Play next and Add to
-// queue, with Add album after them where A adds the album. Play next has no key and asks the view
-// with a [PlayNextMsg].
+// queue, with Add album after them where A adds the album. Play next has no key, and its message
+// to the view is a [PlayNextMsg].
 func TestEntries(t *testing.T) {
 	t.Parallel()
 

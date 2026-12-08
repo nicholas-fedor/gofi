@@ -33,7 +33,7 @@ func TestDrawLiveTimes(t *testing.T) {
 	tr := Transport{Center: 30, Row: 0, Gap: ModeGap, Edge: 0, Follows: FollowsTimes, Boxed: false}
 	controls := "  4:12" + strings.Repeat(" ", 15) + "⇄   ▏◀  ▐ ▌  ▶▕  ↻ "
 
-	// tests lists where the badge must end, with what the row holds after the repeat icon.
+	// tests lists where the badge must end, with what the row shows after the repeat icon.
 	tests := []struct {
 		after string
 		end   int

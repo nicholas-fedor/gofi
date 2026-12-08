@@ -94,7 +94,7 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) (int, 
 func drawLineMini(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) int {
 	width, height := cv.Width(), cv.Height()
 
-	// The controls sit just above the progress row on the last row.
+	// The controls are on the row above the progress row, which is the last row.
 	boxed := width >= boxMinWidth && height >= boxMinHeight
 	tr := transport.Transport{
 		Center: width / layout.Halves, Row: height - 1 - 1, Gap: transport.ModeGap,
@@ -118,7 +118,7 @@ func drawLineMini(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette
 
 // drawTitleBar draws the title bar on the top row from 14 rows, which the lower windows leave out.
 //
-// The title bar's help hint lines up with the player's right edge.
+// The title bar's help hint ends at the player's right edge.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.

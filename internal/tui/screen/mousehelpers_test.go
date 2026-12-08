@@ -31,7 +31,7 @@ type mouseRig struct {
 	*rig.Rig
 
 	// local is the browser of the local files, which records the queries, or nil when the test
-	// hands a browser that records none.
+	// passes a browser that records none.
 	local *library.AlbumsBrowser
 	// server is the browser of the server, the second source.
 	server *library.AlbumsBrowser
@@ -162,8 +162,8 @@ func selected(t *testing.T, r *rig.Rig, text string) bool {
 // newMouseRig builds the TUI with the mouse on over two sources.
 //
 // The local files list the design albums in the four local orders and hold the album detail's
-// tracks. The server holds thirty albums. It sizes the TUI to a window and lands the pages the
-// first frame asks for. Then it plays the design state. It is called inside a synctest bubble.
+// tracks. The server holds thirty albums. It sizes the TUI to a window and loads the pages the
+// first frame requests. Then it plays the design state. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -197,8 +197,8 @@ func designAlbums() *library.AlbumsBrowser {
 // The local files are listed by browser, and the server holds thirty albums.
 // Its sign-ins go to the design fakes, which declare the labels of every kind the add source menu
 // shows and sign in to Subsonic, Jellyfin and Plex. The clock reads the time the design boards
-// count the albums' ages from. It sizes the TUI to a window and lands the pages the first frame
-// asks for. Then it plays the design state. It is called inside a synctest bubble.
+// count the albums' ages from. It sizes the TUI to a window and loads the pages the first frame
+// requests. Then it plays the design state. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -207,7 +207,7 @@ func designAlbums() *library.AlbumsBrowser {
 //   - browser: the local files' browser.
 //   - files: the fake that records the local albums' queries, or nil when browser has none.
 //   - extra: settings stored over the rig's own and a change to the options made after the
-//     rig's own, such as to hand the TUI a fake YouTube, or nil for none.
+//     rig's own, such as one that gives the TUI a fake YouTube, or nil for none.
 //
 // Returns:
 //   - *mouseRig: the rig.

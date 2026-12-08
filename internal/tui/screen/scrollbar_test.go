@@ -30,7 +30,7 @@ const (
 	footerRow = 29
 )
 
-// footer returns the visible range the Albums panel's bottom border shows, such as 1–25 of 1,046.
+// footer returns the visible range the Albums panel's bottom border shows, such as "1–25 of 1,046".
 //
 // Parameters:
 //   - t: the test.
@@ -132,7 +132,7 @@ func waitingRig(t *testing.T) *mouseRig {
 }
 
 // TestScrollbarDragLocal covers a drag of the Albums list's thumb over the local files' 1,046
-// albums: the list loads the rows of each window as the thumb moves, so the rows under the thumb
+// albums. The list loads the rows of each window as the thumb moves, and the rows under the thumb
 // show at once.
 func TestScrollbarDragLocal(t *testing.T) {
 	t.Parallel()
@@ -187,7 +187,7 @@ func TestScrollbarDragWaits(t *testing.T) {
 }
 
 // TestScrollbarDragRest covers a drag over such a source whose thumb rests 120 ms without a
-// release: the list then asks for the window under the thumb.
+// release. The list then requests the window under the thumb.
 func TestScrollbarDragRest(t *testing.T) {
 	t.Parallel()
 

@@ -36,7 +36,7 @@ func stationStream() audio.Live {
 }
 
 // stationState returns the playback state of the Radio board's station, streaming an hour and
-// twelve minutes in. It carries what its stream says about itself.
+// twelve minutes in. It includes what its stream says about itself.
 //
 // Returns:
 //   - playback.State: the state.
@@ -51,7 +51,7 @@ func stationState() playback.State {
 	}
 }
 
-// TestStation covers the current station: its item as the queue holds it, and none for a track
+// TestStation covers the current station: its item as it is in the queue, and none for a track
 // or nothing current.
 func TestStation(t *testing.T) {
 	t.Parallel()

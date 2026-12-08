@@ -205,7 +205,7 @@ func TestAddMenuKeys(t *testing.T) {
 					r.Press("j")
 				}
 
-				// The flow opens as the view's ask lands, before any of its calls run.
+				// The flow opens as the view's ask arrives, before any of its calls run.
 				openFlow(t, r.Rig, r.Key("enter"), kind.title)
 				assert.False(t, addMenuShows(r.Rig), "the menu closes as the flow opens")
 			})
@@ -270,11 +270,11 @@ func TestAddMenuOpens(t *testing.T) {
 	})
 }
 
-// openFlow hands the TUI msg, then delivers the asks its commands make, such as the secrets gate's,
-// until the dialog with title shows.
+// openFlow passes a message to the TUI, then delivers the asks its commands make, such as the
+// secrets gate's, until the dialog with the title passed in shows.
 //
-// The dialog's own calls are left unrun, so a sign-in that needs nothing from the user does not
-// finish and close the dialog. It fails the test when the commands run out first.
+// The dialog's own calls are not run. A sign-in that needs nothing from the user then does not
+// finish and close the dialog. The test fails when the commands run out first.
 //
 // Parameters:
 //   - t: the test.
@@ -334,7 +334,7 @@ func menuCursor(t *testing.T, r *mouseRig) int {
 	return -1
 }
 
-// cells returns width cells of a row from a column, for rows whose cells each hold one rune.
+// cells returns a run of cells of a row from a column, for rows whose cells are one rune each.
 //
 // Parameters:
 //   - row: the row, as plain text.

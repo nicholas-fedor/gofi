@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestClick covers a click on a row putting the cursor on its track, keeping the rows that show
-// where they are. A click on a zone that is not the view's is left to the caller.
+// TestClick covers a click on a row, which puts the cursor on its track and leaves the rows that
+// show where they are. A click on a zone that is not the view's is left to the caller.
 func TestClick(t *testing.T) {
 	t.Parallel()
 
@@ -156,7 +156,7 @@ func TestScroll(t *testing.T) {
 	assert.Equal(t, 3, state.list.Visible(13).Offset)
 }
 
-// TestScrollTo covers a press or a drag on the view's scrollbar, which shows the window it asks for
+// TestScrollTo covers a press or a drag on the view's scrollbar, which shows the window it chose
 // with the cursor left on its track, and the window of another bar, which the view does not take.
 func TestScrollTo(t *testing.T) {
 	t.Parallel()
@@ -174,7 +174,7 @@ func TestScrollTo(t *testing.T) {
 	assert.Equal(t, 100, state.list.Visible(13).Offset)
 }
 
-// runCommands runs cmd and the commands of every batch it delivers, and returns the messages
+// runCommands runs a command and the commands of every batch it delivers, and returns the messages
 // that are not batches.
 //
 // Parameters:

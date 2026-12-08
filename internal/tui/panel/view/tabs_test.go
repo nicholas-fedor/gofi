@@ -311,7 +311,7 @@ func TestActivateSource(t *testing.T) {
 // TestTypingPart covers the part that takes the keys while a field of it has the focus.
 //
 // Only the open tab's part takes them, and only while it types. The layout must draw the main
-// panel. Another tab leaves the keys to the TUI. So do a layout without the main panel and a part
+// panel. Another tab leaves the keys to the TUI, as do a layout without the main panel and a part
 // that does not type.
 //
 // The Radio view types while its Browse search field has the focus. The quit key types itself

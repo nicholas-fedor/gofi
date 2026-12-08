@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// controlRow is the controls row of the transports the control icon tests draw on a five-row canvas.
+// controlRow is the controls row of the transports in the control icon tests, whose canvas has five rows.
 const controlRow = 2
 
 // TestControlIconColumns covers where the shuffle, repeat and favorite icons go at each size the
@@ -73,7 +73,7 @@ func TestControlIconColumns(t *testing.T) {
 	}
 }
 
-// TestControlIconGlyphs covers the glyphs that stand in for the icons without graphics:
+// TestControlIconGlyphs covers the glyphs drawn in place of the icons without graphics:
 //   - each in its icon's first cell, with repeat one's 1 in the second.
 //   - in the accent while the mode is on, and in text-dim while it is off.
 //   - the filled star in the accent for a favorite, and its outline in text-dim otherwise.

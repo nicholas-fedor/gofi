@@ -17,8 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// Pointer is a view as the pointer acts on it. Each act names the tag of the zone it hit, and the
-// view takes it only for a zone of its own. So the TUI offers each act to its views in turn.
+// Pointer is a view as the pointer acts on it. Each act gives the tag of the zone it hit, and the
+// view takes it only for a zone of its own. That lets the TUI offer each act to its views one
+// after another.
 type Pointer interface {
 	// Click acts on a click of the zone with tag.
 	Click(tag any) (tea.Cmd, bool)
@@ -48,9 +49,10 @@ type Shown interface {
 	Crumbs() []string
 	// Focused returns the row under the cursor, or false when the view shows none.
 	Focused() (Row, bool)
-	// Marked appends to keys the keys of the rows that can show a favorite's mark: the ones the
-	// view shows and those near them, however many rows the view has loaded. The TUI asks the
-	// favorites about them for [Frame.Marks]. A queued radio stream's key is [favorites.StreamKey].
+	// Marked appends the keys of the rows that can show a favorite's mark to the keys passed in.
+	// The keys are of the rows the view shows and those near them alone, even after the view has
+	// loaded many more. The TUI looks them up in the favorites for [Frame.Marks]. A queued radio
+	// stream's key is [favorites.StreamKey].
 	Marked(keys []favorites.Key) []favorites.Key
 }
 
@@ -126,7 +128,7 @@ type ListingMsg struct {
 }
 
 // TabKeyMsg tells every view that a tab opened by its key, or that the TUI moves to another
-// place. A view that shows a detail closes it, so its tab's key goes back to its listing.
+// place. A view that shows a detail closes it and shows its listing again.
 type TabKeyMsg struct{}
 
 // Covers holds the album covers the TUI has loaded for the terminal's graphics.

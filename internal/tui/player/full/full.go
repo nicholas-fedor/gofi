@@ -100,13 +100,13 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 // drawSourceLine draws the current track's source right-aligned to end: its status mark in the
 // status color and its name.
 //
-// The track's format follows it where the window and the row have room for the format. Nothing
-// shows without a current track or the room for the mark and a cell of the name.
+// The track's format follows it where the window and the row have room for the format. The line
+// shows only while a track is current and the mark and one cell of the name fit.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - start: the leftmost column the line may use.
-//   - end: the column just right of the line.
+//   - end: the first column right of the line.
 //   - row: the row to draw on.
 //   - playing: the playback state and how the current item's source is named.
 //   - pal: the styles on the panel's surface.
@@ -134,20 +134,20 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, playing *player.Play
 //
 // A live stream has none. It draws in a window wide enough for the Up next panel, as the 200x50
 // board shows it after the source. Narrower windows leave it out, as the 120x36 board does. It
-// shows only when the source's line still fits whole left of it, so a short row drops the format
-// first.
+// shows only when the source's line still fits whole left of it. On a short row, the format is
+// left out before the source's line is.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - least: the column the source's line needs to end at or past.
-//   - end: the column just right of the format.
+//   - end: the first column right of the format.
 //   - row: the row to draw on.
 //   - st: the playback state.
 //   - pal: the styles on the panel's surface.
 //
 // Returns:
-//   - int: the column just right of the room left for the source's line, or end when the
-//     format does not show.
+//   - int: the first column right of the room left for the source's line, which is the end
+//     column when the format does not show.
 func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal *style.Palette) int {
 	encoding := trackFormat(st)
 	col := end - canvas.Width(encoding)
@@ -164,7 +164,7 @@ func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal 
 // trackFormat returns the format the Now playing panel names after the current track's source:
 // its codec, bit depth and sample rate, without the bitrate, as the 200x50 board shows them.
 //
-// A radio station or another live stream gets none, because the live player names the stream's
+// A radio station or another live stream gets none, because the live player shows the stream's
 // format itself.
 //
 // Parameters:

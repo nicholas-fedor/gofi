@@ -23,9 +23,9 @@ import (
 // part takes a message the TUI dispatches, and reports whether it took it.
 type part func(msg tea.Msg) (tea.Cmd, bool)
 
-// dispatch offers a message to the TUI's parts in turn, and stops at the first that takes it. The
-// order decides which part a message reaches when several would take it. The parts come in this
-// order:
+// dispatch offers a message to the TUI's parts one after another, and stops at the first that
+// takes it. When several parts would take a message, the earliest in the order gets it. The parts
+// come in this order:
 //   - the pictures and the pointer.
 //   - the dialogs and the help overlay.
 //   - the typing in the Settings view and the Search view.
@@ -37,8 +37,8 @@ type part func(msg tea.Msg) (tea.Cmd, bool)
 //
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether a part took the message. The update handles a message no part takes on its
-//     own.
+//   - bool: whether a part took the message. A message that every part leaves is handled by the
+//     update itself.
 func (m *Model) dispatch(msg tea.Msg) (tea.Cmd, bool) {
 	for _, take := range m.parts() {
 		if cmd, ok := take(msg); ok {

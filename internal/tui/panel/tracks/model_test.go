@@ -198,9 +198,10 @@ func listingTracks(t *testing.T, key string, n, total int) *library.TracksBrowse
 	}
 }
 
-// newTestTracks returns a Tracks view with rows visible rows over a lineup of srcs, with
-// the first active, in generation 1. It drives a player mock with no expectations, and gofi keeps
-// no favorites. The view has not been opened, so it lists nothing yet.
+// newTestTracks returns a Tracks view that shows the number of rows asked for, over a lineup of
+// the sources passed in. The first source is active, in generation 1. Its player is a mock with
+// no expectations, and gofi keeps no favorites. The view has not been opened, so it lists
+// nothing yet.
 func newTestTracks(t *testing.T, rows int, srcs ...source.Connection) (
 	*State, *fakeLineup, *viewmocks.MockPlayer,
 ) {
@@ -251,8 +252,8 @@ func newTestTracks(t *testing.T, rows int, srcs ...source.Connection) (
 	return state, lineup, player
 }
 
-// rowsPanel returns a panel of the full layout's width that shows rows rows of tracks below the
-// table's header.
+// rowsPanel returns a panel of the full layout's width with room for the track rows asked for
+// below the table's header.
 func rowsPanel(rows int) layout.Rect {
 	return layout.Rect{
 		Col: 0, Row: 0, Width: layout.FullMinWidth - layout.SidebarWidth,
@@ -277,8 +278,9 @@ func press(state *State, key string) (tea.Cmd, bool) {
 	return state.Key(key, "")
 }
 
-// shownTracks returns an open Tracks view with the rows of the 120x36 board that lists the
-// local files from a browser of n tracks reporting total, with every page it asks for landed.
+// shownTracks returns an open Tracks view with the rows of the 120x36 board. It lists the local
+// files from a browser with as many tracks as asked for, which reports the total asked for. Every
+// page the view requested has loaded.
 func shownTracks(t *testing.T, n, total int) (*State, *library.TracksBrowser, *viewmocks.MockPlayer) {
 	t.Helper()
 
@@ -290,8 +292,8 @@ func shownTracks(t *testing.T, n, total int) (*State, *library.TracksBrowser, *v
 	return state, browser, ctrl
 }
 
-// landTrackPages runs cmd and every command the pages it delivers start, until no command is
-// left. It lands each page in state. It unpacks batches, as the program would.
+// landTrackPages runs a command and every command the pages it delivers start, until no command
+// is left. The view takes in each page. Batches are unpacked, as the program would unpack them.
 func landTrackPages(t *testing.T, state *State, cmd tea.Cmd) {
 	t.Helper()
 
@@ -343,10 +345,10 @@ func rowText(row *table.Row) string {
 	return text.String()
 }
 
-// TestTrackOpen covers what opening the view asks for and lists:
+// TestTrackOpen covers what opening the view requests and lists:
 //   - the first page of a source that lists its tracks.
 //   - the note of a source whose browser lists none.
-//   - the failure of a server that could not be connected, which asks nothing.
+//   - the failure of a server that could not be connected, which requests nothing.
 func TestTrackOpen(t *testing.T) {
 	t.Parallel()
 
@@ -409,8 +411,8 @@ func TestTrackOpen(t *testing.T) {
 	}
 }
 
-// TestTrackOpenNoSource covers opening the view over a lineup that holds no source, which
-// lists nothing and asks nothing.
+// TestTrackOpenNoSource covers opening the view over a lineup with no source, which lists
+// nothing and requests nothing.
 func TestTrackOpenNoSource(t *testing.T) {
 	t.Parallel()
 
@@ -500,7 +502,7 @@ func TestTrackCanceledBySwitch(t *testing.T) {
 	assert.Equal(t, "◐ loading tracks from Navidrome…", firstTrackRow(t, state))
 }
 
-// TestTrackLand covers how a page lands:
+// TestTrackLand covers how the view takes in a page:
 //   - pages of an older generation or another source are dropped without a report.
 //   - a source answering [errors.ErrUnsupported] shows the note and reports it.
 //   - any other failure shows the failure row and is reported.
@@ -510,8 +512,8 @@ func TestTrackLand(t *testing.T) {
 	page := catalog.Page[catalog.Track]{Items: library.TrackListing(source.LocalKey, 3), Total: 3}
 	unsupported := fmt.Errorf("load tracks: %w", errors.ErrUnsupported)
 
-	// tests lists the page that lands, the first row it leaves, the outcome the lineup hears
-	// of, and whether it hears of one.
+	// tests lists the page the view takes in, the first row it leaves, the outcome reported to
+	// the lineup, and whether one is reported.
 	tests := []struct {
 		report   error
 		name     string

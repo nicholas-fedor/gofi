@@ -31,8 +31,8 @@ type Transport struct {
 	// Gap is the empty cells between the favorite star and what follows it on the row, such as the
 	// volume.
 	Gap int
-	// Edge is the column just right of what follows the controls, or 0 on a row with room for all
-	// of it, such as the block players'.
+	// Edge is the first column right of what follows the controls, or 0 on a row with room for
+	// the whole of it, such as the block players'.
 	Edge int
 	// Follows is what follows the controls on the row.
 	Follows Follower
@@ -56,7 +56,7 @@ const (
 const (
 	// glyphHalf is how far the plain play/pause glyph reaches either side of its center.
 	glyphHalf = 1
-	// boxHalf is how far the bordered box reaches either side of its center.
+	// boxHalf is how many cells the bordered box extends either side of its center.
 	boxHalf = 3
 	// skipGap is the empty cells between the play/pause button and each skip control.
 	skipGap = 2
@@ -81,7 +81,7 @@ const (
 	loadingShort = style.GlyphLoading
 )
 
-// ButtonEnd returns the column just right of the play/pause button.
+// ButtonEnd returns the first column right of the play/pause button.
 //
 // Returns:
 //   - int: the column after the box's right side, or after the plain glyph.
@@ -97,7 +97,7 @@ func (tr Transport) ButtonStart() int {
 	return tr.Center - tr.half()
 }
 
-// End returns the column just right of the controls: of the favorite star, or of the repeat icon
+// End returns the first column right of the controls: of the favorite star, or of the repeat icon
 // where the star gives way. The repeat icon is as wide as the widest repeat glyph, so nothing
 // drawn after the controls moves with the repeat mode.
 //
@@ -127,9 +127,9 @@ func (tr Transport) FollowCol(st *playback.State) int {
 }
 
 // followWidth returns the width of the narrowest text that follows the controls, at its widest:
-// the volume at 100%, the time left of what plays, or the short LIVE badge of a station. It holds
-// while the volume turns and the end time flips between the length and the time left, so the star
-// stays put.
+// the volume at 100%, the time left of what plays, or the short LIVE badge of a station. The
+// width is the same while the volume turns and the end time flips between the length and the time
+// left. Whether the star shows depends on that width, and does not change with them.
 //
 // Parameters:
 //   - st: the playback state, for the length and whether a station plays.
@@ -256,11 +256,11 @@ func Draw(
 	cv.Text(tr.Center, tr.Row, style.GlyphPlay, button, 1)
 }
 
-// DrawEndVolume draws the volume ending just before the row's edge, when it leaves a blank cell
+// DrawEndVolume draws the volume ending right before the row's edge, when it leaves a blank cell
 // after the controls.
 //
-// The wheel turns the volume there. It drops the note glyph first when space runs out. The icon
-// is as wide in every repeat mode, so the volume reads the same in all.
+// The wheel turns the volume there. It drops the note glyph first when space runs out. The repeat
+// icon is as wide in every repeat mode, and the volume is drawn the same in each.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -278,13 +278,13 @@ func DrawEndVolume(cv *canvas.Canvas, tr Transport, st *playback.State, pal *sty
 	cv.Mark(tr.Edge-width, tr.Row, width, 1, VolumeZone{})
 }
 
-// drawRightOf draws the first of texts that, ending just before column end, starts after a
-// blank cell right of column limit.
+// drawRightOf draws the first of the candidate texts that fits. A text fits when, ending right
+// before the end column, it starts after a blank cell right of the limit column.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - limit: the column just right of what the text must not touch.
-//   - end: the column just right of the text.
+//   - limit: the first column right of what the text must not touch.
+//   - end: the first column right of the text.
 //   - row: the row to draw on.
 //   - texts: the candidates, widest first.
 //   - paint: the style of the text.
@@ -317,7 +317,7 @@ func repeatGlyph(mode queue.Repeat) string {
 	return style.GlyphRepeat
 }
 
-// starGlyph returns the glyph of the favorite star, which stands in for its picture.
+// starGlyph returns the glyph of the favorite star, which is drawn in place of its picture.
 //
 // Parameters:
 //   - star: the favorite icon.
@@ -332,7 +332,7 @@ func starGlyph(star icon.Shape) string {
 	return style.GlyphStarOutline
 }
 
-// repeatOn reports whether a repeat mode repeats anything.
+// repeatOn reports whether a repeat mode turns repeat on.
 //
 // Parameters:
 //   - mode: the repeat mode.

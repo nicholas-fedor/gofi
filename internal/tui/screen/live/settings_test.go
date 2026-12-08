@@ -37,10 +37,10 @@ func (failingReader) Get(context.Context, string) (settings.Value, error) {
 	return settings.Value{}, errUnreadable
 }
 
-// TestForwardSettings covers each change signal reaching the program as the theme and appearance
-// the settings hold then. Whether search asks the music folders and how covers draw follow it. A
-// failed read is logged and skipped. The forwarding ends once the signal closes. What q does
-// follows the cover art.
+// TestForwardSettings covers the program receiving, for each change signal, the theme and
+// appearance stored in the settings then. Whether search asks the music folders and how covers
+// draw follow it. A failed read is logged and skipped. The forwarding ends once the signal closes.
+// What q does follows the cover art.
 func TestForwardSettings(t *testing.T) {
 	t.Parallel()
 

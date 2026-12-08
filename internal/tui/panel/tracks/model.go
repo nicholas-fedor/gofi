@@ -26,14 +26,14 @@ import (
 // State is the state of the Tracks view: the listing of the active source's tracks, with its
 // cursor and scroll position. It lists one source under one generation of the lineup.
 // Opening the view, or a key press in it, follows a new active source or generation by starting
-// a new listing. So the pages of an old listing never land in it.
+// a new listing. A page of an old listing that arrives afterwards is dropped.
 //
 // It holds no lock, so only the update loop may use it. The pages load outside the loop under
 // the generation's context and come back as pageMsg.
 type State struct {
 	// down is why the source could not be connected, or nil.
 	down error
-	// rt is how the view reaches the sources, the player and the TUI.
+	// rt is the runtime, through which the view uses the sources, the player and the TUI.
 	rt *view.Runtime
 	// list is the listing of the source's tracks.
 	list *list.List[catalog.Track]
@@ -54,8 +54,9 @@ var _ view.View = (*State)(nil)
 // New returns a Tracks view that lists no source until it is opened.
 //
 // Parameters:
-//   - rt: the lineup, whose active source the view lists, the player enter and a drive, the
-//     favorites Favorites only lists, and how the view's calls and loads run.
+//   - rt: the lineup, whose active source the view lists, and the player that "enter" and "a"
+//     drive. It also gives the favorites listed under Favorites only, and how the view's calls
+//     and loads run.
 //
 // Returns:
 //   - *State: the view.
@@ -121,7 +122,7 @@ func (s *State) Focused() (view.Row, bool) {
 	return row, ok
 }
 
-// Help returns a group with no entries, so the help overlay lists only the global groups over
+// Help returns a group with no entries. The help overlay then lists only the global groups over
 // the view.
 //
 // Returns:

@@ -24,7 +24,8 @@ func (m *Model) Frame() *canvas.Canvas {
 
 	pal := m.themes.Palette()
 
-	// One canvas serves every frame: the frame it held before has been rendered by now.
+	// Every frame uses the same canvas, since the frame drawn on it before has been rendered by
+	// now.
 	if m.canvas == nil {
 		m.canvas = canvas.New(m.width, m.height, pal.Base)
 	} else {
@@ -38,8 +39,9 @@ func (m *Model) Frame() *canvas.Canvas {
 
 // keepZones keeps what the next messages need of the frame the model now draws. It keeps the
 // frame's zones, which the next mouse message is looked up in, and the sixel images it places. It
-// keeps the frame too, for View to render. While ui.mouse is off, no mouse message comes and no
-// zone is kept. While covers draw otherwise than as sixel, the frame places no image.
+// keeps the frame too, for View to render. While ui.mouse is off, the terminal sends no mouse
+// message and the model keeps no zones. While covers draw otherwise than as sixel, the frame
+// places no image.
 func (m *Model) keepZones() {
 	sixel := m.art.Protocol() == graphics.Sixel
 	mouseOn := m.mouse.On()

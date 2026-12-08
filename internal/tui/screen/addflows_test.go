@@ -47,12 +47,12 @@ func (*gateKeeper) KeepSecretsFile(context.Context, secrets.Asker) error {
 	return nil
 }
 
-// fullAccounts returns the sign-ins of every kind of source the add source menu lists, with a
+// fullAccounts returns the sign-ins of every kind of source listed in the add source menu, with a
 // YouTube fake that finds the boards' yt-dlp with Deno and a SoundCloud fake that adds the boards'
 // SoundCloud source.
 //
-// The fakes of SoundCloud and YouTube serve over the network, so a test builds them outside its
-// synctest bubble.
+// A test builds them outside its synctest bubble, because the fakes of SoundCloud and YouTube
+// serve over the network.
 //
 // Parameters:
 //   - t: the test, outside any bubble.
@@ -77,9 +77,9 @@ func fullAccounts(t *testing.T) *accountstest.Accounts {
 	return accts
 }
 
-// signingIn returns the options and settings of a mouse rig that signs in through accts, checks
-// yt-dlp and finds the browsers through its YouTube fake, and opens the secrets store through
-// keeper when one is given.
+// signingIn returns the options and settings of a mouse rig that signs in through the sign-ins
+// passed in. The rig checks yt-dlp and finds the browsers through their YouTube fake, and opens
+// the secrets store through the keeper when one is passed.
 //
 // Parameters:
 //   - accts: the sign-ins.
@@ -106,7 +106,8 @@ func signingIn(accts *accountstest.Accounts, keeper *gateKeeper) *rig.Config {
 // secrets store's check, which opens the No keyring available dialog for the flow while no
 // keyring answers.
 //
-// Once a keyring answers, the dialog's retry opens the flow it holds, which is Jellyfin's.
+// Once a keyring answers, the dialog's retry opens the flow the dialog opened for, which is
+// Jellyfin's.
 func TestAddMenuSecretsGate(t *testing.T) {
 	t.Parallel()
 

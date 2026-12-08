@@ -175,7 +175,7 @@ func TestQueueViewZone(t *testing.T) {
 
 // TestMiniZones covers the mini players.
 //
-// The controls drive the controller, and the progress bar seeks. The up next rows take the cursor
+// The controls call the controller, and the progress bar seeks. The up next rows take the cursor
 // and play on a double-click. They scroll with the wheel. The shortest player shows the elapsed
 // time in place of the bar, so it has nothing to seek. At 37 columns the favorite star leaves no
 // room for the length.
@@ -311,12 +311,12 @@ func TestEndTimeClick(t *testing.T) {
 }
 
 // TestDoubleClickToggles covers a double-click on a control that turns something on or off acting
-// once, as a single click does.
+// once, as one click does.
 //
 // Play and pause, shuffle, the mute, the info block and Settings each act once. The controller
-// expects one call for each, so a second call fails the test. The skip control and repeat take
-// both clicks. The fake controller keeps its state, so each repeat click asks for the same next
-// mode.
+// expects one call for each, and a second call fails the test. The skip control and repeat take
+// both clicks. The fake controller keeps its state, which makes each repeat click set the same
+// next mode.
 func TestDoubleClickToggles(t *testing.T) {
 	t.Parallel()
 

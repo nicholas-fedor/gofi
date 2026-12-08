@@ -234,9 +234,9 @@ func TestTrackNothingToPlay(t *testing.T) {
 }
 
 // TestTrackKeyFollowsSource covers a key press after the source changed without the view being
-// opened again. The source keys ask the TUI for another source and leave the listing as it is.
-// Enter lists the new source and asks for its first page without playing, which the player mock
-// would reject.
+// opened again. The source keys request another source from the TUI and leave the listing as it
+// is. Enter lists the new source and requests its first page without playing, which the player
+// mock would reject.
 func TestTrackKeyFollowsSource(t *testing.T) {
 	t.Parallel()
 
@@ -267,7 +267,7 @@ func TestTrackKeyFollowsSource(t *testing.T) {
 }
 
 // twoSources returns an open Tracks view over the local files and the Navidrome server, with the
-// local files active and their tracks landed.
+// local files active and their tracks loaded.
 func twoSources(t *testing.T) *State {
 	t.Helper()
 
@@ -333,7 +333,7 @@ func TestTrackPickers(t *testing.T) {
 
 // TestTrackSorts covers the Tracks view's sort menu, which offers the one order and Favorites only
 // while gofi keeps favorites. Its picker takes clicks then, and Favorites only lists the favorite
-// tracks alone. Without favorites the menu stays closed and its picker takes no click.
+// tracks alone. Without favorites the menu does not open and its picker takes no click.
 func TestTrackSorts(t *testing.T) {
 	t.Parallel()
 

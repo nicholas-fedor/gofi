@@ -35,8 +35,8 @@ var errEditor = errors.New("the station editor refused")
 // failure logs nothing.
 //
 // The toast shows its title and body. Its box shows in the accent for information and in the
-// error color for a failure. A 120x36 window draws the toasts, and the toast's timeout is left
-// unrun, so it stays.
+// error color for a failure. A 120x36 window draws the toasts. The toast's timeout is not run,
+// and the toast remains on screen.
 func TestToastAsk(t *testing.T) {
 	t.Parallel()
 

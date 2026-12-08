@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// TestSourcesCardKeepsFocus covers the Sources view's focused card, its cursor, keeping the
-// focus colors while the sidebar has the focus and the panel's own border loses them.
+// TestSourcesCardKeepsFocus covers the Sources view's focused card, which is its cursor. The card
+// keeps the focus colors while the sidebar has the focus and the panel's own border loses them.
 func TestSourcesCardKeepsFocus(t *testing.T) {
 	t.Parallel()
 
@@ -89,7 +89,7 @@ func TestUpNextFocus(t *testing.T) {
 		small.Send(live.StateMsg(long))
 		small.Press("tab", "G")
 
-		// The panel shows 19 entries, so the last row of the panel holds the cursor's entry.
+		// The panel shows 19 entries, so the cursor's entry is on the last row of the panel.
 		lines, entries := small.Lines(), 19
 		require.Less(t, entries, len(long.Queue))
 		assert.Contains(t, lines[fullTop+entries], "Encore 18", "the panel scrolls to the cursor")
@@ -184,8 +184,8 @@ func TestSidebarFocusOverSettings(t *testing.T) {
 
 // TestMenuKeepsTabFromFocus covers tab while a source menu is open in a 200-column window.
 //
-// The menu takes the key, so the focus does not move to the Up next panel, which keeps the entries
-// its wheel scrolled to rather than returning to the current entry.
+// The menu takes the key, and the focus does not move to the Up next panel. That panel still shows
+// the entries its wheel scrolled to and does not return to the current entry.
 func TestMenuKeepsTabFromFocus(t *testing.T) {
 	t.Parallel()
 

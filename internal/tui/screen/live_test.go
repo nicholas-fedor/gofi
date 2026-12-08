@@ -39,7 +39,7 @@ const notInSearchWord = "not in search"
 //
 // Parameters:
 //   - t: the test.
-//   - family: the theme family, such as gofi or nord.
+//   - family: the theme family, such as "gofi" or "nord".
 //
 // Returns:
 //   - *rig.Rig: the rig.
@@ -75,8 +75,8 @@ func withAdmin(admin *accountstest.SourceAdmin) func(opts *assembly.Options) {
 // While the Settings view previews a theme, the preview stays, with the new theme the one esc puts
 // back.
 //
-// A TUI that starts in nord shows the frame the repaint must draw. The Settings view's theme picker
-// names the theme the settings hold.
+// A TUI that starts in Nord shows the frame the repaint must draw. The Settings view's theme picker
+// shows the theme stored in the settings.
 func TestSettingsChanged(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +108,8 @@ func TestSettingsChanged(t *testing.T) {
 // TestThemesReadKeepTheSettingsFitted covers a theme the themes directory gives once a change of
 // the settings names it.
 //
-// The Settings view offers it, and its theme list stays fitted to the main panel, so the cursor
-// scrolls it as it scrolls the list of a TUI that read nothing.
+// The Settings view offers it, and its theme list is still fitted to the main panel. The cursor
+// scrolls the list as it scrolls the list of a TUI that read nothing.
 func TestThemesReadKeepTheSettingsFitted(t *testing.T) {
 	t.Parallel()
 
@@ -145,7 +145,7 @@ func TestThemesReadKeepTheSettingsFitted(t *testing.T) {
 //
 // The preview stays, and the new theme is the one Skip puts back.
 //
-// A TUI that starts in nord dark shows the ground Skip puts back.
+// A TUI that starts in the dark Nord theme shows the ground Skip puts back.
 func TestSettingsChangedOverTheFirstRun(t *testing.T) {
 	t.Parallel()
 
@@ -174,8 +174,8 @@ func TestSettingsChangedOverTheFirstRun(t *testing.T) {
 // TestSettingsChangedReadsSources covers the Sources view, while it is the open tab, reading its
 // details again after a change, since they show the music folders.
 //
-// The music folders change in the settings before the change reaches the TUI, so the Local card
-// names the new folder only once the view reads its details again.
+// The music folders change in the settings before the TUI receives the change. The Local card
+// shows the new folder only once the view reads its details again.
 func TestSettingsChangedReadsSources(t *testing.T) {
 	t.Parallel()
 

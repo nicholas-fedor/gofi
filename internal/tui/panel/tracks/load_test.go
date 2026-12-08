@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// favoritesFake lists the favorites it was asked for from the page it holds, or fails with err.
+// favoritesFake answers every query for favorites with its one page, or fails with its error.
 type favoritesFake struct {
 	// err fails every call when set.
 	err error

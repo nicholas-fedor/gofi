@@ -28,13 +28,13 @@ type Controls interface {
 	Seek(ctx context.Context, pos time.Duration) error
 	// SetVolume sets the volume, from 0 to 1, and ends a mute.
 	SetVolume(ctx context.Context, volume float64) error
-	// SetMuted silences the output, or brings it back to the volume.
+	// SetMuted mutes the output, or brings it back to the volume.
 	SetMuted(ctx context.Context, muted bool) error
 	// SetRepeat sets the repeat mode.
 	SetRepeat(ctx context.Context, mode queue.Repeat) error
 	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
-	// Stop stops output and releases the current track, keeping the queue.
+	// Stop stops output and releases the current track. It leaves the queue as it is.
 	Stop(ctx context.Context) error
 	// SetSleep sets the sleep timer, or turns it off with the zero timer.
 	SetSleep(ctx context.Context, timer sleep.Timer) error
@@ -58,7 +58,7 @@ const (
 	SeekStep = 5 * time.Second
 	// SeekJump is the seek distance of a shift+arrow key.
 	SeekJump = 30 * time.Second
-	// volumeStep is how much one volume key press changes the volume.
+	// volumeStep is how much one press of a volume key changes the volume.
 	volumeStep = 0.05
 	// notchBurst is how long after a step of the wheel turns the volume the wheel's further steps
 	// belong to the same notch. A terminal such as Ghostty reports one notch as several steps at
@@ -79,7 +79,7 @@ func NewKeys(ctrl Controls, call ask.Call) *Keys {
 }
 
 // Asked takes the asks of the menu of what plays that no key does:
-//   - a stop, which keeps the queue with the current entry at its start.
+//   - a stop, which leaves the queue as it is, with the current entry at its start.
 //   - a sleep timer to set, a wait counting from now.
 //
 // Parameters:
@@ -148,7 +148,7 @@ func (k *Keys) Key(key string, st *playback.State) (tea.Cmd, bool) {
 	}
 }
 
-// Mute silences the output, or brings it back to the volume the mute kept.
+// Mute turns the output's sound off, or brings it back to the volume the mute kept.
 //
 // Parameters:
 //   - st: the playback state, for whether the output is muted.

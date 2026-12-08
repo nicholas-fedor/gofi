@@ -140,7 +140,7 @@ func regionsOf(t *testing.T, art *artwork.Artwork, albums panelview.View) *Regio
 	stack := &toast.Stack{}
 	follower := sourcelist.NewFollower(nil)
 
-	// The regions' TUI keeps no playlists of its own, so the sidebar lists no built-in lists.
+	// The regions' TUI keeps no playlists of its own, and the sidebar then lists no built-in lists.
 	lists := panelmocks.NewMockLists(t)
 	lists.EXPECT().KeepsOwn().Return(false).Maybe()
 

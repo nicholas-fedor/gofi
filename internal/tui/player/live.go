@@ -15,8 +15,7 @@ import (
 )
 
 // liveStream returns what to show about the current entry's live stream: what the stream said
-// about itself, with the codec and bitrate its queue item carries while the stream has said
-// neither.
+// about itself, with the codec and bitrate of its queue item while the stream has said neither.
 //
 // Parameters:
 //   - st: the playback state.
@@ -60,7 +59,7 @@ func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal
 
 	used := col + cv.Text(col, row, transport.LiveBadge, transport.LiveBadgeStyle(pal), -1)
 
-	// One blank cell keeps the time off the badge.
+	// One blank cell separates the time from the badge.
 	at := used + 1
 	elapsed := format.Clock(st.Position)
 	texts, paint := transport.LiveTimes(st, pal, elapsed+transport.ListeningSuffix, elapsed)
@@ -88,7 +87,7 @@ func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - start: the leftmost column the description may use.
-//   - end: the column just right of the description.
+//   - end: the first column right of the description.
 //   - row: the row to draw on.
 //   - st: the playback state.
 //   - pal: the styles to draw with.

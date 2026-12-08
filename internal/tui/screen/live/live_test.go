@@ -56,7 +56,7 @@ func runController(t *testing.T) (*playback.Controller, func()) {
 	return ctrl, stop
 }
 
-// TestForwardListings covers each listing of the registry reaching the program as an
+// TestForwardListings covers the program receiving each listing of the registry as an
 // [ask.ListedMsg]. The forwarding ends once the registry closes the channel or the context ends.
 // A model without a registry forwards nothing.
 func TestForwardListings(t *testing.T) {
@@ -87,7 +87,7 @@ func TestForwardListings(t *testing.T) {
 	forwardListings(t.Context(), nil, func(tea.Msg) { t.Error("no registry sends nothing") })
 }
 
-// TestBridge covers the playback state reaching the program as a StateMsg. It covers the
+// TestBridge covers the program receiving the playback state as a StateMsg. It covers the
 // forwarding ending with its context. A controller that has stopped forwards nothing, and so does a
 // TUI that hears no snapshots.
 func TestBridge(t *testing.T) {

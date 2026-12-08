@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// TestRowOf covers a row of a kind, which holds no value yet.
+// TestRowOf covers a row of a kind, which has no value yet.
 func TestRowOf(t *testing.T) {
 	t.Parallel()
 
@@ -35,7 +35,7 @@ func TestRowOf(t *testing.T) {
 }
 
 // TestItemRow covers the row of a queue item: a station's for a radio stream, and a track's for any
-// other. The row holds a copy of the item.
+// other. The row has its own copy of the item.
 func TestItemRow(t *testing.T) {
 	t.Parallel()
 
@@ -70,7 +70,7 @@ func TestPlayingRow(t *testing.T) {
 	assert.False(t, ok, "nothing is current")
 }
 
-// TestRowSong covers the track a row holds: a track row's own, a queue item's as a track of its
+// TestRowSong covers the track of a row: a track row's own, a queue item's as a track of its
 // source, and none for a station or a row of another kind.
 func TestRowSong(t *testing.T) {
 	t.Parallel()
@@ -213,9 +213,9 @@ func TestRowCopyEntry(t *testing.T) {
 
 // TestRowSubject covers what a row's favorite is made of.
 //
-// The subject holds every field of the row but Found. A play becomes its queue item with the
-// play's Ref, so a station's play names the station by its ID. A station Browse found holds the
-// row's kind alone.
+// The subject has every field of the row but Found. A play becomes its queue item with the
+// play's Ref, which for a station's play is the station's ID. The subject of a station that
+// Browse found has the row's kind alone.
 func TestRowSubject(t *testing.T) {
 	t.Parallel()
 

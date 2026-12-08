@@ -8,8 +8,8 @@ import (
 )
 
 // OpenArtistMsg asks the TUI to open an artist's albums on the artist's own source, as enter on
-// an artist found by a search or kept as a favorite does. The view that asks keeps its own state,
-// so the TUI can show it again.
+// an artist found by a search or kept as a favorite does. The view that sends the message keeps
+// its state for the TUI to show again.
 type OpenArtistMsg struct {
 	// Artist is the artist, whose Source and Ref list their albums.
 	Artist catalog.Artist
@@ -68,7 +68,7 @@ type SettingsSection int
 type RefreshMsg struct{}
 
 // SourcesChangedMsg tells the TUI that the Sources view changed the source list: a source joined
-// or left search, or was removed. The search asks the new list from its next query.
+// or left search, or was removed. From its next query, the search uses the new list.
 type SourcesChangedMsg struct {
 	// Switched reports whether the active source changed, because the removed source was
 	// active. The caller then lists the new active source.
@@ -89,7 +89,7 @@ type SourceSearchMsg struct {
 
 // The sections of the Settings view another part of the TUI opens it on.
 const (
-	// SettingsLibrary is the Library section, where the music folders live.
+	// SettingsLibrary is the Library section, where the music folders are set.
 	SettingsLibrary SettingsSection = iota + 1
 	// SettingsScrobbling is the Scrobbling section, where the scrobbling services are linked.
 	SettingsScrobbling

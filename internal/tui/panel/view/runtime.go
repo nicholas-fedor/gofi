@@ -56,9 +56,9 @@ type FavoriteLister interface {
 
 // Loader turns a load of what a key acts on into a command that runs outside the update loop.
 //
-// Its items loads the tracks as queue items, and its act hands them to the player. The command
-// reports how both went for the source with key in generation gen, so the outcome sets the
-// source's status.
+// Its first function loads the tracks as queue items, and its second passes them to the player.
+// The command reports how both went for the source and the generation passed in. That outcome
+// sets the source's status.
 type Loader func(
 	key string, gen uint64, items func(ctx context.Context) ([]queue.Item, error),
 	act func(ctx context.Context, items []queue.Item) error,
@@ -79,10 +79,8 @@ type Runtime struct {
 	Run ask.Run
 	// Call turns a call into a command that runs outside the update loop and reports its failure.
 	Call ask.Call
-	// Load turns a load of what a key acts on into a command that runs outside the update loop:
-	// items loads the tracks as queue items, and act hands them to the player. The command
-	// reports how both went for the source with key in generation gen, so the outcome sets the
-	// source's status.
+	// Load turns a load of what a key acts on into a command that runs outside the update loop.
+	// The outcome of the load sets the source's status.
 	Load Loader
 	// State returns the latest playback snapshot.
 	State func() *playback.State
@@ -117,7 +115,7 @@ type UnfavorMsg struct {
 // generation, and an answer from an old one is stale. Only the update loop calls it.
 type Lineup interface {
 	// Generation returns the current generation's context and number. The context ends when
-	// the next generation starts. Answers carry the number so stale ones can be dropped.
+	// the next generation starts. Answers include the number so stale ones can be dropped.
 	Generation() (context.Context, uint64)
 	// Report sets the status of the source with key from the outcome of a call made for it in
 	// generation gen. The outcome of a call from an old generation or of a canceled call says
@@ -130,8 +128,8 @@ type Lineup interface {
 type CountingLineup interface {
 	Lineup
 
-	// Tallied records how many of what the view lists the source with key holds, once a
-	// listing has told.
+	// Tallied records the total of what the view lists in one source, once a listing has
+	// reported it.
 	Tallied(key string, total int)
 }
 
@@ -149,8 +147,8 @@ type Catalog interface {
 }
 
 // ActiveSources is the source side of the pickers of a tab that lists the active source. Its
-// source menu offers the lineup's sources, and a pick or a step asks the TUI for another active
-// source.
+// source menu offers the lineup's sources, and a pick or a step requests another active source
+// from the TUI.
 type ActiveSources struct {
 	// Lineup holds the sources and the active one.
 	Lineup Catalog
@@ -267,7 +265,7 @@ func (a ActiveSources) Choices() []menu.SourceEntry {
 	return entries
 }
 
-// Choose returns the command that asks the TUI to make a source the active one.
+// Choose returns the command that requests that the TUI make a source the active one.
 //
 // Parameters:
 //   - key: the source.
@@ -288,8 +286,8 @@ func (a ActiveSources) Listed() string {
 	return src.Key
 }
 
-// Step returns the command that asks the TUI to make the source by places after the active one
-// active.
+// Step returns the command that requests that the TUI step the active source through the
+// lineup.
 //
 // Parameters:
 //   - by: the places, negative for a source before the active one.

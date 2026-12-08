@@ -164,8 +164,8 @@ func (r *Regions) SetFocus(to Focus) {
 // players and the Up next panel, the toasts and the help overlay, with the main panel and the
 // dialogs as the functions that draw them.
 //
-// While the Search, Now playing or Settings view shows in the open tab's place, no tab is
-// highlighted.
+// The tab strip highlights no tab while the Search, Now playing or Settings view shows in the open
+// tab's place.
 //
 // Parameters:
 //   - st: the playback state to show.
@@ -287,7 +287,7 @@ func (r *Regions) stripTabs() []tabstrip.Tab {
 //   - shown: returns the tiles the main panel shows in its area.
 //
 // Returns:
-//   - []artwork.Want: the tiles, in no particular order.
+//   - []artwork.Want: the tiles, in any order.
 func wantedArt(width, height int, st *playback.State, shown func(area layout.Rect) []artwork.Want) []artwork.Want {
 	mode := layout.For(width, height)
 	if !layout.Browses(mode) {

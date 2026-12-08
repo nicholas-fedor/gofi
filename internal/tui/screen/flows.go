@@ -69,7 +69,7 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 
 // sourceOutcome hands the Sources view the outcomes of the account dialog that change the sources,
 // whether the dialog still shows or not: a source added or signed in to again, and a source edited
-// or renamed. The sign-in of an account dialog that closed before its start landed is closed.
+// or renamed. A sign-in whose start arrives after its account dialog closed is closed.
 //
 // Parameters:
 //   - msg: the message.

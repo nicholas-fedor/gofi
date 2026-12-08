@@ -65,7 +65,7 @@ func drawLiveTimes(cv *canvas.Canvas, tr Transport, col int, st *playback.State,
 //   - times: how long the stream has played, longest form first.
 //
 // Returns:
-//   - []string: the texts to try in turn.
+//   - []string: the texts to try, in order.
 //   - canvas.Style: the style to draw them in.
 func LiveTimes(st *playback.State, pal *style.Palette, times ...string) ([]string, canvas.Style) {
 	if st.Reconnecting {

@@ -107,7 +107,7 @@ func TestSeekDoesNotGoBelowZero(t *testing.T) {
 	})
 }
 
-// TestMuteRestoresVolume covers mute asking the controller to silence the output, and a second
+// TestMuteRestoresVolume covers mute asking the controller to mute the output, and a second
 // mute, once the state shows it muted, asking it to bring the volume back.
 func TestMuteRestoresVolume(t *testing.T) {
 	t.Parallel()
@@ -135,8 +135,8 @@ func TestMuteRestoresVolume(t *testing.T) {
 //
 // A shorter queue clamps the cursor, and enter does nothing on an empty queue.
 //
-// Enter plays the up next entry under the cursor, so each place the cursor reaches is read as the
-// entry enter asks the controller to play.
+// Enter plays the up next entry under the cursor. The test reads each place the cursor moves to
+// as the entry that enter has the controller play.
 func TestCursorAndJump(t *testing.T) {
 	t.Parallel()
 
@@ -285,11 +285,11 @@ func TestInitCountsOnce(t *testing.T) {
 }
 
 // TestInitAsksWhilePreviewing covers a model that opens again while the Settings view previews an
-// appearance other than the one the settings hold.
+// appearance other than the one stored in the settings.
 //
-// The screen shows auto and the settings now hold dark, as after a change made elsewhere while the
-// view stays open. The model asks the terminal for its background again, since the screen follows
-// it.
+// The screen shows "auto" and the settings now store "dark", as after a change made elsewhere
+// while the view is open. The model requests the terminal's background again, since the screen
+// follows it.
 func TestInitAsksWhilePreviewing(t *testing.T) {
 	t.Parallel()
 
@@ -308,7 +308,7 @@ func TestInitAsksWhilePreviewing(t *testing.T) {
 }
 
 // TestStateReloadsStations covers a snapshot whose station says something new about its stream
-// loading the Radio view's stations again, so the details it filled in show.
+// loading the Radio view's stations again, which shows the details it filled in.
 //
 // A snapshot that changes nothing there loads nothing.
 //

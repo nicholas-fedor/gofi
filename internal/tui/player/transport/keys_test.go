@@ -47,7 +47,7 @@ func press(t *testing.T, keys *Keys, key string, st *playback.State) {
 	cmd()
 }
 
-// TestKey covers each transport key reaching the controller:
+// TestKey covers what each transport key calls on the controller:
 //   - space, n and p play and pause, skip ahead and skip back.
 //   - s turns shuffle the other way, and r steps to the next repeat mode.
 //   - the arrow keys seek 5 s, and shift+arrow 30 s, never before the start.
@@ -88,10 +88,11 @@ func TestKey(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestShuffleKeyReadsThePress covers the s key asking for the shuffle the state held when it was
-// pressed.
+// TestShuffleKeyReadsThePress covers the s key turning shuffle the other way from what the state
+// had when the key was pressed.
 //
-// A snapshot that lands between the press and the command running changes nothing it asks.
+// A snapshot that arrives between the press and the command running changes nothing the command
+// sets.
 func TestShuffleKeyReadsThePress(t *testing.T) {
 	t.Parallel()
 

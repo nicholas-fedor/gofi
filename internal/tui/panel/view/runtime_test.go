@@ -127,7 +127,7 @@ func TestKeys(t *testing.T) {
 
 // TestActiveSources covers the source side of a tab that lists the active source. Its choices are
 // the lineup's, as the source menu draws them. The listed source is the active one, and a pick or
-// a step asks the TUI for another active source.
+// a step requests another active source from the TUI.
 func TestActiveSources(t *testing.T) {
 	t.Parallel()
 

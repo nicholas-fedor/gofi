@@ -44,7 +44,7 @@ func pixelsOn(t *testing.T, r *mouseRig) {
 	r.Send(tea.ModeReportMsg{Mode: ansi.ModeMouseExtSgrPixel, Value: ansi.ModeSet})
 }
 
-// at returns a pointer report at a point of a cell, in pixels as the decoder hands them on, one
+// at returns a pointer report at a point of a cell, in pixels as the decoder passes them on, one
 // less than the terminal sends.
 //
 // Parameters:
@@ -59,10 +59,10 @@ func at(col, row, dy int) tea.Mouse {
 }
 
 // TestPixelReports covers a terminal that reports the pointer in pixels, over the Albums list:
-//   - a resize asks the cell size again, since the font size may have changed.
-//   - a click lands on the cell that holds its pixels.
-//   - a drag of the scrollbar's thumb follows the pointer within a cell. Six pixels down move the
-//     window 11 rows, where a cell moves it about 44.
+//   - a resize requests the cell size again, since the font size may have changed.
+//   - a click acts on the cell its pixels are in.
+//   - a drag of the scrollbar's thumb follows the pointer within a cell. A move of six pixels down
+//     moves the window 11 rows, where a cell moves it about 44.
 //   - a motion that leaves the dragged thumb's window as it is, or stays in its cell, reaches
 //     nothing, and one into another cell reaches the TUI in cells.
 //   - gofi turns pixel reports off as it leaves the terminal, and a TUI that opens on another

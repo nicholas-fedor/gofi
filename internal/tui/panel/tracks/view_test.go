@@ -45,14 +45,14 @@ type noMarks struct{}
 // The view reads its marks through view.Marks.
 var _ view.Marks = noMarks{}
 
-// tracksBoardArea is where the Tracks panel sits on the 120x36 board: the full layout's main
-// panel, right of the sidebar and below the header.
+// tracksBoardArea is the area of the Tracks panel on the 120x36 board. It is the full layout's
+// main panel, right of the sidebar and below the header.
 var tracksBoardArea = layout.Rect{
 	Col: sidebarWidth, Row: 1, Width: layout.FullMinWidth - sidebarWidth, Height: boardHeight,
 }
 
-// boardTrackView returns the Tracks view the 120x36 board shows: the local files, with the
-// board's first page landed, the total of 8,412 tracks and the cursor on Reckoner.
+// boardTrackView returns the Tracks view the 120x36 board shows. It lists the local files with
+// the board's first page loaded, the total of 8,412 tracks and the cursor on Reckoner.
 func boardTrackView(t *testing.T) *State {
 	t.Helper()
 
@@ -96,8 +96,8 @@ func (noMarks) Track(*catalog.Track) bool { return false }
 // Queued reports that no queue entry is a favorite.
 func (noMarks) Queued(*queue.Item) bool { return false }
 
-// emptyTracks returns a browser of a server that lists no tracks yet, for the views whose pages
-// land as a test says.
+// emptyTracks returns a browser of a server that lists no tracks yet, for the views that take
+// in their pages as a test says.
 func emptyTracks(t *testing.T) source.Browser {
 	t.Helper()
 
@@ -297,7 +297,7 @@ func TestPanelOf(t *testing.T) {
 	assert.Equal(t, "1–13 of 8,412", spec.Footer)
 }
 
-// TestTracksNotes covers the panel's rows that hold no track, drawn at 80x24:
+// TestTracksNotes covers the panel's rows that show no track, drawn at 80x24:
 //   - nothing before the view lists a source.
 //   - the loading row while the first page loads.
 //   - the dim ellipsis of a row still loading.
@@ -309,7 +309,7 @@ func TestTracksNotes(t *testing.T) {
 	page := catalog.Page[catalog.Track]{Items: library.TrackListing(designtest.ServerKey, catalog.DefaultPageSize), Total: catalog.TotalUnknown}
 
 	// tests lists the browser of the Navidrome server the view lists, or none for a lineup
-	// that holds no source. Each case also gives the page that lands and the cursor. It gives
+	// with no source. Each case also gives the page the view takes in and the cursor. It gives
 	// the panel rows to check with their text.
 	tests := []struct {
 		browser func(t *testing.T) source.Browser
@@ -387,7 +387,7 @@ func TestTracksNotes(t *testing.T) {
 
 			state, _, _ := newTestTracks(t, compactRows, srcs...)
 
-			// The pages the view asks for land only as the case says.
+			// The view takes in the pages it requested only as the case says.
 			_ = openActive(state)
 
 			if tt.land != nil {

@@ -25,7 +25,7 @@ import (
 // gesture is what a board test does with the mouse over a zone.
 type gesture int
 
-// boardZone is one zone of the mouse zones board as a test reaches it: the text it shows, what
+// boardZone is one zone of the mouse zones board as a test uses it: the text it shows, what
 // the mouse does there, and what that must change.
 type boardZone struct {
 	// expect sets up the controller calls the gesture makes, or is nil.
@@ -34,7 +34,7 @@ type boardZone struct {
 	check func(t *testing.T, r *mouseRig) bool
 	// name names the zone.
 	name string
-	// text is the text the gesture lands on, looked for from row from down.
+	// text is the text the gesture is made on, looked for from the starting row down.
 	text string
 	// from is the first row the text is looked for on.
 	from int
@@ -54,7 +54,7 @@ const (
 	wheelUp
 )
 
-// TestBoardZonesFull covers every zone of the mouse zones board at 120x36, by clicking or
+// TestBoardZonesFull covers each zone of the mouse zones board at 120x36, by clicking or
 // scrolling it on the full layout of the Albums board.
 func TestBoardZonesFull(t *testing.T) {
 	t.Parallel()

@@ -41,7 +41,7 @@ const (
 
 // TestMouseSetting covers the ui.mouse setting.
 //
-// On, the view asks for the mouse in cell motion mode and a click acts. Off, the view leaves the
+// On, the view requests the mouse in cell motion mode and a click acts. Off, the view leaves the
 // mouse to the terminal. A click then changes nothing.
 func TestMouseSetting(t *testing.T) {
 	t.Parallel()
@@ -65,10 +65,10 @@ func TestMouseSetting(t *testing.T) {
 	})
 }
 
-// TestMouseOffKeepsMenus covers a mouse message reaching a TUI with the mouse off.
+// TestMouseOffKeepsMenus covers a mouse message sent to a TUI with the mouse off.
 //
 // An open menu closes on a click outside it while the mouse is on. With the mouse off, the click is
-// dropped before it reaches the menu, which stays open.
+// dropped before the menu receives it, and the menu remains open.
 func TestMouseOffKeepsMenus(t *testing.T) {
 	t.Parallel()
 
@@ -88,7 +88,7 @@ func TestMouseOffKeepsMenus(t *testing.T) {
 // TestDoubleClick covers the double-click.
 //
 // A second click on the same row within 400 ms opens it, and a second click after that only
-// selects. A click on another row in between keeps the next one from pairing.
+// selects. A click on another row between the two keeps the next one from pairing.
 func TestDoubleClick(t *testing.T) {
 	t.Parallel()
 
@@ -188,8 +188,9 @@ func TestMenuTakesClicks(t *testing.T) {
 // The header's hint opens it, and the wheel does nothing while it shows. A click anywhere closes it
 // without reaching what is under it.
 //
-// The cell the test clicks holds the play button while no overlay shows, as a click on a rig of its
-// own shows. So the controller, which expects no call, tells whether the click reached the player.
+// The cell the test clicks is the play button's while no overlay shows, as a click on a rig of its
+// own shows. The controller, which expects no call, then fails the test if the player took the
+// click.
 func TestHelpTakesClicks(t *testing.T) {
 	t.Parallel()
 
@@ -507,7 +508,7 @@ func TestAlbumContextMenu(t *testing.T) {
 }
 
 // menuLabels returns the labels of the context menu's entries on rows, read from the box's left
-// border. The rule and the bottom border hold no label.
+// border. The rule and the bottom border have no label.
 //
 // Parameters:
 //   - rows: the menu's rows below its title, the rule among them.
@@ -564,14 +565,14 @@ func TestViewKeepsFrame(t *testing.T) {
 // TestReattachForgetsClick covers a click before a reattach and one on the same row 100 ms after
 // it.
 //
-// They do not pair as a double-click, so the second only selects the row, as the first did.
+// They do not pair as a double-click. The second only selects the row, as the first did.
 // Without the reattach, the same two clicks open the album.
 func TestReattachForgetsClick(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		// clicks clicks Moon Safari, does between, and clicks the row again 100 ms after the first
-		// click. It returns the path to the open view.
+		// clicks is a pair of clicks on Moon Safari, 100 ms apart, with a step run between them.
+		// It returns the path to the open view.
 		clicks := func(between func(r *mouseRig)) string {
 			r := newMouseRig(t, 120, 36)
 			col, row := r.cellOf(t, "Moon Safari", 0)

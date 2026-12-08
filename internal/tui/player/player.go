@@ -154,7 +154,7 @@ func DrawBlock(
 //   - tr: the controls beside the block.
 //
 // Returns:
-//   - [layout.BlockRows]int: the column just right of the space for each row.
+//   - [layout.BlockRows]int: the first column right of the space for each row.
 func infoEnds(tr transport.Transport) [layout.BlockRows]int {
 	gap := transport.Gutter
 
@@ -192,7 +192,7 @@ func InsetBlock(width, row, center int) (layout.Rect, transport.Transport) {
 //   - cv: the canvas to draw on.
 //   - col: the left column of the block.
 //   - row: the title row.
-//   - ends: the column just right of the space for each row.
+//   - ends: the first column right of the space for each row.
 //   - st: the playback state to show.
 //   - mark: the mark that follows the title, or "" for none.
 //   - pal: the styles to draw with.
@@ -213,7 +213,7 @@ func drawInfoBlock(
 	if mark != "" {
 		marked = 0
 		if raw.Title != item.Title {
-			// A station's name moves to the artist's row while its stream names what is on air.
+			// A station's name moves to the artist's row while its stream gives the title on air.
 			marked = 1
 		}
 	}
@@ -232,14 +232,14 @@ func drawInfoBlock(
 
 // drawIdleHint draws the idle hint on the album's row of an info block. Where that row is too
 // short for it, the hint flows from the artist's row on to the album's. Those are the rooms a
-// track's artist and album would take. So the hint reads whole at the narrower players. Only
-// what still does not fit is cut.
+// track's artist and album would take, which lets the hint read whole at the narrower players.
+// Only what still does not fit is cut.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - col: the left column of the block.
 //   - row: the title row.
-//   - ends: the column just right of the space for each row.
+//   - ends: the first column right of the space for each row.
 //   - pal: the styles to draw with.
 func drawIdleHint(cv *canvas.Canvas, col, row int, ends [layout.BlockRows]int, pal *style.Palette) {
 	last := layout.BlockRows - 1
@@ -267,7 +267,7 @@ func drawIdleHint(cv *canvas.Canvas, col, row int, ends [layout.BlockRows]int, p
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - starts: the leftmost column each row may use.
-//   - end: the column just right of the block.
+//   - end: the first column right of the block.
 //   - row: the first row.
 //   - lines: the rows to draw, at most [layout.BlockRows] of them.
 func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int, lines []style.Segment) {
@@ -341,8 +341,8 @@ func drawProgress(
 	cv.Text(start+knob+1, row, strings.Repeat(style.GlyphTrack, length-knob-1), pal.Track, -1)
 }
 
-// centered returns how far into a span text of a given width starts when centered, leaving
-// any odd cell on the left.
+// centered returns how far into a span a text starts when centered, with any odd cell on the
+// left.
 //
 // Parameters:
 //   - span: the width of the span in cells.

@@ -57,9 +57,9 @@ type Values struct {
 //
 // Below the smallest player it draws the too small notice. The full and compact layouts draw the
 // regions around the main panel, then the dialogs. The toasts show over the main panel and the
-// dialogs, and their zones lie over the dialogs' zones, so a click on a toast reaches it. The help
-// overlay shows over everything while it shows. It covers every zone, so a click anywhere closes
-// it. The mini layout draws the player and the queue above it alone.
+// dialogs, and their zones lie over the dialogs' zones. A click on a toast then acts on the toast.
+// The help overlay shows over everything while it shows. Its close zone covers the whole window,
+// and a click anywhere closes it. The mini layout draws the player and the queue above it alone.
 //
 // Parameters:
 //   - cv: the canvas, sized to the window and cleared.

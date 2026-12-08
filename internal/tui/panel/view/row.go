@@ -170,8 +170,8 @@ func (r *Row) Song() (catalog.Track, bool) {
 }
 
 // Subject returns what the row's favorite is made of. A play becomes its queue item, which keeps
-// the play's Ref, so a station's play still names the station by its ID. A station Browse found
-// has no subject of its own, so its subject holds the row's kind alone.
+// the play's Ref. For a station's play, that Ref is the station's ID. A station that Browse found
+// is left out, and its row's subject has the row's kind alone.
 //
 // Returns:
 //   - favorites.Subject: the subject.

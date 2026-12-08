@@ -3,5 +3,5 @@
 
 // Package view holds the contract between the TUI and the views of its main panel: the View each
 // view implements, the Runtime and Frame the TUI hands it, the rows its shared keys act on and the
-// messages a view and the TUI send each other. Each view lives in a package of its own beside it.
+// messages a view and the TUI send each other. Each view is a package of its own beside it.
 package view
