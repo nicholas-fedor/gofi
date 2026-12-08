@@ -57,6 +57,9 @@ func TestContext(t *testing.T) {
 		{favoritesRig, "a favorite station", play, 3},
 		{favoritesRig, "a favorite artist", open, 4},
 		{recentRig, "a station's play", play, 2},
+		{changingRig, "the first track of a server playlist", append(tracks[:4:4], down, remove), 0},
+		{changingRig, "the last track of a server playlist", append(tracks[:4:4], up, remove), 3},
+		{smartRig, "a track of a smart playlist", tracks, 1},
 	}
 
 	for _, tt := range tests {
@@ -73,6 +76,20 @@ func TestContext(t *testing.T) {
 			assert.Equal(t, view.ContextMenu{Title: row.Title(), Entries: tt.want}, own)
 		})
 	}
+}
+
+// changingRig returns the detail of a server playlist the user can change, with four tracks.
+func changingRig(t *testing.T) *rig {
+	t.Helper()
+
+	return serverRig(t, false, false, &playliststest.PlaylistEditor{Err: nil, Edits: nil})
+}
+
+// smartRig returns the detail of a smart server playlist, with four tracks.
+func smartRig(t *testing.T) *rig {
+	t.Helper()
+
+	return serverRig(t, true, false, &playliststest.PlaylistEditor{Err: nil, Edits: nil})
 }
 
 // TestPickRows covers clicks with ctrl or shift held on rows, which pick them, the menu of a row

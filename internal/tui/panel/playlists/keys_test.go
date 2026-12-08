@@ -304,6 +304,35 @@ func TestDelete(t *testing.T) {
 	assert.Nil(t, newRig(t, nil).s.delete(&row), "gofi keeps no playlists")
 }
 
+// TestDeleteServer covers deleting a server playlist through its source's editor as the dialog that
+// asks first confirms, after which the view lists the server's playlists again. A refused delete
+// raises a toast.
+func TestDeleteServer(t *testing.T) {
+	t.Parallel()
+
+	lister := &playliststest.PlaylistLister{Listing: playliststest.ServerPlaylistRows()}
+	editor := &playliststest.PlaylistEditor{Err: nil, Edits: nil}
+	server := serverSource(lister)
+	server.Editor = editor
+
+	r := newRig(t, nil, server)
+	r.open(t)
+
+	row := playliststest.ServerPlaylistRows()[0]
+	pages := len(lister.Pages)
+
+	assert.Empty(t, settle(t, r.s, r.s.delete(&row)), "the view lands its change")
+	assert.Equal(t, []string{"delete " + row.Ref}, editor.Edits)
+	assert.Greater(t, len(lister.Pages), pages, "the view lists the server again")
+
+	editor.Err = errRefused
+	msgs := settle(t, r.s, r.s.delete(&row))
+	require.Len(t, msgs, 1)
+	msg, ok := msgs[0].(ask.ToastMsg)
+	require.True(t, ok, "a refused delete asks for a toast")
+	require.ErrorIs(t, msg.Err, errRefused)
+}
+
 // assertDeleteAsk checks that the messages are the one ask before a playlist is deleted, with the
 // playlist's title, track count and length.
 //

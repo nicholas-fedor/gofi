@@ -229,7 +229,7 @@ The source menu, `ctrl+s` or a click on the source picker, lists gofi first, the
 | `× load failed · ctrl+r`              | A page did not load. Press `ctrl+r` to try again   |
 | `No playlists yet`                    | The server, YouTube or SoundCloud has no playlists |
 
-A server's, YouTube's or SoundCloud's playlists are read live and read-only. gofi's own change in the view, and with [`gofi playlist`](/playback/playlists/#managing-playlists), and the view lists them again as each command, run while gofi runs, changes them. New playlist and Rename playlist ask for the name in one field, with Cancel and **Create** or **Save**, and say when another playlist has that name. Deleting asks first, with the playlist's track count and length, and `y` or **Delete** deletes it. Favorites and Recently played keep their names and are never deleted.
+A server's, YouTube's or SoundCloud's playlists are read live. You change a server's playlist from its detail, as the server allows, and YouTube's and SoundCloud's are read-only. gofi's own change in the view, and with [`gofi playlist`](/playback/playlists/#managing-playlists), and the view lists them again as each command, run while gofi runs, changes them. New playlist and Rename playlist ask for the name in one field, with Cancel and **Create** or **Save**, and say when another playlist has that name. Deleting asks first, with the playlist's track count and length, and `y` or **Delete** deletes it. Favorites and Recently played keep their names and are never deleted.
 
 ## Playlist Detail
 
@@ -255,6 +255,8 @@ One of gofi's own playlists lists every entry with a **Source** column, such as 
 | `x`      | Removes the entry under the cursor at once          |
 | `J`, `K` | Moves the entry under the cursor down or up         |
 | `X`      | Asks before it deletes the playlist, then closes it |
+
+A server's playlist that you can change takes the same keys, and gofi asks the server to make each change. A Navidrome or other Subsonic playlist changes for its owner. A Jellyfin playlist changes for its owner and for anyone it is shared with to edit, and Jellyfin refuses anyone else with a toast. A Plex playlist is always your own. A smart playlist keeps the tracks its rules give it. Its key line reads `e rename · X delete · esc back`. A `read-only` playlist takes no edit. When a track is in a Jellyfin playlist more than once, Jellyfin removes every copy, as its own apps do, and moves only the first.
 
 ## Favorites
 

@@ -53,8 +53,8 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 // picked, titled with their count. On any other row it drops the rows picked, puts the cursor on
 // the row, as a click does, and gives its title and the detail's own entries of its context menu.
 //
-// A track takes Play, Add to queue and Add playlist. On one of the user's playlists it also takes
-// Move up and Move down, each left out where the entry cannot move that way, then Remove. An album
+// A track takes Play, Add to queue and Add playlist. On a playlist whose entries the user can
+// change it also takes Move up and Move down, each left out where the entry cannot move that way, then Remove. An album
 // or an artist of Favorites takes Open, and a station takes Play.
 //
 // Parameters:
@@ -204,13 +204,16 @@ func (d *Detail) contextEntries(row *view.Row) []menu.ContextItem {
 		return entries
 	}
 
-	at := d.list.Pos.Cursor
+	at, count := d.list.Pos.Cursor, len(d.list.Tracks)
+	if d.own() {
+		count = len(d.entries)
+	}
 
 	if at > 0 {
 		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.MoveUpLabel, Key: keymap.MoveUp})
 	}
 
-	if at < len(d.entries)-1 {
+	if at < count-1 {
 		entries = append(entries, menu.ContextItem{Ask: nil, Label: caption.MoveDownLabel, Key: keymap.MoveDown})
 	}
 
@@ -218,7 +221,7 @@ func (d *Detail) contextEntries(row *view.Row) []menu.ContextItem {
 }
 
 // pickedEntries returns the detail's own entries of the menu of the rows the user picked: Play,
-// Play next and Add to queue, and Remove on one of the user's playlists.
+// Play next and Add to queue, and Remove on a playlist whose entries the user can change.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.

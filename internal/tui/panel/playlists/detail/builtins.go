@@ -21,13 +21,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Key lines of the details of gofi's own lists, from the Favorites and gofi playlist boards.
+// Key lines of the details the user can change, from the Favorites, gofi playlist and Navidrome
+// playlist boards.
 const (
 	// favoritesHint names the keys of the Favorites detail.
 	favoritesHint = "x remove" + style.Separator + detail.BackHint
-	// ownPlaylistHint names the keys of the detail of one of the user's own playlists.
-	ownPlaylistHint = "e rename" + style.Separator + "x remove" + style.Separator + "J/K move" + style.Separator +
+	// editHint names the keys of the detail of a playlist whose entries the user can change: one of
+	// gofi's own, or one its source lets the user change.
+	editHint = "e rename" + style.Separator + "x remove" + style.Separator + "J/K move" + style.Separator +
 		"X delete" + style.Separator + detail.BackHint
+	// renameHint names the keys of the detail of a smart playlist, which its source lets the user
+	// rename and delete but fills by its own rules.
+	renameHint = "e rename" + style.Separator + "X delete" + style.Separator + detail.BackHint
 )
 
 // noFavoritesCopy is the one row of Favorites while nothing is a favorite.
@@ -50,13 +55,14 @@ func (d *Detail) builtin() string {
 	return ""
 }
 
-// edits reports whether the detail's keys edit the playlist it shows: one of the user's own
-// playlists, while gofi keeps them.
+// edits reports whether the detail's keys change the entries of the playlist it shows: one of the
+// user's own playlists, while gofi keeps them, or one whose source lets the user change its
+// entries.
 //
 // Returns:
 //   - bool: whether they do.
 func (d *Detail) edits() bool {
-	return d.own() && d.lib != nil
+	return (d.own() && d.lib != nil) || (d.editor != nil && d.playlist.EntriesEditable())
 }
 
 // marked reports whether the track at a place shows the favorite's mark, which no row of
@@ -98,6 +104,15 @@ func (d *Detail) numbers() []string {
 	default:
 		return caption.TrackNumbers(d.list.Tracks)
 	}
+}
+
+// renames reports whether the detail's keys rename and delete the playlist it shows: one whose
+// entries they change, or a smart playlist whose source lets the user rename and delete it.
+//
+// Returns:
+//   - bool: whether they do.
+func (d *Detail) renames() bool {
+	return d.edits() || (d.editor != nil && d.playlist.Editable())
 }
 
 // own reports whether the detail shows one of the user's own playlists, which its keys edit.
@@ -214,7 +229,7 @@ func builtinEmptyCopy(open *Detail) string {
 }
 
 // detailHint returns the keys the title row of a detail names at its right edge: the keys of
-// Favorites, or of one of the user's own playlists, or the way back alone.
+// Favorites, of a playlist the user can change, of a smart playlist, or the way back alone.
 //
 // Parameters:
 //   - open: the detail's state.
@@ -225,8 +240,10 @@ func detailHint(open *Detail) string {
 	switch {
 	case open.builtin() == library.FavoritesRef:
 		return favoritesHint
-	case open.own():
-		return ownPlaylistHint
+	case open.own(), open.edits():
+		return editHint
+	case open.renames():
+		return renameHint
 	default:
 		return detail.BackHint
 	}

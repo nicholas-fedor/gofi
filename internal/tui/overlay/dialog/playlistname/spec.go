@@ -33,8 +33,9 @@ const deleteCopy = "Delete"
 //   - the Rename playlist dialog.
 //   - the question before a playlist is deleted.
 //
-// A change that went through tells the views that gofi's own playlists changed. The asks open
-// nothing while gofi keeps no playlists.
+// A change that went through tells the views that the playlists changed. The New playlist and
+// Rename playlist asks open nothing while gofi keeps no playlists, unless the ask saves through the
+// playlist's source. The question before a delete deletes as its ask says.
 //
 // Parameters:
 //   - lib: gofi's own playlists, or nil while gofi keeps none.
@@ -46,7 +47,15 @@ func Spec(lib Library) dialog.Spec {
 		Stray: nil,
 		Open: func(rt *dialog.Runtime, msg tea.Msg) (dialog.Dialog, tea.Cmd, bool) {
 			switch msg := msg.(type) {
-			case ask.NewPlaylistMsg, ask.RenamePlaylistMsg, ask.DeletePlaylistMsg:
+			case ask.RenamePlaylistMsg:
+				if lib == nil && msg.Rename == nil {
+					return nil, nil, true
+				}
+
+				return open(lib, rt, msg), nil, true
+			case ask.DeletePlaylistMsg:
+				return open(lib, rt, msg), nil, true
+			case ask.NewPlaylistMsg:
 				if lib == nil {
 					return nil, nil, true
 				}
@@ -90,13 +99,18 @@ func open(lib Library, rt *dialog.Runtime, msg tea.Msg) dialog.Dialog {
 			Done: done, Run: rt.Run,
 		})
 	case ask.RenamePlaylistMsg:
-		name := msg.Name
+		name, rename := msg.Name, msg.Rename
+		if rename == nil {
+			rename = func(ctx context.Context, newName string) error {
+				_, err := lib.Rename(ctx, name, newName)
+
+				return err //nolint:wrapcheck // The save below says what failed.
+			}
+		}
 
 		return newRename(nameDeps{
 			Save: func(ctx context.Context, newName string) error {
-				_, err := lib.Rename(ctx, name, newName)
-
-				return wrapped("rename playlist", err)
+				return wrapped("rename playlist", rename(ctx, newName))
 			},
 			Done: changed, Run: rt.Run,
 		}, name)

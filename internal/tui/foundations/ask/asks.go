@@ -201,13 +201,18 @@ type NewPlaylistMsg struct {
 	Then func(name string) tea.Cmd
 }
 
-// RenamePlaylistMsg asks for the Rename playlist dialog of one of gofi's own playlists.
+// RenamePlaylistMsg asks for the Rename playlist dialog of a playlist: one of gofi's own, or one
+// its source lets the user change.
 type RenamePlaylistMsg struct {
+	// Rename gives the playlist a new name on its source, or is nil for one of gofi's own
+	// playlists, which the dialog renames by Name.
+	Rename func(ctx context.Context, name string) error
 	// Name is the playlist's name.
 	Name string
 }
 
-// DeletePlaylistMsg asks before one of gofi's own playlists is deleted.
+// DeletePlaylistMsg asks before a playlist is deleted: one of gofi's own, or one its source lets
+// the user delete.
 type DeletePlaylistMsg struct {
 	// Delete deletes the playlist, as the question shows it.
 	Delete func() tea.Cmd

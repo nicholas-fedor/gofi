@@ -217,7 +217,8 @@ func (f listedSources) PlaylistSources() []source.Connection {
 
 	for i := range listed {
 		conns = append(conns, source.Connection{
-			Lists: listed[i].Lists, Warm: listed[i].Warm, Refresh: listed[i].Refresh, Key: listed[i].Key,
+			Lists: listed[i].Lists, Editor: listed[i].Editor, Warm: listed[i].Warm, Refresh: listed[i].Refresh,
+			Key:  listed[i].Key,
 			Name: listed[i].Name, Status: listed[i].Status, PlaylistSorts: listed[i].Sorts,
 		})
 	}

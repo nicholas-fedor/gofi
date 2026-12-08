@@ -88,6 +88,38 @@ func TestSpec(t *testing.T) {
 	assert.False(t, ok)
 }
 
+// TestSpecSourceChanges covers the dialogs of a playlist its source changes, which open even while
+// gofi keeps no playlists: a rename, whose save goes to the rename the ask gives, and the question before
+// a delete.
+func TestSpecSourceChanges(t *testing.T) {
+	t.Parallel()
+
+	var renamed []string
+
+	msg := ask.RenamePlaylistMsg{
+		Rename: func(_ context.Context, name string) error {
+			renamed = append(renamed, name)
+
+			return nil
+		},
+		Name: "Night",
+	}
+
+	opened, _, ok := Spec(nil).Open(&dialog.Runtime{}, msg)
+	require.True(t, ok)
+
+	named, isName := opened.(*nameDialog)
+	require.True(t, isName, "the dialog opens without gofi's playlists")
+	assert.Equal(t, "Night", named.Input.Text())
+
+	require.NoError(t, named.deps.Save(t.Context(), "Day"))
+	assert.Equal(t, []string{"Day"}, renamed)
+
+	opened, _, ok = Spec(nil).Open(&dialog.Runtime{}, ask.DeletePlaylistMsg{Delete: nil, Title: "Night", Details: ""})
+	require.True(t, ok)
+	assert.NotNil(t, opened, "the question deletes as its ask says")
+}
+
 // TestWrapped covers an error named with what failed, and no error left as none.
 func TestWrapped(t *testing.T) {
 	t.Parallel()

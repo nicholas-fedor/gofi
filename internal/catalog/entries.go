@@ -13,6 +13,26 @@ type PlaylistEntry struct {
 	Copy int
 }
 
+// EntryAt returns the entry at a position of a playlist's tracks.
+//
+// Parameters:
+//   - tracks: the playlist's tracks, in playlist order.
+//   - at: the position, from 0, within tracks.
+//
+// Returns:
+//   - PlaylistEntry: the entry.
+func EntryAt(tracks []Track, at int) PlaylistEntry {
+	entry := PlaylistEntry{Track: tracks[at].Ref, Copy: 0}
+
+	for i := range at {
+		if tracks[i].Ref == entry.Track {
+			entry.Copy++
+		}
+	}
+
+	return entry
+}
+
 // FindEntry returns the position of an entry among a playlist's items, as its source lists them.
 //
 // Parameters:

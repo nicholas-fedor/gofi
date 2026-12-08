@@ -78,7 +78,8 @@ func (d *Detail) Land(msg *TracksMsg) bool {
 	return true
 }
 
-// Refresh asks again for the rows of a detail of gofi's own lists in a generation.
+// Refresh asks again for the rows of a detail of gofi's own lists, or of a playlist whose source
+// gofi changes, in a generation.
 //
 // It keeps the rows it shows until the answer arrives, which keeps the cursor in range.
 //
@@ -88,7 +89,8 @@ func (d *Detail) Land(msg *TracksMsg) bool {
 //   - rows: where the source the detail opened on keeps its rows.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers a TracksMsg, or nil for another source's playlist.
+//   - tea.Cmd: the command, which delivers a TracksMsg, or nil for a playlist of a source gofi does
+//     not change.
 func (d *Detail) Refresh(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 	d.list.Gen = gen
 
@@ -98,6 +100,10 @@ func (d *Detail) Refresh(ctx context.Context, gen uint64, rows *Rows) tea.Cmd {
 
 	if rows.Own != nil {
 		return loadEntries(ctx, gen, rows.Own, &d.playlist)
+	}
+
+	if d.editor != nil && rows.Lists != nil {
+		return loadTracks(ctx, gen, rows.Lists.PlaylistTracks, &d.playlist)
 	}
 
 	return nil

@@ -57,6 +57,13 @@ func listsBoards(board string) (boardBuild, bool) {
 		keys = append(keys, slices.Repeat([]string{keymap.Down}, 6)...)
 
 		return listsBoard(playlistsSources, []string{"YouTube", boardServerName}, keys...), true
+	case "playlist-detail-120x36-navidrome":
+		// The detail opens on Trip Hop Essentials, the first playlist, and highlights Man Next Door,
+		// the seventh track.
+		return listsBoard(playlistsSources, []string{"YouTube", boardServerName},
+			append([]string{keymap.Enter}, slices.Repeat([]string{keymap.Down}, 6)...)...), true
+	case "playlist-detail-120x36-add-to-playlist":
+		return serverAddToBoard, true
 	case "playlists-120x36-soundcloud":
 		// The board highlights Late Night Drive, the third playlist.
 		return listsBoard(soundcloudListsSources, []string{"SoundCloud", boardServerName, "SoundCloud"}, keymap.Down,
@@ -103,6 +110,33 @@ func listsBoard(srcs func() []source.Connection, names []string, keys ...string)
 
 		return r
 	}
+}
+
+// serverAddToBoard builds the board of Trip Hop Essentials on Navidrome with the Add to playlist
+// menu open on Man Next Door, the seventh track. gofi keeps its four playlists of the boards.
+//
+// Parameters:
+//   - t: the test of the bubble.
+//   - board: the board's name.
+//   - width: the board's width.
+//   - height: the board's height.
+//
+// Returns:
+//   - *rig.Rig: the TUI.
+func serverAddToBoard(t *testing.T, board string, width, height int) *rig.Rig {
+	t.Helper()
+
+	cfg := listsConfig(t, playlistsSources())
+	keepOwnPlaylists(t, cfg)
+
+	r := openBoard(t, board, width, height, cfg)
+	countServer(r)
+	pickListed(r, width, height, "YouTube", boardServerName)
+	r.Press(keymap.Enter)
+	r.Press(slices.Repeat([]string{keymap.Down}, 6)...)
+	r.Press(keymap.AddTo)
+
+	return r
 }
 
 // listsConfig returns the design config with gofi's own playlists and plays, kept in the session's
@@ -171,7 +205,7 @@ func soundcloudListsSources() []source.Connection {
 // serverListsSources returns the design boards' sources, each server keeping playlists.
 //
 // Navidrome keeps 11, in the orders a Subsonic server's list in, each holding Road Trip 2026's
-// tracks. Jellyfin and Plex keep none.
+// tracks but Trip Hop Essentials, and its playlists take changes. Jellyfin and Plex keep none.
 //
 // Returns:
 //   - []source.Connection: the sources.
@@ -179,9 +213,9 @@ func serverListsSources() []source.Connection {
 	srcs := designSources()
 	srcs[1].Lists = &playlists.PlaylistLister{}
 	srcs[2].Lists = &playlists.PlaylistLister{
-		Listing: playlists.ServerPlaylistRows(), Tracks: playlists.RoadTripTracks(),
+		Listing: playlists.ServerPlaylistRows(), Tracks: playlists.RoadTripTracks(), ByRef: playlists.ServerPlaylistTracks(),
 	}
-	srcs[2].PlaylistSorts = datedSorts()
+	srcs[2].Editor, srcs[2].PlaylistSorts = &playlists.PlaylistEditor{Err: nil, Edits: nil}, datedSorts()
 	srcs[3].Lists = &playlists.PlaylistLister{}
 
 	return srcs

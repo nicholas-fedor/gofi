@@ -92,6 +92,23 @@ func TestDetailLoads(t *testing.T) {
 	assert.Empty(t, s.list.Tracks)
 }
 
+// TestRefreshServer covers a server playlist's detail loading its tracks again, as it does after a
+// change, while a detail of a source gofi does not change asks for nothing.
+func TestRefreshServer(t *testing.T) {
+	t.Parallel()
+
+	changing := changingRig(t)
+	lister := &playliststest.PlaylistLister{Tracks: changing.d.list.Tracks[:2]}
+
+	msg, ok := changing.d.Refresh(t.Context(), 2, &Rows{Builtins: nil, Own: nil, Lists: lister})().(TracksMsg)
+	require.True(t, ok)
+	require.True(t, changing.d.Land(&msg))
+	assert.Len(t, changing.d.list.Tracks, 2, "the tracks load again")
+	assert.Equal(t, []string{"pl"}, lister.Asked)
+
+	assert.Nil(t, likedRig(t).d.Refresh(t.Context(), 2, &Rows{Builtins: nil, Own: nil, Lists: youtubeLister()}))
+}
+
 // TestEmptyTracks covers the answer that has no tracks yet, for its playlist and generation.
 func TestEmptyTracks(t *testing.T) {
 	t.Parallel()

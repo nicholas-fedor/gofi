@@ -147,20 +147,19 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// changed lists gofi's own playlists again while the view lists them. It runs after a command or
-// the TUI changed them, or after the favorites or the plays changed. The listing keeps its
-// cursor. An open detail keeps its rows and its cursor while it loads them again, or closes once
-// its playlist is gone.
+// changed lists the view's playlists again while it lists gofi's own lists or a source whose
+// playlists gofi changes. It runs after a command or the TUI changed playlists, or after the
+// favorites or the plays changed. The listing keeps its cursor. An open detail keeps its rows and
+// its cursor while it loads them again, or closes once its playlist is gone.
 //
 // Returns:
-//   - tea.Cmd: the commands for the listing's pages and the detail's entries, or nil while the
-//     view lists another source.
+//   - tea.Cmd: the commands for the listing's pages and the detail's rows, or nil while the view
+//     lists a source whose playlists gofi cannot change.
 func (s *State) changed() tea.Cmd {
-	if s.key != source.PlaylistsKey {
+	src, ok := s.sourceOf(s.key)
+	if !ok || (s.key != source.PlaylistsKey && src.Editor == nil) {
 		return nil
 	}
-
-	src, _ := s.sourceOf(source.PlaylistsKey)
 
 	// The listing starts again in a new generation with the cursor, the scroll position and the
 	// open detail kept.
@@ -233,7 +232,7 @@ func (s *State) sources() []listedSource {
 		count, counted := s.deps.Sources.PlaylistTotal(src.Key)
 
 		offered = append(offered, listedSource{
-			Lists: src.Lists, Warm: src.Warm, Refresh: src.Refresh, Sorts: src.PlaylistSorts,
+			Lists: src.Lists, Editor: src.Editor, Warm: src.Warm, Refresh: src.Refresh, Sorts: src.PlaylistSorts,
 			Paging: src.PlaylistPaging(),
 			Key:    src.Key, Name: src.Name, Count: count, Status: src.Status, Counted: counted,
 		})

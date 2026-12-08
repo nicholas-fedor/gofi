@@ -66,6 +66,9 @@ const (
 	ServerPlaylists = 11
 	// RoadTripCount is how many tracks Road Trip 2026, a Navidrome playlist "sarah" owns, holds.
 	RoadTripCount = 88
+	// TripHopCount is how many tracks Trip Hop Essentials, a Navidrome playlist the board's user
+	// owns, holds.
+	TripHopCount = 42
 	// tripHopRef is the Ref of Trip Hop Essentials, the Navidrome playlist the board plays from.
 	tripHopRef = "pl-trip-hop"
 	// roadTripRef is the Ref of Road Trip 2026, the fifth of the server's playlists.
@@ -226,13 +229,25 @@ func PlexPlaylistRows(key string) []catalog.Playlist {
 // Returns:
 //   - []catalog.Track: the tracks, in playlist order.
 func RoadTripTracks() []catalog.Track {
-	tracks := LikedTracks()[:RoadTripCount]
+	return serverTracks(RoadTripCount)
+}
 
-	for i := range tracks {
-		tracks[i].Source = designtest.ServerKey
-	}
+// TripHopTracks returns the tracks of Trip Hop Essentials on Navidrome: the first 42 of Liked
+// Music's videos, as the server's tracks.
+//
+// Returns:
+//   - []catalog.Track: the tracks, in playlist order.
+func TripHopTracks() []catalog.Track {
+	return serverTracks(TripHopCount)
+}
 
-	return tracks
+// ServerPlaylistTracks returns the tracks of each Navidrome playlist the boards open, by its Ref:
+// Road Trip 2026's and Trip Hop Essentials'.
+//
+// Returns:
+//   - map[string][]catalog.Track: the tracks.
+func ServerPlaylistTracks() map[string][]catalog.Track {
+	return map[string][]catalog.Track{roadTripRef: RoadTripTracks(), tripHopRef: TripHopTracks()}
 }
 
 // TripHopPlayback returns the history state played from Trip Hop Essentials on a media server.
@@ -261,17 +276,17 @@ func TripHopPlayback(key string) playback.State {
 // Returns:
 //   - playback.State: the state.
 func RoadTripPlayback() playback.State {
-	st := designtest.ServerState()
+	return serverListPlayback(roadTripRef)
+}
 
-	for i := range st.Queue {
-		st.Queue[i].Item.From = catalog.Origin{Source: designtest.ServerKey, Ref: roadTripRef}
-
-		if st.Queue[i].ID == st.Current {
-			st.Queue[i].Item.Ref = RoadTripTracks()[PlayingVideo].Ref
-		}
-	}
-
-	return st
+// TripHopListPlayback returns the history state played from Trip Hop Essentials on Navidrome, as
+// [RoadTripPlayback] plays Road Trip 2026. The current entry, Dissolved Girl, is the playlist's
+// sixth track.
+//
+// Returns:
+//   - playback.State: the state.
+func TripHopListPlayback() playback.State {
+	return serverListPlayback(tripHopRef)
 }
 
 // serverListing returns the playlists the media servers' Playlists boards list, in the server's
@@ -324,4 +339,44 @@ func playlistRows(src, refFormat, first string, listed []boardPlaylist) []catalo
 	}
 
 	return rows
+}
+
+// serverTracks returns the first of Liked Music's videos, as the Navidrome server's tracks.
+//
+// Parameters:
+//   - count: how many.
+//
+// Returns:
+//   - []catalog.Track: the tracks.
+func serverTracks(count int) []catalog.Track {
+	tracks := LikedTracks()[:count]
+
+	for i := range tracks {
+		tracks[i].Source = designtest.ServerKey
+	}
+
+	return tracks
+}
+
+// serverListPlayback returns the history state played from a Navidrome playlist that opens with
+// Liked Music's videos. Every entry comes from the server and has the playlist as where it was
+// queued from. The current entry, Dissolved Girl, is the playlist's sixth track.
+//
+// Parameters:
+//   - ref: the playlist's Ref.
+//
+// Returns:
+//   - playback.State: the state.
+func serverListPlayback(ref string) playback.State {
+	st := designtest.ServerState()
+
+	for i := range st.Queue {
+		st.Queue[i].Item.From = catalog.Origin{Source: designtest.ServerKey, Ref: ref}
+
+		if st.Queue[i].ID == st.Current {
+			st.Queue[i].Item.Ref = RoadTripTracks()[PlayingVideo].Ref
+		}
+	}
+
+	return st
 }

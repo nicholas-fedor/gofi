@@ -28,6 +28,9 @@ import (
 type listedSource struct {
 	// Lists is the browser of the source's playlists and their tracks.
 	Lists source.PlaylistBrowser
+	// Editor changes the source's playlists, or is nil for a source whose playlists gofi cannot
+	// change, such as gofi's own lists, which [Deps] edits.
+	Editor source.PlaylistEditor
 	// Warm knows which of the source's tracks cannot play, or is nil for a source that never
 	// finds out ahead of playing.
 	Warm source.Warmer
@@ -375,7 +378,7 @@ func (s *State) sourceOf(key string) (listedSource, bool) {
 	}
 
 	return listedSource{
-		Lists: nil, Warm: nil, Refresh: nil, Sorts: nil, Key: "", Name: "", Count: 0, Status: 0, Counted: false,
-		Paging: catalog.Paging{Rows: 0, Local: false},
+		Lists: nil, Editor: nil, Warm: nil, Refresh: nil, Sorts: nil, Key: "", Name: "", Count: 0, Status: 0,
+		Counted: false, Paging: catalog.Paging{Rows: 0, Local: false},
 	}, false
 }

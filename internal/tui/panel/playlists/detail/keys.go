@@ -20,8 +20,9 @@ import (
 )
 
 // Help returns the keys of its own the detail takes, which the help overlay names after the
-// global groups. One of the user's playlists takes the keys that edit it, and Favorites takes x,
-// which unmarks the favorite under the cursor. Other lists take none of their own.
+// global groups. A playlist the user can change takes the keys that edit it, a smart one only
+// those that rename and delete it, and Favorites takes x, which unmarks the favorite under the
+// cursor. Other lists take none of their own.
 //
 // Returns:
 //   - keymap.Group: the group, with no entries for a list that takes none.
@@ -31,10 +32,16 @@ func (d *Detail) Help() keymap.Group {
 		return keymap.Group{Title: favoritesHelpTitle, Entries: []keymap.Entry{
 			{Caps: keymap.Remove, Text: "remove", Keys: []string{keymap.Remove}},
 		}}
-	case !d.edits():
+	case !d.renames():
 		return keymap.Group{Title: "", Entries: nil}
 	default:
-		return keymap.Group{Title: playlistHelpTitle, Entries: append(keymap.EditEntries(),
+		var entries []keymap.Entry
+
+		if d.edits() {
+			entries = keymap.EditEntries()
+		}
+
+		return keymap.Group{Title: playlistHelpTitle, Entries: append(entries,
 			keymap.Entry{Caps: keymap.Edit, Text: "rename", Keys: []string{keymap.Edit}},
 			keymap.Entry{
 				Caps: keymap.DeletePlaylist, Text: "delete",
@@ -47,7 +54,7 @@ func (d *Detail) Help() keymap.Group {
 // Key handles a key press of the playlist detail.
 //
 // First come the keys that pick rows: t, shift and up or down, and esc while rows are picked. Then
-// come the keys of gofi's own lists. On one of the user's playlists, they edit it. On
+// come the keys of gofi's own lists and of a playlist the user can change, which edit it. On
 // Favorites and Recently played, enter on a station plays it, and on Favorites enter on an album
 // or an artist asks to open it and x unmarks the favorite under the cursor. Then enter plays the
 // playlist from the track under the cursor. a adds that track to the queue, and A adds the whole
@@ -129,7 +136,7 @@ func (d *Detail) detailKey(key string) (tea.Cmd, bool) {
 	switch {
 	case d.builtin() != "":
 		return d.builtinKey(key)
-	case !d.edits():
+	case !d.renames():
 		return nil, false
 	default:
 		return d.editKey(key)

@@ -9,6 +9,24 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+// TestEntryAt covers the entry at a position: a track's first copy, a later copy and a track that
+// is in the playlist once.
+func TestEntryAt(t *testing.T) {
+	t.Parallel()
+
+	tracks := []Track{{Ref: "a"}, {Ref: "b"}, {Ref: "a"}, {Ref: "c"}, {Ref: "a"}}
+
+	assert.Equal(t, PlaylistEntry{Track: "a", Copy: 0}, EntryAt(tracks, 0))
+	assert.Equal(t, PlaylistEntry{Track: "a", Copy: 2}, EntryAt(tracks, 4))
+	assert.Equal(t, PlaylistEntry{Track: "c", Copy: 0}, EntryAt(tracks, 3))
+
+	for at := range tracks {
+		found, ok := FindEntry(tracks, func(track *Track) string { return track.Ref }, EntryAt(tracks, at))
+		assert.True(t, ok)
+		assert.Equal(t, at, found, "the entry at %d is found again there", at)
+	}
+}
+
 // TestFindEntry covers an entry found by its track and copy, the first copy, and entries the
 // items do not hold: a track they lack and a copy past the last.
 func TestFindEntry(t *testing.T) {

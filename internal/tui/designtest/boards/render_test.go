@@ -213,6 +213,8 @@ func stateFor(file string) playback.State {
 		return playlists.TripHopPlayback(boardPlexKey)
 	case board == "playlist-detail-120x36-read-only":
 		return playlists.RoadTripPlayback()
+	case board == "playlist-detail-120x36-navidrome", board == "playlist-detail-120x36-add-to-playlist":
+		return playlists.TripHopListPlayback()
 	case board == "playlists-120x36-soundcloud", board == "search-120x36-soundcloud":
 		return soundcloudBoardPlayback()
 	case strings.Contains(board, "youtube"), strings.HasPrefix(board, "playlist"),

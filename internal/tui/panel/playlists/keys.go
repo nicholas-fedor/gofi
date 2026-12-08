@@ -70,9 +70,10 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	return s.listingKey(key)
 }
 
-// delete deletes one of gofi's own playlists, as the dialog that asks first confirms.
+// delete deletes a playlist, as the dialog that asks first confirms: through its source's editor,
+// or from gofi's own playlists.
 //
-// The library refuses a playlist whose count changed after the dialog showed it.
+// gofi's library refuses a playlist whose count changed after the dialog showed it.
 //
 // Parameters:
 //   - playlist: the playlist's row, as the dialog showed it.
@@ -81,12 +82,25 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 //   - tea.Cmd: the change, which delivers a [detail.EditedMsg], or nil while gofi keeps no
 //     playlists.
 func (s *State) delete(playlist *catalog.Playlist) tea.Cmd {
+	ref, count := playlist.Ref, playlist.Count
+
+	if src, ok := s.sourceOf(playlist.Source); ok && src.Editor != nil {
+		editor := src.Editor
+
+		return s.edit(func(ctx context.Context) error {
+			err := editor.DeletePlaylist(ctx, ref)
+			if err != nil {
+				return fmt.Errorf("delete playlist: %w", err)
+			}
+
+			return nil
+		})
+	}
+
 	lib := s.deps.Library
 	if lib == nil {
 		return nil
 	}
-
-	ref, count := playlist.Ref, playlist.Count
 
 	return s.edit(func(ctx context.Context) error {
 		id, err := library.ParseRef(ref)
@@ -129,7 +143,8 @@ func (s *State) loadFrom(src *listedSource, playlist *catalog.Playlist, act act)
 	}, act)
 }
 
-// askDelete asks before one of gofi's own playlists is deleted.
+// askDelete asks before a playlist is deleted: one of gofi's own, or one its source lets the user
+// delete.
 //
 // The question shows the playlist's track count, 0 tracks for an empty one, and its length.
 //
@@ -268,7 +283,7 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 	case key == keymap.New:
 		return ask.Ask(ask.NewPlaylistMsg{Then: nil}), true
 	case key == keymap.Edit && own:
-		return ask.Ask(ask.RenamePlaylistMsg{Name: playlist.Title}), true
+		return ask.Ask(ask.RenamePlaylistMsg{Rename: nil, Name: playlist.Title}), true
 	case key == keymap.Remove && own:
 		return s.askDelete(playlist), true
 	case key == keymap.Edit, key == keymap.Remove:

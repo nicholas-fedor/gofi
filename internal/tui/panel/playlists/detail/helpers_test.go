@@ -254,6 +254,36 @@ func stationsRig(t *testing.T, row int, kept StationFinder) *rig {
 	return r
 }
 
+// serverRig returns the detail of a server playlist whose source changes its playlists through
+// editor. The playlist holds tracks a, b, a and c, with the cursor on the first.
+//
+// Parameters:
+//   - t: the test.
+//   - smart: whether the playlist is smart.
+//   - readOnly: whether the user cannot change the playlist.
+//   - editor: the source's editor, or nil for a source without one.
+func serverRig(t *testing.T, smart, readOnly bool, editor *playliststest.PlaylistEditor) *rig {
+	t.Helper()
+
+	tracks := []catalog.Track{
+		{Source: "subsonic:3", Ref: "a", Title: "Angel"},
+		{Source: "subsonic:3", Ref: "b", Title: "Roads"},
+		{Source: "subsonic:3", Ref: "a", Title: "Angel"},
+		{Source: "subsonic:3", Ref: "c", Title: "Teardrop"},
+	}
+	playlist := catalog.Playlist{
+		Source: "subsonic:3", Ref: "pl", Title: "Night", Owner: "nick", Count: len(tracks), Duration: 0,
+		Smart: smart, ReadOnly: readOnly,
+	}
+
+	deps := testDeps(t, nil, nil)
+	if editor != nil {
+		deps.Editor = editor
+	}
+
+	return newRig(t, &playlist, &Rows{Builtins: nil, Own: nil, Lists: &playliststest.PlaylistLister{Tracks: tracks}}, deps)
+}
+
 // soundCloudAvailability reports the preview and the blocked track, as the SoundCloud source's
 // listings say of them.
 func soundCloudAvailability(_, ref string) catalog.Availability {

@@ -91,6 +91,105 @@ func TestDetailEditPicked(t *testing.T) {
 	assert.Nil(t, r.d.Picked(), "a move drops the entries picked")
 }
 
+// TestDetailServerEdits covers the keys of a server playlist the user can change.
+//
+// J and K move the entry under the cursor to follow the track below it, or the one two above it, or
+// to the start. x removes the entry under the cursor, or every entry picked. Each entry is named
+// by its track and its copy of that track. e asks for the Rename playlist dialog with the server's
+// rename, and X asks before the playlist is deleted. Each change goes to the source's editor.
+func TestDetailServerEdits(t *testing.T) {
+	t.Parallel()
+
+	editor := &playliststest.PlaylistEditor{Err: nil, Edits: nil}
+	r := serverRig(t, false, false, editor)
+	edited := []tea.Msg{EditedMsg{Err: nil}}
+
+	assert.Equal(t, editHint, detailHint(r.d), "the key line names every edit")
+
+	cmd, ok := r.d.detailKey(keymap.MoveDown)
+	assert.True(t, ok)
+	assert.Equal(t, edited, settled(t, cmd), "the view lands its change")
+	assert.Equal(t, 1, r.d.list.Pos.Cursor, "the cursor moves with the entry")
+
+	r.d.list.Pos.Cursor = 2
+	cmd, _ = r.d.detailKey(keymap.MoveUp)
+	assert.Equal(t, edited, settled(t, cmd))
+
+	r.d.list.Pos.Cursor = 1
+	cmd, _ = r.d.detailKey(keymap.MoveUp)
+	assert.Equal(t, edited, settled(t, cmd))
+
+	r.d.list.Pos.Cursor = 0
+	cmd, _ = r.d.detailKey(keymap.MoveUp)
+	assert.Nil(t, cmd, "the first entry moves no higher")
+
+	r.d.list.Pos.Cursor = 3
+	cmd, _ = r.d.detailKey(keymap.MoveDown)
+	assert.Nil(t, cmd, "the last entry moves no lower")
+
+	cmd, _ = r.d.detailKey(keymap.Remove)
+	assert.Equal(t, edited, settled(t, cmd))
+
+	r.d.list.SelectAt(0)
+	r.d.list.SelectAt(2)
+
+	cmd, _ = r.d.detailKey(keymap.Remove)
+	assert.Equal(t, edited, settled(t, cmd))
+	assert.Zero(t, r.d.list.Selection.Len(), "the picked entries go")
+
+	assert.Equal(t, []string{
+		"move pl a@0 after b@0", "move pl a@1 after a@0", "move pl b@0 first", "remove pl c@0", "remove pl a@0,a@1",
+	}, editor.Edits)
+
+	cmd, _ = r.d.detailKey(keymap.Edit)
+	msgs := settled(t, cmd)
+	require.Len(t, msgs, 1)
+
+	rename, ok := msgs[0].(ask.RenamePlaylistMsg)
+	require.True(t, ok)
+	assert.Equal(t, "Night", rename.Name)
+	require.NotNil(t, rename.Rename, "the dialog renames the playlist on its server")
+	require.NoError(t, rename.Rename(t.Context(), "Day"))
+	assert.Equal(t, "rename pl Day", editor.Edits[len(editor.Edits)-1])
+
+	cmd, _ = r.d.detailKey(keymap.DeletePlaylist)
+	assert.Equal(t, []tea.Msg{deleteAskedMsg{playlist: r.d.playlist}}, settled(t, cmd))
+}
+
+// TestDetailServerRules covers what a server playlist's keys offer by what its source allows. A
+// smart playlist renames and deletes but keeps its entries, a read-only one takes no edit key, and
+// a source without an editor changes nothing.
+func TestDetailServerRules(t *testing.T) {
+	t.Parallel()
+
+	editor := &playliststest.PlaylistEditor{Err: nil, Edits: nil}
+
+	smart := serverRig(t, true, false, editor)
+	assert.Equal(t, renameHint, detailHint(smart.d))
+	assert.Len(t, smart.d.Help().Entries, 2, "rename and delete alone")
+
+	for _, key := range []string{keymap.Remove, keymap.MoveDown, keymap.MoveUp} {
+		cmd, ok := smart.d.detailKey(key)
+		assert.True(t, ok, key)
+		assert.Nil(t, cmd, key)
+	}
+
+	cmd, _ := smart.d.detailKey(keymap.Edit)
+	assert.Len(t, settled(t, cmd), 1, "a smart playlist renames")
+	assert.Empty(t, editor.Edits, "its entries stay as its rules fill them")
+
+	readOnly := serverRig(t, false, true, editor)
+	assert.Equal(t, "esc back", detailHint(readOnly.d))
+	assert.Empty(t, readOnly.d.Help().Entries)
+
+	_, ok := readOnly.d.detailKey(keymap.Edit)
+	assert.False(t, ok, "a read-only playlist takes no edit key")
+
+	none := serverRig(t, false, false, nil)
+	assert.Equal(t, "esc back", detailHint(none.d), "a source without an editor changes nothing")
+	assert.Nil(t, none.d.rename())
+}
+
 // TestWrapped covers an error wrapped with what failed, and no error left as none.
 func TestWrapped(t *testing.T) {
 	t.Parallel()

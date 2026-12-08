@@ -177,7 +177,7 @@ func TestBuiltinDetail(t *testing.T) {
 	assert.Empty(t, late.builtin())
 	assert.True(t, late.own())
 	assert.True(t, late.sourced())
-	assert.Equal(t, ownPlaylistHint, detailHint(late))
+	assert.Equal(t, editHint, detailHint(late))
 	assert.Equal(t, "1", late.numbers()[0])
 
 	other := likedRig(t).d

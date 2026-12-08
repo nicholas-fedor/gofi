@@ -61,6 +61,9 @@ type StationFinder interface {
 type Deps struct {
 	// Library is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
 	Library Library
+	// Editor changes the playlists of the source the detail's playlist comes from, or is nil for a
+	// source whose playlists gofi cannot change.
+	Editor source.PlaylistEditor
 	// Stations finds the stations of Favorites and Recently played, which enter plays, or is nil
 	// while gofi keeps no stations here.
 	Stations StationFinder
@@ -100,6 +103,9 @@ type Rows struct {
 type Detail struct {
 	// lib is gofi's own playlists, whose keys edit them, or nil while gofi keeps none.
 	lib Library
+	// editor changes the playlist on its source, or is nil for a source whose playlists gofi
+	// cannot change.
+	editor source.PlaylistEditor
 	// stations finds the stations that enter plays, or is nil.
 	stations StationFinder
 	// ctrl plays the playlist and adds to the queue.
@@ -155,6 +161,7 @@ func New(playlist *catalog.Playlist, rt *view.Runtime, deps *Deps) *Detail {
 			Pos: paging.Position{Cursor: 0, Offset: 0, Free: false}, Rows: 0, Gen: 0, Loaded: false,
 		},
 		lib:        deps.Library,
+		editor:     deps.Editor,
 		stations:   deps.Stations,
 		ctrl:       rt.Player,
 		call:       rt.Call,
