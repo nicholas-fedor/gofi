@@ -28,8 +28,8 @@ const passphraseLabel = "Secrets passphrase: "
 // ErrUnknownBackend is returned for a secrets backend other than keyring or file.
 var ErrUnknownBackend = errors.New("unknown secrets backend")
 
-// OpenChosen opens the store choice names and checks that it can be used. The file store asks
-// for its passphrase through ask.
+// OpenChosen opens the store choice names and checks that it can be used. The file store
+// requests its passphrase through the asker.
 //
 // Parameters:
 //   - ctx: bounds the read of the choice and the check.
@@ -80,9 +80,10 @@ func Terminal(choice Choice, path string, in *os.File, out io.Writer) Opener {
 	}
 }
 
-// Locked returns an opener of the store choice names that never asks for anything, for the
-// sources and flows that open it while the TUI holds the terminal. The secrets file, which needs
-// its passphrase, fails closed with [ErrLocked] then. It reads the choice each time it opens.
+// Locked returns an opener of the chosen store that never prompts the user. It is for the
+// sources and flows that open the store while the TUI is using the terminal. The secrets file,
+// which needs its passphrase, fails closed with [ErrLocked] then. It reads the choice each time
+// it opens.
 //
 // Parameters:
 //   - choice: where the user keeps credentials.

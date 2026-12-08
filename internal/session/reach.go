@@ -15,11 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Through runs a command that changes what a data directory keeps with whatever owns the
-// directory. While a gofi runs, the command goes through it over its socket. So the running gofi
-// makes the change itself, as the one writer of its database. It shows the change at once.
-// Otherwise the command opens a session of its own, which holds the instance lock while the
-// command runs.
+// Through runs a command that changes what a data directory keeps, with the running gofi or
+// with a session of its own. While a gofi runs, the command goes through it over its socket.
+// The running gofi then makes the change itself, as the one writer of its database. It shows
+// the change at once. Otherwise the command opens a session of its own, which holds the
+// instance lock while the command runs.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and the command.
@@ -56,7 +56,7 @@ func Through[S any](
 }
 
 // Running runs a command that only a running gofi can carry out, such as one that controls
-// playback. It runs the command with the gofi that owns the data directory.
+// playback. It gives the command a connection to the gofi running on the data directory.
 //
 // Parameters:
 //   - ctx: bounds connecting and the command.
@@ -64,8 +64,8 @@ func Through[S any](
 //   - fn: the command.
 //
 // Returns:
-//   - error: [ipc.ErrNotRunning] when no gofi owns the data directory, the connect failure, or
-//     the failures of the command and of closing the connection, joined.
+//   - error: [ipc.ErrNotRunning] when no gofi runs on the data directory, the connect failure,
+//     or the failures of the command and of closing the connection, joined.
 func Running(ctx context.Context, dataDir string, fn func(ctx context.Context, client *ipc.Client) error) error {
 	client, err := Dial(ctx, dataDir)
 	if err != nil {
@@ -84,7 +84,7 @@ func Running(ctx context.Context, dataDir string, fn func(ctx context.Context, c
 // Returns:
 //   - *ipc.Client: the running gofi, which the caller closes.
 //   - error: [ipc.ErrNotRunning] when no gofi runs, or the failure to find its socket or to
-//     reach a gofi that runs.
+//     connect to a gofi that runs.
 func Dial(ctx context.Context, dataDir string) (*ipc.Client, error) {
 	resolved, err := dirs.Resolve(dataDir)
 	if err != nil {
@@ -103,22 +103,23 @@ func Dial(ctx context.Context, dataDir string) (*ipc.Client, error) {
 	}
 }
 
-// LookUp runs fn with a session that reads the data directory before a command changes it, such as
-// to find what the command's question names.
+// LookUp runs a lookup with a session that reads the data directory before a command changes it.
+// A command uses it to read what its question to the user is about.
 //
 // It reads alongside a running gofi without the instance lock. A database an older gofi wrote is
 // upgraded first under the lock, as the command's change would upgrade it. While a gofi holds the
-// lock over such a database, that gofi is the older one, so the lookup refuses as [OpenReadOnly]
-// does.
+// lock over such a database, that gofi is the older one. The lookup then refuses as
+// [OpenReadOnly] does.
 //
 // Parameters:
-//   - ctx: bounds opening and fn.
+//   - ctx: bounds opening and the lookup.
 //   - dataDir: the data directory override, or "" for the default.
 //   - fn: the lookup.
 //
 // Returns:
-//   - error: the failures of fn and of closing the session, joined, [store.ErrSchemaOutdated]
-//     joined with the advice to start gofi while an older gofi runs, or the open failure.
+//   - error: the failures of the lookup and of closing the session, joined,
+//     [store.ErrSchemaOutdated] joined with the advice to start gofi while an older gofi runs, or
+//     the open failure.
 func LookUp(ctx context.Context, dataDir string, fn func(ctx context.Context, sess *Session) error) error {
 	sess, err := OpenReadOnly(ctx, dataDir)
 	if errors.Is(err, store.ErrSchemaOutdated) {
@@ -143,21 +144,23 @@ func LookUp(ctx context.Context, dataDir string, fn func(ctx context.Context, se
 	return errors.Join(fn(ctx, sess), sess.Close())
 }
 
-// ReadSettings runs fn with the settings of a data directory.
+// ReadSettings runs a command with the settings of a data directory.
 //
-// While a gofi owns the directory, fn reads the running gofi's settings over its socket. Otherwise
-// fn reads the database, opened read-only without the instance lock. So the read never stands in
-// the way of a gofi that starts meanwhile. When there is no database yet, fn reads the defaults. A
-// database an older gofi wrote is refused, since only gofi itself upgrades it.
+// While a gofi runs on the directory, the command reads the running gofi's settings over its
+// socket. Otherwise the command reads the database, opened read-only without the instance lock.
+// Without the lock, the read never blocks a gofi that starts meanwhile. When there is no database
+// yet, the command reads the defaults. A database an older gofi wrote is refused, since only gofi
+// itself upgrades it.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and fn.
+//   - ctx: bounds connecting, opening and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - fn: the command to run.
 //
 // Returns:
-//   - error: the failures of fn and of closing what it read, joined, [store.ErrSchemaOutdated]
-//     joined with the advice to start gofi, or the connect or open failure.
+//   - error: the failures of the command and of closing what it read, joined,
+//     [store.ErrSchemaOutdated] joined with the advice to start gofi, or the connect or open
+//     failure.
 func ReadSettings(ctx context.Context, dataDir string, fn func(ctx context.Context, cfg settings.Lister) error) error {
 	client, err := Dial(ctx, dataDir)
 
@@ -167,7 +170,7 @@ func ReadSettings(ctx context.Context, dataDir string, fn func(ctx context.Conte
 	case !errors.Is(err, ipc.ErrNotRunning):
 		return err
 	default:
-		// No gofi runs, so the database is read here.
+		// The database is read here, since there is no running gofi.
 	}
 
 	resolved, err := dirs.Resolve(dataDir)
@@ -189,19 +192,20 @@ func ReadSettings(ctx context.Context, dataDir string, fn func(ctx context.Conte
 	}
 }
 
-// WriteSettings runs fn with the settings of a data directory to change, as [Through] runs a
-// command. While a gofi owns the directory, fn changes them through the running gofi, which
-// writes each change itself and applies it at once. Otherwise fn changes them in the database,
-// under the instance lock.
+// WriteSettings runs a command with the settings of a data directory to change, as [Through]
+// runs a command. While a gofi runs on the directory, the command changes them through the
+// running gofi, which writes each change itself and applies it at once. Otherwise the command
+// changes them in the database, under the instance lock.
 //
 // Parameters:
-//   - ctx: bounds connecting, opening and fn.
+//   - ctx: bounds connecting, opening and the command.
 //   - dataDir: the data directory override, or "" for the default.
 //   - fn: the command to run.
 //
 // Returns:
-//   - error: the failures of fn and of closing what it changed, joined, or the connect or open
-//     failure, such as for a gofi that holds the instance lock without answering on its socket.
+//   - error: the failures of the command and of closing what it changed, joined, or the connect
+//     or open failure, such as for a gofi that holds the instance lock without answering on its
+//     socket.
 func WriteSettings(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, cfg settings.Service) error,
 ) error {

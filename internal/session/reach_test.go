@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
-// TestThrough covers a command run with whatever owns the data directory:
+// TestThrough covers what a command that changes a data directory runs with:
 //   - a session of its own without a running gofi, which it closes afterwards so the lock is
 //     free again.
 //   - the running gofi while one serves the directory's socket.
@@ -182,7 +182,7 @@ func TestLookUp(t *testing.T) {
 }
 
 // serveInstance plays the running gofi of a data directory. It holds the instance lock, as the
-// running gofi does. It serves cfg on the directory's socket until the test ends.
+// running gofi does. It serves the settings on the directory's socket until the test ends.
 //
 // Parameters:
 //   - t: the test.

@@ -52,7 +52,7 @@ var (
 	// ErrEmptyPassphrase is returned for an empty passphrase.
 	ErrEmptyPassphrase = errors.New("empty passphrase")
 	// ErrLocked is returned when the secrets file cannot be opened while the TUI runs, since its
-	// passphrase cannot be asked for on the terminal the TUI holds.
+	// passphrase cannot be asked for on the terminal the TUI is using.
 	ErrLocked = errors.New("the secrets file is locked")
 )
 
@@ -107,8 +107,8 @@ func (f *File) Check(ctx context.Context) error {
 	return f.load(ctx)
 }
 
-// Delete removes items, sealing the file once for all of them. Removing a missing item is not
-// an error. When the file holds none of the items, or none are given, it is left as it is.
+// Delete removes items, sealing the file once per call. Removing a missing item is not an error.
+// When the file holds none of the items, or none are given, it is left as it is.
 //
 // Parameters:
 //   - ctx: bounds asking for the passphrase.
@@ -173,9 +173,8 @@ func (f *File) Get(ctx context.Context, item string) (Secret, error) {
 	return New(value), nil
 }
 
-// Set stores items, sealing the file once for all of them, since each seal runs scrypt. A write
-// that fails leaves the file and the store as they were. Storing no items leaves the file as it
-// is.
+// Set stores items, sealing the file once per call, since each seal runs scrypt. A write that
+// fails leaves the file and the store as they were. Storing no items leaves the file as it is.
 //
 // Parameters:
 //   - ctx: bounds asking for the passphrase.
@@ -242,11 +241,11 @@ func (f *File) load(ctx context.Context) error {
 	return nil
 }
 
-// save encrypts items and replaces the file with them. The store holds them once the file does,
-// so a failed write leaves both as they were. The caller holds mu.
+// save encrypts items and replaces the file with them. The store takes the items only after the
+// file is written. A failed write leaves both as they were. The caller holds mu.
 //
 // Parameters:
-//   - items: every item the file is to hold.
+//   - items: every item the file is to contain.
 //
 // Returns:
 //   - error: [ErrEmptyPassphrase], or the encrypt or write failure.

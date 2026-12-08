@@ -89,8 +89,9 @@ func (a *fakeAttacher) terminal() tty.Terminal {
 	return a.got
 }
 
-// serveOn returns a function that runs an IPC server on the socket of dataDir, stopped when the
-// test ends. The server hosts terminals with attacher, or none when attacher is nil.
+// serveOn returns a function that runs an IPC server on the socket of the data directory,
+// stopped when the test ends. The server hosts terminals with the [tty.Attacher], or none when
+// it is nil.
 func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 	t.Helper()
 

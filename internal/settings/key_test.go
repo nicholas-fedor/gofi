@@ -77,8 +77,8 @@ func TestPut(t *testing.T) {
 	assert.Equal(t, 44_100, rate, "a refused value stores nothing")
 }
 
-// TestKeysMatchDefs covers every typed key naming a built-in setting whose kind decodes to the
-// key's type, so no typed read fails for its kind.
+// TestKeysMatchDefs covers the typed keys. Each is the key of a built-in setting whose kind
+// decodes to the key's type. A typed read then cannot fail for the setting's kind.
 func TestKeysMatchDefs(t *testing.T) {
 	t.Parallel()
 
@@ -126,7 +126,7 @@ func getErr[T any](ctx context.Context, r Reader, k Key[T]) error {
 //   - the current value first.
 //   - the new value after a change to its setting.
 //   - nothing after a change to another setting.
-//   - only the latest value to a reader that fell behind.
+//   - only the latest value to a reader that was slower than the changes.
 //
 // It also covers the channel closing once its context ends.
 func TestWatch(t *testing.T) {
@@ -181,8 +181,9 @@ func TestWatchFailure(t *testing.T) {
 	})
 }
 
-// TestQuitsServe covers reading what q does: the default closes the TUI, and quit makes q quit
-// gofi serve. A failed read, here of settings that do not define ui.q, is reported with the key.
+// TestQuitsServe covers reading what "q" does. The default closes the TUI, and "quit" makes it
+// quit gofi serve. A failed read, here of settings that do not define ui.q, is reported with the
+// key.
 func TestQuitsServe(t *testing.T) {
 	t.Parallel()
 
@@ -207,7 +208,7 @@ func TestQuitsServe(t *testing.T) {
 // errLocked is the failure of a settings reader whose database is locked.
 var errLocked = errors.New("database locked")
 
-// textReader is settings that hold one text for every key, under the key's built-in definition.
+// textReader is settings with the same text for every key, under the key's built-in definition.
 type textReader struct {
 	// text is the value of every key.
 	text string

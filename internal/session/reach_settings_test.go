@@ -62,10 +62,10 @@ func setTheme(t *testing.T, dataDir, theme string) error {
 	})
 }
 
-// TestThroughInstance covers the commands reaching the running gofi. A change is written through
-// the instance's own settings, whose watchers hear of it. A read sees the instance's value rather
-// than the data directory's database, which the instance here does not use. The instance holds
-// the lock, so the commands could not have opened the database themselves.
+// TestThroughInstance covers the commands that go through the running gofi. A change is written
+// through the instance's own settings, whose watchers hear of it. A read sees the instance's
+// value rather than the data directory's database, which the instance here does not use. The
+// instance holds the lock, so the commands could not have opened the database themselves.
 func TestThroughInstance(t *testing.T) {
 	t.Parallel()
 

@@ -9,7 +9,7 @@ import (
 )
 
 // testRegistry returns a small registry with one setting of each kind, including an int with fixed
-// choices. So tests do not depend on the built-in settings.
+// choices. The tests use it and do not depend on the built-in settings.
 func testRegistry() *Registry {
 	return newRegistry([]Def{
 		{Key: "audio.rate", Kind: kindInt, Default: "44100", Choices: []string{"44100", "48000"}},

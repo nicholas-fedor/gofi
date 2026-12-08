@@ -165,8 +165,8 @@ func TestBuiltinReplayGain(t *testing.T) {
 	require.ErrorIs(t, err, errWrongKind)
 }
 
-// TestBuiltinDefaultsAreCanonical covers every built-in default reading back as itself, so a
-// default written out and set again is stored as unset.
+// TestBuiltinDefaultsAreCanonical covers each built-in default reading back as itself. A default
+// written out and set again is then stored as unset.
 func TestBuiltinDefaultsAreCanonical(t *testing.T) {
 	t.Parallel()
 

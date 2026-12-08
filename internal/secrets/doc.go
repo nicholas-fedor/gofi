@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package secrets keeps credentials in the OS keyring, or in an age-encrypted file the user
-// chose instead. Nothing here falls back to plaintext: when the chosen store is unavailable,
+// chose instead. The package never falls back to plaintext. When the chosen store is unavailable,
 // every call fails.
 //
 // Each credential field is its own item, named like "source/3/token". That keeps every item under
-// the OS size limits. Values travel as [Secret], which never prints or encodes its value.
+// the OS size limits. Values are passed as [Secret], which never prints or encodes its value.
 // [Replace] stores items together with the write that records them, and puts the items back
 // when that write fails.
 //

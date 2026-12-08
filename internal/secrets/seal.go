@@ -120,8 +120,8 @@ func seal(items map[string]string, passphrase Secret, workFactor int) ([]byte, e
 	return sealed.Bytes(), nil
 }
 
-// replaceFile writes data to a private temporary file next to path and renames it over path, so
-// a crash leaves either the old file or the new one.
+// replaceFile writes the data to a private temporary file next to the file and renames it over
+// the file. A crash leaves either the old file or the new one.
 //
 // Parameters:
 //   - path: the file to replace.
@@ -137,7 +137,7 @@ func replaceFile(path string, data []byte) error {
 
 	tempPath := temp.Name()
 
-	// CreateTemp makes the file 0600 already. Chmod keeps that true whatever the umask did.
+	// CreateTemp makes the file 0600 already. The mode is set again in case the umask changed it.
 	err = errors.Join(temp.Chmod(fileMode), write(temp, data), temp.Sync(), temp.Close())
 	if err != nil {
 		return errors.Join(fmt.Errorf("write secrets file: %w", err), os.Remove(tempPath))
@@ -151,7 +151,7 @@ func replaceFile(path string, data []byte) error {
 	return nil
 }
 
-// write writes all of data to w.
+// write writes the whole of the data to the writer.
 //
 // Parameters:
 //   - w: the writer.

@@ -20,7 +20,7 @@ import (
 // TestOpenReadOnlyNoDatabase covers a data directory gofi has not opened yet:
 //   - it reads as an empty one, with every setting at its default.
 //   - it refuses writes.
-//   - the read creates neither the directory nor the database.
+//   - the read does not create the directory or the database.
 func TestOpenReadOnlyNoDatabase(t *testing.T) {
 	t.Parallel()
 
@@ -79,10 +79,10 @@ func TestOpenReadOnlyAlongsideInstance(t *testing.T) {
 	require.ErrorIs(t, err, instance.ErrAlreadyRunning, "the running gofi keeps its lock")
 }
 
-// TestOpenReadOnlyAfterInstance covers reading a data directory no gofi holds:
+// TestOpenReadOnlyAfterInstance covers reading a data directory that a gofi opened and closed:
 //   - the database gofi left is read as it is.
 //   - the read takes no lock, so a gofi can start while it is open.
-//   - once the read closes, the data directory holds the same files as before it.
+//   - once the read closes, the data directory has the same files as before it.
 func TestOpenReadOnlyAfterInstance(t *testing.T) {
 	t.Parallel()
 

@@ -54,8 +54,8 @@ func TestOpen(t *testing.T) {
 	require.NoError(t, again.Close())
 }
 
-// TestOpenReleasesLockWhenStoreFails covers that a store that fails to open releases the
-// instance lock, so a later Open succeeds.
+// TestOpenReleasesLockWhenStoreFails covers a store that fails to open. The instance lock is
+// released, and a later Open succeeds.
 func TestOpenReleasesLockWhenStoreFails(t *testing.T) {
 	t.Parallel()
 

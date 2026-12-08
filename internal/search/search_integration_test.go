@@ -19,7 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// timedSource is a source that answers every search after a set delay, or never when it hangs.
+// timedSource is a source that returns from every search after a set delay, or never when it
+// hangs.
 type timedSource struct {
 	// found is the answer to every search.
 	found catalog.Results

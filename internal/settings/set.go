@@ -64,8 +64,8 @@ func (s *Settings) Reset(ctx context.Context, key string) error {
 	return nil
 }
 
-// Set validates args for key and stores the result. A value equal to the default is stored as
-// unset.
+// Set validates the arguments for the setting and stores the result. A value equal to the
+// default is stored as unset.
 func (s *Settings) Set(ctx context.Context, key string, args []string) (Value, error) {
 	def, err := s.registry.Lookup(key)
 	if err != nil {
@@ -139,7 +139,7 @@ func (s *Settings) SetAll(ctx context.Context, values map[string][]string) ([]st
 	return keys, nil
 }
 
-// put stores text for def inside tx.
+// put stores a setting's text inside the transaction.
 func (s *Settings) put(ctx context.Context, tx *sql.Tx, def *Def, text string) error {
 	if text == def.Default {
 		_, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE key = ?", def.Key)
@@ -162,10 +162,10 @@ func (s *Settings) put(ctx context.Context, tx *sql.Tx, def *Def, text string) e
 }
 
 // Changes returns a channel that receives a value after each change this Settings makes through
-// Set, Reset or Import, so a running gofi applies a setting the moment it changes. Given keys, the
-// channel hears only of changes to those settings. Changes that arrive while the receiver is busy
-// collapse into one value, so the receiver reads the settings again rather than counting changes.
-// The channel is closed once ctx ends.
+// Set, Reset or Import. A running gofi follows it to apply a setting the moment it changes. When
+// keys are passed, the channel receives a value only for changes to those settings. Changes made
+// while the receiver is busy leave one value in the channel. The receiver reads the settings
+// again rather than counting changes. The channel is closed once ctx ends.
 //
 // Parameters:
 //   - ctx: the lifetime of the channel.

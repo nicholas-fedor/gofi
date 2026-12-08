@@ -72,7 +72,7 @@ func TestFirstRunDue(t *testing.T) {
 // TestBuiltinPodcasts covers the podcast settings:
 //   - the feeds refresh every 6 hours by default.
 //   - a change applies without a restart.
-//   - the hours are held to 1 to 168.
+//   - the hours must be from 1 to 168.
 func TestBuiltinPodcasts(t *testing.T) {
 	t.Parallel()
 

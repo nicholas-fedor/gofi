@@ -67,9 +67,9 @@ func TestSetGetReset(t *testing.T) {
 	require.ErrorIs(t, err, errWrongKind)
 }
 
-// TestResetAllKeepsUnknownKeys covers List and Reset of every key when the store holds
-// a key this registry does not know, as written by a newer gofi. The unknown key is
-// neither listed nor removed.
+// TestResetAllKeepsUnknownKeys covers List and Reset of every key when the store has a key this
+// registry does not know, as written by a newer gofi. The unknown key is neither listed nor
+// removed.
 func TestResetAllKeepsUnknownKeys(t *testing.T) {
 	t.Parallel()
 
@@ -174,7 +174,7 @@ func pending(ch <-chan struct{}) bool {
 
 // TestChanges covers:
 //   - every watcher hearing each kind of change: Set, Reset and Import.
-//   - several changes before a read collapsing into one.
+//   - several changes before a read leaving one value to read.
 //   - a failed Set telling nobody.
 //   - a watcher's channel closing once its context ends while the others still hear changes.
 func TestChanges(t *testing.T) {

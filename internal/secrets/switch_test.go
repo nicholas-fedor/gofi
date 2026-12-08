@@ -17,8 +17,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// answers returns an asker that gives each answer in turn, by the label it is asked with. It
-// records the labels.
+// answers returns an asker that gives the answers in order, one per question. It records the
+// label of each question.
 //
 // Parameters:
 //   - t: the test.
@@ -101,8 +101,8 @@ func TestCreateFileAsking(t *testing.T) {
 }
 
 // TestSwitchToFile covers choosing the secrets file. With none there, it is created with a new
-// passphrase. With one there, its passphrase unlocks it. Either way the choice names the file. A
-// wrong passphrase, or a choice that cannot be recorded, leaves the choice as it was.
+// passphrase. With one there, its passphrase unlocks it. Either way the file becomes the chosen
+// backend. A wrong passphrase, or a choice that cannot be recorded, leaves the choice as it was.
 func TestSwitchToFile(t *testing.T) {
 	t.Parallel()
 

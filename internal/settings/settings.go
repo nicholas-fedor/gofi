@@ -53,7 +53,7 @@ type Lister interface {
 // database while no gofi runs ([Settings]).
 type Service interface {
 	Lister
-	// Set validates args for key and stores the result.
+	// Set validates the arguments for the setting and stores the result.
 	Set(ctx context.Context, key string, args []string) (Value, error)
 	// Reset restores key to its default, or every setting when key is "".
 	Reset(ctx context.Context, key string) error
@@ -63,7 +63,7 @@ type Service interface {
 
 // Setter stores one setting, as [Settings] does.
 type Setter interface {
-	// Set validates args for key and stores the result.
+	// Set validates the arguments for the setting and stores the result.
 	Set(ctx context.Context, key string, args []string) (Value, error)
 }
 
@@ -72,7 +72,7 @@ type Values map[string]Value
 
 // WriteQueue orders the writes of each setting, so they reach the store one at a time and in
 // the order they were made. A change made while a write of its setting is in flight waits for it,
-// in place of any change that waited before it. So the store ends on the last change.
+// in place of any change that waited before it. The store then ends on the last change.
 //
 // It holds no lock, so only one goroutine may use it.
 type WriteQueue struct {
@@ -249,8 +249,8 @@ func (s *Settings) stored(ctx context.Context) (map[string]string, error) {
 //   - key: the setting.
 //
 // Returns:
-//   - lo: the least value, or 0 when the setting names no range.
-//   - hi: the greatest value, or 0 when the setting names no range.
+//   - lo: the least value, or 0 when the setting has no range.
+//   - hi: the greatest value, or 0 when the setting has no range.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (v Values) Bounds(key string) (lo, hi float64) {
@@ -314,7 +314,7 @@ func (v Values) On(key string) bool {
 //   - key: the setting.
 //
 // Returns:
-//   - string: the text, or "" for a setting the values do not hold.
+//   - string: the text, or "" for a setting that is not among the values.
 func (v Values) Text(key string) string {
 	return v[key].Text
 }

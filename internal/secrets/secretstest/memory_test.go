@@ -13,7 +13,7 @@ import (
 )
 
 // TestMemory covers storing, reading and deleting items, each call one write, and a call with no
-// items writing nothing. It also covers every call failing while down.
+// items writing nothing. It also covers each call failing while the store is down.
 func TestMemory(t *testing.T) {
 	t.Parallel()
 

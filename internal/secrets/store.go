@@ -41,7 +41,7 @@ const (
 const maxValue = 2560
 
 var (
-	// ErrNotFound is returned for an item the store does not hold.
+	// ErrNotFound is returned for an item that is not in the store.
 	ErrNotFound = errors.New("secret not found")
 	// ErrUnavailable is returned when the store cannot be reached, such as a keyring with no
 	// session bus or a locked keychain.
@@ -108,7 +108,7 @@ func checkItems(items map[string]Secret) error {
 	return nil
 }
 
-// heldValues reads what each item holds before a write, so the write can be put back.
+// heldValues reads the value of each item before a write, so that the write can be put back.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -155,8 +155,8 @@ func checkNames(items []string) error {
 }
 
 // Replace stores items, then runs commit, such as the database write that records them. When
-// commit fails, Replace puts every item back as it was before: an item that held a value gets it
-// again, and an item that held none is removed. The store and what commit writes thus agree
+// the commit fails, Replace puts every item back as it was before. An item that had a value gets
+// it again, and an item that had none is removed. The store and what the commit writes agree
 // either way. A cancel of ctx does not stop the put back. With no items, Replace runs commit
 // alone and never calls store, which may then be nil.
 //

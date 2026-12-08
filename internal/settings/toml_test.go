@@ -88,7 +88,8 @@ func TestImportIsAllOrNothing(t *testing.T) {
 // values:
 //   - nested tables become dotted keys.
 //   - lists become one argument each.
-//   - a document that is not TOML or holds a value of a type no setting takes is refused.
+//   - a document that is not TOML, or that has a value of a type that settings do not take, is
+//     refused.
 func TestReadTOML(t *testing.T) {
 	t.Parallel()
 

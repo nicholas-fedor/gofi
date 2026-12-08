@@ -189,9 +189,9 @@ func TestKeyringRoundTrip(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestKeyringFailures covers bad names, a keyring that refuses or rejects a large value, and a
-// keyring that never answers, which fails at the timeout. A write with one bad name among good
-// ones stores none.
+// TestKeyringFailures covers bad names and a keyring that refuses or rejects a large value. It
+// also covers a keyring that never answers, which fails at the timeout. A write with one bad
+// name among good ones stores none.
 func TestKeyringFailures(t *testing.T) {
 	t.Parallel()
 

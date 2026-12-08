@@ -85,7 +85,7 @@ func (k *Keyring) Check(ctx context.Context) error {
 //   - items: the item names.
 //
 // Returns:
-//   - error: a bad item name, or [ErrUnavailable] or the keyring failure naming the item.
+//   - error: a bad item name, or [ErrUnavailable] or the keyring failure with the item's name.
 func (k *Keyring) Delete(ctx context.Context, items ...string) error {
 	err := checkNames(items)
 	if err != nil {
@@ -134,18 +134,18 @@ func (k *Keyring) Get(ctx context.Context, item string) (Secret, error) {
 }
 
 // Set stores items in name order, one keyring entry each, since each OS keyring limits the size
-// of an entry and has no write of several. It first reads what each item holds. When a write
-// fails, Set puts back each item it wrote: an item that held a value gets it again, and an item
-// that held none is removed. A cancel of ctx does not stop that, so a canceled write leaves no
-// part of itself behind either. Only a keyring that also fails the put back keeps part.
+// of an entry and has no write of several. It first reads the value of each item. When a write
+// fails, Set puts back each item it wrote. An item that had a value gets it again, and an item
+// that had none is removed. A canceled context does not stop the put back. A canceled write then
+// leaves no part of itself behind either. Only a keyring that also fails the put back keeps part.
 //
 // Parameters:
 //   - ctx: bounds the calls.
 //   - items: the credentials by item name.
 //
 // Returns:
-//   - error: a bad item name, a value too large for one item, or [ErrUnavailable] or the keyring failure naming the
-//     item, joined with any failure to put an item back.
+//   - error: a bad item name, a value too large for one item, or [ErrUnavailable] or the keyring
+//     failure with the item's name, joined with any failure to put an item back.
 func (k *Keyring) Set(ctx context.Context, items map[string]Secret) error {
 	err := checkItems(items)
 	if err != nil {
@@ -202,8 +202,8 @@ func (k *Keyring) call(ctx context.Context, fn func() error) error {
 //
 // Parameters:
 //   - ctx: bounds the calls.
-//   - items: the items the write reached.
-//   - earlier: the values the items held before, by item name.
+//   - items: the items the write tried to store.
+//   - earlier: the values the items had before, by item name.
 //
 // Returns:
 //   - error: each failure to put an item back, naming the item, joined.

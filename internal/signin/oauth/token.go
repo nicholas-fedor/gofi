@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Token is what a service gives for a sign-in or a renewal. The access token lives in memory
+// Token is what a service gives for a sign-in or a renewal. The access token is kept in memory
 // alone. The secrets store keeps the refresh token.
 type Token struct {
 	// Expires is when the access token stops working.
@@ -140,8 +140,9 @@ func TokenOf(token *oauth2.Token) Token {
 
 // seconds returns a count of seconds an OAuth answer gives as a time, such as the expires_in of a
 // token or the interval of a device sign-in. An answer that leaves a count out reads as 0, which
-// gives fallback. So does a negative count, and one too long for a [time.Duration], about 292
-// years. No server's number thus wraps into a negative wait or a time already past.
+// gives the fallback. A negative count gives the fallback too, as does one too long for a
+// [time.Duration], about 292 years. A server's number then never wraps into a negative wait or a
+// time already past.
 //
 // Parameters:
 //   - count: the count of seconds.

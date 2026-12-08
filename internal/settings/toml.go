@@ -13,16 +13,17 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// ReadTOML reads TOML written by [WriteTOML] into the arguments of each setting it holds, in
-// the form [Settings.Set] takes them. It checks the shape of each value but not the value itself,
-// which [Settings.SetAll] validates against its setting.
+// ReadTOML reads TOML written by [WriteTOML] into the arguments of each setting in the document,
+// in the form [Settings.Set] takes them. It checks the type of each value but not the value
+// itself, which [Settings.SetAll] validates against its setting.
 //
 // Parameters:
 //   - r: the TOML document.
 //
 // Returns:
 //   - map[string][]string: the arguments of each setting, by its dotted key.
-//   - error: the decode failure, or [ErrInvalidValue] for a value of a type no setting takes.
+//   - error: the decode failure, or [ErrInvalidValue] for a value of a type that settings do not
+//     take.
 func ReadTOML(r io.Reader) (map[string][]string, error) {
 	var doc map[string]any
 

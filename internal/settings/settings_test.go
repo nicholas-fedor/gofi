@@ -26,8 +26,9 @@ func newSettings(t *testing.T) (*Settings, *store.Store) {
 	return New(st, testRegistry()), st
 }
 
-// TestBool covers Bool reading a boolean setting's default, a stored value and the default again
-// after a reset. It also covers Bool refusing a setting of another kind or an unknown key.
+// TestBool covers [Settings.Bool] reading a boolean setting's default, a stored value and the
+// default again after a reset. It also covers it refusing a setting of another kind or an
+// unknown key.
 func TestBool(t *testing.T) {
 	t.Parallel()
 
@@ -260,8 +261,8 @@ func TestDisplay(t *testing.T) {
 	assert.Equal(t, "5", plain.Display())
 }
 
-// TestDefaultValues covers every built-in setting at its default, as the Settings view shows them
-// until the settings are read, with each setting's choices and range.
+// TestDefaultValues covers the built-in settings at their defaults, as the Settings view shows
+// them until the settings are read, with each setting's choices and range.
 func TestDefaultValues(t *testing.T) {
 	t.Parallel()
 
@@ -285,7 +286,7 @@ func TestDefaultValues(t *testing.T) {
 }
 
 // TestSettingValuesOdd covers the values the getters cannot read: a number that is no number,
-// a folder list that is no list, and a setting the values do not hold.
+// a folder list that is no list, and a setting that is not among the values.
 func TestSettingValuesOdd(t *testing.T) {
 	t.Parallel()
 

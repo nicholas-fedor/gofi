@@ -22,8 +22,8 @@ const sampleRateAuto = 0
 // gainRange is the range of the ReplayGain preamp and fallback gain, in dB.
 const gainRange = 15
 
-// desktopEntrySuffix ends a desktop entry's ID, which names a terminal installed on the system
-// rather than a command.
+// desktopEntrySuffix ends a desktop entry's ID, which identifies a terminal installed on the
+// system rather than a command.
 const desktopEntrySuffix = ".desktop"
 
 // errNotFolder is returned for a path that names something other than a folder.
@@ -64,8 +64,8 @@ func (d *Def) decode(text string) (any, error) {
 	}
 }
 
-// Parse validates user input for the setting and returns its canonical text. Lists take one
-// argument per element. Every other kind takes exactly one argument.
+// Parse validates the arguments of a value for the setting and returns the value's canonical
+// text. Lists take one argument per element. Every other kind takes exactly one argument.
 func (d *Def) Parse(args []string) (string, error) {
 	if d.Kind == kindPaths {
 		return parsePaths(args)
@@ -88,7 +88,7 @@ func (d *Def) Parse(args []string) (string, error) {
 	return text, nil
 }
 
-// canonical normalizes a single value of the setting's kind.
+// canonical normalizes one value of the setting's kind.
 func (d *Def) canonical(arg string) (string, error) {
 	switch d.Kind {
 	case kindInt:
@@ -163,7 +163,7 @@ func ExpandPath(path string) (string, error) {
 }
 
 // ExpandFolder resolves a path as [ExpandPath] does, as the music folders setting stores it. It
-// checks that the path names a folder that is there.
+// checks that there is a folder at the path.
 //
 // Parameters:
 //   - path: the path the user gave, such as ~/Music.
@@ -171,7 +171,7 @@ func ExpandPath(path string) (string, error) {
 // Returns:
 //   - string: the absolute path.
 //   - error: what [ExpandPath] returns, a missing path as [os.ErrNotExist] reports it,
-//     a failure for a path that names a file, or the failure to look the path up.
+//     a failure for a path to a file, or the failure to look the path up.
 func ExpandFolder(path string) (string, error) {
 	root, err := ExpandPath(path)
 	if err != nil {
@@ -190,7 +190,7 @@ func ExpandFolder(path string) (string, error) {
 	}
 }
 
-// SampleRate returns the output sample rate setting.
+// SampleRate returns the setting of the output's sample rate.
 //
 // Parameters:
 //   - ctx: bounds the read.

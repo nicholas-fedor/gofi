@@ -35,7 +35,7 @@ type fakeSource struct {
 
 // want is what one Ask should give, and what its source should see.
 type want struct {
-	// results are the matches the answer should hold.
+	// results are the matches expected in the answer.
 	results catalog.Results
 	// err is the message of the answer's error, or "" for no error.
 	err string
@@ -53,7 +53,7 @@ type want struct {
 
 // Errors the scripted sources and callers use.
 var (
-	// errServer stands in for a server that fails the search.
+	// errServer is the error of a server that fails the search.
 	errServer = errors.New("search3: server answered 500")
 	// errReplaced is the cause a caller cancels a search with when a newer query replaces it.
 	errReplaced = errors.New("query replaced")
@@ -120,12 +120,12 @@ func check(t *testing.T, w *want, src *fakeSource, got Answer) {
 	}
 }
 
-// respond returns a reply that answers with found after delay, as a well-behaved source does. It
-// fails with the context's error when the context ends first.
+// respond returns a reply that returns the matches after the delay, as a well-behaved source
+// does. It fails with the context's error when the context ends first.
 //
 // Parameters:
 //   - delay: how long the reply takes.
-//   - found: the matches it answers with.
+//   - found: the matches the reply returns.
 //
 // Returns:
 //   - func(context.Context) (catalog.Results, error): the reply.
@@ -140,12 +140,12 @@ func respond(delay time.Duration, found catalog.Results) func(context.Context) (
 	}
 }
 
-// ignore returns a reply that answers with found after delay, whatever its context does. A
+// ignore returns a reply that returns the matches after the delay, whatever its context does. A
 // source that ignores its context does the same.
 //
 // Parameters:
 //   - delay: how long the reply takes.
-//   - found: the matches it answers with.
+//   - found: the matches the reply returns.
 //
 // Returns:
 //   - func(context.Context) (catalog.Results, error): the reply.

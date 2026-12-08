@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestAcquire covers that a held lock rejects a second Acquire and that the lock file is private.
-// It also covers that a released lock can be taken again.
+// TestAcquire covers that a lock that is taken cannot be taken a second time, and that the lock
+// file is private. It also covers that a released lock can be taken again.
 func TestAcquire(t *testing.T) {
 	t.Parallel()
 
@@ -23,7 +23,7 @@ func TestAcquire(t *testing.T) {
 	first, err := Acquire(t.Context(), path)
 	require.NoError(t, err)
 
-	// File locks belong to the open file, so a second open conflicts even in one process.
+	// File locks belong to the open file. A second open conflicts even in one process.
 	_, err = Acquire(t.Context(), path)
 	require.ErrorIs(t, err, ErrAlreadyRunning)
 
@@ -38,8 +38,9 @@ func TestAcquire(t *testing.T) {
 	require.NoError(t, again.Release())
 }
 
-// TestAcquireErrors covers that Acquire honors a canceled context and reports a missing
-// directory as an error other than ErrAlreadyRunning.
+// TestAcquireErrors covers taking the lock with a canceled context, which fails with the
+// context's error. It also covers a missing directory, which is reported as an error other than
+// ErrAlreadyRunning.
 func TestAcquireErrors(t *testing.T) {
 	t.Parallel()
 

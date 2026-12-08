@@ -17,11 +17,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestAsk covers Ask while the caller's context stays alive:
+// TestAsk covers Ask while the caller's context is not done:
 //   - A source's matches pass through with how long it took.
 //   - The source's own error passes through with any matches dropped.
 //   - A source that misses its timeout counts as timed out, even when it answers late.
-//   - The default timeout stands in for none.
+//   - A call that sets no timeout gets the default timeout.
 //   - A blank query or a limit below 1 asks nothing.
 func TestAsk(t *testing.T) {
 	t.Parallel()
@@ -330,7 +330,7 @@ func TestAnswerStatus(t *testing.T) {
 }
 
 // TestTargets covers how Targets selects:
-//   - An empty scope selects the participants in search in their given order.
+//   - An empty scope selects the participants in search and keeps their order.
 //   - A scope selects the one participant whose Key or Name it is, even when that participant is
 //     out of search.
 //   - A Key match comes before a Name match.
@@ -338,9 +338,9 @@ func TestAnswerStatus(t *testing.T) {
 func TestTargets(t *testing.T) {
 	t.Parallel()
 
-	// lineup is the participants the cases select from, in display order. The second Navidrome
-	// server is named local, a name the local files go by. So a scope of "local" matches both its
-	// Name and the local files' Key.
+	// lineup is the participants the cases select from, in display order. The Name of the second
+	// Navidrome server is "local", which is also the Key of the local files. A scope of "local"
+	// matches both.
 	lineup := []Participant{
 		{Searcher: &fakeSource{}, Key: "local", Name: "Local", InSearch: true},
 		{Searcher: &fakeSource{}, Key: "subsonic:3", Name: "attic", InSearch: true},
@@ -485,7 +485,7 @@ func keys(participants []Participant) []string {
 	return out
 }
 
-// TestCompare covers the order Compare sorts participants into:
+// TestCompare covers how Compare orders the participants:
 //   - Local comes first, whatever its name.
 //   - The rest follow by name, ignoring case.
 //   - Names that match ignoring case fall back to the name with its case, as the sidebar
@@ -493,8 +493,8 @@ func keys(participants []Participant) []string {
 func TestCompare(t *testing.T) {
 	t.Parallel()
 
-	// all is the participants to sort, out of order. Two Navidrome servers share a name but for
-	// its case, and Local's name would sort it last.
+	// all is the participants to sort, out of order. The names of two Navidrome servers differ
+	// only in case, and Local's name would sort it last.
 	all := []Participant{
 		{Searcher: &fakeSource{}, Key: "subsonic:9", Name: "Attic", InSearch: true},
 		{Searcher: &fakeSource{}, Key: "plex:7", Name: "Zebra", InSearch: false},

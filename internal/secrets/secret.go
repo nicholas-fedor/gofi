@@ -11,10 +11,10 @@ import (
 )
 
 // Secret holds a credential. Every way of printing, encoding or logging it shows [Redacted] instead
-// of the value, so a secret that reaches a log, an error or a JSON payload by mistake stays hidden.
-// The value sits behind a pointer. fmt and slog's text handler print an unexported field by
-// reflection without calling its methods. So even a struct that keeps a Secret in an unexported
-// field shows only an address.
+// of the value. A secret that is written to a log, an error or a JSON payload by mistake does not
+// show its value. The value is behind a pointer, because fmt and slog's text handler print an
+// unexported field by reflection without calling its methods. A struct that keeps a Secret in an
+// unexported field then shows only an address.
 type Secret struct {
 	// value is the credential, or nil for the zero Secret.
 	value *string

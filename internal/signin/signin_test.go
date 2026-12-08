@@ -24,7 +24,7 @@ type stuck struct {
 	closed bool
 }
 
-// errRefused stands in for a service that refuses a sign-in.
+// errRefused is the error of a service that refuses a sign-in.
 var errRefused = errors.New("refused")
 
 // step marks waiting as a step.

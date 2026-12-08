@@ -171,7 +171,7 @@ func TestRPCSettingErrors(t *testing.T) {
 		call func() error
 		// name names the case.
 		name string
-		// want is the message the server answers with.
+		// want is the message the server returns.
 		want string
 	}{
 		{

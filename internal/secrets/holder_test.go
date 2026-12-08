@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// errMismatch is a passphrase failure the fake secrets file returns.
+// errMismatch is a passphrase failure that the fake of the secrets file returns.
 var errMismatch = errors.New("the passphrases differ")
 
 // TestHolderOpen covers:

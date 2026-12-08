@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// wireSetting is one setting's value as the socket carries it. Settings never hold credentials,
-// which live in the secrets store. So a value is safe to send.
+// wireSetting is one setting's value as it is sent over the socket. A value is safe to send,
+// since settings never hold credentials, which live in the secrets store.
 type wireSetting struct {
 	// Key is the setting's dotted name, such as audio.replaygain.
 	Key string `json:"key"`
@@ -52,8 +52,9 @@ type importResult struct {
 
 // Remote reads and changes the settings of the running gofi, which writes each change itself and so
 // applies it at once. It checks every key and value against this gofi's own registry before it
-// sends them, so a mistake fails as it does without an instance. It sends the paths of a path list
-// made absolute here, since the instance resolves nothing against this command's working directory.
+// sends them. A mistake then fails as it does without an instance. It sends the paths of a path
+// list made absolute here, since the instance resolves nothing against this command's working
+// directory.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
@@ -89,9 +90,9 @@ var (
 	_ Lister  = Defaults{Registry: nil}
 )
 
-// Serve registers the config methods, which read and change cfg. Every change goes through cfg,
-// so its watchers hear of it. An unknown key or an invalid value is the caller's mistake, and the
-// call answers it with the settings' own message.
+// Serve registers the config methods, which read and change the settings. Every change goes
+// through the settings, whose watchers hear of it. An unknown key or an invalid value is the
+// caller's mistake, and the call answers it with the settings' own message.
 //
 // Parameters:
 //   - srv: the server.
@@ -334,9 +335,9 @@ func (d Defaults) List(_ context.Context) ([]Value, error) {
 	return values, nil
 }
 
-// canonicalArgs validates args for a setting and returns them as the setting stores them: the
-// paths of a path list made absolute and without repeats, and any other value in its canonical
-// text.
+// canonicalArgs validates the arguments for a setting and returns them as the setting stores
+// them: the paths of a path list made absolute and without repeats, and any other value in its
+// canonical text.
 //
 // Parameters:
 //   - def: the setting.

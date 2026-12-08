@@ -180,7 +180,7 @@ func TestSessionRotates(t *testing.T) {
 	assert.Equal(t, latest, stored(t, creds))
 	require.NoError(t, sess.Unsaved())
 
-	// An access token that lasts 30 seconds is within a minute of its expiry, so every call renews.
+	// An access token that lasts 30 seconds is within a minute of its expiry. Every call renews it.
 	again, err := sess.Access(t.Context(), secrets.Secret{})
 	require.NoError(t, err)
 	assert.NotEqual(t, access.Reveal(), again.Reveal())
@@ -236,9 +236,9 @@ func TestSessionRenewsOnce(t *testing.T) {
 	assert.Equal(t, latest, stored(t, creds))
 }
 
-// TestSessionOutlivesCancel covers a caller whose context ends the moment the service answers a
-// renewal, as a skipped track's does. The renewal still finishes and the store keeps the new
-// refresh token. The one the service spent is never the one left.
+// TestSessionOutlivesCancel covers a caller whose context ends at the moment of the service's
+// answer to a renewal, as a skipped track's does. The renewal still finishes and the store keeps
+// the new refresh token. The one the service spent is never the one left.
 func TestSessionOutlivesCancel(t *testing.T) {
 	t.Parallel()
 
@@ -303,7 +303,7 @@ func TestSessionCrashBeforeWrite(t *testing.T) {
 	sess, creds := session(t, endpoint)
 	spent := stored(t, creds)
 
-	// The crashed process's renewal: the service answers, and nothing is written.
+	// This is the renewal of the crashed process. The service answers, and nothing is written.
 	_, err := endpoint.Refresh(t.Context(), secrets.New(spent))
 	require.NoError(t, err)
 
@@ -314,7 +314,7 @@ func TestSessionCrashBeforeWrite(t *testing.T) {
 
 // TestSessionAdoptsStored covers a refresh token another session kept in the store, as a sign-in
 // again from the Sources view does. The renewal the service refuses tries the stored token once,
-// which works. A store that holds the same refused token leaves the session signed out.
+// which works. A store with the same refused token leaves the session signed out.
 func TestSessionAdoptsStored(t *testing.T) {
 	t.Parallel()
 

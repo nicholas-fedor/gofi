@@ -78,7 +78,7 @@ func answering(status int, body io.Reader) *http.Client {
 //   - an error answer goes to the service's reading as a [*oauth2.RetrieveError].
 //   - an answer x/oauth2 cannot read goes there in x/oauth2's own words.
 //   - a body that fails to read keeps its cause, rather than x/oauth2's words.
-//   - a request that fails names the service and leaves out the query.
+//   - the failure of a request has the service's name and leaves out the query.
 //   - a call whose context ends keeps the context's cause.
 func TestCall(t *testing.T) {
 	t.Parallel()

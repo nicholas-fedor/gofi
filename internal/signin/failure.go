@@ -27,8 +27,8 @@ var (
 	// ErrMethodOff is matched by a server that has the sign-in method turned off, such as a
 	// Jellyfin server with Quick Connect off.
 	ErrMethodOff = errors.New("the server has the sign-in method turned off")
-	// ErrNoUser is matched by a sign-in method that needs a user and was given none, such as a
-	// password with no user name.
+	// ErrNoUser is matched by a sign-in method that needs a user and got none, such as a password
+	// with no user name.
 	ErrNoUser = errors.New("the sign-in needs a user name")
 	// ErrUserNotTaken is matched by a user given to a sign-in method that takes none, such as an
 	// API key.
@@ -46,7 +46,7 @@ var (
 	// ErrBadRedirect is matched by a pasted address that is not the sign-in's redirect address.
 	ErrBadRedirect = errors.New("the address is not the sign-in's redirect address")
 	// ErrOtherSignIn is matched by a pasted address that belongs to no sign-in under way, such as
-	// one whose state is another sign-in's or that holds no code.
+	// one whose state is another sign-in's or that has no code.
 	ErrOtherSignIn = errors.New("the address is not from this sign-in")
 	// ErrSeveralChoices is matched by an account that offers several choices where none was named,
 	// such as a Plex account with several servers.

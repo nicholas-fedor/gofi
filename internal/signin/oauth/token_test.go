@@ -77,7 +77,7 @@ func TestSeconds(t *testing.T) {
 
 // TestTokenOf covers the tokens of an answer as golang.org/x/oauth2 reads it. The access token
 // lasts the seconds of the answer's expires_in. An answer that gives none, or a count too long
-// for a Duration, gets an hour, rather than the 68 years x/oauth2 caps such a count at.
+// for a Duration, gets an hour. x/oauth2 would cap such a count at 68 years.
 func TestTokenOf(t *testing.T) {
 	t.Parallel()
 
@@ -110,7 +110,7 @@ func TestTokenOf(t *testing.T) {
 
 // TestRenew covers spending a refresh token. An empty one sends nothing and names the service's
 // signed-out error. A new access token keeps the refresh token sent when the answer gives none,
-// and takes the one it gives. An error answer reaches the service's reading with the signed-out
+// and takes the one it gives. An error answer goes to the service's reading with the signed-out
 // error as the grant's, and the failure says it renewed the service's sign-in.
 func TestRenew(t *testing.T) {
 	t.Parallel()

@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// fastFile keeps scrypt cheap in tests.
+// fastFile uses a low work factor for scrypt, which makes the tests quick.
 var fastFile = FileOptions{WorkFactor: 10}
 
 // askWith returns a prompter that answers passphrase and counts how often it was asked.
@@ -35,7 +35,8 @@ func askWith(passphrase string, asked *int) Prompter {
 
 // TestFileRoundTrip covers:
 //   - creating a file.
-//   - storing several items in one write, and deleting several, which survive a reopen.
+//   - storing several items in one write, and deleting several, with both in effect after a
+//     reopen.
 //   - asking for the passphrase once per process.
 //   - the file never holding a value in the clear.
 func TestFileRoundTrip(t *testing.T) {
@@ -124,7 +125,7 @@ func TestFileFailures(t *testing.T) {
 }
 
 // TestFileFailedWrite covers a write the file cannot take, here because its directory is gone.
-// The store keeps what the file holds, so a later read does not find the item that was not
+// The store keeps what is in the file. A later read does not find the item that was not
 // written.
 func TestFileFailedWrite(t *testing.T) {
 	t.Parallel()

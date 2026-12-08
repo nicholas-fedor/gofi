@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Method is one way a kind of source signs in. It holds what the user gives for it, as a form or
-// a command asks for it.
+// Method is one way a kind of source signs in. It declares what the user gives for it, which a
+// form or a command collects.
 type Method struct {
 	// Name identifies the method, as the kind's Begin takes it, such as [MethodPassword].
 	Name string
@@ -22,7 +22,7 @@ type Method struct {
 	// Redirect is the address the service sends the browser back to, which the user registers
 	// with their app, or "" for a method that takes no redirect.
 	Redirect string
-	// Fields are what the user gives for the method, in the order a form asks for them.
+	// Fields are what the user gives for the method, in the order a form shows them.
 	Fields []Field
 }
 
@@ -71,8 +71,9 @@ const (
 	MethodGoogle = "google"
 )
 
-// The names of the fields the kinds share beyond the address, the user and the password. A
-// credential field's name also names its item in the secrets store, so a name never changes.
+// The names of the fields the kinds share beyond the address, the user and the password. Because
+// a credential field's name is also part of its item's name in the secrets store, a name never
+// changes.
 const (
 	// FieldAPIKey is an API key, a secret. [MethodAPIKey] takes it and the secrets store keeps it.
 	FieldAPIKey = "apikey"
@@ -106,8 +107,8 @@ func MethodNamed(methods []Method, name string) (*Method, error) {
 }
 
 // Inputs returns what the user gives the method, by its declared fields. Each text field gets its
-// value, or "" when values leaves it out. Each secret field that given holds is kept. A value for
-// a field the method does not declare is left out.
+// value, or "" when the text values leave it out. Each secret field with a value passed in is
+// kept. A value for a field the method does not declare is left out.
 //
 // Parameters:
 //   - values: the text fields' values, by field name.

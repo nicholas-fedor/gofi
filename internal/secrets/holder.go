@@ -10,8 +10,9 @@ import (
 
 // Holder holds the secrets store of the running gofi: the one opened at startup, the one opened
 // when a flow first needs it, or the encrypted secrets file once the user picks it. Everything
-// that keeps credentials while gofi runs reads the store through the same holder, so a store it
-// switches to reaches all of them. It is safe for concurrent use.
+// that keeps credentials while gofi runs reads the store through the same holder. When the
+// holder switches to another store, each of them reads that store from then on. It is safe for
+// concurrent use.
 type Holder struct {
 	// store is the open store, or nil.
 	store Store

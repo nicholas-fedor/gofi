@@ -15,8 +15,8 @@ import (
 // errAgain is a category of the test, as a source's sign-in-again sentinel is.
 var errAgain = errors.New("sign in again")
 
-// TestFailure covers a failure keeping its own message and matching each category it was given,
-// wrapped or not. It matches no other error.
+// TestFailure covers a failure that shows its message unchanged and matches each of its
+// categories, wrapped or not. It matches no other error.
 func TestFailure(t *testing.T) {
 	t.Parallel()
 

@@ -10,8 +10,8 @@ import (
 	"strconv"
 )
 
-// Key names a setting whose decoded value has type T, so a reader gets the value without naming
-// its kind.
+// Key names a setting whose decoded value has type T. A read through the key returns a value of
+// that type.
 type Key[T any] struct {
 	// name is the setting's key, as the registry lists it.
 	name string
@@ -43,9 +43,9 @@ type Watcher interface {
 
 // The values of ui.q.
 const (
-	// qCloses is the ui.q value that makes q close the TUI and keep gofi serve playing.
+	// qCloses is the ui.q value that makes "q" close the TUI and keep gofi serve playing.
 	qCloses = "close"
-	// quitsServe is the ui.q value that makes q quit gofi serve.
+	// quitsServe is the ui.q value that makes "q" quit gofi serve.
 	quitsServe = "quit"
 )
 
@@ -80,7 +80,7 @@ var (
 	LocalPoll = Key[int]{name: LocalPollKey}
 	// SearchLocal is whether a search of every source includes the music folders.
 	SearchLocal = Key[bool]{name: SearchLocalKey}
-	// Theme is the theme family, or a single theme.
+	// Theme is the theme family, or one theme.
 	Theme = Key[string]{name: ThemeKey}
 	// Appearance is the dark or light variant, or auto to follow the terminal.
 	Appearance = Key[string]{name: AppearanceKey}
@@ -144,7 +144,8 @@ func Get[T any](ctx context.Context, cfg Reader, key Key[T]) (T, error) {
 //   - value: the value to store.
 //
 // Returns:
-//   - error: a failure naming the setting when it refuses the value, or the write failure.
+//   - error: a failure with the setting's key when the setting refuses the value, or the write
+//     failure.
 func Put[T any](ctx context.Context, cfg Setter, key Key[T], value T) error {
 	_, err := cfg.Set(ctx, key.name, argsOf(value))
 
@@ -152,8 +153,8 @@ func Put[T any](ctx context.Context, cfg Setter, key Key[T], value T) error {
 }
 
 // Watch follows a typed setting. The channel receives the setting's current value first, then
-// its value after each change to it. A reader that falls behind gets only the latest value. The
-// channel is closed once ctx ends.
+// its value after each change to it. A reader that is slower than the changes gets only the
+// latest value. The channel is closed once ctx ends.
 //
 // Parameters:
 //   - ctx: the lifetime of the channel.
@@ -216,14 +217,14 @@ func read[T any](ctx context.Context, cfg Reader, key Key[T]) Reading[T] {
 	return Reading[T]{Err: nil, Value: typed, Default: value.Default}
 }
 
-// QuitsServe reads whether ui.q makes q quit gofi serve.
+// QuitsServe reads whether ui.q makes "q" quit gofi serve.
 //
 // Parameters:
 //   - ctx: bounds the read.
 //   - cfg: the settings.
 //
 // Returns:
-//   - bool: whether q quits gofi serve.
+//   - bool: whether "q" quits gofi serve.
 //   - error: the read failure.
 func QuitsServe(ctx context.Context, cfg Reader) (bool, error) {
 	action, err := Get(ctx, cfg, qAction)
@@ -234,7 +235,7 @@ func QuitsServe(ctx context.Context, cfg Reader) (bool, error) {
 	return action == quitsServe, nil
 }
 
-// LocalSearch reads whether a search of every source asks the music folders.
+// LocalSearch reads whether a search of every source includes the music folders.
 //
 // Parameters:
 //   - ctx: bounds the read.

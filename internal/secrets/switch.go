@@ -53,7 +53,7 @@ var errNoAnswer = errors.New("no answer")
 //   - opts: the file's encryption.
 //
 // Returns:
-//   - *File: the file's store, which holds the passphrase and asks nothing more.
+//   - *File: the file's store, which keeps the passphrase and does not prompt for it again.
 //   - error: [ErrPassphraseMismatch], [ErrFileExists], [ErrEmptyPassphrase], or the prompt or
 //     write failure.
 func CreateFileAsking(ctx context.Context, path string, ask Asker, opts FileOptions) (*File, error) {
@@ -158,8 +158,8 @@ func PassphraseFailure(err error) error {
 // question, so scripts can pipe answers in.
 //
 // Parameters:
-//   - in: where answers come from, usually standard input.
-//   - out: where the questions go, usually standard error.
+//   - in: where answers come from, such as standard input.
+//   - out: where the questions go, such as standard error.
 //
 // Returns:
 //   - Asker: the asker.

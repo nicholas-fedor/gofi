@@ -17,7 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Session owns a data directory until it is closed.
+// Session is the open database and settings of a data directory, with the instance lock unless
+// the session is read-only. It has them until it is closed.
 type Session struct {
 	// Store is the open database.
 	Store *store.Store
@@ -39,7 +40,8 @@ var _ secrets.Choice = (*Session)(nil)
 //   - dataOverride: replaces the data directory when not empty.
 //
 // Returns:
-//   - The session, or an error. [instance.ErrAlreadyRunning] means another gofi owns the data.
+//   - The session, or an error. [instance.ErrAlreadyRunning] means another gofi runs on the data
+//     directory.
 func Open(ctx context.Context, dataOverride string) (*Session, error) {
 	resolved, err := dirs.Resolve(dataOverride)
 	if err != nil {

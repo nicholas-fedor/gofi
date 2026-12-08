@@ -13,7 +13,7 @@ import (
 // kind is a setting's value type.
 type kind int
 
-// Def defines one setting. A setting never holds a credential, since gofi config prints and
+// Def defines one setting. A setting's value is never a credential, since gofi config prints and
 // exports the settings and the running gofi sends them to commands over its socket. Credentials
 // live in the secrets store.
 type Def struct {
@@ -77,7 +77,7 @@ var (
 	ErrInvalidValue = refusal.New("invalid value")
 )
 
-// Builtin returns gofi's settings, in the order gofi config list shows them.
+// Builtin returns gofi's settings, in the order "gofi config list" shows them.
 //
 // Returns:
 //   - *Registry: the registry of every setting.
@@ -312,7 +312,7 @@ func scrobbleDefs() []Def {
 	}
 }
 
-// newRegistry returns a registry of defs, in the given order.
+// newRegistry returns a registry of the definitions, in the order they are passed.
 func newRegistry(defs []Def) *Registry {
 	r := &Registry{byKey: make(map[string]Def, len(defs)), defs: slices.Clone(defs)}
 	for _, d := range defs {

@@ -10,7 +10,7 @@ import (
 
 // Interface holds the TUI settings the TUI starts with.
 type Interface struct {
-	// Theme is the theme family, or a single theme.
+	// Theme is the theme family, or one theme.
 	Theme string
 	// Appearance is the dark or light variant, or auto.
 	Appearance string
@@ -20,7 +20,7 @@ type Interface struct {
 	Mouse bool
 }
 
-// The settings of the local files: the music folders and how gofi keeps their index current.
+// The settings of the local files: the music folders and how gofi updates their index.
 const (
 	// LocalPathsKey is the folders scanned for music.
 	LocalPathsKey = "local.paths"
@@ -32,7 +32,7 @@ const (
 
 // The TUI's settings.
 const (
-	// ThemeKey is the theme family, or a single theme.
+	// ThemeKey is the theme family, or one theme.
 	ThemeKey = "ui.theme"
 	// AppearanceKey is the dark or light variant, or auto to follow the terminal.
 	AppearanceKey = "ui.appearance"
@@ -105,8 +105,8 @@ const refreshHoursMax = 7 * 24
 // ReplayGain is off by default, so gofi plays every file as it is until the user turns it on.
 // Libraries are often only partly tagged, and the tracks without gain data would then play
 // louder than the tagged ones around them. The clip limit is on, because it only ever lowers a
-// gain. The preamp and the fallback gain are 0 dB, so a tagged track plays at the ReplayGain
-// reference and an untagged one plays unchanged.
+// gain. The preamp and the fallback gain are 0 dB. A tagged track then plays at the ReplayGain
+// reference, and an untagged one plays unchanged.
 //
 // Returns:
 //   - []Def: the settings, in list order.
@@ -196,15 +196,15 @@ func (s *Settings) Interface(ctx context.Context) (Interface, error) {
 	return Interface{Theme: name.Text, Appearance: appearance.Text, CoverArt: coverArt.Text, Mouse: takesMouse}, nil
 }
 
-// FirstRunDue reports whether the settings ask for the first run: ui.first_run is on and gofi
-// has no music folders. The first run also needs gofi to have no servers, which the caller
-// checks.
+// FirstRunDue reports whether the settings make the first run due. They do when ui.first_run is
+// on and gofi has no music folders. The first run also needs gofi to have no servers, which the
+// caller checks.
 //
 // Parameters:
 //   - ctx: bounds the reads.
 //
 // Returns:
-//   - bool: whether the settings ask for the first run.
+//   - bool: whether the settings make the first run due.
 //   - error: the read failure.
 func (s *Settings) FirstRunDue(ctx context.Context) (bool, error) {
 	on, err := Get(ctx, s, FirstRun)
@@ -241,8 +241,8 @@ func podcastDefs() []Def {
 }
 
 // radioDefs returns the settings of internet radio. Playing a station found on radio-browser.info
-// tells the directory it started, as the directory asks its apps to. It does so until the user
-// turns that off.
+// tells the directory it started, as the directory requests of the apps that use it. It does so
+// until the user turns that off.
 //
 // Returns:
 //   - []Def: the settings, in list order.

@@ -9,6 +9,6 @@
 // asked of each source, by whether the search asks every source or one. [Ask] asks one source
 // within its own timeout and reports how long it took. An [Answer] tells its [Status], and
 // [Answer.ReportsStatus] tells whether it says if its source is up. Callers run one Ask per
-// source at once and group the answers by source. So a slow or unreachable source times out
+// source at once and group the answers by source. A slow or unreachable source then times out
 // alone and never holds up the answers of the others.
 package search

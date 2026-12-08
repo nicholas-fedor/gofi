@@ -31,7 +31,7 @@ type Service interface {
 const (
 	// startTimeout is how long gofi serve has to answer once its service starts.
 	startTimeout = 10 * time.Second
-	// startPoll is how often the wait asks whether gofi serve answers yet.
+	// startPoll is how often the wait tries to connect to gofi serve.
 	startPoll = 100 * time.Millisecond
 )
 
@@ -50,10 +50,10 @@ var errNoStart = errors.New("the gofi service did not start, see journalctl --us
 //   - out: the terminal's output, such as [os.Stdout].
 //
 // Returns:
-//   - bool: whether the TUI opened. It is false when gofi should run its own: without a terminal
-//     or a gofi serve to attach to, or on a system that cannot pass a terminal over the socket.
-//     It is also false next to a gofi that runs its own TUI, which then reports that it runs
-//     already.
+//   - bool: whether the TUI opened. It is false when gofi should run its own. That is the case
+//     on a system that cannot pass a terminal over the socket, and when the input or the output
+//     is not a terminal. It is also the case when there is no gofi serve to attach to. It is
+//     false too next to a gofi that runs its own TUI, which then reports that it runs already.
 //   - error: the failure, such as [tty.ErrReplaced] after another terminal took the TUI over.
 func Open(ctx context.Context, dataDir string, service Service, in, out *os.File) (bool, error) {
 	if !ipcattach.CanAttach() || !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {

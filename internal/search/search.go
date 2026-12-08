@@ -36,8 +36,8 @@ type Participant struct {
 	Key string
 	// Name is what the user calls the source, such as "attic".
 	Name string
-	// InSearch reports whether a search of every source asks this one. A search scoped to the
-	// source asks it either way.
+	// InSearch reports whether the source takes part in a search of every source. A search scoped
+	// to the source searches it either way.
 	InSearch bool
 }
 
@@ -45,7 +45,7 @@ type Participant struct {
 type Status int
 
 const (
-	// StatusFound marks an answer that holds the source's matches, which may be none.
+	// StatusFound marks an answer with the source's matches, which may be none.
 	StatusFound Status = iota + 1
 	// StatusTimedOut marks a source that did not answer within its timeout.
 	StatusTimedOut
@@ -98,17 +98,18 @@ func (a *Answer) Status() Status {
 	}
 }
 
-// Ask asks one source to search, within timeout. It calls src on the calling goroutine and
-// starts no goroutine of its own. So it returns as soon as src does, and src must stop once its
-// context is done.
+// Ask asks one source to search, within the timeout. It calls the source on the calling
+// goroutine and starts no goroutine of its own. It cannot return before the source does, and
+// the source must stop once its context is done.
 //
 // An answer that comes after the timeout counts as timed out, and its matches are dropped. A
-// blank query or a limit below 1 asks nothing and gives an empty answer. A ctx that is already
-// done asks nothing either and gives the context's error. The answer holds the matches of kind
-// alone, whatever else the source found.
+// blank query or a limit below 1 asks nothing and gives an empty answer. A context that is
+// already done asks nothing either and gives its error. The answer has only the matches of the
+// kind asked for, whatever else the source found.
 //
 // Parameters:
-//   - ctx: the caller's context. When it ends before src answers, the answer reports its error.
+//   - ctx: the caller's context. When it ends before the source answers, the answer reports its
+//     error.
 //   - src: the source to ask.
 //   - query: the words to match.
 //   - kind: the kind of match asked for, or [catalog.KindAll] for every kind.

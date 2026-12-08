@@ -16,8 +16,8 @@ import (
 type Inputs struct {
 	// Text holds the fields shown as typed, such as the server's address.
 	Text map[string]string
-	// Secrets holds the fields kept from view, such as a password. They reach no log, no error
-	// and no store but the secrets store.
+	// Secrets holds the fields kept from view, such as a password. They are stored in the secrets
+	// store alone and are kept out of every log and error.
 	Secrets map[string]secrets.Secret
 	// SignInAgain reports whether the user asks an edit to sign in again, such as with --sign-in
 	// or --quick-connect, rather than keep the sign-in the source has.
@@ -39,7 +39,7 @@ type Step interface {
 	step()
 }
 
-// Prompt is a step that asks the user to do something outside gofi, such as entering a code in
+// Prompt is a step in which the user does something outside gofi, such as entering a code in
 // the service. The flow's next step waits until the user did it.
 type Prompt struct {
 	// Listening is why gofi cannot listen for the browser coming back to Redirect, or nil. Without
@@ -56,11 +56,11 @@ type Prompt struct {
 	// Redirect is the address the service sends the browser back to, or "". The user registers it
 	// with their app.
 	Redirect string
-	// Expires is how long the code stays valid, or 0 when the service did not say.
+	// Expires is how long the code is valid, or 0 when the service did not say.
 	Expires time.Duration
 }
 
-// Choose is a step that asks the user to choose one of its options, such as one of the account's
+// Choose is a step in which the user chooses one of its options, such as one of the account's
 // servers. The caller records the choice with Pick, and the flow's next step goes on with it.
 type Choose struct {
 	// Several is the refusal a frontend that does not ask returns for a choice of several
@@ -93,7 +93,7 @@ type Result struct {
 	URL string
 	// User is the account's user on the service, or "".
 	User string
-	// Software is the software the service runs, such as navidrome, or "".
+	// Software is the software the service runs, such as "navidrome", or "".
 	Software string
 	// Summary says what signed in for the user, such as Navidrome 0.58.
 	Summary string
@@ -112,7 +112,7 @@ type once struct {
 // UnknownCount is a count a service does not give.
 const UnknownCount = -1
 
-// defaultWait is how long a sign-in waits for the user's approval when its service names no
+// defaultWait is how long a sign-in waits for the user's approval when its service gives no
 // expiry, as Jellyfin's Quick Connect does not.
 const defaultWait = 5 * time.Minute
 
@@ -162,9 +162,9 @@ func Once(signIn func(ctx context.Context) (Result, error)) Flow {
 	return &once{signIn: signIn, taken: false}
 }
 
-// Finish takes the last step of a flow that asks nothing more of the user, and closes it. That
-// is the only step of a flow that asks nothing of the user. Or it is the step that follows the
-// [Prompt] the user was shown, which waits until the user did what it asked.
+// Finish takes the last step of a flow that needs nothing more from the user, and closes it.
+// That is the only step of a flow that needs nothing from the user. Or it is the step that
+// follows the [Prompt] the user was shown, which waits until the user did what it asked.
 //
 // Parameters:
 //   - ctx: bounds the steps.
@@ -189,8 +189,9 @@ func Finish(ctx context.Context, flow Flow) (Result, error) {
 	return done.Result, nil
 }
 
-// ApprovalWait returns how long a sign-in waits for the user to do what its prompt asks: as long
-// as the service says the prompt's code stays valid, or five minutes when it names no expiry.
+// ApprovalWait returns how long a sign-in waits for the user to do what its prompt asks. That is
+// as long as the service says the prompt's code is valid, or five minutes when the service gives
+// no expiry.
 //
 // Parameters:
 //   - prompt: the prompt the user was shown.
@@ -224,7 +225,7 @@ func Expired(ctx context.Context, err error) error {
 // HasSecret reports whether the user gave a secret, such as a password.
 //
 // Returns:
-//   - bool: whether a secret field holds a value.
+//   - bool: whether a secret field has a value.
 func (in *Inputs) HasSecret() bool {
 	for _, secret := range in.Secrets {
 		if !secret.Empty() {

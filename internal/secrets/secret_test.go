@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSecretNeverShows covers every way a secret could be printed, encoded or logged showing
+// TestSecretNeverShows covers the ways a secret could be printed, encoded or logged. Each shows
 // the redaction marker instead of the value.
 func TestSecretNeverShows(t *testing.T) {
 	t.Parallel()
@@ -78,7 +78,7 @@ func TestSecretLogValue(t *testing.T) {
 		keyToken = "token"
 		// keyAccount names a group in the log.
 		keyAccount = "account"
-		// keyHolder names a struct that holds a secret.
+		// keyHolder names a struct with a secret in a field.
 		keyHolder = "holder"
 	)
 
@@ -111,7 +111,7 @@ func TestSecretLogValue(t *testing.T) {
 
 // TestSecretZerolog covers zerolog's Interface, Any and Fields encoding a secret through its
 // MarshalJSON. They encode it as the JSON string of the redaction marker, where a plain struct
-// would encode as {}. Stringer and Msgf show the marker too.
+// would encode as {}. Stringer and a formatted message show the marker too.
 func TestSecretZerolog(t *testing.T) {
 	t.Parallel()
 

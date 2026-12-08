@@ -73,7 +73,7 @@ func answer(reply string) Asker {
 }
 
 // TestOpenChosen covers opening the store the choice names:
-//   - the file store asks for its passphrase.
+//   - the file store requests its passphrase.
 //   - the file store fails closed when the file is missing or the passphrase is wrong.
 //   - a choice that cannot be read fails the open.
 func TestOpenChosen(t *testing.T) {
@@ -119,8 +119,8 @@ func TestTerminal(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnknownBackend, "the choice made since applies")
 }
 
-// TestLocked covers opening the chosen store while the TUI runs: the secrets file fails closed,
-// missing or locked, since its passphrase is never asked for on the terminal the TUI holds.
+// TestLocked covers opening the chosen store while the TUI runs. The secrets file fails closed,
+// missing or locked, since its passphrase is never asked for on the terminal the TUI is using.
 func TestLocked(t *testing.T) {
 	t.Parallel()
 

@@ -24,10 +24,10 @@ var errNotUpgraded = errors.New("start gofi to upgrade the database, or restart 
 //
 // It takes no instance lock. It reads alongside a running gofi, which keeps the lock and the
 // database writer. It reads the same way when none runs. It creates no directory and runs no
-// migration, so it never stands in the way of a gofi that starts meanwhile. A data directory gofi
-// has not opened yet reads as an empty one. The read uses an empty database in memory with gofi's
-// schema, so nothing is created on disk. Writes through the session's store and settings fail with
-// [store.ErrReadOnly].
+// migration, so it never blocks a gofi that starts meanwhile. A data directory gofi has not
+// opened yet reads as an empty one. The read uses an empty database in memory with gofi's
+// schema, so nothing is created on disk. Writes through the session's store and settings fail
+// with [store.ErrReadOnly].
 //
 // A database an older gofi wrote cannot be read until gofi upgrades it. That is the case after an
 // upgrade before gofi has started, or while the older gofi still runs. The open refuses it.

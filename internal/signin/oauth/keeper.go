@@ -28,7 +28,7 @@ type Keeper interface {
 	//   - refresh: the new refresh token.
 	//
 	// Returns:
-	//   - error: the write's failure.
+	//   - error: the write failure.
 	Keep(ctx context.Context, refresh secrets.Secret) error
 }
 

@@ -18,8 +18,8 @@ import (
 // same token. A call that waits for a renewal uses the token it gave. It is safe for concurrent
 // use.
 //
-// A service that spends a refresh token the moment it answers a renewal, as SoundCloud does, has
-// the renewal made to survive what can go wrong after that answer:
+// A service such as SoundCloud spends a refresh token with its answer to a renewal. For such a
+// service, the renewal is made to survive what can go wrong after that answer:
 //   - The renewal and the write of the new refresh token run on a context the caller's
 //     cancellation does not reach. They have their own timeout of one minute, so a skipped track
 //     or a search that timed out never drops a token the service already replaced.
@@ -32,7 +32,7 @@ import (
 //     the one held and is tried. A sign-in again from the Sources view keeps such a token.
 //
 // What is left is a crash in the moment between the service's answer and the write. The store
-// then holds the spent token, and the next renewal is refused. Signing in again restores the
+// then has the spent token, and the next renewal is refused. Signing in again restores the
 // account.
 type Session struct {
 	// expires is when access stops working.
@@ -79,13 +79,13 @@ func NewSession(refresher Refresher, keeper Keeper, token *Token) *Session {
 	}
 }
 
-// Access returns an access token that works. That is the one held, unless it is about to expire
-// or is the one the API refused. A renewal replaces such a token. A refresh token a store did not
-// take yet is written again first.
+// Access returns an access token that works. That is the session's current one, unless it is
+// about to expire or is the one the API refused. A renewal replaces such a token. A refresh token
+// a store did not take yet is written again first.
 //
 // Parameters:
-//   - ctx: bounds the wait for a renewal another call runs. A renewal this call starts outlives
-//     it, within its own timeout.
+//   - ctx: bounds the wait for a renewal another call runs. A renewal this call starts goes on
+//     after the context ends, within its own timeout.
 //   - refused: the access token the API refused, or empty.
 //
 // Returns:
@@ -172,8 +172,8 @@ func (s *Session) renew(ctx context.Context) error {
 	return nil
 }
 
-// save has the keeper store the refresh token held, and remembers the failure when it cannot.
-// The caller holds the slot.
+// save has the keeper store the session's refresh token, and remembers the failure when the
+// keeper cannot. The caller holds the slot.
 //
 // Parameters:
 //   - ctx: bounds the write.
