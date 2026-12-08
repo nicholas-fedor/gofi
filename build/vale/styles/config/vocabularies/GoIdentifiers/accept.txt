@@ -61,6 +61,8 @@ syncsafe
 transcodings
 webm
 Widevine
+# The MPRIS signal that tells of a seek.
+Seeked
 # Terms of systems and the web.
 basename
 copylocks

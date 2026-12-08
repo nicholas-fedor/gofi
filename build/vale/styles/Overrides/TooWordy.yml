@@ -5,6 +5,8 @@
 #   - "minimum", which is the name of a limit.
 #   - "implement", which is Go's own word for a type that has an interface's
 #     methods.
+#   - "allocate", which is Go's own word for taking memory.
+#   - "type of", where the type is a Go type.
 
 # The synced rule, whose message, level and word list this rule keeps.
 extends: write-good.TooWordy
@@ -13,5 +15,6 @@ extends: write-good.TooWordy
 raw:
   # Skip a word after a hyphen, as the synced rule does.
   - (?<!-)
-  # Skip "it is", "it was", "minimum" and "implement".
-  - (?!(?:it (?:is|was)|minimum|implement)\b)
+  # Skip "it is" and "it was", on one line or wrapped over two, "minimum", "implement", "allocate"
+  # and "type of".
+  - (?!(?:it\s+(?:is|was)|minimum|implement|allocate|type\s+of)\b)
