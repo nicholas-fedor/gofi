@@ -36,7 +36,7 @@ type Want struct {
 	Ahead bool
 }
 
-// loading is one load of a tile that has not landed.
+// loading is one load of a tile whose outcome has not arrived.
 type loading struct {
 	// cancel ends the load, as when a frame no longer shows the tile.
 	cancel context.CancelFunc
@@ -60,11 +60,11 @@ type coverMsg struct {
 	image graphics.ID
 }
 
-// upload is a tile a load drew as a kitty graphics image. A load hands it to the program as a
-// raw message, which the program writes as the sequence it prints as and then passes to the
-// update loop. So the terminal holds the image before any frame draws the tile's cells. The
-// terminal finds a picture's image as it draws the picture's cells, and cells drawn before the
-// image stay empty.
+// upload is a tile a load drew as a kitty graphics image. A load returns it to the program as a
+// raw message. The program writes the sequence the message prints as, and then passes the message
+// to the update loop. That order gives the terminal the image before any frame draws the tile's
+// cells. The terminal finds a picture's image as it draws the picture's cells, and cells drawn
+// before the image arrives remain empty.
 type upload struct {
 	// tile is the drawn cover.
 	tile *Tile
@@ -84,11 +84,11 @@ const coverRetryWait = 30 * time.Second
 
 // Fetch loads the covers of the art tiles a frame shows, each from its album's source. It skips
 // the tiles that are drawn or loading. It skips the tiles waiting to try again after a failure.
-// A source that fetches no covers keeps the placeholder. A theme that
-// changed starts a new generation of loads first. The tiles on screen are marked as just used,
-// so the memo keeps them. A tile that was loading and that the frame no longer shows stops
-// loading. A tile the frame does not show yet waits for the loads of the tiles it shows. An
-// artwork that loads no covers loads nothing.
+// A source that fetches no covers keeps the placeholder. A theme that changed starts a new
+// generation of loads first. The tiles on screen are marked as used most recently, which makes
+// the memo keep them. A tile that was loading and that the frame no longer shows stops loading. A
+// tile the frame does not show yet waits for the loads of the tiles it shows. An artwork that
+// loads no covers loads nothing.
 //
 // Parameters:
 //   - th: the theme the screen is painted in, whose colors the panels behind the tiles take.
@@ -213,7 +213,7 @@ func (a *Artwork) land(msg *coverMsg) bool {
 	return true
 }
 
-// landed ends the wait for a load that has landed.
+// landed ends the wait for a load whose outcome has arrived.
 //
 // Parameters:
 //   - key: the tile.
@@ -236,11 +236,11 @@ func (a *Artwork) landed(key tileKey, serial uint64) bool {
 
 // request starts the load of a tile's cover. It starts none for a tile that is drawn or loading,
 // for one waiting to try again after a failure, or for one whose source fetches no covers. A
-// drawn tile is marked as just used.
+// drawn tile is marked as used most recently.
 //
 // Parameters:
 //   - key: the tile.
-//   - want: the tile as the frame asks for it.
+//   - want: the tile as the frame lists it.
 //   - fetcher: returns the covers of a source by its key, or nil.
 //
 // Returns:
@@ -293,8 +293,8 @@ func (a *Artwork) written(msg tea.RawMsg) (tea.Cmd, bool) {
 	}
 }
 
-// show keeps a tile whose kitty graphics image the program has written to the terminal, so the
-// next frame draws it. The terminal holds the image whether or not the frame still waits for the
+// show keeps a tile whose kitty graphics image the program has written to the terminal, for the
+// next frame to draw. The terminal has the image even when the frame has stopped waiting for the
 // tile, so the tile is kept either way. The image of a tile of an older generation is deleted
 // from the terminal.
 //
@@ -316,8 +316,8 @@ func (a *Artwork) show(sent *upload) {
 
 // load starts loading one tile under the current generation, marking it in flight. The command
 // loads the cover and draws it at the tile's size, outside the update loop. A tile drawn as a
-// kitty graphics image comes back as a raw message, which the program writes to the terminal on
-// its way to the update loop.
+// kitty graphics image comes back as a raw message, which the program writes to the terminal
+// before it passes the message to the update loop.
 //
 // Parameters:
 //   - key: the tile, from key.

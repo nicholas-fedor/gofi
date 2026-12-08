@@ -28,7 +28,8 @@ const (
 	// SixelBand is how many rows of pixels a sixel band draws. A picture a whole number of
 	// bands tall ends where its pixels do, so it draws nothing below its cells.
 	SixelBand = 6
-	// sixelAspect is the pixel aspect ratio parameter: 0, for the raster attributes to set it.
+	// sixelAspect is the parameter for the aspect ratio of a pixel. It is 0, for the raster
+	// attributes to set it.
 	sixelAspect = 0
 	// sixelKeep is the background parameter that leaves the cells behind unset pixels as they
 	// are.

@@ -16,7 +16,7 @@ import (
 // graphics image its placeholders show. Otherwise it holds a sixel image drawn over its cells. A
 // nil *Tile is an album without a cover, whose tile keeps the art placeholder.
 type Tile struct {
-	// ink is the foreground color the placeholders name the image by, or nil for cells.
+	// ink is the foreground color by which the placeholders identify the image, or nil for cells.
 	ink color.Color
 	// sixel is the sixel image, or "" for cells and kitty graphics.
 	sixel string
@@ -37,8 +37,8 @@ type TileSize struct {
 	Rows int
 }
 
-// tileKey names one cover tile: an album of a source drawn at a size over a panel's color. It
-// also names the color depth and the protocol the tile is drawn in.
+// tileKey identifies one cover tile by its album and source, its size, the panel's color behind
+// it, and the color depth and protocol it is drawn in.
 type tileKey struct {
 	// source is the key of the album's source, such as "local" or "subsonic:3".
 	source string
@@ -111,8 +111,8 @@ func newTileMemo() *tileMemo {
 }
 
 // bound sets how many tiles the memo keeps. It keeps 64 tiles. It keeps every tile the screen
-// shows when the screen shows more, so the tiles on screen never push one another out. A lower
-// bound drops the tiles used least recently at once.
+// shows when the screen shows more, which stops the tiles on screen from pushing one another
+// out. A lower bound drops the tiles used least recently at once.
 //
 // Parameters:
 //   - shown: how many tiles the screen shows.
@@ -151,7 +151,7 @@ func (m *tileMemo) drop(tile *Tile) {
 //
 // Returns:
 //   - *Tile: the tile, or nil for an album without a cover.
-//   - bool: whether the memo holds the tile.
+//   - bool: whether the memo has the tile.
 func (m *tileMemo) get(key tileKey) (*Tile, bool) {
 	entry, ok := m.entries[key]
 
@@ -159,7 +159,7 @@ func (m *tileMemo) get(key tileKey) (*Tile, bool) {
 }
 
 // put keeps a tile as the one used most recently, replacing any tile under its key. It drops
-// the tile used least recently when the memo holds more than its bound.
+// the tile used least recently when the memo has more tiles than its bound.
 //
 // Parameters:
 //   - key: the tile's key.
@@ -175,13 +175,13 @@ func (m *tileMemo) put(key tileKey, tile *Tile) {
 	m.trim()
 }
 
-// touch marks a tile as just used, so the memo drops it last.
+// touch marks a tile as the one used most recently, which makes the memo drop it last.
 //
 // Parameters:
 //   - key: the tile's key.
 //
 // Returns:
-//   - bool: whether the memo holds the tile.
+//   - bool: whether the memo has the tile.
 func (m *tileMemo) touch(key tileKey) bool {
 	entry, ok := m.entries[key]
 	if ok {
@@ -194,7 +194,7 @@ func (m *tileMemo) touch(key tileKey) bool {
 	return ok
 }
 
-// trim drops the tiles used least recently until the memo holds no more than its bound.
+// trim drops the tiles used least recently until the memo has no more tiles than its bound.
 func (m *tileMemo) trim() {
 	for len(m.entries) > m.limit {
 		var (

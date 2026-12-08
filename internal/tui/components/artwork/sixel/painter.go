@@ -15,7 +15,7 @@ import (
 )
 
 // Painter draws the sixel images the frame places once the frame is on the screen. The
-// screen's renderer knows nothing of the images. So the painter draws them again whenever the
+// screen's renderer does not handle the images. The painter has to draw them again whenever the
 // frame places others or places them elsewhere. It also draws them again after the screen is
 // redrawn whole. Only the update loop may use it.
 type Painter struct {
@@ -44,7 +44,7 @@ type PaintMsg struct {
 	gen uint64
 }
 
-// paintDelay is how long a paint waits for its frame to reach the screen, a few frames. The
+// paintDelay is how long a paint waits for its frame to be on the screen, a few frames. The
 // cells it draws over are then those the frame left. A burst of changes such as a scroll through
 // the grid paints once.
 const paintDelay = 50 * time.Millisecond
@@ -90,7 +90,7 @@ func (p *Painter) Paint(msg PaintMsg) tea.Cmd {
 //   - the frame places them elsewhere.
 //   - the screen was redrawn whole since the last paint, as a resize does.
 //
-// A frame that places none schedules nothing, since redrawing its cells cleared the images.
+// A frame that places none needs no paint, since redrawing its cells cleared the images.
 //
 // Returns:
 //   - tea.Cmd: the paint's timer, or nil.
@@ -112,8 +112,8 @@ func (p *Painter) Plan() tea.Cmd {
 	return tea.Tick(paintDelay, func(time.Time) tea.Msg { return due })
 }
 
-// Redrawn notes that the screen was redrawn whole, as a resize does. That clears every image,
-// so the next plan paints them again.
+// Redrawn notes that the screen was redrawn whole, as a resize does. A whole redraw clears every
+// image, and the next plan paints them again.
 func (p *Painter) Redrawn() {
 	p.epoch++
 }
@@ -135,8 +135,8 @@ func (p *Painter) due() PaintMsg {
 	return PaintMsg{gen: p.gen}
 }
 
-// signature names the pictures the frame places and where it places them. It also names the
-// screen they are on, so a change to any of them shows.
+// signature identifies the pictures the frame places, where it places them and the screen they
+// are on. A change to any of them changes it.
 //
 // Returns:
 //   - string: the name, or "" for a frame that places none.

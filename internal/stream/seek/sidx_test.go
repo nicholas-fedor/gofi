@@ -50,8 +50,8 @@ func TestParseMP4Refuses(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestBoxSize covers the sizes a box header can give. A size smaller than the header that
-// carries it would slice the box's body backwards, so it reads as unknown.
+// TestBoxSize covers the sizes a box header can give. A size smaller than the header it is
+// written in would slice the box's body backwards, so it reads as unknown.
 func TestBoxSize(t *testing.T) {
 	t.Parallel()
 
@@ -117,8 +117,8 @@ func TestReadSidx(t *testing.T) {
 
 // TestReadSidxOverflow covers a version 1 sidx whose times run past the longest a
 // [time.Duration] holds, about 292 years. At one tick a second, the first fragment starts at the
-// last whole second a Duration holds and lasts 2 seconds, so the second fragment starts past it.
-// The fragments stop at the first whose time does not fit. A start past it lists none.
+// last whole second a Duration holds and lasts 2 seconds, which starts the second fragment past
+// it. The fragments stop at the first whose time does not fit. A start past it lists none.
 func TestReadSidxOverflow(t *testing.T) {
 	t.Parallel()
 

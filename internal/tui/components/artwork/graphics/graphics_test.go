@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestParseMode covers every ui.cover_art value, and a value gofi does not know reading as auto
-// so a setting written by a newer gofi still draws covers.
+// TestParseMode covers each ui.cover_art value. A value gofi does not know reads as auto, so a
+// setting written by a newer gofi still draws covers.
 func TestParseMode(t *testing.T) {
 	t.Parallel()
 
@@ -46,8 +46,8 @@ func TestModeString(t *testing.T) {
 	assert.Equal(t, "auto", Mode(0).String())
 }
 
-// TestProtocolString covers each protocol's name. The zero protocol names blocks, which it draws
-// as.
+// TestProtocolString covers each protocol's name. The zero protocol has the name of blocks, which
+// it draws as.
 func TestProtocolString(t *testing.T) {
 	t.Parallel()
 

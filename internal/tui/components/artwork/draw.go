@@ -40,7 +40,7 @@ func DrawCover(cv *canvas.Canvas, area *layout.Rect, tile *Tile, pal *style.Pale
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: the placeholder, where the cover goes.
-//   - st: the playback state, which names the current track.
+//   - st: the playback state, which says whether a track is current.
 //   - tile: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func DrawNowPlaying(cv *canvas.Canvas, area *layout.Rect, st *playback.State, tile *Tile, pal *style.Palette) {
@@ -57,11 +57,11 @@ func DrawNowPlaying(cv *canvas.Canvas, area *layout.Rect, st *playback.State, ti
 
 // DrawTile draws a cover over its placeholder, from the tile's top left corner and cut to
 // the area. Half-block cells draw the upper half block, its upper pixel's color as the
-// foreground and its lower pixel's as the background. A kitty graphics image draws its
-// placeholders over the placeholder's background, in the color that names the image. The
-// terminal then shows the part of the image each cell names. A sixel image reserves its cells
-// and places itself over them, when the area holds the whole tile. A nil tile draws nothing, so
-// the placeholder stays.
+// foreground and its lower pixel's as the background. A kitty graphics image has its
+// placeholders drawn over the placeholder's background, in the color that identifies the image.
+// The terminal then shows in each cell the part of the image that the cell's placeholder selects.
+// A sixel image reserves its cells and places itself over them, when the area is large enough for
+// the whole tile. A nil tile leaves the placeholder as it is.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -96,7 +96,7 @@ func drawCells(cv *canvas.Canvas, area *layout.Rect, cells [][]render.Cell) {
 }
 
 // drawPlaceholders draws the placeholders of a kitty graphics image over the tile's cells, cut
-// to the area. Each names its row and column in the image.
+// to the area. Each gives its row and column in the image.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -114,10 +114,10 @@ func drawPlaceholders(cv *canvas.Canvas, area *layout.Rect, tile *Tile) {
 }
 
 // placeSixel reserves the cells of a sixel image and places the image over them, for the model
-// to draw once the frame is on the screen. The reserved cells hold a blank that differs from
-// the placeholder's. So a frame that draws the placeholder or anything else there instead
-// rewrites them, which clears the image. An area smaller than the tile keeps the placeholder,
-// since the image cannot be cut to it.
+// to draw once the frame is on the screen. The reserved cells are drawn with a blank that
+// differs from the placeholder's. A frame that draws the placeholder or anything else there
+// instead then rewrites them, which clears the image. An area smaller than the tile keeps the
+// placeholder, since the image cannot be cut to it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

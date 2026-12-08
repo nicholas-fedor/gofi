@@ -35,8 +35,8 @@ func answered(name string, kitty bool, cell Size, attrs ...int) *Answers {
 
 // TestChooseAuto covers auto against the terminals the spike checked, from what each answered.
 // kitty and Ghostty draw kitty graphics. Konsole, WezTerm and VS Code take the kitty query but
-// draw sixel. A terminal that answered nothing or listed sixel with no cell size draws
-// blocks. So does any terminal inside GNU screen or zellij.
+// draw sixel. A terminal that answered nothing draws blocks, as does one that listed sixel
+// without a cell size. Any terminal inside GNU screen or zellij draws blocks too.
 func TestChooseAuto(t *testing.T) {
 	t.Parallel()
 

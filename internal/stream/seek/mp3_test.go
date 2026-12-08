@@ -125,8 +125,8 @@ func TestMP3(t *testing.T) {
 	head, ok := frame.Parse(mp3Frame())
 	require.True(t, ok)
 
-	// preroll is how far before each offset the range starts, so each offset below is the time
-	// whose byte the case asks for, plus it.
+	// preroll is how far before each offset the range starts. Each offset below is the time of
+	// the expected byte plus the preroll.
 	preroll := time.Duration(head.Preroll()) * frameTime
 	require.Equal(t, 9*frameTime, preroll)
 
@@ -183,10 +183,10 @@ func TestMP3(t *testing.T) {
 	}
 }
 
-// TestMP3Exact covers splicing a LAME file near its end, past where its first frames reach back.
-// The samples the caller drops, from the plan's start to the offset, cover the frames the decoder
-// needs to refill its bit reservoir and filterbanks. So every sample heard after them is the
-// file's decoded from its start, bit for bit.
+// TestMP3Exact covers splicing a LAME file near its end. The samples the caller drops, from the
+// plan's start to the offset, cover the frames the decoder needs to refill its bit reservoir and
+// filterbanks. Every sample heard after them is then the file's decoded from its start, bit for
+// bit.
 func TestMP3Exact(t *testing.T) {
 	t.Parallel()
 
@@ -201,7 +201,7 @@ func TestMP3Exact(t *testing.T) {
 	require.True(t, tagged, "the first frame is not an Info frame")
 
 	// The whole file's frames after its Info frame decode with no samples left out, as the
-	// spliced stream, which holds no Info frame, decodes.
+	// spliced stream, which has no Info frame, decodes.
 	audioAt := tag + at + first.Size()
 	whole, _ := decodeAll(t, &audio.Stream{Body: io.NopCloser(bytes.NewReader(data[audioAt:]))}, audio.CodecMP3)
 
@@ -218,17 +218,17 @@ func TestMP3Exact(t *testing.T) {
 	require.Less(t, dropped, len(spliced), "the caller drops the whole splice")
 	assert.GreaterOrEqual(t, dropped, first.Preroll()*samples, "the caller drops fewer frames than the refill")
 
-	// The range starts at a frame, so the spliced samples match the whole file's from that
+	// Since the range starts at a frame, the spliced samples match the whole file's from that
 	// frame's first sample.
 	start := len(whole) - len(spliced)
 	require.Zero(t, start%samples, "the splice does not start at a frame")
 	assert.True(t, slices.Equal(whole[start+dropped:], spliced[dropped:]), "the samples heard after the drop differ")
 }
 
-// TestMP2Exact covers splicing a Layer II file near its end, from a server that names no audio
-// type, so only its first frame says it is MPEG audio. A Layer II frame reaches back only through
-// the synthesis filterbank, 1 frame, so every sample heard after the samples the caller drops is
-// the file's decoded from its start, bit for bit.
+// TestMP2Exact covers splicing a Layer II file near its end, from a server that sends it as
+// "application/octet-stream". Only its first frame says it is MPEG audio. A Layer II frame reaches
+// back only through the synthesis filterbank, 1 frame, so every sample heard after the samples the
+// caller drops is the file's decoded from its start, bit for bit.
 func TestMP2Exact(t *testing.T) {
 	t.Parallel()
 
@@ -307,7 +307,7 @@ func TestMP3Align(t *testing.T) {
 
 // TestOpenRefuses covers files a splice cannot open:
 //   - a server that sends the whole file in place of a range.
-//   - a format no splice reads.
+//   - a format that cannot be spliced.
 //   - MP3 audio without a frame.
 func TestOpenRefuses(t *testing.T) {
 	t.Parallel()

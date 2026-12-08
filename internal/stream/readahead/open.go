@@ -17,8 +17,7 @@ type Resume struct {
 	Start int64
 }
 
-// shaped is a stream reshaped on its way to the read-ahead, closed through the resuming body
-// under it.
+// shaped reads a resumed body through the reader built over it, and closes the resumed body.
 type shaped struct {
 	io.Reader
 	io.Closer
@@ -40,11 +39,11 @@ func Open(ctx context.Context, body io.ReadCloser, resume Resume, limit int) *Re
 	return New(newResuming(ctx, body, resume.Start, resume.Refetch), limit)
 }
 
-// OpenShaped reads a file's body ahead of the decoder as [Open] does, with shape turning the
-// resumed body into what the decoder reads, such as a header spliced before it. A shape may read
-// the body as it is built, such as to find a frame's start. It reads on the caller's goroutine,
-// so a resume while it reads happens and is logged there. Every later read happens on the
-// read-ahead's goroutine. Neither is the audio thread.
+// OpenShaped reads a file's body ahead of the decoder as [Open] does, through a function that
+// turns the resumed body into what the decoder reads, such as a header spliced before it. The
+// function may read the body while it builds that reader, as one that finds a frame's start does.
+// Such a read runs on the caller's goroutine. A resume during it happens and is logged there.
+// Every later read happens on the read-ahead's goroutine. Neither is the audio thread.
 //
 // Parameters:
 //   - ctx: bounds the stream and its refetches, and carries the logger.
@@ -55,7 +54,7 @@ func Open(ctx context.Context, body io.ReadCloser, resume Resume, limit int) *Re
 //
 // Returns:
 //   - *Reader: the stream.
-//   - error: the shape's failure, after the body is closed.
+//   - error: the failure of that function, after the body is closed.
 func OpenShaped(
 	ctx context.Context, body io.ReadCloser, resume Resume, limit int, shape func(io.Reader) (io.Reader, error),
 ) (*Reader, error) {

@@ -15,11 +15,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// errShape is the failure of a shape that cannot read the body.
+// errShape is the failure of a shaping function that cannot read the body.
 var errShape = errors.New("no frame")
 
 // TestOpen covers a file read ahead through a connection that drops partway, resumed from the
-// byte it reached, ending with a bare io.EOF.
+// first byte that did not arrive, ending with a bare io.EOF.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -35,10 +35,10 @@ func TestOpen(t *testing.T) {
 	assert.Equal(t, file, got)
 }
 
-// TestOpenShaped covers these shapes:
-//   - a resumed body read through its shape, here a header put in front of a range that starts
-//     partway.
-//   - a shape that fails, which closes the body.
+// TestOpenShaped covers these cases:
+//   - a resumed body read through the function that reshapes it, here one that puts a header in
+//     front of a range that starts partway.
+//   - a function that fails, which closes the body.
 func TestOpenShaped(t *testing.T) {
 	t.Parallel()
 

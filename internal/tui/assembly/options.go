@@ -54,7 +54,7 @@ type FolderScanner interface {
 // writes the themes the Settings view exports. The TUI reads the files again for a ui.theme it does
 // not know. Its calls run outside the update loop.
 type ThemeStorer interface {
-	// KeepTheme keeps an imported theme, so the theme picker lists it from now on.
+	// KeepTheme keeps an imported theme, which the theme picker lists from then on.
 	KeepTheme(ctx context.Context, th *theme.Theme) error
 	// CreateTheme keeps a theme the theme editor made, in a new file, and returns the file's
 	// path.
@@ -65,8 +65,8 @@ type ThemeStorer interface {
 	// ExportTheme writes a theme as gofi TOML, as gofi theme export does, and returns the path
 	// of the file.
 	ExportTheme(ctx context.Context, th *theme.Theme) (string, error)
-	// LoadThemes reads the themes the themes directory keeps, such as one gofi theme import kept
-	// while the TUI runs.
+	// LoadThemes reads the themes kept in the themes directory, such as one that gofi theme import
+	// kept while the TUI runs.
 	LoadThemes(ctx context.Context) ([]*theme.Theme, error)
 }
 
@@ -93,7 +93,7 @@ type YouTubeTools = youtube.Tools
 
 // Options are what the TUI works with, and the TUI's New assembles it from them.
 //
-// They carry the source registry and the libraries. The settings, the store, the directories in
+// They include the source registry and the libraries. The settings, the store, the directories in
 // Hooks, the accounts, the backend reader and the music library are required. Every other
 // interface is nil for a TUI that has none, whose views then offer nothing for it.
 type Options struct {
@@ -101,7 +101,7 @@ type Options struct {
 	Log zerolog.Logger
 	// Radio holds what the Radio view lists and its dialogs and Browse work with.
 	Radio RadioOptions
-	// Accounts lists, removes and puts in search the sources the Sources view lists.
+	// Accounts lists the sources for the Sources view, removes them and puts them in search.
 	Accounts sourcesview.Accounts
 	// Backend reads where credentials are kept, which the Sources view names.
 	Backend sourcesview.Backend
@@ -122,8 +122,8 @@ type Options struct {
 	ReadTheme func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Covers loads the album covers the art tiles draw.
 	Covers artwork.CoverLoader
-	// RadioArt fetches the art internet radio stations name with what is on air, or nil to show
-	// none.
+	// RadioArt fetches the art that a station of internet radio names with what is on air, or nil
+	// to show none.
 	RadioArt source.ArtFetcher
 	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
 	Sources SourceLister
@@ -133,7 +133,7 @@ type Options struct {
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
 	FFmpeg *ffmpeg.Decoder
-	// Settings hold the ui settings the TUI starts with and follows, and keep what the Settings
+	// Settings hold the "ui" settings the TUI starts with and follows, and keep what the Settings
 	// view and the first run change.
 	Settings *settings.Settings
 	// Playlists keeps gofi's own playlists, which the Playlists view lists first.

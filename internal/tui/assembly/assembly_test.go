@@ -33,7 +33,7 @@ import (
 // adminLibrary is a source admin as the TUI's music library, which reads the music folders for the
 // Sources view.
 //
-// No test asks it for the first run's setup.
+// The tests do not call the first run's setup on it.
 type adminLibrary struct {
 	*accountstest.SourceAdmin
 	welcomedialog.Setup
@@ -141,7 +141,7 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 //   - t: the test.
 //   - ctrl: the controller the TUI drives, or nil for none.
 //   - opts: the options.
-//   - ui: the ui settings beyond the theme and the appearance, such as ui.mouse.
+//   - ui: the "ui" settings beyond the theme and the appearance, such as ui.mouse.
 //
 // Returns:
 //   - *Parts: the parts that hold the TUI's owners.

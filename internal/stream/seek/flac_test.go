@@ -32,8 +32,8 @@ const (
 type flacOptions struct {
 	// blocks is how many blocks of audio the file holds.
 	blocks int
-	// padding is the size of a PADDING block before the SEEKTABLE, standing in for a cover
-	// picture, or 0 for none.
+	// padding is the size of a PADDING block before the SEEKTABLE, which takes up the room of a
+	// cover picture, or 0 for none.
 	padding int
 	// seekTable adds a SEEKTABLE.
 	seekTable bool
@@ -41,9 +41,9 @@ type flacOptions struct {
 	id3 bool
 }
 
-// encodeFLAC encodes blocks of verbatim frames after the given metadata blocks. Each frame's left
-// sample is the sample index, and its right is its negative. It returns the file with the offset
-// of each frame from the first.
+// encodeFLAC encodes a file of verbatim frames, one for each block, after extra metadata blocks.
+// Each frame's left sample is the sample index, and its right is its negative. It returns the
+// file with the offset of each frame from the first.
 func encodeFLAC(t *testing.T, blocks int, extra []*meta.Block) ([]byte, []uint64) {
 	t.Helper()
 
@@ -112,7 +112,8 @@ func makeFLAC(t *testing.T, opts flacOptions) ([]byte, int64) {
 		return blocks
 	}
 
-	// Verbatim frames have the same sizes whatever the metadata, so a first pass measures them.
+	// A first pass measures the frames, since verbatim frames have the same sizes whatever the
+	// metadata.
 	_, offsets := encodeFLAC(t, opts.blocks, nil)
 
 	points := make([]meta.SeekPoint, 0, opts.blocks/flacPointEvery+2)
@@ -136,7 +137,8 @@ func makeFLAC(t *testing.T, opts flacOptions) ([]byte, int64) {
 	return file, dataStart
 }
 
-// mustEncodeFrames returns the frames alone of a test FLAC file of blocks blocks.
+// mustEncodeFrames returns the frames alone of a test FLAC file with the requested number of
+// blocks.
 func mustEncodeFrames(t *testing.T, blocks int) []byte {
 	t.Helper()
 
@@ -221,7 +223,7 @@ func TestFLACBadSeekPoint(t *testing.T) {
 
 	file, _ := makeFLAC(t, flacOptions{blocks: 8, seekTable: true})
 
-	// The second point's offset sits at the end of the SEEKTABLE's second entry.
+	// The bytes are the sample number of the SEEKTABLE's second entry, whose frame offset follows it.
 	table := bytes.Index(file, []byte{0, 0, 0, 0, 0, 0, 0x10, 0})
 	require.Positive(t, table)
 

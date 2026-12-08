@@ -285,10 +285,10 @@ func wantedOf(t *testing.T, r *rig.Rig, albums []catalog.Album) []string {
 //
 // In the full layout, those are the player's cover and the cover in the main panel. The main panel
 // shows the cover of the Now playing view, of the album detail, or of every loaded album card in
-// the grid. The album list, the Search view and the Settings view show none. Nothing current shows
-// no player cover. The compact layout shows the main panel's covers alone, since its player has no
-// cover, and its shorter Now playing view a smaller square one. The mini layouts show no cover.
-// Each tile loads its cover once, in the order the frame shows them.
+// the grid. The album list, the Search view and the Settings view show none. While no track is
+// current, the player shows no cover. The compact layout shows the main panel's covers alone,
+// since its player has no cover, and its shorter Now playing view a smaller square one. The mini
+// layouts show no cover. Each tile loads its cover once, in the order the frame shows them.
 func TestWantedArt(t *testing.T) {
 	t.Parallel()
 
@@ -522,10 +522,10 @@ func TestArtTilesDrawn(t *testing.T) {
 //   - for an album without a cover.
 //   - for a radio station.
 //   - without a loader.
-//   - under the Terminal theme, which draws on the terminal's own colors.
+//   - under the Terminal theme, which uses the terminal's own colors.
 //   - in a terminal of fewer than 256 colors.
 //
-// Only the first one asks for the cover.
+// Only the first two cases start a load of the cover.
 func TestArtTilesPlaceholder(t *testing.T) {
 	t.Parallel()
 
@@ -539,7 +539,7 @@ func TestArtTilesPlaceholder(t *testing.T) {
 		source string
 		// album is the ref of the playing track's album.
 		album string
-		// wantLoads are the loads the frame asks for.
+		// wantLoads are the loads the loader receives.
 		wantLoads []string
 		// profile is the terminal's color profile.
 		profile colorprofile.Profile
@@ -625,7 +625,7 @@ func TestArtTilesCompact(t *testing.T) {
 
 		r.Size(80, 24)
 
-		// The album detail stays open, its panel titled with the album.
+		// The album detail is still open, its panel titled with the album.
 		r.Cell("╭─ Mezzanine")
 
 		// The compact detail's cover starts inside the panel's border, below the header and tabs.
@@ -690,10 +690,10 @@ func kittyModel(t *testing.T, themeName string) *rig.Rig {
 // The cases are these:
 //   - the load uploads the picture once.
 //   - the player's tile draws its placeholders over the placeholder's background.
-//   - a resize asks the cell size again.
+//   - a resize queries the cell size again.
 //   - a cell size that changes draws the cover again at the new size.
 //   - quitting deletes every image once.
-//   - a TUI that drew no kitty graphics image deletes none.
+//   - a TUI that drew no image with kitty graphics deletes none.
 func TestKittyCovers(t *testing.T) {
 	t.Parallel()
 
@@ -729,7 +729,7 @@ func TestKittyCovers(t *testing.T) {
 }
 
 // TestReattachForgetsCovers covers a reattach forgetting the kitty graphics images the terminal
-// before was sent, so the TUI deletes none on the new terminal and sends the cover to it again.
+// before was sent. The TUI then deletes none on the new terminal and sends the cover to it again.
 func TestReattachForgetsCovers(t *testing.T) {
 	t.Parallel()
 
@@ -781,8 +781,8 @@ func TestControlIconsWithoutPictures(t *testing.T) {
 
 // TestCoverArtSetting covers ui.cover_art changing while gofi runs reaching the covers.
 //
-// The blocks mode draws blocks without asking the terminal. A forced mode asks it and takes over
-// once it answers.
+// Under the blocks mode the covers draw as blocks without a probe of the terminal. A forced mode
+// probes the terminal and takes over once the answers arrive.
 func TestCoverArtSetting(t *testing.T) {
 	t.Parallel()
 
@@ -951,7 +951,7 @@ func TestSixelCovers(t *testing.T) {
 	})
 }
 
-// TestSixelAfterBlocks covers covers that draw as blocks for a while and then as sixel again.
+// TestSixelAfterBlocks covers cover art that draws as blocks for a while and then as sixel again.
 //
 // No paint draws a sixel image over the frames drawn as blocks, even after a resize, and the view
 // shows those frames rather than one kept from the sixel frames. The paint draws the images once
@@ -973,7 +973,7 @@ func TestSixelAfterBlocks(t *testing.T) {
 
 		r.Send(live.StateMsg(later))
 
-		// The view comes first, since a redraw draws on the canvas a kept frame would share.
+		// The view comes first, since a redraw writes to the canvas a kept frame would share.
 		shown := r.Screen().View().Content
 		assert.Equal(t, r.Screen().Frame().Render(), shown, "the view shows the frame of now, not one the sixel frames kept")
 		assert.Contains(t, r.Send(artwork.ModeMsg{Mode: "sixel"}), at, "sixel paints the image again")
@@ -995,7 +995,7 @@ func TestSixelCovered(t *testing.T) {
 		shown := len(lastPaint(r.Send(r.Key("v"))))
 		require.NotZero(t, shown, "the grid's covers")
 
-		// The mouse's zones are kept too, so a click on the shuffle icon reaches the controller.
+		// The mouse's zones are kept too, so a click on the shuffle icon calls the controller.
 		r.Ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 		r.Click(shuffleIconCol, controlIconRow)
 

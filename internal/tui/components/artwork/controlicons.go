@@ -16,12 +16,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// controlIconKey names one picture of a control icon: its shape, and the colors of its shape and of
-// the panel behind it.
+// controlIconKey identifies one picture of a control icon by the icon it draws, the icon's color
+// and the color of the panel behind it.
 type controlIconKey struct {
 	// shape is the icon.
 	shape icon.Shape
-	// ink is the color of the shape.
+	// ink is the color of the icon.
 	ink color.RGBA
 	// bg is the color behind it.
 	bg color.RGBA
@@ -50,10 +50,10 @@ type ControlIcons struct {
 	made controlIconsFor
 }
 
-// iconsUpload is a set of control icon pictures whose kitty graphics images are on their way to
-// the terminal. The program writes it as the sequences it prints as, and then hands it to the
-// update loop. So the terminal holds the images before any frame draws the pictures' cells,
-// which stay empty when they are drawn first.
+// iconsUpload is a set of control icon pictures whose kitty graphics images are being written to
+// the terminal. The program writes the sequences the upload prints as, and then passes the upload
+// to the update loop. That order gives the terminal the images before any frame draws the
+// pictures' cells. Cells drawn before their image arrives remain empty.
 type iconsUpload struct {
 	// pool is the pool the pictures' image IDs came from.
 	pool *imagePool
@@ -74,7 +74,7 @@ var controlIconTile = TileSize{Cols: ControlIconWidth, Rows: 1}
 var (
 	// controlIconInks are the colors of an icon that is on, off, and off while nothing is current.
 	controlIconInks = []theme.Token{theme.Accent, theme.TextDim, theme.Border}
-	// controlIconBacks are the panels a player sits on.
+	// controlIconBacks are the panels a player is drawn on.
 	controlIconBacks = []theme.Token{theme.Background, theme.Surface, theme.SurfaceAlt}
 	// controlIconShapes are the icons.
 	controlIconShapes = []icon.Shape{icon.Shuffle, icon.Repeat, icon.RepeatOne, icon.Star, icon.StarOutline}
@@ -85,11 +85,11 @@ var (
 //
 // Parameters:
 //   - shape: the icon.
-//   - ink: the color of the glyph the icon stands in for.
+//   - ink: the color of the glyph the icon replaces.
 //   - bg: the color of the cell behind it.
 //
 // Returns:
-//   - *Tile: the picture, or nil when there is none, so the glyph stays.
+//   - *Tile: the picture, or nil for an icon without one, whose glyph is drawn instead.
 func (i *ControlIcons) Tile(shape icon.Shape, ink, bg color.Color) *Tile {
 	if i == nil || ink == nil || bg == nil {
 		return nil

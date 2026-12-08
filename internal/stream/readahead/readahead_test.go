@@ -82,7 +82,7 @@ func (b *blockingBody) Close() error {
 }
 
 // TestReaderReader covers the read-ahead behaving as a correct reader that ends with a bare
-// io.EOF. The buffer is much smaller than the body, so the filler waits for space.
+// io.EOF. The buffer is much smaller than the body, which makes the filler wait for space.
 func TestReaderReader(t *testing.T) {
 	t.Parallel()
 

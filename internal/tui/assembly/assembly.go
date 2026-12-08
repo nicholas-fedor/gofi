@@ -35,7 +35,8 @@ import (
 
 // Parts are the owners of a TUI as [Assemble] connects them.
 //
-// An owner built first reaches one built after it through the parts, as its calls run.
+// An owner built first calls one built after it through the parts, which it reads as each call
+// runs.
 type Parts struct {
 	// Options are the options the TUI was built with, a copy of those handed in.
 	Options *Options
@@ -68,8 +69,8 @@ type Parts struct {
 // Assemble builds every owner of a TUI over a copy of opts, connects them and builds the root model
 // over them.
 //
-// The model paints the screen and opens the first run's Welcome dialog once the parts hold it,
-// so every owner that reaches the model through the parts finds it.
+// The screen is painted and the first run's Welcome dialog is opened only once the parts have the
+// model. Every owner that reads the model from the parts then finds it.
 //
 // Parameters:
 //   - ctx: the context the work of the TUI runs under, and the root of the source requests.
@@ -104,8 +105,8 @@ func Assemble(ctx context.Context, ctrl Controls, opts *Options, first *Start) *
 	return parts
 }
 
-// dialogSpecs returns the spec of every dialog over the options and the themes as they are now, so
-// a dialog opens over the themes, the window and the pick of the moment it is asked for.
+// dialogSpecs returns the spec of every dialog over the options and the themes as they are now. A
+// dialog then opens over the themes, the window and the pick of the moment it is requested.
 //
 // Returns:
 //   - []dialog.Spec: the specs.
@@ -181,8 +182,8 @@ func (p *Parts) newPanel(ctx context.Context) *panel.Panel {
 	})
 }
 
-// newScreen returns the root model over the main panel, the dialogs and the themes, with the
-// player's transport keys, the Up next panel, the covers and the quit rules it holds.
+// newScreen returns the root model over the main panel, the dialogs and the themes. The model has
+// the player's transport keys, the Up next panel, the covers and the quit rules.
 //
 // Parameters:
 //   - ctx: the context the covers load under.

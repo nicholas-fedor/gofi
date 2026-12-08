@@ -34,7 +34,7 @@ func opaque(r, g, b uint8) color.RGBA {
 //   - img: the 4x4 image to paint.
 //
 // Returns:
-//   - image.Image: img, painted.
+//   - image.Image: the same image, painted.
 func gradient(img interface {
 	image.Image
 	Set(x, y int, c color.Color)
@@ -52,7 +52,7 @@ func gradient(img interface {
 }
 
 // TestRenderGradient covers area-weighted averaging on a known gradient: each of the four
-// pixels of a 2x1 grid averages a 2x2 block of the image, whatever type holds its pixels.
+// pixels of a 2x1 grid averages a 2x2 block of the image, whatever the image's type.
 func TestRenderGradient(t *testing.T) {
 	t.Parallel()
 
@@ -66,7 +66,7 @@ func TestRenderGradient(t *testing.T) {
 		{Top: opaque(160, 32, 0), Bottom: opaque(160, 160, 0)},
 	}}
 
-	// tests lists each image type the gradient is held in.
+	// tests lists the gradient as each image type.
 	tests := []struct {
 		// img is the gradient.
 		img image.Image
@@ -107,8 +107,8 @@ func TestRenderOnePixelPerCell(t *testing.T) {
 	}
 }
 
-// TestRenderCropsToShape covers an image of another shape than the grid: its center is drawn
-// and its sides are cut. An image smaller than the grid fills it with its own pixels.
+// TestRenderCropsToShape covers an image of another aspect ratio than the grid. Its center is
+// drawn and its sides are cut. An image smaller than the grid fills it with its own pixels.
 func TestRenderCropsToShape(t *testing.T) {
 	t.Parallel()
 
@@ -317,8 +317,8 @@ func TestPixmapSameSize(t *testing.T) {
 	}
 }
 
-// TestPixmapCrop covers a wide cover cropped about its center to a square picture: the bands at
-// its sides are left out, so the picture shows only the middle's color.
+// TestPixmapCrop covers a wide cover cropped about its center to a square picture. The bands at
+// its sides are left out, and the picture shows only the middle's color.
 func TestPixmapCrop(t *testing.T) {
 	t.Parallel()
 

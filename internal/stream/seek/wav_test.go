@@ -18,9 +18,10 @@ import (
 // wavRate is the sample rate of the test WAV files.
 const wavRate = 8000
 
-// makeWAV returns a 16-bit stereo WAV file of frames frames. Each frame's left sample is the
-// frame index, and its right is its negative. A LIST chunk of odd length comes before the data,
-// as taggers write. An ID3v1 tag comes after it, as some servers' files carry.
+// makeWAV returns a WAV file of 16-bit stereo audio with the requested number of frames. Each
+// frame's left sample is the frame index, and its right is its negative. A LIST chunk of odd
+// length comes before the data, as taggers write. An ID3v1 tag comes after it, as some servers'
+// files have.
 func makeWAV(frames int) ([]byte, int64) {
 	var data bytes.Buffer
 

@@ -74,7 +74,7 @@ func (x *cueIndex) addCues(data []byte) {
 //
 // Returns:
 //   - int64: the byte the Cues start at, or -1 when the points are already read or the file
-//     names no Cues.
+//     does not say where its Cues are.
 func (x *cueIndex) cuesStart() int64 {
 	if x.webm == nil || len(x.points) > 0 || x.webm.cuesAt < 0 {
 		return -1
@@ -85,7 +85,7 @@ func (x *cueIndex) cuesStart() int64 {
 
 // headerOf returns the bytes a stream started at one of the points must begin with. For an MP4
 // file, those are its boxes up to the end of its moov box. For a WebM file, they are its elements
-// before its first Cluster, with the Segment's size marked unknown. Such a stream holds fewer
+// before its first Cluster, with the Segment's size marked unknown. Such a stream has fewer
 // bytes than the size says.
 //
 // Parameters:
@@ -101,11 +101,11 @@ func (x *cueIndex) headerOf(head []byte) []byte {
 	return x.webm.header(head)
 }
 
-// startAt returns the point a range for offset starts at: the last point at or before offset
-// that lies between the end of the file's header and the end of the file. A point the file holds
-// no byte at, such as one of an index that names more of the file than its server sends, would
-// start a range the server refuses. A point inside the header names no Cluster or fragment, and a
-// range from it would repeat the header that goes in front.
+// startAt returns the point where a range for an offset starts. That is the last point at or
+// before the offset that lies between the end of the file's header and the end of the file. A
+// point where the file has no byte, such as one from an index that lists more of the file than its
+// server sends, would start a range the server refuses. A point inside the header is not the start
+// of a Cluster or fragment, and a range from it would repeat the header that goes in front.
 //
 // Parameters:
 //   - offset: where to start in the track.
@@ -169,8 +169,8 @@ func (f *file) indexed(ctx context.Context, offset time.Duration) (*Plan, bool) 
 	cut := &Plan{align: nil, prefix: nil, Codec: codec, First: start.Pos, Last: -1, Start: start.At, Length: 0}
 
 	if cut.First == 0 {
-		// No point past the header lies at or before offset, so the file opens whole, from its
-		// start.
+		// The file opens whole, from its start, since no point past the header lies at or before
+		// the offset.
 		cut.Start = 0
 
 		return cut, true

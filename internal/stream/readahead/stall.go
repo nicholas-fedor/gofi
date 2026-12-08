@@ -13,8 +13,8 @@ import (
 // StallGuard reads a response body and closes it when one read waits longer than its idle limit.
 //
 // A server that keeps a connection open but stops sending then ends the read with a failure saying
-// the stream stopped sending. A live station then redials and a track refetches its rest. A buffer
-// that holds all it may stops reading, so a paused stream never counts as stalled.
+// the stream stopped sending. A live station then redials and a track refetches its rest. A
+// read-ahead buffer that is full stops reading, so a paused stream never counts as stalled.
 type StallGuard struct {
 	// body is the response body.
 	body io.ReadCloser
@@ -36,7 +36,7 @@ var errStalled = errors.New("the stream stopped sending")
 //
 // Parameters:
 //   - body: the response body, which the guard closes.
-//   - idle: how long one read may wait, usually [StreamIdle].
+//   - idle: how long one read may wait, such as [StreamIdle].
 //
 // Returns:
 //   - *StallGuard: the reader.

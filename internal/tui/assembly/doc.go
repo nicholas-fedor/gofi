@@ -4,7 +4,7 @@
 // Package assembly puts a TUI together from the options gofi hands it.
 //
 // [Options] name what the TUI works with. [ReadStart] reads what the TUI starts with, and
-// [Assemble] builds every owner of the screen over them and connects the owners that reach each
-// other. It is the one part of the TUI that names the views and the dialogs, through panel/tablist
+// [Assemble] builds every owner of the screen over them and connects the owners that call each
+// other. It is the one part of the TUI that builds the views and the dialogs, through panel/tablist
 // and overlay/dialog/specs, and package tui runs what it assembles.
 package assembly

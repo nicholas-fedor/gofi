@@ -28,9 +28,9 @@ type Reader struct {
 	buf bytes.Buffer
 	// wg waits for the filler goroutine.
 	wg sync.WaitGroup
-	// mu guards buf, err and closed.
+	// mu guards the buffer, the end of the body and the closed flag.
 	mu sync.Mutex
-	// limit is the most the buffer holds before the filler waits.
+	// limit is how many buffered bytes make the filler wait.
 	limit int
 	// closed reports whether Close was called.
 	closed bool
@@ -55,8 +55,7 @@ var errClosed = errors.New("read-ahead closed")
 
 var _ io.ReadCloser = (*Reader)(nil)
 
-// New starts reading body ahead. The caller owns the result and must close it, which
-// also closes body.
+// New starts reading a body ahead. The caller must close the reader, which also closes the body.
 //
 // Parameters:
 //   - body: the source to read.
@@ -139,8 +138,8 @@ func (r *Reader) Close() error {
 	return nil
 }
 
-// Prime waits until the buffer holds want bytes, or as many as it can hold, or until the body
-// has ended. Whoever reads next, such as the audio thread, then finds data in memory.
+// Prime waits until the buffer has the requested number of bytes, capped at its limit, or until
+// the body has ended. Whoever reads next, such as the audio thread, then finds data in memory.
 //
 // Parameters:
 //   - ctx: ends the wait.
@@ -232,7 +231,7 @@ func (r *Reader) fill() {
 		_, _ = r.buf.Write(scratch[:read])
 
 		if err != nil {
-			// The end stays a bare io.EOF. Anything else may carry a URL, so it is redacted.
+			// The end stays a bare io.EOF. Any other error is redacted, since it may contain a URL.
 			r.err = io.EOF
 			if !errors.Is(err, io.EOF) {
 				r.err = httpx.Redact(err)

@@ -28,7 +28,7 @@ const (
 	forceKitty
 	// forceSixel draws with sixel whatever the terminal answers.
 	forceSixel
-	// ForceBlocks draws half blocks, and the terminal is never asked.
+	// ForceBlocks draws half blocks without a probe of the terminal.
 	ForceBlocks
 )
 

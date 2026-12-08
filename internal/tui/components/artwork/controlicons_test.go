@@ -42,9 +42,9 @@ func iconArt(t *testing.T, protocol graphics.Protocol) *Artwork {
 }
 
 // TestDrawControlIconsKitty covers the icons on a kitty graphics screen:
-//   - every shape is drawn in each ink on each panel under an ID of its own, two cells wide.
+//   - each icon is drawn in each ink on each panel under an ID of its own, two cells wide.
 //   - the pictures are in use only once the program has written their images, and are not drawn
-//     again while they are on their way or in use.
+//     again while their images are being written or they are in use.
 //   - a change of what the pictures are drawn for draws them again, and gives the old IDs back
 //     once the new pictures are in use.
 //   - pictures the screen stopped waiting for give their IDs back.
@@ -125,7 +125,7 @@ func TestDrawControlIconsKitty(t *testing.T) {
 }
 
 // TestDrawControlIconsSixel covers the icons on a sixel screen. Every picture is a sixel image of
-// its own, with no image ID. Nothing is uploaded.
+// its own, with no image ID. gofi uploads nothing.
 func TestDrawControlIconsSixel(t *testing.T) {
 	t.Parallel()
 
@@ -167,8 +167,8 @@ func TestDrawControlIconsWithoutPictures(t *testing.T) {
 	assert.Nil(t, kitty.DrawControlIcons(nil))
 }
 
-// TestControlIconTile covers looking up a picture. There is none without icons or for a color the
-// terminal sets. There is none for colors no picture was drawn in either.
+// TestControlIconTile covers looking up a picture. The lookup finds none without icons or for a
+// color the terminal sets. It finds none for colors no picture was drawn in either.
 func TestControlIconTile(t *testing.T) {
 	t.Parallel()
 

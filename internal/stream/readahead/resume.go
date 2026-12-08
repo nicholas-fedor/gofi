@@ -26,8 +26,8 @@ type Refetch func(ctx context.Context, first int64) (*http.Response, error)
 // end the track. A connection that stops sending for [StreamIdle] counts as dropped. It accepts
 // only a response that starts at that byte. A server that cannot answer a range, such as one
 // transcoding as it sends, fails the read with the dropped connection's error. It logs each
-// resume to the logger ctx carries, as the player's does. Only [Open] and [OpenShaped] build one,
-// under a [Reader]. So its reads and its logging never run on the audio thread.
+// resume to the logger ctx carries, as the player's does. Its reads and its logging never run on
+// the audio thread, since only [Open] and [OpenShaped] build one, under a [Reader].
 type resuming struct {
 	// ctx bounds the stream and its refetches, and carries the logger.
 	ctx context.Context //nolint:containedctx // The stream outlives the call that opened it.
@@ -35,7 +35,8 @@ type resuming struct {
 	body io.ReadCloser
 	// refetch asks for the rest of the file.
 	refetch Refetch
-	// broken is why the current connection ended early, or nil while it is fine.
+	// broken is the error that ended the current connection before the file's end, or nil while
+	// it is fine.
 	broken error
 	// done is closed when the reader is closed, which ends a wait between refetches.
 	done chan struct{}
@@ -60,12 +61,12 @@ const (
 // errResumingClosed is returned by a read after Close.
 var errResumingClosed = errors.New("read from a closed stream")
 
-// newResuming returns a reader of body, which starts at byte start of the file, that refetches
-// the rest when its connection ends early.
+// newResuming returns a reader of a response body that refetches the rest of the file when its
+// connection ends before the file does.
 //
 // Parameters:
-//   - ctx: bounds the stream and its refetches, so it must outlive the read, and carries the
-//     logger the resumes go to.
+//   - ctx: bounds the stream and its refetches, so it must not end before the last read. The
+//     resumes are logged to its logger.
 //   - body: the body of the response that opened the file.
 //   - start: the byte of the file body starts at.
 //   - refetch: asks for the rest of the file.
@@ -98,8 +99,8 @@ func (r *resuming) Close() error {
 	return r.body.Close() //nolint:wrapcheck // The body's close error says what failed.
 }
 
-// Read reads the file, refetching the rest when a connection ends early. The file's end is a
-// bare [io.EOF].
+// Read reads the file, refetching the rest when a connection ends before the file does. The
+// file's end is a bare [io.EOF].
 //
 // Parameters:
 //   - dst: where the bytes go.

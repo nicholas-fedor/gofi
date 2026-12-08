@@ -39,7 +39,7 @@ type droppedBody struct {
 type lockedBuffer struct {
 	// buf holds what was written.
 	buf bytes.Buffer
-	// mu guards buf.
+	// mu guards the buffer.
 	mu sync.Mutex
 }
 
@@ -128,7 +128,7 @@ func partialResponse(first int, body io.ReadCloser) *http.Response {
 }
 
 // TestResumingResumes covers a file whose connections drop twice:
-//   - each refetch asks for the next byte.
+//   - each refetch requests the file from the next byte.
 //   - the whole file arrives once, with a bare io.EOF at its end.
 //   - every dropped connection is closed.
 //   - each resume is logged with its byte and cause.
@@ -171,8 +171,9 @@ func TestResumingResumes(t *testing.T) {
 	require.NoError(t, reader.Close())
 }
 
-// TestResumingStartsPartway covers a body that starts partway through the file, such as a seek's
-// range, whose refetch asks for the byte after what arrived in the file, not in the body.
+// TestResumingStartsPartway covers a body that starts partway through the file, such as the
+// range a seek requests. Its refetch starts at the byte after what arrived, counted in the file
+// and not in the body.
 func TestResumingStartsPartway(t *testing.T) {
 	t.Parallel()
 
@@ -204,7 +205,7 @@ func TestResumingRefusals(t *testing.T) {
 	tests := []struct {
 		// refetch answers the refetch.
 		refetch Refetch
-		// want is the error the read carries besides the drop's.
+		// want is the error the read fails with besides the drop's.
 		want error
 		// name names the case.
 		name string
@@ -279,7 +280,7 @@ func TestResumingGivesUp(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		refetch := func(_ context.Context, at int64) (*http.Response, error) {
-			// Every connection brings one byte and drops, so the count starts again each time.
+			// Every connection brings one byte and drops, which starts the count of refetches again.
 			end := min(int(at)+1, len(file))
 			if end == len(file) {
 				return partialResponse(int(at), dropped(int(at), end, nil)), nil

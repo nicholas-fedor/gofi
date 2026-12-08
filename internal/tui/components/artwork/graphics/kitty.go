@@ -18,9 +18,10 @@ import (
 	"github.com/charmbracelet/x/ansi/kitty"
 )
 
-// ID is a kitty graphics image ID as the foreground color of its placeholders: its three low
-// bytes are the red, green and blue channels, which the terminal reads back as the ID. Its own
-// type keeps it apart from the theme's colors, so restyling the screen leaves it alone.
+// ID is the ID of a kitty graphics image, as the foreground color of the image's placeholders.
+// Its three low bytes are the red, green and blue channels, which the terminal reads back as the
+// ID. Its own type keeps it apart from the theme's colors, so restyling the screen leaves it
+// alone.
 type ID uint32
 
 // Parts of a kitty graphics image's placeholders.
@@ -86,11 +87,11 @@ func Upload(id ID, img image.Image, cols, rows int, term Terminal) (string, erro
 }
 
 // UploadPicture returns the sequences that send a PNG file to the terminal as it is, as a kitty
-// graphics image under an ID with a virtual placement over cols by rows cells. Nothing is decoded
-// or drawn for it. It reports false for a file that has to be drawn first, which is any but an
-// opaque PNG image of exactly the placement's size in pixels. The terminal would fit an image of
-// another size into the cells in its own way, and would show the cells through an image that is
-// not opaque.
+// graphics image under an ID with a virtual placement over cols by rows cells. The picture is
+// neither decoded nor drawn. It reports false for a file that has to be drawn first, which is any
+// but an opaque PNG image of exactly the placement's size in pixels. The terminal would fit an
+// image of another size into the cells in its own way, and would show the cells through an image
+// that is not opaque.
 //
 // Parameters:
 //   - id: the image's ID.
@@ -116,8 +117,8 @@ func UploadPicture(id ID, file []byte, size image.Point, cols, rows int, term Te
 	for start := 0; start < len(payload); start += kitty.MaxChunkSize {
 		end := min(start+kitty.MaxChunkSize, len(payload))
 
-		// The first chunk carries the image's options, and each later one repeats only that the
-		// terminal answers a failure alone.
+		// The first chunk has the image's options. Each later one repeats only the option that
+		// limits the terminal's answers to failures.
 		keys := []string{"q=1"}
 		if start == 0 {
 			keys = opts.Options()
@@ -187,7 +188,7 @@ func Placeholder(row, col int) string {
 // Returns:
 //   - kitty.Options: the options.
 func placed(id ID, cols, rows int) kitty.Options {
-	// The options are set one by one, leaving the rest zero, since the struct keeps a
+	// The options are set one by one and the rest are left zero, since the struct keeps a
 	// deprecated field a literal would have to name.
 	var opts kitty.Options
 

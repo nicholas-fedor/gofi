@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestStallGuard covers a stream that sends, then goes quiet:
+// TestStallGuard covers a stream that sends, then stops sending:
 //   - reads that get bytes in time pass them on.
 //   - a read that waits past the idle limit closes the body and fails with errStalled.
 //   - every read after it fails the same way.
@@ -79,8 +79,8 @@ func TestStallGuardEnd(t *testing.T) {
 	})
 }
 
-// TestResumingStalled covers a track whose connection goes quiet: after the idle limit it counts
-// as dropped, and the rest of the file comes by a refetch.
+// TestResumingStalled covers a track whose connection stops sending. After the idle limit it
+// counts as dropped, and the rest of the file comes by a refetch.
 func TestResumingStalled(t *testing.T) {
 	t.Parallel()
 

@@ -26,7 +26,7 @@ type pathReader struct {
 	at int
 }
 
-// tracer collects the contours path data draws.
+// tracer collects the contours that the path data draws.
 type tracer struct {
 	// contours are the contours closed so far.
 	contours [][]point
@@ -150,7 +150,7 @@ func (t *tracer) close() {
 	t.contour, t.pen = nil, t.start
 }
 
-// line draws a line to a point.
+// line extends the contour straight to a point.
 //
 // Parameters:
 //   - to: the point.

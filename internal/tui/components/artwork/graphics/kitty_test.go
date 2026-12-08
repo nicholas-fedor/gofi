@@ -84,8 +84,8 @@ func parseCommand(t *testing.T, cmd string) chunk {
 	return chunk{opts: opts, payload: payload}
 }
 
-// picture returns an opaque picture of the given size whose pixels change too much to compress
-// well, so its PNG takes several chunks.
+// picture returns an opaque picture whose pixels change too much to compress well, which makes
+// its PNG take several chunks.
 //
 // Parameters:
 //   - width: its width in pixels.
@@ -106,7 +106,7 @@ func picture(width, height int) *image.RGBA {
 }
 
 // assertUpload checks an upload's commands:
-//   - the first names the image, its placement over cols by rows cells and the PNG format.
+//   - the first gives the image's ID, its placement over cols by rows cells and the PNG format.
 //   - every command but the last says more follow.
 //   - the payloads join into the picture.
 //
@@ -242,7 +242,8 @@ func TestUploadPicture(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestDelete covers deleting an image and its data quietly, and passing the delete through tmux.
+// TestDelete covers deleting an image and its data without an answer from the terminal, and
+// passing the delete through tmux.
 func TestDelete(t *testing.T) {
 	t.Parallel()
 
@@ -252,7 +253,7 @@ func TestDelete(t *testing.T) {
 }
 
 // TestPlaceholder covers a placeholder cell. It is one cell wide as both the canvas and the
-// renderer measure it. It names its row and then its column.
+// renderer measure it. It encodes its row and then its column.
 func TestPlaceholder(t *testing.T) {
 	t.Parallel()
 
@@ -268,7 +269,7 @@ func TestPlaceholder(t *testing.T) {
 }
 
 // TestIDColor covers an ID's color: its three low bytes as red, green and blue, opaque. An SGR
-// sequence carries them as they are.
+// sequence has them as they are.
 func TestIDColor(t *testing.T) {
 	t.Parallel()
 

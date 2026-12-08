@@ -3,7 +3,7 @@
 
 // Package sixel paints the sixel images a frame places, once the frame is on the screen.
 //
-// The screen's renderer knows nothing of sixel images, so the painter draws them over the cells
-// the frame reserves for them. It reads each picture's tag as an [Image] and paints those that
-// hold one.
+// The screen's renderer does not handle sixel images, and the painter draws them instead, over
+// the cells the frame reserves for them. It reads each picture's tag as an [Image] and paints
+// those that hold one.
 package sixel

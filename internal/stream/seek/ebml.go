@@ -21,7 +21,7 @@ const (
 	// maxVint is the longest variable-length integer, and the longest unsigned integer gofi
 	// reads.
 	maxVint = 8
-	// vintBits is how many bits of each byte of a variable-length integer hold its value.
+	// vintBits is how many bits of its value a variable-length integer has for each of its bytes.
 	vintBits = 7
 	// byteBits is the bits in a byte.
 	byteBits = 8

@@ -54,7 +54,7 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// newArt returns the covers of a TUI that knows nothing of its terminal yet, under the auto
+// newArt returns the covers of a TUI before anything of its terminal is known, under the auto
 // mode. They log nothing.
 //
 // Parameters:

@@ -58,7 +58,7 @@ func kittyArt(t *testing.T, covers CoverLoader) *Artwork {
 // TestImagePoolWide covers 24-bit IDs:
 //   - each ID is new and never one in use.
 //   - the IDs start again from the first after a run.
-//   - freed or dropped IDs leave the pool, and only the dropped ones are deleted.
+//   - freed or dropped IDs leave the pool, and the deletes cover the dropped ones alone.
 //   - no ID is handed out once every ID of the run is in use.
 func TestImagePoolWide(t *testing.T) {
 	t.Parallel()

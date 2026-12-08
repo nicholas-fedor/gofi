@@ -1,11 +1,11 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package seek opens a remote audio file partway through by fetching byte ranges of it, for
-// seeking in a song a media server streams forward only, or in a YouTube video's audio. It reads
-// the file's header and works out the byte where the offset lies. It fetches the file from there
-// and puts a header in front, so a decoder reads the range as a file of its own. [Find] works out
-// the plan alone, for a source that fetches the file its own way. The strategy depends on the
+// Package seek opens a remote audio file at an offset by fetching byte ranges of it, for seeking
+// in a song a media server streams forward only, or in a YouTube video's audio. It reads the
+// file's header and works out the byte where the offset lies. It fetches the file from there and
+// puts a header in front, which lets a decoder read the range as a file of its own. [Find] works
+// out the plan alone, for a source that fetches the file its own way. The strategy depends on the
 // codec:
 //
 //   - WAV is exact. The offset becomes a byte from the frame size, and the header in front is

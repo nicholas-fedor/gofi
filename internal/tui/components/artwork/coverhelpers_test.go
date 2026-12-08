@@ -47,8 +47,8 @@ func everyCover(albums []catalog.Album) *coverstest.Loader {
 
 // albumCover returns the 32-pixel cover of the nth album of a listing.
 //
-// Its left half is a color of the album's own and its right half is clear. So a tile of it shows
-// which album it is and the panel it is drawn over.
+// Its left half is a color of the album's own and its right half is clear. A tile of it then
+// shows which album it is and the panel it is drawn over.
 //
 // Parameters:
 //   - n: the album's place in the listing.
@@ -72,8 +72,8 @@ func albumCover(n int) *image.RGBA {
 
 // coverRig builds the TUI over one source, with covers loaded through loader.
 //
-// The TUI draws the covers in the named mode and paints in the named theme over a dark appearance.
-// It is called inside a synctest bubble.
+// The TUI draws the covers in the mode and paints in the theme that the caller picks, over a dark
+// appearance. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -97,11 +97,11 @@ func coverRig(t *testing.T, loader artwork.CoverLoader, mode, themeName string, 
 	})
 }
 
-// artModel builds the TUI over one source at a window size, with every page the first frame asks
-// for landed.
+// artModel builds the TUI over one source at a window size, with every page the first frame
+// requests loaded.
 //
-// It loads covers through loader and draws them in half blocks, in the named theme. It knows no
-// color depth until the test sends one. It is called inside a synctest bubble.
+// It loads covers through the loader and draws them in half blocks, in the caller's theme. It
+// knows no color depth until the test sends one. It is called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -123,7 +123,8 @@ func artModel(t *testing.T, width, height int, loader artwork.CoverLoader, theme
 	return r
 }
 
-// truecolor sends the TUI a truecolor terminal's color profile and lands the covers it asks for.
+// truecolor sends the TUI a truecolor terminal's color profile and completes the cover loads it
+// starts.
 //
 // Parameters:
 //   - t: the test.

@@ -11,13 +11,13 @@ import (
 
 // webmIndex is what the start of a WebM file says about where to start it partway through. It
 // holds the header up to the first Cluster. It holds the cue points from the file's Cues, which
-// name the Clusters a decoder can start at.
+// give the Clusters a decoder can start at.
 type webmIndex struct {
 	// cues are the cue points, in time order.
 	cues []cuePoint
 	// segment is where the Segment's data starts, which every position counts from.
 	segment int
-	// cluster is where the first Cluster starts, so the bytes before it are the header.
+	// cluster is where the first Cluster starts. The bytes before it are the header.
 	cluster int
 	// cuesAt is where the SeekHead says the Cues start, counted from segment, or -1.
 	cuesAt int
@@ -93,7 +93,7 @@ func parseWebM(head []byte) (webmIndex, bool) {
 }
 
 // header returns the bytes before the first Cluster, with the Segment's size marked unknown,
-// since a stream started partway through holds fewer bytes than the size says.
+// since a stream started partway through has fewer bytes than the size says.
 //
 // Parameters:
 //   - head: the file's first bytes.
@@ -280,7 +280,7 @@ func seekPosition(data []byte, want int) int {
 			case idSeekPosition:
 				pos = readUint(value)
 			default:
-				// A Seek holds nothing else gofi reads.
+				// gofi reads nothing else of a Seek.
 			}
 		}
 

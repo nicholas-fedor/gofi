@@ -16,7 +16,7 @@ import (
 
 // Start is what a TUI reads of the settings and the sources as it starts.
 type Start struct {
-	// UI are the ui settings.
+	// UI are the "ui" settings.
 	UI *settings.Interface
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
@@ -29,7 +29,7 @@ type Start struct {
 	Quits bool
 }
 
-// ReadStart reads what the TUI starts with: the ui settings, the themes the user imported, what q
+// ReadStart reads what the TUI starts with: the "ui" settings, the themes the user imported, what q
 // does, the sources with the music folders' place in search, and whether the first run shows.
 //
 // An imported theme that does not load, a ui.q and a search.local that cannot be read are logged.

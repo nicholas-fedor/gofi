@@ -56,7 +56,8 @@ const (
 // placeholderTerminals are the names, in lower case, that start the versions of the terminals
 // known to draw kitty graphics Unicode placeholders. Others take kitty graphics, such as
 // Konsole, WezTerm and VS Code. They draw an upload at the cursor and measure placeholders as
-// wide characters, which breaks the frame. So auto never sends them kitty graphics.
+// wide characters, which breaks the frame. The auto mode never sends them kitty graphics for that
+// reason.
 var placeholderTerminals = []string{"kitty", "ghostty"}
 
 // TerminalOf reads where gofi runs from its environment.

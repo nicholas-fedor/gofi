@@ -10,7 +10,7 @@ import (
 )
 
 // TestReadElement covers reading an element's ID and size: a one-byte and a four-byte ID, a
-// size of each length, an unknown size, and bytes that hold no whole element.
+// size of each length, an unknown size, and bytes that an element cannot be read from.
 func TestReadElement(t *testing.T) {
 	t.Parallel()
 

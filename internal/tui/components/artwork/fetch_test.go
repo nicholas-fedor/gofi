@@ -242,7 +242,7 @@ func TestArtworkLand(t *testing.T) {
 }
 
 // TestArtworkKittyLoad covers loading a kitty graphics tile:
-//   - its key carries the terminal's cell size, or a default one before the terminal gives it.
+//   - its key has the terminal's cell size, or a default one before the terminal gives it.
 //   - the load takes an image ID and comes back as a raw message, which prints as the image's
 //     upload. The tile is in flight until the program has written it, and drawn once it has.
 //   - an image written for an older generation is deleted from the terminal.
@@ -321,7 +321,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 
 // TestLoadCoverPicture covers the cover of a kitty graphics tile that the art cache keeps as the
 // tile's own picture. The cache's PNG file is sent as it is, and no pixels are loaded. A file of
-// another size has its pixels loaded and drawn. So does every tile drawn from the whole cover.
+// another size and every tile drawn from the whole cover have their pixels loaded and drawn.
 func TestLoadCoverPicture(t *testing.T) {
 	t.Parallel()
 
@@ -373,7 +373,7 @@ func TestLoadCoverPicture(t *testing.T) {
 //   - each cover loads from its album's source, once while it loads and not again once drawn.
 //   - an album without a cover does not load again either.
 //   - a source that fetches no covers never loads.
-//   - covers without a loader ask for nothing.
+//   - covers without a loader load nothing.
 func TestFetch(t *testing.T) {
 	t.Parallel()
 
@@ -440,7 +440,7 @@ func TestFetchCancelsLeftTiles(t *testing.T) {
 
 // TestFetchAhead covers a tile the frame does not show yet, such as a card a scroll would bring
 // into view. Its cover waits while the cover of a tile the frame shows loads, and loads once
-// that one has landed. A tile near the view that is drawn already stays marked as used.
+// that one has been delivered. A tile near the view that is drawn already stays marked as used.
 func TestFetchAhead(t *testing.T) {
 	t.Parallel()
 
@@ -473,10 +473,10 @@ func TestFetchAhead(t *testing.T) {
 	assert.Equal(t, a.memo.clock, a.memo.entries[near].used, "a drawn tile near the view is still marked as used")
 }
 
-// TestFetchSized covers the size each tile's cover is loaded at. A tile that asks for a sized
-// cover on a terminal that draws pictures loads it at the tile's longer side in pixels, here 16
-// cells of 10 pixels. A tile that does not ask loads the whole cover. So does every tile of
-// cells, whose colors are averaged from the whole cover.
+// TestFetchSized covers the size each tile's cover is loaded at. A tile marked as sized on a
+// terminal that draws pictures loads its cover at the tile's longer side in pixels, here 16 cells
+// of 10 pixels. A tile without the mark loads the whole cover, as does every tile of cells, whose
+// colors are averaged from the whole cover.
 func TestFetchSized(t *testing.T) {
 	t.Parallel()
 
@@ -535,8 +535,8 @@ func TestFetchRetriesFailedCover(t *testing.T) {
 	assert.Equal(t, 1, a.memo.count(), "and draws")
 }
 
-// TestFetchNewTheme covers a theme that changes while a cover loads: the load of the old theme
-// is dropped when it lands, and the cover loads again over the new theme's panel.
+// TestFetchNewTheme covers a theme that changes while a cover loads. The load of the old theme is
+// dropped when its tile is delivered, and the cover loads again over the new theme's panel.
 func TestFetchNewTheme(t *testing.T) {
 	t.Parallel()
 

@@ -11,7 +11,7 @@ import (
 )
 
 // ProbeID is the image ID of the kitty graphics query the probe sends. The query stores no
-// image, so the ID only tells its answer apart from the answers to gofi's uploads.
+// image. The ID serves only to tell its answer apart from the answers to gofi's uploads.
 const ProbeID = 0x676f6669
 
 // Parts of the probe.
@@ -22,12 +22,12 @@ const (
 	tmuxOpen = "\x1bPtmux;"
 	// tmuxClose ends a sequence tmux passes through.
 	tmuxClose = "\x1b\\"
-	// escape is the byte tmux wants doubled inside a passthrough.
+	// escape is the byte that must be doubled inside a tmux passthrough.
 	escape = "\x1b"
 )
 
-// Probe returns the sequences that ask the terminal how it draws pictures. They ask whether it
-// takes kitty graphics, its name and version, its cell size in pixels and its primary device
+// Probe returns the sequences that query the terminal for how it draws pictures. They query whether
+// it takes kitty graphics, its name and version, its cell size in pixels and its primary device
 // attributes. The answer to the attributes comes last and ends the probe. Inside tmux, tmux
 // answers the cell size and its own attributes. The rest passes through to the terminal tmux
 // runs in, so the attributes that terminal answers end the probe.

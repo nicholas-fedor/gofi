@@ -32,14 +32,14 @@ const (
 const (
 	// viewBox is the side of the square the outlines are drawn in.
 	viewBox = 24
-	// inner is the side of the part of the box the shape fills, leaving a margin around it, as
+	// inner is the side of the part of the box the icon fills. The rest is a margin around it, as
 	// the boards draw a 20 by 20 pixel icon in a box of 24 by 24.
 	inner = 20
-	// halves splits the room left around the shape between its two sides.
+	// halves splits the room left around the icon between its two sides.
 	halves = 2
 )
 
-// outlines are the Material Design outlines of the shapes, as SVG path data in a 24 by 24 box.
+// outlines are the Material Design outlines of the icons, as SVG path data in a 24 by 24 box.
 var outlines = map[Shape]string{
 	Shuffle: "M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 " +
 		"20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z",
@@ -50,18 +50,19 @@ var outlines = map[Shape]string{
 		"9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z",
 }
 
-// Draw paints a shape in ink on bg, in the middle of a picture of width by height pixels. The
-// shape is as large as fits with a margin around it.
+// Draw paints an icon in one color on another, in the middle of a picture of width by height
+// pixels. The icon is as large as fits with a margin around it.
 //
 // Parameters:
 //   - shape: the icon.
 //   - width: the picture's width in pixels.
 //   - height: the picture's height in pixels.
-//   - ink: the shape's color.
+//   - ink: the icon's color.
 //   - bg: the color around it.
 //
 // Returns:
-//   - *[image.RGBA]: the picture, or a picture of bg alone for a shape with no outline.
+//   - *[image.RGBA]: the picture, or a picture of the background color alone for an icon with no
+//     outline.
 func Draw(shape Shape, width, height int, ink, bg color.Color) *image.RGBA {
 	picture := image.NewRGBA(image.Rect(0, 0, width, height))
 	draw.Draw(picture, picture.Bounds(), image.NewUniform(bg), image.Point{}, draw.Src)

@@ -24,19 +24,19 @@ const (
 	// firstWindow is how much after the tag is searched for the first frame. Encoders put it
 	// right after the tag, but some leave a little junk before it.
 	firstWindow = 8 << 10
-	// syncWindow is how much of a range is searched for its first frame, many frames' worth.
+	// syncWindow is how much of a range is searched for its first frame, which is many frames long.
 	syncWindow = 16 << 10
 	// bitsPerByte turns a bitrate into bytes per second.
 	bitsPerByte = 8
 )
 
-// mp3 plans an MP3 splice. The range starts early enough for the decoder to refill its bit
-// reservoir and filterbanks before the offset, as many frames before it as the first frame's
-// header says. The Xing table of contents, or the first frame's bitrate when the file has none,
-// gives the byte for that time. The range starts at the first frame header there that the next
-// header confirms. The plan's start is one frame earlier still, so the caller drops at least
-// those frames, whose first frames decode to silence. The track's length stays what the
-// source's metadata says, since a frame count is only an estimate for many files.
+// mp3 plans an MP3 splice. The range starts before the offset by as many frames as the first
+// frame's header says, which the decoder needs to refill its bit reservoir and filterbanks. The
+// Xing table of contents, or the first frame's bitrate when the file has none, gives the byte for
+// that time. The range starts at the first frame header there that the next header confirms.
+// Since the plan's start is one frame earlier still, the caller drops at least those frames,
+// whose first frames decode to silence. The plan gives no length for the track, since a frame
+// count is only an estimate for many files. The length remains what the source's metadata says.
 //
 // Parameters:
 //   - ctx: bounds the fetches of the header.

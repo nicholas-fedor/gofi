@@ -49,9 +49,9 @@ func TestDrawTile(t *testing.T) {
 	assert.Equal(t, under, cv.StyleAt(0, 0), "a nil tile draws nothing")
 }
 
-// TestDrawPlaceholders covers a kitty graphics tile. Each cell draws its placeholder naming its
-// row and column. The placeholders are in the image's ink over the background the cell had. The
-// tile is cut to the area.
+// TestDrawPlaceholders covers a kitty graphics tile. Each cell draws the placeholder for its row
+// and column. The placeholders are in the image's ink over the background the cell had. The tile
+// is cut to the area.
 func TestDrawPlaceholders(t *testing.T) {
 	t.Parallel()
 

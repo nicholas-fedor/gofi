@@ -10,12 +10,12 @@ import (
 )
 
 // mp4Index is what the start of a fragmented MP4 file says about where to start it partway
-// through. YouTube's M4A audio is such a file. The index holds the header up to the end of the
-// moov box and the fragments the sidx box lists.
+// through. YouTube's M4A audio is such a file. The index records where the header ends, which is
+// the end of the moov box, and the fragments the sidx box lists.
 type mp4Index struct {
 	// frags are the fragments' start times and bytes, in order.
 	frags []cuePoint
-	// header is where the moov box ends, so the bytes before it are the header.
+	// header is where the moov box ends. The bytes before it are the header.
 	header int
 }
 
@@ -154,7 +154,7 @@ func readSidx(body []byte, end int) []cuePoint {
 
 		at, ok := audio.FrameTime(int64(ticks), head.scale)
 		if !ok {
-			// This fragment and every later one start past the longest time a Duration holds.
+			// This fragment and every later one start past the longest time a Duration can represent.
 			break
 		}
 

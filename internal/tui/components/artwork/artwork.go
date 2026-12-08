@@ -25,7 +25,7 @@ import (
 // CoverLoader loads album covers, as the art cache does: from its disk, or else from the
 // album's source.
 type CoverLoader interface {
-	// Load returns an album's cover for a picture of a given size.
+	// Load returns an album's cover for the picture it is drawn in.
 	//
 	// Parameters:
 	//   - ctx: bounds the wait.
@@ -63,7 +63,7 @@ type CoverLoader interface {
 //   - the generation of the loads.
 //
 // A theme or color depth that changes starts a new generation. It cancels the loads of the one
-// before it. It drops the tiles those loads draw when they land, because those tiles show colors
+// before it. It drops the tiles those loads deliver afterwards, because those tiles show colors
 // the screen has left.
 //
 // An Artwork holds no lock, so only the update loop may use it. Loads run outside the loop and
@@ -85,7 +85,7 @@ type Artwork struct {
 	memo *tileMemo
 	// images hands out the IDs of the kitty graphics images the tiles upload.
 	images *imagePool
-	// pending holds the loads of the current generation that have not landed, by tile.
+	// pending maps each tile to the load of the current generation that has yet to deliver it.
 	pending map[tileKey]loading
 	// waits holds when each album whose cover failed to load for another reason than having
 	// none may be tried again.
@@ -96,7 +96,7 @@ type Artwork struct {
 	sixel sixel.Painter
 	// icons are the pictures of the player's shuffle, repeat and favorite icons.
 	icons ControlIcons
-	// uploading says what the control icon pictures on their way to the terminal are drawn for.
+	// uploading says what the control icon pictures being written to the terminal are drawn for.
 	// It is the zero value while none are.
 	uploading controlIconsFor
 	// gfx is how the terminal draws covers.
@@ -221,7 +221,7 @@ func (a *Artwork) Playing(st *playback.State, size TileSize, bg color.Color) *Ti
 	return a.Cover(key, ref, size, bg)
 }
 
-// Reattach forgets the terminal the covers drew on, as when the TUI of gofi serve opens on
+// Reattach forgets the terminal the covers were drawn on, as when the TUI of gofi serve opens on
 // another terminal. The loads in flight stop. The tiles drawn so far and the images uploaded go.
 // The probe of what the terminal draws starts again. The covers load again for the new terminal,
 // under the same ui.cover_art mode. A nil Artwork has nothing to forget.
@@ -306,8 +306,8 @@ func (a *Artwork) UsesCellSize() bool {
 	return a != nil && a.gfx.protocol != graphics.Blocks && a.gfx.protocol != 0
 }
 
-// bump starts a new generation: it cancels the loads in flight, whose tiles are dropped when
-// they land.
+// bump starts a new generation. It cancels the loads in flight, whose tiles are dropped when
+// they are delivered.
 func (a *Artwork) bump() {
 	a.cancel()
 
@@ -355,7 +355,7 @@ func (a *Artwork) follow(th *theme.Theme) {
 
 // key returns the key of a tile the current generation can draw. The tile needs an album with a
 // ref and a color depth of 256 colors or more. It needs a panel of a fixed color behind it, and
-// the protocol it draws with must be known. A theme that draws on the terminal's own background,
+// the protocol it draws with must be known. A theme that uses the terminal's own background,
 // such as the Terminal theme, keeps the placeholder. A kitty graphics or sixel tile is drawn for
 // the terminal's cell size.
 //

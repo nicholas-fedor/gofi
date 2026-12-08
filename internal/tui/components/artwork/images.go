@@ -37,7 +37,7 @@ const (
 	// wideFloor is the lowest first 24-bit ID, above every 8-bit one.
 	wideFloor = 1 << 20
 	// wideSpan is how far above the lowest first 24-bit ID, 0x100000, the first 24-bit ID may
-	// start, so the IDs after it stay in 24 bits.
+	// start. That bound keeps the IDs after it within 24 bits.
 	wideSpan = 0xE00000
 	// wideRun is how many 24-bit IDs the pool tries before it starts again from its first.
 	wideRun = 1 << 16
@@ -48,8 +48,8 @@ const (
 	narrowLast = 255
 )
 
-// The cell size a kitty graphics image assumes when the terminal gave none, that of a common
-// monospace font at its usual size.
+// The cell size assumed for a kitty graphics or sixel image when the terminal gave none, that of
+// a common monospace font at its usual size.
 const (
 	// defaultCellWidth is the cell's width in pixels.
 	defaultCellWidth = 10
@@ -57,12 +57,13 @@ const (
 	defaultCellHeight = 20
 )
 
-// defaultCell is the cell size a kitty graphics image assumes when the terminal gave none.
+// defaultCell is the cell size assumed for a kitty graphics or sixel image when the terminal gave
+// none.
 var defaultCell = graphics.Size{Width: defaultCellWidth, Height: defaultCellHeight}
 
-// newImagePool returns a pool whose 24-bit IDs start at a random place. So they do not meet
-// those of another program that shows kitty graphics in the same terminal, as in another tmux
-// pane.
+// newImagePool returns a pool whose 24-bit IDs start at a random place, which keeps them apart
+// from those of another program that shows kitty graphics in the same terminal, as in another
+// tmux pane.
 //
 // Returns:
 //   - *imagePool: the pool, with no IDs in use.
@@ -128,7 +129,7 @@ func (p *imagePool) free(id graphics.ID) {
 	delete(p.live, id)
 }
 
-// step moves next to the following 24-bit ID. It starts again from the first after 65,536 IDs.
+// step advances the pool to its next 24-bit ID. It starts again from the first after 65,536 IDs.
 func (p *imagePool) step() {
 	p.next++
 	if p.next >= p.first+wideRun {
@@ -189,7 +190,7 @@ func (p *imagePool) takeWide() graphics.ID {
 	return 0
 }
 
-// Farewell returns the sequences that delete every kitty graphics image gofi uploaded or is
+// Farewell returns the sequences that delete each kitty graphics image that gofi uploaded or is
 // loading, for the terminal to free their data as gofi quits.
 //
 // Returns:
@@ -221,8 +222,8 @@ func (a *Artwork) release() tea.Cmd {
 
 // loadCover loads a tile's cover and draws it into the tile. A tile that shows a kitty graphics
 // image sends the PNG file the art cache keeps of its cover as it is, when that file is the
-// tile's own picture. Nothing is decoded or drawn for such a tile. Any other cover is loaded as
-// pixels and drawn.
+// tile's own picture. The cover of such a tile is sent without being decoded or drawn. Any other
+// cover is loaded as pixels and drawn.
 //
 // Parameters:
 //   - ctx: bounds the load.

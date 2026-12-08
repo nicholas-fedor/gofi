@@ -16,7 +16,7 @@ import (
 
 // TestParseWebMCuesFirst covers a WebM file laid out as YouTube's:
 //   - its Cues come before its Clusters.
-//   - each cue point names the start of a Cluster.
+//   - each cue point is at the start of a Cluster.
 //   - the times rise from 0.
 //   - the header ends at the first Cluster, with the Segment's size marked unknown.
 func TestParseWebMCuesFirst(t *testing.T) {
@@ -51,8 +51,8 @@ func TestParseWebMCuesFirst(t *testing.T) {
 // TestParseWebMScale covers the TimestampScale of RFC 9559, section 5.1.2.9, which counts the
 // nanoseconds in one tick and may not be 0. A cue point lies 5 ticks in. An empty scale reads as
 // its default of a millisecond, as RFC 8794, section 6.1, has an empty element read. A scale of 0,
-// one too large for an int, and one whose cue time overflows a [time.Duration] leave no cue points,
-// so the file opens from its start as one without Cues does.
+// one too large for an int, and one whose cue time overflows a [time.Duration] leave no cue points.
+// The file then opens from its start as one without Cues does.
 func TestParseWebMScale(t *testing.T) {
 	t.Parallel()
 
@@ -99,8 +99,8 @@ func TestParseWebMRefuses(t *testing.T) {
 	assert.False(t, ok, "no Cluster in the head")
 }
 
-// webmWithScale builds the start of a WebM file whose Info holds a TimestampScale and whose Cues
-// hold one cue point, 5 ticks in, at a Cluster 50 bytes into the Segment's data.
+// webmWithScale builds the start of a WebM file whose Info has a TimestampScale and whose Cues
+// have one cue point, 5 ticks in, at a Cluster 50 bytes into the Segment's data.
 //
 // Parameters:
 //   - scale: the TimestampScale's data.

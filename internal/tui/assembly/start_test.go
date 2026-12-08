@@ -90,7 +90,7 @@ func started(t *testing.T, opts *Options) (*Start, *Parts) {
 }
 
 // TestNewThemes covers the themes the user imported joining the built-in ones, and one that does
-// not load left out with a warning. The themes directory sits in the XDG config directory
+// not load left out with a warning. The themes directory is in the XDG config directory
 // TestMain sets, which the other tests share, so its files have names of their own.
 func TestNewThemes(t *testing.T) {
 	t.Parallel()
@@ -122,8 +122,8 @@ func TestNewThemes(t *testing.T) {
 
 // TestNewSources covers the sources the TUI lists: the local files first, then the servers by
 // name. The first run shows only while gofi has no server. Each TUI lists the sources as they are
-// when it starts, as each attach of gofi serve starts one from the same options. So a server added
-// since the first TUI shows, and one removed is gone.
+// when it starts, as each attach of gofi serve starts one from the same options. A later TUI then
+// shows a server added since the first one started, and leaves out a server removed since.
 func TestNewSources(t *testing.T) {
 	t.Parallel()
 

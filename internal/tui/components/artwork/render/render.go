@@ -62,7 +62,7 @@ const (
 // Render draws an image into a grid of cells, two pixels to a cell vertically. The grid is cols
 // pixels wide and 2*rows pixels tall. The image is cropped about its center to the grid's shape,
 // so it is never stretched. Each pixel of the grid takes the area-weighted average of the
-// image's pixels it covers. Transparent pixels show bg.
+// image's pixels it covers. Transparent pixels show the color behind the image.
 //
 // Parameters:
 //   - img: the image. An [*image.RGBA], as the art cache gives, is read in place. Any other
@@ -74,7 +74,7 @@ const (
 //
 // Returns:
 //   - [][]Cell: the grid, row by row, or nil when cols or rows is below 1. An image with no
-//     pixels fills the grid with bg.
+//     pixels fills the grid with the color behind it.
 func Render(img image.Image, cols, rows int, profile Profile, bg color.Color) [][]Cell {
 	if cols < 1 || rows < 1 {
 		return nil
@@ -171,8 +171,8 @@ func backdrop(bg color.Color) rgba {
 	return rgba{float64(r >> channelShift), float64(g >> channelShift), float64(b >> channelShift), math.MaxUint8}
 }
 
-// fit returns the largest part of bounds, about its center, with the shape of a picture of
-// width by height pixels.
+// fit returns the largest part of an image's bounds, about their center, with the aspect ratio of
+// a picture of width by height pixels.
 //
 // Parameters:
 //   - bounds: the image's bounds.

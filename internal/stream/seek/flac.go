@@ -75,8 +75,8 @@ const (
 )
 
 // flac plans a FLAC splice. The SEEKTABLE gives the last frame at or before the offset, and the
-// STREAMINFO block goes in front, so a decoder reads the range as a stream of its own. The plan
-// starts at that frame, and the caller drops the samples up to the offset.
+// STREAMINFO block goes in front, which lets a decoder read the range as a stream of its own. The
+// plan starts at that frame, and the caller drops the samples up to the offset.
 //
 // Parameters:
 //   - ctx: bounds the fetches of the header.

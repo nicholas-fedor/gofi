@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 )
 
-// probeArt returns covers that log to logged, under the given ui.cover_art mode.
+// probeArt returns covers that log to a builder, under a ui.cover_art mode.
 //
 // Parameters:
 //   - t: the test.
@@ -61,7 +61,7 @@ func sentProbe(t *testing.T, cmd tea.Cmd) string {
 	return text
 }
 
-// answer hands the covers the answers a terminal gives the probe.
+// answer delivers a terminal's replies to the probe to the covers.
 //
 // Parameters:
 //   - t: the test.

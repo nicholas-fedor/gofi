@@ -16,7 +16,7 @@ import (
 // MP3 file with an ID3v2 tag and a Xing table of contents, one whose Xing header declares 2^32-1
 // frames, one without either, a WAV file, and the WebM and fragmented MP4 fixtures. Whatever the
 // bytes, Find does not panic and keeps to its budget of header fetches. A plan it returns names
-// its codec and starts at a byte the file holds, past the header it puts in front. Its times are
+// its codec and starts at a byte inside the file, past the header it puts in front. Its times are
 // not negative, and it starts no later than the offset asked for.
 func FuzzFind(f *testing.F) {
 	toc := make([]byte, mp3TOCSize)

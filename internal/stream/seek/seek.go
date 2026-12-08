@@ -121,8 +121,8 @@ func OpenAt(
 }
 
 // Find works out where to open a remote file partway through, at offset or at the nearest point
-// before it that the file allows. The format its header names decides where. WAV, FLAC and MP3
-// open as the package describes. WebM and fragmented MP4 open at the last Cluster or fragment
+// before it that the file allows. Where depends on the format read from its header. WAV, FLAC and
+// MP3 open as the package describes. WebM and fragmented MP4 open at the last Cluster or fragment
 // their index names at or before offset. A WebM or MP4 file whose index names no point before
 // offset opens from its start.
 //

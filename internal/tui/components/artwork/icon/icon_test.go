@@ -13,25 +13,25 @@ import (
 
 // The colors the tests draw with.
 var (
-	// testInk is the shape's color.
+	// testInk is the icon's color.
 	testInk = color.RGBA{R: 0xe0, G: 0x6c, B: 0x75, A: 0xff}
 	// testBg is the color around it.
 	testBg = color.RGBA{R: 0x1e, G: 0x1e, B: 0x2e, A: 0xff}
 )
 
-// testSide is the side of the square pictures the tests draw, in pixels. Its shape fills 200
+// testSide is the side of the square pictures the tests draw, in pixels. The icon fills 200
 // pixels of it from pixel 20, so one unit of an outline is 200/24 pixels.
 const testSide = 240
 
-// TestDraw covers each shape landing where its outline puts it:
+// TestDraw covers each icon drawn where its outline puts it:
 //   - the repeat loop's bar is ink, and its middle is not.
 //   - repeat one's 1 fills that middle.
 //   - the shuffle arrows cross in the middle.
-//   - the margin around every shape stays the background.
+//   - the margin around each icon stays the background.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
-	// tests lists a shape with points of its outline, in outline units, and whether each is ink.
+	// tests lists an icon with points of its outline, in outline units, and whether each is ink.
 	tests := []struct {
 		name  string
 		shape Shape
@@ -67,7 +67,7 @@ func TestDraw(t *testing.T) {
 }
 
 // TestDrawWide covers a picture wider than it is high, two cells of a terminal side by side. The
-// shape takes the height and sits in the middle. The sides stay the background.
+// icon takes the height and is drawn in the middle. The sides stay the background.
 func TestDrawWide(t *testing.T) {
 	t.Parallel()
 
@@ -81,7 +81,7 @@ func TestDrawWide(t *testing.T) {
 	assert.Equal(t, testInk, picture.RGBAAt(testSide/2+20+int(10*200/24), 20+int(6*200/24)))
 }
 
-// TestDrawNothing covers a shape with no outline and a picture with no pixels, which draw the
+// TestDrawNothing covers an icon with no outline and a picture with no pixels, which draw the
 // background alone.
 func TestDrawNothing(t *testing.T) {
 	t.Parallel()

@@ -39,7 +39,7 @@ type probeWaitMsg struct{}
 // a few milliseconds, inside tmux too.
 const probeWait = time.Second
 
-// newCoverGraphics returns the cover graphics of a TUI that knows nothing of its terminal yet,
+// newCoverGraphics returns the cover graphics of a TUI before anything of its terminal is known,
 // under the auto mode.
 //
 // Returns:
