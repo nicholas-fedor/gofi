@@ -40,7 +40,7 @@ const (
 	CatalogPlayed = "2026-10-10T12:00:00Z"
 	// catalogPage is the most albums the catalog sends in one call, as real servers do.
 	catalogPage = 500
-	// catalogArtSize is the only cover size the catalog serves, the one gofi asks for.
+	// catalogArtSize is the only cover size the catalog serves, which is the size gofi requests.
 	catalogArtSize = 600
 	// albumsPerArtist is how many numbered albums each artist has.
 	albumsPerArtist = 2
@@ -50,7 +50,7 @@ const (
 	artistsPerGroup = 2
 	// codeBadParameter is the Subsonic error code for a missing or bad parameter.
 	codeBadParameter = 10
-	// replyError names the response that holds a failure.
+	// replyError is the response field for a failure.
 	replyError = "error"
 	// fieldAlbum is the response field that holds albums.
 	fieldAlbum = "album"
@@ -182,7 +182,7 @@ func (c Catalog) coverArt(resp http.ResponseWriter, query url.Values) {
 // everySong answers search3 with the query that matches everything. As an OpenSubsonic server,
 // it answers with one page of every song by songOffset and songCount, in album order and at
 // most 500 at a time. As any other server, it answers with no songs, as plain Subsonic servers
-// may. It refuses a call that asks for artists or albums too.
+// may. It refuses a call that requests artists or albums too.
 //
 // Parameters:
 //   - resp: the response.
@@ -215,7 +215,7 @@ func (c Catalog) everySong(resp http.ResponseWriter, query url.Values) {
 	WriteReply(resp, "searchResult3", map[string]any{"song": page})
 }
 
-// matches finds what a search asks for among the numbered albums.
+// matches finds a search's results among the numbered albums.
 //
 // Parameters:
 //   - text: the query in lower case.
@@ -260,7 +260,7 @@ func (c Catalog) matches(text string, counts map[string]int) catalogResult {
 //
 // Returns:
 //   - int: the number.
-//   - bool: whether the ID names a numbered album the server holds.
+//   - bool: whether the ID is that of a numbered album on the server.
 func (c Catalog) number(id string) (int, bool) {
 	digits, ok := strings.CutPrefix(id, albumIDPrefix)
 	number, err := strconv.Atoi(digits)
@@ -347,7 +347,8 @@ func (c Catalog) search(resp http.ResponseWriter, query url.Values) {
 	WriteReply(resp, "searchResult3", c.matches(strings.ToLower(query.Get("query")), counts))
 }
 
-// WriteReply writes a Subsonic response holding one result, or the error when name is error.
+// WriteReply writes a Subsonic response with one result, or with the error when the result's name
+// is "error".
 // A result that cannot be encoded gets a server error instead.
 //
 // Parameters:

@@ -22,7 +22,8 @@ type Track struct {
 	Streams []string
 	// ID is the track's number, which its URN ends with.
 	ID int
-	// Artwork reports whether the track has its own artwork, rather than its uploader's avatar.
+	// Artwork reports whether the track has artwork of its own. A track without it has only its
+	// uploader's avatar.
 	Artwork bool
 }
 

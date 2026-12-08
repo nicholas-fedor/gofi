@@ -14,12 +14,12 @@ import (
 
 // Transcodes from a time offset.
 const (
-	// transcodeFormat is the format a stream call asks for to transcode from a time offset.
+	// transcodeFormat is the format a stream call sets to get a transcode from a time offset.
 	transcodeFormat = "mp3"
 )
 
 // ServeFLAC makes every song a FLAC file without a seek table, which a seek cannot open by byte
-// ranges. A seek then asks for a transcode from its time offset. Call it before gofi asks for a
+// ranges. A seek then requests a transcode from its time offset. Call it before gofi requests a
 // song.
 func (s *Fake) ServeFLAC() {
 	s.mu.Lock()
@@ -39,7 +39,7 @@ func (s *Fake) Transcodes() []int {
 	return slices.Clone(s.transcodes)
 }
 
-// songFile returns what a stream call for one song sends. A call that asks for MP3 from a time
+// songFile returns what a stream call for one song sends. A call that requests MP3 from a time
 // offset gets silent MP3 frames from there to the song's end, as a server that starts
 // transcodes partway through sends them. Any other call gets the song's file, FLAC or WAV.
 //

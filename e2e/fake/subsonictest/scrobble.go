@@ -17,7 +17,8 @@ type Scrobble struct {
 	At time.Time
 	// ID is the song ID.
 	ID string
-	// Submission reports whether the call counts a play, rather than saying the song plays now.
+	// Submission reports whether the call counts a play. A call that does not count one reports
+	// the song as playing now.
 	Submission bool
 }
 

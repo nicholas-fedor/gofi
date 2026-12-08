@@ -100,7 +100,7 @@ func (f *Fake) cdnURL() string {
 	return "https://" + cdnHost
 }
 
-// direct reports whether the fake names its servers' own addresses.
+// direct reports whether the fake's links have its servers' own addresses.
 //
 // Returns:
 //   - bool: whether [Options.Direct] is set.
@@ -145,8 +145,8 @@ func (r *router) RoundTrip(req *http.Request) (*http.Response, error) {
 		return nil, err //nolint:wrapcheck // A RoundTripper hands the error on, and http.Client wraps it.
 	}
 
-	// The response answers the request to SoundCloud's host, so the addresses a playlist
-	// names relative to it stay on that host.
+	// The response is recorded as the answer to the request for SoundCloud's host. An address
+	// that a playlist gives relative to it is then resolved against that host.
 	resp.Request = req
 
 	return resp, nil

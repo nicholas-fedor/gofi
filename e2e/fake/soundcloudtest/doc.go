@@ -5,9 +5,9 @@
 //   - the sign-in, with PKCE codes and refresh tokens that work once each.
 //   - the API, with cursor paging, search, the account's likes, playlists and reposts, and the
 //     streams of a small catalog.
-//   - the CDN the stream links redirect to. It serves the audio in the shapes SoundCloud's
-//     transcodings take and refuses any request that carries the account's token.
+//   - the CDN the stream links redirect to. It serves the audio in the formats of SoundCloud's
+//     transcodings and refuses any request that has the account's token.
 //
-// Package soundcloud's tests, the source commands' tests and the end-to-end tests sign in to it
-// and play from it.
+// The tests of the SoundCloud driver, the tests of the source commands and the end-to-end tests
+// sign in to it and play from it.
 package soundcloudtest

@@ -22,7 +22,7 @@ import (
 //   - itemType: the item type of the listing.
 //   - sort: the sort asked for, or "" for none.
 //   - start: how many items come before the page.
-//   - size: the most items the page holds.
+//   - size: the most items the page lists.
 //
 // Returns:
 //   - string: the path and query.
@@ -83,8 +83,8 @@ func TestServeListing(t *testing.T) {
 	}
 }
 
-// TestServeListingTracks covers what a listed track carries: its file, and its own album,
-// artist and year, which a page spanning albums cannot hoist.
+// TestServeListingTracks covers a listed track's file and its own album, artist and year, which
+// a page spanning albums cannot hoist.
 func TestServeListingTracks(t *testing.T) {
 	t.Parallel()
 
@@ -115,7 +115,7 @@ func TestServeListingTracks(t *testing.T) {
 	}
 }
 
-// albumKeys returns the rating keys of music library 3's albums with the given numbers.
+// albumKeys returns the rating keys of albums of music library 3, by their numbers.
 //
 // Parameters:
 //   - numbers: the albums' numbers, in order.
@@ -132,11 +132,11 @@ func albumKeys(numbers ...int) []string {
 	return keys
 }
 
-// TestServeListingAlbumSorts covers albums listing in each album sort gofi asks for. Titles
-// compare as bytes, so Album 3-10 lists before Album 3-2. With eleven artists, Artist 3-10
-// lists before Artist 3-2. Every album shares a year, so the year sort falls back on titles.
-// Play counts cycle through 0, 1 and 2, and ties keep the newest first. A random listing holds
-// every album once.
+// TestServeListingAlbumSorts covers albums listing in each of the album sorts that gofi
+// requests. Titles compare as bytes, so Album 3-10 lists before Album 3-2. With eleven artists,
+// Artist 3-10 lists before Artist 3-2. Every album has the same year, and the year sort then
+// orders them by title. Play counts cycle through 0, 1 and 2, and ties keep the newest first. A
+// random listing has every album once.
 func TestServeListingAlbumSorts(t *testing.T) {
 	t.Parallel()
 
@@ -219,7 +219,7 @@ func TestServeListingArtistAndTrackSorts(t *testing.T) {
 }
 
 // TestServeListingRefusals covers the listings the fake refuses: no sort, a sort other than the
-// ones gofi asks for, no page, and an item type it does not list.
+// ones gofi requests, no page, and an item type it does not list.
 func TestServeListingRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -253,7 +253,7 @@ func TestServeListingRefusals(t *testing.T) {
 }
 
 // TestPaging covers reading a listing's page. It also covers refusing a page that is missing or
-// not a number, or that starts before the first item or holds none.
+// not a number, or that starts before the first item or has no items.
 func TestPaging(t *testing.T) {
 	t.Parallel()
 

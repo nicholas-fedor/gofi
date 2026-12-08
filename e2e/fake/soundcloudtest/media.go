@@ -56,7 +56,7 @@ func (f *Fake) CDNCalls() []string {
 	return append([]string(nil), f.cdnCalls...)
 }
 
-// Leaks returns how many CDN requests carried an Authorization header, which none may.
+// Leaks returns how many CDN requests had an Authorization header, which none may have.
 //
 // Returns:
 //   - int: the count.
@@ -121,7 +121,7 @@ func (f *Fake) streamLink(resp http.ResponseWriter, req *http.Request) {
 	http.Redirect(resp, req, signed, http.StatusFound)
 }
 
-// cdnHandler serves the media and the artwork, and refuses any request that carries an
+// cdnHandler serves the media and the artwork, and refuses any request that has an
 // Authorization header, which counts as a leak.
 //
 // Returns:

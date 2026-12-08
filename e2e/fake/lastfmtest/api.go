@@ -16,7 +16,7 @@ import (
 	"strings"
 )
 
-// Error codes the fake answers with.
+// Error codes the fake returns.
 const (
 	// codeInvalidParameters means a required parameter is missing.
 	codeInvalidParameters = 6
@@ -109,8 +109,8 @@ func (f *Fake) scrobble(resp http.ResponseWriter, form url.Values) {
 	reply(resp, `{"scrobbles":{"scrobble":`+body+`,"@attr":{"accepted":0,"ignored":0}}}`)
 }
 
-// serve answers one call: a signed form post to the API root with the API key. Its query is
-// empty, so no credential travels in the URL.
+// serve answers one call, which must be a signed form post to the API root with the API key. Its
+// query must be empty, which keeps every credential out of the URL.
 //
 // Parameters:
 //   - resp: the response.

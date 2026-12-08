@@ -17,8 +17,8 @@ import (
 
 // Fake is a fake Jellyfin server that serves fixture albums to [Fake.User], who signs in
 // with [Fake.Password] or through Quick Connect with [Fake.Code]. It accepts only the
-// token it handed out last. It holds each Quick Connect sign-in until [Fake.Approve], as a
-// person approving the code in Jellyfin would.
+// token it handed out last. A Quick Connect sign-in waits for [Fake.Approve], as a real one
+// waits for a person to approve the code in Jellyfin.
 type Fake struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -32,7 +32,7 @@ type Fake struct {
 	Secret string
 	// token is the token the server accepts, or "" for none.
 	token string
-	// albums are the albums the server holds, newest first.
+	// albums are the server's albums, newest first.
 	albums []fixture.Album
 	// issued counts the tokens handed out.
 	issued int
@@ -131,7 +131,7 @@ func (f *Fake) URL() string {
 	return f.server.URL
 }
 
-// authorized reports whether a request carries the token the server accepts.
+// authorized reports whether a request has the token the server accepts.
 //
 // Parameters:
 //   - req: the request.
@@ -220,8 +220,8 @@ func (f *Fake) issue() map[string]any {
 	return map[string]any{"User": map[string]any{"Id": jellyfinUserID, "Name": f.User}, "AccessToken": f.token}
 }
 
-// items answers a page of the user's albums, in the order the server holds them, whatever the
-// order asked for. It lists no other kind of item.
+// items answers a page of the user's albums in the server's own order, whatever order the
+// request sets. It lists no other kind of item.
 //
 // Parameters:
 //   - resp: the response.

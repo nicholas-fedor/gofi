@@ -15,7 +15,7 @@ import (
 // library is the server's music to browse and search: artists, their albums, and the albums'
 // tracks, each track with a file. It never changes once made.
 type library struct {
-	// items holds every artist, album and track by rating key.
+	// items maps a rating key to its artist, album or track.
 	items map[string]*entry
 	// artists lists each music library's artists by the library's key, in the order they were
 	// made.
@@ -133,7 +133,7 @@ const (
 	trackDigit = "3"
 )
 
-// newLibrary makes the library, with the given number of albums in each music library.
+// newLibrary makes the library and fills each music library with its count of albums.
 //
 // Parameters:
 //   - sizes: each music library's album count by its key.
@@ -302,9 +302,9 @@ func (l *library) serveChildren(resp http.ResponseWriter, req *http.Request, key
 	writeListing(resp, &body)
 }
 
-// serveItems answers the items with the given rating keys and leaves out the ones the library
-// does not have. It answers 404 when the library has none of them. Like a real server, it lists
-// the streams of each track's file, which listings leave out.
+// serveItems answers the items whose rating keys the request lists, and leaves out the ones the
+// library does not have. It answers 404 when the library has none of them. Like a real server, it
+// lists the streams of each track's file, which listings leave out.
 //
 // Parameters:
 //   - resp: the response.

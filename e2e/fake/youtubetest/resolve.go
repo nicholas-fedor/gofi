@@ -21,7 +21,8 @@ import (
 //   - size: the file's size, or 0 when unknown.
 //
 // Returns:
-//   - string: the output, whose URL names a media host and carries sig={{n}}, the run's number.
+//   - string: the output, whose URL is on a media host and has "sig={{n}}", where the fake puts
+//     the run's number.
 func ResolveOutput(tb testing.TB, ext string, size int) string {
 	tb.Helper()
 
@@ -56,7 +57,7 @@ func FreshOutput(tb testing.TB, size int, from time.Time) string {
 //   - size: the file's size, or 0 when unknown.
 //
 // Returns:
-//   - map[string]any: the format, whose URL names a media host and carries sig={{n}}.
+//   - map[string]any: the format, whose URL is on a media host and has "sig={{n}}".
 func ResolvedFormat(ext string, size int) map[string]any {
 	format := map[string]any{
 		"format_id": "251", "url": "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig={{n}}",

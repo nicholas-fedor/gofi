@@ -18,7 +18,7 @@ import (
 type Fake struct {
 	// server is the HTTP server.
 	server *httptest.Server
-	// sections holds each music library's album count by key.
+	// sections maps each music library's key to its album count.
 	sections map[string]int
 	// library holds the artists, albums and tracks to browse and search. Only Move changes it,
 	// under mu.
@@ -62,7 +62,7 @@ const (
 	ServerName = "Den"
 	// LinkCode is the short code of a sign-in the user approves at plex.tv/link.
 	LinkCode = "K7Q4"
-	// LinkExpiresIn is how many seconds a short code stays valid.
+	// LinkExpiresIn is how many seconds a short code is valid.
 	LinkExpiresIn = 900
 	// ContentChanged is what each music library says of when its content last changed, until
 	// Change raises it.
@@ -85,15 +85,15 @@ const (
 // albums it holds, newest first. An artist has two albums and an album has two tracks, each
 // track with a file. A rating key is the library's key, then a digit for the type, then the
 // item's number in its library. The digit is 1 for an artist, 2 for an album or 3 for a track.
-// So album 0 of library 3 is 320, by artist 310, with tracks 330 and 331. Titles follow the
-// same numbers: Artist 3-0, Album 3-0, and Track 3-0-1 and 3-0-2. A search matches titles in
-// any case and finds tracks without their files, as servers may. So callers fetch those by
-// rating key.
+// Album 0 of library 3 is 320, by artist 310, with tracks 330 and 331. Titles follow the same
+// numbers: Artist 3-0, Album 3-0, and Track 3-0-1 and 3-0-2. A search matches titles in any
+// case. It finds tracks without their files, as servers may. Callers fetch those tracks by
+// rating key to get the files.
 //
-// Each music library lists its artists by title and its albums in any of the album sorts gofi
-// asks for. It lists its tracks by artist, album and track number. A listing comes one page at
-// a time with the listing's total. Each listing accepts only the sorts gofi asks for and
-// refuses a page of none. Artists and tracks list in the order they were made. That is title
+// Each music library lists its artists by title and its albums in any of the album sorts that
+// gofi requests. It lists its tracks by artist, album and track number. A listing comes one page
+// at a time with the listing's total. Each listing accepts only the sorts that gofi requests and
+// refuses a page of no items. Artists and tracks list in the order they were made. That is title
 // order while a library has at most ten artists, so Artist 3-10 lists after Artist 3-9. Albums
 // sorted by title or artist compare the bytes of their names, so Album 3-10 lists before
 // Album 3-2. An album's play count is its number modulo 3. Every album of library 3 is from 1998
@@ -352,8 +352,8 @@ func (f *Fake) serveServer(resp http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// reply writes a response body. A failed write means the client went away, which the client
-// side of the test reports.
+// reply writes a response body. A failed write means the client closed the connection, which the
+// client side of the test reports.
 //
 // Parameters:
 //   - resp: the response.

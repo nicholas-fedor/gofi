@@ -35,7 +35,7 @@ func get(t *testing.T, fake *Fake, path string) (int, []map[string]any) {
 
 	var body []map[string]any
 
-	// An answer that is not a list stays nil.
+	// The body is left nil when the answer is not a list.
 	_ = json.NewDecoder(resp.Body).Decode(&body)
 
 	return resp.StatusCode, body

@@ -23,7 +23,7 @@ type catalogResult struct {
 	Song []Song `json:"song"`
 }
 
-// The search3 parameters that say how many results of each kind a call wants.
+// The search3 parameters that set how many results of each kind a call gets.
 const (
 	// countArtists is the parameter of the artists.
 	countArtists = "artistCount"
@@ -39,7 +39,7 @@ var searchCounts = []string{countArtists, countAlbums, countSongs}
 // CatalogDiscography returns the albums of a fake server, the newest first. Their dates, names,
 // artists, years and play counts each give a different order. Massive Attack (ar1) has three
 // albums, which getArtist returns by ID. Demo has no artist and no year. Navidrome would leave
-// homogenic and Blue Lines out of the most played list, since they were never played.
+// "homogenic" and "Blue Lines" out of the most played list, since they were never played.
 //
 // Returns:
 //   - []Album: the albums.
@@ -64,8 +64,8 @@ func CatalogDiscography() []Album {
 	}
 }
 
-// CatalogAlbumID returns the ID of the album with the given number, which its songs name as
-// their album.
+// CatalogAlbumID returns the ID of a numbered album, which each of its songs gives as its
+// album.
 //
 // Parameters:
 //   - number: the album's number.
@@ -76,7 +76,7 @@ func CatalogAlbumID(number int) string {
 	return albumIDPrefix + strconv.Itoa(number)
 }
 
-// CatalogSongs returns the songs of the album with the given number, in track order.
+// CatalogSongs returns the songs of a numbered album, in track order.
 //
 // Parameters:
 //   - number: the album's number.
@@ -105,8 +105,9 @@ func CatalogSongs(number int) []Song {
 	return songs
 }
 
-// CatalogCover returns the bytes a fake server sends as the cover of the album with id: the start
-// of a PNG file and the ID, so each album's cover differs. The servers never decode it.
+// CatalogCover returns the bytes a fake server sends as an album's cover. They are the start of a
+// PNG file followed by the album's ID, which makes each album's cover differ. The servers never
+// decode it.
 //
 // Parameters:
 //   - id: the album's ID.
@@ -152,7 +153,7 @@ func (c Catalog) albumList(resp http.ResponseWriter, query url.Values) {
 	WriteReply(resp, "albumList2", map[string]any{fieldAlbum: page})
 }
 
-// all returns every album the server holds, the newest first.
+// all returns every album on the server, the newest first.
 //
 // Returns:
 //   - []Album: the albums, in a new slice.
@@ -260,7 +261,7 @@ func (c Catalog) sortedList(query url.Values) ([]Album, bool) {
 	return albums, true
 }
 
-// catalogAlbum returns the album with the given number.
+// catalogAlbum returns one numbered album.
 //
 // Parameters:
 //   - number: the album's number, 0 for the newest.
@@ -288,7 +289,7 @@ func catalogAlbum(number int) Album {
 //
 // Returns:
 //   - []Album: the list.
-//   - bool: whether the request names both years.
+//   - bool: whether the request gives both years.
 func yearList(albums []Album, query url.Values) ([]Album, bool) {
 	from, fromErr := strconv.Atoi(query.Get("fromYear"))
 	to, toErr := strconv.Atoi(query.Get("toYear"))

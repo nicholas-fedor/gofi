@@ -19,8 +19,8 @@ import (
 )
 
 // Station is a fake internet radio station, such as SomaFM, that streams silent MP3 audio until
-// the listener hangs up. It says what it is in its ICY headers, and what is on air in ICY
-// metadata to a listener that asks for it.
+// the listener hangs up. It says what it is in its ICY headers. It sends what is on air as ICY
+// metadata to a listener that requests the metadata.
 type Station struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -56,8 +56,8 @@ type drop struct {
 }
 
 // pacer writes to a listener no faster than the station's bitrate after a first burst, as an
-// Icecast server does. The listener then holds only a few seconds of audio. It fails once limit
-// bytes are out, when limit is set.
+// Icecast server does. The listener then has only a few seconds of audio buffered. When a limit
+// is set, the pacer fails once it has written that many bytes.
 type pacer struct {
 	// ctx ends the waits.
 	ctx context.Context //nolint:containedctx // The pacer lives for one listener's request.
@@ -71,7 +71,7 @@ type pacer struct {
 	limit int
 }
 
-// The fake station's stream: silent MPEG-1 Layer III frames at 128 kbps and 44.1 kHz in mono,
+// The fake station streams silent MPEG-1 Layer III frames at 128 kbps and 44.1 kHz in mono,
 // with the metadata interval Icecast servers use.
 const (
 	// stationKbps is the frames' bitrate.
@@ -128,11 +128,11 @@ func (s *Station) Connections() int {
 	return s.conns
 }
 
-// DropOnce makes the station drop its next listener mid-frame after a given length of audio, as
-// a station whose connection drops does. Then the station refuses a given number of listeners
-// with 503 Service Unavailable and takes listeners again. From then on the station sends at its
-// bitrate after a burst of a second, as a real station does. A listener then notices the drop
-// within seconds.
+// DropOnce makes the station drop its next listener mid-frame after a length of audio the caller
+// sets, as a station whose connection drops does. Then the station refuses the next listeners
+// with 503 Service Unavailable, as many as the caller sets, and takes listeners again. From then
+// on the station sends at its bitrate after a burst of a second, as a real station does. A
+// listener then notices the drop within seconds.
 //
 // Parameters:
 //   - after: how much audio the dropped listener hears.
@@ -309,9 +309,9 @@ func play(ctx context.Context, listener io.Writer, metaint int, title string) {
 	}
 }
 
-// icyMetadata returns the ICY metadata block that names what is on air: its length in 16-byte
-// units, then the StreamTitle field padded with zeros to that length. A title longer than one
-// length byte counts is cut.
+// icyMetadata returns the ICY metadata block that gives what is on air. The block is its length
+// in 16-byte units, then the StreamTitle field padded with zeros to that length. A title longer
+// than one length byte counts is cut.
 //
 // Parameters:
 //   - title: what is on air.

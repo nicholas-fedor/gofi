@@ -28,8 +28,8 @@ const (
 	// PrivateTitle is the title of the first video of every playlist, which the account cannot
 	// watch.
 	PrivateTitle = "Private video"
-	// defaultPage is how many items a page holds when the request names no size, as the API's
-	// default is.
+	// defaultPage is the size of a page when the request gives none, which is also the API's
+	// default.
 	defaultPage = 5
 	// smallWidth is the width of the smallest image of a playlist or a video.
 	smallWidth = 120

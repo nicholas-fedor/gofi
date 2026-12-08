@@ -56,7 +56,7 @@ type Song struct {
 	DisplayAlbumArtist string `json:"displayAlbumArtist"`
 	// Genre is the genre, or "".
 	Genre string `json:"genre"`
-	// Suffix is the file extension, such as flac.
+	// Suffix is the file extension, such as "flac".
 	Suffix string `json:"suffix"`
 	// ContentType is the file's media type.
 	ContentType string `json:"contentType"`

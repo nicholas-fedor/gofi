@@ -24,7 +24,7 @@ type hubsBody struct {
 	Size int `json:"size"`
 }
 
-// hub is one group of search results, all of one type.
+// hub is one group of search results, which share one type.
 type hub struct {
 	// HubIdentifier names the group.
 	HubIdentifier string `json:"hubIdentifier"`

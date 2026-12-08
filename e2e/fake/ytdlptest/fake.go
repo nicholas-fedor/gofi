@@ -63,7 +63,7 @@ const filePerm = 0o600
 const (
 	// fakeEnv names the fake's configuration file.
 	fakeEnv = "GOFI_FAKE_YTDLP"
-	// fakeAsEnv names the program the fake stands in for, such as yt-dlp or deno.
+	// fakeAsEnv names the program the fake replaces, such as yt-dlp or deno.
 	fakeAsEnv = "GOFI_FAKE_AS"
 )
 

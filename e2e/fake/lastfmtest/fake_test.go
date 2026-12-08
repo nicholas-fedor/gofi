@@ -23,7 +23,7 @@ var testAccount = Account{Key: "key", Secret: "secret", User: "nick", Session: "
 //   - t: the test.
 //   - client: the client.
 //   - fake: the fake.
-//   - params: the call's parameters, without the signature or the format.
+//   - params: the call's parameters, to which post adds the signature and the format.
 //
 // Returns:
 //   - string: the body.
@@ -50,7 +50,7 @@ func post(t *testing.T, client *http.Client, fake *Fake, params url.Values) stri
 }
 
 // TestFakeAllowAll covers a fake that allows every request token, one handed out before and one
-// handed out after. A sign-in that answers every question at once then finishes.
+// handed out after. A sign-in that gets every answer at once then finishes.
 func TestFakeAllowAll(t *testing.T) {
 	t.Parallel()
 

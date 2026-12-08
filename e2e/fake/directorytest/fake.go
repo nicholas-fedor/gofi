@@ -77,7 +77,7 @@ type Request struct {
 
 // IDs of the stations [Stations] returns.
 const (
-	// GrooveSalad is the ID of Groove Salad, an ambient station from the US.
+	// GrooveSalad is the ID of Groove Salad, an ambient station from the United States.
 	GrooveSalad = "960e57c5-0601-11e8-ae97-52543be04c81"
 	// FIP is the ID of FIP, an eclectic station from France.
 	FIP = "56f6bfc1-0b2c-4c7f-a7b4-1d6b2a0c3e01"
@@ -260,7 +260,7 @@ func (f *Fake) count(id string) {
 	f.clicks[id]++
 }
 
-// next records a request and takes the failure it answers with.
+// next records a request and takes the next failure that is set, if there is one.
 //
 // Parameters:
 //   - req: the request.

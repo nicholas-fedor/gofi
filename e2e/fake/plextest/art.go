@@ -18,8 +18,8 @@ import (
 // thumbSide is the width and height in pixels of every album's thumbnail.
 const thumbSide = 2
 
-// Thumb returns the thumbnail the fake serves for an album: a small PNG in one color that
-// depends on the album's rating key, so each album's cover differs.
+// Thumb returns the thumbnail the fake serves for an album. It is a small PNG in one color that
+// depends on the album's rating key, which makes each album's cover differ.
 //
 // Parameters:
 //   - ratingKey: the album's rating key.

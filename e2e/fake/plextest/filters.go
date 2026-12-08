@@ -61,8 +61,8 @@ const (
 )
 
 var (
-	// sectionGenres lists the genres every album of each music library carries, by the library's
-	// key. Each library keys a genre with a tag ID of its own, so Trip Hop is 301 in library 3 and
+	// sectionGenres lists the genres that every album of each music library has, by the library's
+	// key. Each library keys a genre with a tag ID of its own. Trip Hop is 301 in library 3 and
 	// 401 in library 4. Library 3 has no Downtempo.
 	sectionGenres = map[string][]fakeGenre{
 		"3": {{key: "301", tag: "Trip Hop"}},
@@ -72,9 +72,9 @@ var (
 	sectionYears = map[string]int{"3": firstYear, "4": secondYear}
 )
 
-// serveFilter answers the choices of one filter of a music library's albums: the genres its
-// albums carry, by name, or the decades they come from, newest first. It answers 400 for any
-// item type but albums, and 404 for another filter.
+// serveFilter answers the choices of one filter of a music library's albums. The choices are the
+// genres of its albums, by name, or the decades they come from, newest first. It answers 400 for
+// any item type but albums, and 404 for another filter.
 //
 // Parameters:
 //   - resp: the response.
@@ -156,7 +156,7 @@ func shelved(albums []*entry, key string, query url.Values) ([]*entry, bool) {
 	return albums, true
 }
 
-// sectionTags returns the genre tags every album of a music library carries.
+// sectionTags returns the genre tags that every album of a music library has.
 //
 // Parameters:
 //   - key: the music library's key.

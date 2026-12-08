@@ -63,7 +63,7 @@ func (s *Fake) album(resp http.ResponseWriter, id string) {
 
 // albumList answers getAlbumList2 with one page of a list in the list's order. The list's total
 // goes in the header Navidrome sends it in. The lists follow Navidrome:
-//   - the newest albums, which is the order the server holds them in.
+//   - the newest albums, which is the server's own order.
 //   - by name, or by artist and name, ignoring case.
 //   - by year from fromYear to toYear.
 //   - the albums played at least once, by play count.
@@ -143,7 +143,7 @@ func (s *Fake) listOrder(query url.Values) ([]int, bool) {
 //
 // Returns:
 //   - []int: the album indexes.
-//   - bool: whether the request names both years.
+//   - bool: whether the request gives both years.
 func (s *Fake) yearOrder(order []int, query url.Values) ([]int, bool) {
 	from, fromErr := strconv.Atoi(query.Get("fromYear"))
 	to, toErr := strconv.Atoi(query.Get("toYear"))
@@ -194,12 +194,12 @@ func (s *Fake) artist(resp http.ResponseWriter, id string) {
 	}}))
 }
 
-// stream answers stream with the song's audio or the part of it a Range header asks for, as
+// stream answers stream with the song's audio, or with the part of it a Range header selects, as
 // Navidrome serves a raw file or a transcode. Each Range header is recorded.
 //
 // Parameters:
 //   - resp: the response.
-//   - req: the request, whose Range header asks for part of the file.
+//   - req: the request, whose Range header selects part of the file.
 //   - id: the song ID.
 func (s *Fake) stream(resp http.ResponseWriter, req *http.Request, id string) {
 	index, track, found := s.songIndex(id)
@@ -231,7 +231,7 @@ func (s *Fake) stream(resp http.ResponseWriter, req *http.Request, id string) {
 // Returns:
 //   - index: the album index.
 //   - track: the track's index in the album.
-//   - found: whether the ID names a song the server holds.
+//   - found: whether the ID is that of a song on the server.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (s *Fake) songIndex(id string) (index, track int, found bool) {
@@ -267,7 +267,7 @@ func (s *Fake) albumCount(artist string) int {
 	return count
 }
 
-// artistIndex returns the index of an artist's first album, which names the artist's ID.
+// artistIndex returns the index of an artist's first album, which the artist's ID is made from.
 //
 // Parameters:
 //   - artist: the artist name.
@@ -292,7 +292,7 @@ func (s *Fake) artistIndex(artist string) int {
 //
 // Returns:
 //   - int: the album index.
-//   - bool: whether the ID names an album the server holds.
+//   - bool: whether the ID is that of an album on the server.
 func (s *Fake) index(prefix, id string) (int, bool) {
 	text, found := strings.CutPrefix(id, prefix)
 	if !found {

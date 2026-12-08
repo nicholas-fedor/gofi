@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package fixture writes the audio and library files that gofi's end-to-end tests and fakes read,
-// and finds the module root the shared test data resolves from. It carries no build tag, because
+// and finds the module root the shared test data resolves from. It has no build tag, because
 // the fakes under e2e/fake use it from plain unit tests too.
 //
 // [WriteLibrary] writes albums such as [DefaultLibrary] as silent WAV files with ID3v1 tags.

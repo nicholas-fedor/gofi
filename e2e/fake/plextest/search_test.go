@@ -21,7 +21,7 @@ func TestServeSearch(t *testing.T) {
 
 	fake := New(t, 0, [2]int{2, 1})
 
-	// tests lists each query and the rating keys each group should hold, two at most.
+	// tests lists each query and the rating keys expected in each group, two at most.
 	tests := []struct {
 		// name names the case.
 		name string

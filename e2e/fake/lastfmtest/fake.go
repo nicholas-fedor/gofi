@@ -18,7 +18,7 @@ type Fake struct {
 	server *httptest.Server
 	// account holds the API account, the user and the user's session key.
 	account Account
-	// tokens holds every request token handed out, and whether the user allowed it.
+	// tokens maps each request token handed out to whether the user allowed it.
 	tokens map[string]bool
 	// playing holds the now playing reports, in order.
 	playing []Scrobble
@@ -75,7 +75,7 @@ const (
 // The API account and the user a fake Last.fm knows, distinctive so the leak checks can look
 // for them.
 const (
-	// Key is the API key, which the authorization page carries.
+	// Key is the API key, which is in the address of the authorization page.
 	Key = "e2e-lastfm-api-key-5c1d"
 	// Secret is the shared secret that signs every call.
 	Secret = "e2e-lastfm-shared-secret-9e2b"
@@ -127,8 +127,8 @@ func (f *Fake) Allow() {
 }
 
 // AllowAll allows every request token handed out so far and every one handed out later, as a
-// user who allows gofi as soon as the page opens. A sign-in that answers every question at once,
-// such as one through a command line fed from a pipe, then finishes.
+// user who allows gofi as soon as the page opens. A sign-in that gets every answer at once, such
+// as one through a command line fed from a pipe, then finishes.
 func (f *Fake) AllowAll() {
 	f.mu.Lock()
 	defer f.mu.Unlock()

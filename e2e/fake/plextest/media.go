@@ -18,7 +18,7 @@ type fakeMedia struct {
 	AudioCodec string `json:"audioCodec"`
 	// Part holds the file.
 	Part []fakePart `json:"Part"` //nolint:tagliatelle // The Plex wire format capitalizes it.
-	// Bitrate is the encoding's bitrate in kbps, which listings carry too.
+	// Bitrate is the encoding's bitrate in kbps, which listings include too.
 	Bitrate int `json:"bitrate"`
 }
 
@@ -28,7 +28,7 @@ type fakePart struct {
 	Key string `json:"key"`
 	// Container is the format.
 	Container string `json:"container"`
-	// Stream lists the file's streams, which only an item's own metadata carries.
+	// Stream lists the file's streams, which only an item's own metadata includes.
 	Stream []fakeStream `json:"Stream,omitempty"` //nolint:tagliatelle // The Plex wire format capitalizes it.
 	// Size is the file size.
 	Size int `json:"size"`
@@ -63,7 +63,7 @@ const (
 	// the whole file, as a server or network that ends a long stream does. Asked for a byte
 	// range, it sends that range. [DroppingFile] is its file.
 	DroppingPart = "/library/parts/10/1/file.flac"
-	// WAVPart is a part of an 8-bit mono WAV file at 1 kHz with 5,000 frames.
+	// WAVPart is a part of a WAV file with 5,000 frames of 8-bit mono audio at 1 kHz.
 	WAVPart = "/library/parts/8/1/file.wav"
 	// OggPart is a part of a file that starts as Ogg does, followed by 5,000 zero bytes.
 	OggPart = "/library/parts/9/1/file.ogg"
@@ -95,7 +95,7 @@ const (
 // The audio stream of every generated track is a 16-bit FLAC at 44.1 kHz and 1,011 kbps. Its
 // loudness analysis gives an album gain of -6.50 dB at a peak of 1. It gives a track gain at a
 // peak of 0.98 that is -7.10 dB for an album's first track, -8.10 dB for its second, and so on.
-// So each track's details are its own.
+// This gives each track details of its own.
 const (
 	// streamCodec is the stream's codec.
 	streamCodec = "flac"
@@ -119,8 +119,8 @@ const (
 	streamAlbumPeak = "1"
 )
 
-// fileMedia returns the encoding of a generated track, which names its codec and bitrate and
-// holds its file. It leaves out the file's streams, as listings do.
+// fileMedia returns the encoding of a generated track, with its codec, its bitrate and its file.
+// It leaves out the file's streams, as listings do.
 //
 // Parameters:
 //   - id: the track's ID.
@@ -215,7 +215,7 @@ func (f *Fake) Ranges() []string {
 
 // servePart answers a request for a file. [DroppingPart], [WAVPart] and [OggPart] serve byte
 // ranges, and record the request's Range header. The dropping part records a request only when
-// it asks for a byte range. Every other part answers with the start of a FLAC file. The caller
+// it asks for a byte range. Every other part serves the start of a FLAC file. The caller
 // holds mu.
 //
 // Parameters:
@@ -284,8 +284,8 @@ func serveDropped(resp http.ResponseWriter) {
 	}
 }
 
-// wavFile returns the file of [WAVPart]: an 8-bit mono WAV file at 1 kHz, whose frames are all
-// silence.
+// wavFile returns the file of [WAVPart], a WAV file of 8-bit mono audio at 1 kHz whose frames
+// are all silence.
 //
 // Returns:
 //   - []byte: the file.

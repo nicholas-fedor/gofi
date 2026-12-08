@@ -18,7 +18,7 @@ import (
 )
 
 // Fake is a fake Subsonic server, such as Navidrome, that serves fixture albums: their
-// album lists in every order gofi asks for, the artist index, search, streams, transcodes from a
+// album lists in every order gofi requests, the artist index, search, streams, transcodes from a
 // time offset, scrobbles, and one playlist of every song. It accepts token logins as
 // [Fake.User] with [Fake.Password], and logins with [Fake.APIKey].
 type Fake struct {
@@ -30,7 +30,7 @@ type Fake struct {
 	Password string
 	// APIKey is the OpenSubsonic API key the server accepts.
 	APIKey string
-	// albums are the albums the server holds, newest first.
+	// albums are the server's albums, newest first.
 	albums []fixture.Album
 	// ranges lists the Range headers of the stream calls that asked for part of a song.
 	ranges []string
@@ -42,7 +42,8 @@ type Fake struct {
 	// calls lists the API calls the server answered, in order: each call's method, and the list
 	// type of a getAlbumList2 call after a space.
 	calls []string
-	// mu guards flac, ranges, transcodes, scrobbles and calls.
+	// mu guards the recorded ranges, transcodes, scrobbles and calls, and whether the songs are
+	// FLAC files.
 	mu sync.Mutex
 	// flac reports whether every song is a FLAC file without a seek table, rather than a WAV
 	// file.
@@ -162,8 +163,8 @@ func (s *Fake) Close() {
 	s.server.Close()
 }
 
-// Ranges returns the Range headers of the stream calls that asked for part of a song, such as a
-// seek's.
+// Ranges returns the Range headers of the stream calls that asked for part of a song, as the
+// calls of a seek do.
 //
 // Returns:
 //   - []string: the headers, in order.
@@ -182,8 +183,8 @@ func (s *Fake) URL() string {
 	return s.server.URL
 }
 
-// authorized reports whether a request carries the token of the server's account, or its API
-// key without a user name, as OpenSubsonic asks.
+// authorized reports whether a request has the token of the server's account, or its API key
+// without a user name, as OpenSubsonic requires.
 //
 // Parameters:
 //   - query: the request's query.

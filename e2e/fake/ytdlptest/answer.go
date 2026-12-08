@@ -18,7 +18,7 @@ import (
 
 // Exit statuses of a run the fake cannot answer.
 const (
-	// exitNoRule is the status of a run no rule matches.
+	// exitNoRule is the status of a run that matches no rule.
 	exitNoRule = 2
 	// exitBroken is the status of a run the fake cannot read its setup for, or cannot record or
 	// answer.
@@ -53,7 +53,7 @@ func AnswerRun() (int, bool) {
 //
 // Parameters:
 //   - path: the setup file.
-//   - as: the program the fake stands in for.
+//   - as: the program the fake replaces.
 //   - args: the run's arguments.
 //
 // Returns:

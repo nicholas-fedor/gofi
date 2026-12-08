@@ -12,7 +12,7 @@ import (
 // The lyrics of the generated tracks. The first track of each album has a lyrics stream of LRC
 // text, whose ID is the track's rating key, and the second has none.
 const (
-	// lyricsCodec is the codec of every lyrics stream, which names its extension too.
+	// lyricsCodec is the codec of every lyrics stream, which is also its file extension.
 	lyricsCodec = "lrc"
 	// streamLyrics is the stream type of lyrics.
 	streamLyrics = 4

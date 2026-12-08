@@ -11,10 +11,10 @@ import (
 )
 
 // Fake plays SoundCloud for one app and one account: its sign-in and API on one server, and the
-// CDN its stream links redirect to on another. Through [Fake.Client], requests to SoundCloud's
-// own hosts reach those servers, so the code under test names SoundCloud's addresses. With
-// [Options.Direct], the fake names its servers' own addresses instead, for a gofi binary that
-// reaches it through GOFI_E2E_SOUNDCLOUD.
+// CDN its stream links redirect to on another. [Fake.Client] sends requests for SoundCloud's own
+// hosts to those servers, which lets the code under test use SoundCloud's addresses. With
+// [Options.Direct], the fake's links have its servers' own addresses instead, for a gofi binary
+// that connects to it through GOFI_E2E_SOUNDCLOUD.
 type Fake struct {
 	// servers are the API and CDN servers, and the transport [Fake.Client] reaches them through.
 	servers *router
@@ -34,7 +34,7 @@ type Fake struct {
 	issued int
 	// refreshes counts the renewals answered.
 	refreshes int
-	// leaks counts the CDN requests that carried an Authorization header.
+	// leaks counts the CDN requests that had an Authorization header.
 	leaks int
 	// mu guards every field but servers.
 	mu sync.Mutex
@@ -44,8 +44,8 @@ type Fake struct {
 type Options struct {
 	// User is the account's username.
 	User string
-	// PageSize is the most entries a page of a listing holds, whatever limit the request asks for.
-	// Paging then shows with few entries. 0 means the request's limit.
+	// PageSize is the most entries a page of a listing has, whatever limit the request sets. A
+	// small size makes a listing of few entries span pages. 0 means the request's limit.
 	PageSize int
 	// ExpiresIn is how many seconds an access token lasts, or 0 for an hour.
 	ExpiresIn int
@@ -114,8 +114,8 @@ func New(t *testing.T, opts *Options) *Fake {
 		transport: base.Clone(), api: httptest.NewServer(fake.apiHandler()), cdn: httptest.NewServer(fake.cdnHandler()),
 	}
 
-	// The cleanups run in reverse order, so the transport drops its idle connections after the
-	// servers close.
+	// The cleanups run in reverse order. The servers close first, and the transport then drops
+	// its idle connections.
 	t.Cleanup(fake.servers.transport.CloseIdleConnections)
 	t.Cleanup(fake.servers.api.Close)
 	t.Cleanup(fake.servers.cdn.Close)
@@ -123,7 +123,7 @@ func New(t *testing.T, opts *Options) *Fake {
 	return fake
 }
 
-// Change changes how the fake answers from now on.
+// Change edits the fake's options, which apply from the next request on.
 //
 // Parameters:
 //   - change: the change to the options.

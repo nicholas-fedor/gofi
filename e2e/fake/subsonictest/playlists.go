@@ -33,7 +33,7 @@ type subsonicPlaylistSongs struct { // betteralign:ignore // The embedded playli
 
 // The fake's one playlist.
 const (
-	// SubsonicPlaylistTitle is the name of the fake's playlist, which holds every song of the
+	// SubsonicPlaylistTitle is the name of the fake's playlist, which lists every song of the
 	// server's albums, the oldest album's first.
 	SubsonicPlaylistTitle = "Late Night"
 	// subsonicPlaylistID identifies the fake's playlist.

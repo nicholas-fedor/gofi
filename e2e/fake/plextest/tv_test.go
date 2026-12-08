@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestFakeSignIn covers plex.tv's side: a PIN that stays pending for the set number of polls,
+// TestFakeSignIn covers plex.tv's side: a PIN that is pending for the set number of polls,
 // a poll with the wrong code, the account's server list with the server's token, and a revoked
 // account token.
 func TestFakeSignIn(t *testing.T) {
@@ -48,8 +48,8 @@ func TestFakeSignIn(t *testing.T) {
 }
 
 // TestFakeLinkSignIn covers a sign-in with the short code the user enters at plex.tv/link. The
-// code says how long it stays valid and is claimed as the long one is. It stays pending until
-// the test approves it.
+// code says how long it is valid and is claimed as the long one is. It is pending until the
+// test approves it.
 func TestFakeLinkSignIn(t *testing.T) {
 	t.Parallel()
 

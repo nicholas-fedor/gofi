@@ -20,8 +20,8 @@ func TestAnswerRunOutsideTheFake(t *testing.T) {
 	assert.False(t, faking)
 }
 
-// TestRunRefuses covers a configuration the fake cannot read, which exits 3, and a run no rule
-// matches, which exits 2.
+// TestRunRefuses covers a configuration the fake cannot read, which exits 3, and a run that
+// matches no rule, which exits 2.
 func TestRunRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -32,7 +32,7 @@ func TestRunRefuses(t *testing.T) {
 }
 
 // TestCountRun covers the run counter counting from 1, counting nothing without a file, and a
-// counter that holds no number.
+// counter file whose text is not a number.
 func TestCountRun(t *testing.T) {
 	t.Parallel()
 

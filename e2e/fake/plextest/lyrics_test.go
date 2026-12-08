@@ -12,8 +12,8 @@ import (
 )
 
 // TestWithLyrics covers the lyrics stream on the first file of an album's first track, keyed by
-// the track's rating key, beside its audio stream. The encodings it was given stay as they were,
-// and a second track or a track without files gets none.
+// the track's rating key, beside its audio stream. The encodings passed in are unchanged, and a
+// second track or a track without files gets none.
 func TestWithLyrics(t *testing.T) {
 	t.Parallel()
 

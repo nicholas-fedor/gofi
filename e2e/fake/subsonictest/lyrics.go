@@ -50,10 +50,10 @@ func (c Catalog) extensions(resp http.ResponseWriter, _ url.Values) {
 	WriteReply(resp, "openSubsonicExtensions", []extension{{Name: "songLyrics", Versions: []int{1}}})
 }
 
-// lyricsByID answers getLyricsBySongId for an OpenSubsonic catalog. A song with lyrics has an
-// unsynced set followed by a synced set with an offset of [CatalogLyricsOffset], and a song without
-// lyrics has no set. It answers error 70 for any other song, and an unknown method's failure from
-// a catalog that is not OpenSubsonic.
+// lyricsByID answers getLyricsBySongId for an OpenSubsonic catalog. A song with lyrics has a set
+// that is not synced followed by a synced set with an offset of [CatalogLyricsOffset], and a song
+// without lyrics has no set. It answers error 70 for any other song, and an unknown method's
+// failure from a catalog that is not OpenSubsonic.
 //
 // Parameters:
 //   - resp: the response.
@@ -121,7 +121,7 @@ func (c Catalog) plainLyrics(resp http.ResponseWriter, query url.Values) {
 // Returns:
 //   - album: the number of the song's album.
 //   - track: the song's number on the album.
-//   - ok: whether the ID names a song of a numbered album the server holds.
+//   - ok: whether the ID is that of a song of a numbered album on the server.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (c Catalog) songNumbers(id string) (album, track int, ok bool) {

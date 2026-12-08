@@ -67,9 +67,9 @@ const (
 // Playlist returns the rating key of the audio playlist of a music library, and the server path of
 // its composite image.
 //
-// The playlist holds the library's tracks newest last, which is the reverse of the order they were
+// The playlist lists the library's tracks newest last, which is the reverse of the order they were
 // made. Each track has its file. After them comes an entry without a file, such as a track whose
-// file went missing. The playlist of a library without tracks is empty.
+// file was removed. The playlist of a library without tracks is empty.
 //
 // Parameters:
 //   - section: the music library's key, 3 or 4.
@@ -130,8 +130,8 @@ func (l *library) playlists() []fakePlaylist {
 
 // servePlaylists answers the playlist requests: a page of the audio playlists, a page of a
 // playlist's entries, and a playlist's composite. It answers 400 to a listing without a page.
-// It also answers 400 to a playlist listing that does not ask for audio playlists, so a client
-// that would list video playlists is caught. It answers 404 to anything else.
+// It also answers 400 to a playlist listing that is not limited to audio playlists, which catches
+// a client that would list video playlists. It answers 404 to anything else.
 //
 // Parameters:
 //   - resp: the response.
@@ -215,7 +215,7 @@ func servePlaylistPage(resp http.ResponseWriter, req *http.Request, lists []fake
 	reply(resp, string(raw))
 }
 
-// sortPlaylists orders the playlists by a sort media query gofi asks for.
+// sortPlaylists orders the playlists by one of the media query sorts that gofi sends.
 //
 // The sorts are by title, the most recently added first and the most recently changed first, each
 // either way. Without one the playlists keep the libraries' order.
@@ -225,7 +225,7 @@ func servePlaylistPage(resp http.ResponseWriter, req *http.Request, lists []fake
 //   - sort: the sort parameter, or "" for none.
 //
 // Returns:
-//   - bool: whether the sort is one gofi asks for.
+//   - bool: whether the sort is one that gofi sends.
 func sortPlaylists(lists []fakePlaylist, sort string) bool {
 	// by holds the field each sort compares, the larger first for the descending ones.
 	by := map[string]func(list *fakePlaylist) int64{

@@ -62,8 +62,8 @@ func (c Catalog) TrackItems(number int) []Item {
 	return tracks
 }
 
-// CatalogAlbumID returns the item ID of the album with the given number, which its tracks name
-// as their album.
+// CatalogAlbumID returns the item ID of a numbered album, which each of its tracks gives as its
+// album.
 //
 // Parameters:
 //   - number: the album's number.
@@ -74,8 +74,9 @@ func CatalogAlbumID(number int) string {
 	return albumIDPrefix + strconv.Itoa(number)
 }
 
-// CatalogCover returns the bytes a fake server sends as the cover of the album with id: the start
-// of a PNG file and the ID, so each album's cover differs. The servers never decode it.
+// CatalogCover returns the bytes a fake server sends as an album's cover. They are the start of a
+// PNG file followed by the album's ID, which makes each album's cover differ. The servers never
+// decode it.
 //
 // Parameters:
 //   - id: the album's ID.

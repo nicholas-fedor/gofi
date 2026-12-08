@@ -28,7 +28,7 @@ const (
 	// CatalogPlayed is when the user last played each track played at least once, in ISO 8601 with
 	// the seven decimal places Jellyfin sends.
 	CatalogPlayed = "2026-10-10T12:00:00.0000000Z"
-	// catalogArtSize is the only cover size the catalog serves, the one gofi asks for.
+	// catalogArtSize is the only cover size the catalog serves, which is the size gofi requests.
 	catalogArtSize = 600
 	// albumsPerArtist is how many albums each album artist has.
 	albumsPerArtist = 2
@@ -40,9 +40,9 @@ const (
 	trackIDPrefix = "t"
 	// artistIDPrefix marks an album artist's ID.
 	artistIDPrefix = "r"
-	// searchTerm is the parameter that holds a search's text.
+	// searchTerm is the parameter for a search's text.
 	searchTerm = "searchTerm"
-	// itemTypes is the parameter that names the kind of items a listing wants.
+	// itemTypes is the parameter for the kinds of item a listing returns.
 	itemTypes = "IncludeItemTypes"
 	// itemsPath is the path of the item listings.
 	itemsPath = "/Items"
@@ -133,13 +133,13 @@ func (c Catalog) Serve(resp http.ResponseWriter, req *http.Request) {
 		//nolint:errcheck // A client that hung up needs no answer.
 		_, _ = resp.Write([]byte(`{"ServerName":"den","Version":"10.10.3"}`))
 	case strings.HasSuffix(req.URL.Path, "/Images/Primary"):
-		// Images are not per user, so the request names none.
+		// Images are not per user. A request for one gives no user ID.
 		c.primaryImage(resp, req)
 	case strings.HasPrefix(req.URL.Path, "/Sessions/Playing/"):
-		// Play reports name the item in the body, and the session is the token's.
+		// A play report gives the item in its body, and the session is the token's.
 		c.playReport(resp, req)
 	case strings.HasPrefix(req.URL.Path, "/Audio/") && strings.HasSuffix(req.URL.Path, "/Lyrics"):
-		// Lyrics are the token's user's, so the request names none.
+		// Lyrics are those of the token's user. A request for them gives no user ID.
 		c.lyrics(resp, req)
 	case req.URL.Query().Get("userId") != CatalogUserID:
 		http.Error(resp, "unknown user", http.StatusBadRequest)
@@ -254,9 +254,9 @@ func (c Catalog) matches(query url.Values, items []Item) []Item {
 	return found
 }
 
-// playReport answers a progress or stop report that names a track and its position. Jellyfin
-// needs the position for a stop to count no play. It answers 400 for a report that names no
-// track or no position.
+// playReport answers a progress or stop report that gives a track and its position. Jellyfin
+// needs the position for a stop to count no play. A report without a position gets 400, and one
+// whose track the catalog lacks gets 404.
 //
 // Parameters:
 //   - resp: the response.
@@ -277,8 +277,8 @@ func (c Catalog) playReport(resp http.ResponseWriter, req *http.Request) {
 	c.known(resp, body.ItemID)
 }
 
-// primaryImage answers an album's primary image when the request asks for at most 600 pixels a
-// side, and 404 for an item the user does not have.
+// primaryImage answers an album's primary image when the request limits its width to 600 pixels.
+// It answers 404 for any other size and for an item the user does not have.
 //
 // Parameters:
 //   - resp: the response.
@@ -299,7 +299,7 @@ func (c Catalog) primaryImage(resp http.ResponseWriter, req *http.Request) {
 	_, _ = resp.Write(CatalogCover(id)) //nolint:errcheck,gosec // A test server's image, for a client that may hang up.
 }
 
-// trackAlbum returns the number of the album that holds the track with id.
+// trackAlbum returns the number of a track's album.
 //
 // Parameters:
 //   - id: the item ID.
@@ -337,7 +337,8 @@ func (c Catalog) tracks(resp http.ResponseWriter, req *http.Request) {
 
 		c.Reply(resp, query, c.TrackItems(number), 0)
 	default:
-		// Every track order gofi asks for lists the tracks in the one order the fake keeps.
+		// The fake accepts each of the track orders gofi requests. It lists the tracks in its own
+		// order for every one.
 		sortBy := "AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName"
 		asked := []string{
 			"SortName", "Album,ParentIndexNumber,IndexNumber,SortName", "DateCreated,SortName", "Runtime,SortName",
@@ -353,7 +354,7 @@ func (c Catalog) tracks(resp http.ResponseWriter, req *http.Request) {
 
 // userData answers the user's data of a numbered album's track, or 404 for any other item. The
 // track's play count is its album's number. A track played at least once was last played at
-// [CatalogPlayed], and the date of one never played is null.
+// [CatalogPlayed]. A track never played has a null date.
 //
 // Parameters:
 //   - resp: the response.

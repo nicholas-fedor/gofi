@@ -20,7 +20,7 @@ import (
 // and Limited Input devices type and one account. [Fake.Client] serves it every request in
 // memory, whatever host the request names, so the code under test names Google's own addresses.
 // It opens no socket, so it serves a test in a synctest bubble too. [Fake.URL] starts a server
-// for a process that reaches the fake by address.
+// for a process that connects to the fake by address.
 type Fake struct {
 	// server is the HTTP server, or nil before [Fake.URL] starts it.
 	server *httptest.Server
@@ -99,12 +99,12 @@ const (
 	LikedMusic = "LM"
 	// LikedVideos is the ID of the Liked Videos playlist.
 	LikedVideos = "LL"
-	// codeLife is how many seconds the fake's codes stay valid.
+	// codeLife is how many seconds each of the fake's codes is valid.
 	codeLife = 1800
 	// tokenLife is how many seconds the fake's access tokens last.
 	tokenLife = 3599
-	// pollInterval is how many seconds the fake asks a sign-in to wait between checks. It is
-	// short so the end-to-end tests' sign-ins, which wait in real time, stay short.
+	// pollInterval is the wait between checks, in seconds, that the fake sets for a sign-in. It
+	// is short because the sign-ins of the end-to-end tests wait in real time.
 	pollInterval = 1
 )
 
@@ -137,7 +137,8 @@ func (f *Fake) Calls() []string {
 	return slices.Clone(f.calls)
 }
 
-// Change changes how the fake answers from the next request on, such as to revoke the sign-in.
+// Change edits the fake's options, which apply from the next request on. Revoking the sign-in is
+// one such edit.
 //
 // Parameters:
 //   - change: changes the options.
@@ -170,7 +171,8 @@ func (f *Fake) Client() *http.Client {
 	})}
 }
 
-// DropAccess makes the API refuse the access token it accepts now, as one Google revoked early.
+// DropAccess makes the API refuse the access token it accepts now, as it refuses a token Google
+// revoked before its expiry.
 func (f *Fake) DropAccess() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -201,7 +203,7 @@ func (f *Fake) Issued() int {
 }
 
 // URL returns the address of the fake's server, which starts on the first call. A process that
-// reaches the fake by address needs it. A gofi built for the end-to-end tests is one, and it
+// connects to the fake by address needs it. A gofi built for the end-to-end tests is one, and it
 // reads the address from GOFI_E2E_GOOGLE.
 //
 // Returns:

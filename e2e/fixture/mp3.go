@@ -17,8 +17,9 @@ import (
 	"unicode/utf16"
 )
 
-// Covered library fixtures: MP3 files of silent frames after an ID3v2.3 tag that names the track
-// and holds the album's front cover. The frames are the ones the fake station streams.
+// The covered library's fixtures are MP3 files of silent frames after an ID3v2.3 tag, which has
+// the track's details and the album's front cover. The frames are the ones the fake station
+// streams.
 const (
 	// ID3Version is the major version of the ID3v2 tags, 2.3, which every tag reader takes.
 	ID3Version = 3
@@ -62,7 +63,7 @@ const (
 
 // WriteCoverLibrary writes each track as dir/Artist/Album/NN Title.mp3, which holds silent frames
 // after an ID3v2.3 tag. gofi reads the title, artist, album artist, album, year and track number
-// from the tag. The tag holds a PNG front cover of one color, as a tagger embeds one.
+// from the tag. The tag includes a PNG front cover of one color, as a tagger embeds one.
 //
 // Parameters:
 //   - dir: the library folder.

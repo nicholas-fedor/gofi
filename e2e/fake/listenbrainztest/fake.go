@@ -48,11 +48,11 @@ type Listen struct {
 	Title string
 	// Album is the release name, or "".
 	Album string
-	// Player is the media player named in the additional info.
+	// Player is the media player named in the listen's "additional_info".
 	Player string
 	// At is the listened_at time in Unix seconds, or 0 when left out.
 	At int64
-	// LengthMS is the duration_ms in the additional info, or 0 when left out.
+	// LengthMS is the duration_ms in the listen's "additional_info", or 0 when left out.
 	LengthMS int64
 }
 
@@ -84,7 +84,7 @@ type wireTrack struct {
 	AdditionalInfo wireInfo `json:"additional_info"`
 }
 
-// wireInfo is a listen's additional info.
+// wireInfo is the "additional_info" of a listen.
 type wireInfo struct {
 	//nolint:tagliatelle // The ListenBrainz wire format names it so.
 	MediaPlayer string `json:"media_player"`
@@ -153,7 +153,7 @@ func (f *Fake) URL() string {
 }
 
 // serve answers one request. It answers 401 without the token in the Authorization header or
-// with it in the URL. Otherwise it serves validate-token and submit-listens.
+// with it in the URL. Otherwise it serves "validate-token" and "submit-listens".
 //
 // Parameters:
 //   - resp: the response.

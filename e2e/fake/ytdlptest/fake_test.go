@@ -62,8 +62,8 @@ func TestFake(t *testing.T) {
 	assert.JSONEq(t, `{"id":"x"}`, yt.Input(t))
 }
 
-// TestFakeCommand covers the process factory standing in for each program by the name it is
-// asked for, so a probe tells yt-dlp and a runtime apart.
+// TestFakeCommand covers the process factory replacing each program under the name it is run by.
+// A probe of yt-dlp and a probe of a runtime then get different answers.
 func TestFakeCommand(t *testing.T) {
 	t.Parallel()
 

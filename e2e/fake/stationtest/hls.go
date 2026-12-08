@@ -17,9 +17,9 @@ import (
 )
 
 // HLS is a fake internet radio station that streams over HLS, as the BBC's stations do.
-// Its address answers with a master playlist naming one audio variant, whose live playlist gains
-// a two-second segment every two seconds and holds the latest four. Each segment is silent MP3
-// audio after an ID3 tag that names what is on air.
+// Its address serves a master playlist with one audio variant. The variant's live playlist gains
+// a two-second segment every two seconds and lists the latest four. Each segment is silent MP3
+// audio after an ID3 tag that gives what is on air.
 type HLS struct {
 	// start is when the station went on air, which numbers the segments.
 	start time.Time
@@ -90,9 +90,9 @@ func (s *HLS) Close() {
 	s.server.Close()
 }
 
-// DropOnce makes the first segment asked for after a given time fail with 503 Service
-// Unavailable, as a broken edge server's does. Then the station refuses a given number of loads
-// of the playlist and plays on.
+// DropOnce makes the first segment requested after a delay fail with 503 Service Unavailable, as
+// a broken edge server's does. Then the station refuses the next loads of the playlist, as many
+// as the caller sets, and plays on.
 //
 // Parameters:
 //   - after: how long from now the drop comes.
@@ -163,7 +163,7 @@ func (s *HLS) live(resp http.ResponseWriter, _ *http.Request) {
 	_, _ = io.WriteString(resp, playlist.String()) //nolint:errcheck // A listener that hung up needs nothing more.
 }
 
-// master serves the master playlist, which names the one MP3 variant.
+// master serves the master playlist, which lists the one MP3 variant.
 //
 // Parameters:
 //   - w: the response.
@@ -175,8 +175,8 @@ func (s *HLS) master(w http.ResponseWriter, _ *http.Request) {
 		hlsBandwidth)
 }
 
-// segment serves one segment: an ID3 tag that names what is on air, then silent MP3 frames. When
-// the drop is due, it serves a failure.
+// segment serves one segment, which is an ID3 tag that gives what is on air and then silent MP3
+// frames. When the drop is due, it serves a failure.
 //
 // Parameters:
 //   - resp: the response.
@@ -205,7 +205,7 @@ func (s *HLS) segment(resp http.ResponseWriter, _ *http.Request) {
 	_, _ = resp.Write(body) //nolint:errcheck // A listener that hung up needs nothing more.
 }
 
-// nowOnAir returns the ID3v2.3 tag a packed audio segment starts with, which names what is on
+// nowOnAir returns the ID3v2.3 tag a packed audio segment starts with, which gives what is on
 // air.
 //
 // Parameters:

@@ -59,7 +59,7 @@ func post(t *testing.T, fake *Fake, form url.Values) *http.Request {
 }
 
 // TestFakeSignIn covers the fake's sign-in:
-//   - the authorize page redirects with a code for a PKCE request and refuses others.
+//   - the authorization page redirects with a code for a PKCE request and refuses others.
 //   - the code trades once for tokens with its verifier.
 //   - a refresh token works once.
 func TestFakeSignIn(t *testing.T) {
@@ -152,7 +152,7 @@ func TestFakeSignIn(t *testing.T) {
 //   - the CDN refuses a token.
 //   - HTTP 429 answers every request when asked.
 //
-// A playlist carries its dates in the API's format.
+// A playlist has its dates in the API's format.
 func TestFakeAPI(t *testing.T) {
 	t.Parallel()
 

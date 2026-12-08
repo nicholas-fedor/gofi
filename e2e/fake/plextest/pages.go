@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// Item types and sorts of a music library's listings. Each listing accepts only the sorts gofi
-// asks for, so a client that asks for another is caught.
+// Item types and sorts of a music library's listings. Each listing accepts only the sorts that
+// gofi requests, which catches a client that requests another.
 const (
 	// artistType is the item type of artists in a library query.
 	artistType = "8"
@@ -65,8 +65,9 @@ var trackSorts = map[string]func(a, b *entry) int{
 
 // serveListing answers one page of a music library's artists, albums or tracks with the
 // listing's total. It answers 400 for another item type. Albums and tracks list in any of the
-// sorts gofi asks for, and albums and keep to one genre or one decade where the query names it. Tracks come with their
-// files and carry their own album, artist and year, because a page of them spans albums.
+// sorts that gofi requests. The albums are only those of one genre or one decade where the query
+// sets one. Tracks come with their files and have their own album, artist and year, because a
+// page of them spans albums.
 //
 // Parameters:
 //   - resp: the response.
@@ -119,8 +120,8 @@ func (l *library) serveListing(resp http.ResponseWriter, req *http.Request, key 
 	}
 }
 
-// paging reads a listing's page. Some servers read a page of none as no limit, which is slow on
-// a large library. So the fake refuses one to keep callers from relying on it.
+// paging reads a listing's page. Some servers read a page of no items as no limit, which is slow
+// on a large library. The fake refuses such a page to keep callers from relying on it.
 //
 // Parameters:
 //   - req: the request.

@@ -31,7 +31,7 @@ func keysOf(items []item) []string {
 // TestNewLibrary covers the library's shape:
 //   - Artists and tracks in the order they were made.
 //   - Albums newest first, two to an artist, with the last artist holding the odd one.
-//   - Two tracks to an album, with a file each.
+//   - An album's two tracks, with a file each.
 //   - An empty music library.
 func TestNewLibrary(t *testing.T) {
 	t.Parallel()

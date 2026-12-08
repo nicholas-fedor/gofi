@@ -21,7 +21,7 @@ import (
 
 // Fake is a fake of what gofi's YouTube source reaches: a yt-dlp on the sandbox's PATH that
 // answers the runs gofi makes from fixtures, and a media server. The server serves a WebM file
-// by byte ranges, as YouTube's media hosts do. Nothing reaches YouTube.
+// by byte ranges, as YouTube's media hosts do. gofi then sends no request to YouTube.
 type Fake struct {
 	// server serves the media.
 	server *httptest.Server
@@ -41,13 +41,13 @@ const (
 	YouTubeSecond = "e2eVideoB02"
 	// YouTubeSecondTitle is its title.
 	YouTubeSecondTitle = "Fake Highway"
-	// youtubePlaylist is the ID of the playlist the playlist search finds, which holds both
+	// youtubePlaylist is the ID of the playlist that a search for playlists finds, which has both
 	// videos.
 	youtubePlaylist = "PLe2eFakeRoadTrip0001"
 	// YouTubePlaylistTitle is its title.
 	YouTubePlaylistTitle = "Fake Road Trip"
-	// YouTubeWatchLater is the ID of the signed-in user's Watch later, which holds both videos.
-	// The listing of their playlists names it, as YouTube's Playlists page does.
+	// YouTubeWatchLater is the ID of the signed-in user's Watch later, which has both videos.
+	// The listing of their playlists includes it, as YouTube's Playlists page does.
 	YouTubeWatchLater = "WL"
 	// youtubeMedia is the fixture the media server serves, from the module root.
 	youtubeMedia = "internal/stream/seek/testdata/dash.webm"
@@ -62,8 +62,8 @@ const (
 	// ytdlpArgvFile is the file in the sandbox's home that the fake yt-dlp writes each run's
 	// arguments to.
 	ytdlpArgvFile = "yt-dlp-argv"
-	// argSeparator ends each argument of a run in the file of runs' arguments, which holds one
-	// run a line.
+	// argSeparator ends each argument of a run in the file of runs' arguments, which has one run
+	// a line.
 	argSeparator = "\x1f"
 )
 
@@ -92,8 +92,8 @@ const (
 //
 // It prints an empty listing for the lookup of a playlist's thumbnail. It finds a resolve by the
 // start of gofi's media template. Each run first appends its arguments to yt-dlp-argv in HOME,
-// one line a run with each argument ended by the byte 0x1f. It does so in a single write, so runs
-// at the same time do not mix their lines.
+// one line a run with each argument ended by the byte 0x1f. It does so in one write, which keeps
+// the lines of concurrent runs apart.
 const fakeYtdlp = `#!/bin/sh
 # A fake yt-dlp for gofi's end-to-end tests: it answers the runs gofi makes and reaches nothing.
 args="$*"
@@ -252,7 +252,7 @@ func (y *Fake) Ranges() []string {
 //   - a video's metadata.
 //   - a flat playlist search.
 //   - a flat playlist listing.
-//   - the flat listing of the signed-in user's playlists. It names the playlist and Watch later,
+//   - the flat listing of the signed-in user's playlists. It lists the playlist and Watch later,
 //     as YouTube's Playlists page does.
 //
 // Returns:
@@ -274,7 +274,8 @@ func (y *Fake) script() (string, error) {
 		},
 	}
 
-	// The media URL expires hours on as YouTube's do. So gofi keeps it for the opens after.
+	// The URL of the media expires hours from now, as YouTube's do. gofi keeps a URL that has not
+	// expired for the opens that follow.
 	expires := strconv.FormatInt(time.Now().Add(youtubeURLLife).Unix(), 10)
 
 	resolve := map[string]any{
@@ -319,7 +320,7 @@ func (y *Fake) script() (string, error) {
 	return fmt.Sprintf(fakeYtdlp, answers...), nil
 }
 
-// serve answers a media request with the bytes it asks for.
+// serve answers a media request with the bytes in its range.
 func (y *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 	if !strings.HasSuffix(req.URL.Path, "/videoplayback") {
 		resp.WriteHeader(http.StatusNotFound)
@@ -331,8 +332,8 @@ func (y *Fake) serve(resp http.ResponseWriter, req *http.Request) {
 }
 
 // playlistAnswers returns the fake's flat listings of playlists. The playlist search finds the
-// playlist. The signed-in user's playlists name the playlist and Watch later, as YouTube's
-// Playlists page does.
+// playlist. The listing of the signed-in user's playlists includes the playlist and Watch later,
+// as YouTube's Playlists page does.
 //
 // Returns:
 //   - search: the playlist search.

@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fixture"
 )
 
-// Host is a fake podcast host. Its feed lists two episodes, each a minute of silent MP3
-// audio served with byte ranges, so an episode opens where it stopped. It counts the requests
-// for part of an episode.
+// Host is a fake podcast host. Its feed lists two episodes, each a minute of silent MP3 audio.
+// It serves them with byte ranges, which lets an episode open where it stopped. It counts the
+// requests for part of an episode.
 type Host struct {
 	// server is the HTTP server.
 	server *httptest.Server
@@ -44,8 +44,8 @@ const (
 </channel></rss>`
 )
 
-// New starts a fake podcast host whose podcast is Night Sounds, by Gofi Radio. The
-// caller closes it.
+// New starts a fake podcast host whose podcast is "Night Sounds", by "Gofi Radio". The caller
+// closes it.
 //
 // Returns:
 //   - *Host: the running host.

@@ -34,7 +34,8 @@ var errNoListenPort = errors.New("no free sign-in port")
 var listenPort = sync.OnceValue(func() *atomic.Int64 {
 	var next atomic.Int64
 
-	// Each test process starts at its own point in the range, so two processes rarely meet.
+	// Each test process starts at a random point in the range, which makes two processes unlikely
+	// to try the same port.
 	next.Store(rand.Int64N(listenPorts)) //nolint:gosec // The start spreads processes and guards nothing.
 
 	return &next
@@ -43,9 +44,9 @@ var listenPort = sync.OnceValue(func() *atomic.Int64 {
 // ListenAddress returns a loopback address for a sign-in to listen on, such as 127.0.0.1:20417.
 //
 // Its port lies between 20000 and 29999. No system hands out those ports for 127.0.0.1:0, and no
-// other call in the test process returns the same one. So once the sign-in stops listening, no
-// other listener of the test run takes its port. A dial that fails then proves the sign-in stopped.
-// A port another program holds is passed over, up to 100 of them.
+// other call in the test process returns the same one. The rest of the test run leaves the port
+// unused once the sign-in stops listening. A dial that fails then proves the sign-in stopped. A
+// port another program holds is passed over, up to 100 of them.
 //
 // Parameters:
 //   - ctx: bounds each check of a port.

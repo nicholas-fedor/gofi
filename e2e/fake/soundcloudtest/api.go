@@ -21,13 +21,13 @@ const (
 	releaseYear = 2026
 	// keyURN names an entry's URN, in the API's answers and in its paths.
 	keyURN = "urn"
-	// defaultLimit is how many entries a page holds when the request names no limit.
+	// defaultLimit is how many entries a page has when the request sets no limit.
 	defaultLimit = 50
 	// apiTime is the format of the API's dates, such as 2017/04/10 14:48:03 +0000.
 	apiTime = "2006/01/02 15:04:05 -0700"
 )
 
-// Calls returns the API's requests so far, as method and path, such as GET /me/likes/tracks.
+// Calls returns the API's requests so far, as method and path, such as "GET /me/likes/tracks".
 //
 // Returns:
 //   - []string: the requests, in order.
@@ -81,7 +81,7 @@ func (f *Fake) guarded(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// me answers /me with the account.
+// me answers "/me" with the account.
 //
 // Parameters:
 //   - resp: the response.
@@ -206,8 +206,9 @@ func (f *Fake) track(resp http.ResponseWriter, req *http.Request) {
 	reply(resp, http.StatusOK, f.trackJSON(track))
 }
 
-// page answers one page of a listing with the entries after the cursor. It holds at most the page
-// size or the request's limit. It names the address of the next page while one follows.
+// page answers one page of a listing with the entries after the cursor. The page has as many
+// entries as the request's limit allows, or as [Options.PageSize] allows when that is smaller. It
+// gives the address of the next page while one follows.
 //
 // Parameters:
 //   - resp: the response.

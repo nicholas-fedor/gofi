@@ -45,8 +45,8 @@ const (
 	FLACType = "audio/flac"
 )
 
-// FLACFile returns a FLAC file of silence that plays for length, with no seek table, so a
-// server's song in it cannot be opened partway through by byte ranges.
+// FLACFile returns a silent FLAC file that plays for a set length and has no seek table. A
+// server's song in such a file cannot be opened partway through by byte ranges.
 //
 // Parameters:
 //   - length: how long the file plays.

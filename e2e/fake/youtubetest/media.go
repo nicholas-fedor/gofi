@@ -113,8 +113,9 @@ func (m *Media) Refuse(sig string, status int) {
 	m.refused[sig] = status
 }
 
-// RefuseAfter answers the first n requests and refuses the rest with status, as YouTube now and
-// then refuses a range of a URL it has just served.
+// RefuseAfter makes the server answer its first requests, as many as the caller sets, and refuse
+// the rest with one status. YouTube now and then refuses a range of a URL it served moments
+// before.
 //
 // Parameters:
 //   - n: how many requests to answer.

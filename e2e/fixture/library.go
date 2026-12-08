@@ -23,7 +23,7 @@ type Album struct {
 	// Year is the release year.
 	Year int
 	// Plays is how many times a fake music server says the album was played, which orders its
-	// most played list. Local files keep no play counts, so the library ignores it.
+	// most played list. Local files keep no play counts, and the library ignores the field.
 	Plays int
 }
 
@@ -145,7 +145,7 @@ func RemoteLibrary() []Album {
 
 // WriteLibrary writes each track as dir/Artist/Album/NN Title.wav: silence with an ID3v1 tag
 // that gofi reads the title, artist, album, year and track number from. Each album is dated an
-// hour before the one ahead of it, so gofi lists recently added albums in the given order.
+// hour before the one ahead of it, so gofi lists recently added albums in the order passed in.
 //
 // Parameters:
 //   - dir: the library folder.
@@ -183,8 +183,8 @@ func WriteLibrary(dir string, albums []Album) error {
 	return nil
 }
 
-// frameCount returns how many frames play for length at rate. Fixtures last minutes, so the
-// product stays well inside an int64.
+// frameCount returns how many frames play for a length of time at a frame rate. Fixtures last
+// minutes, which keeps the product far below the limit of an int64.
 //
 // Parameters:
 //   - length: how long the frames play.

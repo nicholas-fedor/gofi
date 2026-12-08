@@ -54,8 +54,8 @@ func TestServePlaylists(t *testing.T) {
 	assert.Equal(t, string(Thumb("93")), get(t, fake, "/playlists/93/composite/1700000000"))
 }
 
-// TestServePlaylistsSorted covers the playlist listing in each order of the sort media query gofi
-// asks for, and in the libraries' order without one.
+// TestServePlaylistsSorted covers the playlist listing in each of the media query sorts that gofi
+// sends, and in the libraries' order without one.
 //
 // The later library's playlist was added later, and the earlier one's changed later.
 func TestServePlaylistsSorted(t *testing.T) {
@@ -94,8 +94,8 @@ func TestServePlaylistsSorted(t *testing.T) {
 }
 
 // TestServePlaylistsRefusals covers the playlist requests the fake refuses:
-//   - A listing without a page, one that does not ask for audio playlists, or one in a sort gofi
-//     does not ask for.
+//   - A listing without a page, one that is not limited to audio playlists, or one in a sort
+//     that gofi does not send.
 //   - Entries without a page.
 //   - A playlist the server does not have.
 //   - An image request that rules out images.

@@ -23,20 +23,20 @@ type Request struct {
 	Token string
 }
 
-// Recorder is a transport that records every request and answers it in memory. So tests can
-// list addresses anywhere, public ones included. They can check which of them saw a token. Every
+// Recorder is a transport that records every request and answers it in memory. This lets tests
+// list addresses anywhere, public ones included, and check which of them received a token. Every
 // host answers /identity as the server with [Machine], except the hosts it was made with, which
 // fail to connect.
 type Recorder struct {
 	// down lists the hosts that fail to connect.
 	down map[string]bool
-	// requests holds every request, in the order they arrived.
+	// requests lists every request, in the order they arrived.
 	requests []Request
 	// mu guards requests.
 	mu sync.Mutex
 }
 
-// errRefused stands in for a connection that fails.
+// errRefused is the error of a connection that fails.
 var errRefused = errors.New("connection refused")
 
 // NewRecorder returns a recording transport whose down hosts fail to connect.
@@ -55,7 +55,7 @@ func NewRecorder(down ...string) *Recorder {
 	return &Recorder{down: hosts, requests: nil, mu: sync.Mutex{}}
 }
 
-// AssertNoPlainPublicToken fails the test for any request that carried a token over plain http
+// AssertNoPlainPublicToken fails the test for any request that sent a token over plain http
 // to an address that is not a private network IP address.
 //
 // Parameters:

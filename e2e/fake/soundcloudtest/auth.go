@@ -30,12 +30,12 @@ const (
 	errInvalidClient = "invalid_client"
 	// defaultExpiry is how many seconds an access token lasts by default.
 	defaultExpiry = 3600
-	// docsLink is the link SoundCloud's error answers carry.
+	// docsLink is the link in SoundCloud's error answers.
 	docsLink = "https://developers.soundcloud.com"
 )
 
-// DropAccess makes the API refuse every access token handed out so far, as one that expired
-// early.
+// DropAccess makes the API refuse every access token handed out so far, as it refuses one that
+// expired before its stated time.
 func (f *Fake) DropAccess() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -241,8 +241,8 @@ func (f *Fake) mint() (access, refresh string) {
 	return access, refresh
 }
 
-// oauthError answers with an OAuth error, in the shape [Options.MessageShape] chooses. The
-// caller may hold the lock: the shape is read without it.
+// oauthError answers with an OAuth error, in the format [Options.MessageShape] chooses. The
+// caller may hold the lock, because the option is read without it.
 //
 // Parameters:
 //   - resp: the response.
