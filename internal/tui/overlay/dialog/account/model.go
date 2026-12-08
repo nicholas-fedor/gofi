@@ -42,8 +42,8 @@ type Dialog struct {
 	src *ask.Source
 	// key is the key of the source the dialog signs in to again or edits, or "" for an add.
 	key string
-	// added is the name the source an add's code or browser sign-in adds takes, as the accounts
-	// manager gave it when the sign-in started, or "" for one named after its sign-in.
+	// added is the name of the source that the code or browser sign-in of an add adds, as the
+	// accounts manager gave it when the sign-in started, or "" for one named after its sign-in.
 	added string
 	// title is the dialog's title.
 	title string
@@ -80,7 +80,7 @@ type Dialog struct {
 	mode mode
 	// busy reports whether an add, a sign-in, a start or a save is in flight.
 	busy bool
-	// linked reports whether the dialog names the account a link linked, with Done.
+	// linked reports whether the dialog shows the account a link linked, with Done.
 	linked bool
 }
 
@@ -97,7 +97,7 @@ const (
 	modeEdit
 )
 
-// The dialog is an open dialog that names its blank rows, draws its own form's menus over itself,
+// The dialog is an open dialog that lists its blank rows, draws its own form's menus over itself,
 // moves through them with the wheel and has them follow the pointer.
 var (
 	_ dialog.Dialog   = (*Dialog)(nil)
@@ -169,8 +169,8 @@ func newSignIn(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 	dlg.openOn(src.Method)
 	dlg.inputs.Fill(src)
 
-	// A code that shows alone keeps the kind's title, as its board does, unless the kind names
-	// the source in the title.
+	// A code that shows alone keeps the kind's title, as its board does, unless the kind puts
+	// the source's name in the title.
 	if !dlg.alone() || sourceKind.TitlesSignIn {
 		dlg.title = signindialog.Title(src.Name)
 	}
@@ -185,8 +185,8 @@ func newSignIn(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 		}
 	}
 
-	// A sign-in that waits for the browser signs in again with what the source keeps, so its
-	// wait shows from the start.
+	// The wait of a sign-in that waits for the browser shows from the start, since it signs in
+	// again with what the source keeps.
 	if dlg.shown().Paste != nil {
 		dlg.paste.Show(&signin.Prompt{})
 
@@ -283,7 +283,7 @@ func (d *Dialog) Release() {
 	}
 }
 
-// account returns what the dialog's calls reach: the source it signs in to again or edits, a new
+// account returns what the dialog's calls act on: the source it signs in to again or edits, a new
 // source of its kind, or its target.
 //
 // Returns:
@@ -313,8 +313,8 @@ func (d *Dialog) callGen(msg tea.Msg) uint64 {
 
 // open starts what the dialog starts as it opens, which is one of these:
 //   - what the kind's own form starts.
-//   - the sign-in of a method that waits on a code and needs nothing typed, so the code shows as
-//     soon as the service gives it.
+//   - the sign-in of a method that waits on a code and needs nothing typed, which shows the code
+//     as soon as the service gives it.
 //   - the sign-in again of a method that waits for the browser, which signs in with what the
 //     source keeps.
 //
@@ -351,7 +351,7 @@ func (d *Dialog) ownShows() bool {
 }
 
 // useForm gives the dialog the kind's own form, when the kind has one, for an add or for the edit
-// of src.
+// of a source.
 //
 // Parameters:
 //   - src: the source an edit edits, or nil for an add.

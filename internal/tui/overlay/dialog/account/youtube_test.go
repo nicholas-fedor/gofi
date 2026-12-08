@@ -43,7 +43,7 @@ const (
 	addLabel = "Add source"
 )
 
-// clientShown is as much of the boards' client ID as the form's Client ID field shows.
+// clientShown is as much of the boards' client ID as shows in the form's Client ID field.
 var clientShown = accounts.BoardClientID[:24]
 
 // boardYouTube returns the YouTube source the Sources board lists, to sign in to again.
@@ -51,8 +51,9 @@ func boardYouTube() *ask.Source {
 	return &ask.Source{Key: accounts.YouTubeKey, Name: "YouTube", URL: "", User: ""}
 }
 
-// ytDeps returns the dialogs' dependencies over a manager whose YouTube calls reach adder, with the
-// adder's yt-dlp and browsers. login is how the edited source reaches its account.
+// ytDeps returns the dialogs' dependencies over a manager that sends its YouTube calls to the
+// adder, with the adder's yt-dlp and browsers. The login is how the edited source signs in to its
+// account.
 //
 // The boards' clock counts the countdown.
 func ytDeps(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) Deps {
@@ -101,7 +102,8 @@ func ytAdd(t *testing.T, adder *accounts.YouTube, mode accounts.Ways) *Dialog {
 	return ytChecked(t, New(ytDeps(t, adder, youtubelogin.Login{}), named(t, gofiaccounts.KindYouTube)), mode)
 }
 
-// ytChecked checks the rows of d's form that mode names, as clicks do, and returns d.
+// ytChecked checks the rows of the dialog's form that the mode turns on, as clicks do, and returns
+// the dialog.
 //
 // A click on the Client ID field checks the Google account row and leaves the focus in the field.
 func ytChecked(t *testing.T, d *Dialog, mode accounts.Ways) *Dialog {
@@ -119,9 +121,10 @@ func ytChecked(t *testing.T, d *Dialog, mode accounts.Ways) *Dialog {
 	return d
 }
 
-// ytEdit returns the Edit dialog of the boards' YouTube source over dep's YouTube.
+// ytEdit returns the Edit dialog of the boards' YouTube source over the YouTube of the dependencies
+// passed in.
 //
-// What the dialog starts as it opens has landed.
+// The outcomes of what the dialog starts as it opens have been delivered to it.
 func ytEdit(t *testing.T, dep Deps) *Dialog {
 	t.Helper()
 
@@ -171,8 +174,9 @@ func openOutcomes(t *testing.T, d *Dialog) []tea.Msg {
 	return msgs
 }
 
-// ytControl returns the place in the focus order of the control of d's form whose label, title
-// or text starts at the first cell that reads text, as the form's zones tag it.
+// ytControl returns the place in the focus order of a control of the dialog's form, as the form's
+// zones tag it. The control is the one at the first cell where the frame reads the text passed in,
+// which is the start of the control's label, title or text.
 func ytControl(t *testing.T, d *Dialog, text string) int {
 	t.Helper()
 
@@ -205,8 +209,8 @@ func ytControl(t *testing.T, d *Dialog, text string) int {
 	return -1
 }
 
-// ytClick clicks the control of d's form that text names, and fails the test when the click
-// closes the dialog.
+// ytClick clicks the control of the dialog's form that shows the text passed in, and fails the
+// test when the click closes the dialog.
 func ytClick(t *testing.T, d *Dialog, text string) {
 	t.Helper()
 
@@ -214,7 +218,8 @@ func ytClick(t *testing.T, d *Dialog, text string) {
 	require.False(t, closed, "after a click on %q", text)
 }
 
-// ytType clicks the field of d's form that label names, empties it and pastes text into it.
+// ytType clicks the field of the dialog's form under the label passed in, empties it and pastes
+// the text into it.
 func ytType(t *testing.T, d *Dialog, label, text string) {
 	t.Helper()
 
@@ -223,7 +228,8 @@ func ytType(t *testing.T, d *Dialog, label, text string) {
 	d.Paste(text)
 }
 
-// ytClient types the boards' OAuth client into d's form, which checks the Google account row.
+// ytClient types the boards' OAuth client into the dialog's form, which checks the Google account
+// row.
 func ytClient(t *testing.T, d *Dialog) {
 	t.Helper()
 
@@ -231,7 +237,7 @@ func ytClient(t *testing.T, d *Dialog) {
 	ytType(t, d, signindialog.ClientSecretCopy, accounts.BoardClientSecret)
 }
 
-// ytMode returns the rows d's form shows checked, as its check boxes read.
+// ytMode returns the rows the dialog's form shows checked, as its check boxes read.
 func ytMode(t *testing.T, d *Dialog) accounts.Ways {
 	t.Helper()
 
@@ -278,8 +284,8 @@ func youtubeCodeBoard(t *testing.T) *Dialog {
 	_, _ = land(t, d, ytSubmit(d))
 	require.True(t, d.alone())
 
-	// The code's life reaches the dialog a few milliseconds short of 30 minutes, and the countdown
-	// shows whole seconds. So the clock moves on to leave 29:41 and half a second.
+	// The clock moves on to leave 29:41 and half a second, since the countdown shows whole seconds
+	// and the dialog receives the code's life a few milliseconds short of 30 minutes.
 	clock = clock.Add(accounts.GoogleCodeLife - accounts.BoardGoogleLeft - time.Second/2)
 	require.Contains(t, drawn(t, d).Plain(), "expires in 29:41")
 

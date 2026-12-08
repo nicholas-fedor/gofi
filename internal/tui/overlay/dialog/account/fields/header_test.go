@@ -33,7 +33,7 @@ func TestHeaderRows(t *testing.T) {
 	assert.Equal(t, []int{1, 4, 13}, HeaderGaps(2, &blank))
 }
 
-// TestDrawIntro covers the form of a kind with an intro line. The line that names the page comes
+// TestDrawIntro covers the form of a kind with an intro line. The line that shows the page comes
 // first, then the fields with their labels and the buttons at the right.
 func TestDrawIntro(t *testing.T) {
 	t.Parallel()

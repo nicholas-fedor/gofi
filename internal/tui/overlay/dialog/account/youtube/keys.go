@@ -22,7 +22,7 @@ import (
 //   - text: the text the key types, or "".
 //
 // Returns:
-//   - Press: whether the press asks for the add or the save, and whether the dialog closed.
+//   - Press: whether the press submits the add or the save, and whether the dialog closed.
 func (f *Form) Key(key, text string) Press {
 	switch {
 	case f.menu.open:
@@ -121,11 +121,11 @@ func (f *Form) toggleFocused() bool {
 }
 
 // press presses the control in focus. A row checks or unchecks itself, and a picker opens its
-// menu. An edit's Name and the Client ID move on. The Client secret field asks for the add, as Add
-// source does. Cancel closes the dialog.
+// menu. An edit's Name and the Client ID move on. Enter in the Client secret field submits the add,
+// as Add source does. Cancel closes the dialog.
 //
 // Returns:
-//   - Press: whether the press asks for the add or the save, and whether the dialog closed.
+//   - Press: whether the press submits the add or the save, and whether the dialog closed.
 func (f *Form) press() Press {
 	if f.toggleFocused() {
 		return Press{Submit: false, Closed: false}

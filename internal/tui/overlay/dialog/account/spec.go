@@ -31,8 +31,8 @@ type Deps struct {
 	// Tools checks yt-dlp and finds the browsers for the YouTube form, or is nil for a dialog that
 	// shows no YouTube form.
 	Tools *youtube.Tools
-	// Target is what the dialog's calls reach for a kind that is no source, or nil for a source,
-	// whose calls reach Accounts.
+	// Target is what the dialog's calls act on for a kind that is no source, or nil for a source,
+	// whose calls act on the accounts.
 	Target *kind.Target
 	// Listed reports whether gofi still lists the source with key, which a dialog that handed
 	// over to the secrets store needs to open again. Listed is nil to list every source.
@@ -44,7 +44,8 @@ type Deps struct {
 	Now func() time.Time
 }
 
-// Ended is the end of a call the dialog's [kind.Target] made, which names the dialog that made it.
+// Ended is the end of a call the dialog's [kind.Target] made, which identifies the dialog that made
+// it.
 type Ended interface {
 	dialog.Outcome
 	// End returns the account the call linked, or "" for a call that links none, and the call's
@@ -55,8 +56,8 @@ type Ended interface {
 // secretsMsg asks for the secrets store a dialog's call needs to open, when the store did not
 // answer or is locked.
 //
-// Once the store opens, it asks for the dialog to open again for its mode, with what its own form
-// held.
+// Once the store opens, it asks for the dialog to open again for its mode, with what was in its
+// own form.
 type secretsMsg struct {
 	// Err is why the store did not open.
 	Err error
@@ -93,10 +94,10 @@ type reopensMsg struct {
 // Spec returns the spec of the account dialog, which adds a source of a kind, signs in to one
 // again or edits one, as a view asks. A dialog whose credentials need the secrets store opens once
 // the store is open: every sign-in again, and the adds and edits whose kind says so. A dialog that
-// hands over to the store opens again once the store opens, with what its form held, unless gofi
+// hands over to the store opens again once the store opens, with what was in its form, unless gofi
 // stopped listing its source meanwhile. A kind gofi has nothing to sign in to opens nothing.
 //
-// The sign-in of a start whose dialog closed before the start landed is closed.
+// The sign-in of a start that ended after its dialog closed is closed.
 //
 // Parameters:
 //   - base: what the dialog calls, but for the context, the runner and the clock, which come from
@@ -125,15 +126,15 @@ func Spec(base Deps) dialog.Spec {
 	}
 }
 
-// reopened returns the dialog a hand-off to the secrets store asks for once the secrets store
-// opens.
+// reopened returns the dialog that opens again after a hand-off to the secrets store, once the
+// store opens.
 //
-// It is the dialog that asked, as it opens for its mode, with what its own form held.
+// It is the dialog that asked, as it opens for its mode, with what was in its own form.
 //
 // Parameters:
 //   - deps: the accounts the dialog calls, and how their calls run.
 //   - msg: the ask.
-//   - src: the source with the ask's key, by key and name, with its address and user, or nil for
+//   - src: the source with the key in the ask, by key and name, with its address and user, or nil for
 //     an add.
 //
 // Returns:

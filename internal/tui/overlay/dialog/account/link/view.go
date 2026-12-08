@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// Layout of the step that names the account a link linked, from its board, in rows counted from
+// Layout of the step that shows the account a link linked, from its board, in rows counted from
 // the top border.
 const (
 	// linkedHeight is the step's height, borders included.
@@ -21,13 +21,13 @@ const (
 	linkedButtonRow = 4
 )
 
-// DrawLinked draws the step that names the account a link linked: the status line, which names
-// it, then Done at the right.
+// DrawLinked draws the step that shows the account a link linked: the status line with the
+// account, then Done at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
-//   - look: how the dialog shows, with the line that names the account and Done.
+//   - look: how the dialog shows, with the line that shows the account and Done.
 //   - pal: the styles to draw with.
 func DrawLinked(cv *canvas.Canvas, area *layout.Rect, look *kind.Look, pal *style.Palette) {
 	rect := box.DrawBox(cv, area, look.Title, look.Width, linkedHeight, pal)
@@ -38,7 +38,7 @@ func DrawLinked(cv *canvas.Canvas, area *layout.Rect, look *kind.Look, pal *styl
 		look.Left, look.Right, pal)
 }
 
-// LinkedGaps returns the blank rows of the step that names the account a link linked, in the
+// LinkedGaps returns the blank rows of the step that shows the account a link linked, in the
 // order a short area leaves them out.
 //
 // Returns:

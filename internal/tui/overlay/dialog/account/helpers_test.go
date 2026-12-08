@@ -36,7 +36,7 @@ const (
 )
 
 // declaring is the accounts a dialog test gives, which declare each kind as its driver does. Every
-// other call reaches the test's accounts, which a test that calls none may leave nil.
+// other call goes to the test's accounts, which a test that calls none may leave nil.
 type declaring struct {
 	call.Accounts
 }
@@ -48,13 +48,14 @@ type declaring struct {
 //
 // Returns:
 //   - accounts.Declaration: the declaration.
-//   - error: the failure for a kind no driver declares.
+//   - error: the failure for a kind without a driver.
 func (declaring) Declaration(kind string) (gofiaccounts.Declaration, error) {
 	return (&accounts.Accounts{}).Declaration(kind)
 }
 
-// deps returns the dialogs' dependencies over accts, with their calls run at once. The kinds the
-// dialogs open on declare themselves as their drivers do, whether or not the test gives accounts.
+// deps returns the dialogs' dependencies over the accounts passed in, with their calls run at
+// once. The kinds the dialogs open on are declared as their drivers declare them, even when the
+// test gives no accounts.
 func deps(t *testing.T, accts call.Accounts) Deps {
 	t.Helper()
 
@@ -64,8 +65,8 @@ func deps(t *testing.T, accts call.Accounts) Deps {
 	}
 }
 
-// named returns the declaration of the kind the accounts manager names name, as the account dialog
-// serves it.
+// named returns the declaration of a kind by the name the accounts manager gives it, as the account
+// dialog serves it.
 func named(t *testing.T, name string) kind.Kind {
 	t.Helper()
 
@@ -75,8 +76,8 @@ func named(t *testing.T, name string) kind.Kind {
 	return declared
 }
 
-// subsonicOver returns a manager whose Subsonic calls reach fake, and whose other kinds' calls
-// reach a new fake of theirs.
+// subsonicOver returns a manager that sends its Subsonic calls to the fake passed in, and each
+// other kind's calls to a new fake of that kind.
 func subsonicOver(t *testing.T, fake *accounts.Subsonic) *accounts.Accounts {
 	t.Helper()
 
@@ -86,8 +87,8 @@ func subsonicOver(t *testing.T, fake *accounts.Subsonic) *accounts.Accounts {
 	return accts
 }
 
-// jellyfinOver returns a manager whose Jellyfin calls reach fake, and whose other kinds' calls
-// reach a new fake of theirs.
+// jellyfinOver returns a manager that sends its Jellyfin calls to the fake passed in, and each
+// other kind's calls to a new fake of that kind.
 func jellyfinOver(t *testing.T, fake *accounts.Jellyfin) *accounts.Accounts {
 	t.Helper()
 
@@ -97,8 +98,8 @@ func jellyfinOver(t *testing.T, fake *accounts.Jellyfin) *accounts.Accounts {
 	return accts
 }
 
-// plexOver returns a manager whose Plex calls reach fake, and whose other kinds' calls reach a
-// new fake of theirs.
+// plexOver returns a manager that sends its Plex calls to the fake passed in, and each other
+// kind's calls to a new fake of that kind.
 func plexOver(t *testing.T, fake *accounts.Plex) *accounts.Accounts {
 	t.Helper()
 
@@ -108,8 +109,8 @@ func plexOver(t *testing.T, fake *accounts.Plex) *accounts.Accounts {
 	return accts
 }
 
-// soundcloudOver returns a manager whose SoundCloud calls reach fake, and whose other kinds'
-// calls reach a new fake of theirs.
+// soundcloudOver returns a manager that sends its SoundCloud calls to the fake passed in, and
+// each other kind's calls to a new fake of that kind.
 func soundcloudOver(t *testing.T, fake *accounts.SoundCloud) *accounts.Accounts {
 	t.Helper()
 

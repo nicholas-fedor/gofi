@@ -60,7 +60,7 @@ func (f *Form) drawCookies(cv *canvas.Canvas, rect *layout.Rect, pal *style.Pale
 }
 
 // DrawOver draws the open picker menu over the dialog's box as it shows, in the add source
-// menu's style: 4 cells wider than its widest entry, its names lined up with the picker's text,
+// menu's style: 4 cells wider than its widest entry, its names at the column of the picker's text,
 // and the chosen entry under the cursor. It hangs below the picker. It opens above the picker when
 // the dialog area has no room below, and keeps to the area when it has room on neither side. The
 // browsers not found on this computer are dimmed. A click on an entry chooses it.
@@ -179,8 +179,7 @@ func drawChoiceLabel(
 	cv.Mark(place.Col, place.Row, place.Width, 1, dialog.ControlZone{Index: control})
 }
 
-// drawFocusLine draws the line in the focus color under a control in focus, such as the browser
-// picker.
+// drawFocusLine underlines a control in focus, such as the browser picker, in the focus color.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

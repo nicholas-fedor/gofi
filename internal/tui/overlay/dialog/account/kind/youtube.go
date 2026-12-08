@@ -34,9 +34,10 @@ const (
 
 // youTube returns the declaration of the YouTube dialogs. Its add and edit show the YouTube form,
 // which reaches the account through browser cookies, a Google account, both or neither. Google's
-// code shows alone, under the line that names the device page the kind declares. Signing in to a source's Google
-// account again shows the code the same way, titled Sign in to and the source's name. The dialogs
-// word the failures of yt-dlp, of a browser profile and of Google in their own copy.
+// code shows alone, under the line that shows the device page the kind declares. Signing in to a
+// source's Google account again shows the code the same way, titled Sign in to and the source's
+// name. The dialogs word the failures of yt-dlp, of a browser profile and of Google in their own
+// copy.
 //
 // Returns:
 //   - Kind: the declaration.

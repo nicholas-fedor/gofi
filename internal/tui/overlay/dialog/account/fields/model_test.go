@@ -56,7 +56,7 @@ func TestNewValues(t *testing.T) {
 	assert.True(t, set.Input("token").Empty(), "a secret opens empty")
 }
 
-// TestFill covers a source's address and user going into their fields, and the secrets staying
+// TestFill covers a source's address and user going into their fields, and the secrets left
 // empty.
 func TestFill(t *testing.T) {
 	t.Parallel()

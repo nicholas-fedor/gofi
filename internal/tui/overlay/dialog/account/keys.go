@@ -159,11 +159,11 @@ func (d *Dialog) field() *form.Input {
 	}
 }
 
-// ownPress makes the call a key or a click on the kind's own form asks for, unless one is in
+// ownPress makes the call that a key or a click on the kind's own form requests, unless one is in
 // flight.
 //
 // Parameters:
-//   - press: what the key or the click asks for.
+//   - press: what the key or the click requests.
 //
 // Returns:
 //   - tea.Cmd: the call, or nil.
@@ -180,7 +180,7 @@ func (d *Dialog) ownPress(press youtube.Press) (tea.Cmd, bool) {
 	}
 
 	if req.Code {
-		// The save after the code's approval gives the source the name the form holds.
+		// The save after the code's approval gives the source the name in the form.
 		d.name = form.NewInput(req.Name)
 
 		return d.startWith(req.Method, req.In), closed

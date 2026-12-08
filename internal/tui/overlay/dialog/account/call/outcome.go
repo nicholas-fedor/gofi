@@ -33,14 +33,14 @@ type StartedMsg struct {
 	// Name is the name the new source takes, or "" for one named after its sign-in, or a source
 	// signed in to again.
 	Name string
-	// Prompt is the sign-in's first step: the code the user approves and how long it stays
-	// valid, or the page the browser opens and the paste that approves it too.
+	// Prompt is the sign-in's first step: the code the user approves and how long it is valid, or
+	// the page the browser opens and the paste that approves it too.
 	Prompt signin.Prompt
 	// Gen is the call's number.
 	Gen uint64
 }
 
-// The outcomes name the dialog that asked.
+// The outcomes identify the dialog that asked.
 var (
 	_ dialog.Outcome = (*TestedMsg)(nil)
 	_ dialog.Outcome = (*StartedMsg)(nil)
@@ -64,8 +64,8 @@ func (m StartedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
 
-// Stray closes the sign-in of a start whose dialog closed before it landed, so no code waits on
-// nothing and no listener for the browser outlives its dialog.
+// Stray closes the sign-in of a start that ended after its dialog closed. Without that, its code
+// would wait on nothing and its listener for the browser would run with no dialog.
 //
 // The dialog that started it, while it still shows, takes it in itself.
 //
@@ -88,8 +88,8 @@ func Stray(msg tea.Msg, open dialog.Dialog) bool {
 	return true
 }
 
-// Drop closes the sign-in of a start the dialog stopped waiting for, so the code it gave waits on
-// nothing and no listener for the browser outlives it.
+// Drop closes the sign-in of a start the dialog stopped waiting for. Without that, the code it gave
+// would wait on nothing and its listener for the browser would keep running.
 //
 // Parameters:
 //   - msg: the outcome the dialog dropped.

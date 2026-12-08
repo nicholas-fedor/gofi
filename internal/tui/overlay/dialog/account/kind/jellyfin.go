@@ -26,8 +26,8 @@ const (
 const (
 	// jellyfinWidth is the width of the dialog that adds or signs in to a server.
 	jellyfinWidth = 60
-	// jellyfinRows is how many fields the password method asks for, which gives both methods
-	// their height.
+	// jellyfinRows is how many fields the password method has, which gives both methods their
+	// height.
 	jellyfinRows = 3
 	// quickCodeLabelRow is the row of the code's label.
 	quickCodeLabelRow = 6

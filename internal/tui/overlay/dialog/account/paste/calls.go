@@ -25,7 +25,7 @@ type PastedMsg struct {
 	Gen uint64
 }
 
-// A paste names the dialog that asked.
+// A paste identifies the dialog that asked.
 var _ dialog.Outcome = (*PastedMsg)(nil)
 
 // Call returns the dialog that asked for a paste, and the paste's number.
@@ -41,7 +41,7 @@ func (m PastedMsg) Call() (any, uint64) {
 // connects.
 //
 // It trades nothing while a paste is in flight or before the sign-in started. Nor does it trade an
-// empty field, which the status line asks for.
+// empty field, for which the status line reads "Paste the address your browser opened".
 //
 // Parameters:
 //   - flow: the sign-in, or nil while it starts.

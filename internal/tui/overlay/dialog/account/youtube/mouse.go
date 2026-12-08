@@ -6,7 +6,7 @@ package youtube
 // Click focuses the control at a place in the focus order and presses it when it is a button or a
 // row, as enter does.
 //
-// So a click on a row checks or unchecks it. A click on a field of an unchecked row checks the row,
+// A click on a row checks or unchecks it. A click on a field of an unchecked row checks the row,
 // and a click on a picker opens its menu. A click on an entry of the open menu chooses it. A click
 // elsewhere closes the menu.
 //
@@ -14,7 +14,7 @@ package youtube
 //   - at: the control's place in the focus order.
 //
 // Returns:
-//   - Press: whether the click asks for the add or the save, and whether the dialog closed.
+//   - Press: whether the click submits the add or the save, and whether the dialog closed.
 func (f *Form) Click(at int) Press {
 	if f.clickMenu(at) {
 		return Press{Submit: false, Closed: false}

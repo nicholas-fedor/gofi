@@ -20,8 +20,8 @@ const (
 	apiKeyCopy = "API key"
 )
 
-// subsonicRows is how many fields the password method asks for, which gives both of Subsonic's
-// methods their height.
+// subsonicRows is how many fields the password method has, which gives both of Subsonic's methods
+// their height.
 const subsonicRows = 3
 
 // subsonic returns the declaration of the dialogs of a Navidrome or other Subsonic server: its

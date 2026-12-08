@@ -16,7 +16,7 @@ const (
 	checkingYtdlpCopy = "Checking yt-dlp…"
 	// cookiesCopy names the row of a browser's cookies.
 	cookiesCopy = "Browser cookies"
-	// cookiesNote says what the browser cookies reach.
+	// cookiesNote says what the source does with the browser cookies.
 	cookiesNote = "Plays and lists Watch later and History."
 	// browserCopy labels the browser picker.
 	browserCopy = "Browser"
@@ -24,7 +24,7 @@ const (
 	profileCopy = "Profile"
 	// googleCopy names the row of a Google account.
 	googleCopy = "Google account"
-	// googleNote says what the Google account reaches.
+	// googleNote says what the source does with the Google account.
 	googleNote = "Lists your playlists through the API."
 	// ytdlpCopy names yt-dlp before its version.
 	ytdlpCopy = "yt-dlp "

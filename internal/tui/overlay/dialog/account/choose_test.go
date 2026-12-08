@@ -49,7 +49,7 @@ func choosing(t *testing.T, linker *accounts.Plex, names ...string) *Dialog {
 }
 
 // TestChooseOne covers an account with one server, which the approval adds at once, closing the
-// dialog. The add owns the sign-in from then on.
+// dialog. From then on the add finishes the sign-in and closes it.
 func TestChooseOne(t *testing.T) {
 	t.Parallel()
 

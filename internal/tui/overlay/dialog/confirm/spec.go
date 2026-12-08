@@ -11,7 +11,7 @@ import (
 )
 
 // Spec returns the spec of the dialog that asks before something is done, as a view's
-// [ask.ConfirmMsg] words it. Its outcome is the ask's own.
+// [ask.ConfirmMsg] words it. Its outcome is that of the ask.
 //
 // Returns:
 //   - dialog.Spec: the spec.

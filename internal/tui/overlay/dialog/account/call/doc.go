@@ -7,5 +7,6 @@
 // [kind.Target] of a kind that is no source. It decides which call of the [Accounts] answers each
 // step of a dialog: a test, an add, a sign-in again, an edit, a rename, and the start and the
 // finish of a sign-in that waits on the user. Each call delivers its outcome as a message that
-// names the dialog that asked, so the dialog drops the outcome of a call it stopped waiting for.
+// identifies the dialog that asked. The dialog can then drop the outcome of a call it stopped
+// waiting for.
 package call

@@ -31,7 +31,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// TestDialogTest covers Test logging in with what the fields hold, which leaves the password in
+// TestDialogTest covers Test logging in with what is in the fields, which leaves the password in
 // its field. The status line says the server connected. Then an edit clears the stale status.
 func TestDialogTest(t *testing.T) {
 	t.Parallel()
@@ -62,9 +62,9 @@ func TestDialogTest(t *testing.T) {
 }
 
 // TestDialogAdd covers the Password field's enter adding the server. The password leaves its
-// field for the call and the field is wiped. A second add waits for the first and leaves the
-// status line reading Connecting…, though the password left its field. The add that succeeds
-// closes the dialog.
+// field for the call and the field is wiped. A second add waits for the first, and the status line
+// still reads "Connecting…", though the password left its field. The add that succeeds closes the
+// dialog.
 func TestDialogAdd(t *testing.T) {
 	t.Parallel()
 
@@ -230,8 +230,8 @@ func TestEditTest(t *testing.T) {
 }
 
 // TestStartFailures covers a sign-in that fails to start, for an add and for a sign-in again.
-// The status line shows the failure. An add the accounts manager refuses before the sign-in starts
-// starts none. It also covers a test asked for while an add is in flight, which starts nothing.
+// The status line shows the failure. An add the accounts manager refuses first starts no sign-in.
+// It also covers a test asked for while an add is in flight, which starts nothing.
 func TestStartFailures(t *testing.T) {
 	t.Parallel()
 
@@ -300,7 +300,7 @@ func TestRename(t *testing.T) {
 	assert.True(t, designtest.Landed(t, d, cmd), "a saved name closes the dialog")
 }
 
-// TestPastedCall covers a paste's outcome naming the dialog that asked and the paste's number.
+// TestPastedCall covers a paste's outcome returning the dialog that asked and the paste's number.
 func TestPastedCall(t *testing.T) {
 	t.Parallel()
 
@@ -402,8 +402,8 @@ func targetDeps(t *testing.T, target *kind.Target) Deps {
 	}
 }
 
-// TestTargetSubmit covers a dialog over a target. Its action makes the target's call with what the
-// field holds and wipes the secret. It shows no Test and reads Connecting… while the call runs. A
+// TestTargetSubmit covers a dialog over a target. Its action makes the target's call with what is
+// in the field and wipes the secret. It shows no Test and reads Connecting… while the call runs. A
 // failure reads in the kind's words, and a success makes the target's ask and closes the dialog.
 func TestTargetSubmit(t *testing.T) {
 	t.Parallel()

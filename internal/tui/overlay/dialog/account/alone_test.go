@@ -31,7 +31,7 @@ import (
 // which leaves 14:32.
 const boardPlexElapsed = plextest.LinkExpiresIn*time.Second - accounts.BoardPlexLeft
 
-// errFake is a failure the tests hand the dialog.
+// errFake is a failure the tests give the dialog.
 var errFake = errors.New("fake failure")
 
 // boardPlex returns the Plex server the Sources board lists, to sign in to again or edit.
@@ -39,9 +39,9 @@ func boardPlex() *ask.Source {
 	return &ask.Source{Key: accounts.PlexKey, Name: "Plex", URL: "", User: "", Method: ""}
 }
 
-// linking returns Link Plex over linker as it opened with its code showing. The dialog is for a
-// new server, or for src to sign in to again. It also returns the time its countdown counts with,
-// which the test moves, and the commands that wait for approval and tick.
+// linking returns Link Plex over the fake Plex as it opened with its code showing. The dialog is
+// for a new server, or for the source passed in to sign in to again. It also returns the time its
+// countdown counts with, which the test moves, and the commands that wait for approval and tick.
 func linking(t *testing.T, linker *accounts.Plex, src *ask.Source) (*Dialog, *time.Time, []tea.Cmd) {
 	t.Helper()
 
@@ -92,8 +92,8 @@ func drawn(t *testing.T, d *Dialog) *canvas.Canvas {
 	return cv
 }
 
-// TestOpen covers what the dialog starts as it opens: a method with no fields asks for its code
-// at once, and a method with fields and an edit wait for the user.
+// TestOpen covers what the dialog starts as it opens. A method with no fields requests its code
+// at once. A method with fields waits for the user, and so does an edit.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -108,7 +108,7 @@ func TestOpen(t *testing.T) {
 	assert.Nil(t, newEdit(deps(t, accounts.NewAccounts(t)), named(t, gofiaccounts.KindPlex), boardPlex()).open())
 }
 
-// TestCountdown covers the status line counting down how long the code stays valid. It covers
+// TestCountdown covers the status line counting down how long the code is valid for. It covers
 // the code expiring, which drops it and says so. It also covers a tick after the wait ended,
 // which changes nothing.
 func TestCountdown(t *testing.T) {
@@ -170,7 +170,7 @@ func TestCopyLink(t *testing.T) {
 
 // TestDrawAlone covers the code shown alone.
 //
-// Before the service gave a code, the line names the page and the dialog is connecting. It also
+// Before the service gave a code, the line shows the page and the dialog is connecting. It also
 // covers a failure, which drops the code and says why.
 func TestDrawAlone(t *testing.T) {
 	t.Parallel()

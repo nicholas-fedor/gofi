@@ -121,9 +121,9 @@ func TestEditClick(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestRelink covers the edit of a kind that relinks. It is titled Edit and the source's name, with
-// its Name field alone in focus and no code to start. Link again shows at the left. It closes the
-// dialog and asks for the dialog that signs in to the source again.
+// TestRelink covers the edit of a kind that offers to sign in again. It is titled Edit and the
+// source's name, with its Name field alone in focus and no code to start. Link again shows at the
+// left. It closes the dialog and requests the dialog that signs in to the source again.
 func TestRelink(t *testing.T) {
 	t.Parallel()
 

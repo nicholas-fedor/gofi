@@ -17,9 +17,9 @@ import (
 //
 // A State holds no lock, so only the update loop may use it.
 type State struct {
-	// prompt is the sign-in's first step, which names the page and trades a pasted address.
+	// prompt is the sign-in's first step, which gives the page and trades a pasted address.
 	prompt signin.Prompt
-	// address holds the pasted address, masked, since it carries the sign-in's code.
+	// address holds the pasted address, masked, since it includes the sign-in's code.
 	address form.Input
 	// gen numbers the pastes, so the outcome of one the dialog stopped waiting for is dropped.
 	gen uint64
@@ -70,7 +70,7 @@ func (s *State) Hide() {
 	s.address.Wipe()
 }
 
-// Prompt returns the sign-in's first step, which names the page the browser opens.
+// Prompt returns the sign-in's first step, which gives the page the browser opens.
 //
 // Returns:
 //   - signin.Prompt: the step, or the zero Prompt before the sign-in started.

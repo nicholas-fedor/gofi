@@ -21,7 +21,7 @@ import (
 type Set struct {
 	// fields are the kind's fields, in the order of the inputs.
 	fields []kind.Field
-	// inputs hold what each field holds, in the order of the fields.
+	// inputs are the inputs of the fields, in the order of the fields.
 	inputs []form.Input
 }
 
@@ -103,7 +103,7 @@ func (s *Set) Filled(shown []kind.Field, needed func(field *kind.Field) bool) (*
 	return in, ""
 }
 
-// Given returns what the fields shown hold, as text, or the first one left empty.
+// Given returns the text of the fields shown, or the first one left empty.
 //
 // A method that waits on a code takes no secret.
 //

@@ -63,8 +63,9 @@ func TestOffer(t *testing.T) {
 
 // TestKey covers the keys on the options.
 //
-// The focus keys choose the option they reach, and the buttons choose nothing. Enter on an option
-// picks it, Cancel closes the dialog and Add source picks the option chosen. Esc closes the dialog.
+// The focus keys choose the option they move the focus to, and the buttons choose nothing. Enter
+// on an option picks it, Cancel closes the dialog and Add source picks the option chosen. Esc
+// closes the dialog.
 func TestKey(t *testing.T) {
 	t.Parallel()
 

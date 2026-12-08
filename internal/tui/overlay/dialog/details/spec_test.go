@@ -51,7 +51,7 @@ func TestSpec(t *testing.T) {
 	assert.False(t, spec.Stray(ask.StopMsg{}, nil))
 }
 
-// TestSpecCounts covers the counts the dialog asks for as it opens: gofi's history by the
+// TestSpecCounts covers the counts the dialog reads as it opens: gofi's history by the
 // track's source and Ref, and the server of a source that counts. A server that does not have the
 // track counts nothing there, and one that fails is left out. A source gofi does not list has no
 // server count.
@@ -62,7 +62,7 @@ func TestSpecCounts(t *testing.T) {
 	key := history.Key{Source: ask.Track.Source, Ref: ask.Track.Ref}
 	played := time.Date(2026, time.December, 1, 20, 0, 0, 0, time.UTC)
 
-	// tests lists what the server answers with the counts the dialog should land.
+	// tests lists what the server returns with the counts the dialog should then receive.
 	tests := []struct {
 		name   string
 		err    error

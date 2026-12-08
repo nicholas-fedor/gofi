@@ -129,7 +129,7 @@ func (d *Dialog) started(msg *call.StartedMsg) tea.Cmd {
 //
 // Returns:
 //   - *signin.Inputs: what the start gives.
-//   - bool: whether every field it needs holds something.
+//   - bool: whether every field the start needs is filled.
 func (d *Dialog) startInputs() (*signin.Inputs, bool) {
 	switch {
 	case d.shown().Paste == nil && d.shown().Page == nil:
@@ -149,7 +149,7 @@ func (d *Dialog) startInputs() (*signin.Inputs, bool) {
 }
 
 // pageFailed moves the focus to the first field of a method that waits for the user on a page,
-// once its start failed, since the start took what the fields held.
+// once its start failed, since the start took what was in the fields.
 func (d *Dialog) pageFailed() {
 	if d.shown().Page != nil {
 		d.focus.At = d.offset()

@@ -14,9 +14,9 @@ import (
 )
 
 // TestNamed covers finding a kind's declaration by the name the accounts manager gives it, among
-// the kinds Kinds lists, and a kind the account dialog does not declare. Kinds lists them in the
-// add source menu's order. Declared names them as the menu does: the label each kind declares, or
-// the dialog's own copy, such as Navidrome / Subsonic.
+// the kinds the account dialog serves, and a kind the account dialog does not declare. Declared
+// lists the kinds in the order of the menu that adds a source, each under the name the menu shows.
+// That name is the label the kind declares, or the dialog's own copy, such as Navidrome / Subsonic.
 func TestNamed(t *testing.T) {
 	t.Parallel()
 
@@ -68,7 +68,8 @@ func TestOpensStore(t *testing.T) {
 }
 
 // TestDeclare covers a kind taking what it declares of itself: the page each code shows alone on,
-// the redirect address its header names, and its rules. A kind no accounts declare keeps its own.
+// the redirect address its header names, and its rules. A kind declared with no accounts is left
+// as it is.
 func TestDeclare(t *testing.T) {
 	t.Parallel()
 

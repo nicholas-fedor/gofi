@@ -95,7 +95,7 @@ func (d *Dialog) rename() (tea.Cmd, bool) {
 	return d.account().Rename(d.gen, name, d.kind.Decl.Label), false
 }
 
-// save saves an edit's name and addresses, keeping the stored credentials.
+// save saves an edit's name and addresses and keeps the stored credentials.
 //
 // The wait for a code stops first. It saves nothing while a call is in flight, or when an address
 // or the name is empty. Nor does it save when the user changed without a new sign-in.
@@ -164,7 +164,7 @@ func (d *Dialog) test() tea.Cmd {
 //
 // Returns:
 //   - *signin.Inputs: the fields, by their sign-in names.
-//   - bool: whether every field the dialog needs holds something.
+//   - bool: whether every field the dialog needs is filled.
 func (d *Dialog) filled() (*signin.Inputs, bool) {
 	edit := d.mode == modeEdit
 
@@ -336,7 +336,7 @@ func (d *Dialog) told() tea.Cmd {
 }
 
 // endOf returns whether a message ends an add, a sign-in, a save or a rename, whether that call
-// was an edit's, and the failure it carries.
+// was an edit's, and the call's failure.
 //
 // Parameters:
 //   - msg: the message.

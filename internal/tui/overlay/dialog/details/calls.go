@@ -40,7 +40,7 @@ type Deps struct {
 
 // countedMsg brings a track's play counts: gofi's own, and its server's where it keeps them.
 type countedMsg struct {
-	// ref is the counted track's Ref, so counts that land on another track's dialog are dropped.
+	// ref is the counted track's Ref, by which a dialog for another track drops the counts.
 	ref string
 	// server is the server's count, valid while served.
 	server catalog.PlayCount

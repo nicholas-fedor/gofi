@@ -22,7 +22,7 @@ const (
 // plex returns the declaration of the dialogs of a Plex server.
 //
 // The user enters its code at the page Plex declares, and the code shows alone with its countdown.
-// Then the account's servers show to choose from when it owns several. Its edit renames the server,
+// Then the account's servers show to choose from when it has several. Its edit renames the server,
 // and Link again signs in to it again.
 //
 // Returns:

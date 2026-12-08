@@ -44,7 +44,7 @@ func (*shown) Land(tea.Msg) (tea.Cmd, bool, bool) { return nil, false, false }
 // Release releases nothing.
 func (*shown) Release() {}
 
-// TestTestedCall covers a test's outcome naming the dialog that asked and the call's number.
+// TestTestedCall covers a test's outcome returning the dialog that asked and the call's number.
 func TestTestedCall(t *testing.T) {
 	t.Parallel()
 
@@ -55,7 +55,7 @@ func TestTestedCall(t *testing.T) {
 	assert.Equal(t, uint64(3), gen)
 }
 
-// TestStartedCall covers a start's outcome naming the dialog that asked and the call's number.
+// TestStartedCall covers a start's outcome returning the dialog that asked and the call's number.
 func TestStartedCall(t *testing.T) {
 	t.Parallel()
 

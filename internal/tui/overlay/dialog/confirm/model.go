@@ -93,7 +93,7 @@ func (d *Dialog) Land(tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	return nil, false, false
 }
 
-// Release drops nothing, since the dialog holds nothing that must not outlive it.
+// Release drops nothing, since the dialog has nothing that must be dropped as it closes.
 func (d *Dialog) Release() {}
 
 // OverPanel marks the dialog as one that shows over the main panel.

@@ -17,7 +17,7 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// DrawAlone draws a code that shows alone: the line that names the page to enter it on, the code
+// DrawAlone draws a code that shows alone: the line that shows the page to enter it on, the code
 // in its box once the service gave it, the status line with the code's countdown, and the buttons.
 //
 // Parameters:

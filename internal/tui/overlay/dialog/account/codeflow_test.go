@@ -88,8 +88,8 @@ func (*heldFlow) Close() error {
 	return nil
 }
 
-// TestCodeWaits covers how long an add waits for a code's approval: as long as the code stays
-// valid, or five minutes for a Quick Connect code, whose server names no expiry. A wait that runs
+// TestCodeWaits covers how long an add waits for a code's approval. It waits while the code is
+// valid, or five minutes for a Quick Connect code, whose server gives no expiry. A wait that runs
 // out reads as an expired code. The add takes the name the accounts manager gave as the sign-in
 // started.
 func TestCodeWaits(t *testing.T) {

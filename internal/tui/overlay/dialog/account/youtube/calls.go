@@ -47,7 +47,7 @@ type clientMsg struct {
 	id secrets.Secret
 }
 
-// Request is the call the form asks its dialog for.
+// Request is the call the form has its dialog make.
 type Request struct {
 	// In is what the form gives the sign-in.
 	In *signin.Inputs
@@ -181,8 +181,8 @@ func (f *Form) save() *Request {
 	return &Request{In: in, Method: signin.MethodNone, Name: name, Code: false}
 }
 
-// startGoogle asks for a Google code for the client the fields hold, or puts in the status line
-// the first one left empty. The sign-in keeps cookies beside the Google account once approved.
+// startGoogle asks for a Google code for the client in the fields, or puts in the status line the
+// first one left empty. The sign-in keeps cookies beside the Google account once approved.
 //
 // Parameters:
 //   - cookies: the browser cookies checked beside the Google account, or nil for none.
@@ -203,7 +203,7 @@ func (f *Form) startGoogle(cookies *browsers.Cookies, name string) *Request {
 	return &Request{In: in, Method: signin.MethodGoogle, Name: name, Code: true}
 }
 
-// client returns the OAuth client the fields hold, or puts in the status line the first one left
+// client returns the OAuth client in the fields, or puts in the status line the first one left
 // empty.
 //
 // Returns:

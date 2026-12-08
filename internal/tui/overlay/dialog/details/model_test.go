@@ -64,7 +64,7 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, []detailRow{{Label: "ReplayGain", Value: "album +1.5 dB"}}, newDialog(&album, time.Now).rows)
 }
 
-// TestRelease covers the dialog holding nothing to release.
+// TestRelease covers the dialog having nothing to release.
 func TestRelease(t *testing.T) {
 	t.Parallel()
 

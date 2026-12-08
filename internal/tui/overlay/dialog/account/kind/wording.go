@@ -22,8 +22,8 @@ type Header struct {
 	Value string
 }
 
-// Intro is the line a kind's add form shows above its fields, from its board, which names the page
-// where the user finds what the fields ask for.
+// Intro is the line a kind's add form shows above its fields, from its board, which shows the page
+// where the user finds what goes in the fields.
 type Intro struct {
 	// Lead comes before the page.
 	Lead string
@@ -62,12 +62,12 @@ type Failures []Failure
 
 // Failure is a failure a kind's dialogs word in their own copy, from its boards.
 type Failure struct {
-	// Is is the failure, matched as [errors.Is] matches it.
+	// Is gives the failure, matched as [errors.Is] matches it.
 	Is error
 	// Text is the status line.
 	Text string
 	// Keeps reports whether a pasted address that fails so keeps the wait, as one from another
-	// sign-in does, rather than stopping the sign-in.
+	// sign-in does. A pasted address that fails any other way stops the sign-in.
 	Keeps bool
 }
 

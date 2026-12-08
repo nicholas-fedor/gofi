@@ -22,14 +22,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// word words a failure as a dialog's kind would, in a line no other part of the form writes, so
-// a test sees the form handed the failure to its dialog.
+// word words a failure as a dialog's kind would, in a line no other part of the form writes. The
+// line shows a test that the form passed the failure to its dialog.
 func word(err error) form.Status {
 	return form.Status{Text: "worded: " + err.Error(), Tone: form.ToneFailed}
 }
 
-// ytDeps returns the form's dependencies over a manager whose YouTube calls reach adder, with the
-// adder's yt-dlp and browsers. login is how the edited source reaches its account.
+// ytDeps returns the form's dependencies, whose YouTube calls go to the adder, with the adder's
+// yt-dlp and browsers. The login is how the edited source signs in.
 func ytDeps(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) Deps {
 	t.Helper()
 
@@ -74,8 +74,8 @@ func ytAdd(t *testing.T, adder *accounts.YouTube, mode accounts.Ways) *Form {
 
 // ytEdit returns the form the edit of the boards' YouTube source opens over adder.
 //
-// The source reaches its account as login says, and keeps a Google sign-in when login has one. What
-// the form starts as it opens has landed.
+// The source signs in as the login says, and keeps a Google sign-in when the login has one. The
+// outcomes of what the form starts as it opens have been delivered to it.
 func ytEdit(t *testing.T, adder *accounts.YouTube, login youtubelogin.Login) *Form {
 	t.Helper()
 
@@ -147,7 +147,7 @@ func browserMenuBoard(t *testing.T) *Form {
 	return f
 }
 
-// TestNewYouTubeForm covers the form as an add opens it. Neither row is checked, and the focus is
+// TestNewYouTubeForm covers the form as an add opens it. Both rows are unchecked, and the focus is
 // on the Browser cookies row. Firefox is in the picker and the check of yt-dlp runs. The client
 // secret is masked.
 func TestNewYouTubeForm(t *testing.T) {
@@ -333,7 +333,7 @@ func TestYouTubeRestoreUnchecked(t *testing.T) {
 	assert.Empty(t, f.profileName())
 }
 
-// checkedMode returns the ways to reach the account the form has checked.
+// checkedMode returns the ways to sign in that the form has checked.
 //
 // Parameters:
 //   - f: the form.

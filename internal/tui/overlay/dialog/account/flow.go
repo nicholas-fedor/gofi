@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// alone reports whether the shown method's code shows alone, under the line that names the page to
-// enter it on.
+// alone reports whether the shown method's code shows alone, under the line that says which page
+// to enter it on.
 //
 // It does outside an edit, or once the service gave the code the kind's own form asked for.
 //
@@ -40,9 +40,9 @@ func (d *Dialog) alone() bool {
 
 // wait shows a sign-in's code and waits for its approval, under a context of its own.
 //
-// The wait lasts as long as the code stays valid, or five minutes when the service names no expiry,
-// and a wait that runs out fails as an expired code. The dialog cancels the context when it closes,
-// or when the method or an address changes.
+// The wait lasts while the code is valid, or five minutes when the service gives no expiry. A wait
+// that runs out fails as an expired code. The dialog cancels the context when it closes, or when
+// the method or an address changes.
 //
 // Parameters:
 //   - flow: the sign-in, past its code.
@@ -151,7 +151,7 @@ func (d *Dialog) choose(choice int) tea.Cmd {
 		return nil
 	}
 
-	// The add finishes the sign-in and closes it, so the dialog lets go of it.
+	// The dialog lets go of the sign-in, since the add finishes it and closes it.
 	flow := d.pending.Take()
 
 	d.options.Clear()
@@ -282,8 +282,8 @@ func (d *Dialog) failed(line form.Status) {
 // closeFlow closes a sign-in whose options the dialog waits on or offers, since no call holds it to
 // close it as the call ends.
 //
-// It also closes a sign-in that waits for the browser, so its listener stops at once, or for the
-// user on a page.
+// It also closes a sign-in that waits for the browser, which stops its listener at once, or for
+// the user on a page.
 func (d *Dialog) closeFlow() {
 	shown := d.shown().Code
 	if flow := d.pending.Flow(); flow != nil && (d.waitsOn() || (shown != nil && shown.Choose != "")) {

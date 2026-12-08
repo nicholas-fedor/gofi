@@ -34,7 +34,7 @@ type flowRig struct {
 	log *strings.Builder
 }
 
-// countingSearcher is a source's searcher that counts the searches that reach it.
+// countingSearcher is a source's searcher that counts the searches it runs.
 //
 // A test sees through it which searcher a listed source holds.
 type countingSearcher struct {
@@ -85,7 +85,7 @@ func soundcloudAccounts(t *testing.T) *accountstest.Accounts {
 	return accts
 }
 
-// newFlowRig returns the whole TUI at 120x36 with the fake sign-ins of accts.
+// newFlowRig returns the whole TUI at 120x36 with the sign-ins of the fake accounts.
 //
 // The TUI lists the local files and a server named Zed. Both answer every search with nothing.
 // The TUI logs into the rig's log. A source admin that answers nothing lists its sources. It is
@@ -131,10 +131,10 @@ func newFlowRig(t *testing.T, accts *accountstest.Accounts, change func(opts *as
 	return flow
 }
 
-// gateRig returns the flow rig over accts with a keeper of the secrets store.
+// gateRig returns the flow rig over the fake accounts with a keeper of the secrets store.
 //
-// The keeper answers its checks with errs. Each of errs answers one check, in order. The last of
-// errs also answers every later check. The keeper fails the test unless each answer is asked for.
+// The keeper's checks return the answers passed in, one answer per check and in order. Every later
+// check returns the last answer. The keeper fails the test unless each answer is asked for.
 //
 // Parameters:
 //   - t: the test.
@@ -174,9 +174,10 @@ func soundcloudSource() source.Connection {
 	}
 }
 
-// openFlow hands the TUI msg and delivers the asks its commands make until the frame shows title.
+// openFlow gives the TUI the message and delivers the asks its commands make until the frame shows
+// the title.
 //
-// The asks include the secrets gate's. The dialog's own calls are left unrun.
+// The asks include the secrets gate's. The dialog's own calls are not run.
 //
 // Parameters:
 //   - t: the test.

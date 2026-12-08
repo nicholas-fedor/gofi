@@ -35,7 +35,7 @@ func (f *stubFlow) Close() error {
 
 // TestWaitStart covers a code that expires.
 //
-// The wait holds the sign-in and its code and counts the time left by its clock. The waiting line
+// The wait has the sign-in and its code and counts the time left by its clock. The waiting line
 // shows the countdown, and the code expires once the time is up.
 func TestWaitStart(t *testing.T) {
 	t.Parallel()
@@ -71,7 +71,7 @@ func TestWaitStart(t *testing.T) {
 	assert.False(t, flow.closed, "the call that waits closes the sign-in")
 }
 
-// TestWaitNoExpiry covers a code that names no expiry, which shows no countdown and never expires
+// TestWaitNoExpiry covers a code that has no expiry, which shows no countdown and never expires
 // by the clock.
 func TestWaitNoExpiry(t *testing.T) {
 	t.Parallel()

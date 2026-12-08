@@ -70,7 +70,7 @@ func (s *Set) DrawHeader(
 		look.Left, look.Right, pal)
 }
 
-// DrawIntro draws the form of a kind with an intro line: the line that names the page, then the
+// DrawIntro draws the form of a kind with an intro line: the line that shows the page, then the
 // fields, the status line and the buttons at the right, as the link dialogs' boards draw them.
 //
 // Parameters:

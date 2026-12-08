@@ -20,7 +20,7 @@ import (
 
 // detailsDialog shows the details of one track over the main panel, titled with the track's title,
 // above a Close button at its bottom right. A row shows only where the track has something to say,
-// so the ones below it move up.
+// and the rows below a missing one move up.
 //
 // The dialog holds no lock, so only the update loop may use it.
 type detailsDialog struct {
@@ -54,7 +54,7 @@ const (
 	yearLabel = "Year"
 	// genreLabel names the track's genre.
 	genreLabel = "Genre"
-	// trackLabel names where the track sits on its album.
+	// trackLabel names the track's place on its album.
 	trackLabel = "Track"
 	// lengthLabel names the track's length.
 	lengthLabel = "Length"
@@ -149,7 +149,7 @@ func (d *detailsDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 // OverPanel marks the dialog as one that shows over the main panel, beside the row it tells of.
 func (d *detailsDialog) OverPanel() {}
 
-// Release drops nothing, since the dialog holds nothing that must not outlive it.
+// Release drops nothing, since the dialog has nothing that must be dropped as it closes.
 func (d *detailsDialog) Release() {}
 
 // gains describes the ReplayGain tags of a track, such as track −7.1 dB · album −6.8 dB, with

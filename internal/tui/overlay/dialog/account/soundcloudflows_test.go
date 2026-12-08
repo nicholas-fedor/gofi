@@ -25,7 +25,7 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// soundcloudRig returns the flow rig over accts, on the Sources view.
+// soundcloudRig returns the flow rig over the fake accounts, on the Sources view.
 //
 // Parameters:
 //   - t: the test.
@@ -33,7 +33,7 @@ import (
 //
 // Returns:
 //   - *flowRig: the rig.
-//   - *accountstest.SoundCloud: the SoundCloud adder of accts.
+//   - *accountstest.SoundCloud: the fake accounts' SoundCloud adder.
 func soundcloudRig(t *testing.T, accts *accountstest.Accounts) (*flowRig, *accountstest.SoundCloud) {
 	t.Helper()
 
@@ -161,7 +161,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 // TestSoundCloudSignInFromCard covers Sign in on a SoundCloud card.
 //
 // The dialog is titled Sign in to and the source's name. It opens on the wait. It starts the
-// sign-in with the app the source keeps. Enter on the card asks for the same sign-in.
+// sign-in with the app the source keeps. Enter on the card requests the same sign-in.
 func TestSoundCloudSignInFromCard(t *testing.T) {
 	t.Parallel()
 
@@ -190,7 +190,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 // TestSoundCloudRenameFromCard covers Edit on a SoundCloud card.
 //
 // The Edit dialog renames the source. The source keeps its place and its sign-in under the new
-// name. It is tested at once. A search then reaches the searcher the source held before the
+// name. It is tested at once. A search then runs on the searcher the source had before the
 // rename.
 func TestSoundCloudRenameFromCard(t *testing.T) {
 	t.Parallel()

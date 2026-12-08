@@ -217,8 +217,8 @@ func TestYouTubeGoogleFails(t *testing.T) {
 // valid, up to its last second. Once it runs out, the wait stops and the form says so with the
 // focus on Add source. A later tick then does nothing.
 //
-// The bubble's clock stands still while the code is asked for, so the code stays valid for
-// exactly as long as Google says.
+// The bubble's clock stands still while the code is asked for. The code is then valid for exactly
+// as long as Google says.
 func TestYouTubeCountdown(t *testing.T) {
 	t.Parallel()
 
@@ -270,7 +270,7 @@ func TestYouTubeCountdown(t *testing.T) {
 
 // TestYouTubeGoogleNoKeyring covers a Google account's add while no secrets store answers, or
 // the secrets file is locked. The dialog hands over to the flow that opens the store, with what
-// its form held. That flow opens the dialog again on the Google account. An edit that turns the
+// was in its form. That flow opens the dialog again on the Google account. An edit that turns the
 // Google account on opens its Edit dialog again with the row checked, and one that turns it off
 // opens its Edit dialog again as the source is.
 func TestYouTubeGoogleNoKeyring(t *testing.T) {

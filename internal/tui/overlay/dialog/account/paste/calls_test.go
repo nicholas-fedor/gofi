@@ -22,9 +22,9 @@ var errNotRedirect = errors.New("not the redirect address")
 
 // TestTrade covers trading a pasted address.
 //
-// Nothing trades before the sign-in can take a paste, and an empty field asks for the address. A
-// paste reads Connecting… and waits for its outcome, which names the dialog and the paste's number,
-// and no second paste starts meanwhile. Once it lands, another may start.
+// The wait trades nothing before the sign-in can take a paste, and for an empty field the status
+// line says to paste the address. A paste reads Connecting… and waits for its outcome, which has
+// the dialog and the paste's number. A second paste starts only once that outcome is taken in.
 func TestTrade(t *testing.T) {
 	t.Parallel()
 

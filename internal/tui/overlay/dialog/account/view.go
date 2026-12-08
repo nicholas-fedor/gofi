@@ -31,7 +31,7 @@ const (
 	albumsCopy = " albums"
 	// albumCopy follows a count of one album.
 	albumCopy = " album"
-	// doneCopy is the button that closes the dialog once it names the account a link linked.
+	// doneCopy is the button that closes the dialog once it shows the account a link linked.
 	doneCopy = "Done"
 )
 
@@ -224,7 +224,7 @@ func (d *Dialog) leftButtons() []form.Button {
 }
 
 // rightButtons returns the buttons at the right: Cancel, and the action when the dialog shows it,
-// or Done once the dialog names the account a link linked.
+// or Done once the dialog shows the account a link linked.
 //
 // Returns:
 //   - []form.Button: the buttons.

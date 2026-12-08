@@ -80,8 +80,8 @@ func TestDialogLand(t *testing.T) {
 	assert.True(t, d.inputs.Input(passwordField).Empty())
 }
 
-// TestReleasePaste covers the wait for the browser as the dialog closes. The address pasted into
-// its field can carry the sign-in's code, so the field is wiped.
+// TestReleasePaste covers the wait for the browser as the dialog closes. Its field is wiped, since
+// the address pasted into it can include the sign-in's code.
 func TestReleasePaste(t *testing.T) {
 	t.Parallel()
 

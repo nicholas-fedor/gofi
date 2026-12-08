@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// TestTick covers the countdown's tick, which names the dialog whose countdown it is and the
+// TestTick covers the countdown's tick, which returns the dialog whose countdown it is and the
 // wait's number.
 func TestTick(t *testing.T) {
 	t.Parallel()
@@ -43,7 +43,7 @@ func TestGaps(t *testing.T) {
 }
 
 // TestDraw covers a code under the fields of Jellyfin's Quick Connect, and Link Plex's code alone
-// under the line that names its page, each with its status line.
+// under the line that shows its page, each with its status line.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 

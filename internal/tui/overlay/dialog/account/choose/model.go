@@ -31,7 +31,7 @@ const (
 	waits Answer = iota + 1
 	// Picks asks for the add of the option chosen.
 	Picks
-	// Closes closes the dialog.
+	// Closes asks for the dialog to close.
 	Closes
 )
 
@@ -61,8 +61,8 @@ func (s *State) Count() int {
 
 // Key handles a key press while the options show.
 //
-// The focus keys choose the option they reach. Enter presses the control in focus, and esc closes
-// the dialog.
+// The focus keys choose the option they move the focus to. Enter presses the control in focus, and
+// esc closes the dialog.
 //
 // Parameters:
 //   - key: the key press.

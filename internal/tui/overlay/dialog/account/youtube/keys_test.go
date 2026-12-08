@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// youtubeKeys hands the form key presses in turn, as its dialog does, and fails the test when
-// one closes the dialog or asks for the form's call.
+// youtubeKeys gives the form each key press in order, as its dialog does, and fails the test when
+// one closes the dialog or submits the form.
 //
 // Parameters:
 //   - t: the test.

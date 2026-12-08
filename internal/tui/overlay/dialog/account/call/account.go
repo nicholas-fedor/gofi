@@ -18,11 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// Accounts signs in to the sources an account dialog asks for and adds them, as the accounts
-// manager does.
+// Accounts signs in to the sources of an account dialog and adds them, as the accounts manager
+// does.
 //
 // It also signs in to them again and edits them. Its calls run outside the update loop.
-// Credentials go only to the secrets store, and a password outlives no call.
+// Credentials go only to the secrets store, and a password is kept only until its call ends.
 //
 //nolint:interfacebloat // The dialog reaches each account call of the manager it stands for.
 type Accounts interface {
@@ -59,7 +59,7 @@ type Accounts interface {
 // Account is what an account dialog's calls reach: the source with a key, a new source of a kind,
 // or the target of a kind that is no source.
 //
-// Every call delivers an outcome that names the dialog and the call's number.
+// Every call delivers an outcome with the dialog and the call's number.
 type Account struct {
 	// Accounts signs in to the sources, adds them and edits them.
 	Accounts Accounts
@@ -227,7 +227,7 @@ func (a *Account) Finish(ctx context.Context, gen uint64, flow signin.Flow, meth
 // Parameters:
 //   - gen: the call's number.
 //   - name: the new name.
-//   - label: the kind's label, which names an account that names itself after none.
+//   - label: the kind's label, which a source named after its kind shows as its name.
 //
 // Returns:
 //   - tea.Cmd: the rename, which delivers an [ask.SourceRenamedMsg].

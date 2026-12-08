@@ -64,7 +64,7 @@ type Tools struct {
 
 // Press is what a key or a click on the form asks of its dialog.
 type Press struct {
-	// Submit reports whether the press asks for the form's call.
+	// Submit reports whether the dialog is to make the form's call.
 	Submit bool
 	// Closed reports whether the press closed the dialog.
 	Closed bool
@@ -72,9 +72,10 @@ type Press struct {
 
 // Form is the form of the YouTube dialogs that add and edit a source. It has two rows the
 // user checks on their own, Browser cookies and Google account, and the status of yt-dlp. Each row
-// has its fields, which stay in place and dim while the row is unchecked. Neither row checked is
-// no account. An edit shows the source's name first and the rows it reaches the account through
-// checked. The client ID and secret stay in their fields only until the dialog closes.
+// has its fields, which stay in place and dim while the row is unchecked. A form with both rows
+// unchecked is for no account. An edit shows the source's name first, with the rows the source
+// signs in through checked. The client ID and secret stay in their fields only until the dialog
+// closes.
 type Form struct {
 	// deps checks yt-dlp and finds the browsers. It also reads the client ID an edited source
 	// keeps.
@@ -88,15 +89,14 @@ type Form struct {
 	keptID secrets.Secret
 	// editing is the key of the source the form edits, or "" for an add.
 	editing string
-	// had is how an edited source reached the account as the dialog opened, or no account
-	// for an add.
+	// had is how an edited source signed in as the dialog opened, or no account for an add.
 	had youtubelogin.Login
 	// probe is what the check of yt-dlp found, as the status line shows it while the dialog's
 	// own is blank.
 	probe form.Status
 	// browsers are the browsers the picker offers, the ones found on this computer first.
 	browsers []browsers.Choice
-	// name is the source's name, which only an edit asks for.
+	// name is the source's name, which only an edit shows.
 	name form.Input
 	// clientID is the OAuth client ID.
 	clientID form.Input
@@ -124,9 +124,9 @@ type Form struct {
 }
 
 // youTubeHeld is what the YouTube form held as it handed over to the flow that opens the secrets
-// store, so the dialog opens again with it once the store opens.
+// store. The dialog opens again with it once the store opens.
 //
-// It holds no client secret, which never leaves the dialog that typed it.
+// It leaves out the client secret, which never leaves the dialog it was typed in.
 type youTubeHeld struct {
 	// clientID is the OAuth client ID typed in.
 	clientID secrets.Secret
@@ -169,9 +169,9 @@ const (
 
 // New returns the YouTube form as an add or an edit opens it. An add has neither row
 // checked and the focus on the Browser cookies row. An edit has the source's name first, with the
-// focus. It has the rows the source reaches the account through checked, and its browser and
-// profile on their pickers. A source that keeps a Google sign-in shows its client ID once the form
-// reads it, and its client secret as unchanged.
+// focus. It has the rows the source signs in through checked, and its browser and profile on their
+// pickers. A source that keeps a Google sign-in shows its client ID once the form reads it, and
+// its client secret as unchanged.
 //
 // Parameters:
 //   - host: what the form shares with its dialog, with the source an edit edits.
@@ -209,7 +209,7 @@ func New(host *Host) *Form {
 	return add
 }
 
-// Held returns what the form holds, but for the client secret, and whether it was signing in to
+// Held returns what is in the form, but for the client secret, and whether it was signing in to
 // Google.
 //
 // Returns:
@@ -235,12 +235,12 @@ func (f *Form) Release() {
 //
 // A form that was signing in to Google has its Google account row checked. An add also gets back
 // the Browser cookies row checked or not, its browser and profile, and the client ID. The browsers
-// found later keep that browser and profile. The add asks for the client secret again in its field,
-// which takes the focus. An edit starts again from the source, with the focus in the Client ID
-// field when it was signing in to Google.
+// found later keep that browser and profile. For an add, the status line says to enter the client
+// secret again, and that field takes the focus. An edit starts again from the source, with the
+// focus in the Client ID field when it was signing in to Google.
 //
 // Parameters:
-//   - held: what the form held, as Held returned it.
+//   - held: what was in the form, as Held returned it.
 func (f *Form) Restore(held any) {
 	kept, ok := held.(*youTubeHeld)
 	if !ok {

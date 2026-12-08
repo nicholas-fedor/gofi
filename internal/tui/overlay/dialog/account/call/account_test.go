@@ -31,8 +31,9 @@ type owner struct {
 	name string
 }
 
-// over returns an account of the subsonic kind over accts, whose calls run at once under the
-// test's context, with the key given, as a dialog that edits it when edits holds.
+// over returns an account of the subsonic kind over the accounts passed in, whose calls run at once
+// under the test's context. The account has the key passed in, and is that of a dialog that edits
+// the source when the caller says so.
 //
 // Parameters:
 //   - t: the test.
@@ -194,8 +195,8 @@ func TestEdit(t *testing.T) {
 		acct.Edit(8, "Home", "password", in)())
 }
 
-// TestRename covers a rename. One that worked names the source as it shows, after the kind's
-// label for an account named after its kind. One that failed names nothing.
+// TestRename covers a rename. One that worked returns the source's name as it shows, which is the
+// kind's label for an account named after its kind. One that failed returns no name.
 func TestRename(t *testing.T) {
 	t.Parallel()
 

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// Linker signs in to the scrobbling services the link dialogs ask for and stores the sign-ins.
+// Linker signs in to the scrobbling services the link dialogs link and stores the sign-ins.
 // Its calls run outside the update loop, and the credentials go only to the secrets store.
 type Linker interface {
 	// Begin starts a sign-in to service with method and what the user gave.
@@ -23,9 +23,9 @@ type Linker interface {
 	Link(ctx context.Context, service string, flow signin.Flow) (string, error)
 }
 
-// Service is the scrobbling service a link dialog links, as it declares itself.
+// Service is the scrobbling service a link dialog links, with what it declares of itself.
 type Service interface {
-	// Name names the service, such as listenbrainz.
+	// Name names the service, such as "listenbrainz".
 	Name() string
 	// Methods lists the ways to sign in to the service, with the fields each takes.
 	Methods() []signin.Method
@@ -43,12 +43,12 @@ type linkedMsg struct {
 	gen uint64
 }
 
-// A link names the dialog that asked.
+// A link identifies the dialog that asked.
 var _ dialog.Outcome = linkedMsg{}
 
 // Target returns what a link dialog's calls reach. The linker signs in to the service and stores
 // the sign-in, and the service's methods say which fields are secret and which a link needs. A
-// link that succeeded asks the TUI to read the links again. A sign-in that waits for the user, as
+// link that succeeded makes the ask that reads the links again. A sign-in that waits for the user, as
 // Last.fm's does, starts through the linker and is stored through it once the user allowed gofi.
 //
 // Parameters:

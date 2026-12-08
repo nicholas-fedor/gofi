@@ -26,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// TestPasteStart covers Add source starting the sign-in once. The app reaches the adder as typed.
+// TestPasteStart covers Add source starting the sign-in once. The adder receives the app as typed.
 // A second press while the start runs starts nothing. The started sign-in shows the wait with the
 // address field in focus and the fields kept.
 func TestPasteStart(t *testing.T) {
@@ -105,8 +105,8 @@ func TestPasteAfterWait(t *testing.T) {
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID, "add nick"}, adder.Called())
 }
 
-// TestBrowserApproves covers the browser reaching gofi's listener: the wait trades the code and
-// the source is added, with nothing pasted.
+// TestBrowserApproves covers the browser coming back to gofi's listener. The wait trades the code
+// and the source is added, with nothing pasted.
 func TestBrowserApproves(t *testing.T) {
 	t.Parallel()
 
@@ -152,7 +152,7 @@ func TestNoListener(t *testing.T) {
 	assert.True(t, closed, "the paste signs in without the listener")
 }
 
-// TestPasteCancelCloses covers every way the dialog closes stopping the listener. Cancel and esc
+// TestPasteCancelCloses covers the ways the dialog closes, which stop the listener. Cancel and esc
 // release the dialog, whose sign-in stops listening. A start that lands after its dialog closed
 // stops listening at once.
 func TestPasteCancelCloses(t *testing.T) {

@@ -64,7 +64,7 @@ type Kind struct {
 	// Plex keeps the kind's title.
 	TitlesSignIn bool
 	// EnterActs reports whether enter in any field after the first presses the action, as the
-	// station boards do, rather than moving on until the last field.
+	// station boards do. Otherwise enter moves to the next field until the last one.
 	EnterActs bool
 }
 
@@ -100,13 +100,13 @@ type Code struct {
 	Waiting string
 	// Link is the page the user enters a code that shows alone on, the method's page as the kind
 	// declares it, or "" for a code that shows under the method's fields. A dialog whose code
-	// shows alone takes the size of a dialog that shows a code alone. It names the page above the
+	// shows alone takes the size of a dialog that shows a code alone. It shows the page above the
 	// code and copies it with Copy link at the left. Its code is asked for as the dialog opens.
 	Link string
 	// Choose heads the options the approval offers to choose from when it offers several, or is
 	// "" for an approval that offers none and adds the source at once.
 	Choose string
-	// Intro starts the line that names the Link page, before the page, such as Open.
+	// Intro starts the line that shows the Link page, before the page, such as Open.
 	Intro string
 	// LabelRow is the row of the label, counted from the dialog's top border, before an edit's
 	// Name. The code's box starts on the row after.
@@ -120,7 +120,7 @@ type Code struct {
 
 // Field is one field of a method's form.
 type Field struct {
-	// Name is the sign-in field the field fills, such as url.
+	// Name is the sign-in field the field fills, such as "url".
 	Name string
 	// Label is what the form calls the field.
 	Label string
@@ -180,7 +180,7 @@ type Look struct {
 }
 
 // served returns the declaration of every kind the account dialog serves, the one list of them,
-// in the order the add source menu lists them.
+// in the order the menu that adds a source lists them.
 //
 // Returns:
 //   - []Kind: the declarations: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud and YouTube.
@@ -211,10 +211,11 @@ func Declare(by accounts.Declarer, kind Kind) Kind {
 	return kind
 }
 
-// Declared returns every kind the account dialog serves, in the order the add source menu lists
-// them, each with what by declares of it, such as its label.
+// Declared returns every kind the account dialog serves, in the order the menu that adds a source
+// lists them, each with what the declarer declares of it, such as its label.
 //
-// A kind by does not declare, or every kind with no by, stays as the dialog declares it.
+// A kind the declarer does not declare, or every kind without a declarer, is left as the dialog
+// declares it.
 //
 // Parameters:
 //   - by: hands out what each kind declares, or nil.
@@ -230,8 +231,8 @@ func Declared(by accounts.Declarer) []Kind {
 	return kinds
 }
 
-// Named returns the declaration of the kind the accounts manager names name, among the kinds the
-// account dialog serves.
+// Named returns the declaration of a kind by the name the accounts manager gives it, among the
+// kinds the account dialog serves.
 //
 // Parameters:
 //   - name: the kind, such as [accounts.KindJellyfin].
@@ -311,7 +312,7 @@ func (k *Kind) Fields() []Field {
 // header names.
 //
 // Parameters:
-//   - decl: the kind's declaration, as the accounts hand it out.
+//   - decl: the kind's declaration, as the accounts return it.
 func (k *Kind) adopt(decl *accounts.Declaration) {
 	k.Decl = decl
 	k.Label = cmp.Or(k.Label, decl.Label)
@@ -375,8 +376,8 @@ func fieldPassword() Field {
 	}
 }
 
-// undeclared returns the declaration of a kind before the accounts hand out its own: its name, with
-// no methods and no rules.
+// undeclared returns the declaration of a kind before the accounts return its own. It has the
+// kind's name alone, without methods or rules.
 //
 // Parameters:
 //   - name: the kind, such as [accounts.KindJellyfin].

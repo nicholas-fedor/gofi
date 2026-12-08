@@ -17,7 +17,7 @@ import (
 
 // Layout of the wait for the browser, from its boards, in rows counted from the top border.
 const (
-	// pasteStatusRow is the wait's status line, below the line that names the page.
+	// pasteStatusRow is the wait's status line, below the line that shows the page.
 	pasteStatusRow = 4
 	// pasteFieldRow is the label of the field the browser's address is pasted in.
 	pasteFieldRow = 6
@@ -25,7 +25,7 @@ const (
 	pasteButtonsRow = pasteFieldRow + form.Stride + 1
 	// pasteHeight is the wait's height, borders included.
 	pasteHeight = pasteButtonsRow + form.ButtonsToBottom + 1
-	// cancelOverhang is how far the wait's Cancel reaches into the right inset, as its board
+	// cancelOverhang is how many cells of the right inset the wait's Cancel covers, as its board
 	// draws it.
 	cancelOverhang = 1
 	// pageButtonsRow is the row of Copy link and Cancel in the wait for the user on a page, which
@@ -35,7 +35,7 @@ const (
 	pageHeight = pageButtonsRow + form.ButtonsToBottom + 1
 )
 
-// Draw draws the wait for the browser: the line that names the page where the user approves the
+// Draw draws the wait for the browser: the line that shows the page where the user approves the
 // sign-in, the status line, the field the browser's address is pasted in, and the buttons.
 //
 // Parameters:
@@ -71,7 +71,7 @@ func Gaps() []int {
 	return []int{pasteButtonsRow - 1, 1, pasteStatusRow + 1, pasteButtonsRow + 1}
 }
 
-// DrawPage draws the wait for the user to allow gofi on a page: the line that names the page, the
+// DrawPage draws the wait for the user to allow gofi on a page: the line that shows the page, the
 // status line, and the buttons.
 //
 // Parameters:

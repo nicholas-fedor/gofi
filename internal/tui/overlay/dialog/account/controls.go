@@ -26,7 +26,7 @@ const (
 	// copyCodeControl is the Copy code button, which follows the buttons at the left while a code
 	// shows.
 	copyCodeControl = "copycode"
-	// relinkControl is the button at the left of the edit of a kind that relinks.
+	// relinkControl is the button at the left of an edit whose kind offers to sign in again.
 	relinkControl = "relink"
 	// switchControl is the button at the left that switches to the next method.
 	switchControl = "switch"
@@ -34,7 +34,7 @@ const (
 	cancelControl = "cancel"
 	// actionControl is the button that adds, signs in or saves.
 	actionControl = "action"
-	// doneControl is the Done button, which closes the dialog once it names the account a link
+	// doneControl is the Done button, which closes the dialog once it shows the account a link
 	// linked.
 	doneControl = "done"
 	// removeControl is the Remove button, which a dialog over a target that removes shows at the
@@ -100,7 +100,7 @@ func (d *Dialog) buttonAt(name string) (int, bool) {
 //   - its code shows alone.
 //   - the wait for the browser or for the user on a page shows.
 //
-// Once the dialog names the account a link linked, Done alone shows.
+// Once the dialog shows the account a link linked, Done alone shows.
 //
 // Returns:
 //   - []string: the names, by which the dialog finds each place.
@@ -128,8 +128,8 @@ func (d *Dialog) buttons() []string {
 // leftNames returns the names of the buttons at the left, in focus order. They are one of these:
 //   - Copy link beside a code that shows alone, the wait for the browser or the wait for the user
 //     on a page.
-//   - Link again in the edit that renames a kind that relinks.
-//   - none in the edit that renames a kind that does not relink.
+//   - Link again in the edit that renames, when the kind offers to sign in again.
+//   - none in the edit that renames, when the kind does not.
 //   - Remove over a target that removes, and none over any other target, which tests no sign-in.
 //   - the shown method's own, as [kind.Method] lays them out.
 //

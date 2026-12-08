@@ -24,8 +24,8 @@ type pickerMenu struct {
 
 // Copy and choices of the pickers.
 const (
-	// lastUsedCopy is the profile picker's first entry, the profile the browser used last, which
-	// names no profile to yt-dlp.
+	// lastUsedCopy is the profile picker's first entry, the profile the browser used last, for
+	// which yt-dlp is given no profile.
 	lastUsedCopy = "Last used"
 	// lastUsed is the profile picker's place for its Last used entry.
 	lastUsed = 0
@@ -228,7 +228,7 @@ func (f *Form) profileName() string {
 	return profiles[f.profile-1]
 }
 
-// profileTitle returns how the profile picker names the chosen profile.
+// profileTitle returns what the profile picker shows for the chosen profile.
 //
 // Returns:
 //   - string: the profile, or Last used.

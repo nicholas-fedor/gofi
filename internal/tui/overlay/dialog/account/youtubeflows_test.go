@@ -29,7 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// approveGoogle lands the start of a Google sign-in, whose code must show alone, then its
+// approveGoogle delivers the start of a Google sign-in, whose code must show alone, then its
 // approval, and reports whether the dialog closed.
 func approveGoogle(t *testing.T, d *Dialog, start tea.Cmd) bool {
 	t.Helper()
@@ -46,8 +46,8 @@ func approveGoogle(t *testing.T, d *Dialog, start tea.Cmd) bool {
 	return closed
 }
 
-// pickProfile opens the profile picker of d's form and chooses the entry steps below the one
-// chosen, by key, or above it for a negative steps.
+// pickProfile opens the profile picker of the dialog's form and chooses another entry by key. The
+// entry is the number of steps passed in below the one chosen, or above it for a negative number.
 func pickProfile(t *testing.T, d *Dialog, steps int) {
 	t.Helper()
 
@@ -235,7 +235,7 @@ func TestYouTubeEditSave(t *testing.T) {
 // none.
 //
 // An empty client ID is refused. Then the save waits for Google's code, whose approval saves the
-// edit with the Google account, beside the cookies when that row stays checked.
+// edit with the Google account, beside the cookies when that row is still checked.
 func TestYouTubeEditGoogleOn(t *testing.T) {
 	t.Parallel()
 
@@ -318,7 +318,7 @@ func TestYouTubeEditGoogleKept(t *testing.T) {
 
 // TestYouTubeFitsCompact covers the code step fitted to the 10 rows of a short area.
 //
-// The dialog leaves out its blank rows first. So the page, the code, the status line and Copy link
+// The dialog leaves out its blank rows first, and the page, the code, the status line and Copy link
 // still show inside its borders.
 func TestYouTubeFitsCompact(t *testing.T) {
 	t.Parallel()
@@ -386,8 +386,8 @@ func browserMenuBoard(t *testing.T) *Dialog {
 }
 
 // TestYouTubeScrollPicker covers the wheel over the dialog while the profile picker's menu is open.
-// Each step moves the menu's cursor, as the arrow keys do, so enter adds the profile the wheel
-// reached.
+// Each step moves the menu's cursor, as the arrow keys do. Enter then adds the profile the wheel
+// stopped on.
 func TestYouTubeScrollPicker(t *testing.T) {
 	t.Parallel()
 

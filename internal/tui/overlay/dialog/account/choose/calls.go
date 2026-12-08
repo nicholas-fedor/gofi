@@ -24,7 +24,7 @@ type ApprovedMsg struct {
 	Gen uint64
 }
 
-// An approval names the dialog that asked.
+// An approval identifies the dialog that asked.
 var _ dialog.Outcome = (*ApprovedMsg)(nil)
 
 // Call returns the dialog that asked for a wait for an approval, and the call's number.

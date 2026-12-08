@@ -15,7 +15,7 @@ import (
 )
 
 // Wait is a sign-in that waits for the user to approve it: the sign-in, the code it shows, how
-// long the code stays valid, and the wait for its approval, which runs under a context of its own.
+// long the code is valid, and the wait for its approval, which runs under a context of its own.
 //
 // A Wait holds no lock, so only the update loop may use it.
 type Wait struct {
@@ -102,8 +102,8 @@ func (w *Wait) Hold(flow signin.Flow) {
 
 // Start shows a sign-in's code and starts the wait for its approval.
 //
-// The wait lasts as long as the code stays valid, or five minutes when the service names no expiry,
-// and a wait that runs out fails as an expired code.
+// The wait lasts while the code is valid, or five minutes when the service gives no expiry. A wait
+// that runs out fails as an expired code.
 //
 // Parameters:
 //   - flow: the sign-in, past its code.
@@ -124,8 +124,8 @@ func (w *Wait) Start(flow signin.Flow, prompt *signin.Prompt) context.Context {
 
 // Status returns the status line as it shows.
 //
-// While a code that expires waits for approval, it is the waiting line with how long the code stays
-// valid, which the wait's clock counts down.
+// While a code that expires waits for approval, it is the waiting line with the time the code has
+// left, which the wait's clock counts down.
 //
 // Parameters:
 //   - line: the dialog's status line.
@@ -172,10 +172,10 @@ func (w *Wait) Waiting() bool {
 	return w.cancel != nil
 }
 
-// left returns how long the code stays valid, by the wait's clock.
+// left returns how long the code is still valid, by the wait's clock.
 //
 // Returns:
-//   - [time.Duration]: the time left, or zero or less for a code that expired or names no expiry.
+//   - [time.Duration]: the time left, or zero or less for a code that expired or has no expiry.
 func (w *Wait) left() time.Duration {
 	if w.expires.IsZero() {
 		return 0

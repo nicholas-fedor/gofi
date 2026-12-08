@@ -22,7 +22,7 @@ type TickMsg struct {
 // tickEvery is how often a code's countdown moves on.
 const tickEvery = time.Second
 
-// A tick names the dialog whose countdown it is.
+// A tick identifies the dialog whose countdown it is.
 var _ dialog.Outcome = (*TickMsg)(nil)
 
 // Call returns the dialog whose countdown ticks, and the wait's number.

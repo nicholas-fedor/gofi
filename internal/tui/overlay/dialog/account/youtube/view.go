@@ -25,8 +25,7 @@ type choiceTones struct {
 	arrow theme.Token
 }
 
-// formRow is one row of the dialog's form, a way to reach the account the user checks on
-// its own.
+// formRow is one row of the dialog's form, a way to sign in that the user checks on its own.
 type formRow struct {
 	// title names the way.
 	title string
@@ -47,7 +46,7 @@ const (
 	// nameRow is the row of an edit's Name label, above the rows it moves down.
 	nameRow = 4
 	// nameRows is how many rows the Name field adds above the rows: its label, its fill, and
-	// the row that holds its line while it has focus.
+	// the row its line shows on while it has focus.
 	nameRows = form.Stride
 	// cookiesRow is the row of the Browser cookies row.
 	cookiesRow = 4
@@ -151,8 +150,8 @@ func (f *Form) Draw(cv *canvas.Canvas, area *layout.Rect, title string, pal *sty
 	}
 }
 
-// Gaps returns the form's blank rows in the order a short area leaves them out, so the form fits
-// the compact layout's 15 rows:
+// Gaps returns the form's blank rows in the order a short area leaves them out. Leaving them out
+// fits the form into the compact layout's 15 rows. The rows are these:
 //   - the one below the buttons.
 //   - the one below the top border.
 //   - the one below the status line.

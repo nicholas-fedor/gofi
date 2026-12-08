@@ -135,7 +135,7 @@ func TestLoginStatus(t *testing.T) {
 
 // TestPlainWarning covers the dim warning under the Server URL field. It shows for plain http to
 // a public name or address once the field loses focus. While the field has focus, the field's
-// line shows in its place. Nothing shows for https, a private address or a local name.
+// line shows in its place. The dialog shows none for https, a private address or a local name.
 func TestPlainWarning(t *testing.T) {
 	t.Parallel()
 
@@ -225,10 +225,10 @@ func TestRenameDraw(t *testing.T) {
 	assert.Equal(t, form.Gaps(1), d.Gaps())
 }
 
-// TestDialogGapsAreBlank covers every row the dialog names among its gaps holding nothing inside
+// TestDialogGapsAreBlank covers the rows the dialog lists among its gaps, which are blank inside
 // its border in each of its states.
 //
-// So leaving the row out of a short area loses nothing. The states cover these:
+// Leaving such a row out of a short area then loses nothing. The states cover these:
 //   - the fields and buttons in focus.
 //   - a warning under the address.
 //   - details read.
