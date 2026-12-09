@@ -68,7 +68,8 @@ type State struct {
 	// Duration is the length of the current entry, or 0 when unknown. While the entry opens, it
 	// is the length its queue item gives.
 	Duration time.Duration
-	// Volume is the output gain from 0 to 1, or while Muted, the level the output returns to.
+	// Volume is the volume level from 0 to 1, as the listener sets it and sees it as a percentage,
+	// or while Muted, the level the output returns to. The output plays at [State.OutputVolume].
 	Volume float64
 	// Status is the transport status. While the current entry opens, it is what the entry does
 	// once it opens: [StatusPlaying] or [StatusPaused].
@@ -219,7 +220,13 @@ func (s *State) NowPlaying() (queue.Item, bool) {
 	return item, true
 }
 
-// OutputVolume returns the gain the output plays at: the volume, or 0 while muted.
+// OutputVolume returns the gain the output plays at, which is the cube of the volume, or 0 while
+// muted.
+//
+// Loudness follows the logarithm of the gain, so a level applied as the gain itself changes
+// little over the top half of its range: half volume would be only 6 dB below full. The cube
+// spreads loudness over the whole range, as PulseAudio's cubic volume does. Half volume is about
+// 18 dB below full, and a tenth is 60 dB below.
 //
 // Returns:
 //   - float64: the gain, from 0 to 1.
@@ -228,7 +235,7 @@ func (s *State) OutputVolume() float64 {
 		return 0
 	}
 
-	return s.Volume
+	return s.Volume * s.Volume * s.Volume
 }
 
 // Saved returns the part of the snapshot that is restored on the next start.

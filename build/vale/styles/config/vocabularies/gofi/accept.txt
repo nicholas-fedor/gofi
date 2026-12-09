@@ -2,6 +2,7 @@
 gofis?
 Affero
 Artix
+Autogain
 Catppuccin
 Everforest
 [Ff]edor

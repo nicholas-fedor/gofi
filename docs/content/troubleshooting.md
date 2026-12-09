@@ -56,6 +56,10 @@ The TUI does not start, and gofi prints `open audio device:` with the reason and
 - Run `gofi doctor`, which opens the device the same way and shows the full reason.
 - Over SSH, gofi plays on the machine it runs on, which may have no sound device.
 
+### The Volume Makes Little Difference
+
+A loudness normalizer on your system, such as Autogain in EasyEffects, turns every app up or down to one target level. It undoes gofi's volume, and 10% then sounds as loud as 80%. Bypass the normalizer, or use a preset without it.
+
 ### A Format or Station Does Not Play
 
 The **ffmpeg not installed** toast, `× needs ffmpeg` in the Radio view, or `gofi doctor` warning about ffmpeg mean the track needs [ffmpeg](/playback/output/#formats-that-need-ffmpeg). Install it, make sure `ffmpeg` is on your `PATH`, and restart gofi, which looks for it when it starts. Run `gofi local scan` afterwards, since the scan skips the files that need ffmpeg while it is missing.

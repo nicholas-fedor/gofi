@@ -146,7 +146,8 @@ func TestRestoreContinuesWhereSaved(t *testing.T) {
 	assert.Equal(t, playback.StatusStopped, after.Status, "a restored queue waits for resume")
 	assert.True(t, after.Shuffle)
 	assert.Equal(t, queue.RepeatOne, after.Repeat)
-	assert.InDelta(t, 0.3, second.sink.Volume(), 0)
+	assert.InDelta(t, 0.3, after.Volume, 0, "the volume survives")
+	assert.InDelta(t, after.OutputVolume(), second.sink.Volume(), 0, "the output plays at it")
 
 	require.NoError(t, second.ctrl.Resume(ctx))
 

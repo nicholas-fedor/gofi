@@ -100,7 +100,7 @@ func playerProps(st *playback.State) map[string]dbus.Variant {
 		"MaximumRate":    dbus.MakeVariant(normalRate),
 		propShuffle:      dbus.MakeVariant(st.Shuffle),
 		propMetadata:     dbus.MakeVariant(metadata(st)),
-		propVolume:       dbus.MakeVariant(st.OutputVolume()),
+		propVolume:       dbus.MakeVariant(volumeLevel(st)),
 		propPosition:     dbus.MakeVariant(st.Position.Microseconds()),
 		"CanGoNext":      dbus.MakeVariant(canGoNext(st, idx)),
 		"CanGoPrevious":  dbus.MakeVariant(current),
@@ -356,4 +356,20 @@ func statusName(status playback.Status) string {
 //   - dbus.ObjectPath: the track ID.
 func trackID(id uint64) dbus.ObjectPath {
 	return dbus.ObjectPath(trackPrefix + strconv.FormatUint(id, 10))
+}
+
+// volumeLevel returns the volume of st as MPRIS reads it: the level the listener sets, as gofi
+// shows it, or 0 while muted, since MPRIS has no mute.
+//
+// Parameters:
+//   - st: the snapshot.
+//
+// Returns:
+//   - float64: the volume, from 0 to 1.
+func volumeLevel(st *playback.State) float64 {
+	if st.Muted {
+		return 0
+	}
+
+	return st.Volume
 }

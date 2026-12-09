@@ -287,10 +287,10 @@ func TestTransportAndVolume(t *testing.T) {
 	require.NoError(t, h.c.SetVolume(ctx, -1))
 	assert.InDelta(t, 0.0, h.settle(t).Volume, 0)
 	require.NoError(t, h.c.SetVolume(ctx, 0.4))
-	assert.InDelta(t, 0.4, h.sink.Volume(), 0)
+	assert.InDelta(t, 0.064, h.sink.Volume(), 1e-12, "the output plays at the cube of the volume")
 	require.NoError(t, h.c.SetVolume(ctx, math.NaN()))
 	assert.InDelta(t, 0.4, h.settle(t).Volume, 0)
-	assert.InDelta(t, 0.4, h.sink.Volume(), 0)
+	assert.InDelta(t, 0.064, h.sink.Volume(), 1e-12)
 	require.NoError(t, h.c.SetVolume(ctx, math.Inf(1)))
 	assert.InDelta(t, 1.0, h.sink.Volume(), 0)
 	require.NoError(t, h.c.SetVolume(ctx, math.Inf(-1)))
@@ -319,21 +319,21 @@ func TestMute(t *testing.T) {
 
 	st = h.settle(t)
 	assert.False(t, st.Muted)
-	assert.InDelta(t, 0.72, h.sink.Volume(), 0, "unmuting brings the level back")
+	assert.InDelta(t, 0.373248, h.sink.Volume(), 1e-12, "unmuting brings the level back")
 
 	require.NoError(t, h.c.SetMuted(ctx, true))
 	require.NoError(t, h.c.SetVolume(ctx, 0.5))
 
 	st = h.settle(t)
 	assert.False(t, st.Muted, "a volume change ends the mute")
-	assert.InDelta(t, 0.5, h.sink.Volume(), 0)
+	assert.InDelta(t, 0.125, h.sink.Volume(), 1e-12)
 
 	require.NoError(t, h.c.SetMuted(ctx, true))
 	require.NoError(t, h.c.Restore(ctx, &queue.Saved{Items: items("a"), Current: 0, Volume: 0.3}))
 
 	st = h.settle(t)
 	assert.False(t, st.Muted, "a restored queue plays unmuted")
-	assert.InDelta(t, 0.3, h.sink.Volume(), 0)
+	assert.InDelta(t, 0.027, h.sink.Volume(), 1e-12)
 }
 
 // TestRestoredQueueKeepsItsOffset covers resuming a restored queue. A saved position is where
@@ -383,10 +383,12 @@ func TestRestoreVolume(t *testing.T) {
 		saved float64
 		// want is the volume restored.
 		want float64
+		// gain is the gain the output plays at.
+		gain float64
 	}{
-		{name: "in range", saved: 0.3, want: 0.3},
-		{name: "too loud", saved: 2, want: 1},
-		{name: "not a number", saved: math.NaN(), want: 1},
+		{name: "in range", saved: 0.3, want: 0.3, gain: 0.027},
+		{name: "too loud", saved: 2, want: 1, gain: 1},
+		{name: "not a number", saved: math.NaN(), want: 1, gain: 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -396,7 +398,7 @@ func TestRestoreVolume(t *testing.T) {
 
 			require.NoError(t, h.c.Restore(t.Context(), saved))
 			assert.InDelta(t, tt.want, h.settle(t).Volume, 0)
-			assert.InDelta(t, tt.want, h.sink.Volume(), 0)
+			assert.InDelta(t, tt.gain, h.sink.Volume(), 1e-12)
 		})
 	}
 }

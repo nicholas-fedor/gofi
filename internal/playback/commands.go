@@ -31,7 +31,7 @@ type Transport interface {
 	Prev(ctx context.Context) error
 	// Seek moves the current entry to pos.
 	Seek(ctx context.Context, pos time.Duration) error
-	// SetVolume sets the output gain from 0 to 1.
+	// SetVolume sets the volume from 0 to 1.
 	SetVolume(ctx context.Context, volume float64) error
 	// SetRepeat sets the repeat mode.
 	SetRepeat(ctx context.Context, mode queue.Repeat) error
@@ -250,8 +250,8 @@ func (c *Controller) SetMuted(ctx context.Context, muted bool) error {
 	})
 }
 
-// SetVolume sets the output gain, clamped to the range 0 to 1, and ends a mute. A volume that is
-// not a number, such as one sent over D-Bus, leaves the gain as it is.
+// SetVolume sets the volume, clamped to the range 0 to 1, and ends a mute. A volume that is not a
+// number, such as one sent over D-Bus, leaves the volume as it is.
 func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
 	return c.do(ctx, func(context.Context) error {
 		c.state.Volume, c.state.Muted = volumeOr(volume, c.state.Volume), false

@@ -157,6 +157,36 @@ func TestVolumeTarget(t *testing.T) {
 	assert.InDelta(t, 0, VolumeTarget(0.02, -0.05), 0, "the volume stops at silence")
 }
 
+// TestOutputVolume covers the gain the output plays at: the cube of the volume, which puts half
+// volume about 18 dB below full, or silence while muted.
+func TestOutputVolume(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		// name names the case.
+		name string
+		// volume is the volume.
+		volume float64
+		// want is the gain.
+		want float64
+		// muted reports whether the output is muted.
+		muted bool
+	}{
+		{name: "full", volume: 1, want: 1, muted: false},
+		{name: "half", volume: 0.5, want: 0.125, muted: false},
+		{name: "a tenth", volume: 0.1, want: 0.001, muted: false},
+		{name: "silent", volume: 0, want: 0, muted: false},
+		{name: "muted", volume: 0.5, want: 0, muted: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			st := State{Volume: tt.volume, Muted: tt.muted}
+			assert.InDelta(t, tt.want, st.OutputVolume(), 1e-12)
+		})
+	}
+}
+
 // TestDescribe covers the trouble each failure is. The failures the user causes or sees, and
 // those a closing controller leaves, are TroubleNone. The audio device's failure and a missing
 // ffmpeg's each have their own. Any other failure is TroubleOther, with the first entry that

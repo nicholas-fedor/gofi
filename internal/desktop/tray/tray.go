@@ -26,7 +26,7 @@ type Controller interface {
 	SetShuffle(ctx context.Context, on bool) error
 	// SetRepeat sets the repeat mode.
 	SetRepeat(ctx context.Context, mode queue.Repeat) error
-	// SetVolume sets the output gain from 0 to 1.
+	// SetVolume sets the volume from 0 to 1.
 	SetVolume(ctx context.Context, volume float64) error
 }
 
