@@ -4,6 +4,7 @@
 package favorites
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"fmt"
@@ -73,6 +74,9 @@ type Library struct {
 	changed func()
 	// saved reads the queue whose current item a target names.
 	saved func(ctx context.Context) (queue.Saved, error)
+	// servers finds the servers that keep the favorites of their items, or is nil without the
+	// running gofi.
+	servers Servers
 }
 
 // Kind is what a favorite is.
@@ -120,7 +124,7 @@ var (
 // Returns:
 //   - *Library: the favorites.
 func NewLibrary(db *store.Store, saved func(ctx context.Context) (queue.Saved, error), checker Checker) *Library {
-	return &Library{db: db, checker: checker, now: time.Now, changed: func() {}, saved: saved}
+	return &Library{db: db, checker: checker, now: time.Now, changed: func() {}, saved: saved, servers: nil}
 }
 
 // OnChange names what hears of each change the library makes, such as the TUI. The TUI lists the
@@ -132,19 +136,24 @@ func (l *Library) OnChange(changed func()) {
 	l.changed = changed
 }
 
-// Remove unmarks a favorite.
+// Remove unmarks a favorite, on the server first where a server keeps it.
 //
 // Parameters:
-//   - ctx: bounds the write.
+//   - ctx: bounds the requests and the write.
 //   - key: the favorite's kind, source and ref.
 //
 // Returns:
 //   - bool: whether it was a favorite.
-//   - error: the write failure.
+//   - error: the failures [Library.Toggle] returns.
 func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
+	err := l.onServers(ctx, []Key{key}, source.Starrer.Unstar)
+	if err != nil {
+		return false, err
+	}
+
 	var removed int64
 
-	err := l.db.Write(ctx, func(tx *sql.Tx) error {
+	err = l.db.Write(ctx, func(tx *sql.Tx) error {
 		var execErr error
 
 		removed, execErr = deleteRow(ctx, tx, key)
@@ -162,22 +171,27 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 	return removed > 0, nil
 }
 
-// add marks a favorite and stores its snapshot.
+// add marks a favorite and stores its snapshot, on the server first where a server keeps it.
 //
 // Marking a favorite again leaves the one kept as it was.
 //
 // Parameters:
-//   - ctx: bounds the write.
+//   - ctx: bounds the requests and the write.
 //   - fav: the favorite, as [Resolve], [FromAlbum] or [FromStation] make it.
 //
 // Returns:
 //   - bool: whether it was not a favorite before.
 //   - error: a refusal of the kind, a refusal of what cannot be a favorite, a refusal of an
-//     address, or the write failure.
+//     address, the failures of a server's favorite [Library.Toggle] returns, or the write failure.
 func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 	err := check(fav)
 	if err != nil {
 		return false, fmt.Errorf("add favorite: %w", err)
+	}
+
+	err = l.onServers(ctx, []Key{fav.Key()}, source.Starrer.Star)
+	if err != nil {
+		return false, err
 	}
 
 	var added int64
@@ -200,7 +214,8 @@ func (l *Library) add(ctx context.Context, fav *Favorite) (bool, error) {
 	return added > 0, nil
 }
 
-// insertRow writes a favorite in a transaction unless it is one already.
+// insertRow writes a favorite in a transaction unless it is one already. It is marked when the
+// favorite says, or now.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -215,7 +230,7 @@ func (l *Library) insertRow(ctx context.Context, tx *sql.Tx, fav *Favorite) (int
 		album, album_ref, year, duration_ms, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (kind, source, ref) DO NOTHING`,
 		fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, cleanRef(fav.ArtistRef), fav.Album,
-		cleanRef(fav.AlbumRef), fav.Year, fav.Duration.Milliseconds(), l.now().Unix())
+		cleanRef(fav.AlbumRef), fav.Year, fav.Duration.Milliseconds(), cmp.Or(fav.Added, l.now()).Unix())
 	if err != nil {
 		return 0, fmt.Errorf("insert favorite: %w", err)
 	}

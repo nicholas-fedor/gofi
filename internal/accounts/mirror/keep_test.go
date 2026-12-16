@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 )
 
 // second is the key of another server the keeper's tests list.
@@ -268,5 +269,77 @@ func TestKeeperDeletes(t *testing.T) {
 			_, err = s.State(t.Context(), key, Albums)
 			require.ErrorIs(t, err, ErrNoCopy, "the copies of a removed source are deleted")
 		}
+	})
+}
+
+// syncs records the servers whose favorites a keeper synced.
+type syncs struct {
+	// keys are the sources, in order.
+	keys []string
+	// mu guards keys.
+	mu sync.Mutex
+	// fail makes every sync fail.
+	fail bool
+}
+
+// SyncServer records the source.
+func (s *syncs) SyncServer(_ context.Context, key string, _ source.Starrer) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.keys = append(s.keys, key)
+
+	if s.fail {
+		return context.DeadlineExceeded
+	}
+
+	return nil
+}
+
+// take returns the sources synced since the last call.
+func (s *syncs) take() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	keys := s.keys
+	s.keys = nil
+
+	return keys
+}
+
+// TestKeeperFavorites covers the favorites of the servers that keep them, synced after each copy
+// of the server's listings: as the keeper starts and at every check. A server that keeps no
+// favorites is not synced, and a failed sync is tried again at the next check.
+func TestKeeperFavorites(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		registry := source.NewRegistry()
+
+		starring := connOf(server, newLibrary(1, "scan-1"))
+		starring.Stars = sourcemocks.NewMockStarrer(t)
+		registry.Put(starring)
+		registry.Put(connOf(second, newLibrary(1, "added-1")))
+
+		s, _ := newStore(t)
+		log := zerolog.Nop()
+		keeper, synced := NewKeeper(s, &log), &syncs{keys: nil, mu: sync.Mutex{}, fail: true}
+		keeper.UseFavorites(synced)
+
+		ctx, stop := context.WithCancel(t.Context())
+
+		var wg sync.WaitGroup
+
+		wg.Go(func() { keeper.Run(ctx, registry, func(string) {}) })
+
+		synctest.Wait()
+		assert.Equal(t, []string{server}, synced.take(), "only the server that keeps favorites")
+
+		time.Sleep(interval)
+		synctest.Wait()
+		assert.Equal(t, []string{server}, synced.take(), "a failed sync is tried again at the next check")
+
+		stop()
+		wg.Wait()
 	})
 }

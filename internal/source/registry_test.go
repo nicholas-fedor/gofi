@@ -312,3 +312,37 @@ func keysOf(all []Connection) []string {
 
 	return keys
 }
+
+// keptStars is a server that keeps no favorites yet and takes every change.
+type keptStars struct{}
+
+// Star takes the change.
+func (keptStars) Star(context.Context, StarRefs) error { return nil }
+
+// Starred lists no favorites.
+func (keptStars) Starred(context.Context) (Starred, error) { return Starred{}, nil }
+
+// Unstar takes the change.
+func (keptStars) Unstar(context.Context, StarRefs) error { return nil }
+
+// TestRegistryStars covers finding the server that keeps a listed source's favorites: the server
+// of a source that has one, none for a listed source without one, and none for a source the
+// registry does not list.
+func TestRegistryStars(t *testing.T) {
+	t.Parallel()
+
+	registry := NewRegistry()
+	registry.Put(&Connection{Key: "subsonic:1", Name: "attic", Stars: keptStars{}})
+	registry.Put(&Connection{Key: LocalKey, Name: "Local"})
+
+	stars, listed := registry.Stars("subsonic:1")
+	assert.True(t, listed)
+	assert.Equal(t, keptStars{}, stars)
+
+	stars, listed = registry.Stars(LocalKey)
+	assert.True(t, listed)
+	assert.Nil(t, stars)
+
+	_, listed = registry.Stars("jellyfin:9")
+	assert.False(t, listed)
+}

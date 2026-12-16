@@ -267,6 +267,24 @@ func (r *Registry) SetInSearch(key string, on bool) {
 	}
 }
 
+// Stars returns the server that keeps the favorites of the listed source with key, as
+// [Connection.Stars] holds it.
+//
+// Parameters:
+//   - key: the source's key, such as subsonic:3.
+//
+// Returns:
+//   - Starrer: the server, or nil for a source that is not connected or keeps no favorites.
+//   - bool: whether a source with key is listed.
+func (r *Registry) Stars(key string) (Starrer, bool) { //nolint:ireturn // A source holds it as an interface.
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	conn, ok := r.listed[key]
+
+	return conn.Stars, ok
+}
+
 // linker returns the first listed source that reads links and could be built.
 //
 // Returns:

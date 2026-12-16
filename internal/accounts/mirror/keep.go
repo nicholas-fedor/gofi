@@ -6,7 +6,6 @@ package mirror
 import (
 	"context"
 	"errors"
-	"iter"
 	"maps"
 	"slices"
 	"sync"
@@ -26,7 +25,8 @@ import (
 //   - an edited source's, which it deletes first, since the source may name another server now.
 //
 // A server that scans its library is asked again a minute later. The keeper deletes the copies of
-// a source that is no longer listed.
+// a source that is no longer listed. After each server's copies, it brings the favorites of the
+// server's items in line with the server's own, for a server that keeps favorites.
 //
 // It also tells the registry which orders each server's source lists in, as [Store.Sorting] gives
 // them: the server's own until a first copy is whole, and every order a copy lists in from then on.
@@ -40,34 +40,25 @@ type Keeper struct {
 	wake chan struct{}
 	// asked holds the keys of the sources to copy again whatever their servers say.
 	asked map[string]struct{}
+	// favorites follow the favorites the servers keep, or is nil while nothing does.
+	favorites Favorites
 	// mu guards asked.
 	mu sync.Mutex
 }
 
-// plan is how a server's copies are brought up to date.
-type plan int
-
-// following is what the keeper's run knows of the listed sources.
-type following struct {
-	// servers are the listed servers the mirror copies, by source key.
-	servers map[string]source.Mirrored
-	// builds counts the times each listed source was built, by source key. It is nil until the
-	// first listing.
-	builds map[string]uint64
-	// own holds the orders each listed server itself lists in, as its source named them when it
-	// was built, by source key.
-	own map[string]source.Sorting
-	// due holds how to bring each server that waits for it up to date, by source key.
-	due map[string]plan
+// Favorites brings the favorites of a server's items in line with the server's own.
+type Favorites interface {
+	// SyncServer brings the favorites of a server's items in line with the server's own.
+	//
+	// Parameters:
+	//   - ctx: bounds the requests and the write.
+	//   - key: the key of the server's source.
+	//   - stars: the server.
+	//
+	// Returns:
+	//   - error: the failure to sync them.
+	SyncServer(ctx context.Context, key string, stars source.Starrer) error
 }
-
-// The plans for bringing a server's copies up to date, the more thorough the higher.
-const (
-	// check copies what the server says has changed.
-	check plan = iota + 1
-	// again copies everything, whatever the server says.
-	again
-)
 
 const (
 	// interval is how long the keeper waits between two checks of every server.
@@ -85,7 +76,10 @@ const (
 // Returns:
 //   - *Keeper: the keeper.
 func NewKeeper(store *Store, log *zerolog.Logger) *Keeper {
-	return &Keeper{store: store, log: log, wake: make(chan struct{}, 1), asked: map[string]struct{}{}, mu: sync.Mutex{}}
+	return &Keeper{
+		store: store, log: log, wake: make(chan struct{}, 1), asked: map[string]struct{}{}, favorites: nil,
+		mu: sync.Mutex{},
+	}
 }
 
 // Resync asks for the copies of a source to be made again, whatever its server says of its
@@ -123,7 +117,8 @@ func (k *Keeper) Run(ctx context.Context, registry *source.Registry, changed fun
 	retry.Stop()
 
 	known := following{
-		servers: map[string]source.Mirrored{}, builds: nil, own: map[string]source.Sorting{}, due: map[string]plan{},
+		servers: map[string]source.Mirrored{}, stars: map[string]source.Starrer{}, builds: nil,
+		own: map[string]source.Sorting{}, due: map[string]plan{},
 	}
 
 	// The registry hears of a source's orders before the listings are told to read its new copy.
@@ -157,6 +152,14 @@ func (k *Keeper) Run(ctx context.Context, registry *source.Registry, changed fun
 			retry.Reset(busyRetry)
 		}
 	}
+}
+
+// UseFavorites names what follows the favorites the servers keep. It is set before [Keeper.Run].
+//
+// Parameters:
+//   - favorites: follows the favorites.
+func (k *Keeper) UseFavorites(favorites Favorites) {
+	k.favorites = favorites
 }
 
 // copyDue brings the copies of each server that waits for it up to date, one server at a time, by
@@ -209,6 +212,7 @@ func (k *Keeper) copyDue(ctx context.Context, known *following, changed func(key
 		default:
 		}
 
+		k.syncFavorites(ctx, key, known.stars[key])
 		delete(known.due, key)
 	}
 
@@ -270,6 +274,24 @@ func (k *Keeper) offer(ctx context.Context, registry *source.Registry, known *fo
 	registry.Offer(key, &orders)
 }
 
+// syncFavorites brings the favorites of a server's items in line with the server's own, for a
+// server that keeps favorites. A failure is logged, and the server's next check tries again.
+//
+// Parameters:
+//   - ctx: bounds the requests and the write.
+//   - key: the key of the server's source.
+//   - stars: the server's favorites, or nil for a server that keeps none.
+func (k *Keeper) syncFavorites(ctx context.Context, key string, stars source.Starrer) {
+	if stars == nil || k.favorites == nil {
+		return
+	}
+
+	err := k.favorites.SyncServer(ctx, key, stars)
+	if err != nil && ctx.Err() == nil {
+		k.log.Warn().Err(err).Str("source", key).Msg("could not sync a server's favorites")
+	}
+}
+
 // takeAsked returns the sources asked for since the last call.
 //
 // Returns:
@@ -283,70 +305,4 @@ func (k *Keeper) takeAsked() map[string]struct{} {
 	k.asked = map[string]struct{}{}
 
 	return asked
-}
-
-// take takes in what gofi lists now. Each listed server waits for a check when it is listed for
-// the first time or was built again, as an edit builds it.
-//
-// Parameters:
-//   - listing: the listed sources.
-//
-// Returns:
-//   - []string: the keys of the sources whose copies no longer hold: each one built again, since
-//     it may name another server now, and each one no longer listed.
-func (f *following) take(listing *source.Listing) []string {
-	servers := make(map[string]source.Mirrored, len(f.servers))
-	builds := make(map[string]uint64, len(listing.Sources))
-	own := make(map[string]source.Sorting, len(f.servers))
-
-	var stale []string
-
-	for i := range listing.Sources {
-		conn := &listing.Sources[i]
-		built := listing.Builds[conn.Key]
-		before, followed := f.builds[conn.Key]
-		rebuilt := followed && before != built
-
-		builds[conn.Key] = built
-
-		if rebuilt {
-			stale = append(stale, conn.Key)
-		}
-
-		if conn.Mirror == nil {
-			continue
-		}
-
-		servers[conn.Key] = conn.Mirror
-		own[conn.Key] = f.own[conn.Key]
-
-		// A source offers its server's own orders when it is built. Later listings offer the orders
-		// the keeper told the registry.
-		if rebuilt || !followed {
-			f.due[conn.Key] = max(f.due[conn.Key], check)
-			own[conn.Key] = conn.Sorting()
-		}
-	}
-
-	for key := range f.builds {
-		if _, listed := builds[key]; !listed {
-			stale = append(stale, key)
-		}
-	}
-
-	f.servers, f.builds, f.own = servers, builds, own
-
-	return stale
-}
-
-// wait makes servers wait to be brought up to date. A server that waits for a more thorough copy
-// keeps waiting for that one.
-//
-// Parameters:
-//   - keys: the keys of the servers' sources.
-//   - how: how to bring them up to date.
-func (f *following) wait(keys iter.Seq[string], how plan) {
-	for key := range keys {
-		f.due[key] = max(f.due[key], how)
-	}
 }

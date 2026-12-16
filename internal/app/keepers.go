@@ -84,6 +84,8 @@ func newKeepers(
 	keep.stations.OnChange(events.StationsChanged)
 	keep.playlists.OnChange(events.PlaylistsChanged)
 	keep.favorites.OnChange(events.FavoritesChanged)
+	keep.favorites.UseServers(srcs.registry.Stars)
+	srcs.copies.UseFavorites(keep.favorites)
 	keep.history.OnChange(events.HistoryChanged)
 
 	return keep

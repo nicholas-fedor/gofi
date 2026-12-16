@@ -8,12 +8,14 @@ import (
 	"database/sql"
 	"fmt"
 	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Toggle marks every favorite of a set, or unmarks them all when each is one already, as the
 // favorite key does on one row or on the rows the user picked. It reads which of them are
-// favorites now, which keeps a press from acting on a mark that is out of date. It writes every
-// change in one transaction.
+// favorites now, which keeps a press from acting on a mark that is out of date. It changes the
+// favorites a server keeps on the server first, then writes every change in one transaction.
 //
 // Parameters:
 //   - ctx: bounds the queries and the write.
@@ -21,8 +23,9 @@ import (
 //
 // Returns:
 //   - bool: whether it marked them, false when it unmarked them.
-//   - error: a refusal of what cannot be a favorite, or the query or write failure. On a failure
-//     nothing changes.
+//   - error: a refusal of what cannot be a favorite, a refusal without the running gofi of a
+//     favorite a server keeps, a failure for a server gofi is not connected to, the server's
+//     failure, or the query or write failure. On a failure gofi's favorites stay as they were.
 func (l *Library) Toggle(ctx context.Context, favs []Favorite) (bool, error) {
 	keys := make([]Key, 0, len(favs))
 	for i := range favs {
@@ -37,6 +40,7 @@ func (l *Library) Toggle(ctx context.Context, favs []Favorite) (bool, error) {
 	mark := slices.ContainsFunc(keys, func(key Key) bool { return !found[key] })
 
 	write := func(tx *sql.Tx, i int) (int64, error) { return deleteRow(ctx, tx, keys[i]) }
+	tell := source.Starrer.Unstar
 
 	if mark {
 		err = checkAll(favs)
@@ -45,6 +49,12 @@ func (l *Library) Toggle(ctx context.Context, favs []Favorite) (bool, error) {
 		}
 
 		write = func(tx *sql.Tx, i int) (int64, error) { return l.insertRow(ctx, tx, &favs[i]) }
+		tell = source.Starrer.Star
+	}
+
+	err = l.onServers(ctx, keys, tell)
+	if err != nil {
+		return false, err
 	}
 
 	var changed int64

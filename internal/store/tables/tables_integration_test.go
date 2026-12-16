@@ -23,6 +23,7 @@ import (
 var owners = map[string][]string{
 	"albums":           {"source/local/index", "source/local/scan/scanner"},
 	"episodes":         {"library/podcasts", "library/podcasts/private"},
+	"favorite_owners":  {"library/favorites"},
 	"favorites":        {"library/favorites"},
 	"listing_version":  {"source/local/index"},
 	"mirror_albums":    {"accounts/mirror"},

@@ -48,6 +48,17 @@ track    Angel           Massive Attack  Mezzanine  6:19
 
 A playing track does not tell gofi its artist's reference on the server, so `--current --artist` keeps the artist by the name the track gives. For your music folders, that name is the artist's reference. A podcast episode is a favorite as a track only, and a station as a station.
 
+## Favorites a Server Keeps
+
+Navidrome, other Subsonic servers and Jellyfin keep favorites of their own, which Subsonic calls stars. gofi follows them, so a favorite of a track, an album or an artist on such a server is the server's:
+
+- Marking or unmarking one in gofi marks or unmarks it on the server first. When the server does not answer, gofi shows `Could not change favorites` and its favorites stay as they were.
+- A favorite you mark in another app shows in gofi at its next check of the server: as gofi starts, every 15 minutes, and after a refresh.
+- The first time gofi checks a server, it marks there every favorite gofi kept of the server's items. A favorite the server cannot mark, such as an artist gofi kept by its name, goes.
+- `gofi favorite` changes a favorite a server keeps only while gofi runs.
+
+Plex keeps no favorites of its own, so gofi keeps those of a Plex server's items itself, as it does for your music folders, YouTube and your radio stations.
+
 ## Favorites Whose Source Is Gone
 
 A favorite stays when its source goes, and `list` marks why it cannot play, as it does for [playlists](/playback/playlists/#entries-whose-source-is-gone):
