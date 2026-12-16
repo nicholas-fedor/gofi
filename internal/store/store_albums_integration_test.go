@@ -16,37 +16,55 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// albumsDiffer counts the rows in which the albums table and a grouping of the tracks differ,
+// The queries that count the rows in which the albums table and a grouping of the tracks differ,
 // either way.
-const albumsDiffer = `
+const (
+	// albumsDiffer compares each album's totals.
+	albumsDiffer = `
 	WITH grouped AS (
 		SELECT CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END, t.album,
 			MAX(t.year), COUNT(*), SUM(t.duration_ms), MAX(t.genre), MAX(t.mtime)
 		FROM tracks t GROUP BY 1, 2
+	), listed AS (
+		SELECT who, album, year, tracks, duration_ms, genre, added FROM albums
 	)
-	SELECT (SELECT COUNT(*) FROM (SELECT * FROM albums EXCEPT SELECT * FROM grouped)) +
-		(SELECT COUNT(*) FROM (SELECT * FROM grouped EXCEPT SELECT * FROM albums))`
+	SELECT (SELECT COUNT(*) FROM (SELECT * FROM listed EXCEPT SELECT * FROM grouped)) +
+		(SELECT COUNT(*) FROM (SELECT * FROM grouped EXCEPT SELECT * FROM listed))`
+	// keysDiffer compares the least keys each album sorts under.
+	keysDiffer = `
+	WITH grouped AS (
+		SELECT CASE WHEN t.album_artist != '' THEN t.album_artist ELSE t.artist END, t.album,
+			MIN(CASE WHEN t.album_artist != '' THEN t.album_artist_key ELSE t.artist_key END), MIN(t.album_key)
+		FROM tracks t GROUP BY 1, 2
+	), listed AS (
+		SELECT who, album, who_key, album_key FROM albums
+	)
+	SELECT (SELECT COUNT(*) FROM (SELECT * FROM listed EXCEPT SELECT * FROM grouped)) +
+		(SELECT COUNT(*) FROM (SELECT * FROM grouped EXCEPT SELECT * FROM listed))`
+)
 
 // differing returns how many rows of the albums table differ from a grouping of the tracks.
 //
 // Parameters:
 //   - t: the test.
 //   - db: the database.
+//   - query: the comparison, of each album's totals or of its keys.
 //
 // Returns:
 //   - int: the rows that differ, either way.
-func differing(t *testing.T, db *store.Store) int {
+func differing(t *testing.T, db *store.Store, query string) int {
 	t.Helper()
 
 	var count int
-	require.NoError(t, db.Read().QueryRowContext(t.Context(), albumsDiffer).Scan(&count))
+	require.NoError(t, db.Read().QueryRowContext(t.Context(), query).Scan(&count))
 
 	return count
 }
 
 // TestAlbumsFollowTracks covers the albums table staying a grouping of the tracks through random
-// inserts, deletes and updates. The updates are touches, tag changes that keep a track in its
-// album and raise its values, and ones that lower them or move it to another album or artist.
+// inserts, deletes and updates, with each album's totals and least keys. The updates are touches,
+// tag changes that keep a track in its album and raise its values, ones that change only a key,
+// and ones that lower them or move it to another album or artist.
 func TestAlbumsFollowTracks(t *testing.T) {
 	t.Parallel()
 
@@ -66,31 +84,40 @@ func TestAlbumsFollowTracks(t *testing.T) {
 
 			args := []any{
 				pick("A", "B", "C"), pick("", "", "A", "D"), pick("X", "Y", "Z", ""), rng.IntN(5) + 2000,
-				rng.IntN(300_000), pick("Rock", "Jazz", ""), rng.Int64N(1_000),
+				rng.IntN(300_000), pick("Rock", "Jazz", ""), rng.Int64N(1_000), pick("k", "l"), pick("k", "l"),
+				pick("k", "l"),
 			}
 
 			switch op := rng.IntN(10); {
 			case op < 5 || i < 50:
-				stmt = `INSERT INTO tracks (artist, album_artist, album, year, duration_ms, genre, mtime, root, path, size, codec,
-					title) VALUES (?, ?, ?, ?, ?, ?, ?, '/m', CAST(? AS BLOB), 1, 'flac', 't')`
+				stmt = `INSERT INTO tracks (artist, album_artist, album, year, duration_ms, genre, mtime, artist_key,
+					album_artist_key, album_key, root, path, size, codec, title)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '/m', CAST(? AS BLOB), 1, 'flac', 't')`
 				args = append(args, fmt.Sprintf("/m/%d.flac", i))
 			case op < 7:
 				stmt = `DELETE FROM tracks WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)
 					AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL
-					AND ? IS NOT NULL AND ? IS NOT NULL`
+					AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL`
 			case op < 9:
 				// Moves, lowers and raises, as a change of tags does.
 				stmt = `UPDATE tracks SET artist = ?, album_artist = ?, album = ?, year = ?, duration_ms = ?, genre = ?,
-					mtime = ? WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
+					mtime = ?, artist_key = ?, album_artist_key = ?, album_key = ?
+					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
 			case op < 10 && rng.IntN(2) == 0:
 				// A touch moves the change time on and changes nothing else.
-				stmt = `UPDATE tracks SET mtime = mtime + 1 + 0 * (? || ? || ? || ? || ? || ? || ?)
+				stmt = `UPDATE tracks SET mtime = mtime + 1 + 0 * (? || ? || ? || ? || ? || ? || ? || ? || ? || ?)
 					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
+			case rng.IntN(3) == 0:
+				// A change of sort tags alone, which changes a key and nothing else.
+				stmt = `UPDATE tracks SET artist_key = ?8, album_artist_key = ?9, album_key = ?10
+					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)
+					AND 0 * (?1 || ?2 || ?3 || ?4 || ?5 || ?6 || ?7) = 0`
 			default:
 				// A change of tags that keeps the track in its album. Its length changes and nothing
 				// drops.
 				stmt = `UPDATE tracks SET duration_ms = ?5, year = max(year, ?4), genre = max(genre, ?6),
-					mtime = mtime + ?7 + 0 * (?1 || ?2 || ?3) WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
+					mtime = mtime + ?7 + 0 * (?1 || ?2 || ?3 || ?8 || ?9 || ?10)
+					WHERE id = (SELECT id FROM tracks ORDER BY random() LIMIT 1)`
 			}
 
 			_, err := tx.ExecContext(ctx, stmt, args...)
@@ -102,7 +129,8 @@ func TestAlbumsFollowTracks(t *testing.T) {
 		return nil
 	}))
 
-	assert.Zero(t, differing(t, db))
+	assert.Zero(t, differing(t, db, albumsDiffer))
+	assert.Zero(t, differing(t, db, keysDiffer))
 }
 
 // TestAlbumsMigration covers migrating a version 26 database. The albums table starts out as a
@@ -126,7 +154,7 @@ func TestAlbumsMigration(t *testing.T) {
 
 	defer db.Close()
 
-	assert.Zero(t, differing(t, db))
+	assert.Zero(t, differing(t, db, albumsDiffer))
 
 	var tracks, duration int
 	require.NoError(t, db.Read().QueryRowContext(ctx,

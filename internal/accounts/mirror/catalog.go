@@ -48,8 +48,8 @@ const (
 	// given the source and the generation. Its added column is an album's place in the copy, which
 	// was written in the server's own order of its newest albums. That makes the order by when an
 	// album was added the server's own, whatever times the server gives.
-	listedAlbums = `(SELECT ref, who, artist_ref, album, year, tracks, duration_ms, genre, added AS added_at,
-		-id AS added FROM mirror_albums WHERE source = ? AND gen = ?) a`
+	listedAlbums = `(SELECT ref, who, who_key, artist_ref, album, album_key, year, tracks, duration_ms, genre,
+		added AS added_at, -id AS added FROM mirror_albums WHERE source = ? AND gen = ?) a`
 	// albumColumns lists the columns of an album row, in the order the album scan reads them.
 	albumColumns = "a.ref, a.who, a.artist_ref, a.album, a.year, a.tracks, a.duration_ms, a.genre, a.added_at"
 )

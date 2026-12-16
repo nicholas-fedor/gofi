@@ -138,12 +138,12 @@ func (w *walker) queue(ctx context.Context, dir *os.Root, rel string, entry fs.D
 		return err
 	}
 
-	queued := job{rel: rel, path: path, existed: existed, refresh: refresh{header: false, gain: false}}
+	queued := job{rel: rel, path: path, existed: existed, refresh: refresh{header: false, tags: false}}
 
 	if existed && old.version == (stamp{size: info.Size(), mtime: info.ModTime().UnixNano()}) {
 		// The index has the file's current tags. A scan may not have read its header or its
 		// loudness tags yet.
-		queued.refresh = refresh{header: !old.probed, gain: !old.gainRead}
+		queued.refresh = refresh{header: !old.probed, tags: !old.tagsRead}
 
 		if queued.refresh == (refresh{}) {
 			w.unchanged++

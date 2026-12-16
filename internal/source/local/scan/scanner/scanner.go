@@ -48,8 +48,8 @@ type indexed struct {
 	version stamp
 	// probed reports whether the file's stream header was read, recognized or not.
 	probed bool
-	// gainRead reports whether the file's loudness tags were read, set or not.
-	gainRead bool
+	// tagsRead reports whether the file's loudness and sort tags were read, set or not.
+	tagsRead bool
 }
 
 // refresh lists what a scan reads of an unchanged file, whose index entry predates the columns
@@ -57,8 +57,8 @@ type indexed struct {
 type refresh struct {
 	// header means the file's stream header is read, for its format.
 	header bool
-	// gain means the file's loudness tags are read, for its gain data.
-	gain bool
+	// tags means the file's loudness and sort tags are read, for its gain data and sort names.
+	tags bool
 }
 
 // job is a file that needs reading.
@@ -318,7 +318,7 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder)
 
 // refreshFile reads what the index lacks of one unchanged queued file. It reads the file's
 // stream header when the index has its tags but lacks its format. It reads the file's loudness
-// tags when the index has its tags but lacks its gain data.
+// and sort tags when the index has its other tags but lacks those.
 //
 // Parameters:
 //   - ctx: checked before the header is read.
@@ -326,11 +326,11 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder)
 //   - queued: the file, with what to read of it.
 //
 // Returns:
-//   - Track: the track's path, and its format or gain data as queued asks, with the other
-//     fields unset.
+//   - Track: the track's path, and its format or its gain data and sort names as queued asks,
+//     with the other fields unset.
 //   - error: the open or read failure, or ctx's error. A header the probe does not recognize
 //     is not an error, so the file is recorded as probed with no format. Tags that do not
-//     parse are not an error either, so the file is recorded with no gain data.
+//     parse are not an error either, so the file is recorded with no gain data or sort names.
 func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {
 	file, err := local.OpenRegularIn(dir, queued.rel)
 	if err != nil {
@@ -354,10 +354,11 @@ func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, er
 		track.SampleRate = format.SampleRate
 	}
 
-	if queued.refresh.gain {
+	if queued.refresh.tags {
 		meta, tagErr := tags.Read(file)
 		if tagErr == nil {
 			track.Gain = tags.Gain(meta)
+			track.SortNames = tags.SortNames(meta)
 		}
 	}
 

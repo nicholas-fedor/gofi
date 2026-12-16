@@ -450,8 +450,8 @@ func TestAlbumSorts(t *testing.T) {
 }
 
 // TestCatalogAlbumsSorted covers each order the catalog supports over the whole listing, one
-// artist's albums and a page cut from the middle. Names ignore ASCII case, which sorts THE BOOK
-// among the Ts. The album without an artist files last by artist. A year is an album's latest,
+// artist's albums and a page cut from the middle. Names ignore ASCII case and a leading article,
+// which sorts THE BOOK under B. The album without an artist files last by artist. A year is an album's latest,
 // which puts Mezzanine at 2019 for its bonus disc. Demos, without a year, comes last.
 func TestCatalogAlbumsSorted(t *testing.T) {
 	t.Parallel()
@@ -481,7 +481,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 			name:  "name",
 			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortName},
 			want: []string{
-				"Blue Lines", "Demos", "First Love", "Homogenic", "Mezzanine", "Protection", "THE BOOK",
+				"Blue Lines", "THE BOOK", "Demos", "First Love", "Homogenic", "Mezzanine", "Protection",
 			},
 			total: 7,
 		},
@@ -513,7 +513,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 			name:  "name reversed, without a title still last",
 			query: catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 100, Sort: catalog.SortName, Reversed: true},
 			want: []string{
-				"THE BOOK", "Protection", "Mezzanine", "Homogenic", "First Love", "Demos", "Blue Lines",
+				"Protection", "Mezzanine", "Homogenic", "First Love", "Demos", "THE BOOK", "Blue Lines",
 			},
 			total: 7,
 		},
@@ -584,7 +584,7 @@ func TestCatalogAlbumsSorted(t *testing.T) {
 		{
 			name:  "name page",
 			query: catalog.AlbumQuery{Artist: "", Offset: 2, Limit: 3, Sort: catalog.SortName},
-			want:  []string{"First Love", "Homogenic", "Mezzanine"},
+			want:  []string{"Demos", "First Love", "Homogenic"},
 			total: 7,
 		},
 		{

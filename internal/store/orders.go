@@ -18,13 +18,14 @@ type orderTerms struct {
 }
 
 // The ORDER BY terms of the artist orders, over a table of albums aliased a and grouped by artist,
-// with the artist's name in who and the album's change time in added. Each ends with the name
-// ignoring ASCII case and then the exact name, so every page of a listing is stable.
+// with the artist's name in who, the key it sorts under in who_key and the album's change time in
+// added. Each ends with the key ignoring ASCII case, then the exact key and name, so every page of a
+// listing is stable.
 const (
 	// artistNameOrder sorts artists by name from A to Z.
-	artistNameOrder = "a.who COLLATE NOCASE, a.who"
+	artistNameOrder = "a.who_key COLLATE NOCASE, a.who_key, a.who"
 	// artistNameReversed sorts artists by name from Z to A.
-	artistNameReversed = "a.who COLLATE NOCASE DESC, a.who DESC"
+	artistNameReversed = "a.who_key COLLATE NOCASE DESC, a.who_key DESC, a.who DESC"
 	// artistAlbumsOrder sorts the artists with the most albums first.
 	artistAlbumsOrder = "COUNT(*) DESC, " + artistNameOrder
 	// artistAlbumsReversed sorts the artists with the fewest albums first.
@@ -37,27 +38,30 @@ const (
 )
 
 // The ORDER BY terms of the track orders, over a table of tracks aliased t with the columns
-// artist, album, title, disc_no, track_no, duration_ms, mtime and path. Each ends with the path, so
-// every page of a listing is stable. Names compare ignoring ASCII case, and then exactly. A track
-// missing what an order sorts by comes after the tracks that have it, whichever way the order runs.
+// artist, album, title, their keys artist_key, album_key and title_key, disc_no, track_no,
+// duration_ms, mtime and path. Each ends with the path, so every page of a listing is stable. A name
+// sorts by its key ignoring ASCII case, then by the exact key and name. A track missing what an
+// order sorts by comes after the tracks that have it, whichever way the order runs.
 const (
 	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
 	// album, with the tracks without an artist last. Disc and track number follow, so the tracks of
 	// an artist's album stay in their order. The tracks_listing index has the same terms.
-	trackOrder = "t.artist = '', t.artist COLLATE NOCASE, t.artist, t.album COLLATE NOCASE, t.album, t.disc_no, " +
-		"t.track_no, t.path"
+	trackOrder = "t.artist = '', t.artist_key COLLATE NOCASE, t.artist_key, t.artist, t.album_key COLLATE NOCASE, " +
+		"t.album_key, t.album, t.disc_no, t.track_no, t.path"
 	// trackArtistReversed sorts tracks by their own artist from Z to A, each artist's albums and
 	// tracks in their order.
-	trackArtistReversed = "t.artist = '', t.artist COLLATE NOCASE DESC, t.artist DESC, t.album COLLATE NOCASE, " +
-		"t.album, t.disc_no, t.track_no, t.path"
+	trackArtistReversed = "t.artist = '', t.artist_key COLLATE NOCASE DESC, t.artist_key DESC, t.artist DESC, " +
+		"t.album_key COLLATE NOCASE, t.album_key, t.album, t.disc_no, t.track_no, t.path"
 	// trackTitleOrder sorts tracks by title from A to Z.
-	trackTitleOrder = "t.title = '', t.title COLLATE NOCASE, t.title, t.path"
+	trackTitleOrder = "t.title = '', t.title_key COLLATE NOCASE, t.title_key, t.title, t.path"
 	// trackTitleReversed sorts tracks by title from Z to A.
-	trackTitleReversed = "t.title = '', t.title COLLATE NOCASE DESC, t.title DESC, t.path"
+	trackTitleReversed = "t.title = '', t.title_key COLLATE NOCASE DESC, t.title_key DESC, t.title DESC, t.path"
 	// trackAlbumOrder sorts tracks by album from A to Z, each album's tracks by disc and number.
-	trackAlbumOrder = "t.album = '', t.album COLLATE NOCASE, t.album, t.disc_no, t.track_no, t.path"
+	trackAlbumOrder = "t.album = '', t.album_key COLLATE NOCASE, t.album_key, t.album, t.disc_no, t.track_no, " +
+		"t.path"
 	// trackAlbumReversed sorts tracks by album from Z to A, each album's tracks by disc and number.
-	trackAlbumReversed = "t.album = '', t.album COLLATE NOCASE DESC, t.album DESC, t.disc_no, t.track_no, t.path"
+	trackAlbumReversed = "t.album = '', t.album_key COLLATE NOCASE DESC, t.album_key DESC, t.album DESC, " +
+		"t.disc_no, t.track_no, t.path"
 	// trackAddedOrder sorts tracks by the time in mtime, newest first, the tracks without one last.
 	// That time is when a local file last changed, or when a server added a track.
 	trackAddedOrder = "t.mtime DESC, t.path"
@@ -71,16 +75,18 @@ const (
 )
 
 // The ORDER BY terms of the album orders, over a table of albums aliased a with the columns who,
-// album, year, genre, tracks, duration_ms and added. Each ends with the artist order below, so
-// every page of a listing is stable. Names compare ignoring ASCII case, and then exactly. An album
-// missing what an order sorts by comes after the albums that have it.
+// album, their keys who_key and album_key, year, genre, tracks, duration_ms and added. Each ends
+// with the artist order below, so every page of a listing is stable. A name sorts by its key
+// ignoring ASCII case, then by the exact key and name. A genre compares ignoring ASCII case, and
+// then exactly. An album missing what an order sorts by comes after the albums that have it.
 const (
 	// artistOrder lists the albums by artist and then title, the albums without an artist last.
-	artistOrder = "a.who = '', a.who COLLATE NOCASE, a.album COLLATE NOCASE, a.who, a.album"
+	artistOrder = "a.who = '', a.who_key COLLATE NOCASE, a.album_key COLLATE NOCASE, a.who_key, a.album_key, " +
+		"a.who, a.album"
 	// addedOrder lists the albums with the latest change to any of their files first.
 	addedOrder = "a.added DESC, " + artistOrder
 	// nameOrder lists the albums by title, the albums without a title last.
-	nameOrder = "a.album = '', a.album COLLATE NOCASE, a.album, " + artistOrder
+	nameOrder = "a.album = '', a.album_key COLLATE NOCASE, a.album_key, a.album, " + artistOrder
 	// yearOrder lists the albums by the latest year of their tracks, which is the year an album
 	// has. It lists the oldest first and then by title. Albums without a year have year 0, and
 	// come last.
@@ -98,11 +104,12 @@ const (
 // sorts by still come last, and ties still break by artist and title A to Z.
 const (
 	// artistReversed lists the albums by artist from Z to A, each artist's albums by title.
-	artistReversed = "a.who = '', a.who COLLATE NOCASE DESC, a.who DESC, a.album COLLATE NOCASE, a.album"
+	artistReversed = "a.who = '', a.who_key COLLATE NOCASE DESC, a.who_key DESC, a.who DESC, " +
+		"a.album_key COLLATE NOCASE, a.album_key, a.album"
 	// addedReversed lists the albums with the earliest latest change to their files first.
 	addedReversed = "a.added = 0, a.added, " + artistOrder
 	// nameReversed lists the albums by title from Z to A.
-	nameReversed = "a.album = '', a.album COLLATE NOCASE DESC, a.album DESC, " + artistOrder
+	nameReversed = "a.album = '', a.album_key COLLATE NOCASE DESC, a.album_key DESC, a.album DESC, " + artistOrder
 	// yearReversed lists the albums by year with the newest first, and then by title.
 	yearReversed = "a.year = 0, a.year DESC, " + nameOrder
 	// genreReversed lists the albums by genre from Z to A.

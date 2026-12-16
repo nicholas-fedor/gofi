@@ -230,11 +230,14 @@ func (s *Store) State(ctx context.Context, source string, kind Kind) (State, err
 // Returns:
 //   - error: the write failure.
 func (f *Fill) Albums(ctx context.Context, albums []catalog.Album) error {
+	articles := catalog.DefaultArticles()
+
 	err := f.store.db.Write(ctx, func(tx *sql.Tx) error {
 		insert, err := tx.PrepareContext(ctx, `
 			INSERT INTO mirror_albums
-				(source, gen, ref, who, artist_ref, album, year, tracks, duration_ms, genre, added)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+				(source, gen, ref, who, who_key, artist_ref, album, album_key, year, tracks, duration_ms, genre,
+					added)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 		if err != nil {
 			return err //nolint:wrapcheck // The wrap below names the write.
 		}
@@ -244,8 +247,9 @@ func (f *Fill) Albums(ctx context.Context, albums []catalog.Album) error {
 		for i := range albums {
 			album := &albums[i]
 
-			_, err = insert.ExecContext(ctx, f.source, f.gen, []byte(album.Ref), album.Artist, album.ArtistRef,
-				album.Title, album.Year, album.Tracks, album.Duration.Milliseconds(), album.Genre, addedOf(album.Added))
+			_, err = insert.ExecContext(ctx, f.source, f.gen, []byte(album.Ref), album.Artist,
+				articles.SortKey(album.Artist, ""), album.ArtistRef, album.Title, articles.SortKey(album.Title, ""),
+				album.Year, album.Tracks, album.Duration.Milliseconds(), album.Genre, addedOf(album.Added))
 			if err != nil {
 				return err //nolint:wrapcheck // The wrap below names the write.
 			}
@@ -298,10 +302,12 @@ func (f *Fill) Done(ctx context.Context, marker, digest string) error {
 // Returns:
 //   - error: the write failure.
 func (f *Fill) Tracks(ctx context.Context, tracks []catalog.DatedTrack) error {
+	articles := catalog.DefaultArticles()
+
 	err := f.store.db.Write(ctx, func(tx *sql.Tx) error {
 		insert, err := tx.PrepareContext(ctx, `
-			INSERT INTO mirror_tracks (gen, `+store.TrackColumns+`, genre, added)
-			VALUES (?, `+store.TrackValues+`, ?, ?)`)
+			INSERT INTO mirror_tracks (gen, `+store.TrackColumns+`, genre, added, title_key, artist_key, album_key)
+			VALUES (?, `+store.TrackValues+`, ?, ?, ?, ?, ?)`)
 		if err != nil {
 			return err //nolint:wrapcheck // The wrap below names the write.
 		}
@@ -315,7 +321,9 @@ func (f *Fill) Tracks(ctx context.Context, tracks []catalog.DatedTrack) error {
 
 			args := append([]any{f.gen}, store.TrackArgs(&track)...)
 
-			_, err = insert.ExecContext(ctx, append(args, track.Genre, addedOf(tracks[i].Added))...)
+			_, err = insert.ExecContext(ctx, append(args, track.Genre, addedOf(tracks[i].Added),
+				articles.SortKey(track.Title, ""), articles.SortKey(track.Artist, ""),
+				articles.SortKey(track.Album, ""))...)
 			if err != nil {
 				return err //nolint:wrapcheck // The wrap below names the write.
 			}

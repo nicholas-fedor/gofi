@@ -199,13 +199,13 @@ func forgetGain(t *testing.T, db *store.Store) {
 
 	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(t.Context(), `UPDATE tracks SET track_gain = NULL, track_peak = NULL,
-			album_gain = NULL, album_peak = NULL, gain_read = 0`)
+			album_gain = NULL, album_peak = NULL, tags_read = 0`)
 
 		return err
 	}))
 }
 
-// unreadGains returns how many indexed tracks have not had their loudness tags read.
+// unreadTags returns how many indexed tracks have not had their loudness and sort tags read.
 //
 // Parameters:
 //   - t: the test, failed on a query error.
@@ -213,12 +213,12 @@ func forgetGain(t *testing.T, db *store.Store) {
 //
 // Returns:
 //   - int: the count.
-func unreadGains(t *testing.T, db *store.Store) int {
+func unreadTags(t *testing.T, db *store.Store) int {
 	t.Helper()
 
 	var count int
 	require.NoError(t, db.Read().QueryRowContext(t.Context(),
-		"SELECT count(*) FROM tracks WHERE gain_read = 0").Scan(&count))
+		"SELECT count(*) FROM tracks WHERE tags_read = 0").Scan(&count))
 
 	return count
 }
@@ -234,7 +234,7 @@ func TestScanReadsGain(t *testing.T) {
 	assert.Equal(t, 6, res.Added)
 	assert.Equal(t, gainTagged, byTitle(t, db, "Gain").Gain)
 	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
-	assert.Zero(t, unreadGains(t, db), "every read file has its loudness tags read")
+	assert.Zero(t, unreadTags(t, db), "every read file has its loudness tags read")
 
 	found, err := index.NewCatalog(db, testKey).Search(t.Context(), "Gain", catalog.KindAll, 10)
 	require.NoError(t, err)
@@ -263,7 +263,7 @@ func TestRescanBackfillsGain(t *testing.T) {
 	assert.Equal(t, source.ScanResult{Unchanged: 6, Failed: 1, Errors: res.Errors}, res, "only the broken file fails")
 	assert.Equal(t, gainTagged, byTitle(t, db, "Gain (edited)").Gain, "the other tags are not read again")
 	assert.Equal(t, audio.Gain{}, byTitle(t, db, "Plain").Gain)
-	assert.Zero(t, unreadGains(t, db), "a file without loudness tags counts as read too")
+	assert.Zero(t, unreadTags(t, db), "a file without loudness tags counts as read too")
 
 	forgetGain(t, db)
 	forget(t, db)
@@ -273,5 +273,114 @@ func TestRescanBackfillsGain(t *testing.T) {
 	assert.Equal(t, gainTagged, byTitle(t, db, "Gain (edited)").Gain)
 	assert.Equal(t, formatRow{codec: "FLAC", bitDepth: 16, sampleRate: 44_100, probed: true},
 		formatRows(t, db)["Gain (edited)"])
-	assert.Zero(t, unreadGains(t, db))
+	assert.Zero(t, unreadTags(t, db))
+}
+
+// sortLibrary copies the sort tag fixtures into a new library folder, beside the library's other
+// files.
+//
+// Parameters:
+//   - t: the test, which removes the folder and closes the store when it ends.
+//
+// Returns:
+//   - *store.Store: the empty store.
+//   - string: the root of the copied tree.
+func sortLibrary(t *testing.T) (*store.Store, string) {
+	t.Helper()
+
+	db, root := newLibrary(t)
+
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "Sort"), 0o700))
+
+	for _, name := range []string{"tagged.flac", "tagged.mp3", "plain.flac"} {
+		data, err := os.ReadFile(filepath.Join("..", "testdata", "sort", name))
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(root, "Sort", name), data, 0o600))
+	}
+
+	return db, root
+}
+
+// sortColumns returns the sort tags and the keys the index keeps for a file of the sort folder.
+// The sort tags of the title, the artist, the album and the album's artist come first, then the
+// four keys in the same order.
+//
+// Parameters:
+//   - t: the test, failed on a query error.
+//   - db: the index.
+//   - name: the file's name.
+//
+// Returns:
+//   - []string: the eight columns.
+func sortColumns(t *testing.T, db *store.Store, name string) []string {
+	t.Helper()
+
+	columns := make([]string, 8)
+	targets := make([]any, len(columns))
+
+	for i := range columns {
+		targets[i] = &columns[i]
+	}
+
+	require.NoError(t, db.Read().QueryRowContext(t.Context(), `
+		SELECT title_sort, artist_sort, album_sort, album_artist_sort, title_key, artist_key, album_key,
+			album_artist_key
+		FROM tracks WHERE CAST(path AS TEXT) LIKE '%/Sort/' || ?`, name).Scan(targets...))
+
+	return columns
+}
+
+// wantSorted returns the sort columns each fixture gives. The FLAC has all four sort tags, and
+// its keys are the tags. The MP3 lacks a sort tag for the album's artist. That key skips the
+// article of The Band. The plain FLAC has no sort tags. Each of its keys skips its name's article.
+//
+// Returns:
+//   - map[string][]string: the sort tags and then the keys of each file, by file name.
+func wantSorted() map[string][]string {
+	return map[string][]string{
+		"tagged.flac": {
+			"Long Day", "Band, The", "Night Out", "Band, The", "Long Day", "Band, The", "Night Out", "Band, The",
+		},
+		"tagged.mp3": {"Long Day", "Band, The", "Night Out", "", "Long Day", "Band, The", "Night Out", "Band"},
+		"plain.flac": {"", "", "", "", "Long Day", "Band", "Night Out", "Band"},
+	}
+}
+
+// TestScanReadsSortNames covers a first scan recording each file's sort tags and the keys its
+// names sort under.
+func TestScanReadsSortNames(t *testing.T) {
+	t.Parallel()
+
+	db, root := sortLibrary(t)
+	scan(t, db, root)
+
+	for name, want := range wantSorted() {
+		assert.Equal(t, want, sortColumns(t, db, name), name)
+	}
+}
+
+// TestScanRefreshesSortNames covers a scan over an index made before sort tags were recorded,
+// whose keys are the names themselves. The scan reads the tags of the unchanged files again and
+// records their sort tags and keys.
+func TestScanRefreshesSortNames(t *testing.T) {
+	t.Parallel()
+
+	db, root := sortLibrary(t)
+	scan(t, db, root)
+
+	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(t.Context(), `UPDATE tracks SET title_sort = '', artist_sort = '',
+			album_sort = '', album_artist_sort = '', title_key = title, artist_key = artist, album_key = album,
+			album_artist_key = album_artist, tags_read = 0`)
+
+		return err
+	}))
+
+	res := scan(t, db, root)
+	assert.Zero(t, res.Added+res.Updated, "the files are unchanged")
+	assert.Zero(t, unreadTags(t, db), "every file has its tags read")
+
+	for name, want := range wantSorted() {
+		assert.Equal(t, want, sortColumns(t, db, name), name)
+	}
 }

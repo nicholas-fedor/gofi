@@ -38,6 +38,10 @@ type Track struct {
 	// StreamCodec names the codec the file's stream header declares, in upper case, such as ALAC,
 	// or "" when the header was not recognized.
 	StreamCodec string
+	// SortNames are the sort tags, such as ARTISTSORT.
+	SortNames catalog.SortNames
+	// Gain is the ReplayGain data the tags give, with the values they do not give flagged.
+	Gain audio.Gain
 	// ID is the index's row ID.
 	ID int64
 	// Size is the file's size in bytes.
@@ -54,8 +58,6 @@ type Track struct {
 	BitDepth int
 	// SampleRate is the number of samples per second the header declares, or 0 when unknown.
 	SampleRate int
-	// Gain is the ReplayGain data the tags give, with the values they do not give flagged.
-	Gain audio.Gain
 }
 
 // What the index's codec column keeps beside the names of the codecs gofi decodes itself.

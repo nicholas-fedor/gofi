@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 )
@@ -71,6 +72,7 @@ func readTrack(
 		BitDepth:    format.BitDepth,
 		SampleRate:  format.SampleRate,
 		Gain:        audio.Gain{},
+		SortNames:   catalog.SortNames{Title: "", Artist: "", Album: "", AlbumArtist: ""},
 	}
 
 	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.
@@ -229,6 +231,7 @@ func applyTags(track *local.Track, meta tag.Metadata) {
 	track.TrackNo, _ = meta.Track()
 	track.DiscNo, _ = meta.Disc()
 	track.Gain = tags.Gain(meta)
+	track.SortNames = tags.SortNames(meta)
 
 	// dhowden/tag parses a number in a Vorbis comment as a plain integer, which turns the common
 	// "1/11" form into 0. Parse the raw comment in that case.

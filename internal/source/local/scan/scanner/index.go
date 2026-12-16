@@ -7,15 +7,77 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
+// refreshedSaves are the statements that record what was read of unchanged files, in one
+// transaction.
+type refreshedSaves struct {
+	// formats records a file's format and marks it probed.
+	formats *sql.Stmt
+	// tags records a file's gain data and sort names, marks them read, and returns the file's
+	// names.
+	tags *sql.Stmt
+	// keys records the keys a file's names sort under.
+	keys *sql.Stmt
+	// articles are the articles a name sorts without.
+	articles catalog.Articles
+}
+
+// save records what was read of one unchanged file.
+//
+// Parameters:
+//   - ctx: bounds the statements.
+//   - file: the file, with what was read of it.
+//
+// Returns:
+//   - error: the write failure.
+func (r *refreshedSaves) save(ctx context.Context, file *outcome) error {
+	track := &file.track
+
+	if file.refresh.header {
+		_, err := r.formats.ExecContext(ctx, nullText(track.StreamCodec), nullCount(track.BitDepth),
+			nullCount(track.SampleRate), []byte(track.Path))
+		if err != nil {
+			return fmt.Errorf("save %s: %w", track.Path, err)
+		}
+	}
+
+	if !file.refresh.tags {
+		return nil
+	}
+
+	sorts := &track.SortNames
+	args := append(gainArgs(&track.Gain), sorts.Title, sorts.Artist, sorts.Album, sorts.AlbumArtist, []byte(track.Path))
+
+	var title, artist, album, albumArtist string
+
+	err := r.tags.QueryRowContext(ctx, args...).Scan(&title, &artist, &album, &albumArtist)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+
+	if err == nil {
+		keys := keyArgs(r.articles, title, artist, album, albumArtist, sorts)
+
+		_, err = r.keys.ExecContext(ctx, append(keys, []byte(track.Path))...)
+	}
+
+	if err != nil {
+		return fmt.Errorf("save %s: %w", track.Path, err)
+	}
+
+	return nil
+}
+
 // upsert inserts or updates tracks in one transaction. Every track was read whole, header and
-// tags included, so each is recorded as probed and with its loudness tags read.
+// tags included, so each is recorded as probed and with its loudness and sort tags read.
 //
 // Parameters:
 //   - ctx: bounds the transaction.
@@ -24,13 +86,17 @@ import (
 // Returns:
 //   - error: the write failure.
 func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
+	articles := catalog.DefaultArticles()
+
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		stmt, err := tx.PrepareContext(ctx, `
 			INSERT INTO tracks (root, path, size, mtime, codec, title, artist, album,
 				album_artist, genre, track_no, disc_no, year, duration_ms, stream_codec,
 				bit_depth, sample_rate, probed, track_gain, track_peak, album_gain, album_peak,
-				gain_read)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, 1)
+				title_sort, artist_sort, album_sort, album_artist_sort, title_key, artist_key,
+				album_key, album_artist_key, tags_read)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+				?, ?, 1)
 			ON CONFLICT (path) DO UPDATE SET
 				root = excluded.root, size = excluded.size, mtime = excluded.mtime,
 				codec = excluded.codec, title = excluded.title, artist = excluded.artist,
@@ -41,7 +107,11 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 				bit_depth = excluded.bit_depth, sample_rate = excluded.sample_rate,
 				probed = excluded.probed, track_gain = excluded.track_gain,
 				track_peak = excluded.track_peak, album_gain = excluded.album_gain,
-				album_peak = excluded.album_peak, gain_read = excluded.gain_read`)
+				album_peak = excluded.album_peak, title_sort = excluded.title_sort,
+				artist_sort = excluded.artist_sort, album_sort = excluded.album_sort,
+				album_artist_sort = excluded.album_artist_sort, title_key = excluded.title_key,
+				artist_key = excluded.artist_key, album_key = excluded.album_key,
+				album_artist_key = excluded.album_artist_key, tags_read = excluded.tags_read`)
 		if err != nil {
 			return fmt.Errorf("prepare: %w", err)
 		}
@@ -50,6 +120,7 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 
 		for i := range tracks {
 			track := &tracks[i]
+			sorts := &track.SortNames
 
 			args := append([]any{
 				track.Root, []byte(track.Path), track.Size,
@@ -58,6 +129,9 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 				track.Duration.Milliseconds(), nullText(track.StreamCodec), nullCount(track.BitDepth),
 				nullCount(track.SampleRate),
 			}, gainArgs(&track.Gain)...)
+
+			args = append(args, sorts.Title, sorts.Artist, sorts.Album, sorts.AlbumArtist)
+			args = append(args, keyArgs(articles, track.Title, track.Artist, track.Album, track.AlbumArtist, sorts)...)
 
 			_, err = stmt.ExecContext(ctx, args...)
 			if err != nil {
@@ -75,9 +149,9 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 }
 
 // saveRefreshed records what was read of unchanged files, in one transaction. It records the
-// format of each file whose header was read, which marks it probed. It records the gain data of
-// each file whose loudness tags were read, which marks them read. The other tags stay as they
-// are.
+// format of each file whose header was read, which marks it probed. It records the gain data and
+// sort names of each file whose loudness and sort tags were read, which marks them read, and the
+// keys its names sort under. The other tags stay as they are.
 //
 // Parameters:
 //   - ctx: bounds the transaction.
@@ -86,28 +160,42 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 // Returns:
 //   - error: the write failure.
 func (s *Scanner) saveRefreshed(ctx context.Context, files []outcome) error {
+	saves := refreshedSaves{formats: nil, tags: nil, keys: nil, articles: catalog.DefaultArticles()}
+
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
-		formats, err := tx.PrepareContext(ctx, `
+		var err error
+
+		saves.formats, err = tx.PrepareContext(ctx, `
 			UPDATE tracks SET stream_codec = ?, bit_depth = ?, sample_rate = ?, probed = 1
 			WHERE path = ?`)
 		if err != nil {
 			return fmt.Errorf("prepare: %w", err)
 		}
 
-		defer formats.Close()
+		defer saves.formats.Close()
 
-		gains, err := tx.PrepareContext(ctx, `
+		saves.tags, err = tx.PrepareContext(ctx, `
 			UPDATE tracks SET track_gain = ?, track_peak = ?, album_gain = ?, album_peak = ?,
-				gain_read = 1
+				title_sort = ?, artist_sort = ?, album_sort = ?, album_artist_sort = ?, tags_read = 1
+			WHERE path = ?
+			RETURNING title, artist, album, album_artist`)
+		if err != nil {
+			return fmt.Errorf("prepare: %w", err)
+		}
+
+		defer saves.tags.Close()
+
+		saves.keys, err = tx.PrepareContext(ctx, `
+			UPDATE tracks SET title_key = ?, artist_key = ?, album_key = ?, album_artist_key = ?
 			WHERE path = ?`)
 		if err != nil {
 			return fmt.Errorf("prepare: %w", err)
 		}
 
-		defer gains.Close()
+		defer saves.keys.Close()
 
 		for i := range files {
-			err = saveRefreshedFile(ctx, formats, gains, &files[i])
+			err = saves.save(ctx, &files[i])
 			if err != nil {
 				return err
 			}
@@ -206,37 +294,6 @@ func nullCount(n int) sql.NullInt64 {
 	return sql.NullInt64{Int64: int64(n), Valid: n > 0}
 }
 
-// saveRefreshedFile records what was read of one unchanged file.
-//
-// Parameters:
-//   - ctx: bounds the statements.
-//   - formats: the statement that records a format.
-//   - gains: the statement that records gain data.
-//   - file: the file, with what was read of it.
-//
-// Returns:
-//   - error: the write failure.
-func saveRefreshedFile(ctx context.Context, formats, gains *sql.Stmt, file *outcome) error {
-	track := &file.track
-
-	if file.refresh.header {
-		_, err := formats.ExecContext(ctx, nullText(track.StreamCodec), nullCount(track.BitDepth),
-			nullCount(track.SampleRate), []byte(track.Path))
-		if err != nil {
-			return fmt.Errorf("save %s: %w", track.Path, err)
-		}
-	}
-
-	if file.refresh.gain {
-		_, err := gains.ExecContext(ctx, append(gainArgs(&track.Gain), []byte(track.Path))...)
-		if err != nil {
-			return fmt.Errorf("save %s: %w", track.Path, err)
-		}
-	}
-
-	return nil
-}
-
 // gainArgs returns gain data as the four nullable gain columns take it, in the order track gain,
 // track peak, album gain and album peak.
 //
@@ -251,5 +308,25 @@ func gainArgs(gain *audio.Gain) []any {
 		sql.NullFloat64{Float64: gain.TrackPeak, Valid: gain.TrackPeakKnown},
 		sql.NullFloat64{Float64: gain.AlbumGain, Valid: gain.AlbumGainKnown},
 		sql.NullFloat64{Float64: gain.AlbumPeak, Valid: gain.AlbumPeakKnown},
+	}
+}
+
+// keyArgs returns the keys a track's names sort under, in the order of their columns: the title's,
+// the artist's, the album's and then the album artist's.
+//
+// Parameters:
+//   - articles: the articles a name sorts without.
+//   - title: the track's title.
+//   - artist: the track's artist.
+//   - album: the album's title.
+//   - albumArtist: the album's artist.
+//   - sorts: the track's sort names.
+//
+// Returns:
+//   - []any: the four keys, in column order.
+func keyArgs(articles catalog.Articles, title, artist, album, albumArtist string, sorts *catalog.SortNames) []any {
+	return []any{
+		articles.SortKey(title, sorts.Title), articles.SortKey(artist, sorts.Artist),
+		articles.SortKey(album, sorts.Album), articles.SortKey(albumArtist, sorts.AlbumArtist),
 	}
 }

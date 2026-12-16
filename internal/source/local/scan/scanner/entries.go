@@ -122,13 +122,13 @@ func (e *entries) read(ctx context.Context) error {
 	// The unary plus keeps SQLite from reading every track of root through the index of the
 	// roots, so it reads the paths in order from theirs.
 	query, args := `
-		SELECT path, size, mtime, probed, gain_read FROM tracks
+		SELECT path, size, mtime, probed, tags_read FROM tracks
 		WHERE +root = ? AND path > ? AND path < ? ORDER BY path LIMIT ?`,
 		[]any{e.root, e.after, e.before, entryPage}
 
 	start := e.exact != nil
 	if start {
-		query, args = "SELECT path, size, mtime, probed, gain_read FROM tracks WHERE +root = ? AND path = ?",
+		query, args = "SELECT path, size, mtime, probed, tags_read FROM tracks WHERE +root = ? AND path = ?",
 			[]any{e.root, e.exact}
 	}
 
@@ -148,7 +148,7 @@ func (e *entries) read(ctx context.Context) error {
 			held indexed
 		)
 
-		err = rows.Scan(&path, &held.version.size, &held.version.mtime, &held.probed, &held.gainRead)
+		err = rows.Scan(&path, &held.version.size, &held.version.mtime, &held.probed, &held.tagsRead)
 		if err != nil {
 			return fmt.Errorf("load index: %w", err)
 		}
@@ -212,7 +212,7 @@ func (e *entries) take(ctx context.Context, path string) (indexed, bool, error) 
 	for {
 		current, err := e.peek(ctx)
 		if err != nil || current == nil || current.path > path {
-			return indexed{version: stamp{size: 0, mtime: 0}, probed: false, gainRead: false}, false, err
+			return indexed{version: stamp{size: 0, mtime: 0}, probed: false, tagsRead: false}, false, err
 		}
 
 		e.next++

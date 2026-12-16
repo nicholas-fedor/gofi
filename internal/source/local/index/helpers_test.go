@@ -33,6 +33,8 @@ type indexRow struct {
 	// 0 to leave them NULL.
 	streamCodec          string
 	bitDepth, sampleRate int
+	// sorts are the sort tags, which the keys the listings sort by come from.
+	sorts catalog.SortNames
 }
 
 // testKey is the source key the tests give the catalog. It differs from the key gofi registers
@@ -57,7 +59,8 @@ func newStore(tb testing.TB) *store.Store {
 }
 
 // insertRows writes rows into the index in one transaction, through the same triggers that
-// update the full-text index during a scan.
+// update the full-text index during a scan. Each name's key comes from its sort tag or else skips a
+// leading article, as a scan writes it.
 //
 // Parameters:
 //   - tb: the test or benchmark, failed on a write error.
@@ -69,13 +72,16 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 	require.NoError(tb, db.Write(tb.Context(), func(tx *sql.Tx) error {
 		stmt, err := tx.PrepareContext(tb.Context(), `INSERT INTO tracks
 			(root, path, size, mtime, codec, title, artist, album, album_artist, genre, disc_no,
-			 track_no, year, duration_ms, stream_codec, bit_depth, sample_rate, probed)
-			VALUES (?, ?, 1, ?, 'flac', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`)
+			 track_no, year, duration_ms, stream_codec, bit_depth, sample_rate, probed, title_key,
+			 artist_key, album_key, album_artist_key)
+			VALUES (?, ?, 1, ?, 'flac', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`)
 		if err != nil {
 			return err
 		}
 
 		defer stmt.Close()
+
+		articles := catalog.DefaultArticles()
 
 		for i := range rows {
 			row := &rows[i]
@@ -84,7 +90,9 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 				row.artist, row.album, row.albumArtist, row.genre, row.discNo, row.trackNo, row.year,
 				row.durationMS, sql.NullString{String: row.streamCodec, Valid: row.streamCodec != ""},
 				sql.NullInt64{Int64: int64(row.bitDepth), Valid: row.bitDepth > 0},
-				sql.NullInt64{Int64: int64(row.sampleRate), Valid: row.sampleRate > 0})
+				sql.NullInt64{Int64: int64(row.sampleRate), Valid: row.sampleRate > 0},
+				articles.SortKey(row.title, row.sorts.Title), articles.SortKey(row.artist, row.sorts.Artist),
+				articles.SortKey(row.album, row.sorts.Album), articles.SortKey(row.albumArtist, row.sorts.AlbumArtist))
 			if err != nil {
 				return err
 			}

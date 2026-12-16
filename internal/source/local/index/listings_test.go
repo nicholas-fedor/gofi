@@ -163,7 +163,7 @@ func TestListingsFollowTheIndex(t *testing.T) {
 	require.Equal(t, "Track 1", first.Items[0].Title)
 
 	insertRows(t, db, []indexRow{{
-		path: "/music/new/A New Album/01 Aardvark.flac", title: "Aardvark", artist: "New", album: "A New Album",
+		path: "/music/new/Aardvark Sessions/01 Aardvark.flac", title: "Aardvark", artist: "New", album: "Aardvark Sessions",
 		albumArtist: "New", genre: "Rock", mtime: 1, durationMS: 1000, discNo: 1, trackNo: 1, year: 2000,
 	}})
 
@@ -174,9 +174,9 @@ func TestListingsFollowTheIndex(t *testing.T) {
 
 	albums, err := c.Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 1, Sort: catalog.SortName})
 	require.NoError(t, err)
-	assert.Equal(t, "A New Album", albums.Items[0].Title, "and so does its album")
+	assert.Equal(t, "Aardvark Sessions", albums.Items[0].Title, "and so does its album")
 
-	change(t, db, "UPDATE tracks SET title = 'Zebra' WHERE title = 'Aardvark'")
+	change(t, db, "UPDATE tracks SET title = 'Zebra', title_key = 'Zebra' WHERE title = 'Aardvark'")
 
 	renamed, err := c.Tracks(t.Context(), byTitle)
 	require.NoError(t, err)

@@ -33,8 +33,8 @@ func TestSearch(t *testing.T) {
 
 	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(t.Context(), `INSERT INTO tracks
-			(root, path, size, mtime, codec, title, artist, album)
-			VALUES ('/music', ?, 1, 1, 'flac', '夜に駆ける', 'YOASOBI', 'THE BOOK')`,
+			(root, path, size, mtime, codec, title, artist, album, title_key, artist_key, album_key)
+			VALUES ('/music', ?, 1, 1, 'flac', '夜に駆ける', 'YOASOBI', 'THE BOOK', '夜に駆ける', 'YOASOBI', 'BOOK')`,
 			[]byte("/music/yoru.flac"))
 
 		return err

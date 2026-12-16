@@ -65,23 +65,23 @@ func TestWalkerQueue(t *testing.T) {
 			want: &job{rel: "a.flac", path: path, existed: false},
 		},
 		{
-			name: "changed", known: map[string]indexed{path: {version: stamp{size: 1, mtime: 1}, probed: true, gainRead: true}},
+			name: "changed", known: map[string]indexed{path: {version: stamp{size: 1, mtime: 1}, probed: true, tagsRead: true}},
 			want: &job{rel: "a.flac", path: path, existed: true},
 		},
 		{
-			name: "unprobed", known: map[string]indexed{path: {version: same, probed: false, gainRead: true}},
+			name: "unprobed", known: map[string]indexed{path: {version: same, probed: false, tagsRead: true}},
 			want: &job{rel: "a.flac", path: path, existed: true, refresh: refresh{header: true}},
 		},
 		{
-			name: "gain unread", known: map[string]indexed{path: {version: same, probed: true, gainRead: false}},
-			want: &job{rel: "a.flac", path: path, existed: true, refresh: refresh{gain: true}},
+			name: "tags unread", known: map[string]indexed{path: {version: same, probed: true, tagsRead: false}},
+			want: &job{rel: "a.flac", path: path, existed: true, refresh: refresh{tags: true}},
 		},
 		{
 			name: "both unread", known: map[string]indexed{path: {version: same}},
-			want: &job{rel: "a.flac", path: path, existed: true, refresh: refresh{header: true, gain: true}},
+			want: &job{rel: "a.flac", path: path, existed: true, refresh: refresh{header: true, tags: true}},
 		},
 		{
-			name: "unchanged", known: map[string]indexed{path: {version: same, probed: true, gainRead: true}},
+			name: "unchanged", known: map[string]indexed{path: {version: same, probed: true, tagsRead: true}},
 			unchanged: 1,
 		},
 	}
@@ -323,9 +323,9 @@ func heldEntries(t *testing.T, root string, known map[string]indexed) *entries {
 	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
 		for path, held := range known {
 			_, err := tx.ExecContext(t.Context(), `
-				INSERT INTO tracks (root, path, size, mtime, codec, title, probed, gain_read)
+				INSERT INTO tracks (root, path, size, mtime, codec, title, probed, tags_read)
 				VALUES (?, ?, ?, ?, 'flac', 'Track', ?, ?)`,
-				root, []byte(path), held.version.size, held.version.mtime, held.probed, held.gainRead)
+				root, []byte(path), held.version.size, held.version.mtime, held.probed, held.tagsRead)
 			if err != nil {
 				return err
 			}

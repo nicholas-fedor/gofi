@@ -169,6 +169,46 @@ func TestCatalogArtistOrders(t *testing.T) {
 	}
 }
 
+// TestCatalogSortKeys covers the names the listings sort by. A name sorts under its sort tag, or
+// else without a leading article. The Beatles sort under B. Beethoven sorts under B too, by his
+// sort tag. Artists, albums by name and by artist, and tracks by title follow the rule.
+func TestCatalogSortKeys(t *testing.T) {
+	t.Parallel()
+
+	beethoven := catalog.SortNames{Title: "", Artist: "Beethoven, Ludwig van", Album: "", AlbumArtist: ""}
+	db := newStore(t)
+	insertRows(t, db, []indexRow{
+		{path: "/m/1.flac", title: "A Day in the Life", artist: "The Beatles", album: "The White Album", mtime: 1},
+		{path: "/m/2.flac", title: "Clocks", artist: "Coldplay", album: "A Rush of Blood", mtime: 1},
+		{path: "/m/3.flac", title: "Für Elise", artist: "Ludwig van Beethoven", album: "Bagatelles", mtime: 1, sorts: beethoven},
+		{path: "/m/4.flac", title: "Angie", artist: "ABBA", album: "Arrival", mtime: 1},
+	})
+
+	lib := NewCatalog(db, testKey)
+
+	artists, err := lib.Artists(t.Context(), catalog.ArtistQuery{Offset: 0, Limit: 10, Sort: catalog.ArtistName})
+	require.NoError(t, err)
+
+	names := make([]string, 0, len(artists.Items))
+	for _, artist := range artists.Items {
+		names = append(names, artist.Name)
+	}
+
+	assert.Equal(t, []string{"ABBA", "The Beatles", "Ludwig van Beethoven", "Coldplay"}, names)
+
+	byName, err := lib.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: catalog.SortName})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Arrival", "Bagatelles", "A Rush of Blood", "The White Album"}, albumTitles(byName.Items))
+
+	byArtist, err := lib.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: catalog.SortArtist})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Arrival", "The White Album", "Bagatelles", "A Rush of Blood"}, albumTitles(byArtist.Items))
+
+	tracks, err := lib.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 10, Sort: catalog.TrackTitle})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"/m/4.flac", "/m/2.flac", "/m/1.flac", "/m/3.flac"}, trackRefs(tracks.Items))
+}
+
 // TestCatalogArtistsSelectAlbums covers the ref of each listed artist selecting its albums
 // through [Catalog.Albums], as many as the artist's album count.
 func TestCatalogArtistsSelectAlbums(t *testing.T) {
@@ -242,13 +282,16 @@ func TestCatalogTrackOrders(t *testing.T) {
 		rows[row.path] = row
 	}
 
-	// keys holds what each order compares a track by, and whether the track lacks it.
+	articles := catalog.DefaultArticles()
+
+	// keys holds what each order compares a track by, and whether the track lacks it. A name
+	// compares by the key it sorts under.
 	keys := map[catalog.TrackSort]func(track *catalog.Track) (string, int64, bool){
 		catalog.TrackTitle: func(track *catalog.Track) (string, int64, bool) {
-			return strings.ToLower(track.Title), 0, track.Title == ""
+			return strings.ToLower(articles.SortKey(track.Title, "")), 0, track.Title == ""
 		},
 		catalog.TrackAlbum: func(track *catalog.Track) (string, int64, bool) {
-			return strings.ToLower(track.Album), 0, track.Album == ""
+			return strings.ToLower(articles.SortKey(track.Album, "")), 0, track.Album == ""
 		},
 		catalog.TrackAdded: func(track *catalog.Track) (string, int64, bool) {
 			return "", -rows[track.Ref].mtime, false
