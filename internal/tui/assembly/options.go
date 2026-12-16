@@ -9,6 +9,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -140,6 +141,8 @@ type Options struct {
 	Playlists *playlists.Library
 	// Favorites keeps the favorites, which the views mark and the Playlists view lists.
 	Favorites *favorites.Library
+	// Articles returns the articles names sort without, which order the favorites the views list.
+	Articles func() catalog.Articles
 	// History keeps the plays, which the Playlists view lists as Recently played.
 	History *history.Log
 	// Stop stops gofi serve, which the quit keys of an attached TUI call, or is nil when the TUI

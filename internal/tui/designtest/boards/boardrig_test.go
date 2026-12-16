@@ -146,7 +146,7 @@ func shownBoard(t *testing.T, board string, width, height int) *rig.Rig {
 //
 // The TUI lists the sources. It keeps its settings, its index, an empty favorites library and an
 // empty library of its own playlists in one session. With both libraries empty, every view offers
-// Favorites only and the sidebar lists gofi's built-in lists. The session's data directory starts
+// the favorites toggle and the sidebar lists gofi's built-in lists. The session's data directory starts
 // as a copy of the template [TestMain] makes, whose store is already migrated. The TUI reads the
 // accounts of the Sources board and signs in through fakes of Subsonic, Jellyfin and Plex.
 //

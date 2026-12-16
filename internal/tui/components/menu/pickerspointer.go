@@ -11,7 +11,8 @@ import (
 
 // Click acts on a click. While a menu shows, it takes every click: one on an entry chooses it, as
 // enter does with the cursor on it, one on the menu's box does nothing, and one anywhere else
-// closes the menu. Otherwise a click on a picker opens its menu, as its key does.
+// closes the menu. Otherwise a click on a picker opens its menu, as its key does, and a click on
+// the favorites toggle turns Favorites only on or off, as F does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil for no zone.
@@ -22,6 +23,10 @@ import (
 func (p *Pickers) Click(tag any) (tea.Cmd, bool) {
 	if p.Menu() {
 		return p.menuClick(tag), true
+	}
+
+	if _, ok := tag.(favoritesZone); ok && p.offersFavorites() {
+		return p.favorites.Toggle(), true
 	}
 
 	zone, ok := tag.(pickerZone)

@@ -75,6 +75,8 @@ type Runtime struct {
 	// Favorites lists the favorites a tab's Favorites only lists, or is nil while gofi keeps no
 	// favorites.
 	Favorites FavoriteLister
+	// Articles returns the articles names sort without, which order the favorites a view lists.
+	Articles func() catalog.Articles
 	// Run turns work into a command that runs outside the update loop and delivers its message.
 	Run ask.Run
 	// Call turns a call into a command that runs outside the update loop and reports its failure.

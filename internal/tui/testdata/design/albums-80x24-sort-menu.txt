@@ -1,18 +1,18 @@
   gofi › Albums      / Search artists, albums, tracks…                  ? help  
    1 Artists  2 Albums  3 Tracks  4 Playlists  5 Queue  6 Radio  7 Sources      
-╭─ Albums 1,046 ──  ≡ List  ▦ Grid  ────────────── Local ▾ · Recently added ▾ ─╮
-│  Album                            Artist                 ╭────────────────╮h │
-│──────────────────────────────────────────────────────────│ Recently added │─ │
-│▶ Mezzanine                        Massive Attack         │ Name           │3▐│
-│  Dummy                            Portishead             │ Artist         │6▐│
-│  Moon Safari                      Air                    │ Year           │6▐│
-│  Endtroducing.....                DJ Shadow              │ Most played    │3▐│
-│  In Rainbows                      Radiohead              │ Genre          │9▐│
-│  Kid A                            Radiohead              │ Tracks         │6▐│
-│  Donuts                           J Dilla                │ Length         │6▐│
-│  Since I Left You                 The Avalanches         │────────────────│5▐│
-│  Selected Ambient Works 85–92     Aphex Twin             │ Favorites only │6▐│
-│  Music Has the Right to Children  Boards of Canada       ╰────────────────╯4▐│
+╭─ Albums 1,046 ──  ≡ List  ▦ Grid  ────────── Local ▾ · Recently added ▾ · ☆ ─╮
+│  Album                            Artist             ╭────────────────╮ength │
+│──────────────────────────────────────────────────────│ Recently added │───── │
+│▶ Mezzanine                        Massive Attack     │ Name           │63:23▐│
+│  Dummy                            Portishead         │ Artist         │49:16▐│
+│  Moon Safari                      Air                │ Year           │43:46▐│
+│  Endtroducing.....                DJ Shadow          │ Most played    │63:03▐│
+│  In Rainbows                      Radiohead          │ Genre          │42:39▐│
+│  Kid A                            Radiohead          │ Tracks         │49:56▐│
+│  Donuts                           J Dilla            │ Length         │43:16▐│
+│  Since I Left You                 The Avalanches     ╰────────────────╯60:05▐│
+│  Selected Ambient Works 85–92     Aphex Twin                    1992   74:26▐│
+│  Music Has the Right to Children  Boards of Canada              1998   70:44▐│
 │  Blue Lines                       Massive Attack                1991   45:01▐│
 │  Homogenic                        Björk                         1997   43:35▐│
 │  Ágætis byrjun                    Sigur Rós                     1999   71:50▐│

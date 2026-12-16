@@ -71,7 +71,8 @@ func TestNewOptions(t *testing.T) {
 
 // TestNewFavorites covers the favorites a rig gives the TUI.
 //
-// The sort menu offers Favorites only with a favorites library, and leaves it out without one.
+// The top border offers the favorites toggle with a favorites library, and leaves it out without
+// one.
 func TestNewFavorites(t *testing.T) {
 	t.Parallel()
 
@@ -101,9 +102,7 @@ func TestNewFavorites(t *testing.T) {
 
 				r := New(t, &Config{Sources: Over(ListingBrowser(source.LocalKey, 10, 10)), Favorites: favs})
 				r.Size(120, 36)
-				r.Press("ctrl+o")
-
-				assert.Equal(t, tt.favorites, strings.Contains(r.Frame(), "Favorites only"))
+				assert.Equal(t, tt.favorites, strings.Contains(r.Frame(), "☆ favorites"))
 			})
 		})
 	}

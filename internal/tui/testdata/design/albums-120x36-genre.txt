@@ -1,5 +1,5 @@
   gofi › Albums › Trip hop             / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Albums 4 ─────  ≡ List  ▦ Grid  ─────────────── source Navidrome ▾ · sort Recently added ▾ ─╮
+╭─ Library ────────────╮╭─ Albums 4 ─────  ≡ List  ▦ Grid  ─ source Navidrome ▾ · sort Recently added ▾ · ☆ favorites ─╮
 │  ♫ Artists         1 ││  Album                                   Artist                            Year  Trk  Length │
 │▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │  ♪ Tracks          3 ││  Mezzanine                               Massive Attack                    1998   11   63:23 │

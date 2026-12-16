@@ -66,8 +66,7 @@ type order struct {
 	all menu.Order[catalog.AlbumSort]
 	// artist is the order of one artist's albums, with the orders the source offers.
 	artist menu.Order[catalog.AlbumSort]
-	// favorites reports whether Favorites only is chosen in place of an order for every album of
-	// a source.
+	// favorites reports whether the favorites toggle is on for every album of a source.
 	favorites bool
 }
 
@@ -97,6 +96,7 @@ func New(rt *view.Runtime) *State {
 	}
 
 	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
+	state.pickers.UseFavorites(favoritesToggle{state: state})
 
 	return state
 }

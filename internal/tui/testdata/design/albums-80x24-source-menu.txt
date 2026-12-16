@@ -1,12 +1,12 @@
   gofi › Albums      / Search artists, albums, tracks…                  ? help  
    1 Artists  2 Albums  3 Tracks  4 Playlists  5 Queue  6 Radio  7 Sources      
-╭─ Albums 1,046 ──  ≡ List  ▦ Grid  ────────────── Local ▾ · Recently added ▾ ─╮
-│  Album                            Artist     ╭────────────────────╮r  Length │
-│──────────────────────────────────────────────│ ● Local      1,046 │───────── │
-│▶ Mezzanine                        Massive Att│ ● Jellyfin         │8   63:23▐│
-│  Dummy                            Portishead │ ● Navidrome  2,104 │4   49:16▐│
-│  Moon Safari                      Air        │ ▲ Plex     sign in │8   43:46▐│
-│  Endtroducing.....                DJ Shadow  ╰────────────────────╯6   63:03▐│
+╭─ Albums 1,046 ──  ≡ List  ▦ Grid  ────────── Local ▾ · Recently added ▾ · ☆ ─╮
+│  Album                            Artist ╭────────────────────╮ Year  Length │
+│──────────────────────────────────────────│ ● Local      1,046 │───────────── │
+│▶ Mezzanine                        Massive│ ● Jellyfin         │ 1998   63:23▐│
+│  Dummy                            Portish│ ● Navidrome  2,104 │ 1994   49:16▐│
+│  Moon Safari                      Air    │ ▲ Plex     sign in │ 1998   43:46▐│
+│  Endtroducing.....                DJ Shad╰────────────────────╯ 1996   63:03▐│
 │  In Rainbows                      Radiohead                     2007   42:39▐│
 │  Kid A                            Radiohead                     2000   49:56▐│
 │  Donuts                           J Dilla                       2006   43:16▐│

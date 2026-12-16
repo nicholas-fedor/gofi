@@ -56,11 +56,11 @@ In the Tracks view, the album and playlist details and the Queue view, a click w
 
 The panels' borders have more controls:
 
-- **Albums**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. A click on the **Album**, **Artist**, **Year** or **Added** column title sorts by Name, Artist, Year or Recently added, when the source offers that order.
+- **Albums**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, the sort picker the sort menu, and **☆ favorites** lists the favorites alone, as `F` does. A click on the **Album**, **Artist**, **Year** or **Added** column title sorts by Name, Artist, Year or Recently added, when the source offers that order.
 - **Playlists**: **≡ List** and **▦ Grid** switch the view, the source picker opens the source menu, and the sort picker the sort menu. A click on the **Playlist** or the **Tracks** (or **Videos**) column title sorts by name or by count, or runs that order the other way.
 - **Artists**: the source picker opens the source menu, and the sort picker the sort menu. A click on the **Artists** column title sorts by name, or runs that order the other way.
 - **Album and playlist detail**: **▶ Play**, **⇄ Shuffle** and **+ Add to queue**, and `esc back`.
-- **Tracks**: the source picker opens the source menu, and the sort picker the sort menu. A click on the **Title**, **Artist**, **Album** or **Length** column's title sorts by it, when the source offers that order.
+- **Tracks**: the source picker opens the source menu, the sort picker the sort menu, and **☆ favorites** lists the favorites alone, as `F` does. A click on the **Title**, **Artist**, **Album** or **Length** column's title sorts by it, when the source offers that order.
 - **Now playing**: **Details** and **Lyrics** show the view's [details or lyrics](/tui/now-playing/#lyrics). Over lyrics that are not synced, the wheel scrolls them.
 - **Queue**: **⇄ Shuffle** reshuffles what is up next, **↻ Repeat** cycles the repeat mode, and **Clear** clears the queue but the current entry.
 - **Radio**: **+ Add station**, **Import M3U/PLS** and **Browse ›** do what `n`, `i` and `b` do. In [Browse](/tui/radio/#browse), a click on the search field focuses it, a click on a filter or the sort picker opens its menu, and a click on `esc back` goes back to the list.

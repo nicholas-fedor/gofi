@@ -212,14 +212,9 @@ func TestTrackListingCounts(t *testing.T) {
 
 	require.True(t, set.Replace(&files), "the local files connect again, which forgets their counts")
 
-	for _, key := range []string{keymap.SortMenu, keymap.Down} {
-		cmd, ok := state.Key(key, "")
-		require.True(t, ok)
-		require.Nil(t, cmd)
-	}
-
-	chosen, _ := state.Key(keymap.Enter, "")
-	require.NotNil(t, chosen, "Favorites only lists the tracks again")
+	chosen, ok := state.Key(keymap.FavoritesOnly, "")
+	require.True(t, ok)
+	require.NotNil(t, chosen, "the favorites toggle lists the tracks again")
 	landTracks(t, state, chosen)
 
 	_, counted = listedCount(t, set, source.LocalKey, sourcelist.CountTracks)

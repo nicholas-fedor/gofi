@@ -72,6 +72,7 @@ func New(rt *view.Runtime) *State {
 	}
 
 	state.pickers = menu.NewPickers(view.ActiveSources{Lineup: rt.Lineup}, sorts{state: state})
+	state.pickers.UseFavorites(favoritesToggle{state: state})
 
 	return state
 }
@@ -256,7 +257,7 @@ func (s *State) sync() bool {
 	lister, lists, pages := src.Tracks, src.Tracks != nil, src.Paging
 	if s.favorites && s.rt.Favorites != nil {
 		// gofi keeps the favorites itself, so they load as the local files do.
-		lister, lists = favoriteTracks{lister: s.rt.Favorites, key: src.Key}, true
+		lister, lists = favoriteTracks{lister: s.rt.Favorites, articles: s.rt.Articles, key: src.Key}, true
 		pages = catalog.Paging{Rows: 0, Local: true}
 	}
 

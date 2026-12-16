@@ -15,11 +15,10 @@ import (
 )
 
 // The keys that move the sort menu's cursor to an entry of the genre boards: from Recently added
-// down to Genre…, below the six orders and Favorites only, and from Any genre down to Trip hop, the
-// twelfth genre.
+// down to Genre…, below the six orders, and from Any genre down to Trip hop, the twelfth genre.
 var (
 	// genreEntry moves to Genre….
-	genreEntry = strings.Repeat(keymap.Down+" ", 7)
+	genreEntry = strings.Repeat(keymap.Down+" ", 6)
 	// tripHopEntry moves to Trip hop.
 	tripHopEntry = strings.Repeat(keymap.Down+" ", 12)
 )

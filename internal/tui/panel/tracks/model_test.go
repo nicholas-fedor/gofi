@@ -582,35 +582,35 @@ func TestTrackResize(t *testing.T) {
 	assert.Equal(t, []int{0, 100, 200}, browser.Offsets())
 }
 
-// TestListFavorites covers Favorites only:
-//   - the view lists the favorites the caller gives, from the top, in place of the source's
+// TestToggleFavorites covers Favorites only:
+//   - turning it on lists the favorites the caller gives, from the top, in place of the source's
 //     tracks.
 //   - it takes no count from them.
-//   - it lists every track again after.
-//   - a view with no favorites to list lists every track for either entry of the sort menu.
-func TestListFavorites(t *testing.T) {
+//   - turning it off lists every track again.
+//   - a view with no favorites to list offers no toggle.
+func TestToggleFavorites(t *testing.T) {
 	t.Parallel()
 
 	state, browser, _ := shownTracks(t, 250, 250)
 	liked := listingTracks(t, source.LocalKey, 2, 2)
-	state.rt.Favorites = liked
+	state.rt.Favorites, state.rt.Articles = liked, catalog.DefaultArticles
 	lineup := lineupOf(state)
+	toggle := favoritesToggle{state: state}
 
-	landTrackPages(t, state, sorts{state: state}.Sort(1))
-	assert.True(t, state.favorites)
+	require.True(t, toggle.Offered())
+	landTrackPages(t, state, toggle.Toggle())
+	assert.True(t, toggle.On())
 	assert.Equal(t, []int{0}, liked.Offsets())
 	assert.Equal(t, "2", state.list.Count())
 	assert.Equal(t, map[string]int{source.LocalKey: 250}, lineup.tallies, "the favorites alone are no count")
-	assert.Nil(t, sorts{state: state}.Sort(1), "the view lists them already")
 
-	landTrackPages(t, state, sorts{state: state}.Sort(0))
-	assert.False(t, state.favorites)
+	landTrackPages(t, state, toggle.Toggle())
+	assert.False(t, toggle.On())
 	assert.Equal(t, []int{0, 0}, browser.Offsets())
-	assert.Nil(t, sorts{state: state}.Sort(0), "the view lists every track already")
 
 	plain, _, _ := shownTracks(t, 3, 3)
-	assert.Nil(t, sorts{state: plain}.Sort(1), "gofi keeps no favorites")
-	assert.False(t, plain.favorites)
+	assert.False(t, favoritesToggle{state: plain}.Offered(), "gofi keeps no favorites")
+	assert.Nil(t, favoritesToggle{state: plain}.Toggle())
 }
 
 // TestListing covers what the view tells its caller of its listing: the listed source, the

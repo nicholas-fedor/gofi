@@ -55,7 +55,7 @@ func tuiOptions(started *player, stop func()) *assembly.Options {
 		Secrets: keep.secrets, ThemeFiles: keeper.NewKeeper(sess.Dirs.Themes()), ReadTheme: importer.ReadTheme,
 		Covers: art,
 		FFmpeg: devices.ffmpeg, Settings: sess.Settings,
-		Playlists: keep.playlists, Favorites: keep.favorites, History: keep.history,
+		Playlists: keep.playlists, Favorites: keep.favorites, History: keep.history, Articles: srcs.articles.Current,
 		Stop: stop,
 	}
 }

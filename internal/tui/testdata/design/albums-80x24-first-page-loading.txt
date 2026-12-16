@@ -1,6 +1,6 @@
   gofi › Albums      / Search artists, albums, tracks…                  ? help  
    1 Artists  2 Albums  3 Tracks  4 Playlists  5 Queue  6 Radio  7 Sources      
-╭─ Albums ────────  ≡ List  ▦ Grid  ────────── Navidrome ▾ · Recently added ▾ ─╮
+╭─ Albums ────────  ≡ List  ▦ Grid  ────── Navidrome ▾ · Recently added ▾ · ☆ ─╮
 │  Album                            Artist                        Year  Length │
 │───────────────────────────────────────────────────────────────────────────── │
 │  ◐ loading albums from Navidrome…                                            │

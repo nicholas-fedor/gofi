@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
@@ -155,7 +156,7 @@ func (r *Rig) options(cfg *Config) *assembly.Options {
 		}),
 		SignIn: nil, YouTube: assembly.YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil,
 		ReadTheme: nil, Covers: nil, FFmpeg: cfg.FFmpeg, Settings: sess.Settings, Playlists: cfg.Playlists,
-		Favorites: cfg.Favorites, History: cfg.History,
+		Favorites: cfg.Favorites, History: cfg.History, Articles: catalog.DefaultArticles,
 	}
 
 	// A nil fake is left out of the options. The TUI then gets none in place of a nil fake.

@@ -175,7 +175,9 @@ func (s *State) pager(src *source.Connection) list.Pager[catalog.Album] {
 	}
 
 	if s.listsFavorites() {
-		browser = library.FavoriteAlbums{Lister: s.rt.Favorites, Browser: browser, Key: src.Key}
+		browser = library.FavoriteAlbums{
+			Lister: s.rt.Favorites, Browser: browser, Articles: s.rt.Articles, Key: src.Key,
+		}
 	}
 
 	return view.AlbumPager(browser, query)

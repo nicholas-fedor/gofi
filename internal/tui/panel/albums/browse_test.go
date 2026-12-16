@@ -34,7 +34,7 @@ func shelfState(t *testing.T) (*State, *library.AlbumsBrowser, *fakeLineup) {
 }
 
 // TestShelfMenus covers browsing by genre and decade from the sort menu:
-//   - Genre… and Decade… follow Favorites only, below the rule.
+//   - Genre… and Decade… follow the orders, below the rule.
 //   - Genre… asks the source for its genres, whose menu opens in the sort menu's place with Any
 //     genre first, then a rule.
 //   - a genre lists its albums, which the breadcrumb ends with, and the sort menu lists the orders
@@ -48,11 +48,10 @@ func TestShelfMenus(t *testing.T) {
 	menu := sorts{state: s}
 	offered := len(s.order.all.Menu())
 
-	assert.Equal(t, []string{caption.FavoritesOnly, caption.GenreMenuLabel, caption.DecadeMenuLabel},
-		menu.Names()[offered:])
+	assert.Equal(t, []string{caption.GenreMenuLabel, caption.DecadeMenuLabel}, menu.Names()[offered:])
 	assert.Equal(t, offered, menu.Rule())
 
-	settle(t, s, menu.Sort(offered+1))
+	settle(t, s, menu.Sort(offered))
 	require.True(t, s.pickers.Menu(), "the menu of genres opens")
 	assert.Equal(t, []string{caption.AnyGenreLabel, "Ambient", "Trip hop"}, menu.Names())
 	assert.Equal(t, 1, menu.Rule())
@@ -64,7 +63,7 @@ func TestShelfMenus(t *testing.T) {
 	assert.Equal(t, "Trip hop", files.Queries[len(files.Queries)-1].Genre)
 	assert.Len(t, slices.Collect(s.albums.All()), 4, "the board holds four trip hop albums")
 
-	settle(t, s, menu.Sort(offered+2))
+	settle(t, s, menu.Sort(offered+1))
 	assert.Equal(t, []string{caption.AnyDecadeLabel, "2000s", "1990s"}, menu.Names())
 	settle(t, s, menu.Sort(2))
 	assert.Equal(t, []string{title, "1990s"}, s.Crumbs())
@@ -81,7 +80,7 @@ func TestShelfMenus(t *testing.T) {
 }
 
 // TestShelfAnyAndArtist covers Any, which lists every album, an artist's albums, which replace a
-// genre, and Favorites only, which a genre turns off.
+// genre, and the favorites toggle, which a genre turns off.
 func TestShelfAnyAndArtist(t *testing.T) {
 	t.Parallel()
 
@@ -89,22 +88,22 @@ func TestShelfAnyAndArtist(t *testing.T) {
 	menu := sorts{state: s}
 	offered := len(s.order.all.Menu())
 
-	settle(t, s, menu.Sort(offered))
+	settle(t, s, s.toggleFavorites())
 	require.True(t, s.listsFavorites())
 
-	settle(t, s, menu.Sort(offered+1))
+	settle(t, s, menu.Sort(offered))
 	settle(t, s, menu.Sort(1))
 	assert.False(t, s.listsFavorites(), "a genre lists every album of it")
 
-	settle(t, s, menu.Sort(offered+1))
+	settle(t, s, menu.Sort(offered))
 	assert.Equal(t, 1, menu.InUse(), "the genre listed is in use")
 	assert.Nil(t, menu.Sort(1), "the genre listed lists again for nothing")
 
-	settle(t, s, menu.Sort(offered+1))
+	settle(t, s, menu.Sort(offered))
 	settle(t, s, menu.Sort(0))
 	assert.False(t, s.shelf.filtered(), "Any lists every album")
 
-	settle(t, s, menu.Sort(offered+1))
+	settle(t, s, menu.Sort(offered))
 	settle(t, s, menu.Sort(1))
 
 	cmd, _ := s.Update(view.OpenArtistMsg{Artist: catalog.Artist{Ref: "air", Name: "Air"}})

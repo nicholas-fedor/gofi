@@ -146,8 +146,8 @@ func (s *State) Open() tea.Cmd {
 	return s.load()
 }
 
-// favoritesOffered reports whether the sort menu offers Favorites only, as it does for every album
-// of a source while gofi keeps favorites.
+// favoritesOffered reports whether the top border offers the favorites toggle, as it does for every
+// album of a source while gofi keeps favorites.
 //
 // Returns:
 //   - bool: whether it does.

@@ -1,17 +1,17 @@
   gofi › Albums                        / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Albums 2,104 ─  ≡ List  ▦ Grid  ─────────────── source Navidrome ▾ · sort Recently added ▾ ─╮
-│  ♫ Artists         1 ││  Album                                   Artist                          ╭────────────────╮h │
-│▎ ◉ Albums          2 ││──────────────────────────────────────────────────────────────────────────│ Recently added │─ │
-│  ♪ Tracks          3 ││  Mezzanine                               Massive Attack                  │ Name           │3▐│
-│  ◇ Playlists       4 ││  Dummy                                   Portishead                      │ Artist         │6▐│
-│  ≡ Queue 18        5 ││  Moon Safari                             Air                             │ Year           │6▐│
-│  ◎ Radio           6 ││  Endtroducing.....                       DJ Shadow                       │ Most played    │3▐│
-│  ☆ Favorites         ││  In Rainbows                             Radiohead                       │ Random         │9▐│
-│  ↺ Recently played   ││  Kid A                                   Radiohead                       │────────────────│6▐│
-│                      ││  Donuts                                  J Dilla                         │ Favorites only │6▐│
-│  SOURCES           7 ││  Since I Left You                        The Avalanches                  │ Genre…         │5▐│
-│  ● Local       1,046 ││  Selected Ambient Works 85–92            Aphex Twin                      │ Decade…        │6▐│
-│  ● Jellyfin          ││  Music Has the Right to Children         Boards of Canada                ╰────────────────╯4▐│
+╭─ Library ────────────╮╭─ Albums 2,104 ─  ≡ List  ▦ Grid  ─ source Navidrome ▾ · sort Recently added ▾ · ☆ favorites ─╮
+│  ♫ Artists         1 ││  Album                                   Artist            ╭────────────────╮ar  Trk  Length │
+│▎ ◉ Albums          2 ││────────────────────────────────────────────────────────────│ Recently added │─────────────── │
+│  ♪ Tracks          3 ││  Mezzanine                               Massive Attack    │ Name           │98   11   63:23▐│
+│  ◇ Playlists       4 ││  Dummy                                   Portishead        │ Artist         │94   11   49:16▐│
+│  ≡ Queue 18        5 ││  Moon Safari                             Air               │ Year           │98   10   43:46▐│
+│  ◎ Radio           6 ││  Endtroducing.....                       DJ Shadow         │ Most played    │96   13   63:03▐│
+│  ☆ Favorites         ││  In Rainbows                             Radiohead         │ Random         │07   10   42:39▐│
+│  ↺ Recently played   ││  Kid A                                   Radiohead         │────────────────│00   10   49:56▐│
+│                      ││  Donuts                                  J Dilla           │ Genre…         │06   31   43:16▐│
+│  SOURCES           7 ││  Since I Left You                        The Avalanches    │ Decade…        │00   18   60:05▐│
+│  ● Local       1,046 ││  Selected Ambient Works 85–92            Aphex Twin        ╰────────────────╯92   13   74:26▐│
+│  ● Jellyfin          ││  Music Has the Right to Children         Boards of Canada                  1998   18   70:44▐│
 │▎ ● Navidrome   2,104 ││  Blue Lines                              Massive Attack                    1991    9   45:01▐│
 │  ▲ Plex      sign in ││  Homogenic                               Björk                             1997   10   43:35▐│
 │  + Add source        ││  Ágætis byrjun                           Sigur Rós                         1999   10   71:50▐│

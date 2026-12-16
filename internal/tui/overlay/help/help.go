@@ -169,7 +169,10 @@ func listsGroup(bound *Bindings) keymap.Group {
 			Caps: keymap.PrevSource + " " + keymap.NextSource, Text: "change source",
 			Keys: []string{keymap.PrevSource, keymap.NextSource},
 		},
-		{Caps: keymap.Favorite, Text: "favorite", Keys: []string{keymap.Favorite}},
+		{
+			Caps: keymap.Favorite + " " + keymap.FavoritesOnly, Text: "favorite / only",
+			Keys: []string{keymap.Favorite, keymap.FavoritesOnly},
+		},
 		{Caps: keymap.AddTo, Text: "add to playlist", Keys: []string{keymap.AddTo, keymap.AddToShift}},
 		{Caps: "⇧F10", Text: "menu", Keys: []string{keymap.ContextMenu, keymap.ContextMenuKey}},
 		{

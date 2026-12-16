@@ -180,7 +180,7 @@ func favoriteAlbum(title string) favorites.Favorite {
 }
 
 // TestFavoriteBrowser covers the listing of a source's favorite albums:
-//   - the source's alone, page by page.
+//   - the source's alone, page by page, in the order asked either way.
 //   - each with its tracks' count and length as its source gives them, or what its favorite
 //     knows when they do not load.
 //   - an album's tracks as the source lists them.
@@ -197,13 +197,20 @@ func TestFavoriteBrowser(t *testing.T) {
 		{Title: "Angel", Duration: 6 * time.Minute}, {Title: "Teardrop", Duration: 5 * time.Minute},
 	}}
 
-	listing := FavoriteAlbums{Lister: lister, Browser: files, Key: source.LocalKey}
+	listing := FavoriteAlbums{Lister: lister, Browser: files, Articles: catalog.DefaultArticles, Key: source.LocalKey}
 
-	page, err := listing.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 1, Limit: 1})
+	page, err := listing.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 1, Limit: 1, Sort: catalog.SortName})
 	require.NoError(t, err)
 	assert.Equal(t, 3, page.Total, "another source's favorite is left out")
 	require.Len(t, page.Items, 1)
-	assert.Equal(t, "Protection", page.Items[0].Title)
+	assert.Equal(t, "Mezzanine", page.Items[0].Title)
+
+	reversed, err := listing.Albums(ctx, catalog.AlbumQuery{
+		Artist: "", Offset: 0, Limit: 1, Sort: catalog.SortName, Reversed: true,
+	})
+	require.NoError(t, err)
+	require.Len(t, reversed.Items, 1)
+	assert.Equal(t, "Protection", reversed.Items[0].Title, "Z to A")
 	assert.Equal(t, 2, page.Items[0].Tracks)
 	assert.Equal(t, time.Hour, page.Items[0].Duration, "the longer of the two lengths stays")
 
@@ -213,7 +220,7 @@ func TestFavoriteBrowser(t *testing.T) {
 
 	files.err = errOffline
 
-	page, err = listing.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 0})
+	page, err = listing.Albums(ctx, catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 3})
 	require.NoError(t, err)
 	assert.Equal(t, time.Hour, page.Items[0].Duration, "an album whose tracks do not load keeps its own")
 	assert.Zero(t, page.Items[0].Tracks)
@@ -240,7 +247,9 @@ func TestFavoriteBrowserLookups(t *testing.T) {
 		all: make(chan struct{}), calls: atomic.Int64{}, want: 3,
 	}
 
-	page, err := FavoriteAlbums{Lister: lister, Browser: files, Key: source.LocalKey}.Albums(t.Context(),
+	page, err := FavoriteAlbums{
+		Lister: lister, Browser: files, Articles: catalog.DefaultArticles, Key: source.LocalKey,
+	}.Albums(t.Context(),
 		catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 3})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)

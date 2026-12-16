@@ -95,15 +95,11 @@ func (s *State) ends() *grid.Ends {
 	return &grid.Ends{Last: nil, Loading: loadingCopy + s.source, Empty: emptyCopy}
 }
 
-// orderName returns the sort picker's text: the order in use, or Favorites only.
+// orderName returns the sort picker's text: the order in use.
 //
 // Returns:
 //   - string: the text.
 func (s *State) orderName() string {
-	if s.listsFavorites() {
-		return caption.FavoritesOnly
-	}
-
 	return caption.SortName(s.order.inUse(s.artist))
 }
 
@@ -162,10 +158,7 @@ func drawList(
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	columns := columnsOf(&inside)
 
-	// The favorites list in the order they were favorited, which no column names.
-	if !state.listsFavorites() {
-		columns = arrowed(columns, state.order.inUse(state.artist), state.order.reversed(state.artist))
-	}
+	columns = arrowed(columns, state.order.inUse(state.artist), state.order.reversed(state.artist))
 
 	var now time.Time
 

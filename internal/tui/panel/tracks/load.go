@@ -23,17 +23,19 @@ type pageMsg struct {
 	list.PageMsg[catalog.Track]
 }
 
-// favoriteTracks lists the favorite tracks of one source, newest first, as the source lists its
-// own tracks, whatever the order asked.
+// favoriteTracks lists the favorite tracks of one source in the order asked, as the source lists
+// its own tracks.
 type favoriteTracks struct {
 	// lister lists the favorites.
 	lister view.FavoriteLister
+	// articles returns the articles names sort without.
+	articles func() catalog.Articles
 	// key is the key of the source.
 	key string
 }
 
 // The favorite tracks list as a source lists its own.
-var _ source.TrackBrowser = favoriteTracks{lister: nil, key: ""}
+var _ source.TrackBrowser = favoriteTracks{lister: nil, articles: nil, key: ""}
 
 // Update handles the messages of the Tracks view: the pages of tracks, which arrive whether the
 // view shows or not, Play next, which has the track under the cursor play right after what plays,
@@ -62,31 +64,29 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// Tracks returns one page of the source's favorite tracks, newest first.
+// Tracks returns one page of the source's favorite tracks in the query's order, either way. By
+// when they were added, the tracks come by when each was marked a favorite. Disc and track
+// numbers are not kept with a favorite, so an album's tracks then come by title.
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - query: the page to return. Its order is not read.
+//   - query: the page to return.
 //
 // Returns:
 //   - catalog.Page[catalog.Track]: the tracks, with how many favorite tracks the source has as the
 //     total.
 //   - error: the failure to list the favorites.
 func (b favoriteTracks) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
-	favs, err := b.lister.From(ctx, favorites.KindTrack, b.key, catalog.ListQuery{
-		Offset: query.Offset, Limit: query.Limit,
-	})
+	favs, err := b.lister.From(ctx, favorites.KindTrack, b.key, catalog.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return catalog.Page[catalog.Track]{}, fmt.Errorf("list favorite tracks: %w", err)
 	}
 
-	rows := make([]catalog.Track, 0, len(favs.Items))
+	dated := catalog.Convert(favs.Items, func(fav *favorites.Favorite) catalog.DatedTrack {
+		return catalog.DatedTrack{Added: fav.Added, SortTitle: "", Track: fav.AsTrack()}
+	})
 
-	for i := range favs.Items {
-		rows = append(rows, favs.Items[i].AsTrack())
-	}
-
-	return catalog.Page[catalog.Track]{Items: rows, Total: favs.Total}, nil
+	return catalog.SortedTracks(dated, query, b.articles()), nil
 }
 
 // land takes in a page of tracks and asks for the pages still missing. A stale page is dropped.

@@ -531,7 +531,7 @@ func TestDrawHelpCompact(t *testing.T) {
 			"│  ,       settings       s  r    shuffle / repeat  v       list / grid     │",
 			"│  tab     next panel     m       mute              esc     back            │",
 			"│  q       close          .       show playing      [ ]     change source   │",
-			"│  Q       quit gofi                                *       favorite        │",
+			"│  Q       quit gofi                                * F     favorite / only │",
 			"│  ctrl+r  refresh source                           P       add to playlist │",
 			"│  ctrl+s  source menu                              ⇧F10    menu            │",
 			"│  ctrl+o  sort menu                                t ⇧↑↓   select          │",

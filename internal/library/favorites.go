@@ -23,13 +23,16 @@ type FavoriteLister interface {
 	)
 }
 
-// FavoriteAlbums lists the favorite albums of one source, newest first, as the source lists its
-// own albums. Each has its track count and length as the source gives its tracks.
+// FavoriteAlbums lists the favorite albums of one source in the order asked, as the source lists
+// its own albums. Each album on a page has its track count and length as the source gives its
+// tracks.
 type FavoriteAlbums struct {
 	// Lister lists the favorites.
 	Lister FavoriteLister
 	// Browser lists the source's albums, whose tracks count each favorite album's.
 	Browser source.Browser
+	// Articles returns the articles names sort without.
+	Articles func() catalog.Articles
 	// Key is the key of the source.
 	Key string
 }
@@ -47,7 +50,7 @@ type StationFavorites interface {
 const lookupLimit = 4
 
 // The favorite albums list as a source lists its own.
-var _ source.Browser = FavoriteAlbums{Lister: nil, Browser: nil, Key: ""}
+var _ source.Browser = FavoriteAlbums{Lister: nil, Browser: nil, Articles: nil, Key: ""}
 
 // AlbumTracks returns the tracks of one of the source's albums, as the source lists them.
 //
@@ -67,10 +70,12 @@ func (b FavoriteAlbums) AlbumTracks(ctx context.Context, album string) ([]catalo
 	return tracks, nil
 }
 
-// Albums returns one page of the source's favorite albums, newest first. Each has the count and
-// the length of its tracks once they load. The page's albums are looked up at once, at most 4 at
-// a time. An album whose tracks do not load keeps what its favorite knows of it. The query's
-// artist and order do not apply.
+// Albums returns one page of the source's favorite albums in the query's order, either way. By
+// when they were added, the albums come by when each was marked a favorite. The albums of the page
+// then have the count and the length of their tracks once they load, looked up at once, at most 4
+// at a time. An album whose tracks do not load keeps what its favorite knows of it. The orders by
+// genre, by track count and by length sort by what the favorites know, which may be nothing. The
+// query's artist does not apply.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -79,19 +84,24 @@ func (b FavoriteAlbums) AlbumTracks(ctx context.Context, album string) ([]catalo
 // Returns:
 //   - catalog.Page[catalog.Album]: the albums, with how many favorite albums the source has as the
 //     total.
-//   - error: the failure to list the favorites.
+//   - error: the failure to list the favorites, or [catalog.ErrUnsupportedSort] for a value that
+//     is no order.
 func (b FavoriteAlbums) Albums(ctx context.Context, query catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
-	favs, err := b.Lister.From(ctx, favorites.KindAlbum, b.Key,
-		catalog.ListQuery{Offset: query.Offset, Limit: query.Limit})
+	favs, err := b.Lister.From(ctx, favorites.KindAlbum, b.Key, catalog.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return catalog.Page[catalog.Album]{}, fmt.Errorf("list favorite albums: %w", err)
 	}
 
-	rows := make([]catalog.Album, 0, len(favs.Items))
+	played := catalog.Convert(favs.Items, func(fav *favorites.Favorite) catalog.PlayedAlbum {
+		return catalog.PlayedAlbum{Album: fav.AsAlbum(), Plays: 0}
+	})
 
-	for i := range favs.Items {
-		rows = append(rows, favs.Items[i].AsAlbum())
+	page, err := catalog.SortedPage(played, query, b.Articles())
+	if err != nil {
+		return catalog.Page[catalog.Album]{}, fmt.Errorf("list favorite albums: %w", err)
 	}
+
+	rows := page.Items
 
 	// Each lookup takes a slot for as long as it runs, so at most 4 run at once.
 	slots := make(chan struct{}, lookupLimit)
@@ -109,7 +119,7 @@ func (b FavoriteAlbums) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 
 	lookups.Wait()
 
-	return catalog.Page[catalog.Album]{Items: rows, Total: favs.Total}, nil
+	return catalog.Page[catalog.Album]{Items: rows, Total: page.Total}, nil
 }
 
 // tally gives an album the count and the length of its tracks, as the source lists them. It

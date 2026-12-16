@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -294,38 +293,36 @@ func TestSortByFlips(t *testing.T) {
 	assert.False(t, s.order.reversed(s.artist))
 }
 
-// TestListFavorites covers Favorites only:
-//   - it lists the favorites alone in a new generation.
-//   - it does nothing while it lists them already.
-//   - the column titles show no arrow while it lists, since its order is not that of any column.
-//   - an order lists every album again.
-func TestListFavorites(t *testing.T) {
+// TestToggleFavorites covers Favorites only:
+//   - turning it on lists the favorites alone in a new generation.
+//   - an order keeps the favorites, and the column title of the order shows its arrow.
+//   - turning it off lists every album again.
+func TestToggleFavorites(t *testing.T) {
 	t.Parallel()
 
 	files := &library.AlbumsBrowser{Listing: library.BoardAlbums(), Total: library.AlbumsCount}
 	favs := &library.AlbumsBrowser{Listing: library.BoardAlbums()[:4], Total: 4}
 	s, lineup := newState(t, files, favs)
 
-	settle(t, s, s.listFavorites())
+	settle(t, s, s.toggleFavorites())
 
 	assert.True(t, s.listsFavorites())
 	assert.Equal(t, uint64(1), lineup.gen)
-	assert.Nil(t, s.listFavorites(), "the favorites list already")
 
 	length, _ := s.albums.Length()
 	assert.Equal(t, 4, length)
 
-	s.order.all.Set(catalog.SortYear)
-	assert.NotContains(t, listCanvas(t, s, 96, 20).Plain(), "↑", "the favorites list in no column's order")
-
 	settle(t, s, s.sortBy(catalog.SortYear))
-	assert.False(t, s.listsFavorites(), "an order lists every album again")
+	assert.True(t, s.listsFavorites(), "an order keeps the favorites")
 	assert.Contains(t, listCanvas(t, s, 96, 20).Plain(), "Year↑")
+
+	settle(t, s, s.toggleFavorites())
+	assert.False(t, s.listsFavorites(), "every album lists again")
 }
 
-// TestSortsSide covers the sort side of the Albums view's pickers: the orders the source offers
-// and Favorites only below a rule, the entry in use, and the listing each entry chooses. While the
-// album detail shows, the sort menu has nothing to offer.
+// TestSortsSide covers the sort side of the Albums view's pickers: the orders the source offers,
+// the entry in use, and the listing each entry chooses, and the Favorites only toggle beside it.
+// While the album detail shows, the sort menu has nothing to offer and the toggle shows no more.
 func TestSortsSide(t *testing.T) {
 	t.Parallel()
 
@@ -333,26 +330,32 @@ func TestSortsSide(t *testing.T) {
 	s, _ := newState(t, files, files)
 	side := sorts{state: s}
 
-	assert.Equal(t, []string{"Recently added", "Name", "Artist", "Year", caption.FavoritesOnly}, side.Names())
-	assert.Equal(t, 4, side.Rule())
+	toggle := favoritesToggle{state: s}
+
+	assert.Equal(t, []string{"Recently added", "Name", "Artist", "Year"}, side.Names())
+	assert.Equal(t, 0, side.Rule())
 	assert.Equal(t, 0, side.InUse())
 
 	settle(t, s, side.Sort(3))
 	assert.Equal(t, catalog.SortYear, s.order.inUse(s.artist))
 	assert.Equal(t, 3, side.InUse())
 
-	settle(t, s, side.Sort(4))
-	assert.True(t, s.listsFavorites())
-	assert.Equal(t, 4, side.InUse())
-	assert.Equal(t, caption.FavoritesOnly, s.orderName())
+	assert.True(t, toggle.Offered())
+	settle(t, s, toggle.Toggle())
+	assert.True(t, toggle.On())
+	assert.Equal(t, 3, side.InUse(), "the order stays in use")
+	assert.Equal(t, "Year", s.orderName())
 
 	s.filter(listedArtist{Ref: "ar-1", Name: "Air"})
-	assert.Equal(t, 0, side.Rule(), "one artist's albums offer no Favorites only")
+	assert.False(t, toggle.Offered(), "one artist's albums offer no Favorites only")
 	assert.Nil(t, side.Sort(9))
+
+	s.filter(listedArtist{Ref: "", Name: ""})
 
 	album := library.BoardAlbums()[0]
 	s.detail.Open(&album, "")
 	assert.Nil(t, side.Names())
+	assert.False(t, toggle.Offered())
 }
 
 // TestKeyLeavesArtist covers esc on an artist's albums asking the TUI to leave the artist, and esc

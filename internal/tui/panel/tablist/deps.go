@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -88,6 +89,8 @@ type Deps struct {
 	Playlists *playlists.Library
 	// Favorites keeps the favorites, or is nil while gofi keeps none.
 	Favorites *favorites.Library
+	// Articles returns the articles names sort without, which order the favorites the views list.
+	Articles func() catalog.Articles
 	// History keeps the plays, which the Playlists view lists as Recently played, or is nil.
 	History *history.Log
 	// Accounts changes the servers the Sources view lists.

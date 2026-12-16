@@ -257,7 +257,8 @@ func newRuntimes(ctx context.Context, deps *Deps) *active.Runtimes {
 	}
 
 	return active.NewRuntimes(&active.RuntimeDeps{
-		Ctx: ctx, Player: deps.Player, Favorites: favs, Run: deps.Run, Call: ask.Calling(deps.Run),
-		State: deps.State, Gone: deps.Follower.Availability, Now: time.Now, Sources: deps.Sources, Log: deps.Log,
+		Ctx: ctx, Player: deps.Player, Favorites: favs, Articles: deps.Articles, Run: deps.Run,
+		Call: ask.Calling(deps.Run), State: deps.State, Gone: deps.Follower.Availability, Now: time.Now,
+		Sources: deps.Sources, Log: deps.Log,
 	})
 }

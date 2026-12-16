@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -331,9 +330,9 @@ func TestTrackPickers(t *testing.T) {
 	assert.Equal(t, view.ActivateSourceMsg{Key: designtest.ServerKey, Step: 0}, cmd(), "a click on the entry chooses it")
 }
 
-// TestTrackSorts covers the Tracks view's sort menu, which offers the one order and Favorites only
-// while gofi keeps favorites. Its picker takes clicks then, and Favorites only lists the favorite
-// tracks alone. Without favorites the menu does not open and its picker takes no click.
+// TestTrackSorts covers the Tracks view's top border for a source that offers one order. The sort
+// menu does not open and its picker takes no click. While gofi keeps favorites, the Favorites only
+// toggle shows after the picker, and a click or F turns it on and off.
 func TestTrackSorts(t *testing.T) {
 	t.Parallel()
 
@@ -341,37 +340,26 @@ func TestTrackSorts(t *testing.T) {
 
 	_, took := press(state, keymap.SortMenu)
 	assert.True(t, took)
-	assert.False(t, state.Menu(), "gofi keeps no favorites")
+	assert.False(t, state.Menu(), "one order offers no menu")
 
 	_, marked := designtest.ZoneAt(t, drawn(t, state), "Artist ▾")
 	assert.False(t, marked, "the sort picker takes no click")
+	assert.NotContains(t, drawn(t, state).Plain(), "favorites", "gofi keeps no favorites")
 
 	liked := listingTracks(t, source.LocalKey, 1, 1)
-	state.rt.Favorites = liked
+	state.rt.Favorites, state.rt.Articles = liked, catalog.DefaultArticles
 
-	picker, marked := designtest.ZoneAt(t, drawn(t, state), "Artist ▾")
-	require.True(t, marked, "the sort picker takes clicks")
+	toggle, marked := designtest.ZoneAt(t, drawn(t, state), "☆ favorites")
+	require.True(t, marked, "the toggle takes clicks")
 
-	_, took = state.Click(picker)
+	cmd, took := state.Click(toggle)
 	require.True(t, took)
-	require.True(t, state.Menu())
-
-	plain := drawn(t, state).Plain()
-	assert.Contains(t, plain, "│ "+caption.FavoritesOnly+" │")
-	assert.Contains(t, plain, "│────")
-
-	_, _ = press(state, keymap.Down)
-
-	cmd, _ := press(state, keymap.Enter)
 	landTrackPages(t, state, cmd)
 	assert.True(t, state.favorites)
-	assert.Equal(t, []int{0}, liked.Offsets())
-	assert.Equal(t, caption.FavoritesOnly, state.sortText())
+	assert.Contains(t, drawn(t, state).Plain(), "★ favorites")
 
-	_, _ = press(state, keymap.SortMenu)
-	_, _ = press(state, keymap.Up)
-
-	cmd, _ = press(state, keymap.Enter)
+	cmd, took = press(state, keymap.FavoritesOnly)
+	require.True(t, took)
 	landTrackPages(t, state, cmd)
 	assert.False(t, state.favorites)
 }
@@ -409,8 +397,7 @@ func TestTrackMenuCloses(t *testing.T) {
 }
 
 // TestTrackSortsSide covers the sort side of the pickers on its own, for a source that offers no
-// order and while gofi keeps no favorites: no menu and no rule, the order in use, and the entries
-// chosen, which list nothing new.
+// order: no menu and no rule, the order in use, and the entries chosen, which list nothing new.
 func TestTrackSortsSide(t *testing.T) {
 	t.Parallel()
 
@@ -420,11 +407,8 @@ func TestTrackSortsSide(t *testing.T) {
 	assert.Nil(t, side.Names())
 	assert.Zero(t, side.Rule())
 	assert.Equal(t, 0, side.InUse())
-	assert.Nil(t, side.Sort(1), "gofi keeps no favorites")
+	assert.Nil(t, side.Sort(1), "no such order")
 	assert.Nil(t, side.Sort(0), "the view lists every track already")
-
-	state.favorites = true
-	assert.Equal(t, 1, side.InUse())
 }
 
 // lastQuery returns the last track query a browser was asked.
@@ -444,11 +428,11 @@ func headerOf(t *testing.T, state *State) string {
 }
 
 // TestTrackOrders covers a source that lists its tracks in every order:
-//   - the sort menu offers each order, and Favorites only below a rule while gofi keeps favorites.
+//   - the sort menu offers each order, with no rule.
 //   - choosing an order lists again from the top in it, with an arrow on its column's title.
 //   - choosing the order in use again runs it the other way, with the arrow turned.
 //   - a click on a column's title lists in its order.
-//   - the favorites alone show no arrow.
+//   - the favorites alone list in the order in use, with its arrow.
 //   - a source that offers no order lists by artist, its own way, with no column to click, and the
 //     order chosen comes back with the source that offers it.
 func TestTrackOrders(t *testing.T) {
@@ -489,12 +473,15 @@ func TestTrackOrders(t *testing.T) {
 	assert.Contains(t, headerOf(t, state), "↑Length")
 
 	liked := listingTracks(t, source.LocalKey, 1, 1)
-	state.rt.Favorites = liked
-	assert.Equal(t, len(catalog.TrackSorts()), side.Rule())
+	state.rt.Favorites, state.rt.Articles = liked, catalog.DefaultArticles
+	assert.Zero(t, side.Rule(), "the menu lists orders alone")
 
-	landTrackPages(t, state, side.Sort(len(catalog.TrackSorts())))
+	landTrackPages(t, state, favoritesToggle{state: state}.Toggle())
 	assert.True(t, state.favorites)
-	assert.NotContains(t, headerOf(t, state), "↑", "the favorites list in no column's order")
+	assert.Contains(t, headerOf(t, state), "↑Length", "the favorites list in the order in use")
+
+	landTrackPages(t, state, favoritesToggle{state: state}.Toggle())
+	assert.False(t, state.favorites)
 
 	landTrackPages(t, state, side.Sort(4))
 	require.True(t, lineup.next())

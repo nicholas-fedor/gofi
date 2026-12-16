@@ -180,8 +180,8 @@ func serverSorts() []catalog.AlbumSort {
 }
 
 // newState returns the Albums view of the local files in the full layout's main panel. The local
-// files come from the first browser and offer the local orders. Favorites only is offered and
-// lists the favorites of the second browser. The view shows the source but has loaded nothing.
+// files come from the first browser and offer the local orders. The favorites toggle is offered
+// and lists the favorites of the second browser. The view shows the source but has loaded nothing.
 func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLineup) {
 	t.Helper()
 
@@ -196,7 +196,8 @@ func newState(t *testing.T, files, favs *library.AlbumsBrowser) (*State, *fakeLi
 	}
 
 	s := New(&view.Runtime{
-		Player: viewmocks.NewMockPlayer(t), Lineup: lineup, Favorites: liked, Call: testCall(t), Load: testLoad,
+		Player: viewmocks.NewMockPlayer(t), Lineup: lineup, Favorites: liked, Articles: catalog.DefaultArticles,
+		Call: testCall(t), Load: testLoad,
 		Run: designtest.Run(t), State: nil, Gone: nil, Now: library.BoardNow,
 	})
 

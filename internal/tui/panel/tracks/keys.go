@@ -20,9 +20,14 @@ import (
 )
 
 // sorts is the sort side of the Tracks view's pickers. Its menu offers the orders the active
-// source offers, or by artist alone, and, below a rule, Favorites only, while gofi keeps
-// favorites.
+// source offers, or by artist alone.
 type sorts struct {
+	// state is the view.
+	state *State
+}
+
+// favoritesToggle is the Favorites only filter of the Tracks view's top border.
+type favoritesToggle struct {
 	// state is the view.
 	state *State
 }
@@ -33,6 +38,9 @@ const playLimit = catalog.DefaultPageSize
 
 // The Tracks view's orders serve its pickers.
 var _ menu.Sorts = sorts{state: nil}
+
+// The Tracks view's Favorites only serves its pickers.
+var _ menu.Favorites = favoritesToggle{state: nil}
 
 // Key acts on a key press. While a menu of the panel's pickers shows, the menu takes every key
 // but the quit keys. Otherwise:
@@ -89,70 +97,78 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	}
 }
 
-// InUse returns the entry the view lists in: Favorites only, or the order in use.
+// InUse returns the entry the view lists in: the order in use.
 //
 // Returns:
 //   - int: the entry.
 func (o sorts) InUse() int {
-	orders := o.state.order.Menu()
-	if o.state.favorites {
-		return len(orders)
-	}
-
-	return max(slices.Index(orders, o.state.order.InUse()), 0)
+	return max(slices.Index(o.state.order.Menu(), o.state.order.InUse()), 0)
 }
 
-// Names returns the sort menu's entries: the orders, then Favorites only while gofi keeps
-// favorites.
+// Names returns the sort menu's entries: the orders.
 //
 // Returns:
 //   - []string: the entries, or nil while the menu would offer the order in use alone.
 func (o sorts) Names() []string {
 	orders := o.state.order.Menu()
-	names := make([]string, 0, len(orders)+1)
+	if len(orders) <= 1 {
+		return nil
+	}
 
+	names := make([]string, 0, len(orders))
 	for _, order := range orders {
 		names = append(names, caption.TrackSortName(order))
-	}
-
-	if o.state.rt.Favorites != nil {
-		names = append(names, caption.FavoritesOnly)
-	}
-
-	// One entry is the order in use alone, which leaves nothing to choose.
-	if len(names) == 1 {
-		return nil
 	}
 
 	return names
 }
 
-// Rule returns the entry a rule shows above: Favorites only, while gofi keeps favorites.
+// Rule returns the entry a rule shows above: none, since the menu lists orders alone.
 //
 // Returns:
-//   - int: the entry, or 0 for none.
-func (o sorts) Rule() int {
-	if o.state.rt.Favorites == nil {
-		return 0
-	}
-
-	return len(o.state.order.Menu())
+//   - int: 0.
+func (sorts) Rule() int {
+	return 0
 }
 
-// Sort lists every track in the order chosen, or the favorite tracks alone after the orders.
+// Sort lists the tracks in the order chosen.
 //
 // Parameters:
 //   - at: the entry chosen.
 //
 // Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the view lists them already.
+//   - tea.Cmd: the commands for the first pages, or nil when the order stays the same.
 func (o sorts) Sort(at int) tea.Cmd {
 	orders := o.state.order.Menu()
-	if at < len(orders) {
-		return o.state.sortBy(orders[at])
+	if at >= len(orders) {
+		return nil
 	}
 
-	return o.state.listFavorites()
+	return o.state.sortBy(orders[at])
+}
+
+// Offered reports whether the view offers Favorites only, as it does while gofi keeps favorites.
+//
+// Returns:
+//   - bool: whether it does.
+func (f favoritesToggle) Offered() bool {
+	return f.state.rt.Favorites != nil
+}
+
+// On reports whether the view lists the source's favorite tracks alone.
+//
+// Returns:
+//   - bool: whether it does.
+func (f favoritesToggle) On() bool {
+	return f.state.favorites
+}
+
+// Toggle turns Favorites only on or off.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages, or nil while gofi keeps no favorites.
+func (f favoritesToggle) Toggle() tea.Cmd {
+	return f.state.toggleFavorites()
 }
 
 // enqueue hands the tracks the user picked to the queue, or the track under the cursor, as a and
@@ -234,17 +250,17 @@ func (s *State) from(first, limit int) []queue.Item {
 	return items
 }
 
-// listFavorites lists the source's favorite tracks alone, from the top.
+// toggleFavorites turns Favorites only on or off: the source's favorite tracks alone, in the
+// order in use, or every track again, from the top.
 //
 // Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the view lists them already or gofi
-//     keeps no favorites.
-func (s *State) listFavorites() tea.Cmd {
-	if s.favorites || s.rt.Favorites == nil {
+//   - tea.Cmd: the commands for the first pages, or nil while gofi keeps no favorites.
+func (s *State) toggleFavorites() tea.Cmd {
+	if s.rt.Favorites == nil {
 		return nil
 	}
 
-	s.favorites = true
+	s.favorites = !s.favorites
 
 	return s.listAgain()
 }
@@ -260,20 +276,16 @@ func (s *State) listAgain() tea.Cmd {
 	return s.Open()
 }
 
-// sortText returns the sort picker's text: the order the view lists in, or Favorites only.
+// sortText returns the sort picker's text: the order the view lists in.
 //
 // Returns:
 //   - string: the text.
 func (s *State) sortText() string {
-	if s.favorites {
-		return caption.FavoritesOnly
-	}
-
 	return caption.TrackSortName(s.order.InUse())
 }
 
-// sortBy chooses the order every track lists in, which stays for the session, and lists every
-// track again in place of the favorites alone. Choosing the order in use again runs it the other
+// sortBy chooses the order the tracks list in, every track or the favorites alone, which stays for
+// the session. Choosing the order in use again runs it the other
 // way, where the source lists it so, and another order runs its own way first. When the order or
 // its direction changes, the source lists again from the top.
 //
@@ -283,14 +295,6 @@ func (s *State) sortText() string {
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil when the listing stays the same.
 func (s *State) sortBy(chosen catalog.TrackSort) tea.Cmd {
-	if s.favorites {
-		s.order.Set(chosen)
-
-		s.favorites = false
-
-		return s.listAgain()
-	}
-
 	if !s.order.Choose(chosen) {
 		return nil
 	}

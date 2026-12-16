@@ -20,15 +20,24 @@ import (
 )
 
 // sorts is the sort side of the Albums view's pickers. Its menu offers the orders the active
-// source offers and, below a rule, Favorites only, while the view offers it. It offers nothing
-// while the album detail shows.
+// source offers and, below a rule, Genre… and Decade… where the source lists its albums that way.
+// It offers nothing while the album detail shows.
 type sorts struct {
+	// state is the view.
+	state *State
+}
+
+// favoritesToggle is the Favorites only filter of the Albums view's top border.
+type favoritesToggle struct {
 	// state is the view.
 	state *State
 }
 
 // The Albums view's orders serve its pickers.
 var _ menu.Sorts = sorts{state: nil}
+
+// The Albums view's Favorites only serves its pickers.
+var _ menu.Favorites = favoritesToggle{state: nil}
 
 // Key acts on a key press. While a menu of the panel's pickers shows, the menu takes every key
 // but the quit keys. While the album detail shows, it takes its keys. Otherwise:
@@ -74,29 +83,25 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	return s.listKey(key)
 }
 
-// listFavorites lists the active source's favorite albums alone, from the top in a new
-// generation, as a new order does.
+// toggleFavorites turns Favorites only on or off: the active source's favorite albums alone, in
+// the order in use, or every album again. Either way the view lists from the top in a new
+// generation, and a genre's or a decade's listing ends.
 //
 // Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the view lists them already.
-func (s *State) listFavorites() tea.Cmd {
-	if s.listsFavorites() {
-		return nil
-	}
-
-	s.order.favorites = true
+//   - tea.Cmd: the commands for the first pages.
+func (s *State) toggleFavorites() tea.Cmd {
+	s.order.favorites = !s.listsFavorites()
 	s.shelf.genre, s.shelf.decade = "", 0
 
 	return s.listAgain()
 }
 
-// sortBy chooses the order of the listing the view shows: every album of the active source, or
-// the artist's albums while the artist filter is set. The choice stays for the session, and every
-// album of the source lists again in place of its favorites alone. Choosing the order in use
-// again runs it the other way, where the source lists it so, and another order runs its own way
-// first. When the order in use or its direction changes, the active source is listed again from
-// the top, which ends the requests made in the order before it. The artist filter stays, and so do
-// the other views' listings.
+// sortBy chooses the order of the listing the view shows: every album of the active source, its
+// favorite albums while the favorites toggle is on, or the artist's albums while the artist filter
+// is set. The choice stays for the session. Choosing the order in use again runs it the other way,
+// where the source lists it so, and another order runs its own way first. When the order in use or
+// its direction changes, the active source is listed again from the top, which ends the requests
+// made in the order before it. The artist filter stays, and so do the other views' listings.
 //
 // Parameters:
 //   - chosen: the chosen order.
@@ -105,31 +110,15 @@ func (s *State) listFavorites() tea.Cmd {
 //   - tea.Cmd: the commands for the first pages in the new order, or nil when the order in use
 //     stays the same.
 func (s *State) sortBy(chosen catalog.AlbumSort) tea.Cmd {
-	listed := s.order.of(s.artist)
-
-	if s.listsFavorites() {
-		listed.Set(chosen)
-
-		s.order.favorites = false
-
-		return s.listAgain()
-	}
-
-	changed := listed.Choose(chosen)
-
-	if s.artist.Ref == "" {
-		s.order.favorites = false
-	}
-
-	if !changed {
+	if !s.order.of(s.artist).Choose(chosen) {
 		return nil
 	}
 
 	return s.listAgain()
 }
 
-// InUse returns the entry the view lists in: the genre or the decade in its menu, Favorites only,
-// or the order in use.
+// InUse returns the entry the view lists in: the genre or the decade in its menu, or the order in
+// use.
 //
 // Returns:
 //   - int: the entry.
@@ -139,15 +128,13 @@ func (o sorts) InUse() int {
 	switch {
 	case state.shelf.menu != menuOrders:
 		return state.shelf.inUse()
-	case state.listsFavorites():
-		return len(state.order.all.Menu())
 	default:
 		return max(slices.Index(state.order.all.Menu(), state.order.inUse(state.artist)), 0)
 	}
 }
 
-// Names returns the sort menu's entries: each order the active source offers, then Favorites only,
-// Genre… and Decade… where the view offers them. While a menu of genres or decades shows in its
+// Names returns the sort menu's entries: each order the active source offers, then Genre… and
+// Decade… where the source offers them. While a menu of genres or decades shows in its
 // place, its entries are Any and each genre or decade.
 //
 // Returns:
@@ -171,8 +158,6 @@ func (o sorts) Names() []string {
 
 	for _, entry := range extras {
 		switch entry {
-		case extraFavorites:
-			names = append(names, caption.FavoritesOnly)
 		case extraGenres:
 			names = append(names, caption.GenreMenuLabel)
 		default:
@@ -199,9 +184,9 @@ func (o sorts) Rule() int {
 	}
 }
 
-// Sort acts on the entry chosen: an order lists the albums in it, Favorites only the favorite
-// albums alone, and Genre… or Decade… asks the source for the menu that shows in the sort menu's
-// place. In that menu, a genre or a decade lists its albums, and Any lists every album.
+// Sort acts on the entry chosen: an order lists the albums in it, and Genre… or Decade… asks the
+// source for the menu that shows in the sort menu's place. In that menu, a genre or a decade lists
+// its albums, and Any lists every album.
 //
 // Parameters:
 //   - at: the entry chosen.
@@ -226,13 +211,36 @@ func (o sorts) Sort(at int) tea.Cmd {
 	}
 
 	switch extras[at-len(state.order.all.Menu())] {
-	case extraFavorites:
-		return state.listFavorites()
 	case extraGenres:
 		return state.askShelves(menuGenres)
 	default:
 		return state.askShelves(menuDecades)
 	}
+}
+
+// Offered reports whether the view offers Favorites only, as it does for every album of a source
+// while gofi keeps favorites.
+//
+// Returns:
+//   - bool: whether it does.
+func (f favoritesToggle) Offered() bool {
+	return f.state.favoritesOffered() && !f.state.detail.Showing()
+}
+
+// On reports whether the view lists the active source's favorite albums alone.
+//
+// Returns:
+//   - bool: whether it does.
+func (f favoritesToggle) On() bool {
+	return f.state.listsFavorites()
+}
+
+// Toggle turns Favorites only on or off.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages.
+func (f favoritesToggle) Toggle() tea.Cmd {
+	return f.state.toggleFavorites()
 }
 
 // add loads the tracks of the album under the cursor and appends them to the queue, outside the

@@ -29,6 +29,16 @@ type Sources interface {
 	Step(by int) tea.Cmd
 }
 
+// Favorites is the Favorites only filter a tab's top border turns on and off after its pickers.
+type Favorites interface {
+	// Offered reports whether the tab offers the filter now.
+	Offered() bool
+	// On reports whether the filter applies.
+	On() bool
+	// Toggle turns the filter on or off.
+	Toggle() tea.Cmd
+}
+
 // Sorts is the sort side of a tab's pickers: the sort menu's entries, the one in use, and what a
 // choice does.
 type Sorts interface {
@@ -50,6 +60,8 @@ type Pickers struct {
 	sources Sources
 	// sorts is the sort side, or nil for a tab with the source picker alone.
 	sorts Sorts
+	// favorites is the Favorites only filter, or nil for a tab without it.
+	favorites Favorites
 	// bar holds the menu that shows and its cursor.
 	bar bar
 }
@@ -63,7 +75,7 @@ type Pickers struct {
 // Returns:
 //   - Pickers: the pickers.
 func NewPickers(sources Sources, sorts Sorts) Pickers {
-	return Pickers{sources: sources, sorts: sorts, bar: bar{}}
+	return Pickers{sources: sources, sorts: sorts, favorites: nil, bar: bar{}}
 }
 
 // Close closes the menu that shows.
@@ -86,6 +98,10 @@ func (p *Pickers) Draw(cv *canvas.Canvas, area *layout.Rect, menus []style.Segme
 		markPickers(cv, area, menus)
 	}
 
+	if p.offersFavorites() {
+		markFavorites(cv, area, menus)
+	}
+
 	rule := 0
 	if p.sorts != nil {
 		rule = p.sorts.Rule()
@@ -97,7 +113,8 @@ func (p *Pickers) Draw(cv *canvas.Canvas, area *layout.Rect, menus []style.Segme
 // Key acts on a key press. While a menu shows, the menu takes every key but the quit keys: the
 // list keys move its cursor, enter chooses the entry under it, esc closes it, and the other
 // picker's key opens the other menu. Otherwise [ and ] step through the sources, ctrl+s opens the
-// source menu, and ctrl+o opens the sort menu while it has something to offer.
+// source menu, ctrl+o opens the sort menu while it has something to offer, and F turns Favorites
+// only on or off where the tab offers it.
 //
 // Parameters:
 //   - key: the key press.
@@ -127,6 +144,12 @@ func (p *Pickers) Key(key string) (tea.Cmd, bool) {
 		p.OpenSort()
 
 		return nil, true
+	case keymap.FavoritesOnly:
+		if !p.offersFavorites() {
+			return nil, false
+		}
+
+		return p.favorites.Toggle(), true
 	default:
 		return nil, false
 	}
@@ -160,7 +183,26 @@ func (p *Pickers) OpenSort() {
 // Returns:
 //   - []style.Segment: the pickers.
 func (p *Pickers) Segments(source, order string, width int, pal *style.Palette) []style.Segment {
-	return p.bar.Segments(source, order, width, pal)
+	state := noToggle
+
+	switch {
+	case !p.offersFavorites():
+	case p.favorites.On():
+		state = toggleOn
+	default:
+		state = toggleOff
+	}
+
+	return p.bar.Segments(source, order, state, width, pal)
+}
+
+// UseFavorites gives the tab the Favorites only filter, which its top border toggles after the
+// pickers while the tab offers it.
+//
+// Parameters:
+//   - favorites: the filter.
+func (p *Pickers) UseFavorites(favorites Favorites) {
+	p.favorites = favorites
 }
 
 // choose acts on an entry chosen in a menu: a source lists that source, and an order lists in it.
@@ -226,6 +268,14 @@ func (p *Pickers) menuKey(key string) (tea.Cmd, bool) {
 	}
 
 	return p.choose(open, at), true
+}
+
+// offersFavorites reports whether the tab offers the favorites toggle now.
+//
+// Returns:
+//   - bool: whether the toggle shows and takes its key and clicks.
+func (p *Pickers) offersFavorites() bool {
+	return p.favorites != nil && p.favorites.Offered()
 }
 
 // open shows a picker's menu with the cursor on the entry in use: the listed source, or the order

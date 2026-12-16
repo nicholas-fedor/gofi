@@ -1,14 +1,14 @@
   gofi › Tracks                        / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Tracks 8,412 ────────────────────────────────────────────── source Local ▾ · sort Artist ▾ ─╮
-│  ♫ Artists         1 ││  Title                           Artist↑                  Album            ╭────────────────╮│
-│  ◉ Albums          2 ││────────────────────────────────────────────────────────────────────────────│ Artist         ││
-│▎ ♪ Tracks          3 ││▶ Dissolved Girl                  Massive Attack           Mezzanine        │ Title          ││
-│  ◇ Playlists       4 ││* Glory Box                       Portishead               Dummy            │ Album          ││
-│  ≡ Queue 18        5 ││  La femme d’argent               Air                      Moon Safari      │ Recently added ││
-│  ◎ Radio           6 ││* Midnight in a Perfect World     DJ Shadow                Endtroducing.....│ Length         ││
-│  ☆ Favorites         ││  Reckoner                        Radiohead                In Rainbows      │────────────────││
-│  ↺ Recently played   ││  Everything in Its Right Place   Radiohead                Kid A            │ Favorites only ││
-│                      ││  Workinonit                      J Dilla                  Donuts           ╰────────────────╯│
+╭─ Library ────────────╮╭─ Tracks 8,412 ──────────────────────────────── source Local ▾ · sort Artist ▾ · ☆ favorites ─╮
+│  ♫ Artists         1 ││  Title                           Artist↑                  Album    ╭────────────────╮ Length │
+│  ◉ Albums          2 ││────────────────────────────────────────────────────────────────────│ Artist         │─────── │
+│▎ ♪ Tracks          3 ││▶ Dissolved Girl                  Massive Attack           Mezzanine│ Title          │   6:05▐│
+│  ◇ Playlists       4 ││* Glory Box                       Portishead               Dummy    │ Album          │   5:06▐│
+│  ≡ Queue 18        5 ││  La femme d’argent               Air                      Moon Safa│ Recently added │   7:11▐│
+│  ◎ Radio           6 ││* Midnight in a Perfect World     DJ Shadow                Endtroduc│ Length         │   5:02▐│
+│  ☆ Favorites         ││  Reckoner                        Radiohead                In Rainbo╰────────────────╯   4:50▐│
+│  ↺ Recently played   ││  Everything in Its Right Place   Radiohead                Kid A                         4:11▐│
+│                      ││  Workinonit                      J Dilla                  Donuts                        2:57▐│
 │  SOURCES           7 ││  Since I Left You                The Avalanches           Since I Left You              4:21▐│
 │▎ ● Local       8,412 ││  Xtal                            Aphex Twin               Selected Ambient Works 85…    4:54▐│
 │  ● Jellyfin          ││  Roygbiv                         Boards of Canada         Music Has the Right to Ch…    2:31▐│

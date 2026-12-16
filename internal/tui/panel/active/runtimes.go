@@ -24,6 +24,8 @@ type RuntimeDeps struct {
 	Player view.Player
 	// Favorites lists the favorites, or is nil while gofi keeps none.
 	Favorites view.FavoriteLister
+	// Articles returns the articles names sort without.
+	Articles func() catalog.Articles
 	// Run turns work into a command that runs outside the update loop.
 	Run ask.Run
 	// Call turns a controller call into a command that reports its failure.
@@ -49,12 +51,17 @@ type Runtimes struct {
 // NewRuntimes returns the runtimes of the views.
 //
 // Parameters:
-//   - deps: what the views reach outside themselves through.
+//   - deps: what the views reach outside themselves through. Articles of nil means the default list.
 //
 // Returns:
 //   - *Runtimes: the runtimes.
 func NewRuntimes(deps *RuntimeDeps) *Runtimes {
-	return &Runtimes{deps: *deps}
+	held := *deps
+	if held.Articles == nil {
+		held.Articles = catalog.DefaultArticles
+	}
+
+	return &Runtimes{deps: held}
 }
 
 // For returns what a tab's view reaches outside itself through, as [Runtimes.Plain] gives it,
@@ -88,6 +95,7 @@ func (r *Runtimes) Plain() *view.Runtime {
 		Player:    r.deps.Player,
 		Lineup:    nil,
 		Favorites: r.deps.Favorites,
+		Articles:  r.deps.Articles,
 		Call:      r.deps.Call,
 		Load:      loadItems(r.deps.Run),
 		State:     r.deps.State,

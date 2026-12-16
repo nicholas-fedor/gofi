@@ -1,19 +1,19 @@
   gofi › Albums                        / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Albums 12 ────  ≡ List  ▦ Grid  ─────────────────── source Local ▾ · sort Favorites only ▾ ─╮
+╭─ Library ────────────╮╭─ Albums 12 ────  ≡ List  ▦ Grid  ───── source Local ▾ · sort Recently added ▾ · ★ favorites ─╮
 │  ♫ Artists         1 ││  Album                                   Artist                            Year  Trk  Length │
 │▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
-│  ♪ Tracks          3 ││* In Rainbows                             Radiohead                         2007   10   42:39 │
-│  ◇ Playlists       4 ││▶ Mezzanine                               Massive Attack                    1998   11   63:23 │
-│  ≡ Queue 18        5 ││* Selected Ambient Works 85–92            Aphex Twin                        1992   13   74:26 │
-│  ◎ Radio           6 ││* Music Has the Right to Children         Boards of Canada                  1998   18   70:44 │
-│  ☆ Favorites         ││* Blue Lines                              Massive Attack                    1991    9   45:01 │
-│  ↺ Recently played   ││* Ágætis byrjun                           Sigur Rós                         1999   10   71:50 │
-│                      ││* Vespertine                              Björk                             2001   12   55:39 │
-│  SOURCES           7 ││* Loveless                                My Bloody Valentine               1991   11   48:36 │
-│▎ ● Local       1,046 ││* Kind of Blue                            Miles Davis                       1959    5   45:44 │
-│  ● Jellyfin          ││* Dummy                                   Portishead                        1994   11   49:16 │
-│  ● Navidrome   2,104 ││* Moon Safari                             Air                               1998   10   43:46 │
-│  ▲ Plex      sign in ││* Untrue                                  Burial                            2007   13   50:42 │
+│  ♪ Tracks          3 ││* Blue Lines                              Massive Attack                    1991    9   45:01 │
+│  ◇ Playlists       4 ││* Dummy                                   Portishead                        1994   11   49:16 │
+│  ≡ Queue 18        5 ││* In Rainbows                             Radiohead                         2007   10   42:39 │
+│  ◎ Radio           6 ││* Kind of Blue                            Miles Davis                       1959    5   45:44 │
+│  ☆ Favorites         ││* Loveless                                My Bloody Valentine               1991   11   48:36 │
+│  ↺ Recently played   ││▶ Mezzanine                               Massive Attack                    1998   11   63:23 │
+│                      ││* Moon Safari                             Air                               1998   10   43:46 │
+│  SOURCES           7 ││* Music Has the Right to Children         Boards of Canada                  1998   18   70:44 │
+│▎ ● Local       1,046 ││* Selected Ambient Works 85–92            Aphex Twin                        1992   13   74:26 │
+│  ● Jellyfin          ││* Untrue                                  Burial                            2007   13   50:42 │
+│  ● Navidrome   2,104 ││* Vespertine                              Björk                             2001   12   55:39 │
+│  ▲ Plex      sign in ││* Ágætis byrjun                           Sigur Rós                         1999   10   71:50 │
 │  + Add source        ││                                                                                              │
 │                      ││                                                                                              │
 │                      ││                                                                                              │

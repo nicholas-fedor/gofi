@@ -1,11 +1,11 @@
   gofi › Albums                        / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ─────────────────── source Local ▾ · sort Recently added ▾ ─╮
-│  ♫ Artists         1 ││  Album                                   Artist         ╭────────────────────╮r  Trk  Length │
-│▎ ◉ Albums          2 ││─────────────────────────────────────────────────────────│ ● Local      1,046 │────────────── │
-│  ♪ Tracks          3 ││▶ Mezzanine                               Massive Attack │ ● Jellyfin         │8   11   63:23▐│
-│  ◇ Playlists       4 ││  Dummy                                   Portishead     │ ● Navidrome  2,104 │4   11   49:16▐│
-│  ≡ Queue 18        5 ││  Moon Safari                             Air            │ ▲ Plex     sign in │8   10   43:46▐│
-│  ◎ Radio           6 ││  Endtroducing.....                       DJ Shadow      ╰────────────────────╯6   13   63:03▐│
+╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ───── source Local ▾ · sort Recently added ▾ · ☆ favorites ─╮
+│  ♫ Artists         1 ││  Album                                   A╭────────────────────╮           Year  Trk  Length │
+│▎ ◉ Albums          2 ││───────────────────────────────────────────│ ● Local      1,046 │──────────────────────────── │
+│  ♪ Tracks          3 ││▶ Mezzanine                               M│ ● Jellyfin         │           1998   11   63:23▐│
+│  ◇ Playlists       4 ││  Dummy                                   P│ ● Navidrome  2,104 │           1994   11   49:16▐│
+│  ≡ Queue 18        5 ││  Moon Safari                             A│ ▲ Plex     sign in │           1998   10   43:46▐│
+│  ◎ Radio           6 ││  Endtroducing.....                       D╰────────────────────╯           1996   13   63:03▐│
 │  ☆ Favorites         ││  In Rainbows                             Radiohead                         2007   10   42:39▐│
 │  ↺ Recently played   ││  Kid A                                   Radiohead                         2000   10   49:56▐│
 │                      ││  Donuts                                  J Dilla                           2006   31   43:16▐│

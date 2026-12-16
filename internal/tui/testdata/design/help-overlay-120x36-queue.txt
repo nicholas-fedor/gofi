@@ -15,7 +15,7 @@
 │  ● Navidro│  ,       settings        s  r    shuffle / repeat   v       list / grid                      │      4:12 │
 │  ▲ Plex   │  tab     next panel      m       mute               esc     back                             │      5:06 │
 │  + Add sou│  q       close           .       show playing       [ ]     change source                    │      5:05 │
-│           │  Q       quit gofi                                  *       favorite                         │      4:11 │
+│           │  Q       quit gofi                                  * F     favorite / only                  │      4:11 │
 │           │  ctrl+r  refresh source                             P       add to playlist                  │      7:11 │
 │           │  ctrl+s  source menu                                ⇧F10    menu                             │      4:58 │
 │           │  ctrl+o  sort menu                                  t ⇧↑↓   select                           │      3:44 │

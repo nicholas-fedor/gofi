@@ -237,7 +237,8 @@ func (p *Parts) newViews(ctx context.Context, ctrl Controls) tablist.Views {
 	return tablist.New(ctx, &tablist.Deps{
 		Log: &opts.Log, Run: p.run, Player: ctrl, State: p.snapshot, Sources: p.active, Follower: p.follower,
 		Radio: &opts.Radio, FFmpeg: opts.FFmpeg, Playlists: opts.Playlists, Favorites: opts.Favorites,
-		History: opts.History, Accounts: opts.Accounts, Backend: opts.Backend, Folders: opts.Library,
+		Articles: opts.Articles,
+		History:  opts.History, Accounts: opts.Accounts, Backend: opts.Backend, Folders: opts.Library,
 		Kinds: opts.SignIn, Scrobble: p.reports, Toasts: p.toasts,
 		SourceName:  func(key string) string { return p.panel.Listed().SourceName(key) },
 		SourceTitle: func(key string) string { return p.panel.Listed().SourceTitle(key) },

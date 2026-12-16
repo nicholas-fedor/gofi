@@ -29,8 +29,8 @@ import (
 // Each of these boards plays a favorite, which the player marks:
 //   - the Tracks board with six favorite tracks, Reckoner marked under its toast, and the same
 //     board with the sort menu open.
-//   - the Albums board listing the local files' twelve favorite albums alone, with the cursor on
-//     Blue Lines.
+//   - the Albums board listing the local files' twelve favorite albums alone, in the order of the
+//     albums, with the cursor on Blue Lines.
 //   - the Artists board with six favorite artists, two of Massive Attack's albums and two of
 //     Mezzanine's tracks. The sidebar counts Navidrome's artists too, as they were listed once.
 //   - the album detail board of Mezzanine, a favorite with three of its tracks, Man Next Door
@@ -59,8 +59,8 @@ func favoredBoards(board string) (boardBuild, bool) {
 	}
 }
 
-// tracksSortMenuBoard builds the Tracks board with its six favorite tracks and the sort menu open:
-// the local files' track orders and, below a rule, Favorites only.
+// tracksSortMenuBoard builds the Tracks board with its six favorite tracks and the sort menu open,
+// which lists the local files' track orders.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -143,8 +143,8 @@ func favoriteMarked(build boardBuild) boardBuild {
 	}
 }
 
-// boardFavoriteAlbums returns the local files' favorite albums as Favorites only lists them, newest
-// first, each with its track count and length.
+// boardFavoriteAlbums returns the local files' twelve favorite albums, each with its track count and
+// length.
 func boardFavoriteAlbums() []catalog.Album {
 	order := []string{
 		"In Rainbows", "Mezzanine", "Selected Ambient Works 85–92", "Music Has the Right to Children", "Blue Lines",
@@ -198,8 +198,9 @@ func keepDetail(t *testing.T, cfg *rig.Config) {
 
 // favoriteAlbumsBoard builds the Albums favorites board, with the cursor on Blue Lines.
 //
-// Favorites only lists the local files' twelve favorite albums, newest first. Each shows its track
-// count and length.
+// The favorites toggle lists the local files' twelve favorite albums alone. They were marked in
+// the same second, and Recently added lists such ties by title. Each shows its track count and
+// length.
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -219,8 +220,7 @@ func favoriteAlbumsBoard(t *testing.T, board string, width, height int) *rig.Rig
 
 	cfg := designConfig(t, srcs)
 
-	// The favorites list the newest first, and those added together the last added first.
-	for _, album := range slices.Backward(boardFavoriteAlbums()) {
+	for _, album := range boardFavoriteAlbums() {
 		keepFavorite(t, cfg, favorites.FromAlbum(&album))
 	}
 
@@ -232,11 +232,7 @@ func favoriteAlbumsBoard(t *testing.T, board string, width, height int) *rig.Rig
 	r := openBoard(t, board, width, height, cfg)
 	r.Send(live.StateMsg(st))
 	countServer(r)
-	// Favorites only follows the eight orders of the local files in the sort menu.
-	r.Press(keymap.SortMenu)
-	r.Press(repeat(keymap.Down, 8)...)
-	r.Press(keymap.Enter)
-	r.Press(repeat(keymap.Down, 4)...)
+	r.Press(keymap.FavoritesOnly)
 
 	return r
 }

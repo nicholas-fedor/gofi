@@ -85,9 +85,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	playing, _ := frame.Playback.NowPlaying()
 	cols := columnsOf(&inside)
 
-	if !s.favorites {
-		cols = arrowed(cols, &s.order)
-	}
+	cols = arrowed(cols, &s.order)
 
 	tbl := table.Table{
 		Columns:   cols,

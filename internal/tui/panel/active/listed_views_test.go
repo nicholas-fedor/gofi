@@ -141,8 +141,8 @@ func settleArtists(t *testing.T, s *artistsview.State, cmd tea.Cmd) {
 
 // newTracks returns a Tracks view as the TUI makes it, in a panel height cells tall.
 //
-// It lists under a lineup of its own made of the sources passed in, with the first active. Favorites only lists
-// liked. A controller mock with no expectations drives it. The view has not been opened, so it lists nothing yet.
+// It lists under a lineup of its own made of the sources passed in, with the first active. The favorites toggle
+// lists liked, sorting names by the default articles. A controller mock with no expectations drives it. The view has not been opened, so it lists nothing yet.
 //
 // Parameters:
 //   - t: the test.
@@ -168,6 +168,7 @@ func newTracks(t *testing.T, height int, liked *library.TracksBrowser, srcs ...s
 		Call:      testCall(t),
 		Load:      noLoad(t),
 		Favorites: liked,
+		Articles:  catalog.DefaultArticles,
 		State:     nil,
 		Gone:      nil,
 	})

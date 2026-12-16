@@ -68,8 +68,8 @@ type Layout struct {
 	End int
 	// LabelCells is the least room a row's label takes, or 0 for a label as wide as its text.
 	LabelCells int
-	// Rule is the row a rule shows above, such as the sort menu's Favorites only, or 0 for a menu
-	// with no rule.
+	// Rule is the row a rule shows above, such as the sort menu's Genre…, or 0 for a menu with no
+	// rule.
 	Rule int
 }
 

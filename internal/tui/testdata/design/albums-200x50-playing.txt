@@ -1,5 +1,5 @@
   gofi › Albums                                                                / Search artists, albums, tracks…                                                                                ? help  
-╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ─────────────────────────────────────────────────────────── source Local ▾ · sort Recently added ▾ ─╮╭─ Up next 12 · 1 h 5 min ─────────────╮
+╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ───────────────────────────────────────────── source Local ▾ · sort Recently added ▾ · ☆ favorites ─╮╭─ Up next 12 · 1 h 5 min ─────────────╮
 │  ♫ Artists         1 ││  Album                                       Artist                              Genre                  Year  Trk  Length     ↓Added ││   Angel                         6:18 │
 │▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ││   Risingson                     4:58 │
 │  ♪ Tracks          3 ││▶ Mezzanine                                   Massive Attack                      Trip hop               1998   11   63:23    2 h ago▐││   Teardrop                      5:29 │

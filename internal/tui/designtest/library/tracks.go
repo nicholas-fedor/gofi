@@ -72,8 +72,15 @@ var _ source.TrackBrowser = (*TracksBrowser)(nil)
 func (b *TracksBrowser) From(
 	ctx context.Context, _ favorites.Kind, _ string, query catalog.ListQuery,
 ) (catalog.Page[favorites.Favorite], error) {
+	// A limit of 0 or less asks for every favorite from the offset, as the favorites' own listing
+	// reads it.
+	limit := query.Limit
+	if limit <= 0 {
+		limit = max(b.Total, len(b.Listing))
+	}
+
 	page, err := b.Tracks(ctx, catalog.TrackQuery{
-		Offset: query.Offset, Limit: query.Limit, Sort: catalog.TrackArtist, Reversed: false,
+		Offset: query.Offset, Limit: limit, Sort: catalog.TrackArtist, Reversed: false,
 	})
 	if err != nil {
 		return catalog.Page[favorites.Favorite]{Items: nil, Total: 0}, err

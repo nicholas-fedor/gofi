@@ -1,21 +1,21 @@
   gofi › Albums                        / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Albums 2,104 ─  ≡ List  ▦ Grid  ─────────────── source Navidrome ▾ · sort Recently added ▾ ─╮
-│  ♫ Artists         1 ││  Album                                   Artist                      ╭──────────────────────╮│
-│▎ ◉ Albums          2 ││──────────────────────────────────────────────────────────────────────│ Any genre            ││
-│  ♪ Tracks          3 ││  Mezzanine                               Massive Attack              │──────────────────────││
-│  ◇ Playlists       4 ││  Dummy                                   Portishead                  │ Ambient              ││
-│  ≡ Queue 18        5 ││  Moon Safari                             Air                         │ Art pop              ││
-│  ◎ Radio           6 ││  Endtroducing.....                       DJ Shadow                   │ Downtempo            ││
-│  ☆ Favorites         ││  In Rainbows                             Radiohead                   │ Electronic           ││
-│  ↺ Recently played   ││  Kid A                                   Radiohead                   │ Folk                 ││
-│                      ││  Donuts                                  J Dilla                     │ Hip hop              ││
-│  SOURCES           7 ││  Since I Left You                        The Avalanches              │ IDM                  ││
-│  ● Local       1,046 ││  Selected Ambient Works 85–92            Aphex Twin                  │ Instrumental hip hop ││
-│  ● Jellyfin          ││  Music Has the Right to Children         Boards of Canada            │ Jazz                 ││
-│▎ ● Navidrome   2,104 ││  Blue Lines                              Massive Attack              │ Post-rock            ││
-│  ▲ Plex      sign in ││  Homogenic                               Björk                       │ Shoegaze             ││
-│  + Add source        ││  Ágætis byrjun                           Sigur Rós                   │ Trip hop             ││
-│                      ││  Mm..Food                                MF DOOM                     ╰──────────────────────╯│
+╭─ Library ────────────╮╭─ Albums 2,104 ─  ≡ List  ▦ Grid  ─ source Navidrome ▾ · sort Recently added ▾ · ☆ favorites ─╮
+│  ♫ Artists         1 ││  Album                                   Artist            ╭──────────────────────╮k  Length │
+│▎ ◉ Albums          2 ││────────────────────────────────────────────────────────────│ Any genre            │───────── │
+│  ♪ Tracks          3 ││  Mezzanine                               Massive Attack    │──────────────────────│1   63:23▐│
+│  ◇ Playlists       4 ││  Dummy                                   Portishead        │ Ambient              │1   49:16▐│
+│  ≡ Queue 18        5 ││  Moon Safari                             Air               │ Art pop              │0   43:46▐│
+│  ◎ Radio           6 ││  Endtroducing.....                       DJ Shadow         │ Downtempo            │3   63:03▐│
+│  ☆ Favorites         ││  In Rainbows                             Radiohead         │ Electronic           │0   42:39▐│
+│  ↺ Recently played   ││  Kid A                                   Radiohead         │ Folk                 │0   49:56▐│
+│                      ││  Donuts                                  J Dilla           │ Hip hop              │1   43:16▐│
+│  SOURCES           7 ││  Since I Left You                        The Avalanches    │ IDM                  │8   60:05▐│
+│  ● Local       1,046 ││  Selected Ambient Works 85–92            Aphex Twin        │ Instrumental hip hop │3   74:26▐│
+│  ● Jellyfin          ││  Music Has the Right to Children         Boards of Canada  │ Jazz                 │8   70:44▐│
+│▎ ● Navidrome   2,104 ││  Blue Lines                              Massive Attack    │ Post-rock            │9   45:01▐│
+│  ▲ Plex      sign in ││  Homogenic                               Björk             │ Shoegaze             │0   43:35▐│
+│  + Add source        ││  Ágætis byrjun                           Sigur Rós         │ Trip hop             │0   71:50▐│
+│                      ││  Mm..Food                                MF DOOM           ╰──────────────────────╯5   48:51▐│
 │                      ││  Vespertine                              Björk                             2001   12   55:39▐│
 │                      ││  Geogaddi                                Boards of Canada                  2002   23   66:07▐│
 │                      ││  Hounds of Love                          Kate Bush                         1985   12   47:36▐│

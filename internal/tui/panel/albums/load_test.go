@@ -202,7 +202,7 @@ func TestLoadFavorites(t *testing.T) {
 	favs := &library.AlbumsBrowser{Listing: library.BoardAlbums()[:3], Total: 3}
 	s, _ := newState(t, files, favs)
 
-	settle(t, s, s.listFavorites())
+	settle(t, s, s.toggleFavorites())
 	require.Len(t, favs.Queries, 1)
 	assert.Empty(t, files.Queries)
 

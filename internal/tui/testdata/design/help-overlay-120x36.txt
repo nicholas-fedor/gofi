@@ -1,5 +1,5 @@
   gofi › Albums                        / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ─────────────────── source Local ▾ · sort Recently added ▾ ─╮
+╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ───── source Local ▾ · sort Recently added ▾ · ☆ favorites ─╮
 │  ♫ Artists         1 ││  Album                                   Artist                            Year  Trk  Length │
 │▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │  ♪ Tracks          3 ││▶ Mezzanine                               Massive Attack                    1998   11   63:23▐│
@@ -15,7 +15,7 @@
 │  ● Navidrome│  ,         settings            s  r      shuffle / repeat    v         list / grid       │   9   45:01▐│
 │  ▲ Plex     │  tab       next panel          m         mute                esc       back              │  10   43:35▐│
 │  + Add sourc│  q         close               .         show playing        [ ]       change source     │  10   71:50▐│
-│             │  Q         quit gofi                                         *         favorite          │  15   48:51▐│
+│             │  Q         quit gofi                                         * F       favorite / only   │  15   48:51▐│
 │             │  ctrl+r    refresh source                                    P         add to playlist   │  12   55:39▐│
 │             │  ctrl+s    source menu                                       ⇧F10      menu              │  23   66:07▐│
 │             │  ctrl+o    sort menu                                         t ⇧↑↓     select            │  12   47:36▐│

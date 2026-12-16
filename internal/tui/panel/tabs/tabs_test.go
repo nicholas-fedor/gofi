@@ -27,7 +27,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
@@ -263,10 +262,10 @@ func TestTrackRowZones(t *testing.T) {
 	})
 }
 
-// TestFavoritesOnlyTracks covers the Tracks view's sort menu, which lists its one order and
-// Favorites only.
+// TestFavoritesOnlyTracks covers the favorites toggle in the Tracks view's top border.
 //
-// Favorites only lists the source's favorite tracks alone. The order lists every track again.
+// F lists the source's favorite tracks alone, with the star filled. F again lists the source's
+// own tracks, of which this source has none.
 func TestFavoritesOnlyTracks(t *testing.T) {
 	t.Parallel()
 
@@ -303,17 +302,17 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 		r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})
 
 		r.Press("3")
-		r.Press(keymap.SortMenu)
-		require.Contains(t, r.Frame(), "│ "+caption.FavoritesOnly+" │", "the sort menu shows")
-
-		r.Press(keymap.Down, keymap.Enter)
 
 		_, top := r.Cell("╭─ Tracks")
-		assert.Contains(t, r.Frame(), "Angel")
-		assert.Contains(t, r.Lines()[top], "sort "+caption.FavoritesOnly+" ▾")
+		require.Contains(t, r.Lines()[top], "☆ favorites", "the top border offers the toggle")
 
-		r.Press(keymap.SortMenu, keymap.Up, keymap.Enter)
-		assert.NotContains(t, r.Lines()[top], "sort "+caption.FavoritesOnly+" ▾")
+		r.Press(keymap.FavoritesOnly)
+		assert.Contains(t, r.Frame(), "Angel")
+		assert.Contains(t, r.Lines()[top], "★ favorites")
+
+		r.Press(keymap.FavoritesOnly)
+		assert.NotContains(t, r.Frame(), "Angel", "the source lists no tracks of its own")
+		assert.Contains(t, r.Lines()[top], "☆ favorites")
 	})
 }
 

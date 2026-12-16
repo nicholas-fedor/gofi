@@ -102,25 +102,26 @@ func TestPlayNext(t *testing.T) {
 }
 
 // TestFavoriteBrowser covers the listing of a source's favorite tracks:
-//   - the page the favorites give, as tracks, with their total.
-//   - the page asked of the source's favorite tracks.
+//   - every favorite read, then the page cut from them in the order asked, with their count.
 //   - favorites that cannot be listed.
 func TestFavoriteBrowser(t *testing.T) {
 	t.Parallel()
 
 	angel := favorites.Favorite{Source: source.LocalKey, Ref: "/m/angel.flac", Title: "Angel", Kind: favorites.KindTrack}
+	tear := favorites.Favorite{Source: source.LocalKey, Ref: "/m/tear.flac", Title: "Teardrop", Kind: favorites.KindTrack}
 	lister := &favoritesFake{err: nil, asked: nil, page: catalog.Page[favorites.Favorite]{
-		Items: []favorites.Favorite{angel}, Total: 2,
+		Items: []favorites.Favorite{tear, angel}, Total: 2,
 	}}
+	browser := favoriteTracks{lister: lister, articles: catalog.DefaultArticles, key: source.LocalKey}
 
-	page, err := favoriteTracks{lister: lister, key: source.LocalKey}.Tracks(t.Context(), catalog.TrackQuery{Offset: 1, Limit: 1})
+	page, err := browser.Tracks(t.Context(), catalog.TrackQuery{Offset: 1, Limit: 1, Sort: catalog.TrackTitle})
 	require.NoError(t, err)
 	assert.Equal(t, 2, page.Total)
-	assert.Equal(t, []catalog.Track{angel.AsTrack()}, page.Items)
-	assert.Equal(t, []string{"track " + source.LocalKey + " 1+1"}, lister.asked)
+	assert.Equal(t, []catalog.Track{tear.AsTrack()}, page.Items, "Teardrop follows Angel by title")
+	assert.Equal(t, []string{"track " + source.LocalKey + " 0+0"}, lister.asked, "every favorite is read")
 
 	lister.err = errFavorites
 
-	_, err = favoriteTracks{lister: lister, key: source.LocalKey}.Tracks(t.Context(), catalog.TrackQuery{})
+	_, err = browser.Tracks(t.Context(), catalog.TrackQuery{})
 	require.ErrorIs(t, err, errFavorites)
 }

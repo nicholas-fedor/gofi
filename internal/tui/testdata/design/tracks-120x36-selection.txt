@@ -1,5 +1,5 @@
   gofi › Tracks                        / Search artists, albums, tracks…                                        ? help  
-╭─ Library ────────────╮╭─ Tracks 8,412 · 4 selected ───────────────────────────────── source Local ▾ · sort Artist ▾ ─╮
+╭─ Library ────────────╮╭─ Tracks 8,412 · 4 selected ─────────────────── source Local ▾ · sort Artist ▾ · ☆ favorites ─╮
 │  ♫ Artists         1 ││  Title                           Artist↑                  Album                       Length │
 │  ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────────────── │
 │▎ ♪ Tracks          3 ││▶ Dissolved Girl                  Massive Attack           Mezzanine                     6:05▐│

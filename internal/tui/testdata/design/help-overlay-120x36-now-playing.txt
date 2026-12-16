@@ -15,7 +15,7 @@
 │  ● Na│  ,       settings        s  r    shuffle / repeat   v       list / grid                               │       │
 │  ▲ Pl│  tab     next panel      m       mute               esc     back                                      │       │
 │  + Ad│  q       close           .       show playing       [ ]     change source                             │  5:55 │
-│      │  Q       quit gofi                                  *       favorite                                  │  6:20 │
+│      │  Q       quit gofi                                  * F     favorite / only                           │  6:20 │
 │      │  ctrl+r  refresh source                             P       add to playlist                           │  5:54 │
 │      │  ctrl+s  source menu                                ⇧F10    menu                                      │  8:13 │
 │      │  ctrl+o  sort menu                                  t ⇧↑↓   select                                    │  4:12 │

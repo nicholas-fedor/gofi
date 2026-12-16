@@ -64,10 +64,8 @@ const (
 
 // The sort menu's entries below its orders, in menu order.
 const (
-	// extraFavorites lists the favorite albums alone.
-	extraFavorites extra = iota + 1
 	// extraGenres opens the menu of genres.
-	extraGenres
+	extraGenres extra = iota + 1
 	// extraDecades opens the menu of decades.
 	extraDecades
 )
@@ -149,18 +147,13 @@ func (f *shelf) names() []string {
 	return names
 }
 
-// extras returns the sort menu's entries below its orders, as the view and the active source offer
-// them: Favorites only while gofi keeps favorites and every album lists, then Genre… and Decade…
-// for a source that lists its albums that way.
+// extras returns the sort menu's entries below its orders, as the active source offers them:
+// Genre… and Decade… for a source that lists its albums that way.
 //
 // Returns:
 //   - []extra: the entries, in menu order.
 func (s *State) extras() []extra {
 	var extras []extra
-
-	if s.favoritesOffered() {
-		extras = append(extras, extraFavorites)
-	}
 
 	src, ok := s.rt.Lineup.Active()
 	if ok && src.Genres != nil {

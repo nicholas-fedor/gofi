@@ -1,11 +1,11 @@
   gofi › Albums                                                                / Search artists, albums, tracks…                                                                                ? help  
-╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ─────────────────────────────────────────────────────────── source Local ▾ · sort Recently added ▾ ─╮╭─ Up next 12 · 1 h 5 min ─────────────╮
-│  ♫ Artists         1 ││  Album                                       Artist                              Genre          ╭────────────────────╮gth     ↓Added ││   Angel                         6:18 │
-│▎ ◉ Albums          2 ││─────────────────────────────────────────────────────────────────────────────────────────────────│ ● Local      1,046 │────────────── ││   Risingson                     4:58 │
-│  ♪ Tracks          3 ││▶ Mezzanine                                   Massive Attack                      Trip hop       │ ● Jellyfin         │:23    2 h ago▐││   Teardrop                      5:29 │
-│  ◇ Playlists       4 ││  Dummy                                       Portishead                          Trip hop       │ ● Navidrome  2,104 │:16  yesterday▐││   Inertia Creeps                5:56 │
-│  ≡ Queue 18        5 ││  Moon Safari                                 Air                                 Downtempo      │ ▲ Plex     sign in │:46  yesterday▐││   Exchange                      4:11 │
-│  ◎ Radio           6 ││  Endtroducing.....                           DJ Shadow                           Instrumental hi╰────────────────────╯:03    3 d ago▐││ ▶ Dissolved Girl                6:05 │
+╭─ Library ────────────╮╭─ Albums 1,046 ─  ≡ List  ▦ Grid  ───────────────────────────────────────────── source Local ▾ · sort Recently added ▾ · ☆ favorites ─╮╭─ Up next 12 · 1 h 5 min ─────────────╮
+│  ♫ Artists         1 ││  Album                                       Artist                              G╭────────────────────╮Year  Trk  Length     ↓Added ││   Angel                         6:18 │
+│▎ ◉ Albums          2 ││───────────────────────────────────────────────────────────────────────────────────│ ● Local      1,046 │──────────────────────────── ││   Risingson                     4:58 │
+│  ♪ Tracks          3 ││▶ Mezzanine                                   Massive Attack                      T│ ● Jellyfin         │1998   11   63:23    2 h ago▐││   Teardrop                      5:29 │
+│  ◇ Playlists       4 ││  Dummy                                       Portishead                          T│ ● Navidrome  2,104 │1994   11   49:16  yesterday▐││   Inertia Creeps                5:56 │
+│  ≡ Queue 18        5 ││  Moon Safari                                 Air                                 D│ ▲ Plex     sign in │1998   10   43:46  yesterday▐││   Exchange                      4:11 │
+│  ◎ Radio           6 ││  Endtroducing.....                           DJ Shadow                           I╰────────────────────╯1996   13   63:03    3 d ago▐││ ▶ Dissolved Girl                6:05 │
 │  ☆ Favorites         ││  In Rainbows                                 Radiohead                           Art rock               2007   10   42:39   1 wk ago▐││   Man Next Door                 5:55 │
 │  ↺ Recently played   ││  Kid A                                       Radiohead                           Electronic             2000   10   49:56   1 wk ago▐││   Black Milk                    6:20 │
 │                      ││  Donuts                                      J Dilla                             Instrumental hip hop   2006   31   43:16   2 wk ago▐││   Mezzanine                     5:54 │

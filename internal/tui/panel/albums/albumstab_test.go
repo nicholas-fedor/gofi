@@ -26,7 +26,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/tui/assembly"
-	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/detail"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/grid"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
@@ -663,10 +662,10 @@ func TestRandomSampleTotal(t *testing.T) {
 	}
 }
 
-// TestFavoritesOnlyAlbums covers Favorites only in the Albums tab's sort menu.
+// TestFavoritesOnlyAlbums covers the Favorites only toggle in the Albums tab's top border.
 //
-// Below a rule, it lists the active source's favorite albums alone. The sort picker names it, and
-// the count counts those albums. An order chosen again lists every album.
+// F lists the active source's favorite albums alone, in the order in use, and the toggle's star
+// fills. The count counts those albums. A click on the toggle lists every album again.
 func TestFavoritesOnlyAlbums(t *testing.T) {
 	t.Parallel()
 
@@ -687,29 +686,21 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 		require.NoError(t, err)
 		r.Send(ask.ChangedMsg{Kind: changes.KindFavorites})
 
+		require.Contains(t, r.Lines()[fullTop], "· ☆ favorites ─╮")
+
 		r.Press(keymap.SortMenu)
-		require.Contains(t, r.Frame(), "│ "+caption.FavoritesOnly+" │")
+		assert.NotContains(t, r.Frame(), "Favorites only", "the sort menu lists orders alone")
+		r.Press(keymap.Esc)
 
-		for range sortOrders(t, r) {
-			r.Press(keymap.Down)
-		}
-
-		r.Press(keymap.Enter)
+		r.Press(keymap.FavoritesOnly)
 
 		rows := r.Lines()
 		assert.Contains(t, rows[fullTop], "╭─ Albums 1 ")
-		assert.Contains(t, rows[fullTop], "sort "+caption.FavoritesOnly+" ▾")
+		assert.Contains(t, rows[fullTop], "sort Recently added ▾ · ★ favorites ─╮")
 		assert.Contains(t, rows[fullTop+3], "* "+files.Listing[3].Title)
 
-		// A new generation lists the favorites again, which asks the local files for their tracks.
-		asked, looked := len(files.Queries), len(files.Refs)
-
-		r.Press(keymap.SortMenu, keymap.Enter)
-		assert.Len(t, files.Queries, asked, "the menu opens on Favorites only, which lists the favorites already")
-		assert.Len(t, files.Refs, looked, "the menu opens on Favorites only, which lists the favorites already")
-
-		r.Press(keymap.SortMenu, keymap.Up, keymap.Enter)
-		assert.NotContains(t, r.Lines()[fullTop], caption.FavoritesOnly)
+		r.Click(r.Cell("★ favorites"))
+		assert.Contains(t, r.Lines()[fullTop], "· ☆ favorites ─╮")
 		assert.Contains(t, r.Lines()[fullTop], "╭─ Albums 1,046 ")
 	})
 }
@@ -865,28 +856,4 @@ func shownRows(t *testing.T, r *rig.Rig) int {
 	require.NoError(t, err)
 
 	return last
-}
-
-// sortOrders returns the orders the open sort menu offers, the rows above its rule.
-//
-// Parameters:
-//   - t: the test.
-//   - r: the rig.
-//
-// Returns:
-//   - []string: the orders' names.
-func sortOrders(t *testing.T, r *rig.Rig) []string {
-	t.Helper()
-
-	lines := r.Lines()
-	_, last := r.Cell("│ " + caption.FavoritesOnly + " │")
-	col := cellIn(t, r, "│ "+caption.FavoritesOnly, last, 0)
-
-	var orders []string
-
-	for row := last - 2; row > 0 && strings.HasPrefix(string([]rune(lines[row])[col:]), "│ "); row-- {
-		orders = append([]string{textAt(lines[row], col+2)}, orders...)
-	}
-
-	return orders
 }

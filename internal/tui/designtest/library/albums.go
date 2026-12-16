@@ -161,8 +161,15 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query catalog.AlbumQuery) (c
 func (b *AlbumsBrowser) From(
 	ctx context.Context, _ favorites.Kind, _ string, query catalog.ListQuery,
 ) (catalog.Page[favorites.Favorite], error) {
+	// A limit of 0 or less asks for every favorite from the offset, as the favorites' own listing
+	// reads it.
+	limit := query.Limit
+	if limit <= 0 {
+		limit = max(b.Total, len(b.Listing))
+	}
+
 	page, err := b.Albums(ctx, catalog.AlbumQuery{
-		Artist: "", Genre: "", Decade: 0, Offset: query.Offset, Limit: query.Limit, Sort: catalog.SortAdded,
+		Artist: "", Genre: "", Decade: 0, Offset: query.Offset, Limit: limit, Sort: catalog.SortAdded,
 		Reversed: false,
 	})
 	if err != nil {

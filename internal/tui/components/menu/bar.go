@@ -5,7 +5,6 @@ package menu
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/paging"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
@@ -34,6 +33,13 @@ type pickerZone struct {
 	// Menu is the picker's menu.
 	Menu which
 }
+
+// favoritesZone is the zone of the favorites toggle in a panel's top border. A click on it turns
+// Favorites only on or off.
+type favoritesZone struct{}
+
+// toggle is the state of the favorites toggle a bar shows after its pickers.
+type toggle int
 
 // bar is the source picker and the sort picker in the top border of a panel that lists a source,
 // with the menu one of them shows. It holds no lock, so only the update loop may use it.
@@ -68,6 +74,16 @@ const (
 	countCells = 5
 )
 
+// The states of the favorites toggle.
+const (
+	// noToggle is a bar without the toggle.
+	noToggle toggle = iota
+	// toggleOff is the toggle while Favorites only is off.
+	toggleOff
+	// toggleOn is the toggle while Favorites only is on.
+	toggleOn
+)
+
 // Copy of the pickers on a wide panel, from the 120x36 boards.
 const (
 	// sourcePrefix labels the source picker.
@@ -76,6 +92,8 @@ const (
 	sortPrefix = "sort "
 	// arrowLead is how many cells the source menu's names start before the picker's arrow.
 	arrowLead = 6
+	// favoritesLabel follows the toggle's star on a wide panel.
+	favoritesLabel = " favorites"
 )
 
 // Close closes the open menu.
@@ -84,18 +102,22 @@ func (b *bar) Close() {
 }
 
 // Segments returns the pickers in a panel's top border: the source picker, then the sort picker
-// after a separator. A picker whose menu shows takes the accent, and the rest takes text-muted. A
-// wide panel labels each picker in text-dim, as the 120x36 boards show them.
+// after a separator, then the favorites toggle after another where the panel offers it. A picker
+// whose menu shows takes the accent, and the rest takes text-muted. A wide panel labels each
+// picker in text-dim, and the toggle with favorites after its star, as the 120x36 boards show
+// them. The toggle's star is an outline in text-muted while off, and filled in the accent while
+// on.
 //
 // Parameters:
 //   - source: the source picker's text, such as the name of the source listed.
 //   - order: the sort picker's text, or "" for a panel with the source picker alone.
+//   - favorites: the toggle's state, or noToggle for a panel without it.
 //   - width: the width of the panel, including its border.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - []style.Segment: the pickers.
-func (b *bar) Segments(source, order string, width int, pal *style.Palette) []style.Segment {
+func (b *bar) Segments(source, order string, favorites toggle, width int, pal *style.Palette) []style.Segment {
 	muted := pal.Style(theme.TextMuted, theme.Background, false)
 	label := pal.Style(theme.TextDim, theme.Background, false)
 	wide := layout.Wide(width)
@@ -114,7 +136,21 @@ func (b *bar) Segments(source, order string, width int, pal *style.Palette) []st
 		menus = append(menus, style.Segment{Style: label, Text: sortPrefix})
 	}
 
-	return append(menus, b.picker(sortPicker, order, pal))
+	menus = append(menus, b.picker(sortPicker, order, pal))
+	if favorites == noToggle {
+		return menus
+	}
+
+	star, paint := style.GlyphStarOutline, muted
+	if favorites == toggleOn {
+		star, paint = style.GlyphStar, pal.Style(theme.Accent, theme.Background, false)
+	}
+
+	if wide {
+		star += favoritesLabel
+	}
+
+	return append(menus, style.Segment{Style: muted, Text: style.Separator}, style.Segment{Style: paint, Text: star})
 }
 
 // draw draws the open menu over the top of a panel, under its picker. The source menu's names
@@ -232,105 +268,6 @@ func (b *bar) show(menu which, at int) {
 //   - which: the picker, or no picker.
 func (b *bar) showing() which {
 	return b.open
-}
-
-// markPickers marks both pickers in a panel's top border, each with a zone of its own.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - area: the panel, including its border.
-//   - menus: the pickers as the border shows them.
-func markPickers(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
-	source, order := spans(area, menus)
-
-	cv.Mark(source.Col, source.Row, source.Width, source.Height, pickerZone{Menu: sourcePicker})
-	cv.Mark(order.Col, order.Row, order.Width, order.Height, pickerZone{Menu: sortPicker})
-}
-
-// markSourcePicker marks the source picker alone in a panel's top border, with its zone.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - area: the panel, including its border.
-//   - menus: the pickers as the border shows them.
-func markSourcePicker(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
-	source, _ := spans(area, menus)
-
-	cv.Mark(source.Col, source.Row, source.Width, source.Height, pickerZone{Menu: sourcePicker})
-}
-
-// sortCol returns the column of the sort picker's text in a panel's top border, where the sort
-// menu's names start.
-//
-// Parameters:
-//   - area: the panel, including its border.
-//   - menus: the pickers as the border shows them.
-//
-// Returns:
-//   - int: the column.
-func sortCol(area *layout.Rect, menus []style.Segment) int {
-	col := style.MenusCol(area, menus)
-	for _, seg := range menus[:max(len(menus)-1, 0)] {
-		col += canvas.Width(seg.Text)
-	}
-
-	return col
-}
-
-// sourceCol returns the column the source menu's names start at, 6 cells before the source
-// picker's arrow. A short name is then still in line with the menu's marks.
-//
-// Parameters:
-//   - area: the panel, including its border.
-//   - menus: the pickers as the border shows them.
-//
-// Returns:
-//   - int: the column.
-func sourceCol(area *layout.Rect, menus []style.Segment) int {
-	col := style.MenusCol(area, menus)
-
-	for _, seg := range menus {
-		width := canvas.Width(seg.Text)
-		if strings.HasSuffix(seg.Text, style.MenuArrow) {
-			return col + width - 1 - arrowLead
-		}
-
-		col += width
-	}
-
-	return col
-}
-
-// spans returns where the pickers are in a panel's top border. The source picker runs from the
-// start of the menus to the separator, and the sort picker from after the separator to the end.
-// Menus without a separator are the source picker whole.
-//
-// Parameters:
-//   - area: the panel, including its border.
-//   - menus: the pickers as the border shows them.
-//
-// Returns:
-//   - source: the source picker's span.
-//   - order: the sort picker's span, or the zero layout.Rect for none.
-//
-//nolint:nonamedreturns // Same-type returns need names.
-func spans(area *layout.Rect, menus []style.Segment) (source, order layout.Rect) {
-	start := style.MenusCol(area, menus)
-	col := start
-
-	for _, seg := range menus {
-		if seg.Text == style.Separator {
-			after := col + canvas.Width(seg.Text)
-			end := start + style.MenusWidth(menus)
-
-			return layout.Rect{Col: start, Row: area.Row, Width: col - start, Height: 1},
-				layout.Rect{Col: after, Row: area.Row, Width: end - after, Height: 1}
-		}
-
-		col += canvas.Width(seg.Text)
-	}
-
-	return layout.Rect{Col: start, Row: area.Row, Width: col - start, Height: 1}, layout.Rect{}
 }
 
 // sortRows returns the entries of a sort menu as Draw draws them, in text on the menu's surface.

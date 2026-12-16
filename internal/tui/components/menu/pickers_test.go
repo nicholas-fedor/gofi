@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -32,6 +33,43 @@ type fakeSorts struct {
 	names []string
 	// inUse is the entry in use.
 	inUse int
+}
+
+// fakeFavorites is a Favorites only filter that counts its toggles.
+type fakeFavorites struct {
+	// offered reports whether the tab offers the filter.
+	offered bool
+	// on reports whether the filter applies.
+	on bool
+	// toggles counts the toggles.
+	toggles int
+}
+
+// Offered reports whether the tab offers the filter.
+//
+// Returns:
+//   - bool: offered.
+func (f *fakeFavorites) Offered() bool {
+	return f.offered
+}
+
+// On reports whether the filter applies.
+//
+// Returns:
+//   - bool: on.
+func (f *fakeFavorites) On() bool {
+	return f.on
+}
+
+// Toggle turns the filter on or off and counts it.
+//
+// Returns:
+//   - tea.Cmd: nil.
+func (f *fakeFavorites) Toggle() tea.Cmd {
+	f.on = !f.on
+	f.toggles++
+
+	return nil
 }
 
 // chosenMsg is what a fake source side's pick reports.
@@ -280,4 +318,48 @@ func TestPickersDraw(t *testing.T) {
 	plain, _ = draw()
 	assert.Contains(t, plain, "│ Year │")
 	assert.Equal(t, 1, strings.Count(plain, "│──────│"))
+}
+
+// TestPickersFavorites covers the toggle through the pickers: it shows while the tab offers the
+// filter, and F or a click on it turns it on or off. A tab that does not offer it shows no toggle
+// and leaves F and the click to others.
+func TestPickersFavorites(t *testing.T) {
+	t.Parallel()
+
+	var sorted []int
+
+	favorites := &fakeFavorites{offered: true, on: false, toggles: 0}
+	pickers := NewPickers(fakeSources{entries: nil}, fakeSorts{sorted: &sorted, names: []string{"Year"}, inUse: 0})
+	pickers.UseFavorites(favorites)
+
+	pal := designtest.Palette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: 60, Height: 8}
+	menus := pickers.Segments("Local", "Year", area.Width, pal)
+	assert.Equal(t, "☆", menus[len(menus)-1].Text)
+
+	_, took := pickers.Key(keymap.FavoritesOnly)
+	assert.True(t, took)
+	assert.True(t, favorites.on)
+
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+	style.DrawPanel(cv, &area, &style.Panel{
+		Title: "Albums", Count: "", Picked: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: menus,
+		CountCells: 0, Dashes: 0, Focused: true,
+	}, pal)
+	pickers.Draw(cv, &area, menus, pal)
+
+	top, _, _ := strings.Cut(cv.Plain(), "\n")
+	zone, _ := cv.Zones().At(canvas.Width(top[:strings.Index(top, "☆")]), 0)
+	assert.Equal(t, favoritesZone{}, zone.Tag)
+
+	_, took = pickers.Click(zone.Tag)
+	assert.True(t, took)
+	assert.Equal(t, 2, favorites.toggles)
+
+	favorites.offered = false
+
+	assert.Len(t, pickers.Segments("Local", "Year", area.Width, pal), 3, "no toggle while not offered")
+
+	_, took = pickers.Key(keymap.FavoritesOnly)
+	assert.False(t, took)
 }
