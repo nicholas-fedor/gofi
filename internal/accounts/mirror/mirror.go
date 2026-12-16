@@ -299,7 +299,6 @@ func (f *Fill) Done(ctx context.Context, marker, digest string) error {
 //   - error: the write failure.
 func (f *Fill) Tracks(ctx context.Context, tracks []catalog.DatedTrack) error {
 	err := f.store.db.Write(ctx, func(tx *sql.Tx) error {
-		//nolint:gosec // The statement holds the store's own columns and placeholders.
 		insert, err := tx.PrepareContext(ctx, `
 			INSERT INTO mirror_tracks (gen, `+store.TrackColumns+`, genre, added)
 			VALUES (?, `+store.TrackValues+`, ?, ?)`)

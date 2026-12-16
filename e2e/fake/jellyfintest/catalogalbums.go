@@ -179,7 +179,6 @@ func (c Catalog) albumPage(resp http.ResponseWriter, query url.Values) {
 			return cmp.Or(cmp.Compare(plays(&second), plays(&first)), byName(first, second))
 		})
 	case "Random Ascending":
-		//nolint:gosec // A random album order needs no cryptographic randomness.
 		rand.Shuffle(len(albums), func(i, j int) { albums[i], albums[j] = albums[j], albums[i] })
 	default:
 		http.Error(resp, "unknown sort", http.StatusBadRequest)

@@ -87,7 +87,8 @@ func albumLibrary(t *testing.T, albums []Item) *httptest.Server {
 
 		page := listing[min(start, len(listing)):min(start+limit, len(listing))]
 
-		body, _ := json.Marshal(itemsResult{Items: page, TotalRecordCount: len(listing)})
+		body, err := json.Marshal(itemsResult{Items: page, TotalRecordCount: len(listing)})
+		assert.NoError(t, err)
 		_, _ = w.Write(body)
 	})
 }
@@ -490,7 +491,8 @@ func pagedLibrary(t *testing.T, items []Item) *httptest.Server {
 
 		page := items[min(start, len(items)):min(start+limit, len(items))]
 
-		body, _ := json.Marshal(itemsResult{Items: page, TotalRecordCount: len(items)})
+		body, err := json.Marshal(itemsResult{Items: page, TotalRecordCount: len(items)})
+		assert.NoError(t, err)
 		_, _ = w.Write(body)
 	})
 }

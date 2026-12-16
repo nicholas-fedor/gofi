@@ -108,7 +108,7 @@ func run(args []string) error {
 		}
 	}
 
-	if len(args) == argCount {
+	if len(args) <= argCount {
 		return nil
 	}
 

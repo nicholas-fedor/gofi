@@ -268,7 +268,6 @@ func (c Catalog) sortedList(query url.Values) ([]Album, bool) {
 		albums = slices.DeleteFunc(albums, func(album Album) bool { return album.PlayCount == 0 })
 		slices.SortStableFunc(albums, func(a, b Album) int { return cmp.Compare(b.PlayCount, a.PlayCount) })
 	case "random":
-		//nolint:gosec // A random album order needs no cryptographic randomness.
 		rand.Shuffle(len(albums), func(i, j int) { albums[i], albums[j] = albums[j], albums[i] })
 	default:
 		return nil, false

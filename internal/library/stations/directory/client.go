@@ -118,7 +118,6 @@ func newFromOptions(opts options) *Client {
 
 	if client.shuffle == nil {
 		client.shuffle = func(servers []string) {
-			//nolint:gosec // The order only spreads the requests over the servers, so it needs no secret.
 			rand.Shuffle(len(servers), func(i, j int) { servers[i], servers[j] = servers[j], servers[i] })
 		}
 	}

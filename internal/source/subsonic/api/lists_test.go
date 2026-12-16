@@ -503,7 +503,8 @@ func libraryServer(t *testing.T, check func(query url.Values)) *Client {
 
 		start := min(max(offset, 0), len(fiveSongs))
 		page := fiveSongs[start:min(start+max(count, 0), len(fiveSongs))]
-		songs, _ := json.Marshal(page)
+		songs, err := json.Marshal(page)
+		assert.NoError(t, err)
 
 		subsonictest.WriteJSON(w, `{"subsonic-response":{"status":"ok","searchResult3":{"song":`+string(songs)+`}}}`)
 	})

@@ -124,7 +124,6 @@ func (s *Fake) listOrder(query url.Values) ([]int, bool) {
 		order = slices.DeleteFunc(order, func(index int) bool { return s.albums[index].Plays == 0 })
 		slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(s.albums[b].Plays, s.albums[a].Plays) })
 	case "random":
-		//nolint:gosec // A random album order needs no cryptographic randomness.
 		rand.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
 	default:
 		return nil, false

@@ -199,7 +199,6 @@ func sortAlbums(albums []*entry, sort string) ([]*entry, bool) {
 	case mostPlayed:
 		slices.SortStableFunc(sorted, func(a, b *entry) int { return cmp.Compare(b.item.ViewCount, a.item.ViewCount) })
 	case shuffled:
-		//nolint:gosec // A random album order needs no cryptographic randomness.
 		rand.Shuffle(len(sorted), func(i, j int) { sorted[i], sorted[j] = sorted[j], sorted[i] })
 	default:
 		return nil, false

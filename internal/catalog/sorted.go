@@ -311,7 +311,6 @@ func SortedPage(albums []PlayedAlbum, query AlbumQuery) (Page[Album], error) {
 	}
 
 	if query.Sort == SortRandom {
-		//nolint:gosec // A random album order needs no cryptographic randomness.
 		rand.Shuffle(len(order), func(i, j int) { order[i], order[j] = order[j], order[i] })
 
 		return Sample(albumsOf(PageItems(order, 0, query.Limit))), nil

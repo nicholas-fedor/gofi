@@ -179,6 +179,7 @@ func New() (*Fake, error) {
 
 	script, err := yt.script()
 	if err == nil {
+		//nolint:gosec // The fake yt-dlp runs, so its owner needs the execute bit.
 		err = os.WriteFile(filepath.Join(dir, "yt-dlp"), []byte(script), scriptMode)
 	}
 

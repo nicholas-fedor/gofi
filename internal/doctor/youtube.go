@@ -108,7 +108,7 @@ func runtimeCheck(runtimes []toolchain.Runtime) Check {
 		check.Detail += ", also " + strings.Join(others, ", ")
 	}
 
-	if rt := &runtimes[used]; rt.TooNew() {
+	if rt := &runtimes[used]; rt.TooNew() { //nolint:gosec // The loop above sets used to an index of runtimes.
 		check.Warn = fmt.Sprintf("%s %s is newer than %s, the newest %s yt-dlp supports", rt.Name, rt.Version,
 			rt.Max, rt.Name)
 	}

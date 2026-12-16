@@ -127,10 +127,10 @@ func TestAllPlaylists(t *testing.T) {
 			return
 		}
 
-		// Items of strings and numbers always encode.
-		raw, _ := json.Marshal(map[string]any{
+		raw, err := json.Marshal(map[string]any{
 			"Items": lists[min(start, len(lists)):min(start+itemPage, len(lists))], "TotalRecordCount": len(lists),
 		})
+		assert.NoError(t, err)
 
 		writeJSON(w, string(raw))
 	})
@@ -194,8 +194,8 @@ func TestPlaylistTracks(t *testing.T) {
 					reply["TotalRecordCount"] = len(entries)
 				}
 
-				// Items of strings always encode.
-				raw, _ := json.Marshal(reply)
+				raw, err := json.Marshal(reply)
+				assert.NoError(t, err)
 
 				writeJSON(w, string(raw))
 			})

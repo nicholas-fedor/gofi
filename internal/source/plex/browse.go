@@ -224,7 +224,6 @@ func (s *server) sample(ctx context.Context, query catalog.AlbumQuery) (catalog.
 		drawn = append(drawn, listed.Items...)
 	}
 
-	//nolint:gosec // A random album order needs no cryptographic randomness.
 	rand.Shuffle(len(drawn), func(i, j int) { drawn[i], drawn[j] = drawn[j], drawn[i] })
 
 	return catalog.Sample(catalog.Convert(catalog.PageItems(drawn, 0, query.Limit), s.album)), nil

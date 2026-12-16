@@ -1018,6 +1018,7 @@ linters:
             - "!$test"
             - "!**/mocks/**"
           allow:
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/view$
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/tui/panel/cover$
               desc: the tabs reach the views that show in their place through the Covers func the TUI hands them, so the cover can hold the tabs
@@ -1028,8 +1029,8 @@ linters:
         # The main panel holds the tabs and what covers them, and reaches the views through the view
         # contract. It may import panel/cover, panel/tabs, panel/view and panel/active alone of the
         # main panel, and no overlay and no region, whose work the TUI hands it as funcs and values.
-        # Each package of the TUI is denied apart, since depguard matches a deny entry only where no
-        # longer entry sorts between it and the import.
+        # Each package of the TUI is denied apart, since a deny entry also matches every package
+        # under it.
         panel-over-cover:
           list-mode: lax
           files:
