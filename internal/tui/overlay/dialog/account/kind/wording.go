@@ -62,7 +62,7 @@ type Failures []Failure
 
 // Failure is a failure a kind's dialogs word in their own copy, from its boards.
 type Failure struct {
-	// Is gives the failure, matched as [errors.Is] matches it.
+	// Is marks the failure, matched as [errors.Is] matches an error.
 	Is error
 	// Text is the status line.
 	Text string

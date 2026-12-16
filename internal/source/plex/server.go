@@ -44,8 +44,9 @@ type server struct {
 	stored *pms.MediaServer
 	// server is the server with the token in use, a transient one once traded, or nil before.
 	server *pms.MediaServer
-	// tokens has one slot, taken while a call reads or changes stored, server, refreshedAt,
-	// failure, failedAt and noTransient. A waiting caller can give up when its context ends.
+	// tokens has one slot, taken while a call reads or changes the tokens in use and what the last
+	// renewal left: when it ran, its failure, and whether the server issues transient tokens. A
+	// waiting caller can give up when its context ends.
 	tokens chan struct{}
 	// ratingKeys maps the part keys saved as the Refs of the tracks reported to their rating keys,
 	// so each track is looked up once.

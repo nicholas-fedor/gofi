@@ -266,10 +266,10 @@ func hiding(shown string) func(err error) error {
 
 // Start readies the podcasts in db at startup and returns them. The source that plays their
 // episodes, the refresher and the socket's commands use them. The private feeds' addresses live
-// in the secrets store. That is the one startup opened. Without one, when there are private
-// podcasts, it is the one opts.OpenNow opens, which can prompt for the secrets file's passphrase.
-// Without private podcasts, or when that fails, the store opens on first need through
-// opts.OpenLater. The secrets file then fails closed. The rows that still have a private feed's
+// in the secrets store startup opened. When startup opened none and there are private podcasts,
+// Start opens it before the TUI takes the terminal, which can ask for the secrets file's
+// passphrase. Without private podcasts, or when that open fails, the store opens on first need
+// without asking, and a secrets file then fails closed. The rows that still have a private feed's
 // address move to the store before anything fetches a feed.
 //
 // Parameters:

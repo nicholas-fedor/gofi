@@ -188,9 +188,9 @@ func served() []Kind {
 	return []Kind{jellyfin(), subsonic(), plex(), soundCloud(), youTube()}
 }
 
-// Declare returns kind with what it declares of itself, as by hands it out.
+// Declare returns a kind with what the declarer declares of it.
 //
-// A kind by does not declare, or no by, leaves kind as it is.
+// A kind the declarer does not declare, or any kind without a declarer, is left as it is.
 //
 // Parameters:
 //   - by: hands out what each kind declares, or nil.

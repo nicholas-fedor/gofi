@@ -70,8 +70,8 @@ const (
 //
 // It draws the playlist detail while it is open. Otherwise it draws the grid while it is on, or the
 // list, with the list and grid toggle and the source and sort pickers in the top border, and the
-// open menu over the panel. The sort picker shows the order the source lists in. It changes
-// nothing in the state: the update loop keeps the scroll position, and drawing only makes sure the
+// open menu over the panel. The sort picker shows the order the source lists in. Drawing changes
+// nothing in the state. The update loop keeps the scroll position, and drawing only makes sure the
 // cursor row shows. A click on a row or a card selects it and a double-click opens it. A click on
 // the toggle shows the list or the grid, and one on a picker opens its menu.
 //

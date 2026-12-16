@@ -39,11 +39,11 @@ const (
 	apiKey = "key-123"
 )
 
-// testKinds returns the kinds the tests sign in with, each set up for the address its test
-// uses:
+// testKinds returns every driver's kind, as the tests sign in with them. Each test points its
+// account at its own fake server. The kinds differ from gofi's own in three ways:
 //   - a sign-in that waits for approval checks every millisecond.
-//   - SoundCloud listens on a free port.
-//   - YouTube finds yt-dlp.
+//   - SoundCloud's sign-in listens on a free port.
+//   - YouTube finds yt-dlp without running it.
 //
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.

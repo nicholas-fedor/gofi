@@ -166,7 +166,7 @@ func (f *Follower) IndexOf(key string) int {
 }
 
 // KeepArt keeps what fetches the covers of a source the lists leave out, such as internet radio,
-// whose stations give their art.
+// whose art is a station's logo or the cover its stream names for what is on air.
 //
 // Parameters:
 //   - key: the source's key.

@@ -45,8 +45,8 @@ func (e *PlayError) Unwrap() error {
 }
 
 // Failed returns the entries that an error reports as failing to open or play. The error of a
-// playback state is one such error. It reports each entry that failed on the way to the current
-// one.
+// playback state is one such error. It lists each entry that failed and that playback skipped
+// before the current one.
 //
 // Parameters:
 //   - err: the error, or nil.

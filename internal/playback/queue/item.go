@@ -41,7 +41,7 @@ type Entry struct {
 // on the goroutine that opens the item, never on its own goroutine, which lets it read a
 // database.
 //
-//nolint:iface // The controller asks it and the podcasts library answers it, and both reach it here.
+//nolint:iface // The controller's opens ask it and the podcasts library answers it, and both import queue.
 type Resumer interface {
 	// ResumeAt returns where item resumes, and whether it resumes at all. An item that does not
 	// resume plays from its start.

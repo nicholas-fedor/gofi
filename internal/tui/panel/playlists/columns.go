@@ -13,7 +13,7 @@ import (
 // columnZone is the title of a column of the playlists table whose order the listed source
 // offers. A click lists in that order, or runs it the other way when it is in use.
 type columnZone struct {
-	// Order is the order the column names.
+	// Order is the order a click on the column lists in.
 	Order catalog.PlaylistSort
 }
 

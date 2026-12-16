@@ -52,10 +52,9 @@ func PlaysStream(item *queue.Item, rawURL string) bool {
 	return item.Ref != "" && item.Ref == rawURL
 }
 
-// PlaysNamed reports whether a queue item plays the station with a name. A favorite or a play
-// has its station's ID, which the item does not have, and is matched to the item by the station's
-// name. The item plays it when it is a radio item titled by the station's name, as [Item] titles
-// it.
+// PlaysNamed reports whether a queue item plays the station with a name, as a radio item [Item]
+// titles with that name does. A favorite or a play keeps its station's ID, and a queue item keeps
+// only the stream's address. The lists of favorites and plays match what plays by the name.
 //
 // Parameters:
 //   - item: the item, such as the current one.

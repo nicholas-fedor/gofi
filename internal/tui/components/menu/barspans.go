@@ -75,7 +75,8 @@ func sortCol(area *layout.Rect, menus []style.Segment) int {
 }
 
 // sourceCol returns the column the source menu's names start at, 6 cells before the source
-// picker's arrow. A short name is then still in line with the menu's marks.
+// picker's arrow. That puts the names under the picker's name when it is five cells wide, such as
+// Local, as the source menu boards show.
 //
 // Parameters:
 //   - area: the panel, including its border.

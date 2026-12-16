@@ -22,7 +22,7 @@ import (
 
 // thumbs remembers the thumbnail to show for each video and playlist the source listed. It
 // remembers only the latest 2,048 refs, in memory alone. The art of a listed video or playlist is
-// fetched from the image yt-dlp named for it.
+// fetched from the image yt-dlp or the Data API named for it.
 type thumbs struct {
 	// urls maps a ref to its thumbnail.
 	urls map[string]string

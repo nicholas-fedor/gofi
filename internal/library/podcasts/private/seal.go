@@ -51,8 +51,8 @@ type guidRow struct {
 // truncated, which removes the addresses from the free space that earlier writes left them in. The
 // backups taken before migrations, the *.bak files beside the database, still have them.
 //
-// The store takes every address in one write, which seals the secrets file once. When the rows
-// then fail to change, the store gets back the value each item had before. The store then keeps no
+// The store takes every address in one call, which a secrets file takes in one write. When the
+// rows then fail to change, the store gets back the value each item had before. The store then keeps no
 // address of a podcast whose row still has that address.
 //
 // Parameters:

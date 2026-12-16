@@ -69,8 +69,9 @@ const (
 	// markChrome is how many cells of a row of a menu with marks are outside the name and its
 	// label: the two borders, the spaces around the mark, the mark, and the space after the label.
 	markChrome = 6
-	// countCells is the least room a count label takes. The names of a menu then start at the
-	// same column, whatever number of digits its counts have.
+	// countCells is the least room a count label takes. A menu keeps one width for counts of up
+	// to five characters, such as 1,046, and one held against the panel's right edge starts its
+	// names at the same column whatever its counts.
 	countCells = 5
 )
 

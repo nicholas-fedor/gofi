@@ -318,8 +318,8 @@ type CallFailedMsg struct {
 	Err error
 }
 
-// Ask returns the command that delivers a message, as a view does to get a request verb or a
-// dialog from the TUI.
+// Ask returns the command that delivers an ask, the message a view sends for the TUI to act on,
+// such as opening a dialog or playing what the view lists.
 //
 // Parameters:
 //   - msg: the ask.

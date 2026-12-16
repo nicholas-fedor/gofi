@@ -48,7 +48,7 @@ type Change struct {
 	Key string
 	// Scrobble is how scrobbling stands, for [KindScrobble].
 	Scrobble scrobble.Report
-	// Watch is how the running gofi watches the music folders, for [KindWatch].
+	// Watch is how the running gofi follows changes in the music folders, for [KindWatch].
 	Watch source.WatchStatus
 	// Kind is what changed.
 	Kind Kind
@@ -80,7 +80,7 @@ const (
 	KindScanned
 	// KindSearch is a gofi source command putting a source in search or taking it out.
 	KindSearch
-	// KindWatch is how the running gofi watches the music folders.
+	// KindWatch is how the running gofi follows changes in the music folders.
 	KindWatch
 	// KindScrobble is how scrobbling stands, as the scrobbler reports it.
 	KindScrobble
@@ -228,7 +228,7 @@ func (b *Bus) Subscribe(ctx context.Context) <-chan Change {
 	return out
 }
 
-// WatchStatus tells how the running gofi watches the music folders.
+// WatchStatus tells how the running gofi follows changes in the music folders.
 //
 // Parameters:
 //   - status: how the folders are watched.

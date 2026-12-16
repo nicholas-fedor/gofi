@@ -3,9 +3,9 @@
 
 // Package youtube plays YouTube and YouTube Music through yt-dlp, which the user installs.
 //
-// Only the package of [ytdlp.Runner] runs yt-dlp. Each run has a fixed argument list, "--" before
-// every link or search term, its context, a cap on what it prints, and a Wait for its process.
-// Search, playlists and links come from what yt-dlp prints as JSON.
+// Only [ytdlp.Runner] runs yt-dlp. Each run has a fixed argument list, "--" before every link or
+// search term, its context, a cap on what it prints, and a Wait for its process. Search,
+// playlists and links come from what yt-dlp prints as JSON.
 //
 // Playback resolves the video first. yt-dlp prints the chosen audio format's media URL and
 // request headers without downloading. gofi fetches the audio itself through a read-ahead, in

@@ -111,7 +111,7 @@ func TestSealWithoutStore(t *testing.T) {
 }
 
 // TestSealWritesOnce covers sealing several podcasts at once. The secrets store takes their
-// addresses in one write, which seals the secrets file once for them all.
+// addresses in one call, which a secrets file takes in one write.
 func TestSealWritesOnce(t *testing.T) {
 	t.Parallel()
 

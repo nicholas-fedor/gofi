@@ -121,7 +121,13 @@ func (s *stalledTranscode) RoundTrip(req *http.Request) (*http.Response, error) 
 	}, nil
 }
 
-// wav8 returns a mono WAV file of 8-bit samples at 1 kHz with the number of frames passed in.
+// wav8 returns a mono WAV file of 8-bit samples at 1 kHz.
+//
+// Parameters:
+//   - frames: how many frames the file holds.
+//
+// Returns:
+//   - []byte: the file.
 func wav8(frames int) []byte {
 	var out bytes.Buffer
 

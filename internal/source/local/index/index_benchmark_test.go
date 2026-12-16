@@ -176,8 +176,8 @@ func BenchmarkCatalogTracks(b *testing.B) {
 }
 
 // BenchmarkTracksDeepPage measures one page of 100 tracks from the middle of the 20,000-track
-// listing, in an order the tracks table has an index for and in an order it has none for. Both
-// read the page by id from the kept order.
+// listing, by artist, which the tracks table has an index for, and by title, which it has none
+// for. Both read the page by id from the kept order.
 func BenchmarkTracksDeepPage(b *testing.B) {
 	for _, sort := range []catalog.TrackSort{catalog.TrackArtist, catalog.TrackTitle} {
 		b.Run(sort.String(), func(b *testing.B) {

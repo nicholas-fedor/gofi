@@ -149,7 +149,8 @@ func (k Kind) Check(
 }
 
 // Connect builds the source of a YouTube account, which keeps playlists alone and searches. It
-// also fetches thumbnails and reads the links the user names. It knows which videos cannot play.
+// also fetches thumbnails and reads the links the user names. Its listings leave out the videos
+// its viewer cannot play, such as those that need an account for a source signed in to none.
 // When yt-dlp is missing or the sign-in cannot be read, every listing and search of the source
 // fails with the reason, and the source's status says why. A source named "youtube" shows as
 // YouTube.

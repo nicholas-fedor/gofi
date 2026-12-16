@@ -178,13 +178,11 @@ const (
 	// Find opens the Search view as a find in the open list: scoped to the source the list shows
 	// and the kind of match the list shows.
 	Find = "f"
-	// FavoritesOnly turns Favorites only on or off in the Albums and Tracks views.
+	// FavoritesOnly turns the favorites toggle of the Albums and Tracks views on or off.
 	FavoritesOnly = "F"
-	// SourceMenu opens and closes the source menu. It pairs with Refresh, which refreshes
-	// the source.
+	// SourceMenu opens and closes the open view's source menu.
 	SourceMenu = "ctrl+s"
-	// SortMenu opens and closes the sort menu. It pairs with SourceMenu, which opens the
-	// source menu.
+	// SortMenu opens and closes the open view's sort menu.
 	SortMenu = "ctrl+o"
 	// Refresh refreshes the active source from any tab. While the Playlists view shows, it
 	// refreshes that view's source, which also loads a failed listing again.

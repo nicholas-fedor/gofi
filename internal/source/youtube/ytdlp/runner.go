@@ -92,21 +92,21 @@ var (
 // What yt-dlp's messages say, in lower case, by the kind of failure they name. They are in the
 // order they are checked, since a private video's message also asks to sign in.
 var (
-	// botPhrases name YouTube's check that the viewer is not a bot.
+	// botPhrases mark YouTube's check that the viewer is not a bot.
 	botPhrases = []string{"not a bot"}
-	// privatePhrases mean a private video.
+	// privatePhrases mark a private video.
 	privatePhrases = []string{"private video", "this video is private"}
-	// signInPhrases mean a failure that signing in fixes, such as an age-restricted or
+	// signInPhrases mark a failure that signing in fixes, such as an age-restricted or
 	// members-only video, or any reason YouTube gives that yt-dlp follows with its hint to pass
 	// cookies.
 	signInPhrases = []string{
 		"sign in to confirm", "confirm your age", "inappropriate for some users", "members-only",
 		"--cookies for the authentication", "login details are needed", "available for registered users",
 	}
-	// transientPhrases mean a refusal that passes, such as YouTube's rate limit, which no video
+	// transientPhrases mark a refusal that passes, such as YouTube's rate limit, which no video
 	// is marked unavailable for.
 	transientPhrases = []string{"try again later", "rate-limited"}
-	// unavailablePhrases mean a video or playlist that is not there to play: removed, or
+	// unavailablePhrases mark a video or playlist that is not there to play: removed, or
 	// blocked where the user is.
 	unavailablePhrases = []string{
 		"video unavailable", "has been removed", "is not available", "no longer available", "does not exist",

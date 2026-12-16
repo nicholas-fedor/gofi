@@ -67,11 +67,11 @@ func TestSearchOpenAndClose(t *testing.T) {
 	})
 }
 
-// TestSearchCompactOnly covers the Search view being available in the compact layout only.
+// TestSearchCompactOnly covers the mini layout, which has no Search view.
 //
-// The / key does nothing in the mini layout, and a resize out of the compact layout stops the
-// search. The mini layout shows no header, so what / did there shows once the window is compact
-// again.
+// The / key does nothing in the mini layout, and a resize from the compact layout to the mini one
+// stops the search. The mini layout shows no header, so what / did there shows once the window is
+// compact again.
 func TestSearchCompactOnly(t *testing.T) {
 	t.Parallel()
 

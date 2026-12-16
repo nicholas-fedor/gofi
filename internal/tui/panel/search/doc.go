@@ -8,8 +8,9 @@
 // sets its source's status in the source set. A find is a search of one source for one kind of
 // match. The view's keys and clicks move the cursor and change the scope. They also play a track,
 // an album or a playlist, or add it to the queue, through the player, loading an album's or a
-// playlist's tracks from its own source. Opening an artist's albums and closing the view are
-// requests the view sends the caller as messages. The caller draws the header around the search
+// playlist's tracks from its own source. Opening an artist's albums is a request the view sends
+// the caller as a message. Esc closes the view itself, and the caller reads that it no longer
+// shows. The caller draws the header around the search
 // box and marks the favorites through the draw's frame. It also keeps the favorite and add to
 // playlist keys, which act on the view's focused row.
 package search

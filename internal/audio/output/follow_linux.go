@@ -62,8 +62,8 @@ func newFollowingOutput(
 
 	out.use(stream)
 
-	// The pump stops when the context ends. The context lasts longer than the player, as a device
-	// does.
+	// The pump runs until the context ends. That context is the output's lifetime, since gofi opens
+	// one output and keeps it for every track.
 	go out.run(ctx)
 
 	return out, nil

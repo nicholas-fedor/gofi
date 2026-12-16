@@ -59,8 +59,9 @@ type wireCount struct {
 	Stations flexInt `json:"stationcount"` //nolint:tagliatelle // The radio-browser wire format names it so.
 }
 
-// flexInt is a number radio-browser sends as a JSON number, a string holding one, a boolean,
-// or null. Each of these forms appears in its servers' answers or in its documentation.
+// flexInt is a number radio-browser sends. Its documentation shows a station's numbers as JSON
+// numbers and the lists' station counts as strings that hold one. A boolean reads as 1 or 0, and
+// null as 0, so a server that sends either still reads.
 type flexInt int
 
 // Limits on what the directory sends.

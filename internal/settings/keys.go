@@ -243,8 +243,8 @@ func podcastDefs() []Def {
 }
 
 // radioDefs returns the settings of internet radio. Playing a station found on radio-browser.info
-// tells the directory it started, as the directory requests of the apps that use it. It does so
-// until the user turns that off.
+// tells the directory it started, as its API documentation asks every app to. It does so until the
+// user turns that off.
 //
 // Returns:
 //   - []Def: the settings, in list order.

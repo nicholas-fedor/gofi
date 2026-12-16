@@ -228,7 +228,8 @@ func TestOpenReportsStream(t *testing.T) {
 }
 
 // TestOpenWaitsForAnswer covers the first connection to a station:
-//   - one that never sends its headers fails with errNoAnswer once the wait for headers ends.
+//   - one that never sends its headers fails as a station that did not answer, once the wait
+//     for headers ends.
 //   - one that answers but sends no audio fails within the wait for its first audio.
 //   - a station that answers in time keeps playing well past both waits.
 func TestOpenWaitsForAnswer(t *testing.T) {

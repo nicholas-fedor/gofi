@@ -89,8 +89,8 @@ func (f *flakyStation) serve(w http.ResponseWriter, r *http.Request) {
 	case 1:
 		w.Header().Set("Icy-Metaint", "1000")
 
-		// This is more audio than a live stream buffers. The stream meets the drop only once the
-		// listener has played some of it.
+		// 100 frames are about 2.6 seconds of audio, which the listener plays before it meets the
+		// drop after them. The last frame is cut short.
 		mp3 := append(silentFrames(100), silentFrames(1)[:200]...)
 		_, _ = w.Write(icyStream(mp3, 1000, []string{"StreamTitle='First';"}))
 

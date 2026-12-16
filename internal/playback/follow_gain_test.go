@@ -185,8 +185,9 @@ func TestQueueEditsKeepPlayingGain(t *testing.T) {
 	assert.InDelta(t, factor(-5), out[len(out)-1][1], 0, "the track ramps to its new gain")
 }
 
-// TestSetReplayGainIgnoresRemoved covers a settings change while the playing entry has left the
-// queue: its track keeps the gain it plays at.
+// TestSetReplayGainIgnoresRemoved covers a settings change while the playing track's entry has
+// left the queue. After Clear, which removes every entry but the current one, the track's gain
+// follows the settings. Once the entry is gone, a change leaves the track at the gain it plays at.
 func TestSetReplayGainIgnoresRemoved(t *testing.T) {
 	t.Parallel()
 

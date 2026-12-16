@@ -243,8 +243,8 @@ func TestLiveEntryDoesNotFollowItself(t *testing.T) {
 }
 
 // TestPauseInTrackTailReleasesLiveEntry covers pausing in the last frames of a track, once the
-// live stream after it decodes. That stream's connection must not wait through the pause. The
-// stream becomes the paused entry, and resuming connects again.
+// live stream after it decodes. That stream's connection closes when the pause starts. The stream
+// becomes the paused entry, and resuming connects again.
 func TestPauseInTrackTailReleasesLiveEntry(t *testing.T) {
 	t.Parallel()
 
