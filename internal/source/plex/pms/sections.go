@@ -158,7 +158,7 @@ func (s *MediaServer) sectionPage(
 		return nil, 0, err
 	}
 
-	target := s.base.JoinPath("library", "sections", sectionKey, "all")
+	target := s.base.JoinPath("library", "sections", url.PathEscape(sectionKey), "all")
 
 	return s.pageAt(ctx, target, params, start, size)
 }

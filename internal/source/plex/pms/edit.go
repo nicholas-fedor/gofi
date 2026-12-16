@@ -36,7 +36,9 @@ func (s *MediaServer) Playlist(ctx context.Context, ratingKey string) (Metadata,
 
 	var result listResponse
 
-	err = GetJSON(ctx, s.http, s.id, http.MethodGet, s.base.JoinPath("playlists", ratingKey), s.token, &result)
+	target := s.base.JoinPath("playlists", url.PathEscape(ratingKey))
+
+	err = GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 	if err != nil {
 		return Metadata{}, err
 	}
@@ -113,7 +115,7 @@ func (s *MediaServer) RenamePlaylist(ctx context.Context, ratingKey, title strin
 		return err
 	}
 
-	target := s.base.JoinPath("playlists", ratingKey)
+	target := s.base.JoinPath("playlists", url.PathEscape(ratingKey))
 
 	target.RawQuery = url.Values{"title.value": {title}, "title.locked": {"1"}}.Encode()
 
@@ -136,7 +138,7 @@ func (s *MediaServer) DeletePlaylist(ctx context.Context, ratingKey string) erro
 		return err
 	}
 
-	return s.send(ctx, http.MethodDelete, s.base.JoinPath("playlists", ratingKey))
+	return s.send(ctx, http.MethodDelete, s.base.JoinPath("playlists", url.PathEscape(ratingKey)))
 }
 
 // AddToPlaylist adds tracks to the end of a playlist, in order. It names 100 tracks a request.
@@ -167,7 +169,7 @@ func (s *MediaServer) AddToPlaylist(ctx context.Context, machine, ratingKey stri
 			return err
 		}
 
-		target := s.base.JoinPath("playlists", ratingKey, "items")
+		target := s.base.JoinPath("playlists", url.PathEscape(ratingKey), "items")
 
 		target.RawQuery = url.Values{"uri": {uri}}.Encode()
 
@@ -198,7 +200,9 @@ func (s *MediaServer) RemoveFromPlaylist(ctx context.Context, ratingKey, entry s
 		return err
 	}
 
-	return s.send(ctx, http.MethodDelete, s.base.JoinPath("playlists", ratingKey, "items", entry))
+	target := s.base.JoinPath("playlists", url.PathEscape(ratingKey), "items", url.PathEscape(entry))
+
+	return s.send(ctx, http.MethodDelete, target)
 }
 
 // MovePlaylistEntry moves an entry of a playlist that is not smart to follow another, or to the
@@ -221,7 +225,7 @@ func (s *MediaServer) MovePlaylistEntry(ctx context.Context, ratingKey, entry, a
 		return err
 	}
 
-	target := s.base.JoinPath("playlists", ratingKey, "items", entry, "move")
+	target := s.base.JoinPath("playlists", url.PathEscape(ratingKey), "items", url.PathEscape(entry), "move")
 
 	if after != "" {
 		err = checkKey(after)

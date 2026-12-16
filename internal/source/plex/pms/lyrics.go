@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -60,7 +61,7 @@ func (s *MediaServer) LyricsText(ctx context.Context, stream Stream) (string, er
 		ext = plainExtension
 	}
 
-	target := s.base.JoinPath("library", "streams", strconv.Itoa(stream.ID)+"."+ext)
+	target := s.base.JoinPath("library", "streams", url.PathEscape(strconv.Itoa(stream.ID)+"."+ext))
 
 	req, err := newRequest(ctx, s.id, http.MethodGet, target, s.token)
 	if err != nil {

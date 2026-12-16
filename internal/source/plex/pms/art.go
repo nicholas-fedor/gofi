@@ -38,7 +38,7 @@ func (s *MediaServer) Thumb(ctx context.Context, ratingKey string) (httpx.Image,
 		return httpx.Image{}, err
 	}
 
-	return s.download(ctx, s.base.JoinPath("library", "metadata", ratingKey, "thumb"))
+	return s.download(ctx, s.base.JoinPath("library", "metadata", url.PathEscape(ratingKey), "thumb"))
 }
 
 // Image downloads the image at a server path a listing gave, such as a playlist's composite
@@ -64,6 +64,7 @@ func (s *MediaServer) Image(ctx context.Context, path string) (httpx.Image, erro
 		return httpx.Image{}, err
 	}
 
+	//nolint:gosec // The segments are one of three forms whose key and version are checked as digits.
 	return s.download(ctx, s.base.JoinPath(segments...))
 }
 

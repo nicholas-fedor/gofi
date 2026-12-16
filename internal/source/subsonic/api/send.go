@@ -120,7 +120,7 @@ func (c *Client) sendWith(
 		return nil, err
 	}
 
-	target := c.base.JoinPath("rest", method)
+	target := c.base.JoinPath("rest", url.PathEscape(method))
 
 	target.RawQuery = query.Encode()
 
@@ -153,7 +153,8 @@ func (c *Client) post(ctx context.Context, method string, params url.Values) (*h
 	}
 
 	req, err := http.NewRequestWithContext(
-		ctx, http.MethodPost, c.base.JoinPath("rest", method).String(), strings.NewReader(form.Encode()),
+		ctx, http.MethodPost, c.base.JoinPath("rest", url.PathEscape(method)).String(),
+		strings.NewReader(form.Encode()),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", method, httpx.Redact(err))

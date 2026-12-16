@@ -208,7 +208,7 @@ func (c *apiClient) post(ctx context.Context, token secrets.Secret, body submiss
 func (c *apiClient) send(
 	ctx context.Context, method, endpoint string, token secrets.Secret, body []byte,
 ) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, method, c.base.JoinPath("1", endpoint).String(),
+	req, err := http.NewRequestWithContext(ctx, method, c.base.JoinPath("1", url.PathEscape(endpoint)).String(),
 		bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", endpoint, httpx.Redact(err))

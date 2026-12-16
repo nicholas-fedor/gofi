@@ -200,7 +200,7 @@ func (t *TV) authURL(pin pinCode) string {
 //   - secrets.Secret: the account token.
 //   - error: an error while the user has not approved the PIN yet, or the call failure.
 func (t *TV) claim(ctx context.Context, pin pinCode) (secrets.Secret, error) {
-	target := t.base.JoinPath("api", "v2", "pins", strconv.FormatInt(pin.ID, 10))
+	target := t.base.JoinPath("api", "v2", "pins", url.PathEscape(strconv.FormatInt(pin.ID, 10)))
 
 	target.RawQuery = url.Values{"code": {pin.Code}}.Encode()
 

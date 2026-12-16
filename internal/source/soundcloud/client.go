@@ -193,7 +193,12 @@ func (a *api) onCDN(target *url.URL) bool {
 // Returns:
 //   - *[url.URL]: the address.
 func (a *api) path(query url.Values, segments ...string) *url.URL {
-	target := a.base.JoinPath(segments...)
+	escaped := make([]string, 0, len(segments))
+	for _, segment := range segments {
+		escaped = append(escaped, url.PathEscape(segment))
+	}
+
+	target := a.base.JoinPath(escaped...) //nolint:gosec // Each segment is escaped above.
 
 	target.RawQuery = query.Encode()
 

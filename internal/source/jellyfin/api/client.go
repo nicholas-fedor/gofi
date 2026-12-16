@@ -176,7 +176,7 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 func (c *Client) exchange(
 	ctx context.Context, method, path string, query url.Values, body any, header http.Header,
 ) (*http.Response, error) {
-	target := c.base.JoinPath(path)
+	target := c.base.JoinPath(path) //nolint:gosec // Each caller escapes the IDs in the path.
 
 	target.RawQuery = query.Encode()
 

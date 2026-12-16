@@ -145,7 +145,7 @@ func (s *MediaServer) filterChoices(ctx context.Context, sectionKey, filter stri
 		return nil, err
 	}
 
-	target := s.base.JoinPath("library", "sections", sectionKey, filter)
+	target := s.base.JoinPath("library", "sections", url.PathEscape(sectionKey), url.PathEscape(filter))
 
 	target.RawQuery = url.Values{typeParam: {albumType}}.Encode()
 

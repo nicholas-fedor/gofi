@@ -161,6 +161,7 @@ func NewMediaServer(client *http.Client, rawURL, clientID string, token secrets.
 //   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
 //   - error: [ErrExpired], [ErrNotFound], [ErrInsecure], or the request failure.
 func (s *MediaServer) FileRange(ctx context.Context, partKey string, first, last int64) (*http.Response, error) {
+	//nolint:gosec // The part key is the path the server gave for its own file, asked of that server.
 	req, err := newRequest(ctx, s.id, http.MethodGet, s.base.JoinPath(partKey), s.token)
 	if err != nil {
 		return nil, err
@@ -232,7 +233,7 @@ func (s *MediaServer) MusicSections(ctx context.Context) ([]Section, error) {
 //   - [io.ReadCloser]: the audio, which the caller closes.
 //   - error: the request failure.
 func (s *MediaServer) Stream(ctx context.Context, partKey string) (io.ReadCloser, error) {
-	target := s.base.JoinPath(partKey)
+	target := s.base.JoinPath(partKey) //nolint:gosec // The server gave the part key for its own file.
 
 	resp, err := do(ctx, s.http, s.id, http.MethodGet, target, s.token)
 	if err != nil {

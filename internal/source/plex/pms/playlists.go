@@ -91,7 +91,7 @@ func (s *MediaServer) PlaylistItems(ctx context.Context, ratingKey string, start
 		return nil, 0, err
 	}
 
-	return s.pageAt(ctx, s.base.JoinPath("playlists", ratingKey, "items"), url.Values{}, start, size)
+	return s.pageAt(ctx, s.base.JoinPath("playlists", url.PathEscape(ratingKey), "items"), url.Values{}, start, size)
 }
 
 // Timeline tells the server that the track with ratingKey is in state. That shows it on the

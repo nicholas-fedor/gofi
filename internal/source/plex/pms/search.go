@@ -69,6 +69,7 @@ func (s *MediaServer) Metadata(ctx context.Context, ratingKeys []string) ([]Meta
 
 	var result listResponse
 
+	//nolint:gosec // The keys are checked as digits, and the server reads them comma-separated in one segment.
 	target := s.base.JoinPath("library", "metadata", strings.Join(ratingKeys, ","))
 
 	err := GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)

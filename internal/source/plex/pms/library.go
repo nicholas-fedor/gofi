@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -159,7 +160,7 @@ func (s *MediaServer) Children(ctx context.Context, ratingKey string) ([]Metadat
 
 	var result listResponse
 
-	target := s.base.JoinPath("library", "metadata", ratingKey, "children")
+	target := s.base.JoinPath("library", "metadata", url.PathEscape(ratingKey), "children")
 
 	err = GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 	if err != nil {
