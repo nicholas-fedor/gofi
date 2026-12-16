@@ -58,7 +58,8 @@ func DetailPanel() layout.Rect {
 func DetailAlbum() catalog.Album {
 	return catalog.Album{
 		Added: time.Time{}, Source: source.LocalKey, Ref: "mezzanine", Title: designtest.BoardAlbum,
-		Artist: designtest.BoardArtist, ArtistRef: "", Genre: detailGenre, Year: designtest.BoardYear,
+		SortTitle: "",
+		Artist:    designtest.BoardArtist, ArtistRef: "", Genre: detailGenre, Year: designtest.BoardYear,
 		Tracks: detailTracks, Duration: designtest.MinSec(63, 23),
 	}
 }

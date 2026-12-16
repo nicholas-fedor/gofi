@@ -129,7 +129,8 @@ func (s *server) songs(ctx context.Context, query catalog.ListQuery) (catalog.Pa
 			return catalog.Page[catalog.DatedTrack]{}, err
 		}
 
-		page.Items = append(page.Items, catalog.PlayableDated(songs, s.track, (*api.Song).Added)...)
+		page.Items = append(page.Items, catalog.PlayableDated(songs, s.track, (*api.Song).Added,
+			func(song *api.Song) string { return song.SortName })...)
 
 		listed += len(songs)
 

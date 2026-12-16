@@ -267,7 +267,7 @@ func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Serve
 //   - catalog.Album: the album, whose Ref is its item ID.
 func (s *server) album(item *api.Item) catalog.Album {
 	return catalog.Album{
-		Source: s.key, Ref: item.ID, Title: item.Name,
+		Source: s.key, Ref: item.ID, Title: item.Name, SortTitle: item.SortName,
 		Artist: cmp.Or(item.AlbumArtist, strings.Join(item.Artists, ", ")), ArtistRef: item.AlbumArtistID(),
 		Genre: item.Genre(), Added: item.Added(), Year: item.ProductionYear, Tracks: 0, Duration: item.Length(),
 	}

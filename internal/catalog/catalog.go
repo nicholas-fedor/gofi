@@ -34,6 +34,8 @@ type Album struct {
 	Ref string
 	// Title is the album name.
 	Title string
+	// SortTitle is the name the source sorts the album under, or "" when it gives none.
+	SortTitle string
 	// Artist is the album artist, or "" when unknown.
 	Artist string
 	// ArtistRef is the [Artist.Ref] of the album artist in its source, as the source lists its

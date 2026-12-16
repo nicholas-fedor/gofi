@@ -54,8 +54,9 @@ type QueueViewZone struct{}
 //   - catalog.Album: the album, with what the zone knows of it.
 func (z AlbumZone) Album() catalog.Album {
 	return catalog.Album{
-		Added: time.Time{}, Source: z.Source, Ref: z.Ref, Title: z.Title, Artist: z.Artist, ArtistRef: z.ArtistRef,
-		Genre: "", Year: 0, Tracks: 0, Duration: 0,
+		Added: time.Time{}, Source: z.Source, Ref: z.Ref, Title: z.Title, SortTitle: "", Artist: z.Artist,
+		ArtistRef: z.ArtistRef,
+		Genre:     "", Year: 0, Tracks: 0, Duration: 0,
 	}
 }
 

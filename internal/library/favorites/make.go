@@ -245,8 +245,9 @@ func cleanRef(ref string) string {
 //   - catalog.Album: the album, under the favorite's source and ref.
 func (f *Favorite) AsAlbum() catalog.Album {
 	return catalog.Album{
-		Added: f.Added, Source: f.Source, Ref: f.Ref, Title: f.Title, Artist: f.Artist, ArtistRef: f.ArtistRef,
-		Genre: "", Year: f.Year, Tracks: 0, Duration: f.Duration,
+		Added: f.Added, Source: f.Source, Ref: f.Ref, Title: f.Title, SortTitle: "", Artist: f.Artist,
+		ArtistRef: f.ArtistRef,
+		Genre:     "", Year: f.Year, Tracks: 0, Duration: f.Duration,
 	}
 }
 

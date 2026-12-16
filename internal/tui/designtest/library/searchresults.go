@@ -68,7 +68,8 @@ func SearchResults() catalog.Results {
 	for _, album := range albums {
 		found.Albums = append(found.Albums, catalog.Album{
 			Added: time.Time{}, Source: source.LocalKey, Ref: SearchArtist + "\x1f" + album.title, Title: album.title,
-			Artist: SearchArtist, ArtistRef: "", Genre: "", Year: album.year, Tracks: 0, Duration: 0,
+			SortTitle: "",
+			Artist:    SearchArtist, ArtistRef: "", Genre: "", Year: album.year, Tracks: 0, Duration: 0,
 		})
 	}
 
@@ -111,7 +112,8 @@ func NavidromeSearchResults() catalog.Results {
 	return catalog.Results{
 		Artists: []catalog.Artist{{Source: SearchNavidromeKey, Ref: "ar-1", Name: SearchArtist, Albums: 9}},
 		Albums: []catalog.Album{{
-			Added: time.Time{}, Source: SearchNavidromeKey, Ref: "al-1", Title: geogaddi, Artist: SearchArtist,
+			Added: time.Time{}, Source: SearchNavidromeKey, Ref: "al-1", Title: geogaddi, SortTitle: "",
+			Artist:    SearchArtist,
 			ArtistRef: "", Genre: "", Year: 2002, Tracks: 2, Duration: designtest.MinSec(9, 16),
 		}},
 		Tracks:    tracks,

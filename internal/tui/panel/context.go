@@ -357,7 +357,8 @@ func rowAlbum(row *view.Row) (catalog.Album, bool) {
 		}
 
 		return catalog.Album{
-			Added: time.Time{}, Source: track.Source, Ref: track.AlbumRef, Title: track.Album, Artist: track.Artist,
+			Added: time.Time{}, Source: track.Source, Ref: track.AlbumRef, Title: track.Album, SortTitle: "",
+			Artist:    track.Artist,
 			ArtistRef: track.ArtistRef, Genre: "", Year: track.Year, Tracks: 0, Duration: 0,
 		}, true
 	}

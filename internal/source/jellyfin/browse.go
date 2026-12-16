@@ -128,7 +128,8 @@ func (s *server) DatedTracks(
 	}
 
 	return catalog.Page[catalog.DatedTrack]{
-		Items: catalog.PlayableDated(items, s.track, (*api.Item).Added), Total: total,
+		Items: catalog.PlayableDated(items, s.track, (*api.Item).Added,
+			func(item *api.Item) string { return item.SortName }), Total: total,
 	}, nil
 }
 

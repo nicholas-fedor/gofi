@@ -238,7 +238,8 @@ func (s *server) sample(ctx context.Context, query catalog.AlbumQuery) (catalog.
 //   - catalog.Album: the album, whose Ref is its rating key.
 func (s *server) album(album *pms.Metadata) catalog.Album {
 	return catalog.Album{
-		Source: s.key, Ref: string(album.RatingKey), Title: album.Title, Artist: album.ParentTitle,
+		Source: s.key, Ref: string(album.RatingKey), Title: album.Title, SortTitle: album.TitleSort,
+		Artist:    album.ParentTitle,
 		ArtistRef: string(album.ParentRatingKey), Genre: album.Genre(), Added: album.Added(), Year: album.Year,
 		Tracks: album.LeafCount, Duration: album.Length(),
 	}

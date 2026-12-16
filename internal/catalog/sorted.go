@@ -56,7 +56,8 @@ func AfterSample() Page[Album] {
 }
 
 // albumCompare returns how an album order compares two albums, for the album orders gofi
-// applies itself. Names compare ignoring case, and then exactly. An album missing what the order
+// applies itself. Names compare by the key each sorts under, the source's sort title or the name
+// without a leading article, ignoring case and then exactly. An album missing what the order
 // sorts by, such as a year, comes after the albums that have it, whichever way the order runs.
 // Each order ends with the albums' titles and refs, so a page cut from the sorted list stays the
 // same from one call to the next.
@@ -130,17 +131,21 @@ func turned[T any](key func(a, b T) int) func(a, b T) int {
 //   - func(a *PlayedAlbum) bool: whether an album lacks the value.
 //   - error: [ErrUnsupportedSort] for the random order or a value that is no order.
 func albumKey(sort AlbumSort) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum) bool, error) {
+	articles := DefaultArticles()
+	title := func(a *PlayedAlbum) string { return articles.SortKey(a.Album.Title, a.Album.SortTitle) }
+	artist := func(a *PlayedAlbum) string { return articles.SortKey(a.Album.Artist, "") }
+
 	switch sort {
 	case SortAdded:
 		return func(a, b *PlayedAlbum) int { return b.Album.Added.Compare(a.Album.Added) },
 			func(a *PlayedAlbum) bool { return a.Album.Added.IsZero() }, nil
 	case SortName:
 		return func(a, b *PlayedAlbum) int {
-				return cmp.Or(compareNames(a.Album.Title, b.Album.Title), compareNames(a.Album.Artist, b.Album.Artist))
+				return cmp.Or(compareNames(title(a), title(b)), compareNames(artist(a), artist(b)))
 			},
 			func(a *PlayedAlbum) bool { return a.Album.Title == "" }, nil
 	case SortArtist:
-		return func(a, b *PlayedAlbum) int { return compareNames(a.Album.Artist, b.Album.Artist) },
+		return func(a, b *PlayedAlbum) int { return compareNames(artist(a), artist(b)) },
 			func(a *PlayedAlbum) bool { return a.Album.Artist == "" }, nil
 	case SortYear:
 		return func(a, b *PlayedAlbum) int { return cmp.Compare(a.Album.Year, b.Album.Year) },
@@ -150,7 +155,7 @@ func albumKey(sort AlbumSort) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum)
 			func(*PlayedAlbum) bool { return false }, nil
 	case SortGenre:
 		return func(a, b *PlayedAlbum) int {
-				return cmp.Or(compareNames(a.Album.Genre, b.Album.Genre), compareNames(a.Album.Artist, b.Album.Artist))
+				return cmp.Or(compareNames(a.Album.Genre, b.Album.Genre), compareNames(artist(a), artist(b)))
 			},
 			func(a *PlayedAlbum) bool { return a.Album.Genre == "" }, nil
 	case SortTracks:

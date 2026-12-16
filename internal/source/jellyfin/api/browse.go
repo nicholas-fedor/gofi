@@ -52,14 +52,14 @@ const (
 	streamAudio = typeAudio
 )
 
-// Optional fields the requests list, beyond the ones the server sends unasked. Genres and
-// DateCreated come from the item's own record. MediaStreams costs a lookup of each item's
+// Optional fields the requests list, beyond the ones the server sends unasked. Genres,
+// DateCreated and SortName come from the item's own record. MediaStreams costs a lookup of each item's
 // streams, so only requests that return a bounded number of tracks list it.
 const (
-	// listedFields requests an item's genres and when the server added it. The album listings
-	// request them, and so does a page of the whole track listing. That page skips the streams. Its
-	// tracks have their container but no bit depth or sample rate.
-	listedFields = "Genres,DateCreated"
+	// listedFields requests an item's genres, when the server added it and the name it sorts
+	// under. The album listings request them, and so does a page of the whole track listing. That
+	// page skips the streams. Its tracks have their container but no bit depth or sample rate.
+	listedFields = "Genres,DateCreated,SortName"
 	// trackFields asks for a track's genres and its streams, which give its bit depth and sample
 	// rate. The requests for an album's tracks and for a search's tracks list them.
 	trackFields = "Genres,MediaStreams"

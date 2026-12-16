@@ -21,6 +21,8 @@ type Album struct {
 	ID string `json:"id"`
 	// Name is the album title.
 	Name string `json:"name"`
+	// SortName is the title the server sorts the album under, from OpenSubsonic servers, or "".
+	SortName string `json:"sortName"`
 	// Artist is the album artist.
 	Artist string `json:"artist"`
 	// ArtistID identifies the album artist, or "" when the server does not say.

@@ -18,12 +18,14 @@ type Page[T any] struct {
 	Total int
 }
 
-// DatedTrack is a listed track and when its source added it, which a copy of the source's track
-// listing stores to sort by. A [Track] has no such time, since the queue and the playlists store
-// whole tracks and never sort by it.
+// DatedTrack is a listed track with what a copy of the source's track listing stores to sort by:
+// when its source added it, and the name the source sorts it under. A [Track] has neither, since
+// the queue and the playlists store whole tracks and never sort by them.
 type DatedTrack struct {
 	// Added is when the source added the track, or the zero time when the source does not say.
 	Added time.Time
+	// SortTitle is the name the source sorts the track under, or "" when it gives none.
+	SortTitle string
 	// Track is the listed track.
 	Track Track
 }
@@ -106,24 +108,25 @@ func Playable[From any](items []From, convert func(*From) (Track, bool)) []Track
 }
 
 // PlayableDated converts the tracks the server can play in order, each with when the server added
-// it, and leaves out the rest.
+// it and the title the server sorts it under, and leaves out the rest.
 //
 // Parameters:
 //   - items: the tracks as the server sent them.
 //   - convert: turns one track into a [Track], and reports whether it can be played.
 //   - added: returns when the server added one track, or the zero time when it does not say.
+//   - sortTitle: returns the title the server sorts one track under, or "" when it gives none.
 //
 // Returns:
 //   - []DatedTrack: the playable tracks, in a new slice.
 func PlayableDated[From any](
-	items []From, convert func(*From) (Track, bool), added func(*From) time.Time,
+	items []From, convert func(*From) (Track, bool), added func(*From) time.Time, sortTitle func(*From) string,
 ) []DatedTrack {
 	tracks := make([]DatedTrack, 0, len(items))
 
 	for i := range items {
 		track, ok := convert(&items[i])
 		if ok {
-			tracks = append(tracks, DatedTrack{Added: added(&items[i]), Track: track})
+			tracks = append(tracks, DatedTrack{Added: added(&items[i]), SortTitle: sortTitle(&items[i]), Track: track})
 		}
 	}
 

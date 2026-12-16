@@ -163,11 +163,13 @@ func Albums(fillers int) []catalog.Album {
 
 	albums = append(albums,
 		catalog.Album{
-			Added: time.Time{}, Source: source.LocalKey, Ref: CoverRef, Title: "Mezzanine", Artist: "Massive Attack",
+			Added: time.Time{}, Source: source.LocalKey, Ref: CoverRef, Title: "Mezzanine", SortTitle: "",
+			Artist:    "Massive Attack",
 			ArtistRef: "", Genre: "", Year: 1998, Tracks: 0, Duration: 0,
 		},
 		catalog.Album{
-			Added: time.Time{}, Source: source.LocalKey, Ref: BareRef, Title: "Blue Lines", Artist: "Massive Attack",
+			Added: time.Time{}, Source: source.LocalKey, Ref: BareRef, Title: "Blue Lines", SortTitle: "",
+			Artist:    "Massive Attack",
 			ArtistRef: "", Genre: "", Year: 1991, Tracks: 0, Duration: 0,
 		},
 	)
@@ -175,7 +177,8 @@ func Albums(fillers int) []catalog.Album {
 	for i := range fillers {
 		albums = append(albums, catalog.Album{
 			Added: time.Time{}, Source: source.LocalKey, Ref: "Filler\x1f" + strings.Repeat("x", i+1), Title: "Filler",
-			Artist: "Filler", ArtistRef: "", Genre: "", Year: 0, Tracks: 0, Duration: 0,
+			SortTitle: "",
+			Artist:    "Filler", ArtistRef: "", Genre: "", Year: 0, Tracks: 0, Duration: 0,
 		})
 	}
 

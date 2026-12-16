@@ -129,3 +129,60 @@ func TestArtists(t *testing.T) {
 	assert.Empty(t, past.Items)
 	assert.Equal(t, 3, past.Total)
 }
+
+// TestCopyKeys covers the keys a copy sorts names by. A name sorts under the sort title its server sends, and a
+// name without one sorts without a leading article. The albums sort by name and by artist, and the
+// tracks by title, in that light: The Wall, whose server sort title is Wall, comes after Blue, and
+// The Beatles sort under B.
+func TestCopyKeys(t *testing.T) {
+	t.Parallel()
+
+	s, _ := newStore(t)
+	albums := []catalog.Album{
+		{Source: server, Ref: "al-1", Title: "The Wall", SortTitle: "Wall", Artist: "Pink Floyd", Tracks: 1},
+		{Source: server, Ref: "al-2", Title: "Abbey Road", Artist: "The Beatles", Tracks: 1},
+		{Source: server, Ref: "al-3", Title: "Blue", Artist: "Joni Mitchell", Tracks: 1},
+	}
+
+	fill, err := s.Fill(t.Context(), server, Albums)
+	require.NoError(t, err)
+	require.NoError(t, fill.Albums(t.Context(), albums))
+	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
+
+	fill, err = s.Fill(t.Context(), server, Tracks)
+	require.NoError(t, err)
+	require.NoError(t, fill.Tracks(t.Context(), []catalog.DatedTrack{
+		{SortTitle: "Wish You Were Here", Track: catalog.Track{Source: server, Ref: "t-1", Title: "A Wish"}},
+		{Track: catalog.Track{Source: server, Ref: "t-2", Title: "The Come Together"}},
+		{Track: catalog.Track{Source: server, Ref: "t-3", Title: "Blue"}},
+	}))
+	require.NoError(t, fill.Done(t.Context(), "scan 1", "digest 1"))
+
+	c := s.Catalog(server)
+	albumTitles := func(listed []catalog.Album) []string {
+		titles := make([]string, 0, len(listed))
+		for i := range listed {
+			titles = append(titles, listed[i].Title)
+		}
+
+		return titles
+	}
+
+	byName, err := c.Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 10, Sort: catalog.SortName})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Abbey Road", "Blue", "The Wall"}, albumTitles(byName.Items))
+
+	byArtist, err := c.Albums(t.Context(), catalog.AlbumQuery{Offset: 0, Limit: 10, Sort: catalog.SortArtist})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Abbey Road", "Blue", "The Wall"}, albumTitles(byArtist.Items))
+
+	tracks, err := c.Tracks(t.Context(), catalog.TrackQuery{Offset: 0, Limit: 10, Sort: catalog.TrackTitle})
+	require.NoError(t, err)
+
+	titles := make([]string, 0, len(tracks.Items))
+	for i := range tracks.Items {
+		titles = append(titles, tracks.Items[i].Title)
+	}
+
+	assert.Equal(t, []string{"Blue", "The Come Together", "A Wish"}, titles)
+}

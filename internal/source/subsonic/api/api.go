@@ -94,6 +94,8 @@ type Song struct {
 	ID string `json:"id"`
 	// Title is the track title.
 	Title string `json:"title"`
+	// SortName is the title the server sorts the song under, from OpenSubsonic servers, or "".
+	SortName string `json:"sortName"`
 	// Album is the album title.
 	Album string `json:"album"`
 	// AlbumID identifies the song's album on the server, as the album listings name it, or "".

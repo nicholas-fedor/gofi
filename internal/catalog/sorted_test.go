@@ -198,6 +198,49 @@ func TestSortedPageByDetail(t *testing.T) {
 	}
 }
 
+// TestSortedPageByKey covers the name orders gofi applies itself, which compare the key each
+// name sorts under. A name sorts under the sort title its server sends, and a name without one sorts without a
+// leading article. The Beatles then sorts under B, and an album titled The Wall with the sort
+// title Wall comes after Abbey Road.
+func TestSortedPageByKey(t *testing.T) {
+	t.Parallel()
+
+	album := func(title, sortTitle, artist string) PlayedAlbum {
+		return PlayedAlbum{Album: Album{Ref: title, Title: title, SortTitle: sortTitle, Artist: artist}, Plays: 0}
+	}
+
+	list := []PlayedAlbum{
+		album("The Wall", "Wall", "Pink Floyd"),
+		album("Abbey Road", "", "The Beatles"),
+		album("A Night at the Opera", "", "Queen"),
+		album("Blue", "", "Joni Mitchell"),
+	}
+
+	byName, err := SortedPage(list, AlbumQuery{Offset: 0, Limit: 10, Sort: SortName})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Abbey Road", "Blue", "A Night at the Opera", "The Wall"}, refsOf(byName.Items))
+
+	byArtist, err := SortedPage(list, AlbumQuery{Offset: 0, Limit: 10, Sort: SortArtist})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Abbey Road", "Blue", "The Wall", "A Night at the Opera"}, refsOf(byArtist.Items))
+}
+
+// refsOf returns the refs of albums, in order.
+//
+// Parameters:
+//   - albums: the albums.
+//
+// Returns:
+//   - []string: the refs.
+func refsOf(albums []Album) []string {
+	refs := make([]string, 0, len(albums))
+	for i := range albums {
+		refs = append(refs, albums[i].Ref)
+	}
+
+	return refs
+}
+
 // TestSortedPageRandom covers a random order of a whole listing. It is one sample of up to the
 // limit, with each album at most once, and it counts only itself.
 func TestSortedPageRandom(t *testing.T) {

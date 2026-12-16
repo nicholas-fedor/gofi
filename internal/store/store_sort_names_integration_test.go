@@ -76,3 +76,38 @@ func TestSortNamesMigration(t *testing.T) {
 		assert.Equal(t, row.want, got, row.query)
 	}
 }
+
+// TestMirrorSortTitlesMigration covers migrating a database from the version before a server's copy
+// kept the titles the server sorts by. The copies made before have none, so they are deleted with
+// what the mirror said of them, and each server's lists are copied again.
+func TestMirrorSortTitlesMigration(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	file := filepath.Join(t.TempDir(), "gofi.db")
+	version := shippedVersion(t, "_mirror_sort_titles.sql")
+
+	old, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, version-1)})
+	require.NoError(t, err)
+	exec(t, old, `
+		INSERT INTO mirror_state (source, kind, gen, marker, digest, synced)
+		VALUES ('subsonic:1', 'albums', 7, 'scan 1', '1/a', 100), ('subsonic:1', 'tracks', 8, 'scan 1', '1/a', 100)`)
+	exec(t, old, `
+		INSERT INTO mirror_albums (source, gen, ref, who, artist_ref, album, year, tracks, duration_ms, genre, added)
+		VALUES ('subsonic:1', 7, CAST('al-1' AS BLOB), 'The Band', 'ar-1', 'Stage Fright', 1970, 10, 1, 'Rock', 5)`)
+	require.NoError(t, old.Close())
+
+	db, err := store.Open(ctx, file, store.Options{Migrations: shippedUpTo(t, version)})
+	require.NoError(t, err)
+
+	defer db.Close()
+
+	assert.Contains(t, columns(t, db, "mirror_albums"), "album_sort")
+	assert.Contains(t, columns(t, db, "mirror_tracks"), "title_sort")
+
+	var rows int
+
+	require.NoError(t, db.Read().QueryRowContext(ctx,
+		"SELECT (SELECT COUNT(*) FROM mirror_albums) + (SELECT COUNT(*) FROM mirror_state)").Scan(&rows))
+	assert.Zero(t, rows, "the copies are made again")
+}

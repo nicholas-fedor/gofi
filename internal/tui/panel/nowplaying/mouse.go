@@ -197,7 +197,8 @@ func markInfo(
 
 	if item.Album != "" && item.AlbumRef != "" {
 		album := catalog.Album{
-			Added: time.Time{}, Source: item.Source, Ref: item.AlbumRef, Title: item.Album, Artist: item.Artist,
+			Added: time.Time{}, Source: item.Source, Ref: item.AlbumRef, Title: item.Album, SortTitle: "",
+			Artist:    item.Artist,
 			ArtistRef: item.ArtistRef, Genre: "", Year: item.Year, Tracks: 0, Duration: 0,
 		}
 

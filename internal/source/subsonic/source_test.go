@@ -191,6 +191,17 @@ func TestServerSearchFailure(t *testing.T) {
 	require.EqualError(t, err, "getAlbumList2: server error 40: Wrong username or password")
 }
 
+// TestServerAlbumSortTitle covers an album keeping the title an OpenSubsonic server sorts it
+// under.
+func TestServerAlbumSortTitle(t *testing.T) {
+	t.Parallel()
+
+	server := &server{client: nil, key: serverKey}
+
+	album := server.album(&api.Album{ID: "al1", Name: "The Wall", SortName: "Wall"})
+	assert.Equal(t, "Wall", album.SortTitle)
+}
+
 // TestServerServerTrack covers a song keeping its album's ID as its album ref and its album
 // artist's ID as its artist ref. Its replay gain
 // becomes gain data, where the values the server leaves out and a peak of 0 count as missing.

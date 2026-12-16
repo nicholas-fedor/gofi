@@ -63,7 +63,7 @@ func albumLibrary(t *testing.T, albums []Item) *httptest.Server {
 		assert.Equal(t, "true", query.Get("Recursive"))
 		assert.Equal(t, "DateCreated,SortName", query.Get("SortBy"))
 		assert.Equal(t, "Descending,Ascending", query.Get("SortOrder"))
-		assert.Equal(t, "Genres,DateCreated", query.Get("Fields"),
+		assert.Equal(t, "Genres,DateCreated,SortName", query.Get("Fields"),
 			"the child count counts disc folders, so it is not asked for")
 		assert.Equal(t, "true", query.Get("EnableTotalRecordCount"))
 		assert.Equal(t, "false", query.Get("EnableImages"))
@@ -540,7 +540,7 @@ func TestListingQuery(t *testing.T) {
 				"Recursive":        {"true"},
 				"SortBy":           {"AlbumArtist,Album,ParentIndexNumber,IndexNumber,SortName"},
 				"SortOrder":        {"Ascending,Ascending,Ascending,Ascending,Ascending"},
-				"Fields":           {"Genres,DateCreated"},
+				"Fields":           {"Genres,DateCreated,SortName"},
 			},
 			call: func(c *Client, ctx context.Context, userID string, offset, limit int) ([]Item, int, error) {
 				return c.Tracks(ctx, userID, &catalog.TrackQuery{

@@ -36,6 +36,8 @@ type Metadata struct {
 	Type string `json:"type"`
 	// Title is an artist's name, or an album's or track's title.
 	Title string `json:"title"`
+	// TitleSort is the title the server sorts the item under, or "" when it sends none.
+	TitleSort string `json:"titleSort"`
 	// ParentTitle is an album's artist, or a track's album.
 	ParentTitle string `json:"parentTitle"`
 	// GrandparentTitle is a track's album artist.

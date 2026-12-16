@@ -171,6 +171,9 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 	album := server.album(&api.Item{ID: "j9", Name: "Collab", Artists: []string{"A", "B"}})
 	assert.Equal(t, "A, B", album.Artist)
 
+	sorted := server.album(&api.Item{ID: "j8", Name: "The Wall", SortName: "wall"})
+	assert.Equal(t, "wall", sorted.SortTitle, "the server's sort name")
+
 	refused, _ := connected(t, jellyfintest.Catalog{Albums: 1}, "wrong")
 
 	_, err = refused.Albums(t.Context(), catalog.AlbumQuery{Artist: "", Offset: 0, Limit: 1})

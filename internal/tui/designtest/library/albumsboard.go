@@ -282,7 +282,7 @@ func listing(key string, length, at int, named []listedAlbum) []catalog.Album {
 //nolint:mnd // The filler's length and year are the boards' data.
 func fillerAlbum(key string, index int) catalog.Album {
 	return catalog.Album{
-		Added: time.Time{}, Source: key, Ref: strconv.Itoa(index), Title: "Album", Artist: "Artist",
+		Added: time.Time{}, Source: key, Ref: strconv.Itoa(index), Title: "Album", SortTitle: "", Artist: "Artist",
 		ArtistRef: "Artist", Genre: "", Year: 2000, Tracks: 0, Duration: time.Hour,
 	}
 }

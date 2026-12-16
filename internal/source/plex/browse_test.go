@@ -479,6 +479,16 @@ func TestServerAlbumTracks(t *testing.T) {
 	require.ErrorContains(t, err, badKey)
 }
 
+// TestServerAlbumSortTitle covers an album keeping the title the server sorts it under.
+func TestServerAlbumSortTitle(t *testing.T) {
+	t.Parallel()
+
+	server := &server{key: plexKey}
+
+	album := server.album(&pms.Metadata{RatingKey: "1", Title: "The Wall", TitleSort: "Wall"})
+	assert.Equal(t, "Wall", album.SortTitle)
+}
+
 // TestServerServerTrack covers a track keeping its artist's rating key as its artist ref, and a
 // track without a file, or with a file that has no key, being left out, since it cannot be opened.
 func TestServerServerTrack(t *testing.T) {
