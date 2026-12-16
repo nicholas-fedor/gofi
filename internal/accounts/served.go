@@ -78,7 +78,8 @@ func Served(
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil, Live: false, Editor: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil, File: nil,
-		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Test: nil, Err: nil,
+		PlayCount: nil, Lyrics: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil, Stars: nil,
+		Test: nil, Err: nil,
 		Sorts: catalog.AlbumSorts(), Reversible: nil, ArtistSorts: nil, TrackSorts: nil,
 		PlaylistSorts: slices.Clone(lists), Key: acct.Key(),
 		Paging: catalog.Paging{Rows: serverPageRows, Local: false},
@@ -114,7 +115,7 @@ func Served(
 		return source.Tested{User: "", Playlists: 0, Counted: false}, err
 	}
 
-	conn.Refresh, conn.Mirror = server.Forget, server
+	conn.Refresh, conn.Mirror, conn.Stars = server.Forget, server, server.Stars()
 
 	player := server.Source()
 

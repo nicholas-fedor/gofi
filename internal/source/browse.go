@@ -257,6 +257,9 @@ type Server interface {
 	Shelves() Shelves
 	// Orders returns the orders the server lists in beyond the album orders every server offers.
 	Orders() Orders
+	// Stars returns the favorites the server holds for its user, or nil for a server that keeps
+	// none, as [Connection.Stars] holds them.
+	Stars() Starrer
 }
 
 // Orders are the orders a server lists in beyond the album orders every server offers, as

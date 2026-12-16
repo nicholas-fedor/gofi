@@ -169,6 +169,7 @@ func TestLineupRefresh(t *testing.T) {
 		server.EXPECT().Source().Return(nil).Once()
 		server.EXPECT().Shelves().Return(source.Shelves{Genres: nil, Decades: nil}).Maybe()
 		server.EXPECT().Orders().Return(source.Orders{}).Maybe()
+		server.EXPECT().Stars().Return(nil).Maybe()
 		server.EXPECT().Forget().Return().Once()
 
 		acct := accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true}

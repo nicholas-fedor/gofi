@@ -63,6 +63,7 @@ TUI|tui
 [Uu]nlinks?
 [Uu]nmark(?:s|ed|ing)?
 [Uu]nmut(?:e|es|ed|ing)
+[Uu]nstar
 (?:dialog|keyring|uploader)'s
 # Column titles the TUI shortens.
 Trk

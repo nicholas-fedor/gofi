@@ -32,7 +32,7 @@ const threeGroups = `{"subsonic-response":{"status":"ok","version":"1.16.1","typ
 			{"id":"ar3","name":"Air","coverArt":"ar-ar3","albumCount":4,"artistImageUrl":"https://x/a.jpg"}
 		]},
 		{"name":"B","artist":[
-			{"id":"ar1","name":"The Beatles","albumCount":13,"starred":"2024-01-01T00:00:00Z"},
+			{"id":"ar1","name":"The Beatles","albumCount":13},
 			{"id":"ar2","name":"Björk","albumCount":10}
 		]},
 		{"name":"#","artist":[

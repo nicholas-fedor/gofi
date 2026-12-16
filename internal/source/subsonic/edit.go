@@ -235,8 +235,8 @@ func (s *server) update(ctx context.Context, playlist string, change *api.Playli
 	return nil
 }
 
-// encoding returns how the server takes a call that changes a playlist: as a form where it has
-// the OpenSubsonic formPost extension, and in the query otherwise.
+// encoding returns how the server takes a call that changes what it keeps, such as a playlist or
+// a star: as a form where it has the OpenSubsonic formPost extension, and in the query otherwise.
 //
 // Parameters:
 //   - ctx: bounds the call that lists the extensions, the first time.

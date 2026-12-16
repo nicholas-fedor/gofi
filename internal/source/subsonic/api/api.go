@@ -57,6 +57,8 @@ type response struct {
 	Lyrics *plainLyrics `json:"lyrics"`
 	// ScanStatus holds a getScanStatus result.
 	ScanStatus *ScanStatus `json:"scanStatus"`
+	// Starred2 holds the getStarred2 list.
+	Starred2 *Starred `json:"starred2"`
 	// header holds the HTTP response headers, which the client adds to the decoded answer because
 	// they are not part of the JSON body. Navidrome sends a list's total in one.
 	header http.Header
@@ -117,6 +119,9 @@ type Song struct {
 	// Created is when the server added the song in ISO 8601, or "". It stays text so that a
 	// server's odd date cannot fail the whole response.
 	Created string `json:"created"`
+	// Starred is when the user marked the song as a favorite in ISO 8601, or "" for a song that is no
+	// favorite. It stays text so that a server's odd date cannot fail the whole response.
+	Starred string `json:"starred"`
 	// AlbumArtists are the song's album artists, from OpenSubsonic servers, of which only the IDs
 	// and names are read.
 	AlbumArtists []Artist `json:"albumArtists"`
@@ -231,6 +236,15 @@ func (s *Song) Length() time.Duration {
 	}
 
 	return length
+}
+
+// StarredAt returns when the user marked the song as a favorite.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time for a song that is no favorite or a date that is
+//     not RFC 3339.
+func (s *Song) StarredAt() time.Time {
+	return parseDate(s.Starred)
 }
 
 // String names the server's software and version.

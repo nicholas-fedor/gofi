@@ -46,6 +46,8 @@ const (
 	jsonType = "application/json"
 	// headerAccept names the header that lists the media types a response may have.
 	headerAccept = "Accept"
+	// paramUser names the query parameter that says which user a request is about.
+	paramUser = "userId"
 )
 
 var (

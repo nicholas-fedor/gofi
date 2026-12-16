@@ -136,7 +136,7 @@ func (c *Client) DeletePlaylist(ctx context.Context, playlistID string) error {
 //     items.
 func (c *Client) AddToPlaylist(ctx context.Context, userID, playlistID string, ids []string) error {
 	for chunk := range slices.Chunk(ids, idsPerRequest) {
-		query := url.Values{"ids": {strings.Join(chunk, ",")}, "userId": {userID}}
+		query := url.Values{"ids": {strings.Join(chunk, ",")}, paramUser: {userID}}
 
 		err := c.change(ctx, http.MethodPost, playlistPath(playlistID)+"/Items", query, nil, nil)
 		if err != nil {

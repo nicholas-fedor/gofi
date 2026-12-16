@@ -489,3 +489,11 @@ func TestServerMarker(t *testing.T) {
 	_, err = server.Marker(ctx)
 	require.ErrorIs(t, err, source.ErrLibraryBusy)
 }
+
+// TestServerStars covers a Plex server, which keeps no favorites of its user, so gofi keeps the
+// favorites of its items alone.
+func TestServerStars(t *testing.T) {
+	t.Parallel()
+
+	assert.Nil(t, (&server{}).Stars())
+}

@@ -232,7 +232,7 @@ func listQuery(userID, itemType string) url.Values {
 //   - [url.Values]: the parameters.
 func userQuery(userID string) url.Values {
 	return url.Values{
-		"userId":         {userID},
+		paramUser:        {userID},
 		"EnableImages":   {"false"},
 		"EnableUserData": {"false"},
 	}

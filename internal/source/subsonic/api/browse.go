@@ -32,6 +32,9 @@ type Album struct {
 	// Created is when the server added the album in ISO 8601, or "". It stays text so that a
 	// server's odd date cannot fail the whole response.
 	Created string `json:"created"`
+	// Starred is when the user marked the album as a favorite in ISO 8601, or "" for an album that is no
+	// favorite. It stays text so that a server's odd date cannot fail the whole response.
+	Starred string `json:"starred"`
 	// Year is the release year, or 0.
 	Year int `json:"year"`
 	// SongCount is how many songs the album holds.
@@ -92,6 +95,15 @@ func (a Album) Length() time.Duration {
 	}
 
 	return length
+}
+
+// StarredAt returns when the user marked the album as a favorite.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time for an album that is no favorite or a date that is
+//     not RFC 3339.
+func (a Album) StarredAt() time.Time {
+	return parseDate(a.Starred)
 }
 
 // Album returns an album and its songs in the server's order, which is by disc and then by

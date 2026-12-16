@@ -262,6 +262,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 				server.EXPECT().Source().Return(nil).Once()
 				server.EXPECT().Shelves().Return(source.Shelves{Genres: nil, Decades: nil}).Maybe()
 				server.EXPECT().Orders().Return(source.Orders{}).Maybe()
+				server.EXPECT().Stars().Return(nil).Maybe()
 
 				acct := accounts.Account{ID: 3, Name: boardServerName, Kind: accounts.KindSubsonic, InSearch: true}
 				conn := accountstest.Served(t, &acct, server, nil)

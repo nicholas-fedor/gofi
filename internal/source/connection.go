@@ -81,6 +81,9 @@ type Connection struct {
 	// Mirror is the server whose album and track listings gofi copies, asked without a cache, or
 	// nil for a source gofi keeps no copy of.
 	Mirror Mirrored
+	// Stars keeps the favorites the server holds for its user, or is nil for a source whose
+	// favorites gofi keeps alone, such as the local files or a Plex server.
+	Stars Starrer
 	// Test checks the source with what it was built with. It sends one request and reads no
 	// credentials, then says what the check read of the account. Test is nil for a source with
 	// nothing to check, such as the local files or a server that could not be built.

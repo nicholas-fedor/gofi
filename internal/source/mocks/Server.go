@@ -1581,6 +1581,52 @@ func (_c *MockServer_Source_Call) RunAndReturn(run func() source.Seekable) *Mock
 	return _c
 }
 
+// Stars provides a mock function for the type MockServer
+func (_mock *MockServer) Stars() source.Starrer {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Stars")
+	}
+
+	var r0 source.Starrer
+	if returnFunc, ok := ret.Get(0).(func() source.Starrer); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(source.Starrer)
+		}
+	}
+	return r0
+}
+
+// MockServer_Stars_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Stars'
+type MockServer_Stars_Call struct {
+	*mock.Call
+}
+
+// Stars is a helper method to define mock.On call
+func (_e *MockServer_Expecter) Stars() *MockServer_Stars_Call {
+	return &MockServer_Stars_Call{Call: _e.mock.On("Stars")}
+}
+
+func (_c *MockServer_Stars_Call) Run(run func()) *MockServer_Stars_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockServer_Stars_Call) Return(starrer source.Starrer) *MockServer_Stars_Call {
+	_c.Call.Return(starrer)
+	return _c
+}
+
+func (_c *MockServer_Stars_Call) RunAndReturn(run func() source.Starrer) *MockServer_Stars_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Tracks provides a mock function for the type MockServer
 func (_mock *MockServer) Tracks(ctx context.Context, q catalog.TrackQuery) (catalog.Page[catalog.Track], error) {
 	ret := _mock.Called(ctx, q)

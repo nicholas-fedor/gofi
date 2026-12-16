@@ -66,6 +66,9 @@ func TestServe(t *testing.T) {
 			Reversible: []catalog.AlbumSort{catalog.SortYear}, Tracks: []catalog.TrackSort{catalog.TrackTitle},
 		}).Once()
 
+		stars := sourcemocks.NewMockStarrer(t)
+		server.EXPECT().Stars().Return(stars).Once()
+
 		lists := []catalog.PlaylistSort{catalog.PlaylistAdded, catalog.PlaylistName}
 		src := Served(&acct, "Subsonic", lists, server, nil)
 
@@ -97,6 +100,7 @@ func TestServe(t *testing.T) {
 		require.NotNil(t, src.Genres, "the server lists its genres")
 		assert.Nil(t, src.Decades, "and not its decades")
 		assert.Same(t, server, src.Searcher)
+		assert.Same(t, stars, src.Stars, "the server keeps its user's favorites")
 		assert.Same(t, server, src.Art, "the server fetches its covers, past the cache")
 		assert.Same(t, server, src.Report, "the server hears of its plays")
 		assert.Same(t, server, src.Mirror, "the server answers a copy of its listings itself, past the cache")
@@ -139,6 +143,7 @@ func TestServe(t *testing.T) {
 		assert.Equal(t, source.StatusSignIn, src.Status)
 		assert.False(t, src.InSearch)
 		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
+		assert.Nil(t, src.Stars, "nor keeps favorites")
 		assert.Nil(t, src.Open, "it registers no player")
 		assert.Nil(t, src.PlayCount, "it asks for no play counts")
 		assert.Nil(t, src.Lyrics, "it asks for no lyrics")

@@ -58,6 +58,7 @@ func Over(browsers ...source.Browser) []source.Connection {
 		conn := library.WithCapabilities(&source.Connection{
 			Player: source.Player{}, Browser: browser, Artists: nil, Tracks: nil, Lists: nil, Searcher: nil,
 			Link: nil, Art: nil, Avail: nil, File: nil, Genres: nil, Decades: nil, Refresh: nil, Mirror: nil,
+			Stars:  nil,
 			Editor: nil, Test: nil, Err: nil,
 			Key: key, Name: name, Kind: key,
 			Label: "", Host: "", Sorts: nil, Reversible: nil, ArtistSorts: nil, TrackSorts: nil, PlayCount: nil,

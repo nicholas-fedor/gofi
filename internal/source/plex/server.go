@@ -311,3 +311,12 @@ func (s *server) Refresh(ctx context.Context) (*pms.MediaServer, error) {
 func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
 	return newPlayer(s)
 }
+
+// Stars returns nil, since a Plex server keeps no favorites of its user. gofi keeps the favorites
+// of the server's items alone.
+//
+// Returns:
+//   - source.Starrer: nil.
+func (s *server) Stars() source.Starrer { //nolint:ireturn // The source.Server interface returns it.
+	return nil
+}

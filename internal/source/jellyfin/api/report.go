@@ -89,7 +89,7 @@ func (c *Client) ReportStopped(ctx context.Context, itemID string, position time
 //   - error: a refusal of the credentials, [ErrNotFound], a failure for an answer that is not
 //     Jellyfin's, or the redacted transport failure.
 func (c *Client) MarkPlayed(ctx context.Context, userID, itemID string, at time.Time) error {
-	query := url.Values{"userId": {userID}, "datePlayed": {at.UTC().Format(time.RFC3339)}}
+	query := url.Values{paramUser: {userID}, "datePlayed": {at.UTC().Format(time.RFC3339)}}
 
 	resp, err := c.do(ctx, http.MethodPost, "/UserPlayedItems/"+url.PathEscape(itemID), query, nil)
 	if err != nil {
@@ -115,7 +115,7 @@ func (c *Client) MarkPlayed(ctx context.Context, userID, itemID string, at time.
 func (c *Client) UserData(ctx context.Context, userID, itemID string) (UserData, error) {
 	var data UserData
 
-	err := c.getJSON(ctx, "/UserItems/"+url.PathEscape(itemID)+"/UserData", url.Values{"userId": {userID}}, &data)
+	err := c.getJSON(ctx, "/UserItems/"+url.PathEscape(itemID)+"/UserData", url.Values{paramUser: {userID}}, &data)
 	if err != nil {
 		return UserData{}, err
 	}

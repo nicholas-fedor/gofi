@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Artist is one artist on the server, as search3 and getArtists describe it.
@@ -16,6 +17,9 @@ type Artist struct {
 	ID string `json:"id"`
 	// Name is the artist's name.
 	Name string `json:"name"`
+	// Starred is when the user marked the artist as a favorite in ISO 8601, or "" for an artist that is no
+	// favorite. It stays text so that a server's odd date cannot fail the whole response.
+	Starred string `json:"starred"`
 	// AlbumCount is how many albums the server holds by the artist, or 0 when it does not say.
 	AlbumCount int `json:"albumCount"`
 }
@@ -28,6 +32,15 @@ type Result struct {
 	Albums []Album
 	// Songs lists the matching songs.
 	Songs []Song
+}
+
+// StarredAt returns when the user marked the artist as a favorite.
+//
+// Returns:
+//   - [time.Time]: the time, or the zero time for an artist that is no favorite or a date that is
+//     not RFC 3339.
+func (a *Artist) StarredAt() time.Time {
+	return parseDate(a.Starred)
 }
 
 // Search finds the artists, albums and songs that match query, through one search3 call.
