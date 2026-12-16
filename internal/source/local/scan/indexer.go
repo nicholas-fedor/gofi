@@ -13,6 +13,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -38,6 +39,8 @@ type Indexer struct {
 	progress func(percent int, running bool)
 	// scanned hears of the scans the user asked for, and of the rescans that changed the index.
 	scanned func(changed bool)
+	// articles returns the articles names sort without, or is nil for the default list.
+	articles func() catalog.Articles
 	// turn is the turn of the scan that runs.
 	turn turn
 	// music is the OS music folder, or "" when the OS names none. It is the music folder while
@@ -82,6 +85,8 @@ type IndexerOptions struct {
 	// changed the index. It hears whether the scan added, changed or removed a track. It is nil
 	// to hear nothing.
 	Scanned func(changed bool)
+	// Articles returns the articles names sort without, or is nil for the default list.
+	Articles func() catalog.Articles
 }
 
 // errNoAudio is returned by [Indexer.Expand] for paths that name no audio file.
@@ -117,7 +122,7 @@ func NewIndexer(opts *IndexerOptions) *Indexer {
 
 	return &Indexer{
 		db: opts.DB, cfg: opts.Settings, music: dirs.Music(), ff: opts.FFmpeg, log: log, progress: progress,
-		scanned: scanned, turn: newTurn(), lastFull: nil, fulls: atomic.Uint64{},
+		scanned: scanned, articles: opts.Articles, turn: newTurn(), lastFull: nil, fulls: atomic.Uint64{},
 		known: scanFailures{files: nil, more: 0}, mu: sync.Mutex{},
 	}
 }
@@ -317,6 +322,10 @@ func (ix *Indexer) scanner() *scanner.Scanner {
 	scan := scanner.New(ix.db)
 	if ix.ff != nil {
 		scan.UseFFmpeg(ix.ff)
+	}
+
+	if ix.articles != nil {
+		scan.UseArticles(ix.articles)
 	}
 
 	return scan

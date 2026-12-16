@@ -227,7 +227,7 @@ func designSignIn(t *testing.T) *accountstest.Accounts {
 //   - []catalog.AlbumSort: the orders.
 func localSorts() []catalog.AlbumSort {
 	local := index.NewConnection(nil)
-	gofilibrary.CountPlays(&local, nil)
+	gofilibrary.CountPlays(&local, nil, catalog.DefaultArticles)
 
 	return local.Sorts
 }

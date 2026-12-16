@@ -64,9 +64,9 @@ func (r *refreshedSaves) save(ctx context.Context, file *outcome) error {
 	}
 
 	if err == nil {
-		keys := keyArgs(r.articles, title, artist, album, albumArtist, sorts)
+		keys := sortKeys(r.articles, title, artist, album, albumArtist, sorts)
 
-		_, err = r.keys.ExecContext(ctx, append(keys, []byte(track.Path))...)
+		_, err = r.keys.ExecContext(ctx, keys[0], keys[1], keys[2], keys[3], []byte(track.Path))
 	}
 
 	if err != nil {
@@ -86,9 +86,9 @@ func (r *refreshedSaves) save(ctx context.Context, file *outcome) error {
 // Returns:
 //   - error: the write failure.
 func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
-	articles := catalog.DefaultArticles()
-
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
+		articles := s.articles()
+
 		stmt, err := tx.PrepareContext(ctx, `
 			INSERT INTO tracks (root, path, size, mtime, codec, title, artist, album,
 				album_artist, genre, track_no, disc_no, year, duration_ms, stream_codec,
@@ -119,23 +119,9 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 		defer stmt.Close()
 
 		for i := range tracks {
-			track := &tracks[i]
-			sorts := &track.SortNames
-
-			args := append([]any{
-				track.Root, []byte(track.Path), track.Size,
-				track.ModTime.UnixNano(), track.Codec, track.Title, track.Artist, track.Album,
-				track.AlbumArtist, track.Genre, track.TrackNo, track.DiscNo, track.Year,
-				track.Duration.Milliseconds(), nullText(track.StreamCodec), nullCount(track.BitDepth),
-				nullCount(track.SampleRate),
-			}, gainArgs(&track.Gain)...)
-
-			args = append(args, sorts.Title, sorts.Artist, sorts.Album, sorts.AlbumArtist)
-			args = append(args, keyArgs(articles, track.Title, track.Artist, track.Album, track.AlbumArtist, sorts)...)
-
-			_, err = stmt.ExecContext(ctx, args...)
+			_, err = stmt.ExecContext(ctx, trackArgs(&tracks[i], articles)...)
 			if err != nil {
-				return fmt.Errorf("save %s: %w", track.Path, err)
+				return fmt.Errorf("save %s: %w", tracks[i].Path, err)
 			}
 		}
 
@@ -160,10 +146,12 @@ func (s *Scanner) upsert(ctx context.Context, tracks []local.Track) error {
 // Returns:
 //   - error: the write failure.
 func (s *Scanner) saveRefreshed(ctx context.Context, files []outcome) error {
-	saves := refreshedSaves{formats: nil, tags: nil, keys: nil, articles: catalog.DefaultArticles()}
+	saves := refreshedSaves{formats: nil, tags: nil, keys: nil, articles: nil}
 
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		var err error
+
+		saves.articles = s.articles()
 
 		saves.formats, err = tx.PrepareContext(ctx, `
 			UPDATE tracks SET stream_codec = ?, bit_depth = ?, sample_rate = ?, probed = 1
@@ -311,7 +299,32 @@ func gainArgs(gain *audio.Gain) []any {
 	}
 }
 
-// keyArgs returns the keys a track's names sort under, in the order of their columns: the title's,
+// trackArgs returns the values a track's row takes in the upsert, in its column order: the file
+// and its tags, the format, the gain data, the sort tags, then the keys its names sort under.
+//
+// Parameters:
+//   - track: the track, read whole.
+//   - articles: the articles names sort without.
+//
+// Returns:
+//   - []any: the values.
+func trackArgs(track *local.Track, articles catalog.Articles) []any {
+	sorts := &track.SortNames
+
+	args := append([]any{
+		track.Root, []byte(track.Path), track.Size,
+		track.ModTime.UnixNano(), track.Codec, track.Title, track.Artist, track.Album,
+		track.AlbumArtist, track.Genre, track.TrackNo, track.DiscNo, track.Year,
+		track.Duration.Milliseconds(), nullText(track.StreamCodec), nullCount(track.BitDepth),
+		nullCount(track.SampleRate),
+	}, gainArgs(&track.Gain)...)
+
+	keys := sortKeys(articles, track.Title, track.Artist, track.Album, track.AlbumArtist, sorts)
+
+	return append(args, sorts.Title, sorts.Artist, sorts.Album, sorts.AlbumArtist, keys[0], keys[1], keys[2], keys[3])
+}
+
+// sortKeys returns the keys a track's names sort under, in the order of their columns: the title's,
 // the artist's, the album's and then the album artist's.
 //
 // Parameters:
@@ -323,9 +336,9 @@ func gainArgs(gain *audio.Gain) []any {
 //   - sorts: the track's sort names.
 //
 // Returns:
-//   - []any: the four keys, in column order.
-func keyArgs(articles catalog.Articles, title, artist, album, albumArtist string, sorts *catalog.SortNames) []any {
-	return []any{
+//   - [4]string: the four keys, in column order.
+func sortKeys(articles catalog.Articles, title, artist, album, albumArtist string, sorts *catalog.SortNames) [4]string {
+	return [4]string{
 		articles.SortKey(title, sorts.Title), articles.SortKey(artist, sorts.Artist),
 		articles.SortKey(album, sorts.Album), articles.SortKey(albumArtist, sorts.AlbumArtist),
 	}

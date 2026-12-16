@@ -53,14 +53,16 @@ type server struct {
 	// playlistArt maps the rating key of each listed playlist with an image to the image's
 	// server path, so [source.ArtFetcher.Art] fetches a playlist's image by its Ref.
 	playlistArt map[string]string
-	// sections keeps the server's music libraries between listings.
-	sections cache.Kept[[]pms.Section]
 	// account is the account token, which lists the account's servers and their tokens.
 	account secrets.Secret
+	// articles returns the articles names sort without where gofi sorts an artist's albums.
+	articles func() catalog.Articles
 	// key is the source key the server's artists, albums and tracks carry.
 	key string
 	// acct is the source.
 	acct accounts.Account
+	// sections keeps the server's music libraries between listings.
+	sections cache.Kept[[]pms.Section]
 	// mu guards ratingKeys and playlistArt.
 	mu sync.Mutex
 	// noTransient records that the server will not issue transient tokens, so none is asked for
@@ -120,7 +122,8 @@ func newServer(
 		tv: plexTV, account: fields[tv.FieldAccount], creds: creds, http: client, stored: media, server: nil,
 		acct: *acct, key: acct.Key(), refreshedAt: time.Time{}, failedAt: time.Time{}, failure: nil,
 		tokens: make(chan struct{}, 1), noTransient: false, ratingKeys: make(map[string]string),
-		playlistArt: make(map[string]string), sections: cache.Kept[[]pms.Section]{}, mu: sync.Mutex{},
+		playlistArt: make(map[string]string), sections: cache.Kept[[]pms.Section]{}, articles: catalog.DefaultArticles,
+		mu: sync.Mutex{},
 	}, nil
 }
 

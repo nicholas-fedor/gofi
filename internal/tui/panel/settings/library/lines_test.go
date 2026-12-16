@@ -54,7 +54,7 @@ func boardSection() (*State, *settingstest.Host, *watched) {
 // The buttons request the Add folder dialog and a rescan from the caller. Each music folder shows
 // how it is kept current. Its Remove button requests the question about the folder from the
 // caller, and says whether other folders are left. Then come the watch's toggle, the checks'
-// stepper with its range from the setting, and the search's toggle.
+// stepper with its range from the setting, the search's toggle and the Sort without picker.
 func TestLibraryLines(t *testing.T) {
 	t.Parallel()
 
@@ -63,7 +63,7 @@ func TestLibraryLines(t *testing.T) {
 	music := filepath.Join(xdg.Home, "Music")
 
 	assert.Equal(t, []string{
-		caption.FoldersLabel, "~/Music", settingstest.BoardNASFolder, watchCopy, pollCopy, includeCopy,
+		caption.FoldersLabel, "~/Music", settingstest.BoardNASFolder, watchCopy, pollCopy, includeCopy, articlesCopy,
 	}, settingstest.Labels(lines))
 	added, ok := lines[2].Act.Press(addFolderButton)().(ask.AddFolderMsg)
 	require.True(t, ok)
@@ -91,7 +91,8 @@ func TestLibraryNoFolders(t *testing.T) {
 	lines := state.Lines("Library")
 	assert.Equal(t, noFoldersCopy, lines[6].Label)
 	assert.Nil(t, lines[6].Act)
-	assert.Equal(t, []string{caption.FoldersLabel, watchCopy, pollCopy, includeCopy}, settingstest.Labels(lines))
+	assert.Equal(t, []string{caption.FoldersLabel, watchCopy, pollCopy, includeCopy, articlesCopy},
+		settingstest.Labels(lines))
 }
 
 // TestFolderStatus covers how a music folder reads. It reads watched, checked every so many

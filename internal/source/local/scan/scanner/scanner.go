@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/local/tags"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -30,6 +30,8 @@ type Scanner struct {
 	// reader reads one queued file, or what the index lacks of it. Outside tests it is the
 	// scanner's own reader, which turns a parser's panic into the file's failure.
 	reader func(ctx context.Context, dir *os.Root, queued job) (local.Track, error)
+	// articles returns the articles names sort without, read as each write starts.
+	articles func() catalog.Articles
 	// fileDeadline is how long a scan waits for one file before it takes the file's share for
 	// stuck.
 	fileDeadline time.Duration
@@ -101,8 +103,9 @@ var errPanic = errors.New("reading the file panicked")
 // New returns a scanner writing to db.
 func New(db *store.Store) *Scanner {
 	scanner := &Scanner{
-		db: db, ffmpeg: nil, progress: nil, reader: nil, fileDeadline: defaultFileDeadline,
-		workers: min(runtime.NumCPU(), maxWorkers),
+		db: db, ffmpeg: nil, progress: nil, reader: nil, articles: catalog.DefaultArticles,
+		fileDeadline: defaultFileDeadline,
+		workers:      min(runtime.NumCPU(), maxWorkers),
 	}
 
 	scanner.reader = scanner.read
@@ -135,6 +138,15 @@ func (s *Scanner) Scan(ctx context.Context, roots []string) (source.ScanResult, 
 	res.Removed += removed
 
 	return res, nil
+}
+
+// UseArticles has the scanner key names by the articles in force when each write starts, in
+// place of the default list.
+//
+// Parameters:
+//   - articles: returns the articles names sort without.
+func (s *Scanner) UseArticles(articles func() catalog.Articles) {
+	s.articles = articles
 }
 
 // UseFFmpeg lets the scanner index the formats only ffmpeg decodes, such as M4A and Opus.
@@ -297,72 +309,6 @@ func (s *Scanner) work(
 			return
 		}
 	}
-}
-
-// readFile opens and reads one queued file.
-func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder) (local.Track, error) {
-	file, err := local.OpenRegularIn(dir, queued.rel)
-	if err != nil {
-		return local.Track{}, readError(queued.path, err)
-	}
-
-	info, err := file.Stat()
-	if err != nil {
-		_ = file.Close()
-
-		return local.Track{}, readError(queued.path, err)
-	}
-
-	return readTrack(ctx, file, queued.path, info, ff)
-}
-
-// refreshFile reads what the index lacks of one unchanged queued file. It reads the file's
-// stream header when the index has its tags but lacks its format. It reads the file's loudness
-// and sort tags when the index has its other tags but lacks those.
-//
-// Parameters:
-//   - ctx: checked before the header is read.
-//   - dir: the folder being scanned.
-//   - queued: the file, with what to read of it.
-//
-// Returns:
-//   - Track: the track's path, and its format or its gain data and sort names as queued asks,
-//     with the other fields unset.
-//   - error: the open or read failure, or ctx's error. A header the probe does not recognize
-//     is not an error, so the file is recorded as probed with no format. Tags that do not
-//     parse are not an error either, so the file is recorded with no gain data or sort names.
-func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {
-	file, err := local.OpenRegularIn(dir, queued.rel)
-	if err != nil {
-		return local.Track{}, readError(queued.path, err)
-	}
-
-	defer file.Close()
-
-	var track local.Track
-
-	track.Path = queued.path
-
-	if queued.refresh.header {
-		format, probeErr := probe(ctx, file)
-		if probeErr != nil {
-			return local.Track{}, readError(queued.path, probeErr)
-		}
-
-		track.StreamCodec = format.Codec
-		track.BitDepth = format.BitDepth
-		track.SampleRate = format.SampleRate
-	}
-
-	if queued.refresh.tags {
-		meta, tagErr := tags.Read(file)
-		if tagErr == nil {
-			track.Gain = tags.Gain(meta)
-			track.SortNames = tags.SortNames(meta)
-		}
-	}
-
-	return track, nil
 }
 
 // flush saves batch with save, unless an earlier write failed, and returns it emptied.

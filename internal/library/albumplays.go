@@ -25,6 +25,8 @@ type PlayedAlbums struct {
 
 	// Counts gives the number of plays of each of the source's albums.
 	Counts AlbumCounter
+	// Articles returns the articles names sort without, which order albums with as many plays.
+	Articles func() catalog.Articles
 	// Source is the key of the source the albums come from.
 	Source string
 }
@@ -43,8 +45,9 @@ var _ source.Browser = (*PlayedAlbums)(nil)
 //   - conn: the source, which keeps no play counts of its own. CountPlays changes its browser and
 //     its orders.
 //   - counts: counts the plays of the source's albums.
-func CountPlays(conn *source.Connection, counts AlbumCounter) {
-	conn.Browser = &PlayedAlbums{Browser: conn.Browser, Counts: counts, Source: conn.Key}
+//   - articles: returns the articles names sort without.
+func CountPlays(conn *source.Connection, counts AlbumCounter, articles func() catalog.Articles) {
+	conn.Browser = &PlayedAlbums{Browser: conn.Browser, Counts: counts, Source: conn.Key, Articles: articles}
 	conn.Sorts = withPlays(conn.Sorts)
 	conn.Reversible = withPlays(conn.Reversible)
 }
@@ -84,7 +87,7 @@ func (p *PlayedAlbums) Albums(ctx context.Context, query catalog.AlbumQuery) (ca
 		return catalog.PlayedAlbum{Album: *album, Plays: counts[album.Ref]}
 	})
 
-	return catalog.SortedPage(played, query)
+	return catalog.SortedPage(played, query, p.Articles())
 }
 
 // every returns every album a query's filters keep, by name. It asks for 500, then for the rest

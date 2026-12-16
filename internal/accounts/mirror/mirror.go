@@ -24,6 +24,8 @@ type Store struct {
 	db *store.Store
 	// now reads the time a copy is made at.
 	now func() time.Time
+	// articles returns the articles names sort without, read as each write starts.
+	articles func() catalog.Articles
 }
 
 // State is what the mirror says of the copy of one listing.
@@ -72,7 +74,7 @@ var ErrNoCopy = errors.New("no copy of the listing")
 // Returns:
 //   - *Store: the store.
 func New(db *store.Store) *Store {
-	return &Store{db: db, now: time.Now}
+	return &Store{db: db, now: time.Now, articles: catalog.DefaultArticles}
 }
 
 // Catalog returns the listings of one source, as the mirror holds them.
@@ -219,6 +221,15 @@ func (s *Store) State(ctx context.Context, source string, kind Kind) (State, err
 	}
 }
 
+// UseArticles has the copies key names by the articles in force when each write starts, in
+// place of the default list. Call it before the store is used.
+//
+// Parameters:
+//   - articles: returns the articles names sort without.
+func (s *Store) UseArticles(articles func() catalog.Articles) {
+	s.articles = articles
+}
+
 // Albums adds albums to the copy. The copy lists its albums by when they were added in the order
 // they are handed over, so the newest come first.
 //
@@ -230,9 +241,9 @@ func (s *Store) State(ctx context.Context, source string, kind Kind) (State, err
 // Returns:
 //   - error: the write failure.
 func (f *Fill) Albums(ctx context.Context, albums []catalog.Album) error {
-	articles := catalog.DefaultArticles()
-
 	err := f.store.db.Write(ctx, func(tx *sql.Tx) error {
+		articles := f.store.articles()
+
 		insert, err := tx.PrepareContext(ctx, `
 			INSERT INTO mirror_albums
 				(source, gen, ref, who, who_key, artist_ref, album, album_sort, album_key, year, tracks, duration_ms,
@@ -303,9 +314,9 @@ func (f *Fill) Done(ctx context.Context, marker, digest string) error {
 // Returns:
 //   - error: the write failure.
 func (f *Fill) Tracks(ctx context.Context, tracks []catalog.DatedTrack) error {
-	articles := catalog.DefaultArticles()
-
 	err := f.store.db.Write(ctx, func(tx *sql.Tx) error {
+		articles := f.store.articles()
+
 		insert, err := tx.PrepareContext(ctx, `
 			INSERT INTO mirror_tracks (gen, `+store.TrackColumns+`, genre, added, title_sort, title_key, artist_key,
 				album_key)

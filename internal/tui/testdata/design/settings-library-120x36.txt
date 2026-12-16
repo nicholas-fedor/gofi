@@ -21,10 +21,10 @@
 │                      ││                  │ Include in search                                               On   Off  │
 │                      ││                  │ A search of every source asks the music folders.                          │
 │                      ││                  │                                                                           │
+│                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
+│                      ││                  │ Sort without                                  Default                  ▾  │
+│                      ││                  │ Leading words names sort without, such as The in The Beatles.             │
 │                      ││                  │                                                                           │
 │▎ ⚙ Settings          ││                                                                                              │
 ╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯

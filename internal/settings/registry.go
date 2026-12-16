@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
@@ -129,6 +130,15 @@ func localDefs() []Def {
 			Doc:     "Whether a search of every source includes the music folders",
 			Kind:    kindBool,
 			Default: TextTrue,
+			Choices: nil,
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     LibraryArticlesKey,
+			Doc:     "Leading words names without a sort tag sort without, apart by spaces, or empty for none",
+			Kind:    kindString,
+			Default: catalog.DefaultArticles().String(),
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,

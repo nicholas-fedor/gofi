@@ -38,6 +38,7 @@ import (
 //   - the clicks that tell radio-browser.info of the stations' starts.
 //   - the scrobbler.
 //   - the ReplayGain watch.
+//   - the articles names sort without, which key the names again when they change.
 //   - the podcasts' refresher and progress.
 //
 // Parameters:
@@ -59,6 +60,7 @@ func follow(
 		Log: log, Report: events.ScrobbleReport, Services: srcs.scrobbling,
 	}, srcs.terminal))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
+	wg.Go(func() { srcs.articles.Run(ctx) })
 	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })
 	wg.Go(func() { progress.Follow(ctx, ctrl, sess.Store, log) })
 }

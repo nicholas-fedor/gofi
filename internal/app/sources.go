@@ -27,8 +27,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/sortkeys"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/index"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan/scanner"
 	"github.com/nicholas-fedor/gofi/internal/source/podcast"
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 )
@@ -55,6 +57,8 @@ type playerSources struct {
 	kinds map[string]accounts.Kind
 	// copies keeps the copies of the music servers' listings, which their sources list from.
 	copies *mirror.Keeper
+	// articles holds the articles names sort without, which the index and the copies key by.
+	articles *sortkeys.Articles
 	// http is the HTTP client the sources and the keepers share, with its connections.
 	http *http.Client
 	// scrobbling are the scrobbling services, which the scrobbler sends to and the keepers link.
@@ -78,18 +82,22 @@ func registerSources(
 	ctx context.Context, sess *session.Session, ff *ffmpeg.Decoder, log *zerolog.Logger,
 ) *playerSources {
 	over := e2eenv.Read()
-	servers := kinds(&over, ff)
+	mirrored := mirror.New(sess.Store)
+	articles := sortkeys.New(sess.Settings, log, scanner.New(sess.Store), mirrored)
+	mirrored.UseArticles(articles.Current)
+
+	servers := kinds(&over, ff, articles.Current)
 	registry, client := source.NewRegistry(), httpx.NewClient()
 	radioSource := radio.NewSource(client)
 
 	local := new(index.NewConnection(sess.Store))
-	library.CountPlays(local, history.NewLog(sess.Store))
+	library.CountPlays(local, history.NewLog(sess.Store), articles.Current)
 	registry.Put(local)
 	registry.Register(source.RadioKey, source.Player{Open: radioSource, Seek: nil, Warm: nil, Report: nil, Live: true})
 
 	path := sess.Dirs.SecretsFile()
 	onTerminal, later := secrets.Terminal(sess, path, os.Stdin, os.Stderr), secrets.Locked(sess, path)
-	copies := mirror.NewKeeper(mirror.New(sess.Store), log)
+	copies := mirror.NewKeeper(mirrored, log)
 	creds := manager.NewConnector(servers).Mirrored(copies).Start(ctx, sess.Store, onTerminal, registry, client, log)
 	pods, creds := podcasts.Start(ctx, sess.Store, &podcasts.StartOptions{
 		Creds: creds, OpenNow: onTerminal, OpenLater: later, HTTP: client,
@@ -103,7 +111,7 @@ func registerSources(
 		secrets: secrets.NewHolder(creds, later, secrets.KeepInFile(sess, path)), terminal: onTerminal,
 		registry: registry, pods: pods, radio: radioSource,
 		directory: directory.NewDefault(over.RadioBrowser), picks: stations.NewPicks(),
-		kinds: servers, copies: copies, http: client,
+		kinds: servers, copies: copies, articles: articles, http: client,
 		scrobbling: scrobbleServices(&over),
 	}
 }

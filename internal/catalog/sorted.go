@@ -65,12 +65,13 @@ func AfterSample() Page[Album] {
 // Parameters:
 //   - query: the order and whether it runs the other way, other than [SortRandom], which
 //     shuffles instead.
+//   - articles: the articles a name sorts without when its source gives no sort title.
 //
 // Returns:
 //   - func(a, b *PlayedAlbum) int: the comparison, negative when a comes first.
 //   - error: [ErrUnsupportedSort] for the random order or a value that is no order.
-func albumCompare(query AlbumQuery) (func(a, b *PlayedAlbum) int, error) {
-	key, missing, err := albumKey(query.Sort)
+func albumCompare(query AlbumQuery, articles Articles) (func(a, b *PlayedAlbum) int, error) {
+	key, missing, err := albumKey(query.Sort, articles)
 	if err != nil {
 		return nil, err
 	}
@@ -125,13 +126,13 @@ func turned[T any](key func(a, b T) int) func(a, b T) int {
 //
 // Parameters:
 //   - sort: the order, other than [SortRandom].
+//   - articles: the articles a name sorts without when its source gives no sort title.
 //
 // Returns:
 //   - func(a, b *PlayedAlbum) int: the comparison of the order's value, negative when a comes first.
 //   - func(a *PlayedAlbum) bool: whether an album lacks the value.
 //   - error: [ErrUnsupportedSort] for the random order or a value that is no order.
-func albumKey(sort AlbumSort) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum) bool, error) {
-	articles := DefaultArticles()
+func albumKey(sort AlbumSort, articles Articles) (func(a, b *PlayedAlbum) int, func(a *PlayedAlbum) bool, error) {
 	title := func(a *PlayedAlbum) string { return articles.SortKey(a.Album.Title, a.Album.SortTitle) }
 	artist := func(a *PlayedAlbum) string { return articles.SortKey(a.Album.Artist, "") }
 
@@ -304,11 +305,12 @@ func SortPlaylists(lists []DatedPlaylist, query PlaylistQuery) ([]Playlist, erro
 // Parameters:
 //   - albums: the whole listing, which SortedPage reorders.
 //   - query: the page, already checked, and not one past a random sample.
+//   - articles: the articles a name sorts without when its server gives no sort title.
 //
 // Returns:
 //   - Page[Album]: the albums, and how many are in the listing or the sample.
 //   - error: [ErrUnsupportedSort] for a value that is no order.
-func SortedPage(albums []PlayedAlbum, query AlbumQuery) (Page[Album], error) {
+func SortedPage(albums []PlayedAlbum, query AlbumQuery, articles Articles) (Page[Album], error) {
 	order := make([]*PlayedAlbum, 0, len(albums))
 
 	for i := range albums {
@@ -321,7 +323,7 @@ func SortedPage(albums []PlayedAlbum, query AlbumQuery) (Page[Album], error) {
 		return Sample(albumsOf(PageItems(order, 0, query.Limit))), nil
 	}
 
-	compare, err := albumCompare(query)
+	compare, err := albumCompare(query, articles)
 	if err != nil {
 		return Page[Album]{}, err
 	}

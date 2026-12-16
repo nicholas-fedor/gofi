@@ -19,6 +19,7 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`local.watch`](/sources/local/#turning-the-watcher-off)              | `true`    | Whether the running gofi watches the music folders for changes                                                                                                       | At once           |
 | [`local.poll_minutes`](/sources/local/#updating-the-library)          | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                                                                             | At once           |
 | [`search.local`](/sources/search/#which-sources-take-part)            | `true`    | Whether a search of every source includes the music folders                                                                                                          | At once           |
+| [`library.articles`](/tui/library/#sorting)                           | `The El La Los Las Le Les Os As O A` | Leading words names without a sort tag sort without, apart by spaces, or empty for none                                       | At once           |
 | [`ui.theme`](/themes/)                                                | `gofi`    | A theme family, such as `gofi` or `catppuccin`, or one theme                                                                                                       | At once           |
 | [`ui.appearance`](/themes/#choosing-a-theme)                          | `auto`    | `auto` to follow the terminal, `dark` or `light`                                                                                                                     | At once           |
 | [`ui.mouse`](/tui/mouse/#turning-the-mouse-off)                       | `true`    | Whether gofi takes the mouse, or leaves it to the terminal's own selection                                                                                           | After a restart   |
@@ -53,32 +54,33 @@ gofi config reset
 
 ```console
 $ gofi config list
-audio.sample_rate          auto     default
-audio.replaygain           off      default
-audio.replaygain_preamp    0        default
-audio.replaygain_clip      true     default
-audio.replaygain_fallback  0        default
-local.paths                (none)   default
-local.watch                true     default
-local.poll_minutes         15       default
-search.local               true     default
-ui.theme                   gofi     default
-ui.appearance              auto     default
-ui.mouse                   true     default
-ui.cover_art               auto     default
-ui.first_run               true     default
-notifications.enabled      true     default
-desktop.tray               true     default
-desktop.autostart          false    default
-ui.q                       close    default
-ui.resume                  true     default
-desktop.terminal           (none)   default
-secrets.backend            keyring  default
-scrobble.listenbrainz      true     default
-scrobble.lastfm            true     default
-scrobble.servers           true     default
-radio.report_clicks        true     default
-podcasts.refresh_hours     6        default
+audio.sample_rate          auto                                default
+audio.replaygain           off                                 default
+audio.replaygain_preamp    0                                   default
+audio.replaygain_clip      true                                default
+audio.replaygain_fallback  0                                   default
+local.paths                (none)                              default
+local.watch                true                                default
+local.poll_minutes         15                                  default
+search.local               true                                default
+library.articles           The El La Los Las Le Les Os As O A  default
+ui.theme                   gofi                                default
+ui.appearance              auto                                default
+ui.mouse                   true                                default
+ui.cover_art               auto                                default
+ui.first_run               true                                default
+notifications.enabled      true                                default
+desktop.tray               true                                default
+desktop.autostart          false                               default
+ui.q                       close                               default
+ui.resume                  true                                default
+desktop.terminal           (none)                              default
+secrets.backend            keyring                             default
+scrobble.listenbrainz      true                                default
+scrobble.lastfm            true                                default
+scrobble.servers           true                                default
+radio.report_clicks        true                                default
+podcasts.refresh_hours     6                                   default
 ```
 
 `gofi config set` takes one value, or for `local.paths` one argument per folder. Booleans take `true` or `false`. A negative number needs `--` before it, as in `gofi config set audio.replaygain_preamp -- -3`. A change that needs a restart says so:
@@ -163,7 +165,7 @@ An import checks every value first, then applies them all at once, or none when 
 | Section       | Settings                                                                                                                              |
 |---------------|---------------------------------------------------------------------------------------------------------------------------------------|
 | Playback      | `audio.sample_rate`, `audio.replaygain`, `audio.replaygain_preamp`, `audio.replaygain_clip` and `audio.replaygain_fallback`           |
-| Library       | `local.paths`, with **Add folder…**, **Rescan now** and **Remove**, then `local.watch`, `local.poll_minutes` and `search.local`       |
+| Library       | `local.paths`, with **Add folder…**, **Rescan now** and **Remove**, then `local.watch`, `local.poll_minutes`, `search.local` and `library.articles` |
 | Appearance    | [`ui.theme` and `ui.appearance`](/themes/#choosing-a-theme)                                                                           |
 | Sources       | Which sources a search of every source asks, `search.local` among them                                                                |
 | Scrobbling    | [ListenBrainz and Last.fm links](/scrobbling/#from-the-tui), `scrobble.listenbrainz`, `scrobble.lastfm` and `scrobble.servers`        |

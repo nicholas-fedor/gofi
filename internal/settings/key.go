@@ -80,6 +80,9 @@ var (
 	LocalPoll = Key[int]{name: LocalPollKey}
 	// SearchLocal is whether a search of every source includes the music folders.
 	SearchLocal = Key[bool]{name: SearchLocalKey}
+	// LibraryArticles is the leading words names sort without, apart by spaces, as
+	// [catalog.ParseArticles] reads them.
+	LibraryArticles = Key[string]{name: LibraryArticlesKey}
 	// Theme is the theme family, or one theme.
 	Theme = Key[string]{name: ThemeKey}
 	// Appearance is the dark or light variant, or auto to follow the terminal.

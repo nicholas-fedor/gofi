@@ -133,7 +133,7 @@ func TestSortedPage(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := SortedPage(artistDiscography(), tt.query)
+			page, err := SortedPage(artistDiscography(), tt.query, DefaultArticles())
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, refs(page.Items))
 			assert.Equal(t, 5, page.Total)
@@ -191,7 +191,8 @@ func TestSortedPageByDetail(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			page, err := SortedPage(albums(), AlbumQuery{Offset: 0, Limit: 10, Sort: tt.sort, Reversed: tt.reversed})
+			page, err := SortedPage(albums(), AlbumQuery{Offset: 0, Limit: 10, Sort: tt.sort, Reversed: tt.reversed},
+				DefaultArticles())
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, refs(page.Items))
 		})
@@ -216,29 +217,13 @@ func TestSortedPageByKey(t *testing.T) {
 		album("Blue", "", "Joni Mitchell"),
 	}
 
-	byName, err := SortedPage(list, AlbumQuery{Offset: 0, Limit: 10, Sort: SortName})
+	byName, err := SortedPage(list, AlbumQuery{Offset: 0, Limit: 10, Sort: SortName}, DefaultArticles())
 	require.NoError(t, err)
-	assert.Equal(t, []string{"Abbey Road", "Blue", "A Night at the Opera", "The Wall"}, refsOf(byName.Items))
+	assert.Equal(t, []string{"Abbey Road", "Blue", "A Night at the Opera", "The Wall"}, refs(byName.Items))
 
-	byArtist, err := SortedPage(list, AlbumQuery{Offset: 0, Limit: 10, Sort: SortArtist})
+	byArtist, err := SortedPage(list, AlbumQuery{Offset: 0, Limit: 10, Sort: SortArtist}, DefaultArticles())
 	require.NoError(t, err)
-	assert.Equal(t, []string{"Abbey Road", "Blue", "The Wall", "A Night at the Opera"}, refsOf(byArtist.Items))
-}
-
-// refsOf returns the refs of albums, in order.
-//
-// Parameters:
-//   - albums: the albums.
-//
-// Returns:
-//   - []string: the refs.
-func refsOf(albums []Album) []string {
-	refs := make([]string, 0, len(albums))
-	for i := range albums {
-		refs = append(refs, albums[i].Ref)
-	}
-
-	return refs
+	assert.Equal(t, []string{"Abbey Road", "Blue", "The Wall", "A Night at the Opera"}, refs(byArtist.Items))
 }
 
 // TestSortedPageRandom covers a random order of a whole listing. It is one sample of up to the
@@ -250,7 +235,7 @@ func TestSortedPageRandom(t *testing.T) {
 
 	page, err := SortedPage(artistDiscography(), AlbumQuery{
 		Artist: "ar1", Offset: 0, Limit: 3, Sort: SortRandom,
-	})
+	}, DefaultArticles())
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
 	assert.Equal(t, 3, page.Total)
@@ -259,7 +244,7 @@ func TestSortedPageRandom(t *testing.T) {
 
 	whole, err := SortedPage(artistDiscography(), AlbumQuery{
 		Artist: "ar1", Offset: 0, Limit: 50, Sort: SortRandom,
-	})
+	}, DefaultArticles())
 	require.NoError(t, err)
 	assert.ElementsMatch(t, every, refs(whole.Items))
 	assert.Equal(t, 5, whole.Total)
@@ -271,11 +256,12 @@ func TestSortedPageUnknownSort(t *testing.T) {
 
 	page, err := SortedPage(artistDiscography(), AlbumQuery{
 		Artist: "ar1", Offset: 0, Limit: 3, Sort: AlbumSort(99),
-	})
+	}, DefaultArticles())
 	require.ErrorIs(t, err, ErrUnsupportedSort)
 	assert.Empty(t, page.Items)
 
-	_, err = albumCompare(AlbumQuery{Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: SortRandom, Reversed: false})
+	_, err = albumCompare(AlbumQuery{Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: 1, Sort: SortRandom, Reversed: false},
+		DefaultArticles())
 	require.ErrorIs(t, err, ErrUnsupportedSort, "the random order shuffles rather than compares")
 }
 

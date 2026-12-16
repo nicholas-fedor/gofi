@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -21,7 +22,10 @@ import (
 
 // Kind signs in to Subsonic servers, such as Navidrome, for the accounts manager and the source
 // commands.
-type Kind struct{}
+type Kind struct {
+	// Articles returns the articles names sort without, or is nil for the default list.
+	Articles func() catalog.Articles
+}
 
 // The names of a Subsonic server that does not report its software.
 const (
@@ -159,7 +163,16 @@ func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
 	build := func(stored map[string]secrets.Secret) (source.Server, error) {
-		return newServer(acct, stored, client)
+		srv, err := newServer(acct, stored, client)
+		if err != nil {
+			return nil, err
+		}
+
+		if k.Articles != nil {
+			srv.articles = k.Articles
+		}
+
+		return srv, nil
 	}
 
 	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)

@@ -14,14 +14,16 @@ import (
 // served lists a server's albums, artists and tracks from the mirror's copies, and asks the
 // server for what the copies cannot answer.
 type served struct {
-	// copies lists the mirror's copies of the server's listings.
-	copies *Catalog
 	// albums lists the server's albums and the tracks of each.
 	albums source.Browser
 	// artists lists the server's artists, or is nil.
 	artists source.ArtistBrowser
 	// tracks lists the server's tracks, or is nil.
 	tracks source.TrackBrowser
+	// copies lists the mirror's copies of the server's listings.
+	copies *Catalog
+	// articles returns the articles names sort without.
+	articles func() catalog.Articles
 	// narrowed holds the albums of the narrowed listings last asked for in an order the server
 	// does not list in, each sorted here.
 	narrowed catalog.Kept[narrowing, catalog.Album]
@@ -33,6 +35,8 @@ type narrowing struct {
 	artist string
 	// genre is the genre, or "".
 	genre string
+	// articles are the articles the albums were sorted without, apart by spaces.
+	articles string
 	// decade is the first year of the decade, or 0.
 	decade int
 	// sort is the order.
@@ -76,7 +80,7 @@ func (k *Keeper) Serve(conn *source.Connection) source.Connection {
 	wrapped := *conn
 	listed := &served{
 		copies: k.store.Catalog(conn.Key), albums: conn.Browser, artists: conn.Artists, tracks: conn.Tracks,
-		narrowed: catalog.Kept[narrowing, catalog.Album]{},
+		narrowed: catalog.Kept[narrowing, catalog.Album]{}, articles: k.store.articles,
 	}
 
 	wrapped.Browser = listed
@@ -198,8 +202,10 @@ func (s *served) Tracks(ctx context.Context, query catalog.TrackQuery) (catalog.
 //   - error: [ErrNoCopy] while the mirror has no copy of the albums, [catalog.ErrUnsupportedSort]
 //     for an order gofi does not sort by either, or the server's failure.
 func (s *served) sorted(ctx context.Context, query *catalog.AlbumQuery) (catalog.Page[catalog.Album], error) {
+	articles := s.articles()
 	key := narrowing{
-		artist: query.Artist, genre: query.Genre, decade: query.Decade, sort: query.Sort, reversed: query.Reversed,
+		artist: query.Artist, genre: query.Genre, decade: query.Decade, sort: query.Sort,
+		articles: articles.String(), reversed: query.Reversed,
 	}
 	copied := func() (int64, error) { return s.copies.copied(ctx) }
 
@@ -223,7 +229,7 @@ func (s *served) sorted(ctx context.Context, query *catalog.AlbumQuery) (catalog
 
 		whole, err := catalog.SortedPage(played, catalog.AlbumQuery{
 			Artist: "", Genre: "", Decade: 0, Offset: 0, Limit: len(played), Sort: query.Sort, Reversed: query.Reversed,
-		})
+		}, articles)
 
 		return whole.Items, err
 	})

@@ -151,7 +151,7 @@ func (r *Rig) options(cfg *Config) *assembly.Options {
 		},
 		Accounts: nil, Backend: sess,
 		Library: scan.NewIndexer(&scan.IndexerOptions{
-			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil,
+			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil, Articles: nil,
 		}),
 		SignIn: nil, YouTube: assembly.YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil,
 		ReadTheme: nil, Covers: nil, FFmpeg: cfg.FFmpeg, Settings: sess.Settings, Playlists: cfg.Playlists,

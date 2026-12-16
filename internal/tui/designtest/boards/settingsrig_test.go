@@ -49,6 +49,9 @@ const (
 	desktopRow = 5
 	// terminalStop is the Terminal row's place among the Desktop section's lines.
 	terminalStop = 5
+	// articlesMoves is how many rows the cursor moves from the Library board's folder row to the
+	// Sort without row.
+	articlesMoves = 4
 )
 
 // errBoardDiskFull is why the failed save board's save fails.
@@ -245,6 +248,8 @@ func openSection(r *rig.Rig, at settingsSection) {
 //   - the Terminal boards open the Terminal picker, the menu board moving its cursor to kitty and
 //     the custom board typing a command into the custom field.
 //   - the Sample rate board opens its picker and moves the cursor to 96 kHz.
+//   - the Sort without boards open its picker, the custom board choosing Custom words, which edits
+//     the words held in the row's field.
 //   - the link boards open their Link dialog and type the account. The Last.fm boards start the
 //     sign-in, and the board of the wait for approval starts that wait without running it.
 //   - the sign-in again board hears the scrobbler's report of ListenBrainz refusing the sign-in
@@ -264,6 +269,12 @@ func settingsBoardKeys(r *rig.Rig, board string) {
 		r.Press(repeat(keymap.Down, 6)...)
 		r.Press(keymap.Enter)
 		paste(r, "foot --app-id gofi")
+	case "settings-library-120x36-articles-menu":
+		r.Press(repeat(keymap.Down, articlesMoves)...)
+		r.Press(keymap.Enter)
+	case "settings-library-120x36-articles-custom":
+		r.Press(repeat(keymap.Down, articlesMoves)...)
+		r.Press(keymap.Enter, keymap.Down, keymap.Down, keymap.Enter)
 	case "settings-playback-120x36-rate-menu":
 		r.Press(keymap.Up, keymap.Enter)
 		r.Press(repeat(keymap.Down, 4)...)

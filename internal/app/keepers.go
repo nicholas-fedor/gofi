@@ -73,7 +73,7 @@ func newKeepers(
 		scrobble: scrobble.NewLinker(sess.Store, creds, srcs.scrobbling, client),
 		library: scan.NewIndexer(&scan.IndexerOptions{
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: ff, Log: log, Progress: events.ScanProgress,
-			Scanned: events.Scanned,
+			Scanned: events.Scanned, Articles: srcs.articles.Current,
 		}),
 		stations:  stations.NewLibrary(sess.Store),
 		playlists: playlists.NewLibrary(sess.Store, ctrl.Saved, availability.New(sess.Store, os.Stat)),

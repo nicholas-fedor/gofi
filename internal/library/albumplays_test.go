@@ -82,7 +82,7 @@ func TestCountPlays(t *testing.T) {
 		Sorts:      []catalog.AlbumSort{catalog.SortAdded, catalog.SortYear, catalog.SortGenre},
 		Reversible: []catalog.AlbumSort{catalog.SortAdded},
 	}
-	CountPlays(&conn, counted{err: nil, plays: nil})
+	CountPlays(&conn, counted{err: nil, plays: nil}, catalog.DefaultArticles)
 
 	assert.Equal(t, []catalog.AlbumSort{catalog.SortAdded, catalog.SortYear, catalog.SortPlays, catalog.SortGenre},
 		conn.Sorts)
@@ -106,7 +106,7 @@ func TestPlayedAlbums(t *testing.T) {
 	albums := shelfOf(1_200)
 	played := &PlayedAlbums{
 		Browser: albums, Counts: counted{err: nil, plays: map[string]int{"Album 0700": 9, "Album 0003": 4}},
-		Source: "local",
+		Source: "local", Articles: catalog.DefaultArticles,
 	}
 
 	page, err := played.Albums(t.Context(), catalog.AlbumQuery{Limit: 3, Sort: catalog.SortPlays, Genre: "Rock"})
@@ -137,7 +137,9 @@ func TestPlayedAlbums(t *testing.T) {
 func TestPlayedAlbumsFails(t *testing.T) {
 	t.Parallel()
 
-	played := &PlayedAlbums{Browser: shelfOf(3), Counts: counted{err: errCount, plays: nil}, Source: "local"}
+	played := &PlayedAlbums{
+		Browser: shelfOf(3), Counts: counted{err: errCount, plays: nil}, Source: "local", Articles: catalog.DefaultArticles,
+	}
 
 	_, err := played.Albums(t.Context(), catalog.AlbumQuery{Limit: 0, Sort: catalog.SortPlays})
 	require.ErrorIs(t, err, catalog.ErrBadAlbumQuery)

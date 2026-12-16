@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/accounts/manager"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/drivers"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
@@ -68,12 +69,13 @@ func newServer(started *player, takeover ipc.Takeover, quit func()) *ipc.Server 
 // Parameters:
 //   - over: the end-to-end tests' addresses of plex.tv, SoundCloud and Google, or none.
 //   - ff: ffmpeg, or nil when it is not installed.
+//   - articles: returns the articles names sort without.
 //
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.
-func kinds(over *e2eenv.Overrides, ff *ffmpeg.Decoder) map[string]accounts.Kind {
+func kinds(over *e2eenv.Overrides, ff *ffmpeg.Decoder, articles func() catalog.Articles) map[string]accounts.Kind {
 	return drivers.Kinds(&drivers.Config{
 		Find: ytdlp.FindRunner, PlexTV: over.PlexTV, SoundCloud: over.SoundCloud, Listen: "", Google: over.Google,
-		Poll: 0, LoopbackMedia: over.LoopbackMedia, FFmpeg: ff != nil,
+		Poll: 0, LoopbackMedia: over.LoopbackMedia, FFmpeg: ff != nil, Articles: articles,
 	})
 }

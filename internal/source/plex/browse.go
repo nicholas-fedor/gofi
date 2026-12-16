@@ -175,7 +175,7 @@ func (s *server) artistAlbums(
 		return catalog.Page[catalog.Album]{}, err
 	}
 
-	return catalog.SortedPage(catalog.Convert(albums, s.played), query)
+	return catalog.SortedPage(catalog.Convert(albums, s.played), query, s.articles())
 }
 
 // played turns an album into a listed album with its play count, for the orders gofi applies

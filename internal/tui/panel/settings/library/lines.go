@@ -115,8 +115,8 @@ func (s *State) folderStatus(folder string) string {
 // Lines returns the lines of the Library section.
 //
 // The music folders come first, each with how it is kept current, and the cursor's row has a Remove
-// button. Then come the watch, the checks of the folders gofi cannot watch, and whether a search
-// includes the folders.
+// button. Then come the watch, the checks of the folders gofi cannot watch, whether a search
+// includes the folders, and the words names sort without.
 //
 // Parameters:
 //   - title: the section's title.
@@ -168,6 +168,9 @@ func (s *State) Lines(title string) []pane.Line {
 		pane.StepAct(settings.LocalPollKey, pollStep, lo, hi))
 	rows.Group()
 	rows.Toggle(includeCopy, includeHintCopy, settings.SearchLocalKey, values)
+	rows.Group()
+	rows.Add(articlesCopy, articlesHintCopy, s.articlesValue(),
+		pane.MenuAct(settings.LibraryArticlesKey, s.articlesMenu))
 
 	return rows.Lines()
 }

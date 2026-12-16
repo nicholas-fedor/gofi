@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/tv"
@@ -24,6 +25,9 @@ import (
 type Config struct {
 	// Find looks for yt-dlp, as [ytdlp.FindRunner] does, or is nil when nothing signs in.
 	Find func() (*ytdlp.Runner, error)
+	// Articles returns the articles names sort without where gofi sorts a server's albums, or is
+	// nil for the default list.
+	Articles func() catalog.Articles
 	// PlexTV is the address of a server with plex.tv's paths, or "" for plex.tv.
 	PlexTV string
 	// SoundCloud is the base URL of a server with SoundCloud's paths, or "" for SoundCloud.
@@ -55,9 +59,9 @@ func Kinds(cfg *Config) map[string]accounts.Kind {
 	poll := cmp.Or(cfg.Poll, accounts.SignInPoll)
 
 	return map[string]accounts.Kind{
-		accounts.KindSubsonic:   subsonic.Kind{},
+		accounts.KindSubsonic:   subsonic.Kind{Articles: cfg.Articles},
 		accounts.KindJellyfin:   jellyfin.Kind{Poll: poll, FFmpeg: cfg.FFmpeg},
-		accounts.KindPlex:       plex.Kind{TV: cmp.Or(cfg.PlexTV, tv.DefaultTV), Poll: poll},
+		accounts.KindPlex:       plex.Kind{TV: cmp.Or(cfg.PlexTV, tv.DefaultTV), Poll: poll, Articles: cfg.Articles},
 		accounts.KindSoundCloud: soundcloud.Kind{Listen: cmp.Or(cfg.Listen, auth.ListenAddress), Base: cfg.SoundCloud},
 		accounts.KindYouTube: youtube.Kind{
 			Find: cfg.Find,

@@ -46,6 +46,8 @@ type server struct {
 	// covers maps the ID of each listed playlist to the cover art ID the listing gave it when the
 	// two differ. The cover art fetch then finds a playlist's cover by its Ref.
 	covers map[string]string
+	// articles returns the articles names sort without where gofi sorts an artist's albums.
+	articles func() catalog.Articles
 	// key is the source key the server's artists, albums, playlists and tracks carry.
 	key string
 	// user is the user name the source signs in with, or "" for one that signs in with an API
@@ -146,7 +148,8 @@ func newServer(
 
 	return &server{
 		client: sub, extensions: newExtensions(sub), openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{},
-		artists: cache.Kept[[]api.Artist]{}, key: acct.Key(), user: acct.User, mu: sync.Mutex{},
+		artists: cache.Kept[[]api.Artist]{}, key: acct.Key(), user: acct.User, articles: catalog.DefaultArticles,
+		mu: sync.Mutex{},
 	}, nil
 }
 

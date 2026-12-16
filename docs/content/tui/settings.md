@@ -63,6 +63,9 @@ Below it, each music folder has a row, which shows how gofi updates it while Wat
 | Watch for changes | `local.watch`          | **On** or **Off**              |
 | Check every       | `local.poll_minutes`   | Steps of 1 min, from 1 to 1440 |
 | Include in search | `search.local`         | **On** or **Off**              |
+| Sort without      | `library.articles`     | **Default**, **None** or **Custom words…** |
+
+**Sort without** sets the leading words names sort without. With The among them, The Beatles sort under B. **Default** is The, El, La, Los, Las, Le, Les, Os, As, O and A, and **None** sorts every name as it reads. **Custom words…** edits the words in the row's field, apart by spaces. A name with a sort tag sorts by the tag whatever the words. A change sorts every list again at once.
 
 ### Adding and Removing Folders
 

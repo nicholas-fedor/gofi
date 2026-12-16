@@ -28,6 +28,8 @@ const (
 	LocalWatchKey = "local.watch"
 	// LocalPollKey is the minutes between checks of a music folder gofi cannot watch.
 	LocalPollKey = "local.poll_minutes"
+	// LibraryArticlesKey is the leading words names sort without, apart by spaces.
+	LibraryArticlesKey = "library.articles"
 )
 
 // The TUI's settings.

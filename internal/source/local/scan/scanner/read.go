@@ -285,3 +285,69 @@ func indexCodec(codec audio.Codec) string {
 		return local.IndexFFmpeg
 	}
 }
+
+// readFile opens and reads one queued file.
+func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder) (local.Track, error) {
+	file, err := local.OpenRegularIn(dir, queued.rel)
+	if err != nil {
+		return local.Track{}, readError(queued.path, err)
+	}
+
+	info, err := file.Stat()
+	if err != nil {
+		_ = file.Close()
+
+		return local.Track{}, readError(queued.path, err)
+	}
+
+	return readTrack(ctx, file, queued.path, info, ff)
+}
+
+// refreshFile reads what the index lacks of one unchanged queued file. It reads the file's
+// stream header when the index has its tags but lacks its format. It reads the file's loudness
+// and sort tags when the index has its other tags but lacks those.
+//
+// Parameters:
+//   - ctx: checked before the header is read.
+//   - dir: the folder being scanned.
+//   - queued: the file, with what to read of it.
+//
+// Returns:
+//   - Track: the track's path, and its format or its gain data and sort names as queued asks,
+//     with the other fields unset.
+//   - error: the open or read failure, or ctx's error. A header the probe does not recognize
+//     is not an error, so the file is recorded as probed with no format. Tags that do not
+//     parse are not an error either, so the file is recorded with no gain data or sort names.
+func refreshFile(ctx context.Context, dir *os.Root, queued job) (local.Track, error) {
+	file, err := local.OpenRegularIn(dir, queued.rel)
+	if err != nil {
+		return local.Track{}, readError(queued.path, err)
+	}
+
+	defer file.Close()
+
+	var track local.Track
+
+	track.Path = queued.path
+
+	if queued.refresh.header {
+		format, probeErr := probe(ctx, file)
+		if probeErr != nil {
+			return local.Track{}, readError(queued.path, probeErr)
+		}
+
+		track.StreamCodec = format.Codec
+		track.BitDepth = format.BitDepth
+		track.SampleRate = format.SampleRate
+	}
+
+	if queued.refresh.tags {
+		meta, tagErr := tags.Read(file)
+		if tagErr == nil {
+			track.Gain = tags.Gain(meta)
+			track.SortNames = tags.SortNames(meta)
+		}
+	}
+
+	return track, nil
+}

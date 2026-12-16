@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -19,6 +20,8 @@ import (
 // The user approves gofi on plex.tv, which lists it among the account's devices, and gofi never
 // receives a password. Then the user chooses one of the account's servers.
 type Kind struct {
+	// Articles returns the articles names sort without, or is nil for the default list.
+	Articles func() catalog.Articles
 	// TV is plex.tv's address, such as [tv.DefaultTV].
 	TV string
 	// Poll is how long the wait for approval sleeps between checks.
@@ -121,7 +124,16 @@ func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
 ) source.Connection {
 	build := func(stored map[string]secrets.Secret) (source.Server, error) {
-		return newServer(acct, stored, creds, client)
+		srv, err := newServer(acct, stored, creds, client)
+		if err != nil {
+			return nil, err
+		}
+
+		if k.Articles != nil {
+			srv.articles = k.Articles
+		}
+
+		return srv, nil
 	}
 
 	return accounts.Serve(ctx, acct, k.Declaration().Label, playlistSorts(), creds, build)

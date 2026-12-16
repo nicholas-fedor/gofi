@@ -91,7 +91,7 @@ func TestServers(t *testing.T) {
 	open := func(context.Context) (secrets.Store, error) { return creds, nil }
 	log := zerolog.Nop()
 
-	manager.NewConnector(kinds(new(e2eenv.Read()), nil)).Start(ctx, db, open, registry, client, &log)
+	manager.NewConnector(kinds(new(e2eenv.Read()), nil, nil)).Start(ctx, db, open, registry, client, &log)
 
 	conns := registry.All()
 	require.Len(t, conns, 3)

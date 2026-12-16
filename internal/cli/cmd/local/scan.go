@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/sortkeys"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
@@ -48,8 +49,14 @@ func sessionIndexer(ctx context.Context, sess *session.Session) *scan.Indexer {
 		ff = nil
 	}
 
+	articles := sortkeys.New(sess.Settings, nil)
+
+	//nolint:errcheck // A failed read keeps the default articles, and the running gofi keys the names again.
+	_ = articles.Load(ctx)
+
 	return scan.NewIndexer(&scan.IndexerOptions{
 		DB: sess.Store, Settings: sess.Settings, FFmpeg: ff, Log: nil, Progress: nil, Scanned: nil,
+		Articles: articles.Current,
 	})
 }
 

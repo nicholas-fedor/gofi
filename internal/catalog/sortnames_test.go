@@ -63,3 +63,14 @@ func TestDefaultArticles(t *testing.T) {
 
 	assert.Equal(t, Articles{"The", "El", "La", "Los", "Las", "Le", "Les", "Os", "As", "O", "A"}, DefaultArticles())
 }
+
+// TestParseArticles covers reading articles from the setting's text and writing them back. Any
+// run of spaces parts them, and empty text holds none.
+func TestParseArticles(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, Articles{"The", "A", "An"}, ParseArticles("  The A\tAn "))
+	assert.Empty(t, ParseArticles(""))
+	assert.Equal(t, "The El La Los Las Le Les Os As O A", DefaultArticles().String())
+	assert.Equal(t, DefaultArticles(), ParseArticles(DefaultArticles().String()))
+}
