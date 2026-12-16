@@ -603,7 +603,7 @@ func welcomeHeader(r *rig.Rig) []string {
 	return strings.Fields(crumbs)
 }
 
-// tabs presses tab n times, which moves the focus of the dialog on top n controls on.
+// tabs presses the tab key several times, which moves the focus of the dialog on top as many controls on.
 //
 // Parameters:
 //   - r: the rig.

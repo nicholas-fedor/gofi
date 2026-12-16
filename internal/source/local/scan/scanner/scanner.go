@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Scanner indexes music folders into the store.
+// Scanner records the files of the music folders in the store.
 type Scanner struct {
 	db *store.Store
 	// ffmpeg reads the formats only it decodes, or nil to skip those files.

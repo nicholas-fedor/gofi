@@ -54,7 +54,7 @@ type ThemeFiles struct {
 	mu sync.Mutex
 }
 
-// BoardThemeFile is the file the Import theme board names.
+// BoardThemeFile is the file named on the Import theme board.
 const BoardThemeFile = "~/.config/ghostty/themes/rose-pine-moon"
 
 // The contrast ratios the Import theme board's adjustments name, before and after.

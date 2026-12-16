@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Mouse buttons as the SGR mouse encoding numbers them.
+// Mouse buttons, numbered as the SGR encoding of mouse events numbers them.
 const (
 	// sgrLeft is the left button.
 	sgrLeft = 0

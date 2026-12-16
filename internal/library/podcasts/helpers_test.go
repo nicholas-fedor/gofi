@@ -76,7 +76,7 @@ const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
 </channel>
 </rss>`
 
-// newFeedServer starts a fake podcast host serving body, whose %[1]s verbs become its own
+// newFeedServer starts a fake podcast host that serves the body it is given, whose %[1]s verbs become its own
 // address. The test closes it.
 //
 // Parameters:

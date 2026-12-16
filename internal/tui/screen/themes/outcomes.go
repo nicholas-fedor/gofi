@@ -26,7 +26,7 @@ const (
 	toastSaveFailedTitle = "Could not save theme"
 )
 
-// Theme export toast copy. No board shows it, so it follows the toasts the boards show. An info
+// The copy of the toasts after a theme export. No board shows it, so it follows the toasts the boards show. An info
 // toast gives the theme's name and the file's path, and a failure points at the log.
 const (
 	// toastExportedTitle comes before the name of a theme written to a file, as in Exported

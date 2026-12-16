@@ -62,7 +62,7 @@ type heldTrack struct {
 // The local files tell the Queue view which tracks play.
 var _ source.AvailabilityChecker = heldTrack{}
 
-// Queue view test copy.
+// The copy of the Queue view that the tests check.
 const (
 	// favoredTitle is the title of the toast for a favorite marked.
 	favoredTitle = "Added to favorites"

@@ -33,7 +33,7 @@ type PlayFlags struct {
 	Episode string
 }
 
-// defaultLimit is how many episodes podcast episodes lists by default.
+// defaultLimit is how many episodes the command that lists a podcast's episodes shows by default.
 const defaultLimit = 20
 
 // Bind attaches the podcast add flags to the provided flag set.

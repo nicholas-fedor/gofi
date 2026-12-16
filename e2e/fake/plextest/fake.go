@@ -26,7 +26,7 @@ type Fake struct {
 	library *library
 	// gone holds the part keys of the files Move moved away, which answer 404.
 	gone map[string]bool
-	// accountToken is the account token plex.tv hands out and accepts.
+	// accountToken is the token that plex.tv hands out for an account and accepts.
 	accountToken string
 	// serverToken is the token the server accepts now.
 	serverToken string

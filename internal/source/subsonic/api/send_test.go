@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/e2e/fake/subsonictest"
 )
 
-// TestResponseErrors covers the server error codes gofi tells apart and a body that is not
+// TestResponseErrors covers the error codes of the server that gofi tells apart and a body that is not
 // Subsonic JSON. It also covers a failed status without an error and an HTTP failure. A dead
 // server's error leaves the credentials out.
 func TestResponseErrors(t *testing.T) {

@@ -46,8 +46,8 @@ const (
 // The system's resolver finds the servers.
 var _ Resolver = (*net.Resolver)(nil)
 
-// discover finds radio-browser's servers through DNS. The SRV record
-// _api._tcp.radio-browser.info names them at once, as the directory's preferred example does.
+// discover finds radio-browser's servers through DNS. The SRV record of
+// _api._tcp.radio-browser.info gives them at once, as the directory's preferred example does.
 // When it names none, the addresses of all.api.radio-browser.info are looked up again for their
 // names, as the directory's documentation describes. Only names inside radio-browser.info count,
 // so a reverse lookup cannot send gofi elsewhere.

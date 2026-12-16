@@ -155,7 +155,7 @@ func darkTheme(t *testing.T, name string) *theme.Theme {
 	return th
 }
 
-// backgroundOf returns the background color an SGR escape sequence sets, as its parameters.
+// backgroundOf returns the background color set by an SGR escape sequence, as its parameters.
 //
 // Parameters:
 //   - t: the test.

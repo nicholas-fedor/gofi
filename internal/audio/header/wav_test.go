@@ -34,7 +34,7 @@ func fmtBody(tag uint16, rate uint32, bits uint16) []byte {
 	return binary.LittleEndian.AppendUint16(body, bits)
 }
 
-// extensibleBody returns a 40-byte WAVE_FORMAT_EXTENSIBLE fmt chunk body.
+// extensibleBody returns the body of a 40-byte fmt chunk in the WAVE_FORMAT_EXTENSIBLE form.
 func extensibleBody(sub uint16, rate uint32, bits, valid uint16) []byte {
 	body := fmtBody(formatExtensible, rate, bits)
 	body = binary.LittleEndian.AppendUint16(body, 22)

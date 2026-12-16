@@ -29,8 +29,8 @@ func TestSortName(t *testing.T) {
 	assert.Equal(t, "AlbumSort(99)", SortName(catalog.AlbumSort(99)))
 }
 
-// TestPlaylistSortName covers the name of each playlist order as the Playlists sort menu boards
-// list them. The count's entry takes the count column's title, and an order the boards leave out
+// TestPlaylistSortName covers the name of each playlist order as the boards show it in the sort
+// menu of the Playlists view. The count's entry takes the count column's title, and an order the boards leave out
 // shows by its own name.
 func TestPlaylistSortName(t *testing.T) {
 	t.Parallel()

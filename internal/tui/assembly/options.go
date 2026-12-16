@@ -50,7 +50,7 @@ type FolderScanner interface {
 
 // ThemeStorer stores the user's theme files in the themes directory, as [keeper.Keeper] does.
 //
-// It keeps the themes the Import theme dialog imports and the themes the theme editor saves, and
+// It keeps the themes imported through the Import theme dialog and the themes the theme editor saves, and
 // writes the themes the Settings view exports. The TUI reads the files again for a ui.theme it does
 // not know. Its calls run outside the update loop.
 type ThemeStorer interface {
@@ -115,9 +115,9 @@ type Options struct {
 	YouTube YouTubeTools
 	// Secrets opens the secrets store before a flow that keeps credentials opens.
 	Secrets keyringdialog.Keeper
-	// ThemeFiles keeps the themes the Import theme dialog imports and the theme editor saves.
+	// ThemeFiles keeps the themes imported through the Import theme dialog and the theme editor's saves.
 	ThemeFiles ThemeStorer
-	// ReadTheme reads the theme files the Import theme dialog names, as [importer.ReadTheme]
+	// ReadTheme reads the theme files picked in the Import theme dialog, as [importer.ReadTheme]
 	// does. Without it, or without ThemeFiles, the dialog does not open.
 	ReadTheme func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Covers loads the album covers the art tiles draw.

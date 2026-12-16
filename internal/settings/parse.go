@@ -207,7 +207,7 @@ func (s *Settings) SampleRate(ctx context.Context) (int, error) {
 	return ParseSampleRate(value.Text)
 }
 
-// ParseSampleRate reads the text of the output sample rate setting, for a caller that holds its
+// ParseSampleRate reads the text of the setting for the output's sample rate, for a caller that holds its
 // value rather than the settings.
 //
 // Parameters:

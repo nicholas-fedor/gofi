@@ -20,8 +20,8 @@ import (
 // liveTarget is the target duration of the tests' live playlists, in seconds.
 const liveTarget = 6
 
-// growing is a live playlist page that lists three segments and gains one on each load. Load N
-// lists segments N to N+2.
+// growing is a live playlist page that lists three segments and gains one on each load. On its Nth
+// load it lists segments N to N+2.
 func growing(hit int, _ *http.Request) (int, []byte) {
 	return http.StatusOK, []byte(livePlaylist(hit, 3, liveTarget))
 }

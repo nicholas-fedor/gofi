@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestFitAndWidth covers Fit truncating with an ellipsis and Width counting display columns.
+// TestFitAndWidth covers Fit truncating with an ellipsis and Width counting the columns of the display.
 // It also covers the canvas dimensions, with negative sizes clamped to zero.
 func TestFitAndWidth(t *testing.T) {
 	t.Parallel()

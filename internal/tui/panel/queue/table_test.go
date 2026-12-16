@@ -75,7 +75,7 @@ func TestColumnsOf(t *testing.T) {
 	}
 }
 
-// TestRowStyles covers the styles of the rows, as the list rows component board shows them:
+// TestRowStyles covers the styles of the rows, as the board of the list rows component shows them:
 //   - played, playing and up next rows, and the cursor row.
 //   - the favorite's mark in the accent away from the cursor, and in the selection colors on it.
 //   - the rows an unavailable entry dims.

@@ -48,7 +48,7 @@ type Deps struct {
 	Scrobble link.Linker
 	// Accounts serves the add, sign-in and Edit dialogs.
 	Accounts call.Accounts
-	// ThemeFiles keeps the themes the Import theme dialog imports and the theme editor saves, or
+	// ThemeFiles keeps the themes imported through the Import theme dialog and the theme editor's saves, or
 	// is nil.
 	ThemeFiles interface {
 		themeeditordialog.Keeper
@@ -68,7 +68,7 @@ type Deps struct {
 	Listed func(key string) bool
 	// Themes returns the themes the TUI paints with, as they are when a dialog asks.
 	Themes func() []*theme.Theme
-	// ReadTheme reads the theme files the Import theme dialog names, or is nil.
+	// ReadTheme reads the theme files picked in the Import theme dialog, or is nil.
 	ReadTheme func(ctx context.Context, path string, taken []*theme.Theme) (*importer.Imported, error)
 	// Repaint repaints the screen, which paints in the theme editor's draft while it is open.
 	Repaint func()

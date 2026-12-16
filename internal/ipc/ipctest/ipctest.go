@@ -88,7 +88,7 @@ func ServeScan(t *testing.T, dataDir string, scanner scan.LibraryScanner) *sessi
 
 // ServePodcasts plays the running gofi of a data directory as [Serve] does, with the podcast
 // methods too. They keep the podcasts of the session's own database, whose feeds client fetches.
-// Podcast play drives ctrl.
+// Playing an episode calls the controller that the test passes in.
 //
 // Parameters:
 //   - t: the test.

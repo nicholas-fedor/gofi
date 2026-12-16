@@ -65,7 +65,7 @@ func play(ctx context.Context, player Player, args []string) error {
 //
 // Returns:
 //   - []string: the absolute paths, in argument order.
-//   - error: the home or working directory lookup failure.
+//   - error: the failure to look up the home or working directory.
 func absolutePaths(args []string) ([]string, error) {
 	paths := make([]string, 0, len(args))
 
@@ -88,7 +88,7 @@ func absolutePaths(args []string) ([]string, error) {
 //
 // Returns:
 //   - string: the absolute path.
-//   - error: the home or working directory lookup failure.
+//   - error: the failure to look up the home or working directory.
 func absolute(arg string) (string, error) {
 	if arg == "~" || strings.HasPrefix(arg, "~"+string(filepath.Separator)) {
 		home, err := os.UserHomeDir()

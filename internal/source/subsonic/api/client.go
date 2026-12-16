@@ -60,7 +60,7 @@ type searchResult struct {
 
 // Protocol constants.
 const (
-	// apiVersion is the Subsonic API version gofi speaks.
+	// apiVersion is the version of the Subsonic API that gofi speaks.
 	apiVersion = "1.16.1"
 	// statusOK marks a successful response.
 	statusOK = "ok"

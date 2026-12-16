@@ -72,7 +72,7 @@ type pacer struct {
 }
 
 // The fake station streams silent MPEG-1 Layer III frames at 128 kbps and 44.1 kHz in mono,
-// with the metadata interval Icecast servers use.
+// with the interval between metadata blocks that Icecast servers use.
 const (
 	// stationKbps is the frames' bitrate.
 	stationKbps = 128

@@ -236,7 +236,7 @@ func linkTarget(parsed *url.URL) (Target, bool) {
 	return found, true
 }
 
-// pageTarget reads the video or album a youtube.com page path names.
+// pageTarget reads the video or album that the path of a youtube.com page points to.
 //
 // Parameters:
 //   - path: the page path, such as /watch or /shorts/dQw4w9WgXcQ.

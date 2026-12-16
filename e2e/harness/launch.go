@@ -20,7 +20,7 @@ type Options struct {
 	Setup func(ctx context.Context, sb *Sandbox) error
 	// Binary is the gofi binary from [Build].
 	Binary string
-	// Passphrase answers the secrets passphrase prompt gofi shows at start. gofi shows it when a
+	// Passphrase answers the prompt for the secrets passphrase, which gofi shows at start. gofi shows it when a
 	// music server was added or a scrobbling service linked with the file backend. Empty means
 	// gofi asks nothing.
 	Passphrase string

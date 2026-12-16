@@ -212,7 +212,7 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 		args, input, protocols = append(args, "-nostdin"), s.path, fileProtocols
 	}
 
-	// Only the formats gofi hands ffmpeg may be read. The rest of its demuxers, such as the one
+	// Only the formats that gofi hands to ffmpeg may be read. The rest of its demuxers, such as the one
 	// for HLS, never read a file that claims to be in their format.
 	args = append(args, "-protocol_whitelist", protocols, "-format_whitelist", formatWhitelist)
 

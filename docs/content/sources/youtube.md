@@ -219,7 +219,7 @@ You do this once, at the [Google Cloud console](https://console.cloud.google.com
 3. **Set up the consent screen.** Open **Google Auth Platform**, then **Branding**, and choose **Get started** if it asks. Give the app a name and your email as the support email, choose **External** under **Audience**, give your email for contact, agree to the user data policy, and choose **Create**.
 4. **Add yourself as a test user.** In **Audience**, under **Test users**, choose **Add users** and add your Google account.
 5. **Add the scope.** In **Data Access**, choose **Add or Remove Scopes**, pick `.../auth/youtube.readonly`, and save. It is the only scope gofi asks for: a read-only view of your YouTube account, with no email or profile.
-6. **Create the client.** In **Clients**, choose **Create client**, pick the **TVs and Limited Input devices** application type, name it, and choose **Create**. Keep the client ID and the client secret it shows. A client of the Desktop app type does not work, because Google refuses it in the device flow, which is how gofi signs in.
+6. **Create the client.** In **Clients**, choose **Create client**, pick **TVs and Limited Input devices** as the application type, name it, and choose **Create**. Keep the client ID and the client secret it shows. A client of the Desktop app type does not work, because Google refuses it in the device flow, which is how gofi signs in.
 
 ### Signing In
 

@@ -51,7 +51,7 @@ func TestCredentials(t *testing.T) {
 	require.NoError(t, deleteCredentials(ctx, nil, acct.ID, nil), "no fields reach no store")
 }
 
-// TestNewDeviceID covers device IDs naming gofi and differing each time.
+// TestNewDeviceID covers the IDs that name gofi's device, which differ each time.
 func TestNewDeviceID(t *testing.T) {
 	t.Parallel()
 

@@ -22,7 +22,7 @@ const (
 
 // Modes.
 const (
-	// Auto picks kitty graphics or sixel where the terminal has them, and blocks elsewhere.
+	// Auto picks the kitty graphics protocol or sixel where the terminal has them, and blocks elsewhere.
 	Auto Mode = iota + 1
 	// forceKitty draws with kitty graphics whatever the terminal answers.
 	forceKitty

@@ -18,7 +18,7 @@ const (
 	// MaxSocketPath is the longest socket path every OS gofi runs on can bind. macOS allows 104
 	// bytes in sun_path, including the NUL that ends the path.
 	MaxSocketPath = 103
-	// socketIDBytes is how many bytes of the data directory hash name its socket.
+	// socketIDBytes is how many bytes of the hash of the data directory name its socket.
 	socketIDBytes = 8
 	// othersMode holds the permission bits of the group and of other users.
 	othersMode = 0o077

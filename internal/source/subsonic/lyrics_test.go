@@ -80,8 +80,8 @@ func TestServerLyricsPlain(t *testing.T) {
 	assert.Zero(t, count.calls("/rest/getLyricsBySongId"))
 }
 
-// TestServerLyricsFailures covers the calls behind a song's lyrics failing. A failed extension
-// listing records nothing, and the next fetch lists the extensions again. The failure of a
+// TestServerLyricsFailures covers the calls behind a song's lyrics failing. A failed listing of the
+// extensions records nothing, and the next fetch lists the extensions again. The failure of a
 // getLyrics call is returned.
 func TestServerLyricsFailures(t *testing.T) {
 	t.Parallel()

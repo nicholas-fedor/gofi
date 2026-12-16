@@ -77,7 +77,7 @@ const (
 	maxOPML = 8 << 20
 	// maxDepth is the deepest folder whose feeds are read.
 	maxDepth = 8
-	// opmlVersion is the OPML version gofi writes.
+	// opmlVersion is the version of OPML that gofi writes.
 	opmlVersion = "2.0"
 	// opmlTitle titles the lists gofi writes.
 	opmlTitle = "gofi podcasts"

@@ -200,7 +200,7 @@ func checkListing(details *Details) error {
 	}
 }
 
-// checkLinks checks the web addresses radio-browser.info lists of a station: its homepage and its
+// checkLinks checks the web addresses that radio-browser.info lists for a station: its homepage and its
 // logo.
 //
 // Parameters:

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package artwork draws album covers in the TUI's art tiles. It loads the covers a frame shows
+// Package artwork draws the covers of albums in the TUI's art tiles. It loads the covers a frame shows
 // outside the update loop and keeps the tiles drawn most recently. It draws each tile the way the
 // terminal draws pictures:
 //   - as kitty graphics images, whose IDs it hands out and takes back.

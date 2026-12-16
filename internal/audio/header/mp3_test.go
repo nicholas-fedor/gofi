@@ -119,7 +119,7 @@ func TestMP3Samples(t *testing.T) {
 	protected := frameHeader(mpeg1, layer3, 9, 0)
 	protected[1] &^= 1
 
-	// first returns a 417-byte first frame of header head holding tag at offset at.
+	// first returns a 417-byte first frame that starts with a header and has a tag at an offset.
 	first := func(head []byte, at int, tag ...byte) []byte {
 		frame := frames(head, 417, 1)
 		copy(frame[at:], tag)

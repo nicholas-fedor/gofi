@@ -77,7 +77,7 @@ type Config struct {
 	// Its YouTube fake, when it has one, also checks yt-dlp and finds the browsers for the YouTube
 	// dialogs. Options can still change it.
 	SignIn *accountstest.Accounts
-	// Themes keeps and reads the themes the Import theme dialog imports and the theme editor
+	// Themes keeps and reads the themes imported through the Import theme dialog and the theme editor
 	// saves, or is nil for a TUI whose Import theme dialog does not open.
 	//
 	// Options can still change it.

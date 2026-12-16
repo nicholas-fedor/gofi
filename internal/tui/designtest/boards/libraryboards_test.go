@@ -69,8 +69,8 @@ func libraryBoards(board string) (boardBuild, bool) {
 	}
 }
 
-// tracksSelectionBoard builds the Tracks board with Glory Box to Reckoner picked: t picks Glory
-// Box, and shift and down pick the range down to Reckoner, where the cursor ends.
+// tracksSelectionBoard builds the Tracks board with Glory Box to Reckoner picked. The t key marks
+// the first of them, and shift and down pick the range down to Reckoner, where the cursor ends.
 //
 // Parameters:
 //   - t: the test of the bubble.
