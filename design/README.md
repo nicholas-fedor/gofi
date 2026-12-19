@@ -8,6 +8,8 @@ To change the design, change Penpot first, log it on the **99 Changelog** page, 
 
 One terminal cell is 12×24 px (JetBrains Mono 20 px, 0.6 em advance, 24 px line height). Every board is a whole number of cells, so a board of `W×H` px is a terminal of `W/12 × H/24` cells. Box-drawing and block glyphs are drawn as vectors in Penpot. In the terminal they are plain Unicode characters. Cover art fills the same cells at the terminal's own pixel resolution, with kitty graphics in kitty and Ghostty and with sixel in Konsole, WezTerm and VS Code. Other terminals draw it as half-block `▀` pixels (two pixels per cell), as the boards show it.
 
+A text input in focus shows the terminal's own cursor at its caret, a blinking bar in `accent` (in the terminal's own cursor colour under the Terminal theme). The boards draw it as a thin `cursor / accent` bar on the cell where typing goes, and the text frames read that cell as what lies under the cursor.
+
 Only solid colours from tokens are used. The design uses no opacity, gradient or shadow, and no emoji or Nerd Font glyphs (see `pages/00-foundations/glyph-inventory.png`).
 
 ## Layout Rules
