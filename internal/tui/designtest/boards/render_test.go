@@ -177,7 +177,7 @@ func stateFor(file string) playback.State {
 		return designtest.QueueState()
 	case board == "now-playing-120x36", board == "help-overlay-120x36-now-playing":
 		return designtest.NowPlayingState()
-	case board == "notifications-errors-120x36":
+	case board == "notifications-errors-120x36", board == "notifications-sliding-120x36":
 		st := designtest.HistoryState()
 		st.Status = playback.StatusPaused
 

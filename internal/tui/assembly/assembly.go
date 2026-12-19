@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/marks"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/specs"
@@ -44,6 +45,8 @@ type Parts struct {
 	run ask.Run
 	// state is the latest playback snapshot.
 	state *playback.State
+	// motion is the clock of the animations.
+	motion *motion.Motion
 	// toasts is the stack of notifications.
 	toasts *toast.Stack
 	// reports holds the scrobbler's latest report.
@@ -82,9 +85,11 @@ type Parts struct {
 //   - *Parts: the parts, with the root model and every owner it holds.
 func Assemble(ctx context.Context, ctrl Controls, opts *Options, first *Start) *Parts {
 	own, reports, follower := *opts, scrobble.NewReports(), sourcelist.NewFollower(first.Listed)
+	clock := motion.New(time.Now, first.UI.Motion)
 	parts := &Parts{
 		Options: &own, folder: format.HomePath(dirs.Music()), run: ask.Under(ctx), state: new(playback.State),
-		toasts: new(toast.Stack), reports: &reports, follower: follower, active: active.NewSources(ctx, follower),
+		motion: clock, toasts: toast.New(clock), reports: &reports, follower: follower,
+		active: active.NewSources(ctx, follower),
 		themes: nil, dialogs: nil, panel: nil, Screen: nil, views: tablist.Views{},
 	}
 
@@ -199,6 +204,7 @@ func (p *Parts) newScreen(ctx context.Context, ctrl Controls, first *Start) *scr
 		Log: &opts.Log, Run: p.run, State: p.state, Toasts: p.toasts, Reports: p.reports, Follower: p.follower,
 		Kinds: opts.SignIn, Sources: p.active, Panel: p.panel, Dialogs: p.dialogs, Themes: p.themes, Ctrl: ctrl,
 		Covers: opts.Covers, CoverArt: first.UI.CoverArt, Stop: opts.Stop, Quits: first.Quits, Mouse: first.UI.Mouse,
+		Motion: p.motion,
 	})
 }
 

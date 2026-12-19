@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
@@ -46,6 +47,8 @@ type Model struct {
 	state *playback.State
 	// toasts is the stack of notifications drawn over the main panel.
 	toasts *toast.Stack
+	// motion is the clock of the animations.
+	motion *motion.Motion
 	// reports holds the scrobbler's latest report and the services whose queued plays a toast
 	// reported.
 	reports *scrobble.Reports
@@ -114,6 +117,8 @@ type Deps struct {
 	State *playback.State
 	// Toasts is the stack of notifications.
 	Toasts *toast.Stack
+	// Motion is the clock of the animations.
+	Motion *motion.Motion
 	// Reports holds the scrobbler's latest report.
 	Reports *scrobble.Reports
 	// Follower holds the sources and what the TUI learns of each.
@@ -172,8 +177,8 @@ const (
 func New(ctx context.Context, deps *Deps) *Model {
 	call := ask.Calling(deps.Run)
 	model := &Model{
-		log: deps.Log, run: deps.Run, state: deps.State, toasts: deps.Toasts, reports: deps.Reports,
-		follower: deps.Follower, kinds: deps.Kinds, sources: deps.Sources, panel: deps.Panel,
+		log: deps.Log, run: deps.Run, state: deps.State, toasts: deps.Toasts, motion: deps.Motion,
+		reports: deps.Reports, follower: deps.Follower, kinds: deps.Kinds, sources: deps.Sources, panel: deps.Panel,
 		keys: transport.NewKeys(deps.Ctrl, call), upNext: nil, dialogs: deps.Dialogs, themes: deps.Themes,
 		art: artwork.New(ctx, deps.Covers, deps.CoverArt, deps.Log), quit: terminal.NewQuit(deps.Stop, deps.Quits),
 		mouse: nil, regions: nil,
@@ -260,11 +265,12 @@ func (m *Model) Init() tea.Cmd {
 	return tea.Batch(warnings, m.mouse.Probe())
 }
 
-// Reattach makes the model ready for another terminal. The covers and the sixel pictures forget the
-// terminal before. The mouse forgets its zones, its clicks and its drag. No key has been pressed
-// yet, and what q does stays as the settings last said.
+// Reattach makes the model ready for another terminal. The covers, the sixel pictures and the clock
+// of the animations forget the terminal before. The mouse forgets its zones, its clicks and its
+// drag. No key has been pressed yet, and what q does stays as the settings last said.
 func (m *Model) Reattach() {
 	m.art.Reattach()
+	m.motion.Reset()
 	m.mouse.Reset()
 	m.quit.Reset()
 }
@@ -331,8 +337,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // nothing: the update loop keeps the frame's zones.
 //
 // Returns:
-//   - tea.View: the frame in the alternate screen, with the window title, and with the mouse
-//     in cell motion mode while ui.mouse is on.
+//   - tea.View: the frame in the alternate screen, with the window title, the reports of the
+//     terminal's focus, and the mouse in cell motion mode while ui.mouse is on.
 func (m *Model) View() tea.View {
 	drawn := m.drawn
 	if drawn == nil {
@@ -342,6 +348,7 @@ func (m *Model) View() tea.View {
 	out := tea.NewView(drawn.Render())
 
 	out.AltScreen = true
+	out.ReportFocus = true
 	out.WindowTitle = appName
 
 	if m.mouse.On() {

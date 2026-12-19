@@ -13,16 +13,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// forwardSettings hands the program a [SettingsMsg], an [ask.LocalSearchMsg], an [artwork.ModeMsg] and a
-// [QuitsMsg] after each change of the settings. It stops once ctx ends, or once changes closes as
-// its own context ends. Changes made while the program is busy are forwarded as one. Each message
-// gives the settings as they are when it is sent, which is always their latest state. A failed
-// read is logged and sends nothing, while the other reads still send their messages. The next
-// change reads again. The TUI writes no settings in answer: it follows them, as it follows the
-// playback state.
+// forwardSettings hands the program a [SettingsMsg], an [ask.LocalSearchMsg], an
+// [artwork.ModeMsg], a [motion.SettingMsg] and a [QuitsMsg] after each change of the settings. It
+// stops once ctx ends, or once changes closes as its own context ends. Changes made while the
+// program is busy are forwarded as one. Each message gives the settings as they are when it is
+// sent, which is always their latest state. A failed read is logged and sends nothing, while the
+// other reads still send their messages. The next change reads again. The TUI writes no settings
+// in answer: it follows them, as it follows the playback state.
 //
 // Parameters:
 //   - ctx: bounds the forwarding and the reads.
@@ -43,33 +44,52 @@ func forwardSettings(
 			}
 		}
 
-		pick, err := readPick(ctx, cfg)
-		if err != nil {
-			log.Warn().Err(err).Msg("could not read the theme settings")
-		} else {
-			send(SettingsMsg{Pick: pick})
-		}
+		sendSettings(ctx, cfg, send, log)
+	}
+}
 
-		on, err := settings.LocalSearch(ctx, cfg)
-		if err != nil {
-			log.Warn().Err(err).Msg("could not read whether search asks the music folders")
-		} else {
-			send(ask.LocalSearchMsg{On: on})
-		}
+// sendSettings reads the settings the TUI follows and hands the program a message for each. A
+// failed read is logged and sends nothing.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - cfg: the settings.
+//   - send: hands a message to the program.
+//   - log: receives the failed reads.
+func sendSettings(ctx context.Context, cfg settings.Reader, send func(tea.Msg), log *zerolog.Logger) {
+	pick, err := readPick(ctx, cfg)
+	if err != nil {
+		log.Warn().Err(err).Msg("could not read the theme settings")
+	} else {
+		send(SettingsMsg{Pick: pick})
+	}
 
-		mode, err := settings.Get(ctx, cfg, settings.CoverArt)
-		if err != nil {
-			log.Warn().Err(err).Msg("could not read how covers draw")
-		} else {
-			send(artwork.ModeMsg{Mode: mode})
-		}
+	on, err := settings.LocalSearch(ctx, cfg)
+	if err != nil {
+		log.Warn().Err(err).Msg("could not read whether search asks the music folders")
+	} else {
+		send(ask.LocalSearchMsg{On: on})
+	}
 
-		quits, err := settings.QuitsServe(ctx, cfg)
-		if err != nil {
-			log.Warn().Err(err).Msg("could not read what q does")
-		} else {
-			send(QuitsMsg{Quits: quits})
-		}
+	mode, err := settings.Get(ctx, cfg, settings.CoverArt)
+	if err != nil {
+		log.Warn().Err(err).Msg("could not read how covers draw")
+	} else {
+		send(artwork.ModeMsg{Mode: mode})
+	}
+
+	animates, err := settings.Get(ctx, cfg, settings.Motion)
+	if err != nil {
+		log.Warn().Err(err).Msg("could not read whether the TUI animates")
+	} else {
+		send(motion.SettingMsg{On: animates})
+	}
+
+	quits, err := settings.QuitsServe(ctx, cfg)
+	if err != nil {
+		log.Warn().Err(err).Msg("could not read what q does")
+	} else {
+		send(QuitsMsg{Quits: quits})
 	}
 }
 

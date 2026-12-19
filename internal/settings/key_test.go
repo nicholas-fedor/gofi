@@ -96,6 +96,7 @@ func TestKeysMatchDefs(t *testing.T) {
 		Notifications.Name():      func(ctx context.Context) error { return getErr(ctx, s, Notifications) },
 		Tray.Name():               func(ctx context.Context) error { return getErr(ctx, s, Tray) },
 		ReportClicks.Name():       func(ctx context.Context) error { return getErr(ctx, s, ReportClicks) },
+		Motion.Name():             func(ctx context.Context) error { return getErr(ctx, s, Motion) },
 	}
 
 	for name, get := range reads {

@@ -91,6 +91,8 @@ var (
 	mouse = Key[bool]{name: MouseKey}
 	// CoverArt is how covers draw.
 	CoverArt = Key[string]{name: CoverArtKey}
+	// Motion is whether the TUI animates, such as toasts sliding in.
+	Motion = Key[bool]{name: MotionKey}
 	// FirstRun is whether the first run shows while gofi has no music folders and no servers.
 	FirstRun = Key[bool]{name: FirstRunKey}
 	// qAction is what q does in the TUI: close it and keep gofi playing, or quit gofi.

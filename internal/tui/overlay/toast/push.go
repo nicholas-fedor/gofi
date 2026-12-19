@@ -27,10 +27,13 @@ const (
 	// warningTimeout is how long a warning toast shows. It is twice an info toast's time, since
 	// the user has to act on a warning.
 	warningTimeout = 8 * time.Second
+	// slideSpan is how long a toast takes to slide in, and to slide out.
+	slideSpan = 200 * time.Millisecond
 )
 
-// Push shows a toast at the bottom of the stack. A toast with the same kind and title replaces
-// the one shown with its new body and a new timeout, which makes a repeated failure show once.
+// Push slides a toast in at the bottom of the stack. A toast with the same kind and title
+// replaces the one shown with its new body and a new timeout, which makes a repeated failure show
+// once. It shows at once where the one it replaces was fully in.
 // When the stack of 3 is full, the oldest timed toast leaves. An error without a timer is shown
 // until the user dismisses it or a push replaces it. Only a stack of such errors drops its oldest
 // error.
@@ -41,21 +44,45 @@ const (
 //   - body: the line inside the box.
 //
 // Returns:
-//   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil for an
-//     error toast, which has no timeout.
+//   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, with the frames of
+//     its slide. An error toast has no timeout.
 func (s *Stack) Push(kind ask.Kind, title, body string) tea.Cmd {
 	return s.show(kind, title, body, timeoutOf(kind))
 }
 
-// Tick removes the timed toasts whose time is up. A toast that was pushed again since the timer
-// started has a later deadline, so it stays until its own timer fires.
+// Tick slides out the timed toasts whose time is up, and removes those that have slid out. A
+// toast that was pushed again since the timer started has a later deadline, so it stays until its
+// own timer fires.
 //
 // Parameters:
 //   - msg: the timer's message.
-func (s *Stack) Tick(msg TickMsg) {
+//
+// Returns:
+//   - tea.Cmd: the frames of the slide and the timer that removes the toasts once they are out,
+//     or nil while no toast slides out.
+func (s *Stack) Tick(msg TickMsg) tea.Cmd {
+	slide := s.motion.Span(slideSpan)
+	leaving := false
+
 	s.shown = slices.DeleteFunc(s.shown, func(shown item) bool {
-		return !shown.Expires.IsZero() && !msg.At.Before(shown.Expires)
+		if shown.Expires.IsZero() || msg.At.Before(shown.Expires) {
+			return false
+		}
+
+		if msg.At.Before(shown.Expires.Add(slide)) {
+			leaving = true
+
+			return false
+		}
+
+		return true
 	})
+
+	if !leaving {
+		return nil
+	}
+
+	return tea.Batch(s.motion.Animate(slide), tick(slide))
 }
 
 // show shows a toast at the bottom of the stack, as Push describes, for a timeout of the
@@ -69,20 +96,27 @@ func (s *Stack) Tick(msg TickMsg) {
 //     replaced.
 //
 // Returns:
-//   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil without a
-//     timeout.
+//   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, with the frames of
+//     its slide.
 func (s *Stack) show(kind ask.Kind, title, body string, timeout time.Duration) tea.Cmd {
 	// The deadline is taken before the timer starts. The timer then never fires before the deadline.
-	now := time.Now()
-	next := item{Expires: time.Time{}, Title: title, Body: body, Kind: kind}
+	now := s.motion.Now()
+	next := item{Shown: now, Expires: time.Time{}, Title: title, Body: body, Kind: kind}
 
 	if timeout > 0 {
 		next.Expires = now.Add(timeout)
 	}
 
-	s.shown = slices.DeleteFunc(s.shown, func(shown item) bool {
-		return shown.Kind == kind && shown.Title == title
-	})
+	// A toast that replaces one in its place shows at once rather than slide in again.
+	at := slices.IndexFunc(s.shown, func(shown item) bool { return shown.Kind == kind && shown.Title == title })
+	if at >= 0 {
+		if s.away(&s.shown[at]) == 0 {
+			next.Shown = s.shown[at].Shown
+		}
+
+		s.shown = slices.Delete(s.shown, at, at+1)
+	}
+
 	s.shown = append(s.shown, next)
 
 	if len(s.shown) > maxToasts {
@@ -91,11 +125,12 @@ func (s *Stack) show(kind ask.Kind, title, body string, timeout time.Duration) t
 		s.shown = slices.Delete(s.shown, drop, drop+1)
 	}
 
+	slide := s.motion.Animate(slideSpan)
 	if timeout == 0 {
-		return nil
+		return slide
 	}
 
-	return tea.Tick(timeout, func(at time.Time) tea.Msg { return TickMsg{At: at} })
+	return tea.Batch(slide, tick(timeout))
 }
 
 // evictee returns the toast an overfull stack drops: the oldest timed toast before the newest
@@ -112,4 +147,15 @@ func (s *Stack) evictee() int {
 	}
 
 	return timed
+}
+
+// tick returns the timer that delivers a [TickMsg] after a wait.
+//
+// Parameters:
+//   - wait: how long the timer waits.
+//
+// Returns:
+//   - tea.Cmd: the timer.
+func tick(wait time.Duration) tea.Cmd {
+	return tea.Tick(wait, func(at time.Time) tea.Msg { return TickMsg{At: at} })
 }

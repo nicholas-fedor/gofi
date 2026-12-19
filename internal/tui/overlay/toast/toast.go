@@ -9,14 +9,17 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // item is one notification in the stack.
 type item struct {
-	// Expires is when the toast leaves the stack, or the zero time for a toast that stays until
-	// it is dismissed or replaced.
+	// Shown is when the toast started to slide in.
+	Shown time.Time
+	// Expires is when the toast starts to slide out, or the zero time for a toast that stays
+	// until it is dismissed or replaced.
 	Expires time.Time
 	// Title follows the mark in the top border.
 	Title string
@@ -27,15 +30,28 @@ type item struct {
 }
 
 // Stack is the stack of toasts drawn over the main panel. Its toasts are in order, oldest first,
-// and the newest one is drawn at the bottom of the stack. Its zero value is an empty stack. A
-// Stack holds no lock, so only the update loop may use it.
+// and the newest one is drawn at the bottom of the stack. Its zero value is an empty stack whose
+// toasts show and leave at once. A Stack holds no lock, so only the update loop may use it.
 type Stack struct {
+	// motion is the clock the toasts slide on, or nil to show them at once.
+	motion *motion.Motion
 	// shown holds the toasts on screen, oldest first.
 	shown []item
 }
 
 // glyphInfo marks an info toast.
 const glyphInfo = "i"
+
+// New returns an empty stack whose toasts slide in and out on the clock of the TUI's animations.
+//
+// Parameters:
+//   - clock: the clock of the TUI's animations.
+//
+// Returns:
+//   - *Stack: the stack.
+func New(clock *motion.Motion) *Stack {
+	return &Stack{motion: clock, shown: nil}
+}
 
 // Dismiss takes one toast off the stack.
 //

@@ -189,6 +189,15 @@ func interfaceDefs() []Def {
 			Restart: false,
 		},
 		{
+			Key:     MotionKey,
+			Doc:     "Whether the TUI animates, such as toasts sliding in",
+			Kind:    kindBool,
+			Default: TextTrue,
+			Choices: nil,
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
 			Key:     FirstRunKey,
 			Doc:     "Whether the first run shows while gofi has no music folders and no servers",
 			Kind:    kindBool,

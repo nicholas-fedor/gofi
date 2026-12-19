@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 )
 
 // runTick runs a toast timer and returns the message it delivers.
@@ -175,5 +176,36 @@ func TestToastRepushRestartsTimer(t *testing.T) {
 
 		state.Tick(tick)
 		assert.Empty(t, state.shown)
+	})
+}
+
+// TestToastSlides covers a toast on the clock of the animations: it slides in, slides out once its
+// time is up, and leaves once it is out. A toast pushed again while in its place stays there.
+func TestToastSlides(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		state := New(motion.New(time.Now, true))
+		start := time.Now()
+
+		require.NotNil(t, state.Push(ask.Info, "3 scrobbles queued", "Sent when Last.fm is reachable"))
+		assert.InDelta(t, 1, state.away(&state.shown[0]), 1e-9, "it starts out of sight")
+
+		time.Sleep(slideSpan)
+		assert.InDelta(t, 0, state.away(&state.shown[0]), 1e-9, "it is in its place")
+
+		state.Push(ask.Info, "3 scrobbles queued", "Sent when Last.fm is reachable")
+		assert.Equal(t, start, state.shown[0].Shown, "pushed again, it stays in its place")
+
+		time.Sleep(infoTimeout)
+		assert.NotNil(t, state.Tick(TickMsg{At: time.Now()}), "its time is up and it slides out")
+		require.Len(t, state.shown, 1)
+
+		time.Sleep(slideSpan / 2)
+		assert.InDelta(t, 0.125, state.away(&state.shown[0]), 1e-9, "it eases out of its place")
+
+		time.Sleep(slideSpan / 2)
+		assert.Nil(t, state.Tick(TickMsg{At: time.Now()}))
+		assert.Empty(t, state.shown, "it leaves once it is out")
 	})
 }

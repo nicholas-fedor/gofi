@@ -198,9 +198,11 @@ func openSettings(t *testing.T, board string, width, height int, links []scrobbl
 
 	r := openBoard(t, board, width, height, cfg)
 
+	// The Advanced board shows Motion on, as by default. The rig's toasts still show at once, since
+	// only the settings' change signal hands the stored value to the clock.
 	_, err := r.Session.Settings.SetAll(t.Context(), map[string][]string{
 		"audio.replaygain": {"album"}, "audio.replaygain_fallback": {"-6"},
-		settings.LocalPathsKey: {music, designsettings.BoardNASFolder},
+		settings.LocalPathsKey: {music, designsettings.BoardNASFolder}, settings.MotionKey: {"true"},
 	})
 	require.NoError(t, err)
 

@@ -80,7 +80,7 @@ The help overlay opens only in the compact and full layouts, and not while a men
 
 ## Toasts
 
-Toasts are short notes at the bottom right of the main panel. gofi shows at most three at a time, the newest at the bottom.
+Toasts are short notes at the bottom right of the main panel. gofi shows at most three at a time, the newest at the bottom. Each slides in from the panel's right edge and slides out when its time is up. With **Motion** off in **Settings › Advanced** (`ui.motion`), toasts appear and leave at once.
 
 | Kind    | Mark | Shows for            |
 |---------|------|----------------------|

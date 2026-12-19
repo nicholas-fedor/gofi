@@ -4,8 +4,11 @@
 package toast
 
 import (
+	"math"
+
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -51,8 +54,9 @@ const (
 // toast is a box in its kind's color on the surface color. The mark and title sit in the top
 // border and the body inside. A blank cell of the panel background is on either side. A panel
 // too short for every toast shows the newest ones that fit, and a panel too narrow for the
-// full width gets narrower toasts with their texts cut short. Each toast takes the clicks on it
-// with its [Zone], which the caller dismisses it on.
+// full width gets narrower toasts with their texts cut short. A toast sliding in or out is drawn
+// right of its place, cut at the panel's right border. Each toast takes the clicks on the cells it
+// shows with its [Zone], which the caller dismisses it on.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -72,6 +76,9 @@ func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 
 	skipped := len(s.shown) - count
 	shown := s.shown[skipped:]
+	// A toast slides from its place until its left gutter is past the panel's right border.
+	travel := width + toastInset
+	border := area.Col + area.Width - 1
 
 	for i := range shown {
 		box := layout.Rect{
@@ -81,9 +88,39 @@ func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 			Height: toastHeight,
 		}
 
-		drawToast(cv, &box, &shown[i], pal)
-		cv.Mark(box.Col, box.Row, box.Width, box.Height, tag(skipped+i))
+		offset := int(math.Round(s.away(&shown[i]) * float64(travel)))
+		if offset >= travel {
+			continue
+		}
+
+		// The toast is drawn on a canvas of its own, which is pasted on up to the border.
+		own := canvas.New(box.Width+2*toastGutter, box.Height, canvas.Style{})
+		local := layout.Rect{Col: toastGutter, Row: 0, Width: box.Width, Height: box.Height}
+
+		drawToast(own, &local, &shown[i], pal)
+		own.Mark(local.Col, local.Row, local.Width, local.Height, tag(skipped+i))
+
+		col := box.Col - toastGutter + offset
+		cv.Paste(own, col, box.Row, border-col)
 	}
+}
+
+// away returns how far a toast is from its place as it slides in or out: 0 in its place, and 1
+// once it is out of sight. It eases in as it slides out and eases out as it slides in.
+//
+// Parameters:
+//   - shown: the toast.
+//
+// Returns:
+//   - float64: the share of the slide the toast is from its place, from 0 to 1.
+func (s *Stack) away(shown *item) float64 {
+	away := 1 - motion.EaseOut(s.motion.Progress(shown.Shown, slideSpan))
+
+	if !shown.Expires.IsZero() && !s.motion.Now().Before(shown.Expires) {
+		away = max(away, motion.EaseIn(s.motion.Progress(shown.Expires, slideSpan)))
+	}
+
+	return away
 }
 
 // tag returns the zone of a toast, for the stack to mark its toasts with.

@@ -26,6 +26,7 @@ type part func(msg tea.Msg) (tea.Cmd, bool)
 // dispatch offers a message to the TUI's parts one after another, and stops at the first that
 // takes it. When several parts would take a message, the earliest in the order gets it. The parts
 // come in this order:
+//   - the clock of the animations.
 //   - the pictures and the pointer.
 //   - the dialogs and the help overlay.
 //   - the typing in the Settings view and the Search view.
@@ -71,7 +72,7 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 
 		return m.toasts.Fail(msg.Err, ask.PlayTitle)
 	case toast.TickMsg:
-		m.toasts.Tick(msg)
+		return m.toasts.Tick(msg)
 	case tea.KeyPressMsg:
 		return m.press(msg.String())
 	case ask.PressMsg:
@@ -118,6 +119,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		m.quit.SetQuits(msg.Quits)
 
 		return nil, true
+
 	case ask.ListedMsg:
 		return m.panel.TakeListing(&msg), true
 	case live.SearchMsg:
@@ -142,7 +144,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 //   - []part: the parts.
 func (m *Model) parts() []part {
 	return []part{
-		m.art.Update, m.mouse.Msg, m.flowMsg,
+		m.motion.Msg, m.art.Update, m.mouse.Msg, m.flowMsg,
 		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.helpMsg(msg) },
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.panel.Typed(msg, m.width, m.height) },
 		m.panel.Cover().SearchMsg,

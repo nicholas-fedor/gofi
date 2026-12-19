@@ -5,6 +5,39 @@ package canvas
 
 import "github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 
+// Paste copies the left columns of a source canvas onto the canvas, with the source's top left
+// cell at a cell of the canvas. A wide grapheme the cut splits becomes a space. The zones of the
+// source canvas move with the copied columns, cut to them. Cells outside the canvas are ignored.
+//
+// Parameters:
+//   - src: the canvas to copy from.
+//   - col: the column of the canvas that takes the source's first column.
+//   - row: the row of the canvas that takes the source's first row.
+//   - width: how many of the source's columns to copy, from its left edge.
+func (c *Canvas) Paste(src *Canvas, col, row, width int) {
+	width = min(width, src.width)
+
+	for down := range src.height {
+		for across := range width {
+			at := down*src.width + across
+			value := src.cells[at]
+
+			// The last copied cell starts a wide grapheme whose other half is not copied.
+			if across == width-1 && across+1 < src.width && src.cells[at+1].text == "" {
+				value = cell{text: " ", style: value.style}
+			}
+
+			c.put(col+across, row+down, value)
+		}
+	}
+
+	for _, zone := range src.zones {
+		if right := min(zone.Cells.Col+zone.Cells.Width, width); right > zone.Cells.Col {
+			c.Mark(col+zone.Cells.Col, row+zone.Cells.Row, right-zone.Cells.Col, zone.Cells.Height, zone.Tag)
+		}
+	}
+}
+
 // PasteRows copies rows of a source canvas onto the canvas and closes up the rows it leaves out.
 // The copied rows are placed one below another from a starting row, in the order they are
 // listed. Each covers a span of columns, at the same columns as in the source canvas. The zones

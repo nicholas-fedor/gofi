@@ -38,6 +38,10 @@ const (
 	mouseCopy = "Mouse"
 	// mouseHintCopy follows the mouse setting.
 	mouseHintCopy = "Off leaves the mouse to the terminal. " + pane.RestartCopy
+	// motionCopy labels whether the TUI animates.
+	motionCopy = "Motion"
+	// motionHintCopy follows whether the TUI animates.
+	motionHintCopy = "Off shows every change at once, without animation."
 	// secretsCopy labels where credentials are kept.
 	secretsCopy = "Secrets"
 	// secretsHintCopy follows where credentials are kept.
@@ -67,8 +71,8 @@ func New(host pane.Host, directories dirs.Dirs, logLevel string) *State {
 
 // Lines returns the lines of the Advanced section.
 //
-// They show the mouse, how covers draw and where credentials are kept. The button that shows the
-// first run again follows, then gofi's directories and the log level.
+// They show the mouse, how covers draw, whether the TUI animates and where credentials are kept.
+// The button that shows the first run again follows, then gofi's directories and the log level.
 //
 // Parameters:
 //   - title: the section's title.
@@ -84,6 +88,7 @@ func (s *State) Lines(title string) []pane.Line {
 	covers := pane.ChoiceAct(settings.CoverArtKey, values[settings.CoverArtKey].Def.Choices...)
 	rows.Add(coverArtCopy, coverArtHintCopy,
 		pane.PillsValue(covers.Chosen(values), "Auto", "Kitty", "Sixel", "Blocks"), covers)
+	rows.Toggle(motionCopy, motionHintCopy, settings.MotionKey, values)
 	rows.Add(secretsCopy, secretsHintCopy,
 		pane.TextValue("", theme.Text, sourcecard.BackendName(values.Text(settings.SecretsBackendKey)),
 			theme.TextMuted), nil)

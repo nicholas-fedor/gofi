@@ -80,7 +80,9 @@ func New(tb testing.TB, cfg *Config) *Rig {
 		sess = opened
 	}
 
-	stored := map[string][]string{settings.AppearanceKey: {"dark"}, settings.FirstRunKey: {"false"}}
+	stored := map[string][]string{
+		settings.AppearanceKey: {"dark"}, settings.FirstRunKey: {"false"}, settings.MotionKey: {"false"},
+	}
 	for name, value := range cfg.Settings {
 		stored[name] = []string{value}
 	}

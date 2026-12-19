@@ -8,13 +8,16 @@
 │  ◎ Radio           6 ││  Scrobbling      │ Cover art                                  Auto   Kitty   Sixel   Blocks  │
 │  ☆ Favorites         ││  Desktop         │ Auto uses kitty graphics or sixel where the terminal has them.            │
 │  ↺ Recently played   ││▎ Advanced        │                                                                           │
-│                      ││                  │ Secrets                                                        OS keyring │
-│  SOURCES           7 ││                  │ Set with gofi auth init or the keyring dialog. Applies after a restart.   │
+│                      ││                  │ Motion                                                          On   Off  │
+│  SOURCES           7 ││                  │ Off shows every change at once, without animation.                        │
 │▎ ● Local       1,046 ││                  │                                                                           │
-│  ● Jellyfin          ││                  │ Welcome                                           Show the welcome again  │
-│  ● Navidrome   2,104 ││                  │ Music folders, servers and the theme.                                     │
+│  ● Jellyfin          ││                  │ Secrets                                                        OS keyring │
+│  ● Navidrome   2,104 ││                  │ Set with gofi auth init or the keyring dialog. Applies after a restart.   │
 │  ▲ Plex      sign in ││                  │                                                                           │
-│  + Add source        ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│  + Add source        ││                  │ Welcome                                           Show the welcome again  │
+│                      ││                  │ Music folders, servers and the theme.                                     │
+│                      ││                  │                                                                           │
+│                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │                                                                           │
 │                      ││                  │ Data        ~/.local/share/gofi                                           │
 │                      ││                  │ Config      ~/.config/gofi                                                │
@@ -23,9 +26,6 @@
 │                      ││                  │                                                                           │
 │                      ││                  │ Log level   info                                                          │
 │                      ││                  │ Set at start with --log-level, --debug or GOFI_LOG_LEVEL.                 │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
 │▎ ⚙ Settings          ││                                                                                              │
 ╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮

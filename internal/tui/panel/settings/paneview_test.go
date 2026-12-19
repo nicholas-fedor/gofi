@@ -93,10 +93,11 @@ func TestSettingsSectionStyles(t *testing.T) {
 		{"settings-desktop-120x36", "terminal picker arrow", "▾", arrow, 18},
 		{"settings-advanced-120x36", "chosen cover art", "Auto", chosen, 6},
 		{"settings-advanced-120x36", "cover art pill", "Sixel", pill, 6},
-		{"settings-advanced-120x36", "directory label", "Data", pal.Muted, 17},
-		{"settings-advanced-120x36", "directory", "~/.local/share/gofi", pal.Text, 17},
-		{"settings-advanced-120x36", "log level", "info", pal.Text, 22},
-		{"settings-advanced-120x36", "secrets backend", "OS keyring", bg(theme.TextMuted), 9},
+		{"settings-advanced-120x36", "chosen motion", "On", chosen, 9},
+		{"settings-advanced-120x36", "directory label", "Data", pal.Muted, 20},
+		{"settings-advanced-120x36", "directory", "~/.local/share/gofi", pal.Text, 20},
+		{"settings-advanced-120x36", "log level", "info", pal.Text, 25},
+		{"settings-advanced-120x36", "secrets backend", "OS keyring", bg(theme.TextMuted), 12},
 	}
 
 	for _, tt := range tests {

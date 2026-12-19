@@ -11,6 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -27,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/toast"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
@@ -196,6 +198,43 @@ func TestToastsInModel(t *testing.T) {
 		assert.Empty(t, titlesOf(r))
 		assert.Contains(t, r.Frame(), "╭─ Queue",
 			"esc dismissed the toasts rather than leave the view")
+	})
+}
+
+// TestToastSlidesInModel covers a toast sliding in once ui.motion turns on. Each frame returns the
+// command for the next while the toast slides, and none once it is in, whether the terminal has
+// focus or not.
+// Turning motion off shows the next toast at once.
+func TestToastSlidesInModel(t *testing.T) {
+	t.Parallel()
+
+	// title is the toast's title.
+	const title = "Saved"
+
+	synctest.Test(t, func(t *testing.T) {
+		r := fullRig(t)
+		r.HoldTimers()
+		r.Send(motion.SettingMsg{On: true})
+
+		frame := r.Update(ask.ToastMsg{Err: nil, Title: title, Body: "the body", Kind: ask.Info})
+		require.NotNil(t, frame)
+		assert.Empty(t, r.Toasts(), "the toast starts out of sight")
+
+		// The pending frame arrives 50 ms into the slide.
+		time.Sleep(50 * time.Millisecond)
+		r.Send(tea.BlurMsg{})
+		require.NotNil(t, r.Update(motion.FrameMsg{}), "the slide asks for another frame")
+		assert.Contains(t, r.Frame(), "╭─ i "+title, "the toast is sliding in")
+		assert.Empty(t, r.Toasts(), "it is not in its place yet")
+
+		time.Sleep(time.Second)
+		r.Send(tea.FocusMsg{})
+		assert.Nil(t, r.Update(motion.FrameMsg{}), "no frame is asked for once it is in")
+		assert.Equal(t, []rig.Toast{{Title: title, Body: "the body"}}, r.Toasts())
+
+		r.Send(motion.SettingMsg{On: false})
+		r.Update(ask.ToastMsg{Err: nil, Title: "Copied", Body: "the text", Kind: ask.Info})
+		assert.Len(t, r.Toasts(), 2, "with motion off, the next toast shows at once")
 	})
 }
 

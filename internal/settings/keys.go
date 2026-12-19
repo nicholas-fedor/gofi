@@ -18,6 +18,8 @@ type Interface struct {
 	CoverArt string
 	// Mouse reports whether gofi takes the mouse.
 	Mouse bool
+	// Motion reports whether the TUI animates.
+	Motion bool
 }
 
 // The settings of the local files: the music folders and how gofi updates their index.
@@ -42,6 +44,8 @@ const (
 	MouseKey = "ui.mouse"
 	// CoverArtKey is how covers draw.
 	CoverArtKey = "ui.cover_art"
+	// MotionKey is whether the TUI animates, such as toasts sliding in.
+	MotionKey = "ui.motion"
 	// FirstRunKey is whether the first run shows while gofi has no music folders and no servers.
 	FirstRunKey = "ui.first_run"
 	// QActionKey is what q does in the TUI: close it and keep gofi playing, or quit gofi.
@@ -173,7 +177,7 @@ func audioDefs() []Def {
 //   - Interface: the settings.
 //   - error: the first read that failed.
 func (s *Settings) Interface(ctx context.Context) (Interface, error) {
-	none := Interface{Theme: "", Appearance: "", CoverArt: "", Mouse: false}
+	none := Interface{Theme: "", Appearance: "", CoverArt: "", Mouse: false, Motion: false}
 
 	name, err := s.Get(ctx, ThemeKey)
 	if err != nil {
@@ -195,7 +199,14 @@ func (s *Settings) Interface(ctx context.Context) (Interface, error) {
 		return none, fmt.Errorf("read cover art: %w", err)
 	}
 
-	return Interface{Theme: name.Text, Appearance: appearance.Text, CoverArt: coverArt.Text, Mouse: takesMouse}, nil
+	animates, err := Get(ctx, s, Motion)
+	if err != nil {
+		return none, fmt.Errorf("read motion: %w", err)
+	}
+
+	return Interface{
+		Theme: name.Text, Appearance: appearance.Text, CoverArt: coverArt.Text, Mouse: takesMouse, Motion: animates,
+	}, nil
 }
 
 // FirstRunDue reports whether the settings make the first run due. They do when ui.first_run is

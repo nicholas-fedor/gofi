@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// TestAdvancedLines covers the Advanced section: the mouse, how covers draw, the welcome's
-// button, where credentials are kept, the directories from the home directory and the log level.
+// TestAdvancedLines covers the Advanced section: the mouse, how covers draw, whether the TUI
+// animates, the welcome's button, where credentials are kept, the directories from the home directory and the log level.
 // The welcome's button turns the first run back on and asks for it again.
 func TestAdvancedLines(t *testing.T) {
 	t.Parallel()
@@ -27,14 +27,15 @@ func TestAdvancedLines(t *testing.T) {
 	state := New(host, settingstest.BoardDirs(), settingstest.BoardLogLevel)
 	lines := state.Lines("Advanced")
 
-	assert.Equal(t, []string{mouseCopy, coverArtCopy, caption.FirstRunLabel}, settingstest.Labels(lines))
+	assert.Equal(t, []string{mouseCopy, coverArtCopy, motionCopy, caption.FirstRunLabel}, settingstest.Labels(lines))
 	assert.Equal(t, []string{"Auto", "Kitty", "Sixel", "Blocks"}, lines[5].Value.Pills)
 	assert.Equal(t, settings.CoverArtKey, lines[5].Act.Key)
 	assert.Equal(t, []string{"auto", "kitty", "sixel", "blocks"}, lines[5].Act.Choices)
-	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), lines[8].Value.Text)
-	assert.Equal(t, "~/.config/gofi", lines[17].Value.Text)
-	assert.Equal(t, "info", lines[21].Value.Text)
-	asked := lines[11].Act.Press(0)
+	assert.Equal(t, settings.MotionKey, lines[8].Act.Key)
+	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), lines[11].Value.Text)
+	assert.Equal(t, "~/.config/gofi", lines[20].Value.Text)
+	assert.Equal(t, "info", lines[24].Value.Text)
+	asked := lines[14].Act.Press(0)
 	require.NotNil(t, asked)
 
 	assert.Equal(t, ask.WelcomeMsg{}, asked(), "a view without a store writes nothing")
@@ -44,5 +45,5 @@ func TestAdvancedLines(t *testing.T) {
 	file := host.Held[settings.SecretsBackendKey]
 	file.Text = secrets.BackendFile
 	host.Held[settings.SecretsBackendKey] = file
-	assert.Equal(t, sourcecard.BackendName(secrets.BackendFile), state.Lines("Advanced")[8].Value.Text)
+	assert.Equal(t, sourcecard.BackendName(secrets.BackendFile), state.Lines("Advanced")[11].Value.Text)
 }

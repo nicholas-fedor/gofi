@@ -20,10 +20,10 @@ func TestInterface(t *testing.T) {
 
 	ui, err := s.Interface(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, Interface{Theme: "gofi", Appearance: "auto", CoverArt: "auto", Mouse: true}, ui)
+	assert.Equal(t, Interface{Theme: "gofi", Appearance: "auto", CoverArt: "auto", Mouse: true, Motion: true}, ui)
 
 	for key, value := range map[string]string{
-		ThemeKey: "nord", AppearanceKey: "light", CoverArtKey: "sixel", MouseKey: "false",
+		ThemeKey: "nord", AppearanceKey: "light", CoverArtKey: "sixel", MouseKey: "false", MotionKey: "false",
 	} {
 		_, err = s.Set(ctx, key, []string{value})
 		require.NoError(t, err)
@@ -31,7 +31,7 @@ func TestInterface(t *testing.T) {
 
 	ui, err = s.Interface(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, Interface{Theme: "nord", Appearance: "light", CoverArt: "sixel", Mouse: false}, ui)
+	assert.Equal(t, Interface{Theme: "nord", Appearance: "light", CoverArt: "sixel", Mouse: false, Motion: false}, ui)
 }
 
 // TestFirstRunDue covers the settings asking for the first run with ui.first_run on and no music

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -282,4 +283,46 @@ func TestToastColors(t *testing.T) {
 				"the gutter is on the panel background: %q", rows[2])
 		})
 	}
+}
+
+// TestDrawSliding covers a toast sliding out: it is drawn right of its place and cut at the
+// panel's right border, and its zone covers only the cells it shows. Out of sight, it draws
+// nothing.
+func TestDrawSliding(t *testing.T) {
+	t.Parallel()
+
+	expires := time.Date(2026, time.December, 19, 12, 0, 0, 0, time.UTC)
+	now := expires
+	stack := Stack{
+		motion: motion.New(func() time.Time { return now }, true),
+		shown:  []item{{Shown: time.Time{}, Expires: expires, Title: "Saved", Body: "Body", Kind: ask.Info}},
+	}
+
+	pal := gofiPalette(t)
+	panel := layout.Rect{Col: 0, Row: 0, Width: 34, Height: 6}
+
+	// Halfway out, the toast is an eighth of its travel of 32 cells from its place.
+	now = expires.Add(slideSpan / 2)
+	cv := dotted(panel.Width, panel.Height, pal)
+	stack.Draw(cv, &panel, pal)
+
+	assert.Equal(t, []string{
+		"..................................",
+		"..... ╭─ i Saved ────────────────.",
+		"..... │ Body                     .",
+		"..... ╰──────────────────────────.",
+		"..................................",
+		"..................................",
+	}, strings.Split(cv.Plain(), "\n"), "the border column stays the panel's")
+
+	zones := cv.Zones()
+	require.Len(t, zones, 1)
+	assert.Equal(t, layout.Rect{Col: 6, Row: 1, Width: 27, Height: 3}, zones[0].Cells)
+
+	now = expires.Add(slideSpan)
+	cv = dotted(panel.Width, panel.Height, pal)
+	stack.Draw(cv, &panel, pal)
+
+	assert.Equal(t, dots(panel.Width, panel.Height), strings.Split(cv.Plain(), "\n"))
+	assert.Empty(t, cv.Zones())
 }

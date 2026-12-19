@@ -24,6 +24,7 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`ui.appearance`](/themes/#choosing-a-theme)                          | `auto`    | `auto` to follow the terminal, `dark` or `light`                                                                                                                     | At once           |
 | [`ui.mouse`](/tui/mouse/#turning-the-mouse-off)                       | `true`    | Whether gofi takes the mouse, or leaves it to the terminal's own selection                                                                                           | After a restart   |
 | [`ui.cover_art`](/tui/#cover-art)                                     | `auto`    | How covers draw: `auto`, `kitty`, `sixel` or `blocks`                                                                                                                | At once           |
+| [`ui.motion`](/tui/help-and-toasts/#toasts)                            | `true`    | Whether the TUI animates, such as toasts sliding in. Off shows every change at once                                                                                   | At once           |
 | [`ui.first_run`](/getting-started/first-run/)                         | `true`    | Whether the Welcome screen shows while gofi has no music folders and no servers                                                                                      | At the next start |
 | [`notifications.enabled`](/desktop/#notifications)                    | `true`    | Whether a desktop notification shows when the track changes                                                                                                          | At once           |
 | [`desktop.tray`](/desktop/#tray-icon)                                 | `true`    | Whether gofi shows an icon with the player's controls in the system tray                                                                                             | At once           |
@@ -68,6 +69,7 @@ ui.theme                   gofi                                default
 ui.appearance              auto                                default
 ui.mouse                   true                                default
 ui.cover_art               auto                                default
+ui.motion                  true                                default
 ui.first_run               true                                default
 notifications.enabled      true                                default
 desktop.tray               true                                default
@@ -150,6 +152,7 @@ backend = 'keyring'
 appearance = 'auto'
 cover_art = 'auto'
 first_run = true
+motion = true
 mouse = true
 q = 'close'
 resume = true
@@ -170,7 +173,7 @@ An import checks every value first, then applies them all at once, or none when 
 | Sources       | Which sources a search of every source asks, `search.local` among them                                                                |
 | Scrobbling    | [ListenBrainz and Last.fm links](/scrobbling/#from-the-tui), `scrobble.listenbrainz`, `scrobble.lastfm` and `scrobble.servers`        |
 | Desktop       | `notifications.enabled`, `desktop.tray`, `desktop.autostart`, `ui.q`, `ui.resume` and `desktop.terminal`                              |
-| Advanced      | `ui.mouse`, `ui.cover_art`, and **Show the welcome again**, which turns `ui.first_run` back on                                        |
+| Advanced      | `ui.mouse`, `ui.cover_art`, `ui.motion`, and **Show the welcome again**, which turns `ui.first_run` back on                           |
 
 `secrets.backend` shows in Advanced, but only `gofi auth init` and the No keyring available dialog change it. `podcasts.refresh_hours` has no row, so set it from the shell.
 
