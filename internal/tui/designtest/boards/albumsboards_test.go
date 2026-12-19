@@ -25,6 +25,7 @@ import (
 //   - the 80x24 boards of Navidrome loading its first or second page, or failing to load its
 //     first or its sixth page.
 //   - the 80x24 board of one artist's local albums.
+//   - the 120x36 board with the pointer over Dummy, the second album.
 //
 // Every board but the 80x24 ones counts Navidrome's albums in the sidebar, as Navidrome was listed
 // once before the local files.
@@ -46,6 +47,8 @@ func albumsBoards(board string) (boardBuild, bool) {
 		return localAlbumsBoard(keymap.SortMenu), true
 	case "albums-120x36-context-menu":
 		return albumsContextBoard, true
+	case "albums-120x36-hover":
+		return hoverBoard, true
 	case "albums-120x36-sidebar-focus":
 		// shift+tab hands the sidebar the focus, with its cursor on the open view's row, Albums.
 		// The cursor goes three rows down, to Queue.

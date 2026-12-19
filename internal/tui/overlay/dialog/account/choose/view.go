@@ -50,7 +50,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, look *kind.Look, pal 
 
 		name := width - style.BorderCells
 		cv.Text(col+style.BorderCells, row, canvas.Fit(s.options[i], name), paint, name)
-		cv.Mark(col, row, width, 1, dialog.ControlZone{Index: i})
+		cv.MarkHover(col, row, width, 1, dialog.ControlZone{Index: i})
 	}
 
 	form.DrawStatus(cv, col, rect.Row+statusRow, width, &look.Status, pal)

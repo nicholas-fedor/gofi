@@ -334,7 +334,7 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []c
 			continue
 		}
 
-		cv.Mark(col.Col, row, col.Width, 1, columnZone{Order: named})
+		cv.MarkHover(col.Col, row, col.Width, 1, columnZone{Order: named})
 	}
 }
 

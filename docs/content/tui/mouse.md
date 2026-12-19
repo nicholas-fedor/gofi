@@ -6,6 +6,8 @@ weight: 10
 
 gofi takes the mouse by default. A click selects, a double-click plays or opens, the wheel scrolls, and a click, a drag or the wheel on the progress bar seeks. The middle button over a player plays or pauses, and on a row it adds the row to the queue. The left button clicks, and the right button opens a [context menu](#context-menus). A double-click is two clicks on the same row within 400 milliseconds. A double-click on a control that turns something on or off acts once, as one click does. That covers play and pause, shuffle, the favorite star, the volume's mute, Settings and the player's track, which opens Now playing or its artist or album. The skip controls and repeat take every click.
 
+The row, tab or button under the pointer lifts a step, so you can see what a click would hit. A row on the panel's background takes the surface colour, a sidebar row takes the lighter surface, and a button's text takes the accent. The cursor row and a chosen button keep their look. While a menu is open, its entry under the pointer is highlighted instead, and while a dialog is open, only the dialog's own controls lift. Rows and buttons stay as they are while the terminal is in the background.
+
 ## Everywhere
 
 | Where                                                             | Does                                                                                                                                  |

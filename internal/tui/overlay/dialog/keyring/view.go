@@ -131,7 +131,7 @@ func (d *noKeyring[F]) drawChoice(
 	cv.Text(place.Col+choiceIndent, place.Row, mark, pal.Style(markTone, fill, false), 1)
 	cv.Text(text, place.Row, canvas.Fit(choice.name, room), pal.Style(nameTone, fill, true), room)
 	cv.Text(text, place.Row+1, canvas.Fit(choice.note, room), pal.Style(noteTone, fill, false), room)
-	cv.Mark(place.Col, place.Row, place.Width, place.Height, dialog.ControlZone{Index: index})
+	cv.MarkHover(place.Col, place.Row, place.Width, place.Height, dialog.ControlZone{Index: index})
 }
 
 // choiceList returns the dialog's choices, in focus order.

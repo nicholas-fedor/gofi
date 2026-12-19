@@ -177,7 +177,7 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 		}
 
 		table.DrawRow(cv, row, &tbl, &data, &styles)
-		cv.Mark(area.Col, row, area.Width-1, 1, RowZone{Index: at})
+		cv.MarkHover(area.Col, row, area.Width-1, 1, RowZone{Index: at})
 	}
 
 	scrollbar.Draw(cv, &scrollbar.Bar{

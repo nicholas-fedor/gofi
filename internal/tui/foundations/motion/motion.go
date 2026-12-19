@@ -81,14 +81,15 @@ func (m *Motion) Animate(span time.Duration) tea.Cmd {
 //   - a [SettingMsg] turns the animations on or off. Off, every animation is at its end and no
 //     more frames come.
 //   - [tea.FocusMsg] and [tea.BlurMsg] tell whether the terminal has focus. While it has none, the
-//     frames come at 20 a second rather than 60.
+//     frames come at 20 a second rather than 60. The clock leaves these to the other parts, which
+//     follow the focus too.
 //
 // Parameters:
 //   - msg: the message.
 //
 // Returns:
 //   - tea.Cmd: the command that delivers the next [FrameMsg], or nil.
-//   - bool: whether the clock follows the message.
+//   - bool: whether the clock took the message, which it does for a frame and the setting.
 func (m *Motion) Msg(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case FrameMsg:
@@ -100,11 +101,11 @@ func (m *Motion) Msg(msg tea.Msg) (tea.Cmd, bool) {
 	case tea.FocusMsg:
 		m.blurred = false
 
-		return nil, true
+		return nil, false
 	case tea.BlurMsg:
 		m.blurred = true
 
-		return nil, true
+		return nil, false
 	default:
 		return nil, false
 	}

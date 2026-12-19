@@ -16,6 +16,9 @@ type Zone struct {
 	Tag any
 	// Cells is the rectangle the zone covers.
 	Cells layout.Rect
+	// Hover reports whether the zone lifts while the pointer is over it, as rows, tabs and buttons
+	// do.
+	Hover bool
 }
 
 // Zones are the zones of one frame, in the order they were marked.
@@ -39,7 +42,7 @@ func (z Zones) At(col, row int) (Zone, bool) {
 		}
 	}
 
-	return Zone{Tag: nil, Cells: layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}}, false
+	return Zone{Tag: nil, Cells: layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}, Hover: false}, false
 }
 
 // Mark records a zone over a rectangle, clipped to the canvas. The pointer then hits only what
@@ -52,16 +55,20 @@ func (z Zones) At(col, row int) (Zone, bool) {
 //   - h: the height in cells.
 //   - tag: what the zone does.
 func (c *Canvas) Mark(x, y, w, h int, tag any) {
-	left, top := max(x, 0), max(y, 0)
-	right, bottom := min(x+w, c.width), min(y+h, c.height)
+	c.add(Zone{Tag: tag, Cells: layout.Rect{Col: x, Row: y, Width: w, Height: h}, Hover: false})
+}
 
-	if left >= right || top >= bottom {
-		return
-	}
-
-	cells := layout.Rect{Col: left, Row: top, Width: right - left, Height: bottom - top}
-
-	c.zones = append(c.zones, Zone{Tag: tag, Cells: cells})
+// MarkHover records a zone as [Canvas.Mark] does, for a row, a tab or a button, which lifts while
+// the pointer is over it.
+//
+// Parameters:
+//   - x: the left column.
+//   - y: the top row.
+//   - w: the width in cells.
+//   - h: the height in cells.
+//   - tag: what the zone does.
+func (c *Canvas) MarkHover(x, y, w, h int, tag any) {
+	c.add(Zone{Tag: tag, Cells: layout.Rect{Col: x, Row: y, Width: w, Height: h}, Hover: true})
 }
 
 // Zones returns the zones marked on the canvas, in the order they were marked.
@@ -70,4 +77,20 @@ func (c *Canvas) Mark(x, y, w, h int, tag any) {
 //   - Zones: a copy of the zones.
 func (c *Canvas) Zones() Zones {
 	return slices.Clone(c.zones)
+}
+
+// add records a zone, clipped to the canvas. A zone with no cell on the canvas is not recorded.
+//
+// Parameters:
+//   - zone: the zone, with its cells before clipping.
+func (c *Canvas) add(zone Zone) {
+	left, top := max(zone.Cells.Col, 0), max(zone.Cells.Row, 0)
+	right, bottom := min(zone.Cells.Col+zone.Cells.Width, c.width), min(zone.Cells.Row+zone.Cells.Height, c.height)
+
+	if left >= right || top >= bottom {
+		return
+	}
+
+	zone.Cells = layout.Rect{Col: left, Row: top, Width: right - left, Height: bottom - top}
+	c.zones = append(c.zones, zone)
 }

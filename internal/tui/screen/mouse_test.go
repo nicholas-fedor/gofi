@@ -41,14 +41,14 @@ const (
 
 // TestMouseSetting covers the ui.mouse setting.
 //
-// On, the view requests the mouse in cell motion mode and a click acts. Off, the view leaves the
+// On, the view requests every move of the mouse and a click acts. Off, the view leaves the
 // mouse to the terminal. A click then changes nothing.
 func TestMouseSetting(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		on := newMouseRig(t, 120, 36)
-		assert.Equal(t, tea.MouseModeCellMotion, on.Screen().View().MouseMode)
+		assert.Equal(t, tea.MouseModeAllMotion, on.Screen().View().MouseMode)
 
 		off := rigOver(t, 120, 36, designAlbums(), nil, &rig.Config{
 			Settings: map[string]string{settings.MouseKey: "false"}, Options: nil, Sources: nil,

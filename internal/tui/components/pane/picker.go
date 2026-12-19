@@ -103,7 +103,7 @@ func drawPicker(cv *canvas.Canvas, end, row int, value *Value, stop int, pal *st
 	cv.Fill(col, row, value.Width, 1, text)
 	cv.Text(col+1, row, canvas.Fit(value.Text, room), text, room)
 	cv.Text(end-pickerArrowInset, row, strings.TrimSpace(style.MenuArrow), arrow, 1)
-	cv.Mark(col, row, value.Width, 1, PickerZone{Stop: stop})
+	cv.MarkHover(col, row, value.Width, 1, PickerZone{Stop: stop})
 
 	return col
 }

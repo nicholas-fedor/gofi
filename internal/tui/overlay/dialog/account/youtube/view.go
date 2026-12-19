@@ -209,7 +209,7 @@ func (f *Form) drawChoice(cv *canvas.Canvas, rect *layout.Rect, way *formRow, pa
 	cv.Text(col+1, row, mark, pal.Style(tone, theme.Surface, false), 1)
 	cv.Text(text, row, canvas.Fit(way.title, width), title, width)
 	cv.Text(text, row+1, canvas.Fit(way.note, width), pal.Style(theme.TextDim, theme.Surface, false), width)
-	cv.Mark(col, row, width+choiceTextInset, style.BorderCells, dialog.ControlZone{Index: way.control})
+	cv.MarkHover(col, row, width+choiceTextInset, style.BorderCells, dialog.ControlZone{Index: way.control})
 }
 
 // drawClient draws the Client ID and Client secret fields under the Google account.

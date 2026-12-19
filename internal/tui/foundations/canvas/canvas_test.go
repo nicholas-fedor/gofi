@@ -10,6 +10,8 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
 // TestTextAndClipping covers Text cutting writes at the canvas edge and at maxWidth. It also
@@ -226,6 +228,35 @@ func TestRestyle(t *testing.T) {
 	}
 
 	assert.True(t, c.StyleAt(2, 1).Bold, "the rest of the style stays")
+}
+
+// TestRestyleArea covers RestyleArea restyling only the cells of an area, clipped to the canvas,
+// and keeping their text.
+func TestRestyleArea(t *testing.T) {
+	t.Parallel()
+
+	gray := color.RGBA{R: 128, G: 128, B: 128, A: 255}
+
+	c := New(4, 3, Style{})
+	c.Text(0, 1, "abcd", Style{}, -1)
+	c.RestyleArea(layout.Rect{Col: 2, Row: 1, Width: 5, Height: 5}, func(style Style) Style {
+		style.BG = gray
+
+		return style
+	})
+
+	assert.Equal(t, "    \nabcd\n    ", c.Plain())
+
+	for row := range 3 {
+		for col := range 4 {
+			want := color.Color(nil)
+			if col >= 2 && row >= 1 {
+				want = gray
+			}
+
+			assert.Equal(t, want, c.StyleAt(col, row).BG, "cell %d,%d", col, row)
+		}
+	}
 }
 
 // TestStyleAt covers StyleAt returning a cell's style, and the zero style outside the canvas.

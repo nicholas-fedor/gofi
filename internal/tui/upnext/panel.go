@@ -113,7 +113,7 @@ func DrawPanel(
 		}
 
 		drawRow(cv, &inside, row, &st.Queue[index].Item, title, length)
-		cv.Mark(inside.Col, row, inside.Width-1, 1, PanelZone{ID: st.Queue[index].ID, Rows: inside.Height})
+		cv.MarkHover(inside.Col, row, inside.Width-1, 1, PanelZone{ID: st.Queue[index].ID, Rows: inside.Height})
 	}
 
 	scrollbar.Draw(cv, &scrollbar.Bar{

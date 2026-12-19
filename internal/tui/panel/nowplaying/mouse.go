@@ -225,5 +225,5 @@ func markSpan(cv *canvas.Canvas, inside *layout.Rect, col, row, width int, tag a
 		return
 	}
 
-	cv.Mark(col, row, width, 1, tag)
+	cv.MarkHover(col, row, width, 1, tag)
 }

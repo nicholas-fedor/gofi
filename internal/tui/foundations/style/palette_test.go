@@ -81,6 +81,44 @@ func TestOn(t *testing.T) {
 	}, button)
 }
 
+// TestLift covers the look of a hovered cell, a step lighter: the background takes the surface,
+// the surface takes surface-alt, a button on surface-alt takes accent text, and any other
+// background keeps its look.
+func TestLift(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	th := pal.Theme
+
+	// tests lists each cell with how it lifts.
+	tests := []struct {
+		// name names the case.
+		name string
+		// bg is the cell's background.
+		bg theme.Token
+		// wantBG is the background it lifts to.
+		wantBG theme.Token
+		// wantFG is the text color it lifts to.
+		wantFG theme.Token
+	}{
+		{name: "background", bg: theme.Background, wantBG: theme.Surface, wantFG: theme.Text},
+		{name: "surface", bg: theme.Surface, wantBG: theme.SurfaceAlt, wantFG: theme.Text},
+		{name: "button", bg: theme.SurfaceAlt, wantBG: theme.SurfaceAlt, wantFG: theme.Accent},
+		{name: "cursor row", bg: theme.SelectionBg, wantBG: theme.SelectionBg, wantFG: theme.Text},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			lifted := pal.Lift(pal.Style(theme.Text, tt.bg, true))
+
+			assert.Equal(t, pal.Style(tt.wantFG, tt.wantBG, true), lifted)
+			assert.Equal(t, th.Color(tt.wantBG), lifted.BG)
+		})
+	}
+}
+
 // gofiPalette returns the palette of the first built-in theme, the gofi theme.
 //
 // Parameters:

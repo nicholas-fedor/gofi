@@ -95,6 +95,6 @@ func MarkInfoBlock(cv *canvas.Canvas, col, row int, tr transport.Transport, st *
 	}
 
 	for i, end := range infoEnds(tr) {
-		cv.Mark(col, row+i, end-col, 1, tags[i])
+		cv.MarkHover(col, row+i, end-col, 1, tags[i])
 	}
 }

@@ -292,7 +292,8 @@ func markColumn(cv *canvas.Canvas, pane pane, col *column.Column) {
 
 	for i := range min(len(col.Lines), area.Height-table.HeaderRows) {
 		if col.Lines[i].Gap == column.GapNone {
-			cv.Mark(area.Col, area.Row+table.HeaderRows+i, area.Width-1, 1, rowZone{Pane: pane, Index: col.First + i})
+			row := area.Row + table.HeaderRows + i
+			cv.MarkHover(area.Col, row, area.Width-1, 1, rowZone{Pane: pane, Index: col.First + i})
 		}
 	}
 }

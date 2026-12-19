@@ -34,6 +34,10 @@ func (m *Model) Frame() *canvas.Canvas {
 
 	frame.Draw(m.canvas, m.regions.Values(&st, pal), pal)
 
+	if cells, ok := m.mouse.Hovered(m.canvas.Zones()); ok {
+		m.canvas.RestyleArea(cells, pal.Lift)
+	}
+
 	return m.canvas
 }
 

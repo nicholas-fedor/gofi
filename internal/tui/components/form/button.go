@@ -114,7 +114,7 @@ func drawButton(cv *canvas.Canvas, col, row int, btn *Button, pal *style.Palette
 	cv.Text(col+1+written, row, " ", paint, 1)
 
 	if btn.Tag != nil {
-		cv.Mark(col, row, written+style.BorderCells, 1, btn.Tag)
+		cv.MarkHover(col, row, written+style.BorderCells, 1, btn.Tag)
 	}
 
 	return written + style.BorderCells

@@ -5,32 +5,52 @@ package mouse
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// FollowMenus makes the terminal report the pointer as an open menu needs it. While a menu of the
-// main panel or of a dialog shows, it asks for a report of every move, so the menu can highlight
-// the entry under the pointer. Once no menu shows, it goes back to reports of the moves made with
-// a button pressed, which is all the rest of the TUI reads. The update loop calls it after each
-// message.
+// Hovered returns the cells of the row, tab or button the pointer is over, which the frame lifts.
+//
+// A zone lifts only while ui.mouse is on, once the pointer has moved over the window since the
+// terminal last had focus. No menu may be open, since an open menu's cursor follows the pointer. A
+// zone under an open dialog lifts only when it is one of the dialog's own controls.
+//
+// Parameters:
+//   - zones: the zones of the frame being drawn.
 //
 // Returns:
-//   - tea.Cmd: what changes the terminal's reports, or nil while they are as the menus need.
-func (m *Mouse) FollowMenus() tea.Cmd {
-	wanted := m.on && (m.panel.Cover().MenuOpen() || m.dialogs.MenuOpen(m.size()))
-	if wanted == m.hovering {
-		return nil
+//   - layout.Rect: the cells of the zone.
+//   - bool: whether a zone lifts.
+func (m *Mouse) Hovered(zones canvas.Zones) (layout.Rect, bool) {
+	none := layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}
+
+	if !m.on || !m.pointed || m.menuOpen() {
+		return none, false
 	}
 
-	m.hovering = wanted
-
-	if wanted {
-		return tea.Raw(ansi.SetModeMouseAnyEvent)
+	zone, ok := zones.At(m.ptr.col, m.ptr.row)
+	if !ok || !zone.Hover {
+		return none, false
 	}
 
-	// A terminal that keeps one level of mouse reports turns them off as this one ends, so the
-	// level the TUI runs at is asked for again.
-	return tea.Raw(ansi.ResetModeMouseAnyEvent + ansi.SetModeMouseButtonEvent)
+	width, height := m.size()
+	if m.dialogs.Holds(width, height) && !m.dialogs.Takes(zone.Tag) {
+		return none, false
+	}
+
+	return zone.Cells, true
+}
+
+// noteFocus forgets the pointer's cell once the terminal loses focus, so no zone lifts until the
+// pointer moves over the window again.
+//
+// Parameters:
+//   - msg: the message, which may be a focus report.
+func (m *Mouse) noteFocus(msg tea.Msg) {
+	if _, ok := msg.(tea.BlurMsg); ok {
+		m.pointed = false
+	}
 }
 
 // hover hands the zone under the pointer to the open menu, the main panel's or a dialog's. Each
@@ -39,12 +59,31 @@ func (m *Mouse) FollowMenus() tea.Cmd {
 // Parameters:
 //   - at: where the pointer moved to.
 func (m *Mouse) hover(at tea.Mouse) {
-	if !m.hovering {
-		return
-	}
-
 	zone, _ := m.zones.At(at.X, at.Y)
 
 	m.panel.MenuHover(zone.Tag)
 	m.dialogs.Hover(zone.Tag)
+}
+
+// menuOpen reports whether a menu of the main panel or of a dialog is open.
+//
+// Returns:
+//   - bool: whether a menu is open.
+func (m *Mouse) menuOpen() bool {
+	return m.panel.Cover().MenuOpen() || m.dialogs.MenuOpen(m.size())
+}
+
+// sameZone reports whether two cells are in the same zone of the frame on screen, or both in none.
+//
+// Parameters:
+//   - from: the first cell.
+//   - to: the second cell.
+//
+// Returns:
+//   - bool: whether the cells share a zone.
+func (m *Mouse) sameZone(from, to tea.Mouse) bool {
+	before, wasIn := m.zones.At(from.X, from.Y)
+	after, isIn := m.zones.At(to.X, to.Y)
+
+	return wasIn == isIn && before.Cells == after.Cells
 }

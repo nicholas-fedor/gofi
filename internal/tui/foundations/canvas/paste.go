@@ -33,7 +33,11 @@ func (c *Canvas) Paste(src *Canvas, col, row, width int) {
 
 	for _, zone := range src.zones {
 		if right := min(zone.Cells.Col+zone.Cells.Width, width); right > zone.Cells.Col {
-			c.Mark(col+zone.Cells.Col, row+zone.Cells.Row, right-zone.Cells.Col, zone.Cells.Height, zone.Tag)
+			zone.Cells = layout.Rect{
+				Col: col + zone.Cells.Col, Row: row + zone.Cells.Row, Width: right - zone.Cells.Col,
+				Height: zone.Cells.Height,
+			}
+			c.add(zone)
 		}
 	}
 }
@@ -71,7 +75,8 @@ func (c *Canvas) PasteRows(src *Canvas, rows []int, col, width, at int) {
 
 		zoneLeft, zoneRight := max(zone.Cells.Col, left), min(zone.Cells.Col+zone.Cells.Width, right)
 		if count > 0 && zoneLeft < zoneRight {
-			c.Mark(zoneLeft, first, zoneRight-zoneLeft, count, zone.Tag)
+			zone.Cells = layout.Rect{Col: zoneLeft, Row: first, Width: zoneRight - zoneLeft, Height: count}
+			c.add(zone)
 		}
 	}
 }

@@ -98,9 +98,9 @@ type Mouse struct {
 	drag player.SeekDrag
 	// barWaits reports whether a check of whether the dragged thumb rests waits.
 	barWaits bool
-	// hovering reports whether the terminal was asked to report every move of the pointer, which
-	// happens while a menu shows.
-	hovering bool
+	// pointed reports whether the pointer's cell is known: it moved over the window since the TUI
+	// opened or the terminal last lost focus.
+	pointed bool
 	// on reports whether gofi takes the mouse, as ui.mouse says.
 	on bool
 }
@@ -121,7 +121,7 @@ func New(deps *Deps) *Mouse {
 		focus: deps.Focus, panel: deps.Panel, keys: deps.Keys, upNext: deps.UpNext, dialogs: deps.Dialogs,
 		toasts: deps.Toasts, help: deps.Help, end: deps.End, zones: nil, drag: player.SeekDrag{}, bar: scrollbar.Drag{},
 		ptr:      pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked},
-		barMoved: time.Time{}, barWaits: false, hovering: false, on: deps.On,
+		barMoved: time.Time{}, barWaits: false, pointed: false, on: deps.On,
 	}
 }
 
@@ -151,7 +151,7 @@ func (m *Mouse) Keep(zones canvas.Zones) {
 // the zone under the pointer, and the wheel scrolls it. A press on the progress bar or a scrollbar
 // starts a drag that its release ends. A move over an entry of an open menu highlights it. While
 // ui.mouse is off, every mouse message is dropped. It also takes the terminal's answers about pixel
-// reports.
+// reports. It notes the terminal's focus reports and leaves them to the other parts.
 //
 // Parameters:
 //   - msg: the message.
@@ -169,6 +169,8 @@ func (m *Mouse) Msg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	if _, ok := msg.(tea.MouseMsg); !ok {
+		m.noteFocus(msg)
+
 		return nil, false
 	}
 
@@ -180,6 +182,7 @@ func (m *Mouse) Msg(msg tea.Msg) (tea.Cmd, bool) {
 	case tea.MouseClickMsg:
 		return m.mouseDown(tea.Mouse(msg)), true
 	case tea.MouseMotionMsg:
+		m.pointed = true
 		m.drag.Move(msg.X, m.state().Duration)
 		m.hover(tea.Mouse(msg))
 
@@ -210,7 +213,7 @@ func (m *Mouse) On() bool {
 func (m *Mouse) Reset() {
 	m.at, m.last, m.zones, m.drag, m.bar = time.Time{}, nil, nil, player.SeekDrag{}, scrollbar.Drag{}
 	m.ptr = pointer{cell: uv.Size{}, y: scrollbar.Y{}, col: 0, row: 0, step: pixelsUnasked}
-	m.barMoved, m.barWaits, m.hovering = time.Time{}, false, false
+	m.barMoved, m.barWaits, m.pointed = time.Time{}, false, false
 }
 
 // clickTag clicks a zone. A click with shift held on a row of a view whose rows the user picks

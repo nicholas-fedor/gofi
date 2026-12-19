@@ -123,7 +123,7 @@ func (f *Form) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, pa
 	fill := &each.fill
 
 	cv.Fill(fill.Col, fill.Row, fill.Width, 1, pal.Style(theme.Text, theme.SurfaceAlt, false))
-	cv.Mark(fill.Col, fill.Row, fill.Width, 1, dialog.ControlZone{Index: each.control})
+	cv.MarkHover(fill.Col, fill.Row, fill.Width, 1, dialog.ControlZone{Index: each.control})
 
 	value, arrow := tones.value, tones.arrow
 	if f.menu.open && f.menu.control == each.control {

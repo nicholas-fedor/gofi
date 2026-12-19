@@ -146,8 +146,8 @@ type Deps struct {
 	// Quits is the ui.q setting as the TUI starts, which says whether q quits gofi serve rather than
 	// closing the TUI.
 	Quits bool
-	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell
-	// motion mode. Off, the terminal keeps the mouse for its own selection.
+	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears move by move.
+	// Off, the terminal keeps the mouse for its own selection.
 	Mouse bool
 }
 
@@ -330,7 +330,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	m.keepZones()
 
-	return m, tea.Batch(cmd, warnings, m.frameLoads(msg), m.mouse.FollowMenus())
+	return m, tea.Batch(cmd, warnings, m.frameLoads(msg))
 }
 
 // View draws the current frame: the one the last update drew, or else a new one. It changes
@@ -338,7 +338,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 //
 // Returns:
 //   - tea.View: the frame in the alternate screen, with the window title, the reports of the
-//     terminal's focus, and the mouse in cell motion mode while ui.mouse is on.
+//     terminal's focus, and a report of every move of the pointer while ui.mouse is on.
 func (m *Model) View() tea.View {
 	drawn := m.drawn
 	if drawn == nil {
@@ -352,7 +352,7 @@ func (m *Model) View() tea.View {
 	out.WindowTitle = appName
 
 	if m.mouse.On() {
-		out.MouseMode = tea.MouseModeCellMotion
+		out.MouseMode = tea.MouseModeAllMotion
 	}
 
 	if item, ok := m.state.NowPlaying(); ok {

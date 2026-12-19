@@ -163,7 +163,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 		markColumn(cv, which, &col)
 
 		if which == paneArtists && s.order.Offers(catalog.ArtistName) {
-			cv.Mark(box.Col+column.Inset, box.Row, canvas.Width(col.Title), 1, nameZone{})
+			cv.MarkHover(box.Col+column.Inset, box.Row, canvas.Width(col.Title), 1, nameZone{})
 		}
 	}
 

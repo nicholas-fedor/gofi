@@ -200,7 +200,7 @@ func drawList(
 		}
 
 		cols.drawEntry(cv, row, at, item, length, &styles)
-		cv.Mark(inside.Col, row, inside.Width-1, 1, rowZone{Index: at})
+		cv.MarkHover(inside.Col, row, inside.Width-1, 1, rowZone{Index: at})
 	}
 
 	scrollbar.Draw(cv, &scrollbar.Bar{

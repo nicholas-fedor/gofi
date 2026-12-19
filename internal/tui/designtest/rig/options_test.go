@@ -48,9 +48,9 @@ func TestNewMouse(t *testing.T) {
 		set  string
 		want tea.MouseMode
 	}{
-		{set: "", want: tea.MouseModeCellMotion},
+		{set: "", want: tea.MouseModeAllMotion},
 		{set: "false", want: tea.MouseModeNone},
-		{set: "true", want: tea.MouseModeCellMotion},
+		{set: "true", want: tea.MouseModeAllMotion},
 	}
 
 	for _, tt := range tests {

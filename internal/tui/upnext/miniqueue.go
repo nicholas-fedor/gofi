@@ -111,7 +111,7 @@ func drawQueueRows(
 
 		cv.Text(queueTitleCol, row, canvas.Fit(item.Title, titleEnd-queueTitleCol), title, -1)
 		cv.Text(end-canvas.Width(length), row, length, other, -1)
-		cv.Mark(0, row, width, 1, RowZone{Index: i})
+		cv.MarkHover(0, row, width, 1, RowZone{Index: i})
 	}
 }
 

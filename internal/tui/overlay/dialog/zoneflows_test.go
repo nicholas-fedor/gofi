@@ -8,7 +8,6 @@ import (
 	"testing/synctest"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -97,8 +96,6 @@ func TestFlowDialogClicks(t *testing.T) {
 }
 
 // TestYouTubeMenuFollowsPointer covers the pointer over the open browser menu of Add YouTube:
-//   - gofi asks the terminal to report every move of the pointer while the menu shows, and to go
-//     back to moves with a button held once it closes.
 //   - the entry under the pointer takes the menu's cursor, so enter chooses it.
 //   - a move over anything else leaves the cursor on its entry.
 func TestYouTubeMenuFollowsPointer(t *testing.T) {
@@ -113,20 +110,14 @@ func TestYouTubeMenuFollowsPointer(t *testing.T) {
 		// The Browser cookies row checked, then the browser picker's menu opened.
 		fr.Press(keymap.Space, keymap.NextFocus)
 
-		opened := fr.Send(fr.Key(keymap.Enter))
+		fr.Press(keymap.Enter)
 		require.Contains(t, fr.Frame(), "│ Zen ", "the browser menu shows")
-		assert.Contains(t, opened, ansi.SetModeMouseAnyEvent, "an open menu follows the pointer")
 
 		col, row := fr.Cell("│ Zen ")
 
-		moved := fr.Send(tea.MouseMotionMsg{X: col + 2, Y: row, Button: tea.MouseNone, Mod: 0})
-		assert.NotContains(t, moved, ansi.SetModeMouseAnyEvent, "the terminal is asked once")
-
+		fr.Send(tea.MouseMotionMsg{X: col + 2, Y: row, Button: tea.MouseNone, Mod: 0})
 		fr.Send(tea.MouseMotionMsg{X: 1, Y: 1, Button: tea.MouseNone, Mod: 0})
-
-		closed := fr.Send(fr.Key(keymap.Enter))
-		assert.Contains(t, closed, ansi.ResetModeMouseAnyEvent+ansi.SetModeMouseButtonEvent,
-			"a closed menu leaves the pointer's moves to the terminal")
+		fr.Press(keymap.Enter)
 
 		chosen := fr.Frame()
 		assert.NotContains(t, chosen, "│ Zen ", "enter closed the menu")

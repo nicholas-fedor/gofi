@@ -238,7 +238,7 @@ func Draw(
 
 	if tr.starShown(st) {
 		cv.Text(tr.starStart(), tr.Row, starGlyph(star), styles.star, 1)
-		cv.Mark(tr.starStart(), tr.Row, artwork.ControlIconWidth, 1, FavoriteZone{})
+		cv.MarkHover(tr.starStart(), tr.Row, artwork.ControlIconWidth, 1, FavoriteZone{})
 	}
 
 	drawControlIcons(cv, tr.Row, tr.controlIcons(st, star, styles), icons)
@@ -275,7 +275,7 @@ func DrawEndVolume(cv *canvas.Canvas, tr Transport, st *playback.State, pal *sty
 	label, paint := VolumeLabel(st, pal)
 	width := drawRightOf(cv, tr.End(st), tr.Edge, tr.Row, []string{label, percentText(st.Volume)}, paint)
 
-	cv.Mark(tr.Edge-width, tr.Row, width, 1, VolumeZone{})
+	cv.MarkHover(tr.Edge-width, tr.Row, width, 1, VolumeZone{})
 }
 
 // drawRightOf draws the first of the candidate texts that fits. A text fits when, ending right

@@ -72,7 +72,7 @@ func DrawTimes(
 
 	width := drawRightOf(cv, tr.End(st), tr.Edge, tr.Row, []string{EndText(st, shown)}, pal.Muted)
 	if width > 0 && st.Duration > 0 {
-		cv.Mark(tr.Edge-width, tr.Row, width, 1, EndZone{})
+		cv.MarkHover(tr.Edge-width, tr.Row, width, 1, EndZone{})
 	}
 }
 

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -350,8 +349,6 @@ func TestMenuKeyTargets(t *testing.T) {
 }
 
 // TestContextHover covers the pointer over the open context menu:
-//   - gofi asks the terminal to report every move of the pointer while the menu shows, and to go
-//     back to moves with a button held once it closes.
 //   - the entry under the pointer takes the menu's cursor, so enter chooses it.
 //   - a move over anything else leaves the cursor on its entry.
 func TestContextHover(t *testing.T) {
@@ -363,20 +360,14 @@ func TestContextHover(t *testing.T) {
 
 		col, row := r.Cell(title)
 
-		opened := r.Send(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseRight, Mod: 0})
+		r.Send(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseRight, Mod: 0})
 		require.Contains(t, r.Frame(), "─ "+title+" ─")
-		assert.Contains(t, opened, ansi.SetModeMouseAnyEvent, "an open menu follows the pointer")
 
 		entryCol, entryRow := r.Cell("│ Favorite")
 
-		moved := r.Send(tea.MouseMotionMsg{X: entryCol + 2, Y: entryRow, Button: tea.MouseNone, Mod: 0})
-		assert.NotContains(t, moved, ansi.SetModeMouseAnyEvent, "the terminal is asked once")
-
+		r.Send(tea.MouseMotionMsg{X: entryCol + 2, Y: entryRow, Button: tea.MouseNone, Mod: 0})
 		r.Send(tea.MouseMotionMsg{X: sidebarBlankCol, Y: blankRow, Button: tea.MouseNone, Mod: 0})
-
-		closed := r.Send(r.Key(keymap.Enter))
-		assert.Contains(t, closed, ansi.ResetModeMouseAnyEvent+ansi.SetModeMouseButtonEvent,
-			"a closed menu leaves the pointer's moves to the terminal")
+		r.Press(keymap.Enter)
 		synctest.Wait()
 
 		r.RightClick(col, row)

@@ -9,6 +9,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
 // Style is how a cell is drawn. A color can be one of four kinds:
@@ -209,6 +211,23 @@ func (c *Canvas) Reset(width, height int, style Style) {
 func (c *Canvas) Restyle(restyle func(Style) Style) {
 	for i := range c.cells {
 		c.cells[i].style = restyle(c.cells[i].style)
+	}
+}
+
+// RestyleArea replaces the style of each cell of an area with what restyle returns for it and
+// keeps the text, as [Canvas.Restyle] does for the whole canvas. Cells outside the canvas are
+// ignored.
+//
+// Parameters:
+//   - area: the cells to restyle.
+//   - restyle: the new style of a cell, given its current one.
+func (c *Canvas) RestyleArea(area layout.Rect, restyle func(Style) Style) {
+	for row := max(area.Row, 0); row < min(area.Row+area.Height, c.height); row++ {
+		for col := max(area.Col, 0); col < min(area.Col+area.Width, c.width); col++ {
+			i := row*c.width + col
+
+			c.cells[i].style = restyle(c.cells[i].style)
+		}
 	}
 }
 

@@ -58,6 +58,6 @@ func Draw(cv *canvas.Canvas, row int, tabs []Tab, open int, pal *style.Palette) 
 		col += cv.Text(col, row, " "+strconv.Itoa(each.Number)+" ", numberStyle, -1)
 		col += cv.Text(col, row, each.Title+" ", nameStyle, -1)
 
-		cv.Mark(start, row, col-start, 1, Zone{Number: each.Number})
+		cv.MarkHover(start, row, col-start, 1, Zone{Number: each.Number})
 	}
 }

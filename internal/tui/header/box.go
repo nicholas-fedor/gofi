@@ -86,7 +86,7 @@ func (b Box) drawOn(cv *canvas.Canvas, col, end int, pal *style.Palette) {
 	scope := canvas.Fit(b.Scope, (end-col)/layout.Halves-canvas.Width(kind+style.MenuArrow)) + kind + style.MenuArrow
 	scopeCol := end - scopeEndGap - canvas.Width(scope)
 	cv.Text(scopeCol, 0, scope, pal.Style(theme.TextMuted, theme.SurfaceAlt, false), -1)
-	cv.Mark(scopeCol, 0, canvas.Width(scope), 1, b.ScopeTag)
+	cv.MarkHover(scopeCol, 0, canvas.Width(scope), 1, b.ScopeTag)
 
 	query := canvas.FitTail(b.Query, scopeCol-scopeGap-style.CaretCells-start)
 	caretCol := start + cv.Text(start, 0, query, pal.Style(theme.Text, theme.SurfaceAlt, false), -1)

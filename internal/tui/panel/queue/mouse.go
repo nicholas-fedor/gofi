@@ -251,7 +251,7 @@ func markToolbar(cv *canvas.Canvas, row, col int, toolbar []style.Segment, repea
 		width := canvas.Width(seg.Text)
 
 		if i < len(tags) && tags[i] != nil {
-			cv.Mark(col, row, width, 1, tags[i])
+			cv.MarkHover(col, row, width, 1, tags[i])
 		}
 
 		col += width

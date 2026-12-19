@@ -116,6 +116,6 @@ func drawSections(cv *canvas.Canvas, inside *layout.Rect, state *State, pal *sty
 		}
 
 		cv.Text(inside.Col+sectionNameInset, row, name, paint, sectionsWidth-sectionNameInset)
-		cv.Mark(inside.Col, row, sectionsWidth, 1, sectionZone{at: section(i)})
+		cv.MarkHover(inside.Col, row, sectionsWidth, 1, sectionZone{at: section(i)})
 	}
 }

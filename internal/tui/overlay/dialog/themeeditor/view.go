@@ -219,7 +219,7 @@ func (d *editor) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 	cols := style.DrawRightAligned(cv, inside.Col+inside.Width, row, style.PillGap, pills)
 
 	for i := range pills {
-		cv.Mark(cols[i], row, canvas.Width(pills[i].Text), 1, dialog.EditorZone{Control: modeControl, Item: i})
+		cv.MarkHover(cols[i], row, canvas.Width(pills[i].Text), 1, dialog.EditorZone{Control: modeControl, Item: i})
 	}
 
 	if d.focus.At == modeControl {
@@ -265,7 +265,7 @@ func (d *editor) drawToken(cv *canvas.Canvas, inside *layout.Rect, at int, pal *
 		cv.Text(col+editorFailInset, row, style.GlyphFailed, look.fail, 1)
 	}
 
-	cv.Mark(col, row, editorRowCells, 1, dialog.EditorZone{Control: listControl, Item: at})
+	cv.MarkHover(col, row, editorRowCells, 1, dialog.EditorZone{Control: listControl, Item: at})
 }
 
 // tokenLook returns how a token row is drawn.
@@ -367,6 +367,6 @@ func drawChannel(cv *canvas.Canvas, col, row int, spot *channelSpot, pal *style.
 	}
 
 	cv.Mark(start, row, col-start, 1, dialog.EditorZone{Control: spot.control, Item: 0})
-	cv.Mark(start, row, style.BorderCells, 1, dialog.EditorZone{Control: spot.control, Item: -1})
-	cv.Mark(col-style.BorderCells, row, style.BorderCells, 1, dialog.EditorZone{Control: spot.control, Item: 1})
+	cv.MarkHover(start, row, style.BorderCells, 1, dialog.EditorZone{Control: spot.control, Item: -1})
+	cv.MarkHover(col-style.BorderCells, row, style.BorderCells, 1, dialog.EditorZone{Control: spot.control, Item: 1})
 }

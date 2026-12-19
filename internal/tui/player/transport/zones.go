@@ -39,19 +39,19 @@ const controlPad = 1
 //   - cv: the canvas to mark.
 //   - tr: where the controls go.
 func markTransport(cv *canvas.Canvas, tr Transport) {
-	cv.Mark(tr.ShuffleCol(), tr.Row, artwork.ControlIconWidth, 1, ControlZone{Key: keymap.Shuffle})
-	cv.Mark(tr.repeatStart(), tr.Row, artwork.ControlIconWidth, 1, ControlZone{Key: keymap.Repeat})
+	cv.MarkHover(tr.ShuffleCol(), tr.Row, artwork.ControlIconWidth, 1, ControlZone{Key: keymap.Shuffle})
+	cv.MarkHover(tr.repeatStart(), tr.Row, artwork.ControlIconWidth, 1, ControlZone{Key: keymap.Repeat})
 	padded(cv, tr, tr.prevCol(), skipWidth, ControlZone{Key: "p"})
 	padded(cv, tr, tr.nextCol(), skipWidth, ControlZone{Key: "n"})
 
 	if tr.Boxed {
 		width := tr.ButtonEnd() - tr.ButtonStart()
-		cv.Mark(tr.ButtonStart(), tr.Row-1, width, layout.BlockRows, ControlZone{Key: keymap.Space})
+		cv.MarkHover(tr.ButtonStart(), tr.Row-1, width, layout.BlockRows, ControlZone{Key: keymap.Space})
 
 		return
 	}
 
-	cv.Mark(tr.ButtonStart(), tr.Row, tr.ButtonEnd()-tr.ButtonStart(), 1, ControlZone{Key: keymap.Space})
+	cv.MarkHover(tr.ButtonStart(), tr.Row, tr.ButtonEnd()-tr.ButtonStart(), 1, ControlZone{Key: keymap.Space})
 }
 
 // padded marks a control on the controls' row: its glyphs and a cell either side.
@@ -63,5 +63,5 @@ func markTransport(cv *canvas.Canvas, tr Transport) {
 //   - width: the width of its glyphs.
 //   - tag: the zone of the control.
 func padded(cv *canvas.Canvas, tr Transport, col, width int, tag any) {
-	cv.Mark(col-controlPad, tr.Row, width+controlPad+controlPad, 1, tag)
+	cv.MarkHover(col-controlPad, tr.Row, width+controlPad+controlPad, 1, tag)
 }

@@ -208,7 +208,7 @@ func Draw(cv *canvas.Canvas, side *Values, pal *style.Palette) {
 		zone := ViewZone{Number: view.Number}
 
 		drawRow(cv, &inside, row, view.item(&surface), side.look(zone, cursor), pal)
-		cv.Mark(inside.Col, row, inside.Width, 1, zone)
+		cv.MarkHover(inside.Col, row, inside.Width, 1, zone)
 
 		row++
 	}
@@ -223,7 +223,7 @@ func Draw(cv *canvas.Canvas, side *Values, pal *style.Palette) {
 	}
 
 	drawRow(cv, &inside, settings, &gear, side.look(SettingsZone{}, cursor), pal)
-	cv.Mark(inside.Col, settings, inside.Width, 1, SettingsZone{})
+	cv.MarkHover(inside.Col, settings, inside.Width, 1, SettingsZone{})
 }
 
 // drawLists draws the built-in lists from a row down, each a row that a click opens the detail
@@ -246,7 +246,7 @@ func drawLists(cv *canvas.Canvas, inside *layout.Rect, row int, side *Values, cu
 		zone := ListZone{Ref: side.Lists[i].Ref}
 
 		drawRow(cv, inside, row, side.Lists[i].item(&surface), side.look(zone, cursor), pal)
-		cv.Mark(inside.Col, row, inside.Width, 1, zone)
+		cv.MarkHover(inside.Col, row, inside.Width, 1, zone)
 
 		row++
 	}
@@ -292,7 +292,7 @@ func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, side *Values, cur
 		zone := SourceZone{Index: i}
 
 		drawRow(cv, inside, row, sources[i].item(&surface), side.look(zone, cursor), pal)
-		cv.Mark(inside.Col, row, inside.Width, 1, zone)
+		cv.MarkHover(inside.Col, row, inside.Width, 1, zone)
 
 		row++
 	}
@@ -305,6 +305,6 @@ func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, side *Values, cur
 		}
 
 		drawRow(cv, inside, row, &add, side.look(AddSourceZone{}, cursor), pal)
-		cv.Mark(inside.Col, row, inside.Width, 1, AddSourceZone{})
+		cv.MarkHover(inside.Col, row, inside.Width, 1, AddSourceZone{})
 	}
 }

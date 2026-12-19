@@ -91,7 +91,7 @@ func drawPaneLine(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot
 	}
 
 	if pl.Act != nil {
-		cv.Mark(line.Col, line.Row, line.Width, 1, LineZone{Stop: spot.stop})
+		cv.MarkHover(line.Col, line.Row, line.Width, 1, LineZone{Stop: spot.stop})
 	}
 
 	switch pl.kind {
@@ -275,7 +275,7 @@ func drawPaneButtons(cv *canvas.Canvas, end, row int, labels []string, spot *pan
 
 		written := cv.Text(col+1, row, seg.Text, seg.Style, -1)
 		cv.Text(col+1+written, row, " ", pad, 1)
-		cv.Mark(col, row, written+style.BorderCells, 1, ButtonZone{Stop: spot.stop, Button: i})
+		cv.MarkHover(col, row, written+style.BorderCells, 1, ButtonZone{Stop: spot.stop, Button: i})
 
 		col += written + style.BorderCells + paneButtonGap
 	}
@@ -311,7 +311,7 @@ func drawPills(cv *canvas.Canvas, end, row int, value *Value, stop int, pal *sty
 	cols := style.DrawRightAligned(cv, end, row, style.PillGap, pills)
 
 	for i := range pills {
-		cv.Mark(cols[i], row, canvas.Width(pills[i].Text), 1, PillZone{Stop: stop, Pill: i})
+		cv.MarkHover(cols[i], row, canvas.Width(pills[i].Text), 1, PillZone{Stop: stop, Pill: i})
 	}
 
 	if len(cols) == 0 {
@@ -377,8 +377,8 @@ func drawStepper(cv *canvas.Canvas, end, row int, text string, stop int, pal *st
 		{Style: shown, Text: " "},
 	})
 
-	cv.Mark(cols[0], row, style.BorderCells, 1, StepZone{Stop: stop, By: -1})
-	cv.Mark(cols[3], row, style.BorderCells, 1, StepZone{Stop: stop, By: 1})
+	cv.MarkHover(cols[0], row, style.BorderCells, 1, StepZone{Stop: stop, By: -1})
+	cv.MarkHover(cols[3], row, style.BorderCells, 1, StepZone{Stop: stop, By: 1})
 
 	return cols[0]
 }

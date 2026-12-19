@@ -204,7 +204,7 @@ func MarkRows(cv *canvas.Canvas, area *layout.Rect, tbl *Table, first int, tag f
 	visible := area.Height - HeaderRows
 	for i := 0; i < visible && i < len(tbl.Rows); i++ {
 		if len(tbl.Rows[i].Note) == 0 {
-			cv.Mark(area.Col, area.Row+HeaderRows+i, area.Width-1, 1, tag(first+i))
+			cv.MarkHover(area.Col, area.Row+HeaderRows+i, area.Width-1, 1, tag(first+i))
 		}
 	}
 }

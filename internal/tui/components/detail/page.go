@@ -160,12 +160,12 @@ func drawHead(cv *canvas.Canvas, inner *layout.Rect, page *Page, pal *style.Pale
 	hintCol := end - canvas.Width(page.Hint)
 
 	cv.Text(hintCol, inner.Row+titleRow, page.Hint, pal.Dim, -1)
-	cv.Mark(end-canvas.Width(BackHint), inner.Row+titleRow, canvas.Width(BackHint), 1, BackZone{})
+	cv.MarkHover(end-canvas.Width(BackHint), inner.Row+titleRow, canvas.Width(BackHint), 1, BackZone{})
 	drawTitle(cv, col, inner.Row+titleRow, hintCol-layout.Margin-col, page, pal)
 
 	written := cv.Text(col, inner.Row+artistRow, canvas.Fit(page.Artist, end-col), pal.Accent, -1)
 	if page.ArtistLink != nil && written > 0 {
-		cv.Mark(col, inner.Row+artistRow, written, 1, page.ArtistLink)
+		cv.MarkHover(col, inner.Row+artistRow, written, 1, page.ArtistLink)
 	}
 
 	drawMeta(cv, col, inner.Row+metaRow, end-col, page, pal)
@@ -185,7 +185,7 @@ func drawHead(cv *canvas.Canvas, inner *layout.Rect, page *Page, pal *style.Pale
 		}
 
 		written := cv.Text(col, inner.Row+buttonsRow, button.Text, button.Style, -1)
-		cv.Mark(col, inner.Row+buttonsRow, written, 1, tags[i])
+		cv.MarkHover(col, inner.Row+buttonsRow, written, 1, tags[i])
 
 		col += written + buttonGap
 	}

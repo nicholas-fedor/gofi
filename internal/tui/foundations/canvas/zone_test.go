@@ -31,6 +31,21 @@ func TestMarkClips(t *testing.T) {
 	}, c.Zones())
 }
 
+// TestMarkHover covers MarkHover recording a zone that lifts, clipped as Mark clips, beside one
+// that does not.
+func TestMarkHover(t *testing.T) {
+	t.Parallel()
+
+	c := New(10, 4, Style{})
+	c.Mark(0, 0, 10, 1, "panel")
+	c.MarkHover(-1, 1, 4, 1, "row")
+
+	assert.Equal(t, Zones{
+		{Tag: "panel", Cells: layout.Rect{Col: 0, Row: 0, Width: 10, Height: 1}, Hover: false},
+		{Tag: "row", Cells: layout.Rect{Col: 0, Row: 1, Width: 3, Height: 1}, Hover: true},
+	}, c.Zones())
+}
+
 // TestZonesAt covers looking up a cell:
 //   - a cell finds the zone marked last over it.
 //   - a cell outside every zone finds none.

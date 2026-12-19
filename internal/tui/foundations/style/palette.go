@@ -118,6 +118,33 @@ func On(th *theme.Theme, background theme.Token) Palette {
 	}
 }
 
+// Lift returns how a cell looks while the pointer is over its row, tab or button, a step lighter.
+// A cell on the background takes the surface, and one on the surface takes surface-alt. The text
+// of a cell on surface-alt, a button's, takes the accent. A cell on any other background, such as
+// the cursor row or a chosen pill, keeps its look.
+//
+// Parameters:
+//   - paint: the cell's style.
+//
+// Returns:
+//   - canvas.Style: the lifted style.
+func (pal *Palette) Lift(paint canvas.Style) canvas.Style {
+	th := pal.Theme
+
+	switch paint.BG {
+	case th.Color(theme.Background):
+		paint.BG = th.Color(theme.Surface)
+	case th.Color(theme.Surface):
+		paint.BG = th.Color(theme.SurfaceAlt)
+	case th.Color(theme.SurfaceAlt):
+		paint.FG = th.Color(theme.Accent)
+	default:
+		// The cursor row, the accent and every other background keep their look.
+	}
+
+	return paint
+}
+
 // Style returns the style of text in one token's color on another token's background, from the
 // palette's theme.
 //

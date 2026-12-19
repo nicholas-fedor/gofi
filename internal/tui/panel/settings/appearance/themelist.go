@@ -73,7 +73,7 @@ func drawThemeList(cv *canvas.Canvas, rows *layout.Rect, state *State, focus app
 		line := layout.Rect{Col: rows.Col, Row: rows.Row + i, Width: rows.Width, Height: 1}
 
 		drawThemeRow(cv, &line, &state.choices[at], &look)
-		cv.Mark(line.Col, line.Row, line.Width, 1, ThemeRowZone{Index: at})
+		cv.MarkHover(line.Col, line.Row, line.Width, 1, ThemeRowZone{Index: at})
 	}
 }
 

@@ -235,7 +235,7 @@ func TestHelpZoneCompact(t *testing.T) {
 
 		r.ClickAlone(40, 21)
 		assert.False(t, helpShows(r.Rig))
-		assert.Equal(t, tea.MouseModeCellMotion, r.Screen().View().MouseMode)
+		assert.Equal(t, tea.MouseModeAllMotion, r.Screen().View().MouseMode)
 	})
 }
 

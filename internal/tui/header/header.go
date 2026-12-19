@@ -94,7 +94,7 @@ func Draw(cv *canvas.Canvas, vals *Values, mode layout.Mode, pal *style.Palette)
 
 	cv.Text(width-helpOffset, 0, "?", pal.Style(theme.TextMuted, theme.Surface, true), 1)
 	cv.Text(width-helpOffset+helpTextGap, 0, helpCopy, pal.Style(theme.TextDim, theme.Surface, false), -1)
-	cv.Mark(width-helpOffset, 0, helpTextGap+canvas.Width(helpCopy), 1, HelpZone{})
+	cv.MarkHover(width-helpOffset, 0, helpTextGap+canvas.Width(helpCopy), 1, HelpZone{})
 }
 
 // boxPlace returns where the search box goes on the top row: 44 cells wide in the middle of the
@@ -135,7 +135,7 @@ func drawCrumbs(cv *canvas.Canvas, crumbs []string, end int, pal *style.Palette)
 		written := cv.Text(col, 0, canvas.Fit(crumb, end-col), pal.Style(theme.Text, theme.Surface, last), -1)
 
 		if !last && written > 0 {
-			cv.Mark(col, 0, written, 1, CrumbZone{Up: len(crumbs) - 1 - i})
+			cv.MarkHover(col, 0, written, 1, CrumbZone{Up: len(crumbs) - 1 - i})
 		}
 
 		col += written

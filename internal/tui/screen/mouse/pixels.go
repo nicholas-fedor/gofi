@@ -134,11 +134,12 @@ func (m *Mouse) Farewell() string {
 //   - at: the report.
 //
 // Returns:
-//   - tea.Msg: the motion in cells, the dragged scrollbar's window, or nil for none.
+//   - tea.Msg: the motion in cells, the dragged scrollbar's window, or nil for a move that stays in
+//     its cell, or in its zone while nothing is dragged.
 //
 //nolint:ireturn // The report becomes one of several messages, or none.
 func (m *Mouse) motion(at tea.Mouse) tea.Msg {
-	col, row := m.ptr.col, m.ptr.row
+	from := tea.Mouse{X: m.ptr.col, Y: m.ptr.row, Button: tea.MouseNone, Mod: 0}
 
 	at = m.ptr.cellOf(at)
 
@@ -150,7 +151,9 @@ func (m *Mouse) motion(at tea.Mouse) tea.Msg {
 		return nil
 	}
 
-	if at.X == col && at.Y == row {
+	// Without a drag, a move only matters where it crosses into another zone. A move within one
+	// lifts and follows nothing new, so it is not handed on to repaint the frame.
+	if at.X == from.X && at.Y == from.Y || m.pointed && !m.drag.On() && m.sameZone(from, at) {
 		return nil
 	}
 

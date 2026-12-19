@@ -122,6 +122,6 @@ func (d *importDialog) drawEntries(cv *canvas.Canvas, place *layout.Rect, pal *s
 		cv.Text(place.Col, row, mark, markStyle, 1)
 		cv.Text(place.Col+nameInset, row, canvas.Fit(shown.entry.Name, nameWidth), text, nameWidth)
 		cv.Text(place.Col+urlInset, row, canvas.Fit(shown.entry.URL, urlWidth), link, urlWidth)
-		cv.Mark(place.Col, row, place.Width, 1, dialog.ControlZone{Index: controls + index})
+		cv.MarkHover(place.Col, row, place.Width, 1, dialog.ControlZone{Index: controls + index})
 	}
 }

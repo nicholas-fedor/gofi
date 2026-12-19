@@ -96,7 +96,7 @@ func DrawCards[T any](cv *canvas.Canvas, area, inside *layout.Rect, cards *Cards
 		shown, _ := cards.Rows.Row(cards.First + i)
 
 		drawCard(cv, &box, row, &styles, cards.Cover(&shown), pal)
-		cv.Mark(box.Col, box.Row, box.Width, box.Height, cards.Tag(cards.First+i))
+		cv.MarkHover(box.Col, box.Row, box.Width, box.Height, cards.Tag(cards.First+i))
 	}
 
 	scrollbar.Draw(cv, &scrollbar.Bar{

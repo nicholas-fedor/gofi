@@ -102,7 +102,7 @@ func (d *firstRun) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette
 	paint.Underline = focus == addFolderControl
 
 	added := cv.Text(col+folderWidth+addFolderGap, row-folderStride, addFolderCopy, paint, -1)
-	cv.Mark(col+folderWidth+addFolderGap, row-folderStride, added, 1, d.zoneOf(addFolderControl))
+	cv.MarkHover(col+folderWidth+addFolderGap, row-folderStride, added, 1, d.zoneOf(addFolderControl))
 	cv.Text(col, row, d.count.countText(), pal.Style(theme.TextMuted, theme.Surface, false), -1)
 
 	row += stepGap
@@ -209,7 +209,7 @@ func (d *firstRun) drawTheme(cv *canvas.Canvas, col, row int, focus control, pal
 	paint.Underline = focus == themeControl
 
 	picker := cv.Text(col, row, name+style.MenuArrow, paint, -1)
-	cv.Mark(col, row, picker, 1, d.zoneOf(themeControl))
+	cv.MarkHover(col, row, picker, 1, d.zoneOf(themeControl))
 
 	col += picker + pickerGap
 

@@ -210,11 +210,13 @@ func TestQueueZones(t *testing.T) {
 	}{
 		{
 			name: "a mini up next row", width: 44, height: 14, col: 0, row: 4,
-			want: canvas.Zone{Tag: upnext.RowZone{Index: 2}, Cells: layout.Rect{Col: 0, Row: 4, Width: 44, Height: 1}},
+			want: canvas.Zone{Tag: upnext.RowZone{Index: 2}, Cells: layout.Rect{Col: 0, Row: 4, Width: 44, Height: 1}, Hover: true},
 		},
 		{
 			name: "an Up next panel entry", width: 200, height: 50, col: 161, row: 8,
-			want: canvas.Zone{Tag: upnext.PanelZone{ID: 7, Rows: 41}, Cells: layout.Rect{Col: 161, Row: 8, Width: 37, Height: 1}},
+			want: canvas.Zone{
+				Tag: upnext.PanelZone{ID: 7, Rows: 41}, Cells: layout.Rect{Col: 161, Row: 8, Width: 37, Height: 1}, Hover: true,
+			},
 		},
 	}
 

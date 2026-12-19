@@ -67,6 +67,6 @@ func DrawConfirm(cv *canvas.Canvas, area *layout.Rect, ask *Confirm, pal *style.
 
 	cv.Text(end, row, action, pal.Style(theme.AccentFg, theme.Accent, true), -1)
 	cv.Text(end-ButtonGap-canvas.Width(cancel), row, cancel, surface, -1)
-	cv.Mark(end, row, canvas.Width(action), 1, ask.ActionTag)
-	cv.Mark(end-ButtonGap-canvas.Width(cancel), row, canvas.Width(cancel), 1, ask.CancelTag)
+	cv.MarkHover(end, row, canvas.Width(action), 1, ask.ActionTag)
+	cv.MarkHover(end-ButtonGap-canvas.Width(cancel), row, canvas.Width(cancel), 1, ask.CancelTag)
 }

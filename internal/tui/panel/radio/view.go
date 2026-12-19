@@ -194,7 +194,7 @@ func drawButtons(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, pal *s
 				written := cv.Text(col, area.Row, seg.Text, seg.Style, -1)
 
 				if key := buttonKey(i); key != "" {
-					cv.Mark(col, area.Row, written, 1, buttonZone{Key: key})
+					cv.MarkHover(col, area.Row, written, 1, buttonZone{Key: key})
 				}
 
 				col += written
@@ -260,7 +260,7 @@ func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *q
 		table.DrawMarker(cv, rows.Col, row, &marks, &styles.Styles)
 
 		drawStation(cv, row, &cols, station, &styles)
-		cv.Mark(rows.Col, row, rows.Width-1, 1, rowZone{Index: i})
+		cv.MarkHover(rows.Col, row, rows.Width-1, 1, rowZone{Index: i})
 
 		shown++
 	}

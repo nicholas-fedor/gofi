@@ -211,9 +211,9 @@ func markLine(cv *canvas.Canvas, inside *layout.Rect, row int, list *List, line 
 	case lineItem:
 		pick := RowKey{Key: key, Kind: line.kind, Index: line.index}
 
-		cv.Mark(inside.Col, row, inside.Width-1, 1, RowZone{Row: pick})
+		cv.MarkHover(inside.Col, row, inside.Width-1, 1, RowZone{Row: pick})
 	case lineHeader:
-		cv.Mark(inside.Col, row, inside.Width-1, 1, GroupZone{Key: key})
+		cv.MarkHover(inside.Col, row, inside.Width-1, 1, GroupZone{Key: key})
 	case lineLabel, lineBlank:
 		// Labels and blank lines take no clicks.
 	default:

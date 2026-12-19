@@ -20,8 +20,8 @@ import (
 func markPickers(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 	source, order, _ := spans(area, menus)
 
-	cv.Mark(source.Col, source.Row, source.Width, source.Height, pickerZone{Menu: sourcePicker})
-	cv.Mark(order.Col, order.Row, order.Width, order.Height, pickerZone{Menu: sortPicker})
+	cv.MarkHover(source.Col, source.Row, source.Width, source.Height, pickerZone{Menu: sourcePicker})
+	cv.MarkHover(order.Col, order.Row, order.Width, order.Height, pickerZone{Menu: sortPicker})
 }
 
 // markFavorites marks the favorites toggle in a panel's top border with its zone, where it shows.
@@ -33,7 +33,7 @@ func markPickers(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 func markFavorites(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 	_, _, favorites := spans(area, menus)
 	if favorites.Width > 0 {
-		cv.Mark(favorites.Col, favorites.Row, favorites.Width, favorites.Height, favoritesZone{})
+		cv.MarkHover(favorites.Col, favorites.Row, favorites.Width, favorites.Height, favoritesZone{})
 	}
 }
 
@@ -46,7 +46,7 @@ func markFavorites(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) 
 func markSourcePicker(cv *canvas.Canvas, area *layout.Rect, menus []style.Segment) {
 	source, _, _ := spans(area, menus)
 
-	cv.Mark(source.Col, source.Row, source.Width, source.Height, pickerZone{Menu: sourcePicker})
+	cv.MarkHover(source.Col, source.Row, source.Width, source.Height, pickerZone{Menu: sourcePicker})
 }
 
 // sortCol returns the column of the sort picker's text in a panel's top border, where the sort

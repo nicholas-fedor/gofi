@@ -135,7 +135,7 @@ func DrawBlock(
 		label, paint := transport.VolumeLabel(st, pal)
 
 		volumeEnd = col + cv.Text(col, tr.Row, label, paint, -1)
-		cv.Mark(col, tr.Row, volumeEnd-col, 1, transport.VolumeZone{})
+		cv.MarkHover(col, tr.Row, volumeEnd-col, 1, transport.VolumeZone{})
 	}
 
 	drawInfoBlock(cv, area.Col, area.Row, infoEnds(tr), st, playing.Mark, pal)
@@ -276,7 +276,7 @@ func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int
 		width := canvas.Width(text)
 
 		cv.Text(end-width, row+i, text, line.Style, -1)
-		cv.Mark(end-width, row+i, width, 1, QueueViewZone{})
+		cv.MarkHover(end-width, row+i, width, 1, QueueViewZone{})
 	}
 }
 
@@ -322,7 +322,7 @@ func drawProgress(
 
 	if st.Duration > 0 {
 		cv.Mark(start, row, length, 1, SeekZone{})
-		cv.Mark(end+1, row, canvas.Width(right), 1, transport.EndZone{})
+		cv.MarkHover(end+1, row, canvas.Width(right), 1, transport.EndZone{})
 	}
 
 	cv.Text(col, row, left, paint, -1)
@@ -381,5 +381,5 @@ func DrawNextLabel(cv *canvas.Canvas, row int, pal *style.Palette) {
 	col := cv.Width() - layout.Margin - canvas.Width(nextLabel)
 
 	cv.Text(col, row, nextLabel, pal.MutedBold, -1)
-	cv.Mark(col, row, canvas.Width(nextLabel), 1, QueueViewZone{})
+	cv.MarkHover(col, row, canvas.Width(nextLabel), 1, QueueViewZone{})
 }

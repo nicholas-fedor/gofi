@@ -88,9 +88,9 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, focus focus, pal *sty
 		{Style: button, Text: themeExportCopy},
 		{Style: pal.AccentBold, Text: keptName},
 	})
-	cv.Mark(cols[0], titleRow, canvas.Width(themeNewCopy), 1, newThemeZone{})
-	cv.Mark(cols[1], titleRow, canvas.Width(themeImportCopy), 1, importThemeZone{})
-	cv.Mark(cols[2], titleRow, canvas.Width(themeExportCopy), 1, exportZone{})
+	cv.MarkHover(cols[0], titleRow, canvas.Width(themeNewCopy), 1, newThemeZone{})
+	cv.MarkHover(cols[1], titleRow, canvas.Width(themeImportCopy), 1, importThemeZone{})
+	cv.MarkHover(cols[2], titleRow, canvas.Width(themeExportCopy), 1, exportZone{})
 	cv.Text(area.Col, titleRow+1, canvas.Fit(themeNote, area.Width), pal.Dim, -1)
 
 	listTop := area.Row + themeListTop
@@ -145,7 +145,7 @@ func drawChoice(cv *canvas.Canvas, line *layout.Rect, state *State, focus appear
 	cols := style.DrawRightAligned(cv, line.Col+line.Width, line.Row, style.PillGap, pills)
 
 	for i, mode := range modes {
-		cv.Mark(cols[i], line.Row, canvas.Width(pills[i].Text), 1, ChoiceZone{Mode: mode})
+		cv.MarkHover(cols[i], line.Row, canvas.Width(pills[i].Text), 1, ChoiceZone{Mode: mode})
 	}
 }
 
