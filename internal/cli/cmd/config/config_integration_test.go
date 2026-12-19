@@ -76,7 +76,7 @@ func TestConfigFlow(t *testing.T) {
 
 	data := t.TempDir()
 
-	assert.Contains(t, mustRun(t, data, "list"), "audio.sample_rate          auto     default")
+	assert.Regexp(t, `(?m)^audio\.sample_rate +auto +default$`, mustRun(t, data, "list"))
 
 	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n",
 		mustRun(t, data, "set", "audio.sample_rate", "48000"))
