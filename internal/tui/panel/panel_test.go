@@ -294,21 +294,18 @@ func sourceLine(t *testing.T, r *rig.Rig, name string) string {
 	return ""
 }
 
-// typing reports whether the Search view's field takes the keys, which its caret shows in the
-// accent color.
+// typing reports whether the Search view's field takes the keys, which shows the terminal's
+// cursor on the header row.
 //
 // Parameters:
-//   - t: the test.
 //   - r: the rig.
 //
 // Returns:
 //   - bool: whether the field takes the keys.
-func typing(t *testing.T, r *rig.Rig) bool {
-	t.Helper()
+func typing(r *rig.Rig) bool {
+	cursor := r.Screen().View().Cursor
 
-	header := r.Rows()[0]
-
-	return foreground(t, designtest.StyleAt(t, header, "▏")) == toneOf(t, theme.Accent)
+	return cursor != nil && cursor.Y == 0
 }
 
 // toneOf returns the escape sequence of a token's foreground color, as statusMark reads it.

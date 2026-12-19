@@ -119,6 +119,16 @@ func TestLift(t *testing.T) {
 	}
 }
 
+// TestCaretColor covers the color of the terminal's cursor: the accent of a theme with its own
+// colors, and none under the Terminal theme, whose accent is one of the terminal's palette colors.
+func TestCaretColor(t *testing.T) {
+	t.Parallel()
+
+	gofi := gofiPalette(t)
+	assert.Equal(t, gofi.Theme.Color(theme.Accent), gofi.CaretColor())
+	assert.Nil(t, terminalPalette(t).CaretColor())
+}
+
 // TestDimmer covers the dimmed style of each kind of cell behind the help overlay and a dialog.
 func TestDimmer(t *testing.T) {
 	t.Parallel()

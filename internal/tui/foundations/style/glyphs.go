@@ -57,9 +57,8 @@ const (
 	GlyphMuted = "×"
 	// GlyphAdd marks a control that adds, such as the row that adds a source.
 	GlyphAdd = "+"
-	// GlyphCaret follows the text typed into an input.
-	GlyphCaret = "▏"
-	// CaretCells is how many cells GlyphCaret takes.
+	// CaretCells is how many cells an input keeps past its text for the caret, the cell the
+	// terminal's cursor marks.
 	CaretCells = 1
 	// GlyphMask shows in place of each character of a masked input, such as a password.
 	GlyphMask = "•"

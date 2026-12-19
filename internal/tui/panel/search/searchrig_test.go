@@ -118,7 +118,7 @@ func TestSearchFavoriteTyping(t *testing.T) {
 		r := lr.r
 
 		r.Press(keymap.Esc)
-		require.True(t, typing(t, r))
+		require.True(t, typing(r))
 
 		r.Press(keymap.Favorite, keymap.AddTo)
 
@@ -162,7 +162,7 @@ func TestSearchAddTo(t *testing.T) {
 
 		r.Press(keymap.Esc)
 		require.NotContains(t, r.Frame(), addToTitle)
-		assert.False(t, typing(t, r), "esc closes the menu alone")
+		assert.False(t, typing(r), "esc closes the menu alone")
 
 		r.Press(keymap.AddTo, keymap.Enter)
 		assert.Contains(t, r.Toasts(), rig.Toast{
@@ -276,7 +276,7 @@ func favSearchRig(t *testing.T) (*listsRig, catalog.Results) {
 
 	searched(t, lr.r, "boards")
 	lr.r.Press(keymap.Down)
-	require.False(t, typing(t, lr.r))
+	require.False(t, typing(lr.r))
 	require.Equal(t, "ARTISTS", focused(t, lr.r).label)
 
 	return lr, found

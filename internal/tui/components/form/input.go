@@ -211,9 +211,9 @@ func drawInput(cv *canvas.Canvas, place *layout.Rect, field *Input, pal *style.P
 	cv.Text(place.Col+TextInset, place.Row, canvas.FitTail(before+after, room), fill, room)
 }
 
-// DrawFocusedInput draws the text field in focus on the input fill: its text one cell in with
-// the caret at the cursor, and the line under it in the focus color on the row below. Text too
-// long for the fill shows what ends at the cursor.
+// DrawFocusedInput draws the text field in focus on the input fill: its text one cell in, the
+// caret where typing goes, and the line under it in the focus color on the row below. Text too
+// long for the fill shows what ends at the caret.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -235,8 +235,8 @@ func DrawFocusedInput(cv *canvas.Canvas, place *layout.Rect, field *Input, pal *
 
 	col += cv.Text(col, place.Row, before, fill, -1)
 
-	cv.Text(col, place.Row, style.GlyphCaret, pal.Style(theme.Accent, theme.SurfaceAlt, false), style.CaretCells)
-	cv.Text(col+style.CaretCells, place.Row, after, fill, max(place.Col+place.Width-col-style.CaretCells, 0))
+	cv.Text(col, place.Row, after, fill, max(place.Col+place.Width-col, 0))
+	cv.PlaceCaret(col, place.Row)
 
 	line := pal.Style(theme.BorderFocus, theme.Surface, false)
 	for i := range place.Width {

@@ -56,7 +56,7 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 
 		r.Press(keymap.Down, keymap.Edit)
 		assert.Contains(t, r.Frame(), "╭─ Edit station ─")
-		assert.Contains(t, r.Frame(), " Radio Paradise · Main Mix▏", "e edits the station under the cursor")
+		assert.Contains(t, r.CaretFrame(), " Radio Paradise · Main Mix▏", "e edits the station under the cursor")
 
 		r.Press(keymap.Esc, keymap.Import)
 		require.Contains(t, r.Frame(), "╭─ Import M3U/PLS ─")
@@ -154,7 +154,7 @@ func TestRadioEditAndRemove(t *testing.T) {
 
 		r.Press(keymap.Edit)
 		require.Contains(t, r.Frame(), "╭─ Edit station")
-		require.Contains(t, r.Frame(), " SomaFM · Groove Salad▏")
+		require.Contains(t, r.CaretFrame(), " SomaFM · Groove Salad▏")
 
 		r.Click(r.Cell("Remove"))
 		assert.NotContains(t, r.Frame(), "╭─ Edit station", "Remove asks first")
@@ -215,7 +215,7 @@ func TestRadioBrowseTyping(t *testing.T) {
 			"the sidebar has the focus")
 
 		r.Press(keymap.Search)
-		require.Contains(t, r.Frame(), "│  / ▏", "the field types")
+		require.Contains(t, r.CaretFrame(), "│  / ▏", "the field types")
 		assert.Equal(t, titleStyle(t, theme.TextMuted, theme.Surface), designtest.StyleAt(t, r.Rows()[top], "Library"),
 			"the field takes the focus")
 		assert.Equal(t, titleStyle(t, theme.Accent, theme.Background), designtest.StyleAt(t, r.Rows()[top], "Browse"),
@@ -236,7 +236,7 @@ func TestRadioBrowseTyping(t *testing.T) {
 
 		r.Press(keymap.Esc)
 		assert.Contains(t, r.Frame(), "/ qn5? jazz ")
-		assert.NotContains(t, r.Frame(), "/ qn5? jazz▏")
+		assert.NotContains(t, r.CaretFrame(), "/ qn5? jazz▏")
 
 		typed := r.Lines()
 		r.Send(tea.PasteMsg{Content: "more"})
@@ -265,7 +265,7 @@ func TestRadioTypingElsewhere(t *testing.T) {
 		assert.Contains(t, r.Frame(), "Keyboard shortcuts")
 
 		r.Press("?", panelview.TabRadio.Key())
-		assert.Contains(t, r.Frame(), "│  / ▏", "the field keeps its focus in the Radio view")
+		assert.Contains(t, r.CaretFrame(), "│  / ▏", "the field keeps its focus in the Radio view")
 	})
 }
 

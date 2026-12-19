@@ -187,10 +187,10 @@ func TestSearchBoxZone(t *testing.T) {
 		require.Equal(t, "Search", crumb(r.Rig), "the Search view shows in the Now playing view's place")
 
 		r.Press("a", "down")
-		require.False(t, searchTyping(t, r.Rig), "the results have the focus")
+		require.False(t, searchTyping(r.Rig), "the results have the focus")
 
 		r.clickText(t, "/", 0)
-		assert.True(t, searchTyping(t, r.Rig))
+		assert.True(t, searchTyping(r.Rig))
 
 		r.clickText(t, "all sources", 0)
 		assert.Contains(t, r.Lines()[0], local.Name+" ▾", "the scope moves to the first source")

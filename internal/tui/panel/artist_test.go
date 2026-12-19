@@ -355,7 +355,7 @@ func TestSearchOpensArtist(t *testing.T) {
 		r.Press("esc")
 
 		assert.Contains(t, r.Lines()[0], "gofi › Search", "the search keeps its results")
-		assert.False(t, typing(t, r), "the search's field does not take the keys")
+		assert.False(t, typing(r), "the search's field does not take the keys")
 		assert.Contains(t, cursorLine(t, r), library.AlbumsArtist, "the cursor stays on the artist")
 
 		r.Update(r.Key("esc"))

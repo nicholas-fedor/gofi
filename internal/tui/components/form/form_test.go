@@ -65,11 +65,15 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, "   Server URL                 ", rows[2])
 	assert.Equal(t, "    https://music             ", rows[3])
 	assert.Equal(t, "   Username                   ", rows[5])
-	assert.Equal(t, "    nick▏                     ", rows[6])
+	assert.Equal(t, "    nick                      ", rows[6])
 	assert.Equal(t, "   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔   ", rows[7])
 	assert.Equal(t, "   ✓ Connected                ", rows[8])
 	assert.Equal(t, "    Test               Add    ", rows[11])
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Surface, false), cv.StyleAt(3, 2), "the label is muted")
+
+	caret, ok := cv.Caret()
+	require.True(t, ok)
+	assert.Equal(t, canvas.Caret{Col: 8, Row: 6}, caret, "the field in focus holds the caret after nick")
 
 	label, ok := cv.Zones().At(4, 2)
 	require.True(t, ok)

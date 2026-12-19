@@ -64,8 +64,8 @@ func TestDrawField(t *testing.T) {
 		Tone: theme.Text, Chosen: 0, Width: 0, Kind: ValueField,
 	}, pal))
 
-	plain := strings.Split(edited.Plain(), "\n")
-	assert.Contains(t, plain[0], "foot"+style.GlyphCaret)
+	plain := strings.Split(designtest.CaretPlain(edited), "\n")
+	assert.Contains(t, plain[0], "foot"+designtest.CaretMark)
 	assert.Equal(t, strings.Repeat(style.GlyphUnderline, PickerWidth), plain[1])
 
 	shown := canvas.New(PickerWidth, 1, pal.Base)

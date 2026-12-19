@@ -62,15 +62,15 @@ func TestFlowDialogClicks(t *testing.T) {
 		fr.Press(panelview.TabSources.Key())
 		openFlow(fr.Rig, ask.AddSourceMsg{Kind: accounts.KindSubsonic})
 		require.Contains(t, fr.Frame(), subsonicTitle)
-		require.Contains(t, fieldRow(t, fr.Rig, "Server URL"), cursor, "the dialog opens on the address")
+		require.Contains(t, fieldRow(t, fr.Rig, "Server URL"), designtest.CaretMark, "the dialog opens on the address")
 
 		clickFill(fr.Rig, "Password")
-		assert.Contains(t, fieldRow(t, fr.Rig, "Password"), cursor, "a click on the fill focuses the field")
-		assert.NotContains(t, fieldRow(t, fr.Rig, "Server URL"), cursor)
+		assert.Contains(t, fieldRow(t, fr.Rig, "Password"), designtest.CaretMark, "a click on the fill focuses the field")
+		assert.NotContains(t, fieldRow(t, fr.Rig, "Server URL"), designtest.CaretMark)
 
 		clickLabel(fr.Rig, "Username")
-		assert.Contains(t, fieldRow(t, fr.Rig, "Username"), cursor, "a click on the label focuses the field")
-		assert.NotContains(t, fieldRow(t, fr.Rig, "Password"), cursor)
+		assert.Contains(t, fieldRow(t, fr.Rig, "Username"), designtest.CaretMark, "a click on the label focuses the field")
+		assert.NotContains(t, fieldRow(t, fr.Rig, "Password"), designtest.CaretMark)
 
 		fr.Send(tea.PasteMsg{Content: "nick"})
 		clickFill(fr.Rig, "Password")
@@ -135,10 +135,10 @@ func TestStationDialogClicks(t *testing.T) {
 		fr := newFlowRig(t, nil, false, nil, withSettings(t, map[string]string{settings.MouseKey: "true"}))
 		fr.Send(ask.AddStationMsg{})
 		require.Contains(t, fr.Frame(), "╭─ Add station")
-		require.NotContains(t, fieldRow(t, fr.Rig, "Stream URL"), cursor, "the dialog opens on the name")
+		require.NotContains(t, fieldRow(t, fr.Rig, "Stream URL"), designtest.CaretMark, "the dialog opens on the name")
 
 		clickLabel(fr.Rig, "Stream URL")
-		assert.Contains(t, fieldRow(t, fr.Rig, "Stream URL"), cursor)
+		assert.Contains(t, fieldRow(t, fr.Rig, "Stream URL"), designtest.CaretMark)
 
 		fr.Send(tea.PasteMsg{Content: stationURL})
 		clickLabel(fr.Rig, "Name")
@@ -168,10 +168,10 @@ func TestWelcomeClicks(t *testing.T) {
 		col, row := fr.Cell(appearanceRow)
 		fr.Click(col+darkCol, row)
 		assert.Equal(t, theme.ModeDark, pickedAppearance(t, fr.Rig))
-		require.NotContains(t, fr.Frame(), "~/Music"+cursor, "the appearance takes the focus")
+		require.NotContains(t, fr.CaretFrame(), "~/Music"+designtest.CaretMark, "the appearance takes the focus")
 
 		fr.Click(fr.Cell("~/Music"))
-		assert.Contains(t, fr.Frame(), "~/Music"+cursor, "a click on the folder focuses it")
+		assert.Contains(t, fr.CaretFrame(), "~/Music"+designtest.CaretMark, "a click on the folder focuses it")
 
 		require.NotContains(t, fr.Frame(), "Catppuccin")
 		fr.Click(fr.Cell("gofi Dark ▾"))

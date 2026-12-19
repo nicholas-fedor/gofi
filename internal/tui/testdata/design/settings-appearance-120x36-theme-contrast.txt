@@ -16,7 +16,7 @@
 │  ▲ Plex      sig│      accent                  #33464D ×       progress-track          #33464D     │                 │
 │  + Add source   │      accent-alt              #D6C295         art-placeholder         #1A2529     │                 │
 │                 │                                                                                  │──────────────── │
-│                 │  accent           #33464D▏                R  ‹  51 ›   G  ‹  70 ›   B  ‹  77 ›   │                 │
+│                 │  accent           #33464D                 R  ‹  51 ›   G  ‹  70 ›   B  ‹  77 ›   │                 │
 │                 │                  ▔▔▔▔▔▔▔▔▔▔                                                      │                 │
 │                 │  × Hard to read · 2 pairs below the contrast policy                              │   Dark   Light  │
 │                 │    accent on bg 1.8 < 4.5:1 · accent-fg on accent 1.8 < 4.5:1                    │                 │

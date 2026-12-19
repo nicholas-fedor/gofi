@@ -43,7 +43,7 @@ func drawnBrowse(t *testing.T, bs *Browser, width int) (*canvas.Canvas, []string
 
 	bs.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, &streams, pal)
 
-	return cv, strings.Split(cv.Plain(), "\n")
+	return cv, strings.Split(designtest.CaretPlain(cv), "\n")
 }
 
 // zoneTags returns the tags of the zones marked on a canvas.
@@ -88,11 +88,11 @@ func TestBrowseSearchField(t *testing.T) {
 
 	r.bs.typing = true
 	_, rows = drawnBrowse(t, r.bs, radio.Panel().Width)
-	assert.Contains(t, rows[1], "/ nts"+style.GlyphCaret)
+	assert.Contains(t, rows[1], "/ nts"+designtest.CaretMark)
 
 	r.bs.query = form.NewInput(strings.Repeat("x", 40))
 	_, rows = drawnBrowse(t, r.bs, radio.Panel().Width)
-	assert.Contains(t, rows[1], "…"+strings.Repeat("x", searchWidth-searchText-2)+style.GlyphCaret)
+	assert.Contains(t, rows[1], "…"+strings.Repeat("x", searchWidth-searchText-2)+designtest.CaretMark)
 }
 
 // TestBrowseNarrow covers a narrow panel leaving out the view keys and the pickers that do not

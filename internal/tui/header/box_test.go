@@ -4,7 +4,6 @@
 package header
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,8 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // scopeTag is the tag the tests give the open box for its scope, as the Search view gives its own.
@@ -84,22 +81,22 @@ func TestDrawBox(t *testing.T) {
 		{
 			name: "long query", col: boxCol,
 			box:  input("music has the right to children", "Navidrome", ""),
-			want: "  gofi › Search     ▎/ … the right to children▏ Navidrome ▾             ? help  ",
+			want: "  gofi › Search     ▎/ … the right to children  Navidrome ▾             ? help  ",
 		},
 		{
 			name: "long scope", col: boxCol,
 			box:  input("", "An Extremely Long Server Name", ""),
-			want: "  gofi › Search     ▎/ ▏               An Extremely Long… ▾             ? help  ",
+			want: "  gofi › Search     ▎/                 An Extremely Long… ▾             ? help  ",
 		},
 		{
 			name: "find", col: boxCol,
 			box:  input("blue", "Local", "albums"),
-			want: "  gofi › Search     ▎/ blue▏               Local · albums ▾             ? help  ",
+			want: "  gofi › Search     ▎/ blue                Local · albums ▾             ? help  ",
 		},
 		{
 			name: "long scope of a find", col: boxCol,
 			box:  input("", "An Extremely Long Server Name", "tracks"),
-			want: "  gofi › Search     ▎/ ▏               An Extre… · tracks ▾             ? help  ",
+			want: "  gofi › Search     ▎/                 An Extre… · tracks ▾             ? help  ",
 		},
 	}
 
@@ -126,39 +123,24 @@ func TestDrawBoxScopeZone(t *testing.T) {
 	assert.Empty(t, closed.Zones())
 }
 
-// TestSearchBoxCaret covers the caret taking the accent color while the input has focus, and
-// the dim color while the results have it.
+// TestSearchBoxCaret covers the caret after the query while the input has focus, and none
+// while the results have it.
 func TestSearchBoxCaret(t *testing.T) {
 	t.Parallel()
 
-	pal := designtest.Palette(t)
+	typed := input("boards", allSources, "")
+	cv := box(t, boxCol, &typed)
 
-	// tests lists each focus with the style the caret takes.
-	tests := []struct {
-		// name names the case.
-		name string
-		// want is the caret's style.
-		want canvas.Style
-		// typing is whether the input has focus.
-		typing bool
-	}{
-		{name: "input", want: pal.Style(theme.Accent, theme.SurfaceAlt, false), typing: true},
-		{name: "results", want: pal.Style(theme.TextDim, theme.SurfaceAlt, false), typing: false},
-	}
+	caret, ok := cv.Caret()
+	require.True(t, ok, "the input in focus holds the caret")
+	assert.Equal(t, 0, caret.Row)
+	assert.Equal(t, "boards ", string([]rune(cv.Plain())[caret.Col-len("boards"):caret.Col+1]),
+		"the caret follows the query")
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+	typed.Typing = false
 
-			b := input("boards", allSources, "")
-			b.Typing = tt.typing
-			cv := box(t, boxCol, &b)
-
-			caret := slices.Index([]rune(cv.Plain()), []rune(style.GlyphCaret)[0])
-			require.GreaterOrEqual(t, caret, 0, "the row holds the caret")
-			assert.Equal(t, tt.want, cv.StyleAt(caret, 0))
-		})
-	}
+	_, ok = box(t, boxCol, &typed).Caret()
+	assert.False(t, ok, "the box shows no caret while the results have the focus")
 }
 
 // TestPlaceholderFor covers the hint of an empty box: the full placeholder where it fits, and

@@ -6,6 +6,8 @@ package style
 import (
 	"image/color"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
@@ -117,6 +119,23 @@ func On(th *theme.Theme, background theme.Token) Palette {
 			Underline: false,
 		},
 		Blurred: false,
+	}
+}
+
+// CaretColor returns the color of the terminal's cursor at a caret, the accent. A terminal sets
+// its cursor to a color it is given, never to one of its own palette's colors, so where the
+// accent is one of them, as in the Terminal theme, the cursor keeps the terminal's own color.
+//
+// Returns:
+//   - [color.Color]: the accent, or nil for the terminal's own cursor color.
+func (pal *Palette) CaretColor() color.Color {
+	accent := pal.Theme.Color(theme.Accent)
+
+	switch accent.(type) {
+	case ansi.BasicColor, ansi.IndexedColor:
+		return nil
+	default:
+		return accent
 	}
 }
 

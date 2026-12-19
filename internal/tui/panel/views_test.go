@@ -321,7 +321,7 @@ func TestHelpOverlayInModel(t *testing.T) {
 		r.Update(r.Key("/"))
 		r.Update(r.Key("?"))
 		assert.NotContains(t, r.Frame(), help, "the search input takes ?")
-		assert.Contains(t, r.Lines()[0], "▎/ ?▏")
+		assert.Contains(t, strings.Split(r.CaretFrame(), "\n")[0], "▎/ ?▏")
 		r.Update(r.Key("esc"))
 
 		r.Update(r.Key("?"))

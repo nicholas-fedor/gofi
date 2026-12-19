@@ -11,7 +11,7 @@
 │                      ││               ╭─ Rename playlist ────────────────────────────────────────────╮               │
 │  SOURCES           7 ││               │                                                              │               │
 │  ● Local             ││   #  Title    │  Name                                                        │        Length │
-│  ● Jellyfin          ││───────────────│   Late Night▏                                                │────────────── │
+│  ● Jellyfin          ││───────────────│   Late Night                                                 │────────────── │
 │  ● Navidrome      11 ││   1  Teardrop │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │          5:29▐│
 │  ▲ Plex      sign in ││   2  Roads    │                                                              │e         5:05▐│
 │  ● YouTube        14 ││▶  3  Dissolved│                                                              │          6:05▐│

@@ -24,7 +24,7 @@ type Box struct {
 	// Open reports whether the Search view shows, which turns the box into its input. The query,
 	// the caret and the scope then take the place of the placeholder.
 	Open bool
-	// Typing reports whether the input has focus, which lights the caret.
+	// Typing reports whether the input has focus, which shows the caret.
 	Typing bool
 }
 
@@ -53,8 +53,7 @@ const (
 // shows an edge in the accent color, the slash, the query and the caret. At its right it shows
 // the scope, a find's kind and a menu arrow. The scope alone is cut short where the box is too
 // narrow for them, and the kind shows whole. A long query shows its end, next to the caret. The
-// caret takes the accent color while the input has focus. The scope takes clicks under the box's
-// ScopeTag.
+// caret shows while the input has focus. The scope takes clicks under the box's ScopeTag.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -91,12 +90,9 @@ func (b Box) drawOn(cv *canvas.Canvas, col, end int, pal *style.Palette) {
 	query := canvas.FitTail(b.Query, scopeCol-scopeGap-style.CaretCells-start)
 	caretCol := start + cv.Text(start, 0, query, pal.Style(theme.Text, theme.SurfaceAlt, false), -1)
 
-	caret := pal.Style(theme.TextDim, theme.SurfaceAlt, false)
 	if b.Typing {
-		caret = accent
+		cv.PlaceCaret(caretCol, 0)
 	}
-
-	cv.Text(caretCol, 0, style.GlyphCaret, caret, style.CaretCells)
 }
 
 // least returns the narrowest the box may be, which still shows its short placeholder, Search….

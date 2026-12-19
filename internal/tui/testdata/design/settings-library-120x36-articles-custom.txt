@@ -23,7 +23,7 @@
 │                      ││                  │                                                                           │
 │                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │                      ││                  │                                                                           │
-│                      ││                  │ Sort without                                  … Los Las Le Les Os As O A▏ │
+│                      ││                  │ Sort without                                  … Los Las Le Les Os As O A  │
 │                      ││                  │ Leading words names sort without, such as The in The Beatles.▔▔▔▔▔▔▔▔▔▔▔▔ │
 │                      ││                  │                                                                           │
 │▎ ⚙ Settings          ││                                                                                              │

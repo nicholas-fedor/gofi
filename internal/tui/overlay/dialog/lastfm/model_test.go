@@ -55,7 +55,7 @@ func drawnLastfm(t *testing.T, d *account.Dialog) []string {
 	area := designtest.DialogArea()
 	d.Draw(cv, &area, pal)
 
-	return strings.Split(cv.Plain(), "\n")
+	return strings.Split(designtest.CaretPlain(cv), "\n")
 }
 
 // waiting returns the dialog over linker with its sign-in started, waiting for the user to allow
@@ -161,7 +161,7 @@ func TestDialogDraw(t *testing.T) {
 	assert.Contains(t, rows[7], "╭─ Link Last.fm ─")
 	assert.Contains(t, rows[9], "Create an API account at last.fm/api/account/create")
 	assert.Contains(t, rows[12], strings.Repeat(style.GlyphMask, len(settings.LastfmAccount().Key)))
-	assert.Contains(t, rows[15], strings.Repeat(style.GlyphMask, len(settings.LastfmAccount().Secret))+style.GlyphCaret)
+	assert.Contains(t, rows[15], strings.Repeat(style.GlyphMask, len(settings.LastfmAccount().Secret))+designtest.CaretMark)
 	assert.Contains(t, rows[20], "Cancel    Continue")
 	assert.Equal(t, signindialog.LinkFormGaps(2), form.Gaps())
 

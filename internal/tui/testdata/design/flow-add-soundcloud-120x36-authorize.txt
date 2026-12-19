@@ -13,7 +13,7 @@
 │▎ ● Local       1,046 ││   │  ◐ Waiting for approval                                      │                           │
 │  ● Jellyfin      498 ││╭─ │                                                              │─────────── ● connected ─╮ │
 │  ● Navidrome   2,104 │││ h│  Or paste the address your browser opened                    │                         │ │
-│  ▲ Plex      sign in │││ C│   ▏                                                          │ Test    Edit    Remove  │ │
+│  ▲ Plex      sign in │││ C│                                                              │ Test    Edit    Remove  │ │
 │  + Add source        ││╰──│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────────────────────╯ │
 │                      ││   │                                                              │                           │
 │                      ││╭─ │   Copy link                                          Cancel  │────────── ▲ not linked ─╮ │

@@ -14,7 +14,7 @@
 │  ● Jellyfin      498 ││╭─ │   a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ                           │─────────── ● connected ─╮ │
 │  ● Navidrome   2,104 │││ h│                                                              │                         │ │
 │  ▲ Plex      sign in │││ C│  Client secret                                               │ Test    Edit    Remove  │ │
-│  + Add source        ││╰──│   ••••••••••••••••••••••••••••••••▏                          │─────────────────────────╯ │
+│  + Add source        ││╰──│   ••••••••••••••••••••••••••••••••                           │─────────────────────────╯ │
 │                      ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                           │
 │                      ││╭─ │                                                              │────────── ▲ not linked ─╮ │
 │                      │││ N│                                       Cancel    Add source   │                         │ │

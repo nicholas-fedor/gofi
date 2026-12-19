@@ -216,8 +216,8 @@ func drawSearch(cv *canvas.Canvas, inside *layout.Rect, state *Browser, pal *sty
 
 		text += cv.Text(text, row, before, fill, -1)
 
-		cv.Text(text, row, style.GlyphCaret, pal.Style(theme.Accent, theme.SurfaceAlt, false), style.CaretCells)
-		cv.Text(text+style.CaretCells, row, after, fill, max(col+width-text-style.CaretCells, 0))
+		cv.Text(text, row, after, fill, max(col+width-text, 0))
+		cv.PlaceCaret(text, row)
 	case state.query.Empty():
 		cv.Text(text, row, canvas.Fit(searchCopy, room), pal.Style(theme.TextDim, theme.SurfaceAlt, false), room)
 	default:

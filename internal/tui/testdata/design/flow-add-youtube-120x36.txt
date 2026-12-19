@@ -16,7 +16,7 @@
 │  ▲ Plex      sign in │││ C│   ■ Google account                                           │ Test    Edit    Remove  │ │
 │  + Add source        ││╰──│     Lists your playlists through the API.                    │─────────────────────────╯ │
 │                      ││   │     Client ID                    Client secret               │                           │
-│                      ││╭─ │      104372688193-k2v9q3l0hbn…    ••••••••••••••••••••▏      │────────── ▲ not linked ─╮ │
+│                      ││╭─ │      104372688193-k2v9q3l0hbn…    ••••••••••••••••••••       │────────── ▲ not linked ─╮ │
 │                      │││ N│                                  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                         │ │
 │                      │││ C│                                       Cancel    Add source   │gn in    Edit    Remove  │ │
 │                      ││╰──│                                                              │─────────────────────────╯ │

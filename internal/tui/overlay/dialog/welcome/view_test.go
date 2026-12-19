@@ -45,7 +45,7 @@ func TestWelcomeDrawFolders(t *testing.T) {
 
 	d.Draw(cv, &area, pal)
 
-	rows := strings.Split(cv.Plain(), "\n")
+	rows := strings.Split(designtest.CaretPlain(cv), "\n")
 
 	assert.True(t, strings.HasPrefix(rows[4], strings.Repeat(" ", 22)+"╭─ Welcome to gofi ─"), rows[4])
 	assert.Contains(t, rows[9], "~/Music ")

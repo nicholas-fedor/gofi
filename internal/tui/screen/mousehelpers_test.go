@@ -86,24 +86,18 @@ func titleOf(open panelview.TabNumber) string {
 	return tabTitles[open]
 }
 
-// searchTyping reports whether the open search box takes the keys.
-//
-// The box's right edge then shows in the accent, as its left edge always does, and in the muted
-// text while the results have the focus.
+// searchTyping reports whether the open search box takes the keys, which shows the terminal's
+// cursor on the header row.
 //
 // Parameters:
-//   - t: the test.
 //   - r: the rig.
 //
 // Returns:
 //   - bool: whether the box takes the keys.
-func searchTyping(t *testing.T, r *rig.Rig) bool {
-	t.Helper()
+func searchTyping(r *rig.Rig) bool {
+	cursor := r.Screen().View().Cursor
 
-	header := r.Rows()[0]
-
-	return strings.Contains(r.Lines()[0], "▎/") &&
-		designtest.StyleAt(t, header, "▏") == designtest.StyleAt(t, header, "▎")
+	return strings.Contains(r.Lines()[0], "▎/") && cursor != nil && cursor.Y == 0
 }
 
 // helpShows reports whether the help overlay shows.

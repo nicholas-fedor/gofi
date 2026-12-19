@@ -97,6 +97,6 @@ type SearchBox struct {
 	Kind string
 	// Open reports whether the Search view shows, which turns the box into its input.
 	Open bool
-	// Typing reports whether the input has focus, which lights the caret.
+	// Typing reports whether the input has focus, which shows the caret.
 	Typing bool
 }

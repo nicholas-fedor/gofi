@@ -11,7 +11,7 @@
 │                      ││   │  Copy your user token from listenbrainz.org/settings         │                           │
 │  SOURCES           7 ││   │                                                              │       not linked   Link…  │
 │▎ ● Local       1,046 ││   │  User token                                                  │                           │
-│  ● Jellyfin          ││   │   ••••••••••••••••••••••••••••••••••••▏                      │                           │
+│  ● Jellyfin          ││   │   ••••••••••••••••••••••••••••••••••••                       │                           │
 │  ● Navidrome   2,104 ││   │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                 On   Off  │
 │  ▲ Plex      sign in ││   │                                                              │                           │
 │  + Add source        ││   │                                                              │────────────────────────── │

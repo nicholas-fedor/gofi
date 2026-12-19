@@ -8,9 +8,14 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
 // scrollingDialog is a dialog with a list the wheel moves through, which records each step.
@@ -46,6 +51,20 @@ func (d *hoveringDialog) Hover(at int) {
 // MenuOpen reports whether the dialog's menu shows.
 func (d *hoveringDialog) MenuOpen() bool {
 	return d.open
+}
+
+// typingDialog is a dialog whose field has the focus, which places the caret at the left of the
+// box's first row inside its border.
+type typingDialog struct {
+	fakeDialog
+}
+
+// Draw draws the box with the caret in it.
+func (d *typingDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	d.fakeDialog.Draw(cv, area, pal)
+
+	rect, _ := box.Drawn(cv)
+	cv.PlaceCaret(rect.Col+2, rect.Row+1)
 }
 
 // emptyHost returns a host without specs or an open dialog.
@@ -104,6 +123,35 @@ func TestFlowHolds(t *testing.T) {
 	h.dialog = &fakeDialog{}
 	assert.False(t, h.Takes(BeneathZone{Index: 0}))
 	assert.True(t, h.Takes(ControlZone{Index: 0}))
+}
+
+// TestHostCaret covers the caret of the dialogs: the dialog beneath the others has it while it
+// shows alone, and the dialog open over it takes it, with or without a field of its own.
+func TestHostCaret(t *testing.T) {
+	t.Parallel()
+
+	themes, err := theme.Builtin()
+	require.NoError(t, err)
+
+	pal := style.New(themes[0])
+	drawn := func(h *Host) bool {
+		cv := canvas.New(120, 36, pal.Base)
+		h.Draw(cv, &pal)
+
+		_, ok := cv.Caret()
+
+		return ok
+	}
+
+	h := emptyHost()
+	h.beneath = &typingDialog{fakeDialog{over: nil, gaps: nil, width: 40, height: 10}}
+	assert.True(t, drawn(h), "the dialog beneath has the caret while it shows alone")
+
+	h.dialog = &fakeDialog{over: nil, gaps: nil, width: 20, height: 5}
+	assert.False(t, drawn(h), "a dialog over it without a field takes the keys and the caret")
+
+	h.dialog = &typingDialog{fakeDialog{over: nil, gaps: nil, width: 20, height: 5}}
+	assert.True(t, drawn(h), "a dialog over it with a field has the caret")
 }
 
 // TestHostScroll covers the wheel over the dialogs. The dialog open over the screen takes each

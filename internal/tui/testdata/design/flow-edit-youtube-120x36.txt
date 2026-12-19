@@ -18,7 +18,7 @@
 │  + Add source        ││   │   ■ Google account                                           │                           │
 │                      ││╭─ │     Lists your playlists through the API.                    │────────── ▲ not linked ─╮ │
 │                      │││ N│     Client ID                    Client secret               │                         │ │
-│                      │││ C│      104372688193-k2v9q3l0hbn…    ••••••••••••••••••••▏      │gn in    Edit    Remove  │ │
+│                      │││ C│      104372688193-k2v9q3l0hbn…    ••••••••••••••••••••       │gn in    Edit    Remove  │ │
 │                      ││╰──│                                  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────────────────────╯ │
 │                      ││   │                                             Cancel    Save   │                           │
 │                      ││╭─ │                                                              │─────────── ● connected ─╮ │

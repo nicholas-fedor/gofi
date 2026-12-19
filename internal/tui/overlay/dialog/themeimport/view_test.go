@@ -36,7 +36,7 @@ func drawnThemeImport(t *testing.T, d *importTheme) (*canvas.Canvas, []string) {
 
 	d.Draw(cv, &area, designtest.Palette(t))
 
-	return cv, strings.Split(cv.Plain(), "\n")
+	return cv, strings.Split(designtest.CaretPlain(cv), "\n")
 }
 
 // TestDialogDraw covers the dialog as its board shows it:

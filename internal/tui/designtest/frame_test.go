@@ -149,8 +149,8 @@ func TestWarningRow(t *testing.T) {
 }
 
 // TestControl covers finding a control by the text it shows as a whole run. The same text in the
-// title, inside a longer label or right before the caret is passed over. A text that is missing
-// from every control fails the test.
+// title or inside a longer label is passed over. A field shows its text whole while it holds the
+// caret. A text that is missing from every control fails the test.
 func TestControl(t *testing.T) {
 	t.Parallel()
 
@@ -161,7 +161,7 @@ func TestControl(t *testing.T) {
 	assert.Equal(t, 0, Control(t, d, "Add"), "the field's own text shows on the field first")
 
 	d.focused = []int{0}
-	assert.Equal(t, 2, Control(t, d, "Add"), "the text before the caret runs on, and the title's Add is on no control")
+	assert.Equal(t, 0, Control(t, d, "Add"), "the field in focus shows its text whole")
 
 	servers := &formDialog{labels: []string{"Server Name", "Name"}}
 	assert.Equal(t, 1, Control(t, servers, "Name"), "Server Name holds Name as no whole run")

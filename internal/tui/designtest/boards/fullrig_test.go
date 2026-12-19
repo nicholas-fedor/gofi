@@ -157,7 +157,7 @@ func TestFullSearch(t *testing.T) {
 
 		assert.NotContains(t, rows[fullTop], "╭─ Albums ", "the Search view shows in the Albums view's place")
 		assert.Contains(t, rows[0], "gofi › Search")
-		assert.Equal(t, "▎/ boards▏", string([]rune(rows[0])[38:48]))
+		assert.Equal(t, "▎/ boards▏", string([]rune(strings.Split(r.CaretFrame(), "\n")[0])[38:48]))
 		assert.Contains(t, rows[fullTop], "╮╭─ Search ")
 		assert.Equal(t, "│  ◉ Albums          2 │", string([]rune(rows[3])[:layout.SidebarWidth]))
 

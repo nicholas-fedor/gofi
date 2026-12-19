@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
+	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
@@ -159,8 +160,8 @@ func TestFieldDraws(t *testing.T) {
 	rig.openCustom(t)
 	rig.typeKeys(t, "f", "o", "o", "t")
 
-	plain := strings.Split(drawnSettingsBoard(t, rig.state).Plain(), "\n")
-	assert.Contains(t, plain[18], "foot"+style.GlyphCaret)
+	plain := strings.Split(designtest.CaretPlain(drawnSettingsBoard(t, rig.state)), "\n")
+	assert.Contains(t, plain[18], "foot"+designtest.CaretMark)
 	assert.Contains(t, plain[19],
 		"Opens gofi from the tray icon and the widget."+strings.Repeat(style.GlyphUnderline, pane.PickerWidth))
 

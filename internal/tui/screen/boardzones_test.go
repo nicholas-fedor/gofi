@@ -146,7 +146,7 @@ func commonZones(player int) []boardZone {
 		{name: "search", text: "Search artists", check: func(t *testing.T, r *mouseRig) bool {
 			t.Helper()
 
-			return crumb(r.Rig) == "Search" && searchTyping(t, r.Rig)
+			return crumb(r.Rig) == "Search" && searchTyping(r.Rig)
 		}},
 		{name: "help", text: "help", check: func(_ *testing.T, r *mouseRig) bool { return helpShows(r.Rig) }},
 		{name: "grid", text: "▦ Grid", check: func(_ *testing.T, r *mouseRig) bool { return gridOn(r.Rig) }},

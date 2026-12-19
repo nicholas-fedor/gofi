@@ -151,14 +151,14 @@ func TestFlowKeysNeedTheMainPanel(t *testing.T) {
 		r := rig.New(t, &rig.Config{Settings: map[string]string{settings.FirstRunKey: "true"}, Options: nil, Sources: nil})
 		r.Start()
 		r.Size(120, 36)
-		require.Contains(t, r.Frame(), "~/Music▏", "the first run offers the music folder")
+		require.Contains(t, r.CaretFrame(), "~/Music▏", "the first run offers the music folder")
 
 		r.Size(60, 12)
 		r.Press("x")
 		r.Size(120, 36)
-		assert.Contains(t, r.Frame(), "~/Music▏", "the mini layout's key reached no dialog")
+		assert.Contains(t, r.CaretFrame(), "~/Music▏", "the mini layout's key reached no dialog")
 
 		r.Press("x")
-		assert.Contains(t, r.Frame(), "~/Musicx▏", "the full layout's key reaches the first run")
+		assert.Contains(t, r.CaretFrame(), "~/Musicx▏", "the full layout's key reaches the first run")
 	})
 }

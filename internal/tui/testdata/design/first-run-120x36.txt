@@ -8,7 +8,7 @@
 │  ◎ Radio           6│  Let’s find your music. You can change this later.                       │                     │
 │  ☆ Favorites        │                                                                          │                     │
 │  ↺ Recently played  │   1  Music folders                                                       │                     │
-│                     │       ~/Music▏                                     + add folder          │                     │
+│                     │       ~/Music                                      + add folder          │                     │
 │  SOURCES           7│      ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔                        │                     │
 │    none yet         │      8,412 audio files found                                             │                     │
 │  + Add source       │                                                                          │                     │

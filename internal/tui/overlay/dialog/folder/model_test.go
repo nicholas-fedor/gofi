@@ -83,7 +83,7 @@ func TestDialogDraw(t *testing.T) {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	d.Draw(cv, &area, pal)
 
-	plain := cv.Plain()
+	plain := designtest.CaretPlain(cv)
 	assert.Contains(t, plain, "╭─ Add folder ─")
 	assert.Contains(t, plain, labelCopy)
 	assert.Contains(t, plain, "~/Music▏")

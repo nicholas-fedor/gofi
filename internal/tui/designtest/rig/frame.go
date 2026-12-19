@@ -108,6 +108,29 @@ func (r *Rig) Frame() string {
 	return strings.Join(r.Lines(), "\n")
 }
 
+// CaretFrame returns the frame as [Rig.Frame] does, with [designtest.CaretMark] on the cell where
+// the terminal's cursor shows, which marks where typing goes.
+//
+// Returns:
+//   - string: the rows, joined by newlines.
+func (r *Rig) CaretFrame() string {
+	lines := r.Lines()
+
+	cursor := r.Screen().View().Cursor
+	if cursor == nil || len(lines) == 0 {
+		return strings.Join(lines, "\n")
+	}
+
+	cv := canvas.New(ansi.StringWidth(lines[0]), len(lines), canvas.Style{})
+	for row, line := range lines {
+		cv.Text(0, row, line, canvas.Style{}, -1)
+	}
+
+	cv.Text(cursor.X, cursor.Y, designtest.CaretMark, canvas.Style{}, 1)
+
+	return cv.Plain()
+}
+
 // Lines returns the rows of the frame the TUI shows, as plain text, each as wide as the window.
 //
 // Returns:

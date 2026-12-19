@@ -61,7 +61,7 @@ func TestPlace(t *testing.T) {
 }
 
 // TestBox covers the search box showing the search while the view shows, with the input's focus
-// lighting the caret and the scope taking clicks as ScopeZone. Otherwise the box is closed, also
+// showing the caret and the scope taking clicks as ScopeZone. Otherwise the box is closed, also
 // for a nil view.
 func TestBox(t *testing.T) {
 	t.Parallel()

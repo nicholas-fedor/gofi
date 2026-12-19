@@ -72,7 +72,7 @@ func Control(tb testing.TB, shown box.Drawer, text string) int {
 
 // Focused returns the place in a dialog's focus order of the control drawn in focus.
 //
-// A field in focus draws the caret, and a button in focus underlines its label. The place is the
+// A field in focus holds the caret, and a button in focus underlines its label. The place is the
 // one the [dialog.ControlZone] under those cells names. It fails the test unless exactly one
 // control shows in focus.
 //
@@ -86,12 +86,13 @@ func Focused(tb testing.TB, shown box.Drawer) int {
 	tb.Helper()
 
 	cv := offscreen(tb, shown)
-	rows := strings.Split(cv.Plain(), "\n")
+	caret, careted := cv.Caret()
 	focused := map[int]bool{}
 
 	for row := range cv.Height() {
 		for col := range cv.Width() {
-			if CellText(tb, rows[row], col) != style.GlyphCaret && !cv.StyleAt(col, row).Underline {
+			atCaret := careted && caret == canvas.Caret{Col: col, Row: row}
+			if !atCaret && !cv.StyleAt(col, row).Underline {
 				continue
 			}
 
@@ -146,7 +147,8 @@ func Title(tb testing.TB, shown box.Drawer) string {
 
 // Rows returns the text of each row inside a dialog's border that holds any, top down.
 //
-// Each row is trimmed of the spaces around its text, and blank rows are left out.
+// Each row is trimmed of the spaces around its text, and blank rows are left out. A field in
+// focus shows [CaretMark] at its caret.
 //
 // Parameters:
 //   - tb: the test.
@@ -162,7 +164,7 @@ func Rows(tb testing.TB, shown box.Drawer) []string {
 	rect, ok := box.Drawn(cv)
 	require.True(tb, ok, "the dialog draws its box")
 
-	lines := strings.Split(cv.Plain(), "\n")
+	lines := strings.Split(CaretPlain(cv), "\n")
 	rows := make([]string, 0, rect.Height)
 
 	for row := rect.Row + 1; row < rect.Row+rect.Height-1; row++ {

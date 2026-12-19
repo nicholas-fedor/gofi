@@ -231,7 +231,7 @@ func TestAddMenuOpens(t *testing.T) {
 
 		r.clickText(t, "+ "+caption.AddSourceLabel, fullTop)
 		assert.Equal(t, titleOf(panelview.TabSources), crumb(r.Rig), "the sidebar's row opens the Sources view")
-		assert.False(t, searchTyping(t, r.Rig), "the search closes")
+		assert.False(t, searchTyping(r.Rig), "the search closes")
 		assert.True(t, addMenuShows(r.Rig))
 
 		// cardTitles returns the styles of the cards' titles, which show the card under the cursor.

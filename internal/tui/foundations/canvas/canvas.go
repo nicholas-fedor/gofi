@@ -54,12 +54,16 @@ type Canvas struct {
 	cuts Cuts
 	// pictures are the pictures drawn over cells, in the order they were placed.
 	pictures []placed
+	// caret is the cell the terminal's cursor marks, while careted holds.
+	caret Caret
 	// width is the number of columns.
 	width int
 	// height is the number of rows.
 	height int
 	// rendered is how many bytes Render wrote last, which sizes its next output.
 	rendered int
+	// careted reports whether a caret is placed.
+	careted bool
 }
 
 // New returns a canvas of spaces in style.
@@ -74,7 +78,7 @@ type Canvas struct {
 func New(width, height int, style Style) *Canvas {
 	cv := &Canvas{
 		mover: nil, cells: nil, zones: nil, cuts: nil, pictures: nil, escapes: escapes{byStyle: nil}, width: 0,
-		height: 0, rendered: 0,
+		height: 0, rendered: 0, caret: Caret{Col: 0, Row: 0}, careted: false,
 	}
 	cv.Reset(width, height, style)
 
@@ -98,6 +102,8 @@ func (c *Canvas) Fill(x, y, w, h int, style Style) {
 	}
 
 	blank := cell{text: " ", style: style}
+
+	c.cover(left, top, right, bottom)
 
 	for row := top; row < bottom; row++ {
 		line := c.cells[row*c.width : (row+1)*c.width]
@@ -190,7 +196,7 @@ func (c *Canvas) Render() string {
 // Reset makes the canvas one of spaces of a new size and style, as [New] makes one. It keeps the
 // memory of its cells and the escape sequences it has rendered, which lets a canvas drawn again
 // every frame allocate little. The zones, cuts and pictures start anew, as whoever took them from
-// an earlier frame may still hold them.
+// an earlier frame may still hold them, and no caret is placed.
 //
 // Parameters:
 //   - width: the number of columns. Negative values mean zero.
@@ -204,16 +210,19 @@ func (c *Canvas) Reset(width, height int, style Style) {
 	}
 
 	c.cells = c.cells[:width*height]
-	c.width, c.height, c.zones, c.cuts, c.pictures = width, height, nil, nil, nil
+	c.width, c.height, c.zones, c.cuts, c.pictures, c.careted = width, height, nil, nil, nil, false
 	c.Fill(0, 0, width, height, style)
 }
 
 // Restyle replaces the style of every cell with what restyle returns for it and keeps the text.
-// A caller can use it to dim the screen behind an overlay.
+// A caller can use it to dim the screen behind an overlay. The caret goes, as the input it marks
+// lies behind the overlay.
 //
 // Parameters:
 //   - restyle: the new style of a cell, given its current one.
 func (c *Canvas) Restyle(restyle func(Style) Style) {
+	c.cover(0, 0, c.width, c.height)
+
 	for i := range c.cells {
 		c.cells[i].style = restyle(c.cells[i].style)
 	}
@@ -313,8 +322,8 @@ func (c *Canvas) Width() int {
 	return c.width
 }
 
-// put sets one cell, clearing the other half of any wide grapheme it overwrites. Cells outside
-// the canvas are ignored.
+// put sets one cell, clearing the other half of any wide grapheme it overwrites, and takes away a
+// caret on the cell. Cells outside the canvas are ignored.
 //
 // Parameters:
 //   - col: the column of the cell.
@@ -326,6 +335,7 @@ func (c *Canvas) put(col, row int, value cell) {
 	}
 
 	i := row*c.width + col
+	c.cover(col, row, col+1, row+1)
 
 	// Overwriting a continuation cell breaks the wide grapheme to its left.
 	if c.cells[i].text == "" && col > 0 {

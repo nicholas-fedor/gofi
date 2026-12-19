@@ -172,7 +172,7 @@ func TestFind(t *testing.T) {
 					r.Press(string(tt.key), "f")
 
 					require.True(t, showing(r))
-					assert.True(t, typing(t, r), "the input has focus")
+					assert.True(t, typing(r), "the input has focus")
 					assert.Contains(t, headerRow(r), tt.scope)
 
 					landed(t, r, r.Type("boards"))
@@ -258,7 +258,7 @@ func TestFindScopeKeys(t *testing.T) {
 		}
 
 		r.Press("esc")
-		require.True(t, typing(t, r))
+		require.True(t, typing(r))
 		r.Press("esc")
 		assert.False(t, showing(r))
 
@@ -325,7 +325,7 @@ func TestSearchTypingIsolation(t *testing.T) {
 
 		assert.Contains(t, headerRow(r), "▎/ q 2[]asnm+▏")
 		assert.True(t, showing(r))
-		assert.True(t, typing(t, r), "down has no row to move to")
+		assert.True(t, typing(r), "down has no row to move to")
 		assert.False(t, menuOpen(r))
 		assert.Len(t, fakes.browsers[source.LocalKey].Queries, pages, "ctrl+r refreshed nothing")
 
@@ -381,12 +381,12 @@ func TestSearchFocus(t *testing.T) {
 
 		for _, step := range steps {
 			r.Press(step.key)
-			assert.Equal(t, step.typing, typing(t, r), step.key)
+			assert.Equal(t, step.typing, typing(r), step.key)
 			assert.Equal(t, step.focused, focused(t, r).title, step.key)
 		}
 
 		r.Send(tea.PasteMsg{Content: "x"})
-		assert.Contains(t, headerRow(r), "▎/ boards▏", "a paste does not type into the results")
+		assert.Contains(t, headerRow(r), "▎/ boards ", "a paste does not type into the results")
 		assert.True(t, showing(r))
 	})
 }
@@ -650,7 +650,7 @@ func landed(t *testing.T, r *rig.Rig, debounce tea.Cmd) {
 // Returns:
 //   - string: the row.
 func headerRow(r *rig.Rig) string {
-	return r.Lines()[0]
+	return strings.Split(r.CaretFrame(), "\n")[0]
 }
 
 // showing reports whether the Search view shows, which the header's breadcrumb names.
@@ -664,20 +664,18 @@ func showing(r *rig.Rig) bool {
 	return strings.Contains(headerRow(r), searchCrumb)
 }
 
-// typing reports whether the search input has focus, which lights its caret in the accent color.
+// typing reports whether the search input has focus, which shows the terminal's cursor on the
+// header row.
 //
 // Parameters:
-//   - t: the test.
 //   - r: the rig.
 //
 // Returns:
-//   - bool: whether the caret shows in the accent color.
-func typing(t *testing.T, r *rig.Rig) bool {
-	t.Helper()
+//   - bool: whether the cursor shows on the header row.
+func typing(r *rig.Rig) bool {
+	cursor := r.Screen().View().Cursor
 
-	lit := designtest.StyleCode(t, designtest.Palette(t).Style(theme.Accent, theme.SurfaceAlt, false))
-
-	return designtest.StyleAt(t, r.Rows()[0], style.GlyphCaret) == lit
+	return cursor != nil && cursor.Y == 0
 }
 
 // menuOpen reports whether the source menu or the Add to playlist menu shows over the frame.

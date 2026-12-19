@@ -49,7 +49,7 @@ func TestDrawHeader(t *testing.T) {
 	pal := designtest.Palette(t)
 
 	cv, rect := drawnBox(t, d)
-	rows := strings.Split(cv.Plain(), "\n")
+	rows := strings.Split(designtest.CaretPlain(cv), "\n")
 
 	assert.Equal(t, 15, rect.Height)
 	assert.Equal(t, named(t, gofiaccounts.KindSoundCloud).Width, rect.Width)
@@ -58,7 +58,7 @@ func TestDrawHeader(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(rect.Col+box.Inset, rect.Row+2))
 	assert.Contains(t, rows[rect.Row+3], "Redirect URI "+auth.RedirectURI)
 	assert.Contains(t, rows[rect.Row+6], soundcloudtest.ClientID)
-	assert.Contains(t, rows[rect.Row+9], strings.Repeat(style.GlyphMask, len(soundcloudtest.ClientSecret))+style.GlyphCaret)
+	assert.Contains(t, rows[rect.Row+9], strings.Repeat(style.GlyphMask, len(soundcloudtest.ClientSecret))+designtest.CaretMark)
 	assert.Contains(t, rows[rect.Row+12], "Cancel    Add source")
 	assert.Equal(t, []int{1, 4, 13}, d.Gaps())
 
@@ -88,7 +88,7 @@ func TestDrawPaste(t *testing.T) {
 	pal := designtest.Palette(t)
 
 	cv, rect := drawnBox(t, d)
-	rows := strings.Split(cv.Plain(), "\n")
+	rows := strings.Split(designtest.CaretPlain(cv), "\n")
 
 	assert.Equal(t, 13, rect.Height)
 	assert.Contains(t, rows[rect.Row+2], "Open secure.soundcloud.com/authorize and allow gofi.")
@@ -99,7 +99,7 @@ func TestDrawPaste(t *testing.T) {
 	assert.Equal(t, link, cv.StyleAt(rect.Col+box.Inset+len("Open "), rect.Row+2))
 	assert.Contains(t, rows[rect.Row+4], style.GlyphLoading+" "+signindialog.WaitingCopy)
 	assert.Contains(t, rows[rect.Row+6], "Or paste the address your browser opened")
-	assert.Contains(t, rows[rect.Row+7], style.GlyphCaret)
+	assert.Contains(t, rows[rect.Row+7], designtest.CaretMark)
 	assert.Contains(t, rows[rect.Row+10], "Copy link")
 	assert.Contains(t, rows[rect.Row+10], "Cancel  │")
 	assert.Equal(t, []int{9, 1, 5, 11}, d.Gaps())

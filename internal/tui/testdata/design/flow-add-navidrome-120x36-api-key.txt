@@ -10,7 +10,7 @@
 │  ↺ Recently played   │││ h│   https://music.home.lan                                     │                         │ │
 │                      │││ C│                                                              │ Test    Edit    Remove  │ │
 │▎ SOURCES           7 ││╰──│  API key                                                     │─────────────────────────╯ │
-│▎ ● Local       1,046 ││   │   ••••••••••••••••••••▏                                      │                           │
+│▎ ● Local       1,046 ││   │   ••••••••••••••••••••                                       │                           │
 │  ● Jellyfin      498 ││╭─ │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────── ● connected ─╮ │
 │  ● Navidrome   2,104 │││ h│                                                              │                         │ │
 │  ▲ Plex      sign in │││ C│                                                              │ Test    Edit    Remove  │ │

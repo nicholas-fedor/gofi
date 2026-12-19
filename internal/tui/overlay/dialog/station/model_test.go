@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/radio"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
@@ -80,7 +79,7 @@ func drawnStation(t *testing.T, d *stationDialog) (*canvas.Canvas, []string) {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	d.Draw(cv, &area, pal)
 
-	return cv, strings.Split(cv.Plain(), "\n")
+	return cv, strings.Split(designtest.CaretPlain(cv), "\n")
 }
 
 // TestNew covers the station dialogs as they open, both with the focus on the name and no status
@@ -368,7 +367,7 @@ func TestEditDraw(t *testing.T) {
 	text := strings.Join(rows, "\n")
 
 	assert.Contains(t, text, "╭─ Edit station ─")
-	assert.Contains(t, text, "NTS Radio 1"+style.GlyphCaret)
+	assert.Contains(t, text, "NTS Radio 1"+designtest.CaretMark)
 	assert.Contains(t, text, "Eclectic"+strings.Repeat(" ", 32)+"UK")
 	assert.Regexp(t, `│   Remove +Cancel    Save   │`, text)
 }

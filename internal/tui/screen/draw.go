@@ -54,7 +54,8 @@ func (m *Model) Frame() *canvas.Canvas {
 //
 // Returns:
 //   - tea.View: the frame in the alternate screen, with the window title, the reports of the
-//     terminal's focus, and a report of every move of the pointer while ui.mouse is on.
+//     terminal's focus, and a report of every move of the pointer while ui.mouse is on. The
+//     terminal's cursor shows at the frame's caret as a blinking bar, and hides without one.
 func (m *Model) View() tea.View {
 	drawn := m.drawn
 	if drawn == nil {
@@ -69,6 +70,12 @@ func (m *Model) View() tea.View {
 
 	if m.mouse.On() {
 		out.MouseMode = tea.MouseModeAllMotion
+	}
+
+	if caret, ok := drawn.Caret(); ok {
+		out.Cursor = tea.NewCursor(caret.Col, caret.Row)
+		out.Cursor.Shape = tea.CursorBar
+		out.Cursor.Color = m.themes.Palette().CaretColor()
 	}
 
 	if item, ok := m.state.NowPlaying(); ok {

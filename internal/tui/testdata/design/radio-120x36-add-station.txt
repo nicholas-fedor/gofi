@@ -12,7 +12,7 @@
 │  SOURCES           7 ││▶ S│   https://stream-relay-geo.ntslive.net/stream2               │ 128  US    ✓ native       │
 │▎ ● Local       1,046 ││  W│                                                              │ 128  US    ✓ native       │
 │  ● Jellyfin          ││   │  Genre (optional)                        Country (optional)  │                           │
-│  ● Navidrome   2,104 ││   │   Eclectic                                GB▏                │                           │
+│  ● Navidrome   2,104 ││   │   Eclectic                                GB                 │                           │
 │  ▲ Plex      sign in ││ NO│                                          ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                           │
 │  + Add source        ││ Bo│  Logo URL (optional)                                         │                           │
 │                      ││ So│                                                              │                           │

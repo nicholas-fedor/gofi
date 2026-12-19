@@ -11,7 +11,7 @@
 │                      ││  + New playlis╭─ New playlist ───────────────────────────────────────────────╮               │
 │  SOURCES           7 ││               │                                                              │               │
 │  ● Local             ││               │  Name                                                        │               │
-│  ● Jellyfin          ││               │   Trip Hop▏                                                  │               │
+│  ● Jellyfin          ││               │   Trip Hop                                                   │               │
 │  ● Navidrome      11 ││               │  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │               │
 │  ▲ Plex      sign in ││               │                                                              │               │
 │  ● YouTube        14 ││               │                                                              │               │

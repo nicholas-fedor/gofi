@@ -16,7 +16,7 @@
 │  ▲ Plex      sig│      accent         │                  Cancel    Discard   │         #33464D     │                 │
 │  + Add source   │      accent-alt     │                                      │         #1A2529     │                 │
 │                 │                     ╰──────────────────────────────────────╯                     │──────────────── │
-│                 │  accent           #7BD88F▏                R  ‹ 123 ›   G  ‹ 216 ›   B  ‹ 143 ›   │                 │
+│                 │  accent           #7BD88F                 R  ‹ 123 ›   G  ‹ 216 ›   B  ‹ 143 ›   │                 │
 │                 │                  ▔▔▔▔▔▔▔▔▔▔                                                      │                 │
 │                 │  ✓ Readable                                                                      │   Dark   Light  │
 │                 │                                                                                  │                 │

@@ -229,6 +229,34 @@ func TestViewDrawsTheFrame(t *testing.T) {
 	})
 }
 
+// TestViewShowsTheCursor covers the terminal's cursor: hidden while no input has focus, and a
+// blinking bar in the accent at the caret of the search input, which moves on as text is typed.
+func TestViewShowsTheCursor(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newMouseRig(t, 120, 36)
+		assert.Nil(t, r.Screen().View().Cursor, "no input has focus")
+
+		r.Press("/")
+
+		cursor := r.Screen().View().Cursor
+		require.NotNil(t, cursor, "the search input has focus")
+		assert.Equal(t, tea.CursorBar, cursor.Shape)
+		assert.True(t, cursor.Blink)
+		assert.Equal(t, designtest.Palette(t).Theme.Color(theme.Accent), cursor.Color)
+		assert.Equal(t, 0, cursor.Y)
+
+		at := cursor.X
+
+		r.Type("ab")
+		assert.Equal(t, at+2, r.Screen().View().Cursor.X, "the cursor follows the typed text")
+
+		r.Press(keymap.Esc)
+		assert.Nil(t, r.Screen().View().Cursor, "the search stopped")
+	})
+}
+
 // TestAppearance covers auto following the terminal background and a forced appearance ignoring it.
 //
 // An unknown theme falls back to gofi.

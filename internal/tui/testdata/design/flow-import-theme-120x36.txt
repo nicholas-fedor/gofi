@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 │╭─ Import theme ───────────────────────────────────────────────────────╮24 or gofi themes.     │
 │  ≡ Queue 18        5 ││                                                                      │                       │
 │  ◎ Radio           6 ││  File                                                                │────────────────────── │
-│  ☆ Favorites         ││   ~/.config/ghostty/themes/rose-pine-moon▏                           │                       │
+│  ☆ Favorites         ││   ~/.config/ghostty/themes/rose-pine-moon                            │                       │
 │  ↺ Recently played   ││  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                       │
 │                      ││                                                                      │                       │
 │  SOURCES           7 ││  Format    Ghostty                                                   │                       │

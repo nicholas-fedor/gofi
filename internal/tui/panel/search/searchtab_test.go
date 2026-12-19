@@ -49,7 +49,7 @@ func TestSearchOpenAndClose(t *testing.T) {
 		r.Press("/")
 
 		require.True(t, showing(r))
-		assert.True(t, typing(t, r))
+		assert.True(t, typing(r))
 		assert.NotContains(t, r.Rows()[1], selected, "no tab is highlighted")
 		assert.Contains(t, headerRow(r), "gofi › Search     ▎/ ▏")
 		assert.Contains(t, headerRow(r), "all sources ▾")
@@ -322,11 +322,11 @@ func TestSearchZones(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		r, _ := searchRig(t)
-		require.True(t, typing(t, r))
+		require.True(t, typing(r))
 
 		col, row := cellFrom(t, r, "Geogaddi", 2)
 		r.ClickAlone(col, row)
-		assert.False(t, typing(t, r), "the click moves the focus to the results")
+		assert.False(t, typing(r), "the click moves the focus to the results")
 		assert.Equal(t, "Geogaddi", focused(t, r).title)
 
 		r.Send(tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown, Mod: 0})

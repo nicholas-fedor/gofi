@@ -367,7 +367,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 
 		r.Press(keymap.Down, keymap.Down, "e")
 		require.Contains(t, r.Frame(), "╭─ "+renamePlaylistTitle)
-		assert.Contains(t, fieldRow(t, r.Rig, "Name"), "Late Night"+cursor)
+		assert.Contains(t, fieldRow(t, r.Rig, "Name"), "Late Night"+designtest.CaretMark)
 
 		r.Press(strings.Split(" 2", "")...)
 		r.Press(keymap.Enter)

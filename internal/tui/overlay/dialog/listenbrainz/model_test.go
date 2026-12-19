@@ -46,7 +46,7 @@ func drawn(t *testing.T, d *listenBrainzDialog) []string {
 	cv := canvas.New(area.Width, area.Height, pal.Base)
 	d.Draw(cv, &area, pal)
 
-	return strings.Split(cv.Plain(), "\n")
+	return strings.Split(designtest.CaretPlain(cv), "\n")
 }
 
 // TestNew covers the dialog as it opens: an empty, masked token in focus and no status line.
@@ -223,7 +223,7 @@ func TestDialogDraw(t *testing.T) {
 	rows := drawn(t, d)
 	assert.Contains(t, rows[8], "╭─ Link ListenBrainz ─")
 	assert.Contains(t, rows[10], "Copy your user token from listenbrainz.org/settings")
-	assert.Contains(t, rows[13], strings.Repeat(style.GlyphMask, len(settings.BoardToken))+style.GlyphCaret)
+	assert.Contains(t, rows[13], strings.Repeat(style.GlyphMask, len(settings.BoardToken))+designtest.CaretMark)
 	assert.Contains(t, rows[18], "Cancel    Link")
 	assert.NotContains(t, strings.Join(rows, "\n"), settings.BoardToken, "the token never shows")
 	assert.Equal(t, signindialog.LinkFormGaps(1), d.Gaps())

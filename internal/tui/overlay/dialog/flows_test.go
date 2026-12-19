@@ -92,8 +92,6 @@ const (
 	newPlaylistTitle = "New playlist"
 	// renamePlaylistTitle is the title of the Rename playlist dialog.
 	renamePlaylistTitle = "Rename playlist"
-	// cursor is the cursor a field in focus shows.
-	cursor = "▏"
 )
 
 // errFake is a failure the fakes return.
@@ -675,7 +673,7 @@ func TestOpenSignIn(t *testing.T) {
 		fr.Send(ask.AgainMsg{Key: designtest.ServerKey})
 		assert.Contains(t, fr.Frame(), "╭─ Sign in to Navidrome")
 		assert.Contains(t, fieldRow(t, fr.Rig, "Username"), "nick", "the user is filled in")
-		assert.Contains(t, fieldRow(t, fr.Rig, "Password"), cursor, "the password has the focus")
+		assert.Contains(t, fieldRow(t, fr.Rig, "Password"), designtest.CaretMark, "the password has the focus")
 
 		fr.Press("esc")
 		before := fr.Frame()
@@ -742,7 +740,7 @@ func fieldRow(t *testing.T, r *rig.Rig, label string) string {
 
 	_, row := r.Cell("  " + label + " ")
 
-	return r.Lines()[row+1]
+	return strings.Split(r.CaretFrame(), "\n")[row+1]
 }
 
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno and adds the boards'

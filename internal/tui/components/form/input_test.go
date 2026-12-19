@@ -84,8 +84,9 @@ func TestMaskedField(t *testing.T) {
 
 // TestDrawFields covers how fields draw:
 //   - a field without focus shows the end of text too long for its fill.
-//   - the field in focus shows the caret at its cursor with its line on the row below.
-//   - the field in focus shows the text that ends at the cursor when it is too long.
+//   - the field in focus holds the caret at its cursor, with its line on the row below.
+//   - the field in focus shows the text that ends at the cursor when it is too long, with the
+//     caret past it.
 func TestDrawFields(t *testing.T) {
 	t.Parallel()
 
@@ -101,11 +102,19 @@ func TestDrawFields(t *testing.T) {
 	short := NewInput("nick")
 	short.CursorKey(keymap.Left)
 	DrawFocusedInput(cv, &place, &short, pal)
-	assert.Equal(t, " nic▏k      \n▔▔▔▔▔▔▔▔▔▔▔▔", cv.Plain())
+	assert.Equal(t, " nick       \n▔▔▔▔▔▔▔▔▔▔▔▔", cv.Plain())
+
+	caret, ok := cv.Caret()
+	assert.True(t, ok)
+	assert.Equal(t, canvas.Caret{Col: 4, Row: 0}, caret, "the caret is on the k")
 
 	cv = canvas.New(12, 2, pal.Base)
 	DrawFocusedInput(cv, &place, &long, pal)
-	assert.Equal(t, " ….home.lan▏", strings.Split(cv.Plain(), "\n")[0])
+	assert.Equal(t, " ….home.lan ", strings.Split(cv.Plain(), "\n")[0])
+
+	caret, ok = cv.Caret()
+	assert.True(t, ok)
+	assert.Equal(t, canvas.Caret{Col: 11, Row: 0}, caret, "the caret is past the text")
 }
 
 // TestOneLine covers line breaks, tabs and other control characters becoming spaces, with the

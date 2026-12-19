@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 │││ C╭─ Edit Navidrome ─────────────────────────────────────────────╮                   Edit  │ │
 │  ≡ Queue 18        5 ││╰──│                                                              │─────────────────────────╯ │
 │  ◎ Radio           6 ││   │  Name                                                        │                           │
-│  ☆ Favorites         ││╭─ │   Navidrome▏                                                 │─────────── ● connected ─╮ │
+│  ☆ Favorites         ││╭─ │   Navidrome                                                  │─────────── ● connected ─╮ │
 │  ↺ Recently played   │││ h│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │                         │ │
 │                      │││ C│  Server URL                                                  │ Test    Edit    Remove  │ │
 │▎ SOURCES           7 ││╰──│   https://music.home.lan                                     │─────────────────────────╯ │

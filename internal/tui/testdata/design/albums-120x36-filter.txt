@@ -1,4 +1,4 @@
-  gofi › Search                       ▎/ blue▏                   Local · albums ▾                               ? help  
+  gofi › Search                       ▎/ blue                    Local · albums ▾                               ? help  
 ╭─ Library ────────────╮╭─ Search 2 results · 1 of 1 source ───────────────────────────────────────────────────────────╮
 │  ♫ Artists         1 ││ Local 2 ────────────────────────────────────────────────────────────────────────────── 18 ms │
 │  ◉ Albums          2 ││ ALBUMS 2                                                                                     │

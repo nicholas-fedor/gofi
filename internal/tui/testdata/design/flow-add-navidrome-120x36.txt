@@ -13,7 +13,7 @@
 │▎ ● Local       1,046 ││   │   nick                                                       │                           │
 │  ● Jellyfin      498 ││╭─ │                                                              │─────────── ● connected ─╮ │
 │  ● Navidrome   2,104 │││ h│  Password                                                    │                         │ │
-│  ▲ Plex      sign in │││ C│   ••••••••••••▏                                              │ Test    Edit    Remove  │ │
+│  ▲ Plex      sign in │││ C│   ••••••••••••                                               │ Test    Edit    Remove  │ │
 │  + Add source        ││╰──│  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  │─────────────────────────╯ │
 │                      ││   │  ✓ Connected · Navidrome 0.58 · 2,104 albums                 │                           │
 │                      ││╭─ │                                                              │────────── ▲ not linked ─╮ │

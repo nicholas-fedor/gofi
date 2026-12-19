@@ -69,7 +69,9 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, designtest.Region(t, "flow-add-navidrome-120x36.txt", &rect), got)
 	assert.NotContains(t, cv.Plain(), designtest.BoardPassword)
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(31, 16), "the focused field's line")
-	assert.Equal(t, pal.Style(theme.Accent, theme.SurfaceAlt, false), cv.StyleAt(44, 15), "the caret")
+	caret, ok := cv.Caret()
+	assert.True(t, ok)
+	assert.Equal(t, canvas.Caret{Col: 44, Row: 15}, caret, "the focused field holds the caret")
 	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(78, 20), "Add source")
 	assert.Equal(t, form.Gaps(d.fields()), d.Gaps())
 }

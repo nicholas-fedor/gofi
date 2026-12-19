@@ -208,7 +208,7 @@ func TestBrowseClicks(t *testing.T) {
 		require.Equal(t, titleTone(t, theme.TextMuted), designtest.StyleAt(t, r.Rows()[fullTop], "Browse"))
 
 		r.ClickText("/ Search stations")
-		assert.Contains(t, r.Frame(), "/ ▏", "the field takes the keys")
+		assert.Contains(t, r.CaretFrame(), "/ ▏", "the field takes the keys")
 		assert.Equal(t, titleTone(t, theme.Accent), designtest.StyleAt(t, r.Rows()[fullTop], "Browse"), "the field takes the focus")
 		r.Press(keymap.Esc)
 

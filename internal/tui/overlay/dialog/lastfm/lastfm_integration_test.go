@@ -115,7 +115,7 @@ func drawnLastfm(t *testing.T, d *account.Dialog) []string {
 	area := designtest.DialogArea()
 	d.Draw(cv, &area, pal)
 
-	return strings.Split(cv.Plain(), "\n")
+	return strings.Split(designtest.CaretPlain(cv), "\n")
 }
 
 // waiting returns the dialog over linker with its sign-in started, waiting for the user to allow

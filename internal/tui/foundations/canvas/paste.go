@@ -7,7 +7,8 @@ import "github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 
 // Paste copies the left columns of a source canvas onto the canvas, with the source's top left
 // cell at a cell of the canvas. A wide grapheme the cut splits becomes a space. The zones of the
-// source canvas move with the copied columns, cut to them. Cells outside the canvas are ignored.
+// source canvas move with the copied columns, cut to them, and so does a caret in them. Cells
+// outside the canvas are ignored.
 //
 // Parameters:
 //   - src: the canvas to copy from.
@@ -40,13 +41,18 @@ func (c *Canvas) Paste(src *Canvas, col, row, width int) {
 			c.add(zone)
 		}
 	}
+
+	if src.careted && src.caret.Col < width {
+		c.PlaceCaret(col+src.caret.Col, row+src.caret.Row)
+	}
 }
 
 // PasteRows copies rows of a source canvas onto the canvas and closes up the rows it leaves out.
 // The copied rows are placed one below another from a starting row, in the order they are
 // listed. Each covers a span of columns, at the same columns as in the source canvas. The zones
 // of the source canvas that lie in the copied rows move with them, clipped to the columns. A
-// zone loses the rows left out of it. Cells outside the canvas are ignored.
+// zone loses the rows left out of it. A caret in the copied cells moves with them. Cells outside
+// the canvas are ignored.
 //
 // Parameters:
 //   - src: the canvas to copy from, as wide as this one.
@@ -78,6 +84,22 @@ func (c *Canvas) PasteRows(src *Canvas, rows []int, col, width, at int) {
 			zone.Cells = layout.Rect{Col: zoneLeft, Row: first, Width: zoneRight - zoneLeft, Height: count}
 			c.add(zone)
 		}
+	}
+
+	c.landCaret(src, left, right, landing)
+}
+
+// landCaret places the caret of a source canvas whose rows are copied onto the canvas, when it lies
+// in a copied row and column.
+//
+// Parameters:
+//   - src: the canvas the rows are copied from.
+//   - left: the first copied column.
+//   - right: the column past the last copied one.
+//   - landing: the row each copied row is placed on, by its row in the source canvas.
+func (c *Canvas) landCaret(src *Canvas, left, right int, landing map[int]int) {
+	if dst, ok := landing[src.caret.Row]; ok && src.careted && src.caret.Col >= left && src.caret.Col < right {
+		c.PlaceCaret(src.caret.Col, dst)
 	}
 }
 
