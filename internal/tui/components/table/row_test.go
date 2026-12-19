@@ -150,3 +150,47 @@ func TestDrawMarker(t *testing.T) {
 		})
 	}
 }
+
+// shifter scrolls every text by showing its last cells, so a test sees which cells scrolled.
+type shifter struct{}
+
+// Scroll returns the last width cells of a text.
+//
+// Parameters:
+//   - text: the text.
+//   - width: the width in cells.
+//
+// Returns:
+//   - string: the cells.
+func (shifter) Scroll(text string, width int) string {
+	return text[max(len(text)-width, 0):]
+}
+
+// TestCursorRowScrolls covers the title of the cursor row scrolling where it is cut, through the
+// canvas's scroller, while its panel has the focus. The other columns, the rows away from the
+// cursor and the cursor row of a panel without focus stay cut short.
+func TestCursorRowScrolls(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	tbl := Table{Columns: []Column{
+		{Title: "", Col: 0, Width: 8, AlignRight: false},
+		{Title: "", Col: 9, Width: 8, AlignRight: false},
+	}, Cursor: 0}
+	data := Row{Cells: []string{"Everything in Its", "Radiohead Kid A"}}
+
+	draw := func(styles Styles) string {
+		cv := canvas.New(17, 1, canvas.Style{})
+		cv.ScrollWith(shifter{})
+		DrawRow(cv, 0, &tbl, &data, &styles)
+
+		return cv.Plain()
+	}
+
+	assert.Equal(t, "g in Its Radiohe…", draw(CursorStyles(pal)), "the focused cursor row's title scrolls")
+	assert.Equal(t, "Everyth… Radiohe…", draw(PlainStyles(&data, pal)), "a row away from the cursor does not")
+
+	blurred := *pal
+	blurred.Blurred = true
+	assert.Equal(t, "Everyth… Radiohe…", draw(CursorStyles(&blurred)), "nor does a cursor row without focus")
+}

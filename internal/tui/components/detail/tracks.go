@@ -57,14 +57,14 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 		return table.Styles{
 			Primary: favorite, Secondary: pal.Style(theme.Accent, theme.Background, data.Playing), Other: favorite,
 			Tag: pal.Dim, Marker: pal.Style(theme.Playing, theme.Background, false), Favorite: favorite,
-			Failed: pal.Style(theme.Error, theme.Background, false), Selected: favorite,
+			Failed: pal.Style(theme.Error, theme.Background, false), Selected: favorite, Scrolls: false,
 		}
 	}
 
 	if data.Pending {
 		return table.Styles{
 			Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Tag: pal.Dim, Marker: pal.Dim, Favorite: favorite,
-			Failed: pal.Dim, Selected: favorite,
+			Failed: pal.Dim, Selected: favorite, Scrolls: false,
 		}
 	}
 
@@ -77,6 +77,7 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 		Favorite:  favorite,
 		Failed:    pal.Style(theme.Error, theme.Background, false),
 		Selected:  favorite,
+		Scrolls:   false,
 	}
 }
 
@@ -116,6 +117,7 @@ func TrackTable(area *layout.Rect, numbers []string) table.Table {
 		MarkerCol: area.Col,
 		Cursor:    0,
 		Others:    table.MutedFrom,
+		Title:     1,
 	}
 }
 
@@ -211,7 +213,8 @@ func noteOf(page *Page, pal *style.Palette) []style.Segment {
 	}
 }
 
-// cursorStyles returns the styles of the track row under the cursor, with the title bold.
+// cursorStyles returns the styles of the track row under the cursor, with the title bold. The
+// title scrolls where it is cut while its panel has the focus.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -221,6 +224,6 @@ func noteOf(page *Page, pal *style.Palette) []style.Segment {
 func cursorStyles(pal *style.Palette) table.Styles {
 	return table.Styles{
 		Primary: pal.Cursor, Secondary: pal.CursorBold, Other: pal.Cursor, Tag: pal.Cursor, Marker: pal.Cursor,
-		Favorite: pal.Cursor, Failed: pal.Cursor, Selected: pal.Cursor,
+		Favorite: pal.Cursor, Failed: pal.Cursor, Selected: pal.Cursor, Scrolls: !pal.Blurred,
 	}
 }

@@ -38,6 +38,9 @@ type Table struct {
 	// Others is the first column drawn in the row's other style, which is the muted one away
 	// from the cursor. The columns between the first and it take the secondary style.
 	Others int
+	// Title is the column of the row's title, which scrolls where it is cut while the row's
+	// styles say so. Most tables show the title first, at 0.
+	Title int
 }
 
 // CursorZone marks where the row under the cursor shows its title. A menu that acts on the row,

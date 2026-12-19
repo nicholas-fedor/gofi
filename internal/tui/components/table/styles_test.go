@@ -37,7 +37,7 @@ func TestCursorStyles(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), styles.Primary)
 	assert.Equal(t, Styles{
 		Primary: styles.Primary, Secondary: selected, Other: selected, Tag: selected, Marker: selected,
-		Favorite: selected, Failed: selected, Selected: selected,
+		Favorite: selected, Failed: selected, Selected: selected, Scrolls: true,
 	}, styles)
 }
 

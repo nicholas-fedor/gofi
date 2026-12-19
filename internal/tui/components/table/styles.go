@@ -27,6 +27,9 @@ type Styles struct {
 	Failed canvas.Style
 	// Selected styles the selection mark.
 	Selected canvas.Style
+	// Scrolls reports whether the row's title scrolls around where it is cut, as the title of the
+	// focused cursor row does.
+	Scrolls bool
 }
 
 // PlainStyles returns the styles of a row away from the cursor.
@@ -50,6 +53,7 @@ func PlainStyles(data *Row, pal *style.Palette) Styles {
 		Favorite:  accent,
 		Failed:    pal.Style(theme.Error, theme.Background, false),
 		Selected:  accent,
+		Scrolls:   false,
 	}
 
 	switch {
@@ -67,7 +71,8 @@ func PlainStyles(data *Row, pal *style.Palette) Styles {
 	return styles
 }
 
-// CursorStyles returns the styles of the row under the cursor.
+// CursorStyles returns the styles of the row under the cursor. Its title scrolls around where it
+// is cut while its panel has the focus.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -86,6 +91,7 @@ func CursorStyles(pal *style.Palette) Styles {
 		Favorite:  selected,
 		Failed:    selected,
 		Selected:  selected,
+		Scrolls:   !pal.Blurred,
 	}
 }
 
@@ -102,7 +108,7 @@ func FailedStyles(pal *style.Palette) Styles {
 
 	return Styles{
 		Primary: dim, Secondary: dim, Other: dim, Tag: dim, Marker: dim, Favorite: dim,
-		Failed: pal.Style(theme.Error, theme.Background, false), Selected: dim,
+		Failed: pal.Style(theme.Error, theme.Background, false), Selected: dim, Scrolls: false,
 	}
 }
 

@@ -54,7 +54,7 @@ func DrawNote(cv *canvas.Canvas, col, row int, note []style.Segment) {
 	}
 }
 
-// DrawRow draws one row with styles.
+// DrawRow draws one row with styles. The title scrolls where it is cut while the styles say so.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -76,7 +76,12 @@ func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) 
 			continue
 		}
 
-		col.DrawValue(cv, row, data.Cells[i], styles.cell(i, tbl.Others))
+		value := data.Cells[i]
+		if i == tbl.Title && styles.Scrolls {
+			value = cv.Scrolled(value, col.Width)
+		}
+
+		col.DrawValue(cv, row, value, styles.cell(i, tbl.Others))
 	}
 }
 

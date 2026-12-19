@@ -259,6 +259,34 @@ func TestRestyleArea(t *testing.T) {
 	}
 }
 
+// stepper scrolls every text by one cell, as a marquee one step in does.
+type stepper struct{}
+
+// Scroll returns the text from its second cell, cut to a width.
+//
+// Parameters:
+//   - text: the text.
+//   - width: the width in cells.
+//
+// Returns:
+//   - string: the cells.
+func (stepper) Scroll(text string, width int) string {
+	return Loop(text, 1, width)
+}
+
+// TestScrolled covers a text that may scroll: cut short with "…" while the canvas has no scroller,
+// and as its scroller shows it with one. Reset keeps the scroller.
+func TestScrolled(t *testing.T) {
+	t.Parallel()
+
+	c := New(4, 1, Style{})
+	assert.Equal(t, "Mas…", c.Scrolled("Massive", 4))
+
+	c.ScrollWith(stepper{})
+	c.Reset(4, 1, Style{})
+	assert.Equal(t, "assi", c.Scrolled("Massive", 4))
+}
+
 // TestStyleAt covers StyleAt returning a cell's style, and the zero style outside the canvas.
 func TestStyleAt(t *testing.T) {
 	t.Parallel()

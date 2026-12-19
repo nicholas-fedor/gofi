@@ -6,8 +6,10 @@ package screen
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/artwork/graphics"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/frame"
 )
 
@@ -28,6 +30,7 @@ func (m *Model) Frame() *canvas.Canvas {
 	// now.
 	if m.canvas == nil {
 		m.canvas = canvas.New(m.width, m.height, pal.Base)
+		m.canvas.ScrollWith(m.motion)
 	} else {
 		m.canvas.Reset(m.width, m.height, pal.Base)
 	}
@@ -41,21 +44,48 @@ func (m *Model) Frame() *canvas.Canvas {
 	return m.canvas
 }
 
-// keepZones keeps what the next messages need of the frame the model now draws. It keeps the
-// frame's zones, which the next mouse message is looked up in, and the sixel images it places. It
-// keeps the frame too, for View to render. While ui.mouse is off, the terminal sends no mouse
-// message and the model keeps no zones. While covers draw otherwise than as sixel, the frame
+// View draws the current frame: the one the last update drew, or else a new one. It changes
+// nothing: the update loop keeps the frame's zones.
+//
+// Returns:
+//   - tea.View: the frame in the alternate screen, with the window title, the reports of the
+//     terminal's focus, and a report of every move of the pointer while ui.mouse is on.
+func (m *Model) View() tea.View {
+	drawn := m.drawn
+	if drawn == nil {
+		drawn = m.Frame()
+	}
+
+	out := tea.NewView(drawn.Render())
+
+	out.AltScreen = true
+	out.ReportFocus = true
+	out.WindowTitle = appName
+
+	if m.mouse.On() {
+		out.MouseMode = tea.MouseModeAllMotion
+	}
+
+	if item, ok := m.state.NowPlaying(); ok {
+		out.WindowTitle = format.Printable(item.Title, "") + style.Separator + appName
+	}
+
+	return out
+}
+
+// keepFrame draws the frame the model now shows and keeps what the next messages need of it. It
+// keeps the frame's zones, which the next mouse message is looked up in, and the sixel images it
+// places. It keeps the frame too, for View to render. While ui.mouse is off, the terminal sends no
+// mouse message and the model keeps no zones. While covers draw otherwise than as sixel, the frame
 // places no image.
-func (m *Model) keepZones() {
+//
+// Returns:
+//   - tea.Cmd: the frame the next move of a scrolling title needs, or nil.
+func (m *Model) keepFrame() tea.Cmd {
 	sixel := m.art.Protocol() == graphics.Sixel
 	mouseOn := m.mouse.On()
 
-	m.drawn = nil
 	m.art.ShowSixels(nil)
-
-	if !mouseOn && !sixel {
-		return
-	}
 
 	cv := m.Frame()
 
@@ -68,6 +98,8 @@ func (m *Model) keepZones() {
 	if sixel {
 		m.art.ShowSixels(cv.Pictures())
 	}
+
+	return m.motion.Drawn()
 }
 
 // frameLoads returns what the frame on screen asks for: the covers it shows, the player's control

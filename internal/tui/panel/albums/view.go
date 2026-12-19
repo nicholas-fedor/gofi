@@ -181,6 +181,7 @@ func drawList(
 		MarkerCol: inside.Col,
 		Cursor:    pos.Cursor - pos.Offset,
 		Others:    table.MutedFrom,
+		Title:     0,
 	}
 
 	table.Draw(cv, &inside, &tbl, pal)

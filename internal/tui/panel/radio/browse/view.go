@@ -119,7 +119,7 @@ func (s *Browser) Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 		rows := layout.Rect{Col: inside.Col, Row: header.Row + table.HeaderRows, Width: inside.Width, Height: visible}
 		playing, _ := stations.Current(st)
 
-		tbl := table.Table{Columns: cols.all(), Rows: nil, MarkerCol: inside.Col, Cursor: 0, Others: 1}
+		tbl := table.Table{Columns: cols.all(), Rows: nil, MarkerCol: inside.Col, Cursor: 0, Others: 1, Title: 0}
 		table.Draw(cv, &header, &tbl, pal)
 
 		shown := marks{playing: &playing, streams: streams.Favorites, failed: streams.Failed}

@@ -91,7 +91,7 @@ func drawList(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *S
 	cols := layoutColumns(&inside)
 	tbl := table.Table{
 		Columns: []table.Column{cols.station, cols.genre, cols.codec, cols.kbps, cols.country, cols.decoder},
-		Rows:    nil, MarkerCol: inside.Col, Cursor: 0, Others: table.MutedFrom,
+		Rows:    nil, MarkerCol: inside.Col, Cursor: 0, Others: table.MutedFrom, Title: 0,
 	}
 
 	// [table.Draw] draws the header and the rule, and the rows below follow this board's colors.

@@ -67,6 +67,58 @@ func Wrap(text string, width int) []string {
 	return lines
 }
 
+// Loop returns a width of cells from a text repeated without end, starting at a cell of it. A
+// wide grapheme cut at either end becomes spaces. A marquee shows a scrolling title with it.
+//
+// Parameters:
+//   - text: the text, with whatever gap should follow its end.
+//   - from: the cell of the text to start at, counted around the text as often as it takes.
+//   - width: how many cells to return.
+//
+// Returns:
+//   - string: the cells, width wide, or "" for an empty text or no width.
+func Loop(text string, from, width int) string {
+	total := Width(text)
+	if total == 0 || width <= 0 {
+		return ""
+	}
+
+	var shown strings.Builder
+
+	at, rest := 0, text
+	skip := ((from % total) + total) % total
+
+	for filled := 0; filled < width; {
+		if rest == "" {
+			rest = text
+		}
+
+		cluster, cells := firstCluster(rest)
+
+		rest = rest[len(cluster):]
+
+		switch {
+		case at+cells <= skip:
+			// The cluster lies before the first cell shown.
+		case at < skip, filled+cells > width:
+			// A wide cluster cut at either end shows as spaces.
+			cut := min(at+cells-max(skip, at), width-filled)
+
+			shown.WriteString(strings.Repeat(" ", cut))
+
+			filled += cut
+		default:
+			shown.WriteString(cluster)
+
+			filled += cells
+		}
+
+		at += cells
+	}
+
+	return shown.String()
+}
+
 // Width returns the display width of s in cells.
 func Width(s string) int {
 	if printableASCII(s) {

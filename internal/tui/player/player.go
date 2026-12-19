@@ -73,7 +73,7 @@ func (p *Playing) Star() icon.Shape {
 }
 
 // drawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
-// space runs out.
+// space runs out. The title scrolls where it is cut.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -91,7 +91,7 @@ func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 		return
 	}
 
-	title := canvas.Fit(item.Title, width)
+	title := cv.Scrolled(item.Title, width)
 	artist := ""
 
 	if rest := width - canvas.Width(title); item.Artist != "" && rest > canvas.Width(style.Separator) {
@@ -183,10 +183,10 @@ func InsetBlock(width, row, center int) (layout.Rect, transport.Transport) {
 }
 
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end
-// before its column in ends. A marked title, or a marked station's name, is followed by its mark
-// a space after it, in the accent. While nothing is current, the idle title takes the title's row
-// and the idle hint the album's. Where the album's row is too short for the hint, it flows from
-// the artist's row on to the album's.
+// before its column in ends. The title scrolls where it is cut. A marked title, or a marked
+// station's name, is followed by its mark a space after it, in the accent. While nothing is
+// current, the idle title takes the title's row and the idle hint the album's. Where the album's
+// row is too short for the hint, it flows from the artist's row on to the album's.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -219,13 +219,19 @@ func drawInfoBlock(
 	}
 
 	for i, line := range caption.TrackLines(&item, pal) {
+		// The title, on the first row, scrolls where it is cut.
+		fit := canvas.Fit
+		if i == 0 {
+			fit = cv.Scrolled
+		}
+
 		if i != marked {
-			cv.Text(col, row+i, canvas.Fit(line.Text, ends[i]-col), line.Style, -1)
+			cv.Text(col, row+i, fit(line.Text, ends[i]-col), line.Style, -1)
 
 			continue
 		}
 
-		written := cv.Text(col, row+i, canvas.Fit(line.Text, ends[i]-col-layout.Margin), line.Style, -1)
+		written := cv.Text(col, row+i, fit(line.Text, ends[i]-col-layout.Margin), line.Style, -1)
 		cv.Text(col+written+1, row+i, mark, pal.Accent, canvas.Width(mark))
 	}
 }

@@ -281,6 +281,7 @@ func cardStyles(data *table.Row, pal *style.Palette) table.Styles {
 		Favorite:  pal.Style(theme.Accent, theme.Background, false),
 		Failed:    pal.Style(theme.Error, theme.Background, false),
 		Selected:  pal.Style(theme.Accent, theme.Background, false),
+		Scrolls:   false,
 	}
 }
 

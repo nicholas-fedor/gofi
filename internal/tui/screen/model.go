@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/build"
-	"github.com/nicholas-fedor/gofi/internal/format"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sourcelist"
@@ -21,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
@@ -298,7 +296,8 @@ func (m *Model) Size() (width, height int) {
 //   - it gives the focus back to the main panel when it should have it.
 //   - it warns of each server that now needs signing in to, and of a dialog the theme editor's
 //     edits held back.
-//   - it keeps the zones of the frame the message leaves, with those warnings on it.
+//   - it draws the frame the message leaves, with those warnings on it, and keeps its zones. It
+//     returns the frame of the next move of a title that scrolls.
 //   - it asks which of the rows near the ones the frame shows are favorites.
 //   - it loads the covers the frame shows, once no drag moves a scrollbar's thumb.
 //
@@ -328,38 +327,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// The warnings push their toasts now, so the frame kept next shows them.
 	warnings := tea.Batch(m.signInToasts(before), m.dialogs.RefusedToast())
 
-	m.keepZones()
+	scrolls := m.keepFrame()
 
-	return m, tea.Batch(cmd, warnings, m.frameLoads(msg))
-}
-
-// View draws the current frame: the one the last update drew, or else a new one. It changes
-// nothing: the update loop keeps the frame's zones.
-//
-// Returns:
-//   - tea.View: the frame in the alternate screen, with the window title, the reports of the
-//     terminal's focus, and a report of every move of the pointer while ui.mouse is on.
-func (m *Model) View() tea.View {
-	drawn := m.drawn
-	if drawn == nil {
-		drawn = m.Frame()
-	}
-
-	out := tea.NewView(drawn.Render())
-
-	out.AltScreen = true
-	out.ReportFocus = true
-	out.WindowTitle = appName
-
-	if m.mouse.On() {
-		out.MouseMode = tea.MouseModeAllMotion
-	}
-
-	if item, ok := m.state.NowPlaying(); ok {
-		out.WindowTitle = format.Printable(item.Title, "") + style.Separator + appName
-	}
-
-	return out
+	return m, tea.Batch(cmd, warnings, m.frameLoads(msg), scrolls)
 }
 
 // Welcome opens the first run's Welcome dialog, for a gofi that lacks both music folders and

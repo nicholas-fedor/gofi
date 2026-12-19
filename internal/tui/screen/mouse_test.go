@@ -537,8 +537,8 @@ func menuLabels(rows []string, box int) []string {
 // matches drawing it again.
 //
 // A model that opens again keeps no frame and draws its first anew. With the mouse off and no
-// sixel, the update keeps no frame, and the view draws its own and leaves the mouse to the
-// terminal.
+// sixel, the update still keeps the frame it drew, since a scrolling title moves with each frame,
+// and the view leaves the mouse to the terminal.
 func TestViewKeepsFrame(t *testing.T) {
 	t.Parallel()
 
@@ -556,8 +556,8 @@ func TestViewKeepsFrame(t *testing.T) {
 		})
 
 		off.Size(120, 36)
-		assert.False(t, screen.KeptFrame(off.Screen()), "with the mouse off and no sixel, the update draws no frame")
-		assert.Equal(t, off.Screen().Frame().Render(), off.Screen().View().Content, "with the mouse off and no sixel, the view draws")
+		assert.True(t, screen.KeptFrame(off.Screen()), "with the mouse off and no sixel, the update keeps its frame")
+		assert.Equal(t, off.Screen().Frame().Render(), off.Screen().View().Content, "the frame the update kept")
 		assert.Equal(t, tea.MouseModeNone, off.Screen().View().MouseMode, "the view leaves the mouse to the terminal")
 	})
 }

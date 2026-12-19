@@ -25,14 +25,20 @@ type SettingMsg struct {
 type Motion struct {
 	// now tells the time.
 	now func() time.Time
+	// shown holds when each marquee the last frame drew began, by its text.
+	shown map[string]time.Time
+	// drawing holds when each marquee the frame being drawn shows began, by its text.
+	drawing map[string]time.Time
 	// until is when the last animation started ends.
 	until time.Time
+	// pending is when the scheduled frame is due, or the zero time while none is.
+	pending time.Time
+	// due is when a marquee the frame being drawn shows next moves, or the zero time for none.
+	due time.Time
 	// on reports whether the TUI animates.
 	on bool
 	// blurred reports whether the terminal has lost focus.
 	blurred bool
-	// waiting reports whether a frame is pending.
-	waiting bool
 }
 
 // Frame intervals.
@@ -52,7 +58,10 @@ const (
 // Returns:
 //   - *Motion: the clock.
 func New(now func() time.Time, on bool) *Motion {
-	return &Motion{now: now, until: time.Time{}, on: on, blurred: false, waiting: false}
+	return &Motion{
+		now: now, shown: map[string]time.Time{}, drawing: map[string]time.Time{}, until: time.Time{},
+		pending: time.Time{}, due: time.Time{}, on: on, blurred: false,
+	}
 }
 
 // Animate starts an animation that runs for a span from now. The frames come until the last
@@ -69,11 +78,12 @@ func (m *Motion) Animate(span time.Duration) tea.Cmd {
 		return nil
 	}
 
-	if end := m.now().Add(span); end.After(m.until) {
+	now := m.now()
+	if end := now.Add(span); end.After(m.until) {
 		m.until = end
 	}
 
-	return m.next()
+	return m.schedule(now.Add(m.interval()))
 }
 
 // Msg takes the messages the clock follows:
@@ -142,7 +152,7 @@ func (m *Motion) Progress(start time.Time, span time.Duration) float64 {
 
 // Reset forgets the pending frame and the focus, for a TUI that opens on another terminal.
 func (m *Motion) Reset() {
-	m.waiting = false
+	m.pending = time.Time{}
 	m.blurred = false
 }
 
@@ -162,37 +172,55 @@ func (m *Motion) Span(span time.Duration) time.Duration {
 	return span
 }
 
-// frame takes a frame and returns the command for the next while an animation runs.
+// frame takes a frame and returns the command for the next while an animation runs. A frame that
+// comes before the scheduled one returns none, so frames never come twice over.
 //
 // Returns:
 //   - tea.Cmd: the command that delivers the next [FrameMsg], or nil once every animation has ended.
 func (m *Motion) frame() tea.Cmd {
-	m.waiting = false
-
-	if !m.on || !m.now().Before(m.until) {
+	now := m.now()
+	if m.pending.After(now) {
 		return nil
 	}
 
-	return m.next()
+	m.pending = time.Time{}
+
+	if !m.on || !now.Before(m.until) {
+		return nil
+	}
+
+	return m.schedule(now.Add(m.interval()))
 }
 
-// next returns the command that delivers the next frame, unless one is pending.
+// interval returns the time between frames: 60 a second while the terminal has focus, 20 while
+// it has none.
 //
 // Returns:
-//   - tea.Cmd: the command, or nil while a frame is pending.
-func (m *Motion) next() tea.Cmd {
-	if m.waiting {
+//   - [time.Duration]: the time between frames.
+func (m *Motion) interval() time.Duration {
+	if m.blurred {
+		return blurredFrame
+	}
+
+	return focusedFrame
+}
+
+// schedule returns the command that delivers a frame at a time, unless a frame is due by then.
+// A pending frame whose time has passed without it coming counts as lost.
+//
+// Parameters:
+//   - at: when the frame should come.
+//
+// Returns:
+//   - tea.Cmd: the command, or nil while a frame is due no later.
+func (m *Motion) schedule(at time.Time) tea.Cmd {
+	if m.pending.After(m.now()) && !m.pending.After(at) {
 		return nil
 	}
 
-	m.waiting = true
+	m.pending = at
 
-	interval := focusedFrame
-	if m.blurred {
-		interval = blurredFrame
-	}
-
-	return tea.Tick(interval, func(time.Time) tea.Msg { return FrameMsg{} })
+	return tea.Tick(max(at.Sub(m.now()), 0), func(time.Time) tea.Msg { return FrameMsg{} })
 }
 
 // EaseIn returns the eased share of an animation that speeds up from rest, a cubic curve.

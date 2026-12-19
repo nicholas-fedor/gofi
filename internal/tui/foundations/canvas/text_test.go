@@ -89,3 +89,46 @@ func TestWrap(t *testing.T) {
 		})
 	}
 }
+
+// TestLoop covers the cells of a text repeated without end:
+//   - from its start, from a later cell and around its end.
+//   - from a cell counted past its end or before its start.
+//   - a wide grapheme cut at the start or the end shows as spaces.
+//   - an empty text or no width gives nothing.
+func TestLoop(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each window with the cells it gives.
+	tests := []struct {
+		// name names the case.
+		name string
+		// text is the looping text.
+		text string
+		// want is the window.
+		want string
+		// from is the first cell.
+		from int
+		// width is the window's width.
+		width int
+	}{
+		{name: "start", text: "abc ", from: 0, width: 3, want: "abc"},
+		{name: "around the end", text: "abc ", from: 2, width: 5, want: "c abc"},
+		{name: "past the end", text: "abc ", from: 9, width: 3, want: "bc "},
+		{name: "before the start", text: "abc ", from: -1, width: 3, want: " ab"},
+		{name: "wide cut at the start", text: "夜ab", from: 1, width: 3, want: " ab"},
+		{name: "wide cut at the end", text: "ab夜", from: 0, width: 3, want: "ab "},
+		{name: "empty text", text: "", from: 0, width: 3, want: ""},
+		{name: "no width", text: "abc", from: 0, width: 0, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := Loop(tt.text, tt.from, tt.width)
+
+			assert.Equal(t, tt.want, got)
+			assert.LessOrEqual(t, Width(got), tt.width)
+		})
+	}
+}

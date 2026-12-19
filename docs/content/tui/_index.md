@@ -27,6 +27,8 @@ The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`,
 - **The Up next panel**, from 180 columns, lists the whole queue, with the played entries dimmed, the current one marked `▶`, and each length at the right.
 - **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, with the [shuffle and repeat icons](#shuffle-repeat-and-favorite) beside the skips, the [favorite star](#shuffle-repeat-and-favorite) after repeat, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
 
+A title too long for its space scrolls around in the player, and in the row under the cursor of the panel with focus. It rests cut short with `…` for a moment, then moves a cell at a time with three spaces between its end and its start, and rests again. Everywhere else it stays cut short, and with **Motion** off in **Settings › Advanced** (`ui.motion`) every title does.
+
 `tab` and `shift+tab` move the focus between the sidebar, the main panel and the Up next panel, and the panel with focus takes the list keys. [Panel focus](/tui/keys/#panel-focus) lists what each panel takes.
 
 #### Sidebar Counts

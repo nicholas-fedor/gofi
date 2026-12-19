@@ -93,6 +93,7 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 		MarkerCol: inside.Col,
 		Cursor:    pos.Cursor - pos.Offset,
 		Others:    len(cols) - 1,
+		Title:     0,
 	}
 
 	table.Draw(cv, &inside, &tbl, pal)
