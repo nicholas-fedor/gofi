@@ -4,7 +4,6 @@
 package help
 
 import (
-	"image/color"
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/box"
@@ -48,7 +47,7 @@ var (
 //   - groups: the groups of keys, from the left.
 //   - pal: the styles to draw with.
 func Draw(cv *canvas.Canvas, area *layout.Rect, groups []keymap.Group, pal *style.Palette) {
-	cv.Restyle(dimmer(pal))
+	cv.Restyle(pal.Dimmer())
 
 	box.DrawFitted(cv, area, &overlay{groups: groups, placed: arrangement{}}, pal)
 }
@@ -200,46 +199,4 @@ func drawFooter(cv *canvas.Canvas, placed *arrangement, top int, pal *style.Pale
 
 	closeCol := max(col+width-canvas.Width(closeHint), col)
 	cv.Text(closeCol, top+len(placed.footer)-1, closeHint, paint, width)
-}
-
-// dimmer returns the restyle that dims the screen behind the help overlay, as the help overlay
-// board shows it. Text in any theme color turns to the dim color, and the highlighted
-// backgrounds of the cursor row and accent controls turn to surface-alt. The plain backgrounds
-// keep their colors, and so do colors from outside the theme, such as cover art. A theme color
-// can be nil, which is the terminal's default. Text in the Terminal theme's default foreground
-// then dims too. Under a theme without a default color, a nil foreground stays as it is. The art
-// placeholder and the note drawn on it keep their background. They keep it even under a theme
-// whose art placeholder shares the cursor row's color, as the Terminal theme's bright black does.
-//
-// Parameters:
-//   - pal: the styles of the theme.
-//
-// Returns:
-//   - func(canvas.Style) canvas.Style: the dimmed style of a cell, given its style.
-func dimmer(pal *style.Palette) func(canvas.Style) canvas.Style {
-	th := pal.Theme
-	tokens := theme.Tokens()
-	themed := make(map[color.Color]bool, len(tokens))
-
-	for _, tok := range tokens {
-		themed[th.Color(tok)] = true
-	}
-
-	lit := map[color.Color]bool{th.Color(theme.SelectionBg): true, th.Color(theme.Accent): true}
-	dim, alt, art := th.Color(theme.TextDim), th.Color(theme.SurfaceAlt), th.Color(theme.ArtPlaceholder)
-
-	return func(paint canvas.Style) canvas.Style {
-		// The art placeholder has no text. The dim note glyph is the one thing drawn on it.
-		placeholder := paint.BG == art && (paint.FG == nil || paint.FG == dim)
-
-		if themed[paint.FG] {
-			paint.FG = dim
-		}
-
-		if paint.BG != nil && lit[paint.BG] && !placeholder {
-			paint.BG = alt
-		}
-
-		return paint
-	}
 }

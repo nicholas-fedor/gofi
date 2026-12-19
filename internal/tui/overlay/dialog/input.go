@@ -236,7 +236,8 @@ func (h *Host) Click(tag any) (tea.Cmd, bool) {
 }
 
 // Draw draws the dialog beneath the others and the dialog open over the screen over it, in the
-// area the dialogs show over.
+// area the dialogs show over. The screen behind them dims, as it does behind help, while the open
+// dialog is not the theme editor, which previews its draft theme on the screen.
 //
 // In the full layout that is every row above the player. In the compact layout it is the inside of
 // the main panel. Each is fitted to the area as [box.DrawFitted] fits it. An [OverPanel] dialog
@@ -247,6 +248,10 @@ func (h *Host) Click(tag any) (tea.Cmd, bool) {
 //   - pal: the styles to draw with.
 func (h *Host) Draw(cv *canvas.Canvas, pal *style.Palette) {
 	area := Area(cv.Width(), cv.Height())
+
+	if _, editing := h.Draft(); !editing && (h.beneath != nil || h.shows(cv.Width(), cv.Height())) {
+		cv.Restyle(pal.Dimmer())
+	}
 
 	if h.beneath != nil {
 		box.DrawFitted(cv, &area, h.beneath, pal)

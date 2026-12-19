@@ -119,6 +119,93 @@ func TestLift(t *testing.T) {
 	}
 }
 
+// TestDimmer covers the dimmed style of each kind of cell behind the help overlay and a dialog.
+func TestDimmer(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	dim := pal.Dimmer()
+	art := color.RGBA{R: 1, G: 2, B: 3, A: 255}
+
+	// tests lists each style with its dimmed style.
+	tests := []struct {
+		// name names the case.
+		name string
+		// style is the style before dimming.
+		style canvas.Style
+		// want is the style after.
+		want canvas.Style
+	}{
+		{name: "text", style: pal.Title, want: pal.Style(theme.TextDim, theme.Background, true)},
+		{name: "accent", style: pal.Accent, want: pal.Dim},
+		{
+			name: "surface", style: pal.Style(theme.TextMuted, theme.Surface, false),
+			want: pal.Style(theme.TextDim, theme.Surface, false),
+		},
+		{name: "cursor", style: pal.CursorBold, want: pal.Style(theme.TextDim, theme.SurfaceAlt, true)},
+		{
+			name: "accent background", style: pal.Style(theme.AccentFg, theme.Accent, false),
+			want: pal.Style(theme.TextDim, theme.SurfaceAlt, false),
+		},
+		{name: "art placeholder", style: pal.Art, want: pal.Art},
+		{name: "cover art", style: canvas.Style{FG: art, BG: art}, want: canvas.Style{FG: art, BG: art}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, dim(tt.style))
+		})
+	}
+}
+
+// TestDimmerTerminal covers the dimmed style of each kind of cell under the Terminal theme. Its
+// text and backgrounds are the terminal's default, nil in a style. Default text dims to bright
+// black like any theme color. The bright black cursor row turns to the default background of
+// surface-alt. The art tile shares the cursor row's bright black but keeps it, as does the note
+// drawn on it.
+func TestDimmerTerminal(t *testing.T) {
+	t.Parallel()
+
+	pal := terminalPalette(t)
+	dim := pal.Dimmer()
+	art := color.RGBA{R: 1, G: 2, B: 3, A: 255}
+
+	// tests lists each style with its dimmed style.
+	tests := []struct {
+		// name names the case.
+		name string
+		// style is the style before dimming.
+		style canvas.Style
+		// want is the style after.
+		want canvas.Style
+	}{
+		{name: "default text", style: pal.Text, want: canvas.Style{FG: ansi.BrightBlack}},
+		{name: "bold title", style: pal.Title, want: canvas.Style{FG: ansi.BrightBlack, Bold: true}},
+		{name: "accent", style: pal.Accent, want: canvas.Style{FG: ansi.BrightBlack}},
+		{name: "cursor", style: pal.CursorBold, want: canvas.Style{FG: ansi.BrightBlack, Bold: true}},
+		{
+			name: "accent background", style: pal.Style(theme.AccentFg, theme.Accent, true),
+			want: canvas.Style{FG: ansi.BrightBlack, Bold: true},
+		},
+		{name: "art placeholder", style: pal.Art, want: canvas.Style{FG: ansi.BrightBlack, BG: ansi.BrightBlack}},
+		{
+			name: "note on the art", style: pal.Style(theme.TextDim, theme.ArtPlaceholder, false),
+			want: canvas.Style{FG: ansi.BrightBlack, BG: ansi.BrightBlack},
+		},
+		{name: "cover art", style: canvas.Style{FG: art, BG: art}, want: canvas.Style{FG: art, BG: art}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, dim(tt.style))
+		})
+	}
+}
+
 // gofiPalette returns the palette of the first built-in theme, the gofi theme.
 //
 // Parameters:

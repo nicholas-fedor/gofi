@@ -6,7 +6,7 @@ weight: 8
 
 ## The Help Overlay
 
-`?` opens the help overlay over the screen, or a click on `? help` in the header. `?`, `esc` or a click anywhere closes it. While it shows, it takes every key except `ctrl+c`, so `q` does not quit.
+`?` opens the help overlay over the screen, or a click on `? help` in the header. The screen behind it dims, as it does behind an open dialog. The theme editor is the one dialog that leaves the screen as it is, since it previews your theme there. `?`, `esc` or a click anywhere closes it. While it shows, it takes every key except `ctrl+c`, so `q` does not quit.
 
 It lists the main keys in three groups, side by side when the terminal is wide enough. A view with keys of its own adds a fourth group, named for it, with the keys it takes as it shows:
 
@@ -80,7 +80,7 @@ The help overlay opens only in the compact and full layouts, and not while a men
 
 ## Toasts
 
-Toasts are short notes at the bottom right of the main panel. gofi shows at most three at a time, the newest at the bottom. Each slides in from the panel's right edge and slides out when its time is up. With **Motion** off in **Settings › Advanced** (`ui.motion`), toasts appear and leave at once.
+Toasts are short notes at the bottom right of the main panel. gofi shows at most three at a time, the newest at the bottom. They show over a dialog and the dimmed screen behind it, so they keep their colours. Each slides in from the panel's right edge and slides out when its time is up. With **Motion** off in **Settings › Advanced** (`ui.motion`), toasts appear and leave at once.
 
 | Kind    | Mark | Shows for            |
 |---------|------|----------------------|
