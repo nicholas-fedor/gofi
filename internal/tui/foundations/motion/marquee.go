@@ -21,7 +21,7 @@ const (
 	marqueeGap = "   "
 )
 
-var _ canvas.Scroller = (*Motion)(nil)
+var _ canvas.Mover = (*Motion)(nil)
 
 // Drawn ends the drawing of a frame. It forgets the marquees the frame did not draw, so a text that
 // shows again later starts at rest. It returns the frame the next move of a marquee needs.
@@ -46,6 +46,28 @@ func (m *Motion) Drawn() tea.Cmd {
 	}
 
 	return m.schedule(due)
+}
+
+// Phase returns how far a loop of a period has come, from 0 to 1, by the clock, such as the sweep of
+// a shimmer. It asks for the frame after this one, for the next step of the loop. With motion
+// off, the loop has no phase.
+//
+// Parameters:
+//   - period: how long the loop takes.
+//
+// Returns:
+//   - float64: the share of the loop that has passed, from 0 to 1.
+//   - bool: whether motion is on.
+func (m *Motion) Phase(period time.Duration) (float64, bool) {
+	if m == nil || !m.on || period <= 0 {
+		return 0, false
+	}
+
+	now := m.now()
+
+	m.wake(now.Add(m.interval()))
+
+	return float64(now.UnixNano()%int64(period)) / float64(period), true
 }
 
 // Scroll returns what shows of a text in a width of cells, as a marquee. A text that fits shows

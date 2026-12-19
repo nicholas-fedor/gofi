@@ -179,6 +179,7 @@ func Art[T any](
 
 // drawCard draws one album card: the album's cover over the art placeholder, then the
 // title, the artist and the year below it. The playing album's title follows the playing marker.
+// A card whose album is still loading shows bars in place of its lines.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -196,6 +197,15 @@ func drawCard(
 
 	art := layout.Rect{Col: col, Row: box.Row + 1, Width: cardWidth, Height: cardArtRows}
 	artwork.DrawCover(cv, &art, cover, pal)
+
+	if data.Pending && len(data.Cells) == 0 {
+		line := []table.Column{{Title: "", Col: col, Width: cardWidth, AlignRight: false}}
+		for i := range cardTextRows {
+			table.DrawBars(cv, row+i, line, pal)
+		}
+
+		return
+	}
 
 	if data.Playing {
 		cv.Text(col, row, style.GlyphPlaying+" ", styles.Marker, playingMarkCells)

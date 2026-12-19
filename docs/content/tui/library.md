@@ -104,9 +104,11 @@ One filter applies at a time: a genre, a decade or an artist's albums replaces t
 | Row                                | Means                                            |
 |------------------------------------|--------------------------------------------------|
 | `◐ loading albums from Navidrome…` | The first page is loading                        |
-| `…`                                | Rows that are still loading                      |
+| Grey bars                          | Rows that are still loading                      |
 | `× load failed · ctrl+r`           | A page did not load. Press `ctrl+r` to try again |
 | `No albums yet`                    | The source has no albums                         |
+
+A row that is still loading shows grey bars where its values will show, and a lighter band moves across the bars while they wait. With **Motion** off in **Settings › Advanced** (`ui.motion`), the bars do not move.
 
 Every list loads the rows on screen as you scroll. The local files read each page straight from the index, and a server's albums, artists and tracks read it from gofi's copy of the server's lists. gofi asks the server itself, in pages of 500, for what the copy does not hold. That is every list until the first copy is finished, the albums of a genre or a decade, the orders by plays and at random, and playlists. It keeps those answers for up to 10 minutes.
 

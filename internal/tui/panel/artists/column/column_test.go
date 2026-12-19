@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // artistsPanelRows draws one column of the Artists panel on a canvas that ends at the column's
@@ -90,7 +89,7 @@ func TestArtistsListGaps(t *testing.T) {
 
 	assert.Equal(t, GapLoading, ListGaps.Loading.Gap)
 	assert.Equal(t, GapFailed, ListGaps.Failed.Gap)
-	assert.Equal(t, []string{style.GlyphPending}, ListGaps.Pending.Cells)
+	assert.Empty(t, ListGaps.Pending.Cells, "a row still loading has no values, and shows bars")
 	assert.True(t, ListGaps.Pending.Pending)
 	assert.Empty(t, ListGaps.Empty)
 }

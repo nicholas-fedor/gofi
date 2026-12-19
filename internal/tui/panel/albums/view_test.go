@@ -379,7 +379,7 @@ func TestDrawAlbumGridStates(t *testing.T) {
 		cursor int
 	}{
 		{"loading albums", pending, map[int]map[int]string{
-			10: {2: style.GlyphPending + "   ", 21: style.GlyphPending + "   ", 40: strings.Repeat(" ", 18)},
+			10: {2: "    ", 21: "    ", 40: strings.Repeat(" ", 18)},
 			14: {43: "103–104 of 104"},
 		}, catalog.DefaultPageSize + 2},
 		{"first page loading", loading, map[int]map[int]string{

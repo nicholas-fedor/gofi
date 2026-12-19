@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // testEnds are the ends of a test listing, each a row with one cell that names it.
@@ -42,7 +41,13 @@ func numberRow(n *int) table.Row {
 func cells(rows []table.Row) []string {
 	out := make([]string, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, row.Cells[0])
+		// A row still loading has no values.
+		first := ""
+		if len(row.Cells) > 0 {
+			first = row.Cells[0]
+		}
+
+		out = append(out, first)
 	}
 
 	return out
@@ -84,7 +89,7 @@ func TestRows(t *testing.T) {
 		{
 			name:  "still loading",
 			pages: map[int]catalog.Page[int]{0: {Items: rowsUpTo(100), Total: catalog.TotalUnknown}}, fail: -1,
-			first: 98, visible: 4, want: []string{"98", "99", style.GlyphPending, style.GlyphPending},
+			first: 98, visible: 4, want: []string{"98", "99", "", ""},
 		},
 		{
 			name:  "failed",

@@ -5,6 +5,7 @@ package table
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -166,6 +167,15 @@ func (shifter) Scroll(text string, width int) string {
 	return text[max(len(text)-width, 0):]
 }
 
+// Phase keeps every loop still.
+//
+// Returns:
+//   - float64: always 0.
+//   - bool: always false.
+func (shifter) Phase(time.Duration) (float64, bool) {
+	return 0, false
+}
+
 // TestCursorRowScrolls covers the title of the cursor row scrolling where it is cut, through the
 // canvas's scroller, while its panel has the focus. The other columns, the rows away from the
 // cursor and the cursor row of a panel without focus stay cut short.
@@ -181,7 +191,7 @@ func TestCursorRowScrolls(t *testing.T) {
 
 	draw := func(styles Styles) string {
 		cv := canvas.New(17, 1, canvas.Style{})
-		cv.ScrollWith(shifter{})
+		cv.MoveWith(shifter{})
 		DrawRow(cv, 0, &tbl, &data, &styles)
 
 		return cv.Plain()
@@ -193,4 +203,65 @@ func TestCursorRowScrolls(t *testing.T) {
 	blurred := *pal
 	blurred.Blurred = true
 	assert.Equal(t, "Everyth… Radiohe…", draw(CursorStyles(&blurred)), "nor does a cursor row without focus")
+}
+
+// TestBars covers a row that loads: bars on surface-alt where its values will show, the first two
+// shorter than their columns and the later ones filling theirs, and, while motion is on, a band of
+// the border color across them. With nothing moving, the bars do not move.
+func TestBars(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	alt, lit := pal.Theme.Color(theme.SurfaceAlt), pal.Theme.Color(theme.Border)
+	tbl := Table{Columns: []Column{
+		{Title: "", Col: 0, Width: 10, AlignRight: false},
+		{Title: "", Col: 12, Width: 10, AlignRight: false},
+		{Title: "", Col: 24, Width: 4, AlignRight: true},
+	}, Cursor: -1}
+
+	cv := canvas.New(28, 1, pal.Base)
+	DrawBars(cv, 0, tbl.Columns, pal)
+
+	assert.Equal(t, alt, cv.StyleAt(0, 0).BG)
+	assert.NotEqual(t, alt, cv.StyleAt(9, 0).BG, "the first bar is shorter than its column")
+	assert.Equal(t, alt, cv.StyleAt(27, 0).BG, "the last column fills")
+	assert.Equal(t, "                            ", cv.Plain(), "bars are blank cells")
+
+	moving := canvas.New(28, 1, pal.Base)
+	moving.MoveWith(middle{})
+	DrawBars(moving, 0, tbl.Columns, pal)
+
+	litCells := 0
+	for col := range 28 {
+		if moving.StyleAt(col, 0).BG == lit {
+			litCells++
+		}
+	}
+
+	assert.Positive(t, litCells, "the band lights the bars it crosses")
+	assert.LessOrEqual(t, litCells, shimmerBand)
+}
+
+// middle stands every loop at its middle.
+type middle struct{}
+
+// Scroll cuts every text short.
+//
+// Parameters:
+//   - text: the text.
+//   - width: the width in cells.
+//
+// Returns:
+//   - string: the cut text.
+func (middle) Scroll(text string, width int) string {
+	return canvas.Fit(text, width)
+}
+
+// Phase stands every loop at its middle.
+//
+// Returns:
+//   - float64: half the loop.
+//   - bool: always true.
+func (middle) Phase(time.Duration) (float64, bool) {
+	return 0.5, true
 }

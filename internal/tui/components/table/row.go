@@ -23,7 +23,8 @@ type Row struct {
 	Note []style.Segment
 	// Playing marks the row of what is being heard.
 	Playing bool
-	// Pending marks a row that is still loading, whose cells are drawn dim.
+	// Pending marks a row that is still loading. One without cells shows bars where its values
+	// will show, and one with cells, such as a row that creates something, draws them dim.
 	Pending bool
 	// Favorite marks a row that is a favorite, whose marker cell shows the favorite's mark while
 	// it shows no playing marker and no failed marker.

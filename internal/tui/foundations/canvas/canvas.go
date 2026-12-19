@@ -40,16 +40,10 @@ type cell struct {
 	text string
 }
 
-// Scroller shows a text too wide for its cells, such as a title that scrolls around.
-type Scroller interface {
-	// Scroll returns what shows of a text in a width of cells, at most that wide.
-	Scroll(text string, width int) string
-}
-
 // Canvas is a grid of cells.
 type Canvas struct {
-	// scroller shows the texts that scroll, or is nil to cut them all short.
-	scroller Scroller
+	// mover moves what the frame draws, or is nil to keep it all still.
+	mover Mover
 	// escapes holds the escape sequence of each style Render has switched to.
 	escapes escapes
 	// cells holds the grid row by row.
@@ -79,7 +73,7 @@ type Canvas struct {
 //   - *Canvas: the new canvas.
 func New(width, height int, style Style) *Canvas {
 	cv := &Canvas{
-		scroller: nil, cells: nil, zones: nil, cuts: nil, pictures: nil, escapes: escapes{byStyle: nil}, width: 0,
+		mover: nil, cells: nil, zones: nil, cuts: nil, pictures: nil, escapes: escapes{byStyle: nil}, width: 0,
 		height: 0, rendered: 0,
 	}
 	cv.Reset(width, height, style)
@@ -240,32 +234,6 @@ func (c *Canvas) RestyleArea(area layout.Rect, restyle func(Style) Style) {
 			c.cells[i].style = restyle(c.cells[i].style)
 		}
 	}
-}
-
-// ScrollWith sets what shows the texts that scroll, which [Canvas.Scrolled] asks. A new canvas
-// has none, and [Canvas.Reset] keeps it.
-//
-// Parameters:
-//   - scroller: what shows the texts that scroll, or nil to cut them all short.
-func (c *Canvas) ScrollWith(scroller Scroller) {
-	c.scroller = scroller
-}
-
-// Scrolled returns what shows of a text that may scroll in a width of cells, such as the playing
-// title. Without a scroller, it is the text cut short with "…", as [Fit] cuts it.
-//
-// Parameters:
-//   - text: the text.
-//   - width: the width in cells.
-//
-// Returns:
-//   - string: what shows, at most width cells wide.
-func (c *Canvas) Scrolled(text string, width int) string {
-	if c.scroller == nil {
-		return Fit(text, width)
-	}
-
-	return c.scroller.Scroll(text, width)
 }
 
 // StyleAt returns the style of one cell.

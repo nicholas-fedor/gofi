@@ -90,8 +90,8 @@ func (c *columns) all() []table.Column {
 }
 
 // drawRows draws the visible stations, or the row that says they are loading, failed to load or
-// that the query found none. A station still loading shows a dim ellipsis, and the first one that
-// failed to load says so. The marks are:
+// that the query found none. A station still loading shows as bars, and the first one that failed
+// to load says so. The marks are:
 //   - the playing marker on the station that plays.
 //   - the failed mark on a station that would not play, with its row dimmed.
 //   - the favorite's mark on a favorite.
@@ -114,6 +114,12 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *Browser, offset int, 
 		found, ok := state.results.Row(index)
 		if !ok {
 			note, last := rowNote(state, index, pal)
+			if note == nil && !last {
+				table.DrawBars(cv, row, cols.all(), pal)
+
+				continue
+			}
+
 			table.DrawNote(cv, cols.station.Col, row, note)
 
 			if last {
@@ -154,7 +160,7 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *Browser, offset int, 
 //   - that the directory did not answer.
 //   - that the query found none.
 //   - that the first stations are loading.
-//   - a dim ellipsis for a station still loading.
+//   - no note for a station still loading, which shows as bars.
 //
 // Parameters:
 //   - state: Browse's state.
@@ -162,7 +168,8 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *Browser, offset int, 
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []style.Segment: the note, or nil for a row past the end of the listing.
+//   - []style.Segment: the note, or nil for a station still loading or a row past the end of the
+//     listing.
 //   - bool: whether the rows below show nothing.
 func rowNote(state *Browser, index int, pal *style.Palette) ([]style.Segment, bool) {
 	length, more := state.results.Length()
@@ -180,9 +187,7 @@ func rowNote(state *Browser, index int, pal *style.Palette) ([]style.Segment, bo
 			{Style: pal.Style(theme.TextDim, theme.Background, false), Text: loadingCopy},
 		}, true
 	default:
-		pending := style.Segment{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.GlyphPending}
-
-		return []style.Segment{pending}, false
+		return nil, false
 	}
 }
 

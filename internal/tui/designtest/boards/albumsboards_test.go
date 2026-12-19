@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/rig"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/motion"
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -256,6 +257,7 @@ func rowsLoadingBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	files := &library.AlbumsBrowser{Listing: library.RowsLoadingAlbums(), Total: library.RowsLoadingTotal, Slow: time.Minute}
 	r := openBoard(t, board, width, height, designConfig(t, withServer(files)))
 	r.HoldTimers()
+	r.Send(motion.SettingMsg{On: true})
 	showServer(r)
 	inFlight(r, repeat(keymap.Down, 106)...)
 	inFlight(r, repeat(keymap.Up, 10)...)

@@ -171,6 +171,12 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, tbl *Table, pal *style.Palette) 
 			MarkCursor(cv, tbl.Columns[0].Col, row)
 		}
 
+		if data.Pending && len(data.Cells) == 0 {
+			DrawBars(cv, row, tbl.Columns, pal)
+
+			continue
+		}
+
 		DrawRow(cv, row, tbl, data, &styles)
 	}
 }

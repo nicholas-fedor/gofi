@@ -136,13 +136,13 @@ const (
 // ListGaps are the lines a paged column shows where it has no row of its own to show:
 //   - the loading note while nothing has loaded.
 //   - the failure note in place of the first row that did not load.
-//   - a dim ellipsis for each row still loading.
+//   - a line without values for each row still loading, drawn as bars.
 //
 // An empty listing shows no line.
 var ListGaps = list.Gaps[Line]{
 	Loading: GapLine(GapLoading),
 	Failed:  GapLine(GapFailed),
-	Pending: Line{Cells: []string{style.GlyphPending}, Gap: GapNone, Playing: false, Pending: true, Favorite: false},
+	Pending: Line{Cells: nil, Gap: GapNone, Playing: false, Pending: true, Favorite: false},
 	Empty:   nil,
 	Last:    nil,
 }

@@ -5,7 +5,6 @@ package list
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/table"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
 // Ends are the table rows a listing shows where it has no row of its own to show:
@@ -41,8 +40,8 @@ type Gaps[R any] struct {
 	Last []R
 }
 
-// Rows returns the visible table rows of the listing, as [Lines] lays them out, with a dim
-// ellipsis for each row still loading. A loaded row the user picked is marked selected.
+// Rows returns the visible table rows of the listing, as [Lines] lays them out, with a row
+// without values, drawn as bars, for each row still loading. A loaded row the user picked is marked selected.
 //
 // Parameters:
 //   - first: the first visible row.
@@ -57,7 +56,7 @@ func (l *List[T]) Rows(first, visible int, row func(item *T) table.Row, ends *En
 		Loading: ends.Loading,
 		Failed:  ends.Failed,
 		Pending: table.Row{
-			Cells: []string{style.GlyphPending}, Tag: "", Note: nil, Playing: false, Pending: true, Favorite: false,
+			Cells: nil, Tag: "", Note: nil, Playing: false, Pending: true, Favorite: false,
 			Failed: false, Selected: false,
 		},
 		Empty: []table.Row{ends.Empty},

@@ -149,7 +149,7 @@ func TestAlbumRows(t *testing.T) {
 		},
 		{
 			name: "pending rows", win: boardList(t), first: 97,
-			want: []string{"Album", "Album", "Album", "…", "…"},
+			want: []string{"Album", "Album", "Album", "", ""},
 		},
 		{
 			name: "failed page", win: failed, first: 97,

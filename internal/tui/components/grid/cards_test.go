@@ -32,7 +32,7 @@ func TestCardCell(t *testing.T) {
 		Failed: false, Selected: false,
 	}
 	short := table.Row{
-		Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false, Selected: false,
+		Cells: nil, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false, Selected: false,
 	}
 
 	assert.Equal(t, "Dummy", cardCell(&row, CellTitle))

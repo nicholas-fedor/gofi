@@ -30,7 +30,7 @@ func (m *Model) Frame() *canvas.Canvas {
 	// now.
 	if m.canvas == nil {
 		m.canvas = canvas.New(m.width, m.height, pal.Base)
-		m.canvas.ScrollWith(m.motion)
+		m.canvas.MoveWith(m.motion)
 	} else {
 		m.canvas.Reset(m.width, m.height, pal.Base)
 	}

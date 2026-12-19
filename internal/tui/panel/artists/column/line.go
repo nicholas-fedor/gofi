@@ -24,10 +24,7 @@ func drawLine(cv *canvas.Canvas, col *Column, i int, pal *style.Palette) {
 	row := area.Row + table.HeaderRows + i
 	line := &col.Lines[i]
 
-	if line.Gap != GapNone {
-		note := noteOf(line.Gap, col.Loading, pal)
-		drawNote(cv, area.Col+Inset, row, area.Width-Inset*style.BorderCells, note)
-
+	if drawRowless(cv, col, line, row, pal) {
 		return
 	}
 
@@ -198,4 +195,53 @@ func cellStyle(kind cellKind, line *Line, mark highlight, pal *style.Palette) ca
 	}
 
 	return pal.Style(text, background, primary && (mark == MarkTrail || line.Playing))
+}
+
+// drawRowless draws a line that shows no row: the note in place of rows that did not load, or the
+// bars of a row still loading.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the column.
+//   - line: the line.
+//   - row: the canvas row.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - bool: whether the line shows no row, which it then drew.
+func drawRowless(cv *canvas.Canvas, col *Column, line *Line, row int, pal *style.Palette) bool {
+	area := &col.Area
+
+	switch {
+	case line.Gap != GapNone:
+		note := noteOf(line.Gap, col.Loading, pal)
+		drawNote(cv, area.Col+Inset, row, area.Width-Inset*style.BorderCells, note)
+
+		return true
+	case line.Pending && len(line.Cells) == 0:
+		table.DrawBars(cv, row, barColumns(col.Cells), pal)
+
+		return true
+	default:
+		return false
+	}
+}
+
+// barColumns returns the places of a column's cells as table columns, for the bars of a row that
+// loads.
+//
+// Parameters:
+//   - places: the places of the column's cells.
+//
+// Returns:
+//   - []table.Column: the columns, left to right.
+func barColumns(places []CellPlace) []table.Column {
+	columns := make([]table.Column, 0, len(places))
+	for _, place := range places {
+		columns = append(columns, table.Column{
+			Title: "", Col: place.Col, Width: place.Width, AlignRight: place.AlignRight,
+		})
+	}
+
+	return columns
 }

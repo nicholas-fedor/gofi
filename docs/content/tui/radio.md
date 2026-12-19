@@ -130,7 +130,7 @@ The tag, country and language lists load the first time their picker opens, and 
 | Row                                           | Means                                                |
 |-----------------------------------------------|------------------------------------------------------|
 | `◐ loading stations from radio-browser.info…` | The first stations are loading                       |
-| `…`                                           | Rows that are still loading                          |
+| Grey bars                                     | Rows that are still loading                          |
 | `No stations found`                           | The search and the filters match no station          |
 | `× radio-browser.info offline · ctrl+r`       | The directory did not answer. `ctrl+r` asks it again |
 

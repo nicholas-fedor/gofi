@@ -90,3 +90,24 @@ func TestSchedule(t *testing.T) {
 		assert.NotNil(t, clock.schedule(time.Now().Add(time.Second)), "the pending frame never came")
 	})
 }
+
+// TestPhase covers a loop by the clock: it runs from 0 to 1 over its period, and Drawn returns the
+// next frame while it shows. With motion off, or for no period, nothing moves.
+func TestPhase(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(0, int64(350*time.Millisecond))
+	clock := New(func() time.Time { return now }, true)
+
+	phase, moving := clock.Phase(time.Second)
+	assert.True(t, moving)
+	assert.InDelta(t, 0.35, phase, 1e-9)
+	require.NotNil(t, clock.Drawn(), "the loop asks for the next frame")
+
+	_, moving = clock.Phase(0)
+	assert.False(t, moving, "no period")
+
+	clock.Msg(SettingMsg{On: false})
+	_, moving = clock.Phase(time.Second)
+	assert.False(t, moving, "motion off")
+}

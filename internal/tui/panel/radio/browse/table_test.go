@@ -5,6 +5,7 @@ package browse
 
 import (
 	"context"
+	"image/color"
 	"strconv"
 	"strings"
 	"testing"
@@ -76,7 +77,7 @@ func drawnRowsFrom(
 //   - the first stations loading.
 //   - a query that found none.
 //   - a directory that did not answer.
-//   - a station still loading below the loaded ones.
+//   - a station still loading below the loaded ones, as bars.
 //   - a later page that failed.
 func TestBrowseRowNotes(t *testing.T) {
 	t.Parallel()
@@ -99,8 +100,10 @@ func TestBrowseRowNotes(t *testing.T) {
 
 	asking(t, r.bs)
 	deliver(r.bs, 0, catalog.Page[directory.Station]{Items: stationsUpTo(catalog.DefaultPageSize), Total: 250})
-	_, rows = drawnRowsFrom(t, r.bs, &none, catalog.DefaultPageSize-1, 3)
-	assert.Equal(t, style.GlyphPending, strings.TrimSpace(rows[1]), "a station still loading")
+	cv, rows := drawnRowsFrom(t, r.bs, &none, catalog.DefaultPageSize-1, 3)
+	assert.Empty(t, strings.TrimSpace(rows[1]), "a station still loading shows as bars")
+	alt := designtest.Palette(t).Theme.Color(theme.SurfaceAlt)
+	assert.True(t, hasBG(cv, 1, alt), "its bars")
 
 	r.bs.results.Point(catalog.DefaultPageSize)
 	_ = r.bs.results.Load(t.Context(), r.bs.gen)
@@ -306,4 +309,23 @@ func TestBrowseCellTexts(t *testing.T) {
 
 	assert.Equal(t, "Radio Paradise Main Mix (EU) 64k…", fitCut("Radio Paradise Main Mix (EU) 64k AAC", 34, " "))
 	assert.Equal(t, "NTS Radio 1", fitCut("NTS Radio 1", 34, " "))
+}
+
+// hasBG reports whether a row of a canvas has a cell on a background color.
+//
+// Parameters:
+//   - cv: the canvas.
+//   - row: the row.
+//   - bg: the background color.
+//
+// Returns:
+//   - bool: whether a cell of the row is on it.
+func hasBG(cv *canvas.Canvas, row int, bg color.Color) bool {
+	for col := range cv.Width() {
+		if cv.StyleAt(col, row).BG == bg {
+			return true
+		}
+	}
+
+	return false
 }
