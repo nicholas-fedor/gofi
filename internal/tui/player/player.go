@@ -72,38 +72,6 @@ func (p *Playing) Star() icon.Shape {
 	return icon.Star
 }
 
-// drawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
-// space runs out. The title scrolls where it is cut.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - col: the left column of the span.
-//   - row: the row to draw on.
-//   - width: the width of the span in cells.
-//   - st: the playback state to show.
-//   - pal: the styles to draw with.
-func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
-	item, ok := st.NowPlaying()
-	if !ok {
-		text := canvas.Fit(caption.IdleTitle, width)
-		cv.Text(col+centered(width, canvas.Width(text)), row, text, pal.MutedBold, -1)
-
-		return
-	}
-
-	title := cv.Scrolled(item.Title, width)
-	artist := ""
-
-	if rest := width - canvas.Width(title); item.Artist != "" && rest > canvas.Width(style.Separator) {
-		artist = canvas.Fit(style.Separator+item.Artist, rest)
-	}
-
-	start := col + centered(width, canvas.Width(title)+canvas.Width(artist))
-	written := cv.Text(start, row, title, pal.Title, -1)
-
-	cv.Text(start+written, row, artist, pal.Muted, -1)
-}
-
 // DrawBlock draws the player of the wide layouts:
 //   - the track info block at the left of area.
 //   - the boxed controls tr places, with the volume after them.
@@ -219,20 +187,24 @@ func drawInfoBlock(
 	}
 
 	for i, line := range caption.TrackLines(&item, pal) {
-		// The title, on the first row, scrolls where it is cut.
-		fit := canvas.Fit
+		room := ends[i] - col
+		if i == marked {
+			room -= layout.Margin
+		}
+
+		// The title, on the first row, scrolls where it is cut. A row at rest is drawn whole,
+		// which cuts it and lets it unfold under the pointer.
+		text := line.Text
 		if i == 0 {
-			fit = cv.Scrolled
+			if shown := cv.Scrolled(text, room); shown != canvas.Fit(text, room) {
+				text = shown
+			}
 		}
 
-		if i != marked {
-			cv.Text(col, row+i, fit(line.Text, ends[i]-col), line.Style, -1)
-
-			continue
+		written := cv.FitText(col, row+i, text, line.Style, room)
+		if i == marked {
+			cv.Text(col+written+1, row+i, mark, pal.Accent, canvas.Width(mark))
 		}
-
-		written := cv.Text(col, row+i, fit(line.Text, ends[i]-col-layout.Margin), line.Style, -1)
-		cv.Text(col+written+1, row+i, mark, pal.Accent, canvas.Width(mark))
 	}
 }
 
@@ -278,10 +250,9 @@ func drawIdleHint(cv *canvas.Canvas, col, row int, ends [layout.BlockRows]int, p
 //   - lines: the rows to draw, at most [layout.BlockRows] of them.
 func DrawNextBlock(cv *canvas.Canvas, starts [layout.BlockRows]int, end, row int, lines []style.Segment) {
 	for i, line := range lines {
-		text := canvas.Fit(line.Text, end-starts[i])
-		width := canvas.Width(text)
+		width := min(canvas.Width(line.Text), max(end-starts[i], 0))
 
-		cv.Text(end-width, row+i, text, line.Style, -1)
+		cv.FitText(end-width, row+i, line.Text, line.Style, width)
 		cv.MarkHover(end-width, row+i, width, 1, QueueViewZone{})
 	}
 }

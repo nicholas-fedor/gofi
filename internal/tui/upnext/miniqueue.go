@@ -106,10 +106,10 @@ func drawQueueRows(
 			titleEnd = artistCol - layout.Margin
 
 			room := end - artistCol - layout.Margin - canvas.Width(length)
-			cv.Text(artistCol, row, canvas.Fit(item.Artist, room), other, -1)
+			cv.FitText(artistCol, row, item.Artist, other, room)
 		}
 
-		cv.Text(queueTitleCol, row, canvas.Fit(item.Title, titleEnd-queueTitleCol), title, -1)
+		cv.FitText(queueTitleCol, row, item.Title, title, titleEnd-queueTitleCol)
 		cv.Text(end-canvas.Width(length), row, length, other, -1)
 		cv.MarkHover(0, row, width, 1, RowZone{Index: i})
 	}

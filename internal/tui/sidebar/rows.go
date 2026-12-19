@@ -209,7 +209,7 @@ func drawRow(
 		nameEnd = labelCol - menu.LabelGap
 	}
 
-	col := nameCol + cv.Text(nameCol, row, canvas.Fit(shown.name, nameEnd-nameCol), shown.nameStyle, -1)
+	col := nameCol + cv.FitText(nameCol, row, shown.name, shown.nameStyle, nameEnd-nameCol)
 
 	if note := " " + shown.note; shown.note != "" && col+canvas.Width(note) <= nameEnd {
 		cv.Text(col, row, note, shown.noteStyle, -1)

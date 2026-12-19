@@ -56,6 +56,8 @@ type Canvas struct {
 	cells []cell
 	// zones are the zones the pointer can hit, in the order they were marked.
 	zones Zones
+	// cuts are the texts cut short to fit, in the order they were drawn.
+	cuts Cuts
 	// pictures are the pictures drawn over cells, in the order they were placed.
 	pictures []placed
 	// width is the number of columns.
@@ -77,8 +79,8 @@ type Canvas struct {
 //   - *Canvas: the new canvas.
 func New(width, height int, style Style) *Canvas {
 	cv := &Canvas{
-		scroller: nil, cells: nil, zones: nil, pictures: nil, escapes: escapes{byStyle: nil}, width: 0, height: 0,
-		rendered: 0,
+		scroller: nil, cells: nil, zones: nil, cuts: nil, pictures: nil, escapes: escapes{byStyle: nil}, width: 0,
+		height: 0, rendered: 0,
 	}
 	cv.Reset(width, height, style)
 
@@ -193,8 +195,8 @@ func (c *Canvas) Render() string {
 
 // Reset makes the canvas one of spaces of a new size and style, as [New] makes one. It keeps the
 // memory of its cells and the escape sequences it has rendered, which lets a canvas drawn again
-// every frame allocate little. The zones and pictures start anew, as whoever took them from an
-// earlier frame may still hold them.
+// every frame allocate little. The zones, cuts and pictures start anew, as whoever took them from
+// an earlier frame may still hold them.
 //
 // Parameters:
 //   - width: the number of columns. Negative values mean zero.
@@ -208,7 +210,7 @@ func (c *Canvas) Reset(width, height int, style Style) {
 	}
 
 	c.cells = c.cells[:width*height]
-	c.width, c.height, c.zones, c.pictures = width, height, nil, nil
+	c.width, c.height, c.zones, c.cuts, c.pictures = width, height, nil, nil, nil
 	c.Fill(0, 0, width, height, style)
 }
 

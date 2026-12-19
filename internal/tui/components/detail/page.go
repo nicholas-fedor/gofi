@@ -163,7 +163,7 @@ func drawHead(cv *canvas.Canvas, inner *layout.Rect, page *Page, pal *style.Pale
 	cv.MarkHover(end-canvas.Width(BackHint), inner.Row+titleRow, canvas.Width(BackHint), 1, BackZone{})
 	drawTitle(cv, col, inner.Row+titleRow, hintCol-layout.Margin-col, page, pal)
 
-	written := cv.Text(col, inner.Row+artistRow, canvas.Fit(page.Artist, end-col), pal.Accent, -1)
+	written := cv.FitText(col, inner.Row+artistRow, page.Artist, pal.Accent, end-col)
 	if page.ArtistLink != nil && written > 0 {
 		cv.MarkHover(col, inner.Row+artistRow, written, 1, page.ArtistLink)
 	}
@@ -203,12 +203,12 @@ func drawHead(cv *canvas.Canvas, inner *layout.Rect, page *Page, pal *style.Pale
 //   - pal: the styles to draw with.
 func drawTitle(cv *canvas.Canvas, col, row, width int, page *Page, pal *style.Palette) {
 	if !page.Favorite {
-		cv.Text(col, row, canvas.Fit(page.Title, width), pal.Title, -1)
+		cv.FitText(col, row, page.Title, pal.Title, width)
 
 		return
 	}
 
-	written := cv.Text(col, row, canvas.Fit(page.Title, width-layout.Margin), pal.Title, -1)
+	written := cv.FitText(col, row, page.Title, pal.Title, width-layout.Margin)
 	cv.Text(col+written+1, row, style.GlyphFavorite, pal.Accent, 1)
 }
 
@@ -227,7 +227,7 @@ func drawMeta(cv *canvas.Canvas, col, row, width int, page *Page, pal *style.Pal
 		line += MetaSeparator
 	}
 
-	written := cv.Text(col, row, canvas.Fit(line, width), pal.Muted, -1)
+	written := cv.FitText(col, row, line, pal.Muted, width)
 	cv.Text(col+written, row, canvas.Fit(page.Mark, width-written), pal.Dim, -1)
 }
 

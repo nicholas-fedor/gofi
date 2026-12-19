@@ -149,8 +149,8 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 		detailWidth = min(detailWidth, max(labelEnd-canvas.Width(label)-1-cols.second, 0))
 	}
 
-	cv.Text(cols.first, row, canvas.Fit(title, cols.firstWidth), styles.primary, -1)
-	cv.Text(cols.second, row, canvas.Fit(detail, detailWidth), detailStyle, -1)
+	cv.FitText(cols.first, row, title, styles.primary, cols.firstWidth)
+	cv.FitText(cols.second, row, detail, detailStyle, detailWidth)
 	cv.Text(labelEnd-canvas.Width(label), row, label, styles.dim, -1)
 	cv.Text(cols.end-canvas.Width(length), row, length, styles.dim, -1)
 }

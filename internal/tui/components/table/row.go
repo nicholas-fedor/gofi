@@ -76,9 +76,12 @@ func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) 
 			continue
 		}
 
+		// A title at rest is drawn whole, which cuts it and lets it unfold under the pointer.
 		value := data.Cells[i]
 		if i == tbl.Title && styles.Scrolls {
-			value = cv.Scrolled(value, col.Width)
+			if shown := cv.Scrolled(value, col.Width); shown != canvas.Fit(value, col.Width) {
+				value = shown
+			}
 		}
 
 		col.DrawValue(cv, row, value, styles.cell(i, tbl.Others))

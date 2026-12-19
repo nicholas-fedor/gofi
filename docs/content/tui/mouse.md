@@ -8,6 +8,8 @@ gofi takes the mouse by default. A click selects, a double-click plays or opens,
 
 The row, tab or button under the pointer lifts a step, so you can see what a click would hit. A row on the panel's background takes the surface colour, a sidebar row takes the lighter surface, and a button's text takes the accent. The cursor row and a chosen button keep their look. While a menu is open, its entry under the pointer is highlighted instead, and while a dialog is open, only the dialog's own controls lift. Rows and buttons stay as they are while the terminal is in the background.
 
+Text cut short with `…`, such as a long album title in its column, shows in full where the pointer rests on it for half a second. It unfolds from where it starts, over the cells after it, and a key, a click or the wheel folds it again.
+
 ## Everywhere
 
 | Where                                                             | Does                                                                                                                                  |

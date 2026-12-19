@@ -4,6 +4,8 @@
 package player
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
@@ -75,4 +77,45 @@ func DrawShort(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 
 	transport.DrawEndVolume(cv, tr, st, pal)
 	drawProgress(cv, inset, height-1-1, width-inset-inset, st, playing.End, pal)
+}
+
+// drawInfoLine draws "Title · Artist" centered in a span, dropping the artist first when
+// space runs out. The title scrolls where it is cut.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - col: the left column of the span.
+//   - row: the row to draw on.
+//   - width: the width of the span in cells.
+//   - st: the playback state to show.
+//   - pal: the styles to draw with.
+func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
+	item, ok := st.NowPlaying()
+	if !ok {
+		text := canvas.Fit(caption.IdleTitle, width)
+		cv.Text(col+centered(width, canvas.Width(text)), row, text, pal.MutedBold, -1)
+
+		return
+	}
+
+	title := cv.Scrolled(item.Title, width)
+	artist := ""
+
+	if rest := width - canvas.Width(title); item.Artist != "" && rest > canvas.Width(style.Separator) {
+		artist = canvas.Fit(style.Separator+item.Artist, rest)
+	}
+
+	start := col + centered(width, canvas.Width(title)+canvas.Width(artist))
+
+	// A title at rest is drawn whole, which cuts it and lets it unfold under the pointer.
+	whole := item.Title
+	if title != canvas.Fit(whole, width) {
+		whole = title
+	}
+
+	written := cv.FitText(start, row, whole, pal.Title, canvas.Width(title))
+
+	if artist != "" {
+		cv.FitText(start+written, row, style.Separator+item.Artist, pal.Muted, canvas.Width(artist))
+	}
 }

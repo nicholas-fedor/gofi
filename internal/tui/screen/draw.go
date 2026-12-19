@@ -37,8 +37,13 @@ func (m *Model) Frame() *canvas.Canvas {
 
 	frame.Draw(m.canvas, m.regions.Values(&st, pal), pal)
 
-	if cells, ok := m.mouse.Hovered(m.canvas.Zones()); ok {
+	zones := m.canvas.Zones()
+	if cells, ok := m.mouse.Hovered(zones); ok {
 		m.canvas.RestyleArea(cells, pal.Lift)
+	}
+
+	if cut, ok := m.mouse.Unfolded(zones, m.canvas.Cuts()); ok {
+		style.DrawUnfolded(m.canvas, &cut, pal)
 	}
 
 	return m.canvas
@@ -92,7 +97,7 @@ func (m *Model) keepFrame() tea.Cmd {
 	m.drawn = cv
 
 	if mouseOn {
-		m.mouse.Keep(cv.Zones())
+		m.mouse.Keep(cv.Zones(), cv.Cuts())
 	}
 
 	if sixel {

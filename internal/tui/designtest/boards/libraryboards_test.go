@@ -24,7 +24,8 @@ import (
 //   - Mezzanine's detail with the Add to playlist menu open over it.
 //   - the Artists boards, with Massive Attack's albums.
 //   - the Tracks board, with the local files' tracks, with the track menu or the menu of what
-//     plays open over it, and with four tracks picked, alone or with their menu open.
+//     plays open over it, with four tracks picked, alone or with their menu open, and with the
+//     pointer resting on a cut album.
 //
 // Parameters:
 //   - board: the board's name.
@@ -64,6 +65,8 @@ func libraryBoards(board string) (boardBuild, bool) {
 		return tracksSelectionBoard, true
 	case "tracks-120x36-selection-menu":
 		return tracksSelectionMenuBoard, true
+	case "tracks-120x36-unfold":
+		return unfoldBoard, true
 	default:
 		return nil, false
 	}

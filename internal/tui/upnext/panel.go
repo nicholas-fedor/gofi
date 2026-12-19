@@ -140,7 +140,7 @@ func drawRow(cv *canvas.Canvas, inside *layout.Rect, row int, item *queue.Item, 
 	lengthCol := end - canvas.Width(text)
 	titleCol := inside.Col + upNextTitleInset
 
-	cv.Text(titleCol, row, canvas.Fit(item.Title, lengthCol-layout.Margin-titleCol), title, -1)
+	cv.FitText(titleCol, row, item.Title, title, lengthCol-layout.Margin-titleCol)
 	cv.Text(lengthCol, row, text, length, -1)
 }
 

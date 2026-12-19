@@ -89,7 +89,7 @@ const (
 const tagGap = 2
 
 // DrawValue draws a value in the column on a row, cut to the column's width and right-aligned
-// within it when the column is.
+// within it when the column is. A value it cuts can unfold under the pointer.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -97,14 +97,12 @@ const tagGap = 2
 //   - text: the value.
 //   - paint: the value's style.
 func (c Column) DrawValue(cv *canvas.Canvas, row int, text string, paint canvas.Style) {
-	text = canvas.Fit(text, c.Width)
-
 	start := c.Col
 	if c.AlignRight {
-		start += c.Width - canvas.Width(text)
+		start += max(c.Width-canvas.Width(text), 0)
 	}
 
-	cv.Text(start, row, text, paint, c.Width)
+	cv.FitText(start, row, text, paint, c.Width)
 }
 
 // drawTagged draws a value in the column on a row with a tag two cells after it.
@@ -127,7 +125,7 @@ func (c Column) drawTagged(cv *canvas.Canvas, row int, text, tag string, paint, 
 		return
 	}
 
-	written := cv.Text(c.Col, row, canvas.Fit(text, room), paint, room)
+	written := cv.FitText(c.Col, row, text, paint, room)
 	cv.Text(c.Col+written+tagGap, row, tag, tagPaint, c.Width-written-tagGap)
 }
 

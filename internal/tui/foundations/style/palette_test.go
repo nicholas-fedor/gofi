@@ -158,3 +158,37 @@ func terminalPalette(t *testing.T) *Palette {
 
 	return &p
 }
+
+// TestDrawUnfolded covers a cut text drawn in full: from its cut on, in its color on
+// surface-alt with a cell of surface-alt after it, moved left where it would run past the edge.
+func TestDrawUnfolded(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	alt := pal.Theme.Color(theme.SurfaceAlt)
+
+	cv := canvas.New(12, 1, pal.Base)
+	cv.FitText(2, 0, "Massive Attack", pal.Muted, 6)
+	cut, _ := cv.Cuts().At(2, 0)
+
+	DrawUnfolded(cv, &cut, pal)
+	assert.Equal(t, "Massive At… ", cv.Plain(), "too wide for the canvas, it starts at its edge and is cut")
+
+	cv = canvas.New(20, 1, pal.Base)
+	cv.FitText(2, 0, "Massive Attack", pal.Muted, 6)
+	cut, _ = cv.Cuts().At(2, 0)
+
+	DrawUnfolded(cv, &cut, pal)
+	assert.Equal(t, "  Massive Attack    ", cv.Plain())
+	assert.Equal(t, alt, cv.StyleAt(2, 0).BG)
+	assert.Equal(t, alt, cv.StyleAt(16, 0).BG, "a cell after the text")
+	assert.Equal(t, pal.Muted.FG, cv.StyleAt(2, 0).FG, "the text keeps its color")
+	assert.Equal(t, pal.Base.BG, cv.StyleAt(17, 0).BG)
+
+	cv = canvas.New(16, 1, pal.Base)
+	cv.FitText(10, 0, "Massive Attack", pal.Muted, 6)
+	cut, _ = cv.Cuts().At(10, 0)
+
+	DrawUnfolded(cv, &cut, pal)
+	assert.Equal(t, " Massive Attack ", cv.Plain(), "moved left to end at the edge")
+}

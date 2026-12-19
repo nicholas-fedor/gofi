@@ -203,13 +203,9 @@ func drawCard(
 		titleCol, titleWidth = col+playingMarkCells, cardWidth-playingMarkCells
 	}
 
-	title := canvas.Fit(cardCell(data, CellTitle), titleWidth)
-	artist := canvas.Fit(cardCell(data, CellArtist), cardWidth)
-	year := canvas.Fit(cardCell(data, CellYear), cardWidth)
-
-	cv.Text(titleCol, row, title, styles.Primary, titleWidth)
-	cv.Text(col, row+1, artist, styles.Secondary, cardWidth)
-	cv.Text(col, row+cardTextRows-1, year, styles.Other, cardWidth)
+	cv.FitText(titleCol, row, cardCell(data, CellTitle), styles.Primary, titleWidth)
+	cv.FitText(col, row+1, cardCell(data, CellArtist), styles.Secondary, cardWidth)
+	cv.FitText(col, row+cardTextRows-1, cardCell(data, CellYear), styles.Other, cardWidth)
 }
 
 // focusCard draws the outline around the card under the cursor and gives its title the accent.
