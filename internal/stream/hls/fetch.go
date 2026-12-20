@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
@@ -160,7 +162,7 @@ func get(
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: HTTP %d", errRefused, resp.StatusCode)
+		return nil, fmt.Errorf("%w: %w", errRefused, cause.Status(resp.StatusCode))
 	}
 
 	if part.Length > 0 {

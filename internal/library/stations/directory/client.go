@@ -18,6 +18,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
@@ -152,6 +154,14 @@ func NewDefault(server string) *Client {
 //   - string: the server and the status.
 func (e *statusError) Error() string {
 	return e.Server + " answered HTTP " + strconv.Itoa(e.Code)
+}
+
+// Unwrap returns the status as a [cause.StatusError].
+//
+// Returns:
+//   - error: the status.
+func (e *statusError) Unwrap() error {
+	return cause.Status(e.Code)
 }
 
 // Error describes the failure.

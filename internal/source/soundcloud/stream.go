@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -145,7 +147,7 @@ func (s *service) fetchArt(ctx context.Context, target *url.URL) (io.ReadCloser,
 	default:
 		_ = resp.Body.Close()
 
-		return nil, "", fmt.Errorf("fetch artwork: %w: HTTP %d", errArtRefused, resp.StatusCode)
+		return nil, "", fmt.Errorf("fetch artwork: %w: %w", errArtRefused, cause.Status(resp.StatusCode))
 	}
 
 	image, err := httpx.ReadImage(resp, source.ArtLimit)

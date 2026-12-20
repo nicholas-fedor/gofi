@@ -15,6 +15,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -59,7 +61,7 @@ var (
 		"the server refused the user name, password or token", source.ErrSignIn, signin.ErrRefused,
 	)
 	// ErrNotFound is returned for an item the server does not have.
-	ErrNotFound = errors.New("not found on the server")
+	ErrNotFound = cause.New("not found on the server", cause.NotFound)
 	// errBadResponse is returned for a response that is not what Jellyfin sends.
 	errBadResponse = errors.New("not a Jellyfin server response")
 )
@@ -314,6 +316,6 @@ func statusError(status int) error {
 	case status == http.StatusNotFound:
 		return ErrNotFound
 	default:
-		return fmt.Errorf("%w: HTTP %d", errBadResponse, status)
+		return fmt.Errorf("%w: %w", errBadResponse, cause.Status(status))
 	}
 }

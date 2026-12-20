@@ -5235,6 +5235,11 @@ linters:
         - .WithStack(
         # signin.Failure makes a source's sentinel errors, as errors.New does.
         - signin.Failure(
+        # cause.New makes sentinel errors of a kind, and cause.Mark and cause.Status mark a
+        # failure with what went wrong, as errors.New and fmt.Errorf do.
+        - cause.New(
+        - cause.Mark(
+        - cause.Status(
         # refusal.New makes a domain's sentinel errors that are the caller's mistake, as errors.New
         # does.
         - refusal.New(

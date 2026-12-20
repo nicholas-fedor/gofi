@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -120,7 +122,7 @@ var (
 		"the server received more than one sign-in method", source.ErrSignIn,
 	)
 	// ErrNotFound is returned for an item the server does not have.
-	ErrNotFound = errors.New("not found on the server")
+	ErrNotFound = cause.New("not found on the server", cause.NotFound)
 	// errBadResponse is returned for a response that is not Subsonic JSON.
 	errBadResponse = errors.New("not a Subsonic server response")
 )

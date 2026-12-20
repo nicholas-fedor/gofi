@@ -12,6 +12,8 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -72,7 +74,7 @@ func (s *Source) Art(ctx context.Context, link string) (io.ReadCloser, string, e
 			return nil, "", source.ErrNoArt
 		}
 
-		return nil, "", fmt.Errorf("fetch station art: %w: HTTP %d", errStation, resp.StatusCode)
+		return nil, "", fmt.Errorf("fetch station art: %w: %w", errStation, cause.Status(resp.StatusCode))
 	}
 
 	// A link that leads to a page, an empty answer or an image too large has no art to show.

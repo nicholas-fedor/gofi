@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/mmcdole/gofeed"
 
 	"github.com/nicholas-fedor/gofi/internal/build"
@@ -138,7 +140,7 @@ func Fetch(
 		return Fetched{Feed: nil, Validators: known}, nil
 	case resp.StatusCode == http.StatusOK:
 	default:
-		return Fetched{}, fmt.Errorf("%w: HTTP %d", ErrFeedRefused, resp.StatusCode)
+		return Fetched{}, fmt.Errorf("%w: %w", ErrFeedRefused, cause.Status(resp.StatusCode))
 	}
 
 	body, err := readFeed(resp.Body, redact)

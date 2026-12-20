@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -221,12 +223,12 @@ var errUnknownSource = errors.New("unknown source")
 // credentials missing from the secrets store, credentials the service refuses, or a sign-in the
 // service revoked. Sources wrap such failures with it, so callers tell them apart with
 // [errors.Is] whatever the source's kind.
-var ErrSignIn = errors.New("sign in again")
+var ErrSignIn = cause.New("sign in again", cause.SignIn)
 
 // ErrNotAllowed is matched by a refusal of one operation to the account, such as a stream or a
 // scrobble its user has no permission for. The service answered, and signing in again does not
 // change what the account may do.
-var ErrNotAllowed = errors.New("the server does not allow this account to do that")
+var ErrNotAllowed = cause.New("the server does not allow this account to do that", cause.Forbidden)
 
 // StatusOf returns the status the outcome of a call gives a source.
 //

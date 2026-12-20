@@ -14,6 +14,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
@@ -296,8 +298,8 @@ func statusFailure(resp *http.Response, method string) error {
 	}
 
 	if resp.StatusCode == http.StatusUnauthorized {
-		return fmt.Errorf("%s: %w: HTTP %d", method, errBadCredentials, resp.StatusCode)
+		return fmt.Errorf("%s: %w: %w", method, errBadCredentials, cause.Status(resp.StatusCode))
 	}
 
-	return fmt.Errorf("%s: %w: HTTP %d", method, errBadResponse, resp.StatusCode)
+	return fmt.Errorf("%s: %w: %w", method, errBadResponse, cause.Status(resp.StatusCode))
 }

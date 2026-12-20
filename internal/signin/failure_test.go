@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -16,7 +18,8 @@ import (
 var errAgain = errors.New("sign in again")
 
 // TestFailure covers a failure that shows its message unchanged and matches each of its
-// categories, wrapped or not. It matches no other error.
+// categories, wrapped or not. It matches no other error, and reads as what its categories say went
+// wrong.
 func TestFailure(t *testing.T) {
 	t.Parallel()
 
@@ -29,4 +32,5 @@ func TestFailure(t *testing.T) {
 	require.ErrorIs(t, wrapped, ErrRefused)
 	require.NotErrorIs(t, wrapped, ErrCodeExpired)
 	require.NotErrorIs(t, Failure("plain"), ErrRefused)
+	assert.Equal(t, cause.SignIn, cause.Of(wrapped))
 }

@@ -6,6 +6,8 @@ package signin
 import (
 	"errors"
 	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/cause"
 )
 
 // failure is a failure of a sign-in with a message of its own, which matches the categories it
@@ -21,7 +23,7 @@ type failure struct {
 var (
 	// ErrRefused is matched by a service refusing the credentials the user gave, such as a wrong
 	// password.
-	ErrRefused = errors.New("the service refused the credentials")
+	ErrRefused = cause.New("the service refused the credentials", cause.SignIn)
 	// ErrCodeExpired is matched by a sign-in code that expired before the user approved it.
 	ErrCodeExpired = errors.New("the sign-in code expired")
 	// ErrMethodOff is matched by a server that has the sign-in method turned off, such as a
@@ -42,7 +44,7 @@ var (
 	// that was already used or a redirect address the app does not have.
 	ErrCodeRefused = errors.New("the service refused the sign-in's code")
 	// ErrRateLimited is matched by a service limiting the app's requests for now.
-	ErrRateLimited = errors.New("the service is limiting the app's requests")
+	ErrRateLimited = cause.New("the service is limiting the app's requests", cause.RateLimited)
 	// ErrBadRedirect is matched by a pasted address that is not the sign-in's redirect address.
 	ErrBadRedirect = errors.New("the address is not the sign-in's redirect address")
 	// ErrOtherSignIn is matched by a pasted address that belongs to no sign-in under way, such as
@@ -79,13 +81,10 @@ func (f *failure) Error() string {
 	return f.text
 }
 
-// Is reports whether the failure falls in target's category.
-//
-// Parameters:
-//   - target: the error to match.
+// Unwrap returns the failure's categories, which [errors.Is] and [errors.As] match it by.
 //
 // Returns:
-//   - bool: whether target is one of the failure's categories.
-func (f *failure) Is(target error) bool {
-	return slices.Contains(f.categories, target)
+//   - []error: the categories.
+func (f *failure) Unwrap() []error {
+	return slices.Clone(f.categories)
 }

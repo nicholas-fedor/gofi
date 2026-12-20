@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
@@ -274,7 +276,7 @@ func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response,
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: HTTP %d", errRefused, resp.StatusCode)
+		return nil, fmt.Errorf("%w: %w", errRefused, cause.Status(resp.StatusCode))
 	}
 
 	return resp, nil

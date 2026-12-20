@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -86,7 +88,7 @@ var (
 	ErrUnknownService = errors.New("unknown scrobbling service")
 	// ErrSignIn is matched by a sender's failures that a new login fixes, such as a revoked
 	// token. gofi then sends the service nothing until the user links it again.
-	ErrSignIn = errors.New("the service refused the sign-in")
+	ErrSignIn = cause.New("the service refused the sign-in", cause.SignIn)
 )
 
 // Named returns the service with a name.

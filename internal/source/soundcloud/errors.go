@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	hlsplaylist "github.com/nicholas-fedor/gofi/internal/stream/hls/playlist"
 )
@@ -41,14 +43,14 @@ var (
 	// errBadRef is returned for a ref that is not a SoundCloud track or playlist.
 	errBadRef = errors.New("not a SoundCloud track or playlist")
 	// errNotFound is returned for a track or playlist SoundCloud does not have.
-	errNotFound = errors.New("not found on SoundCloud")
+	errNotFound = cause.New("not found on SoundCloud", cause.NotFound)
 	// errForeignLink is returned for a link SoundCloud's answer names off its API's host, which
 	// the account's token never goes to.
 	errForeignLink = errors.New("SoundCloud's answer links off its API")
 	// errUnauthorized is an access token the API refuses, which a new one fixes.
-	errUnauthorized = errors.New("the access token was refused")
+	errUnauthorized = cause.New("the access token was refused", cause.SignIn)
 	// errForbidden is a request the API refuses for the account.
-	errForbidden = errors.New("SoundCloud refused the request")
+	errForbidden = cause.New("SoundCloud refused the request", cause.Forbidden)
 	// errArtRefused is an artwork request the CDN refuses with a status other than 404.
 	errArtRefused = errors.New("the CDN refused the artwork")
 )
@@ -65,6 +67,14 @@ func (e *apiError) Error() string {
 	}
 
 	return text
+}
+
+// Unwrap returns the status as a [cause.StatusError].
+//
+// Returns:
+//   - error: the status.
+func (e *apiError) Unwrap() error {
+	return cause.Status(e.Status)
 }
 
 // apiAnswer reads an error answer of the API.

@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"runtime"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -52,9 +54,9 @@ var (
 	ErrExpired = signin.Failure("the Plex token was refused or has expired", source.ErrSignIn)
 	// ErrForbidden is returned when Plex refuses the request for this token, such as a server
 	// that will not issue transient tokens to it.
-	ErrForbidden = errors.New("the Plex server refused the request for this token")
+	ErrForbidden = cause.New("the Plex server refused the request for this token", cause.Forbidden)
 	// ErrNotFound is returned for an item Plex does not have.
-	ErrNotFound = errors.New("not found on Plex")
+	ErrNotFound = cause.New("not found on Plex", cause.NotFound)
 	// ErrBadResponse is returned for a response that is not what Plex sends.
 	ErrBadResponse = errors.New("not a Plex response")
 	// ErrInsecure is returned before a request would send a token over plain http to an
@@ -237,6 +239,6 @@ func statusError(status int) error {
 	case status == http.StatusNotFound:
 		return ErrNotFound
 	default:
-		return fmt.Errorf("%w: HTTP %d", ErrBadResponse, status)
+		return fmt.Errorf("%w: %w", ErrBadResponse, cause.Status(status))
 	}
 }

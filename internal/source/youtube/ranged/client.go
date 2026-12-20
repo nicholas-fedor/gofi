@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/resolve"
 )
@@ -96,12 +98,13 @@ func (e *StatusError) Error() string {
 	return fmt.Sprintf("%s: HTTP %d", ErrRefused, e.Code)
 }
 
-// Unwrap returns [ErrRefused], which every refusal matches.
+// Unwrap returns [ErrRefused], which every refusal matches, and the status as a
+// [cause.StatusError].
 //
 // Returns:
-//   - error: [ErrRefused].
-func (e *StatusError) Unwrap() error {
-	return ErrRefused
+//   - []error: [ErrRefused] and the status.
+func (e *StatusError) Unwrap() []error {
+	return []error{ErrRefused, cause.Status(e.Code)}
 }
 
 // expired reports whether a media request failed because the signed URL no longer works, which

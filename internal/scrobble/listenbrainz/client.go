@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -120,7 +122,7 @@ var (
 	// errBadURL is returned for a ListenBrainz address that is not http or https.
 	errBadURL = errors.New("ListenBrainz address must start with http:// or https://")
 	// ErrBadToken is returned when ListenBrainz refuses the token, which a new login fixes.
-	ErrBadToken = errors.New("ListenBrainz refused the token")
+	ErrBadToken = cause.New("ListenBrainz refused the token", cause.SignIn)
 	// errRejected is returned when ListenBrainz refuses the listens themselves, so sending them
 	// again cannot succeed.
 	errRejected = errors.New("ListenBrainz refused the listens")
@@ -306,9 +308,9 @@ func statusError(status int) error {
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		return ErrBadToken
 	case status == http.StatusTooManyRequests || status >= http.StatusInternalServerError:
-		return fmt.Errorf("%w: HTTP %d", errUnavailable, status)
+		return fmt.Errorf("%w: %w", errUnavailable, cause.Status(status))
 	default:
-		return fmt.Errorf("%w: HTTP %d", errBadResponse, status)
+		return fmt.Errorf("%w: %w", errBadResponse, cause.Status(status))
 	}
 }
 

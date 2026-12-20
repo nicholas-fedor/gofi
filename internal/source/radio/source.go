@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
@@ -216,7 +218,7 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 	if resp.StatusCode != http.StatusOK {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%w: HTTP %d", errStation, resp.StatusCode)
+		return nil, fmt.Errorf("%w: %w", errStation, cause.Status(resp.StatusCode))
 	}
 
 	return resp, nil

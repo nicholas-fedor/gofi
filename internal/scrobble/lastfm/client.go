@@ -17,6 +17,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -237,9 +239,9 @@ func decode(method string, status int, raw []byte, result any) error {
 
 	switch {
 	case status == http.StatusTooManyRequests || status >= http.StatusInternalServerError:
-		return fmt.Errorf("%s: %w: HTTP %d", method, errUnavailable, status)
+		return fmt.Errorf("%s: %w: %w", method, errUnavailable, cause.Status(status))
 	case status < http.StatusOK || status >= http.StatusMultipleChoices:
-		return fmt.Errorf("%s: %w: HTTP %d", method, errBadResponse, status)
+		return fmt.Errorf("%s: %w: %w", method, errBadResponse, cause.Status(status))
 	case result == nil:
 		return nil
 	default:

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -162,7 +164,7 @@ func TestFlexString(t *testing.T) {
 	require.Error(t, id.UnmarshalJSON([]byte(`nope`)))
 }
 
-// TestStatusError covers the statuses gofi tells apart.
+// TestStatusError covers the statuses gofi tells apart, and what each says went wrong.
 func TestStatusError(t *testing.T) {
 	t.Parallel()
 
@@ -172,6 +174,11 @@ func TestStatusError(t *testing.T) {
 	require.ErrorIs(t, statusError(403), ErrForbidden)
 	require.ErrorIs(t, statusError(404), ErrNotFound)
 	require.ErrorIs(t, statusError(500), ErrBadResponse)
+
+	assert.Equal(t, cause.SignIn, cause.Of(statusError(401)))
+	assert.Equal(t, cause.Forbidden, cause.Of(statusError(403)))
+	assert.Equal(t, cause.NotFound, cause.Of(statusError(404)))
+	assert.Equal(t, cause.ServerError, cause.Of(statusError(500)))
 }
 
 // TestTransient covers trading a token for a transient one, on a client with the same server

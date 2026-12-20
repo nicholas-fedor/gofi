@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/cause"
 )
 
 // Content-Range parts.
@@ -53,7 +55,7 @@ func RangeHeader(first, last int64) string {
 //   - error: [ErrNoRanges].
 func Partial(resp *http.Response, first int64) (int64, error) {
 	if resp.StatusCode != http.StatusPartialContent {
-		return 0, fmt.Errorf("%w: HTTP %d", ErrNoRanges, resp.StatusCode)
+		return 0, fmt.Errorf("%w: %w", ErrNoRanges, cause.Status(resp.StatusCode))
 	}
 
 	unit, spec, _ := strings.Cut(resp.Header.Get("Content-Range"), " ")

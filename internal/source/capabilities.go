@@ -11,6 +11,8 @@ import (
 	"io"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -175,7 +177,7 @@ var ErrLibraryBusy = errors.New("the server is scanning its library")
 
 // ErrUnknownTrack is returned by a server's play report, play count or lyrics when the server does
 // not have the track it names, so asking again cannot succeed.
-var ErrUnknownTrack = errors.New("the server does not have the track")
+var ErrUnknownTrack = cause.New("the server does not have the track", cause.NotFound)
 
 // ErrNoEntry is returned by a [PlaylistEditor] for an entry the playlist no longer has, such as
 // one another client removed since the playlist was listed.
