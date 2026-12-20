@@ -341,7 +341,7 @@ func TestArtistAddFailures(t *testing.T) {
 		require.True(t, ok)
 		require.ErrorIs(t, ended.Err, errWindowLoad)
 		assert.Equal(t, "Could not add Massive Attack", ended.Title)
-		assert.Equal(t, ask.LogBody, ended.Body, "no album joined, and the albums were never listed")
+		assert.Equal(t, ask.FailureBody(nil), ended.Body, "no album joined, and the albums were never listed")
 		assert.Equal(t, ask.Error, ended.Kind)
 		assert.ErrorIs(t, lineupOf(a).reports[source.LocalKey], errWindowLoad)
 	})
@@ -360,7 +360,7 @@ func TestArtistAddFailures(t *testing.T) {
 		ended, ok := step(t, land(t, a, step(t, next))).(ask.ToastMsg)
 		require.True(t, ok)
 		require.ErrorIs(t, ended.Err, errWindowLoad)
-		assert.Equal(t, "1 of 5 albums added · "+ask.LogBody, ended.Body)
+		assert.Equal(t, "1 of 5 albums added · "+ask.FailureBody(nil), ended.Body)
 		assert.ErrorIs(t, lineupOf(a).reports[source.LocalKey], errWindowLoad)
 	})
 
@@ -375,7 +375,7 @@ func TestArtistAddFailures(t *testing.T) {
 		ended, ok := step(t, land(t, a, step(t, next))).(ask.ToastMsg)
 		require.True(t, ok)
 		require.ErrorIs(t, ended.Err, errWindowLoad)
-		assert.Equal(t, ask.LogBody, ended.Body, "no album joined")
+		assert.Equal(t, ask.FailureBody(nil), ended.Body, "no album joined")
 		assert.NoError(t, lineupOf(a).reports[source.LocalKey], "a refusal leaves the source's status")
 	})
 }

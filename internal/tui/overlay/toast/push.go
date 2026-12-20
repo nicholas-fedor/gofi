@@ -47,7 +47,19 @@ const (
 //   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, with the frames of
 //     its slide. An error toast has no timeout.
 func (s *Stack) Push(kind ask.Kind, title, body string) tea.Cmd {
-	return s.show(kind, title, body, timeoutOf(kind))
+	return s.show(newItem(kind, title, body, nil), timeoutOf(kind))
+}
+
+// Report pushes a toast a part of the TUI asked for, as Push does. A toast with a failure keeps
+// it, for the log key and a click on the toast to show the failure's entry.
+//
+// Parameters:
+//   - msg: the ask.
+//
+// Returns:
+//   - tea.Cmd: the timer and the frames of the slide, as Push returns them.
+func (s *Stack) Report(msg *ask.ToastMsg) tea.Cmd {
+	return s.show(newItem(msg.Kind, msg.Title, msg.Body, msg.Err), timeoutOf(msg.Kind))
 }
 
 // Tick slides out the timed toasts whose time is up, and removes those that have slid out. A
@@ -89,19 +101,19 @@ func (s *Stack) Tick(msg TickMsg) tea.Cmd {
 // caller's choosing.
 //
 // Parameters:
-//   - kind: how serious the toast is.
-//   - title: the title in the top border.
-//   - body: the line inside the box.
+//   - toast: the toast's kind, title, body and failure. Its times are set here.
 //   - timeout: how long the toast shows, or 0 for a toast that stays until it is dismissed or
 //     replaced.
 //
 // Returns:
 //   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, with the frames of
 //     its slide.
-func (s *Stack) show(kind ask.Kind, title, body string, timeout time.Duration) tea.Cmd {
+func (s *Stack) show(toast *item, timeout time.Duration) tea.Cmd {
 	// The deadline is taken before the timer starts. The timer then never fires before the deadline.
 	now := s.motion.Now()
-	next := item{Shown: now, Expires: time.Time{}, Title: title, Body: body, Kind: kind}
+	next, kind, title := *toast, toast.Kind, toast.Title
+
+	next.Shown, next.Expires = now, time.Time{}
 
 	if timeout > 0 {
 		next.Expires = now.Add(timeout)
@@ -147,6 +159,25 @@ func (s *Stack) evictee() int {
 	}
 
 	return timed
+}
+
+// newItem returns a toast whose times show sets.
+//
+// Parameters:
+//   - kind: how serious the toast is.
+//   - title: the title in the top border.
+//   - body: the line inside the box.
+//   - failure: the failure the toast reports, or nil.
+//
+// Returns:
+//   - *item: the toast, with the failure's text as the log has it.
+func newItem(kind ask.Kind, title, body string, failure error) *item {
+	shown := &item{Shown: time.Time{}, Expires: time.Time{}, Title: title, Body: body, Failure: "", Kind: kind}
+	if failure != nil {
+		shown.Failure = failure.Error()
+	}
+
+	return shown
 }
 
 // tick returns the timer that delivers a [TickMsg] after a wait.

@@ -17,6 +17,7 @@ These work in every view of the compact and full layouts. The playback keys also
 | `o`                  | Now playing view                                           |
 | `.`                  | Show what plays: its album at the track, or the Queue      |
 | `,`                  | Settings                                                   |
+| `L`                  | [Settings › Log](/tui/settings/#log), on the newest error toast's entry |
 | `?`                  | Help overlay                                               |
 | `q`                  | Close the TUI. See [Closing and quitting](#closing-and-quitting) |
 | `Q`, `ctrl+c`        | Quit gofi                                                  |

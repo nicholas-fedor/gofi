@@ -4,12 +4,18 @@
 package cover_test
 
 import (
+	"errors"
 	"image/color"
 	"os"
 	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
+
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/cause"
+	"github.com/nicholas-fedor/gofi/internal/logging"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -435,7 +441,7 @@ func TestCoversLeaveTheRemoveDialog(t *testing.T) {
 		require.Contains(t, r.Frame(), removeTitle)
 
 		// The toast's timer does not run here. Only a key could take the toast away.
-		r.Update(ask.ToastMsg{Err: nil, Title: ask.PlayTitle, Body: ask.LogBody, Kind: ask.Error})
+		r.Update(ask.ToastMsg{Err: nil, Title: ask.PlayTitle, Body: ask.FailureBody(nil), Kind: ask.Error})
 		require.Equal(t, 1, strings.Count(r.Frame(), ask.PlayTitle))
 
 		r.Press("o", keymap.Settings)
@@ -496,5 +502,34 @@ func TestHelpOverTheWelcome(t *testing.T) {
 		r.Send(ask.WelcomeMsg{})
 		require.Equal(t, []string{caption.FirstRunLabel}, crumbs(t, r), "the Welcome dialog shows")
 		assert.Contains(t, r.Frame(), removeEntry)
+	})
+}
+
+// TestLogKey covers the log key. With a failure's toast showing, it opens Settings on its Log
+// section with the cursor on the failure's entry, though a newer entry is logged, and takes the
+// toast away. With Settings open and no toast, it shows the Log section on the newest entry.
+func TestLogKey(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		recent := logging.NewRecent()
+		log := zerolog.New(recent)
+		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil, Recent: recent, Log: &log})
+		r.Size(120, 36)
+
+		failed := cause.Mark(errors.New("lookup media.example.com: no such host"), cause.Lookup)
+		r.Update(ask.ToastMsg{Err: failed, Title: ask.PlayTitle, Body: ask.FailureBody(failed), Kind: ask.Error})
+		require.Contains(t, r.Frame(), "Server name not found · L shows the log")
+
+		log.Warn().Msg("later")
+		r.Press(keymap.Log)
+
+		frame := r.Frame()
+		assert.Contains(t, frame, "Settings › Log")
+		assert.Contains(t, frame, "warning · view action failed", "the details of the failure's entry")
+		assert.NotContains(t, frame, "Server name not found", "the toast is taken away")
+
+		r.Press(keymap.Log)
+		assert.Contains(t, r.Frame(), "warning · later", "the newest entry")
 	})
 }

@@ -46,7 +46,9 @@ func Spec(cfg Settings) dialog.Spec {
 				return nil, true
 			}
 
-			return ask.Ask(ask.ToastMsg{Err: written.err, Title: failedCopy, Body: ask.LogBody, Kind: ask.Error}), true
+			return ask.Ask(ask.ToastMsg{
+				Err: written.err, Title: failedCopy, Body: ask.FailureBody(written.err), Kind: ask.Error,
+			}), true
 		},
 		Stray: nil,
 	}

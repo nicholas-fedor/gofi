@@ -22,7 +22,8 @@ import (
 var errRefused = errors.New("refused")
 
 // TestFail covers pushing the toast of a failure. It pushes an error toast with the failure's
-// copy, which has no timer. It pushes nothing for a failure that needs no toast.
+// copy, which has no timer and keeps the failure's text for the log. It pushes nothing for a
+// failure that needs no toast.
 func TestFail(t *testing.T) {
 	t.Parallel()
 
@@ -34,7 +35,8 @@ func TestFail(t *testing.T) {
 
 		assert.Nil(t, stack.Fail(fmt.Errorf("audio output: %w: busy", output.ErrDevice), ask.PlayTitle))
 		assert.Equal(t, []item{{
-			Shown: time.Now(), Title: "Audio device unavailable", Body: "Run gofi doctor", Kind: ask.Error,
+			Shown: time.Now(), Title: "Audio device unavailable", Body: "Run gofi doctor",
+			Failure: "audio output: audio device failed: busy", Kind: ask.Error,
 		}}, stack.shown)
 	})
 }
@@ -55,7 +57,8 @@ func TestFailBrief(t *testing.T) {
 		failed := &queue.PlayError{Err: errRefused, Op: "open", Title: "Talk Radio Europe", ID: 1}
 		timer := stack.FailBrief(failed, ask.PlayTitle)
 		assert.Equal(t, []item{{
-			Shown: start, Expires: start.Add(warningTimeout), Title: "Could not play Talk Radio Europe", Body: ask.LogBody, Kind: ask.Error,
+			Shown: start, Expires: start.Add(warningTimeout), Title: "Could not play Talk Radio Europe",
+			Body: ask.FailureBody(nil), Failure: failed.Error(), Kind: ask.Error,
 		}}, stack.shown)
 
 		tick := runTick(t, timer)

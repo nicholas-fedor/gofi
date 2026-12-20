@@ -202,7 +202,7 @@ func TestFavoritesToggleAll(t *testing.T) {
 	lib.err = errFake
 	cmd, _ = f.Land(f.ToggleAll(subs)())
 	assert.Equal(t, []tea.Msg{ask.ToastMsg{
-		Err: errFake, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error,
+		Err: errFake, Title: favoriteFailedTitle, Body: ask.FailureBody(nil), Kind: ask.Error,
 	}}, asks(cmd))
 
 	assert.Nil(t, f.ToggleAll(nil), "no rows")
@@ -281,7 +281,7 @@ func TestFavoritesFails(t *testing.T) {
 	cmd, ok := f.Land(f.Toggle(&row, nil)())
 	require.True(t, ok)
 	assert.Equal(t, []tea.Msg{ask.ToastMsg{
-		Err: errFake, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error,
+		Err: errFake, Title: favoriteFailedTitle, Body: ask.FailureBody(nil), Kind: ask.Error,
 	}}, asks(cmd))
 	fav, err := favorites.Resolve(t.Context(), nil, nil, &favorites.Subject{Artist: row.Artist, Kind: favorites.KindArtist})
 	require.NoError(t, err)

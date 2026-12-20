@@ -194,6 +194,9 @@ const (
 	ShowPlaying = "."
 	// Settings opens the Settings view, and closes it while it shows.
 	Settings = ","
+	// Log opens Settings on its Log section, on the entry of the newest toast that reports a
+	// failure.
+	Log = "L"
 	// ViewToggle switches the Albums view or the Playlists view between the list and the grid.
 	ViewToggle = "v"
 	// Filter opens the first filter's picker in Browse, which finds stations in

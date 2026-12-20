@@ -4,10 +4,16 @@
 package screen_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/logging"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -594,5 +600,33 @@ func TestReattachForgetsClick(t *testing.T) {
 
 		assert.Equal(t, "Albums", clicks(reattach), "the click after the reattach only selects")
 		assert.Equal(t, "Albums › Moon Safari", clicks(stay), "the same clicks without it open the album")
+	})
+}
+
+// TestToastClickOpensTheLog covers a click on a failure's toast, which opens Settings on its Log
+// section with the cursor on the failure's entry. A click on any other toast only dismisses it.
+func TestToastClickOpensTheLog(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		recent := logging.NewRecent()
+		log := zerolog.New(recent)
+		r := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil, Recent: recent, Log: &log})
+		r.Size(120, 36)
+
+		r.Update(ask.ToastMsg{Err: nil, Title: ask.CopiedTitle, Body: "Angel", Kind: ask.Info})
+		r.ClickText(ask.CopiedTitle)
+		assert.NotContains(t, r.Frame(), ask.CopiedTitle)
+		assert.NotContains(t, r.Frame(), "Settings › Log", "a toast without a failure opens nothing")
+
+		failed := errors.New("save theme: read-only file system")
+		r.Update(ask.ToastMsg{Err: failed, Title: "Could not save theme", Body: ask.FailureBody(failed), Kind: ask.Error})
+		log.Warn().Msg("later")
+		r.ClickText("Could not save theme")
+
+		frame := r.Frame()
+		assert.Contains(t, frame, "Settings › Log")
+		assert.Contains(t, frame, "warning · view action failed")
+		assert.NotContains(t, frame, style.GlyphFailed+" Could not save theme", "the toast is dismissed")
 	})
 }

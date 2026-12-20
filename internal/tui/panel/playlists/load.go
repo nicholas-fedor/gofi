@@ -107,7 +107,7 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 
 // Update handles the messages of the Playlists view: the pages of playlists, the tracks of the
 // open detail, and how a change to gofi's own playlists went, which arrive whether the view shows
-// or not. A change that failed sends the TUI a request for a toast that points at the log. Either
+// or not. A change that failed sends the TUI a request for a toast that says what went wrong. Either
 // way the view lists gofi's own playlists again, as it does after the playlists, the favorites or
 // the plays changed. A tab's key closes the playlist detail. Play next has the detail's track under
 // the cursor play right after what plays.
@@ -252,7 +252,7 @@ func (s *State) creating() bool {
 }
 
 // landEdited lists gofi's own playlists again after a change, and asks the TUI for a toast that
-// points at the log when the change failed.
+// says what went wrong when the change failed.
 //
 // Parameters:
 //   - msg: how the change went.
@@ -264,7 +264,7 @@ func (s *State) landEdited(msg *detail.EditedMsg) tea.Cmd {
 		return s.changed()
 	}
 
-	failed := ask.ToastMsg{Err: msg.Err, Title: editFailedTitle, Body: ask.LogBody, Kind: ask.Error}
+	failed := ask.ToastMsg{Err: msg.Err, Title: editFailedTitle, Body: ask.FailureBody(msg.Err), Kind: ask.Error}
 
 	return tea.Batch(func() tea.Msg { return failed }, s.changed())
 }

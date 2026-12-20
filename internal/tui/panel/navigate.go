@@ -89,6 +89,8 @@ func (p *Panel) openPlace(msg tea.Msg, width, height int) (tea.Cmd, bool) {
 		return tea.Batch(p.GoTo(view.TabSources), p.tabs.Msg(view.TabSources, msg)), true
 	case view.OpenSettingsMsg:
 		return p.cover.OpenSettingsOn(msg.Section, width, height), true
+	case view.OpenLogMsg:
+		return p.cover.OpenLog(msg.Failure, width, height), true
 	default:
 		return nil, false
 	}

@@ -25,6 +25,8 @@ type item struct {
 	Title string
 	// Body is the line inside the box.
 	Body string
+	// Failure is the text of the failure the toast reports, as the log has it, or "".
+	Failure string
 	// Kind is how serious the toast is.
 	Kind ask.Kind
 }
@@ -66,6 +68,22 @@ func (s *Stack) Dismiss(index int) {
 	s.shown = slices.Delete(slices.Clone(s.shown), index, index+1)
 }
 
+// Failure returns the failure a toast reports, for the log to show its entry.
+//
+// Parameters:
+//   - index: the toast's place in the stack, oldest first.
+//
+// Returns:
+//   - string: the failure's text, as the log has it.
+//   - bool: whether the toast at that place reports a failure.
+func (s *Stack) Failure(index int) (string, bool) {
+	if index < 0 || index >= len(s.shown) || s.shown[index].Failure == "" {
+		return "", false
+	}
+
+	return s.shown[index].Failure, true
+}
+
 // Key clears the stack on esc while any toast shows, as esc clears in the keymap. Every other
 // key, and esc over an empty stack, is left for the rest of the TUI.
 //
@@ -82,6 +100,23 @@ func (s *Stack) Key(key string) bool {
 	s.shown = nil
 
 	return true
+}
+
+// TakeFailure takes the newest toast that reports a failure off the stack, as the log key does
+// when it shows the failure's entry.
+//
+// Returns:
+//   - string: the failure's text, as the log has it, or "" while no toast reports one.
+func (s *Stack) TakeFailure() string {
+	for i, shown := range slices.Backward(s.shown) {
+		if shown.Failure != "" {
+			s.Dismiss(i)
+
+			return shown.Failure
+		}
+	}
+
+	return ""
 }
 
 // lookOf returns how a kind of toast shows: a cross in the error color, a triangle in the warning

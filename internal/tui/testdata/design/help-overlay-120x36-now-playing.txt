@@ -12,7 +12,7 @@
 │  SOUR│  f       find in list    ← →     seek ±5 s          enter   open / play                               │       │
 │▎ ● Lo│  1–7     library views   ⇧← ⇧→   seek ±30 s         a       add to queue                              │       │
 │  ● Je│  o       now playing     + −     volume             A       add album                                 │       │
-│  ● Na│  ,       settings        s  r    shuffle / repeat   v       list / grid                               │       │
+│  ● Na│  ,  L    settings / log  s  r    shuffle / repeat   v       list / grid                               │       │
 │  ▲ Pl│  tab     next panel      m       mute               esc     back                                      │       │
 │  + Ad│  q       close           .       show playing       [ ]     change source                             │  5:55 │
 │      │  Q       quit gofi                                  * F     favorite / only                           │  6:20 │

@@ -52,6 +52,21 @@ func (s *State) OpenSection(section view.SettingsSection) tea.Cmd {
 	}
 }
 
+// OpenLog shows the Log section with the focus on it and the cursor on the newest entry of a
+// failure, as the log key and a click on a failure's toast ask.
+//
+// Parameters:
+//   - failure: the failure's text, as the log has it, or "" for the newest entry.
+//
+// Returns:
+//   - tea.Cmd: what the section reads as it shows, or nil.
+func (s *State) OpenLog(failure string) tea.Cmd {
+	cmd := s.enterSection(sectionLog)
+	s.logs.ShowFailure(failure)
+
+	return cmd
+}
+
 // Resize fits the theme list and the log's entries to the main panel.
 //
 // Parameters:

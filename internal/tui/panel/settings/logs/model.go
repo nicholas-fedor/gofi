@@ -109,6 +109,32 @@ func (s *State) SetFilter(filter Filter) {
 	s.apply(0)
 }
 
+// ShowFailure reads the entries and puts the cursor on the newest entry of a failure, as the log
+// key and a click on a failure's toast do. A filter that hides the entry gives way to All. For a
+// failure with no entry, the cursor goes to the newest entry.
+//
+// Parameters:
+//   - failure: the failure's text, as the log has it, or "" for the newest entry.
+func (s *State) ShowFailure(failure string) {
+	s.Read()
+
+	at := slices.IndexFunc(s.all, func(entry logging.Entry) bool {
+		return failure != "" && entry.Error == failure
+	})
+	if at >= 0 && s.all[at].Level < s.filter.lowest() {
+		s.filter = FilterAll
+	}
+
+	s.SetFilter(s.filter)
+
+	if at < 0 {
+		return
+	}
+
+	s.list.Cursor = slices.IndexFunc(s.shown, func(entry logging.Entry) bool { return entry.Error == failure })
+	s.list.Show(s.rows, len(s.shown))
+}
+
 // Shows reports whether any entry matches the filter.
 //
 // Returns:

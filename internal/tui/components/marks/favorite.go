@@ -123,7 +123,7 @@ func (f *Favorites) Land(msg tea.Msg) (tea.Cmd, bool) {
 
 	if toggled.err != nil {
 		return ask.Ask(ask.ToastMsg{
-			Err: toggled.err, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error,
+			Err: toggled.err, Title: favoriteFailedTitle, Body: ask.FailureBody(toggled.err), Kind: ask.Error,
 		}), true
 	}
 
@@ -274,7 +274,9 @@ func (f *Favorites) ToggleAll(subs []favorites.Subject) tea.Cmd {
 //   - tea.Cmd: the asks for the toast and for the views to list the favorites again.
 func (f *Favorites) landAll(msg *toggledAllMsg) tea.Cmd {
 	if msg.err != nil {
-		return ask.Ask(ask.ToastMsg{Err: msg.err, Title: favoriteFailedTitle, Body: ask.LogBody, Kind: ask.Error})
+		return ask.Ask(ask.ToastMsg{
+			Err: msg.err, Title: favoriteFailedTitle, Body: ask.FailureBody(msg.err), Kind: ask.Error,
+		})
 	}
 
 	for i := range msg.favs {

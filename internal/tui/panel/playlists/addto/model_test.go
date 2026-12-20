@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest"
 	playliststest "github.com/nicholas-fedor/gofi/internal/tui/designtest/playlists"
-	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/addto/mocks"
 )
@@ -133,7 +132,7 @@ func TestLandListed(t *testing.T) {
 		Covered: func() bool { return covered },
 	})
 
-	toasts.EXPECT().Push(ask.Error, toastAddFailedTitle, ask.LogBody).Return(nil).Once()
+	toasts.EXPECT().Fail(errRefused, toastAddFailedTitle).Return(nil).Once()
 
 	_, took := addTo.Land(listedMsg{Err: errRefused, Request: addRequest{}, Names: nil})
 	require.True(t, took)

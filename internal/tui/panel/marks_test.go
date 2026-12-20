@@ -440,7 +440,7 @@ func TestToggleFavoriteFails(t *testing.T) {
 		require.NoError(t, r.db.Close())
 
 		r.Press("*")
-		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastFavoriteFailedTitle, Body: ask.LogBody})
+		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastFavoriteFailedTitle, Body: ask.FailureBody(nil)})
 
 		bare := noFavorites(t)
 		bare.Send(live.StateMsg(designtest.State()))

@@ -53,7 +53,7 @@ func TestToastAsk(t *testing.T) {
 		},
 		{
 			name: "failed", logged: true, tone: theme.Error,
-			ask: ask.ToastMsg{Err: errEditor, Title: "Could not add Air", Body: ask.LogBody, Kind: ask.Error},
+			ask: ask.ToastMsg{Err: errEditor, Title: "Could not add Air", Body: ask.FailureBody(nil), Kind: ask.Error},
 		},
 	}
 

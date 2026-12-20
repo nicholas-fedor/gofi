@@ -145,7 +145,7 @@ func TestBrowseFavoriteWithout(t *testing.T) {
 		r := newFavBrowseRig(t, func(opts *assembly.Options) { opts.Radio.Stations = nil })
 
 		r.Press("*")
-		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastFavoriteFailedTitle, Body: ask.LogBody})
+		assert.Contains(t, r.Toasts(), rig.Toast{Title: toastFavoriteFailedTitle, Body: ask.FailureBody(nil)})
 
 		bare := newFavBrowseRig(t, func(opts *assembly.Options) { opts.Favorites = nil })
 		before := bare.Frame()

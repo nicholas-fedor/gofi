@@ -104,7 +104,10 @@ func globalGroup(bound *Bindings) keymap.Group {
 		{Caps: keymap.Find, Text: "find in list", Keys: []string{keymap.Find}},
 		{Caps: lowest + viewsDash + highest, Text: "library views", Keys: bound.Views},
 		{Caps: keymap.NowPlaying, Text: "now playing", Keys: []string{keymap.NowPlaying}},
-		{Caps: keymap.Settings, Text: "settings", Keys: []string{keymap.Settings}},
+		{
+			Caps: keymap.Settings + capsGap + keymap.Log, Text: "settings / log",
+			Keys: []string{keymap.Settings, keymap.Log},
+		},
 		{Caps: keymap.NextFocus, Text: "next panel", Keys: []string{keymap.NextFocus}},
 		{Caps: keymap.Close, Text: "close", Keys: []string{keymap.Close}},
 		{Caps: keymap.QuitGofi, Text: "quit gofi", Keys: []string{keymap.QuitGofi, keymap.QuitGofiShift}},

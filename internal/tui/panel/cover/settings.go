@@ -51,6 +51,29 @@ func (c *Cover) OpenSettingsOn(section view.SettingsSection, width, height int) 
 	return tea.Batch(cmd, c.settings.OpenSection(section))
 }
 
+// OpenLog opens the Settings view on its Log section, with the cursor on the newest entry of a
+// failure, as the log key and a click on a failure's toast do. A Settings view that shows stays
+// as it is but for the section.
+//
+// Parameters:
+//   - failure: the failure's text, as the log has it, or "" for the newest entry.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - tea.Cmd: the read of the settings when the view opens, or nil.
+func (c *Cover) OpenLog(failure string, width, height int) tea.Cmd {
+	var opened tea.Cmd
+
+	if c.settings == nil {
+		c.nowPlaying.Close()
+
+		opened = c.openSettings(width, height)
+	}
+
+	return tea.Batch(opened, c.settings.OpenLog(failure))
+}
+
 // SettingsMsg takes in the messages of the Settings view: what its sections ask of the TUI, the
 // outcome of the rescan they asked for, and the view's own reads and writes.
 //

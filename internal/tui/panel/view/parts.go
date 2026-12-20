@@ -65,6 +65,9 @@ type Settings interface {
 	Appearance() Appearance
 	// OpenSection shows a section with the focus on its controls.
 	OpenSection(section SettingsSection) tea.Cmd
+	// OpenLog shows the Log section with the focus on it and the cursor on the newest entry of a
+	// failure, or on the newest entry for "".
+	OpenLog(failure string) tea.Cmd
 }
 
 // Appearance is the Settings view's Appearance section as the TUI tells it of the themes.

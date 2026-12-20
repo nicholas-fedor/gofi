@@ -348,7 +348,7 @@ func (a *State) failAdd(err error) tea.Cmd {
 
 // endedToast returns the toast of an add that stopped before its last album joined the queue:
 // where a stop by the user left it, or the failure that ended it, with where it got to once an
-// album joined. The toast of a failure points at the log, where the TUI logs it.
+// album joined. The toast of a failure says what went wrong, and the TUI logs the failure.
 //
 // Parameters:
 //   - err: why an album could not be added, or nil for an add the user stopped, by a source
@@ -366,10 +366,11 @@ func endedToast(err error, artist string, added, albums int) ask.ToastMsg {
 	case err == nil:
 		return ask.ToastMsg{Err: nil, Title: stoppedTitle + artist, Body: progress, Kind: ask.Info}
 	case added == 0:
-		return ask.ToastMsg{Err: err, Title: failedTitle + artist, Body: ask.LogBody, Kind: ask.Error}
+		return ask.ToastMsg{Err: err, Title: failedTitle + artist, Body: ask.FailureBody(err), Kind: ask.Error}
 	default:
 		return ask.ToastMsg{
-			Err: err, Title: failedTitle + artist, Body: progress + style.Separator + ask.LogBody, Kind: ask.Error,
+			Err: err, Title: failedTitle + artist, Body: progress + style.Separator + ask.FailureBody(err),
+			Kind: ask.Error,
 		}
 	}
 }

@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/adrg/xdg"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
@@ -60,7 +62,7 @@ const (
 )
 
 // errBoardDiskFull is why the failed save board's save fails.
-var errBoardDiskFull = errors.New("no space left on device")
+var errBoardDiskFull = cause.Mark(errors.New("no space left on device"), cause.DiskFull)
 
 // settingsSection is where a settings section board's cursor rests.
 //

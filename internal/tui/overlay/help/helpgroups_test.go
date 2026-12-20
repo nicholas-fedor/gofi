@@ -528,7 +528,7 @@ func TestDrawHelpCompact(t *testing.T) {
 			"│  f       find in list   ← →     seek ±5 s         enter   open / play     │",
 			"│  1–7     library views  ⇧← ⇧→   seek ±30 s        a       add to queue    │",
 			"│  o       now playing    + −     volume            A       add album       │",
-			"│  ,       settings       s  r    shuffle / repeat  v       list / grid     │",
+			"│  ,  L    settings / log s  r    shuffle / repeat  v       list / grid     │",
 			"│  tab     next panel     m       mute              esc     back            │",
 			"│  q       close          .       show playing      [ ]     change source   │",
 			"│  Q       quit gofi                                * F     favorite / only │",

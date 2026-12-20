@@ -19,10 +19,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Toasts is the stack of toasts as the cover uses it, by passing it a key.
+// Toasts is the stack of toasts as the cover uses it: esc dismisses them, and the log key shows
+// the entry of the newest failure they report.
 type Toasts interface {
 	// Key dismisses the toasts on esc while any show, and reports whether it took the key.
 	Key(key string) bool
+	// TakeFailure takes the newest toast that reports a failure off the stack and returns the
+	// failure's text, or "" while no toast reports one.
+	TakeFailure() string
 }
 
 // AddTo is the Add to playlist menu as the cover uses it, by passing it the Search view's keys.

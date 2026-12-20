@@ -17,7 +17,8 @@ import (
 // Esc clears the toasts while any show. The Settings and Now playing views take their own keys and
 // drop the keys of the tab they hide. The keys that open another view close them first. The
 // settings key opens the Settings view in place of the Now playing view, and the Now playing key
-// opens that view. When open, the source and sort menus and the Sources view's remove dialog take
+// opens that view. The log key opens Settings on its Log section, on the entry of the newest
+// toast's failure. When open, the source and sort menus and the Sources view's remove dialog take
 // the key instead, and so does the mini layout.
 //
 // Parameters:
@@ -45,6 +46,10 @@ func (c *Cover) CoverKey(key string, width, height int) (tea.Cmd, bool) {
 		c.nowPlaying.Close()
 
 		return c.openSettings(width, height), true
+	}
+
+	if key == keymap.Log {
+		return c.OpenLog(c.toasts.TakeFailure(), width, height), true
 	}
 
 	if cmd, ok := c.playingListKey(key); ok {
@@ -83,9 +88,9 @@ func (c *Cover) playingListKey(key string) (tea.Cmd, bool) {
 // settingsKey handles a key press while the Settings view shows.
 //
 // The view takes its own keys. Esc with no preview to put back and the settings key close it. The
-// keys that open another view close it too and put back a preview that was not kept. Then they
-// open that view. The global and playback keys are left to the TUI, and every other key does
-// nothing.
+// log key shows the Log section. The keys that open another view close it too and put back a
+// preview that was not kept. Then they open that view. The global and playback keys are left to
+// the TUI, and every other key does nothing.
 //
 // Parameters:
 //   - key: the key press.
@@ -105,6 +110,8 @@ func (c *Cover) settingsKey(key string, width, height int) (tea.Cmd, bool) {
 		c.CloseSettings()
 
 		return nil, true
+	case key == keymap.Log:
+		return c.OpenLog(c.toasts.TakeFailure(), width, height), true
 	case coverLeaves(key):
 		c.CloseSettings()
 

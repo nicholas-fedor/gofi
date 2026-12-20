@@ -651,11 +651,11 @@ func TestAddToFails(t *testing.T) {
 		r.Press(keymap.AddTo)
 		require.True(t, menuShows(r))
 		r.Press(keymap.Enter)
-		assert.Equal(t, 1, toasts(r, addFailedTitle, ask.LogBody), "an album whose tracks do not load adds nothing")
+		assert.Equal(t, 1, toasts(r, addFailedTitle, ask.FailureBody(nil)), "an album whose tracks do not load adds nothing")
 		assert.Empty(t, entryTitles(t, lists, "Late Night"))
 
 		r.Press(keymap.Esc)
-		require.Zero(t, toasts(r, addFailedTitle, ask.LogBody), "esc clears the toasts")
+		require.Zero(t, toasts(r, addFailedTitle, ask.FailureBody(nil)), "esc clears the toasts")
 
 		r.Send(live.StateMsg(playing(queue.ItemOf(library.LocalTrack("Angel")))))
 		r.Press(keymap.NowPlaying, keymap.AddTo)
@@ -668,7 +668,7 @@ func TestAddToFails(t *testing.T) {
 		require.NoError(t, err)
 
 		r.Press(keymap.Down, keymap.Enter)
-		assert.Equal(t, 1, toasts(r, addFailedTitle, ask.LogBody), "an add to a playlist that is gone adds nothing")
+		assert.Equal(t, 1, toasts(r, addFailedTitle, ask.FailureBody(nil)), "an add to a playlist that is gone adds nothing")
 
 		_, err = lists.own.Find(t.Context(), "Nowhere")
 		require.ErrorIs(t, err, playlists.ErrNoPlaylist)

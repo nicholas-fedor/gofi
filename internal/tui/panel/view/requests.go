@@ -60,6 +60,13 @@ type OpenSettingsMsg struct {
 	Section SettingsSection
 }
 
+// OpenLogMsg asks the TUI to open the Settings view on its Log section, with the cursor on the
+// newest entry of a failure, as a click on a failure's toast does.
+type OpenLogMsg struct {
+	// Failure is the failure's text, as the log has it, or "" for the newest entry.
+	Failure string
+}
+
 // SettingsSection is a section of the Settings view that another part of the TUI opens it on.
 type SettingsSection int
 

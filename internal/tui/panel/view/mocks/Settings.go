@@ -804,6 +804,59 @@ func (_c *MockSettings_Open_Call) RunAndReturn(run func() tea.Cmd) *MockSettings
 	return _c
 }
 
+// OpenLog provides a mock function for the type MockSettings
+func (_mock *MockSettings) OpenLog(failure string) tea.Cmd {
+	ret := _mock.Called(failure)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OpenLog")
+	}
+
+	var r0 tea.Cmd
+	if returnFunc, ok := ret.Get(0).(func(string) tea.Cmd); ok {
+		r0 = returnFunc(failure)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(tea.Cmd)
+		}
+	}
+	return r0
+}
+
+// MockSettings_OpenLog_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OpenLog'
+type MockSettings_OpenLog_Call struct {
+	*mock.Call
+}
+
+// OpenLog is a helper method to define mock.On call
+//   - failure string
+func (_e *MockSettings_Expecter) OpenLog(failure any) *MockSettings_OpenLog_Call {
+	return &MockSettings_OpenLog_Call{Call: _e.mock.On("OpenLog", failure)}
+}
+
+func (_c *MockSettings_OpenLog_Call) Run(run func(failure string)) *MockSettings_OpenLog_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSettings_OpenLog_Call) Return(cmd tea.Cmd) *MockSettings_OpenLog_Call {
+	_c.Call.Return(cmd)
+	return _c
+}
+
+func (_c *MockSettings_OpenLog_Call) RunAndReturn(run func(failure string) tea.Cmd) *MockSettings_OpenLog_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // OpenSection provides a mock function for the type MockSettings
 func (_mock *MockSettings) OpenSection(section view.SettingsSection) tea.Cmd {
 	ret := _mock.Called(section)

@@ -258,7 +258,7 @@ func TestPlayFailureToastNamesEntry(t *testing.T) {
 
 		frame := r.Frame()
 		assert.Contains(t, frame, "× Could not play Unfinished Sympathy Unfini… ─╮")
-		assert.Contains(t, frame, ask.LogBody)
+		assert.Contains(t, frame, ask.FailureBody(nil))
 	})
 }
 

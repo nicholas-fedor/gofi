@@ -15,6 +15,8 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
@@ -86,7 +88,7 @@ const toastBodyWidth = 46
 
 var (
 	// errDiskFull is a save that fails.
-	errDiskFull = errors.New("no space left on device")
+	errDiskFull = cause.Mark(errors.New("no space left on device"), cause.DiskFull)
 	// toastPattern matches the top row of a toast and captures its mark and its title.
 	toastPattern = regexp.MustCompile(`╭─ (` + style.GlyphFailed + `|` + style.GlyphSignIn + `|i) (.+?) ─+╮`)
 	// listPattern matches a row of the Settings view's theme list and captures its mark and the
@@ -799,7 +801,7 @@ func TestThemeEditorSaveFails(t *testing.T) {
 		require.Len(t, shown, 1)
 		assert.Equal(t, ask.Error, shown[0].kind)
 		assert.Equal(t, saveFailedTitle, shown[0].title)
-		assert.Equal(t, ask.LogBody, shown[0].body)
+		assert.Equal(t, "Disk full · L shows the log", shown[0].body)
 
 		closed := rig.New(t, &rig.Config{Settings: nil, Options: nil, Sources: nil, HoldTimers: false})
 		closed.Size(120, 36)

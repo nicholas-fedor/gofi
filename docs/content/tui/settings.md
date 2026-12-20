@@ -142,4 +142,4 @@ The Log section lists this run's log entries, newest first. It keeps the last 50
 | Warnings | The warnings and errors   |
 | All      | Every entry it keeps      |
 
-`←` `→` move between the pills, and a click chooses one. `↑` `↓`, `j` `k` and the paging keys move the cursor, and a click puts it on an entry. Below the list, the entry under the cursor shows in full: its time, level and message, then its error, then its other values, such as the source. Debug entries and earlier runs are only in [the log file](/files/#logs).
+`←` `→` move between the pills, and a click chooses one. `↑` `↓`, `j` `k` and the paging keys move the cursor, and a click puts it on an entry. Below the list, the entry under the cursor shows in full: its time, level and message, then its error, then its other values, such as the source. `L` anywhere in gofi opens this section on the entry of the newest error toast, and so does a click on an error toast. Debug entries and earlier runs are only in [the log file](/files/#logs).

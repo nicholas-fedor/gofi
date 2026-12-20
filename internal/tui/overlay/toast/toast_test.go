@@ -4,6 +4,7 @@
 package toast
 
 import (
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -98,7 +99,7 @@ func TestStackDismiss(t *testing.T) {
 
 	state.Push(ask.Error, "Audio device unavailable", "ALSA: device busy")
 	state.Push(ask.Error, "ffmpeg not installed", "Install it, then run gofi doctor")
-	state.Push(ask.Error, "Could not play", "Details in gofi.log")
+	state.Push(ask.Error, "Could not play", "L shows the log")
 
 	state.Dismiss(1)
 	state.Dismiss(-1)
@@ -161,4 +162,31 @@ func titlesOf(state *Stack) []string {
 	}
 
 	return out
+}
+
+// TestStackFailures covers the failures the toasts report: a toast keeps the failure it was pushed
+// with, the newest one is taken off the stack first, and a toast without one reports none.
+func TestStackFailures(t *testing.T) {
+	t.Parallel()
+
+	var stack Stack
+
+	stack.Report(&ask.ToastMsg{Err: errRefused, Title: "Could not play", Body: "L shows the log", Kind: ask.Error})
+	stack.Push(ask.Info, "Copied", "Angel")
+	stack.Fail(errors.New("disk full"), "Could not save theme")
+
+	failure, ok := stack.Failure(0)
+	assert.True(t, ok)
+	assert.Equal(t, "refused", failure)
+
+	_, ok = stack.Failure(1)
+	assert.False(t, ok, "a toast without a failure")
+
+	_, ok = stack.Failure(9)
+	assert.False(t, ok, "a place outside the stack")
+
+	assert.Equal(t, "disk full", stack.TakeFailure(), "the newest failure first")
+	assert.Equal(t, "refused", stack.TakeFailure())
+	assert.Empty(t, stack.TakeFailure())
+	assert.Len(t, stack.shown, 1, "the info toast stays")
 }

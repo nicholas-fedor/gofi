@@ -12,7 +12,7 @@
 │  SOURCES    │  f         find in list        ← →       seek ±5 s           enter     open / play       │  18   60:05▐│
 │▎ ● Local    │  1–7       library views       ⇧← ⇧→     seek ±30 s          a         add to queue      │  13   74:26▐│
 │  ● Jellyfin │  o         now playing         + −       volume              A         add album         │  18   70:44▐│
-│  ● Navidrome│  ,         settings            s  r      shuffle / repeat    v         list / grid       │   9   45:01▐│
+│  ● Navidrome│  ,  L      settings / log      s  r      shuffle / repeat    v         list / grid       │   9   45:01▐│
 │  ▲ Plex     │  tab       next panel          m         mute                esc       back              │  10   43:35▐│
 │  + Add sourc│  q         close               .         show playing        [ ]       change source     │  10   71:50▐│
 │             │  Q         quit gofi                                         * F       favorite / only   │  15   48:51▐│

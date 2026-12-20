@@ -27,7 +27,7 @@ const (
 )
 
 // The copy of the toasts after a theme export. No board shows it, so it follows the toasts the boards show. An info
-// toast gives the theme's name and the file's path, and a failure points at the log.
+// toast gives the theme's name and the file's path, and a failure's toast says what went wrong.
 const (
 	// toastExportedTitle comes before the name of a theme written to a file, as in Exported
 	// Catppuccin Mocha. The file's path is the body.
@@ -128,8 +128,8 @@ func (t *Themes) ThemeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // landThemeExported reports an export in a toast. An info toast shows the file's path, with the
-// home directory as ~/, cut from its start so the file's name shows. An error toast points at the
-// log, which holds the failure.
+// home directory as ~/, cut from its start so the file's name shows. An error toast says what
+// went wrong.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -140,7 +140,7 @@ func (t *Themes) landThemeExported(msg *ask.ThemeExportedMsg) tea.Cmd {
 	if msg.Err != nil {
 		t.log.Warn().Err(msg.Err).Msg("could not export the theme")
 
-		return t.toasts.Push(ask.Error, toastExportFailedTitle, ask.LogBody)
+		return t.toasts.Fail(msg.Err, toastExportFailedTitle)
 	}
 
 	body := canvas.FitTail(format.HomePath(msg.Path), toast.BodyWidth)
@@ -182,7 +182,7 @@ func (t *Themes) landThemeKept(msg *ask.ThemeKeptMsg) tea.Cmd {
 // landThemeSaved takes in the theme the editor saved. The theme joins the themes the TUI paints
 // with, or takes the place of the one it changed. The Settings view lists it with the cursor on it
 // and keeps it as the theme in use. An info toast gives the file's path. A failure is logged and
-// reported in an error toast that points at the log, while the editor keeps the edits. A name
+// reported in an error toast that says what went wrong, while the editor keeps the edits. A name
 // taken meanwhile is the editor's to say.
 //
 // Parameters:
@@ -197,7 +197,7 @@ func (t *Themes) landThemeSaved(msg *ask.ThemeSavedMsg) tea.Cmd {
 	case msg.Err != nil:
 		t.log.Warn().Err(msg.Err).Msg("could not save the theme")
 
-		return t.toasts.Push(ask.Error, toastSaveFailedTitle, ask.LogBody)
+		return t.toasts.Fail(msg.Err, toastSaveFailedTitle)
 	default:
 		// The theme was saved.
 	}

@@ -38,7 +38,7 @@ func (s *Stack) Fail(err error, title string) tea.Cmd {
 		return nil
 	}
 
-	return s.Push(ask.Error, title, body)
+	return s.show(newItem(ask.Error, title, body, err), timeoutOf(ask.Error))
 }
 
 // FailBrief pushes the error toast for a failure as Fail does, but the toast clears after a
@@ -60,7 +60,7 @@ func (s *Stack) FailBrief(err error, title string) tea.Cmd {
 		return nil
 	}
 
-	return s.show(ask.Error, title, body, warningTimeout)
+	return s.show(newItem(ask.Error, title, body, err), warningTimeout)
 }
 
 // NotLinkedTitle returns the title of the warning for a server that is no longer linked, as a

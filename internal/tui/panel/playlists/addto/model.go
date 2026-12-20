@@ -30,6 +30,9 @@ type Library interface {
 type Notifier interface {
 	// Push shows a toast and returns the command that dismisses it once its time is up.
 	Push(kind ask.Kind, title, body string) tea.Cmd
+	// Fail shows the error toast for a failure, with what went wrong. The log key and a click on
+	// the toast show the failure's entry in the log.
+	Fail(err error, title string) tea.Cmd
 }
 
 // Deps is what the Add to playlist menu lists from, reports to and drives outside itself.
@@ -43,7 +46,7 @@ type Deps struct {
 	Sources func(key string) (source.Connection, bool)
 	// Toasts shows the toasts that report the outcomes.
 	Toasts Notifier
-	// Log records the failures the toasts point at.
+	// Log records the failures the toasts report.
 	Log *zerolog.Logger
 	// Changed returns the command that reports a library's change to the TUI. The views that show
 	// that library then list it again.
@@ -101,7 +104,7 @@ type Menu struct {
 	sources func(key string) (source.Connection, bool)
 	// toasts shows the toasts that report the outcomes.
 	toasts Notifier
-	// log records the failures the toasts point at.
+	// log records the failures the toasts report.
 	log *zerolog.Logger
 	// changed tells the TUI that the playlists changed after an add.
 	changed func(kind changes.Kind) tea.Cmd

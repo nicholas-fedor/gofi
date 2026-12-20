@@ -96,7 +96,7 @@ When the queue runs out with repeat off, playback stops, and resuming starts aga
 
 When the track you chose cannot be opened, such as a song on a server that has gone away or a file that was deleted, gofi stops what was playing and tries the next entries one after another. It gives up after 5 failures in a row, at the end of the queue, or once it comes back round to the track you chose, and leaves that track current, so resuming tries it again.
 
-The TUI shows a **Could not play** toast with the track's title, with **Details in gofi.log**. The failures **Audio device unavailable** and **ffmpeg not installed** have toasts of their own. `gofi status` adds a line that starts with `error` and names each track that failed, such as `open "Dead Air":` followed by the reason. `gofi play` waits until what it played opens, and prints the failure when nothing does.
+The TUI shows a **Could not play** toast with the track's title and what went wrong, such as **Server name not found**. `L` opens the failure's entry in [Settings › Log](/tui/settings/#log). The failures **Audio device unavailable** and **ffmpeg not installed** have toasts of their own. `gofi status` adds a line that starts with `error` and names each track that failed, such as `open "Dead Air":` followed by the reason. `gofi play` waits until what it played opens, and prints the failure when nothing does.
 
 ## What a Restart Keeps
 

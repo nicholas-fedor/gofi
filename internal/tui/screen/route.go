@@ -223,7 +223,7 @@ func (m *Model) told(msg tea.Msg) (tea.Cmd, bool) {
 			m.log.Warn().Err(msg.Err).Str("toast", msg.Title).Msg("view action failed")
 		}
 
-		return m.toasts.Push(msg.Kind, msg.Title, msg.Body), true
+		return m.toasts.Report(&msg), true
 	case ask.LogMsg:
 		m.log.Warn().Err(msg.Err).Msg(msg.Msg)
 

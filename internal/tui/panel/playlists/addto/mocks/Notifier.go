@@ -49,6 +49,65 @@ func (_m *MockNotifier) EXPECT() *MockNotifier_Expecter {
 	return &MockNotifier_Expecter{mock: &_m.Mock}
 }
 
+// Fail provides a mock function for the type MockNotifier
+func (_mock *MockNotifier) Fail(err error, title string) tea.Cmd {
+	ret := _mock.Called(err, title)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Fail")
+	}
+
+	var r0 tea.Cmd
+	if returnFunc, ok := ret.Get(0).(func(error, string) tea.Cmd); ok {
+		r0 = returnFunc(err, title)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(tea.Cmd)
+		}
+	}
+	return r0
+}
+
+// MockNotifier_Fail_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Fail'
+type MockNotifier_Fail_Call struct {
+	*mock.Call
+}
+
+// Fail is a helper method to define mock.On call
+//   - err error
+//   - title string
+func (_e *MockNotifier_Expecter) Fail(err any, title any) *MockNotifier_Fail_Call {
+	return &MockNotifier_Fail_Call{Call: _e.mock.On("Fail", err, title)}
+}
+
+func (_c *MockNotifier_Fail_Call) Run(run func(err error, title string)) *MockNotifier_Fail_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 error
+		if args[0] != nil {
+			arg0 = args[0].(error)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockNotifier_Fail_Call) Return(cmd tea.Cmd) *MockNotifier_Fail_Call {
+	_c.Call.Return(cmd)
+	return _c
+}
+
+func (_c *MockNotifier_Fail_Call) RunAndReturn(run func(err error, title string) tea.Cmd) *MockNotifier_Fail_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Push provides a mock function for the type MockNotifier
 func (_mock *MockNotifier) Push(kind ask.Kind, title string, body string) tea.Cmd {
 	ret := _mock.Called(kind, title, body)

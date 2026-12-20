@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -55,14 +57,18 @@ func TestFailure(t *testing.T) {
 			name: "ffmpeg", err: fmt.Errorf("play %q: %w", "Song", decode.ErrNeedsFFmpeg),
 			title: ffmpegTitle, body: ffmpegBody,
 		},
-		{name: "anything else", err: errRefused, title: PlayTitle, body: LogBody},
+		{name: "anything else", err: errRefused, title: PlayTitle, body: logHint},
+		{
+			name: "a cause gofi reads", err: cause.Mark(errRefused, cause.Lookup), title: PlayTitle,
+			body: "Server name not found · L shows the log",
+		},
 		{
 			name: "an entry that would not play",
 			err: errors.Join(
 				&queue.PlayError{Err: errRefused, Op: "open", Title: "Dead Air", ID: 3},
 				&queue.PlayError{Err: errRefused, Op: "open", Title: "Groove Salad", ID: 4},
 			),
-			title: PlayTitle + " Dead Air", body: LogBody,
+			title: PlayTitle + " Dead Air", body: logHint,
 		},
 	}
 
@@ -77,4 +83,38 @@ func TestFailure(t *testing.T) {
 			assert.Equal(t, tt.body, body)
 		})
 	}
+}
+
+// TestFailureBody covers the body of a failure's toast for each kind of what went wrong, and the
+// hint alone for a failure of no kind gofi reads.
+func TestFailureBody(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each kind with the words its toast starts with.
+	tests := []struct {
+		want string
+		kind cause.Kind
+	}{
+		{kind: cause.Lookup, want: "Server name not found"},
+		{kind: cause.Refused, want: "Connection refused"},
+		{kind: cause.Unreachable, want: "Network unreachable"},
+		{kind: cause.Timeout, want: "Timed out"},
+		{kind: cause.Certificate, want: "Certificate not trusted"},
+		{kind: cause.SignIn, want: "Sign-in refused"},
+		{kind: cause.Forbidden, want: "Not allowed"},
+		{kind: cause.NotFound, want: "Not on the server"},
+		{kind: cause.RateLimited, want: "Too many requests"},
+		{kind: cause.ServerError, want: "Server error"},
+		{kind: cause.Unavailable, want: "Not available"},
+		{kind: cause.MissingFile, want: "File not found"},
+		{kind: cause.Permission, want: "Permission denied"},
+		{kind: cause.DiskFull, want: "Disk full"},
+	}
+
+	for _, tt := range tests {
+		assert.Equal(t, tt.want+" · L shows the log", FailureBody(cause.Mark(errRefused, tt.kind)))
+	}
+
+	assert.Equal(t, "L shows the log", FailureBody(errRefused))
+	assert.Equal(t, "L shows the log", FailureBody(nil))
 }

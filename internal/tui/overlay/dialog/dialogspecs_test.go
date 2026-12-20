@@ -445,7 +445,7 @@ func TestEditFails(t *testing.T) {
 		require.NoError(t, err)
 
 		r.Press(keymap.Confirm)
-		assert.Contains(t, r.Toasts(), rig.Toast{Title: "Could not change playlist", Body: ask.LogBody})
+		assert.Contains(t, r.Toasts(), rig.Toast{Title: "Could not change playlist", Body: ask.FailureBody(nil)})
 	})
 }
 
@@ -466,7 +466,7 @@ func TestDialogLand(t *testing.T) {
 		rt := &dialog.Runtime{Ctx: t.Context(), Run: designtest.Run(t), Now: nil}
 
 		r.Send(removedStation(t, editor, rt))
-		assert.Contains(t, r.Toasts(), rig.Toast{Title: "Could not remove station", Body: ask.LogBody})
+		assert.Contains(t, r.Toasts(), rig.Toast{Title: "Could not remove station", Body: ask.FailureBody(nil)})
 
 		r.Send(importedStations(t, editor, rt))
 		assert.Contains(t, r.Toasts(), rig.Toast{Title: "Stations imported", Body: "4 stations added"})

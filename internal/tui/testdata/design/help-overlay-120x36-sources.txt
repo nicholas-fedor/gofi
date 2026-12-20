@@ -12,7 +12,7 @@
 │▎ SOURCES │  f       find in list    ← →     seek ±5 s          enter   open / play      t       test      │────────╯ │
 │▎ ● Local │  1–7     library views   ⇧← ⇧→   seek ±30 s         a       add to queue     i       in search │          │
 │  ● Jellyf│  o       now playing     + −     volume             A       add album        x       remove    │nected ─╮ │
-│  ● Navidr│  ,       settings        s  r    shuffle / repeat   v       list / grid                        │        │ │
+│  ● Navidr│  ,  L    settings / log  s  r    shuffle / repeat   v       list / grid                        │        │ │
 │  ▲ Plex  │  tab     next panel      m       mute               esc     back                               │Remove  │ │
 │  + Add so│  q       close           .       show playing       [ ]     change source                      │────────╯ │
 │          │  Q       quit gofi                                  * F     favorite / only                    │          │

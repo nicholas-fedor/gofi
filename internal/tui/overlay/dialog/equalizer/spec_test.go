@@ -41,7 +41,7 @@ func TestSpec(t *testing.T) {
 
 	cmd, ok = spec.Land(rt, writtenMsg{err: errFull})
 	require.True(t, ok)
-	assert.Equal(t, ask.ToastMsg{Err: errFull, Title: failedCopy, Body: ask.LogBody, Kind: ask.Error}, cmd())
+	assert.Equal(t, ask.ToastMsg{Err: errFull, Title: failedCopy, Body: ask.FailureBody(nil), Kind: ask.Error}, cmd())
 
 	cmd, ok = spec.Land(rt, writtenMsg{err: nil})
 	assert.True(t, ok)

@@ -90,7 +90,7 @@ func (m *Menu) Land(msg tea.Msg) (tea.Cmd, bool) {
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Msg("could not list the playlists")
 
-			return m.toasts.Push(ask.Error, toastAddFailedTitle, ask.LogBody), true
+			return m.toasts.Fail(msg.Err, toastAddFailedTitle), true
 		}
 
 		if !m.open && !m.covered() {
@@ -102,7 +102,7 @@ func (m *Menu) Land(msg tea.Msg) (tea.Cmd, bool) {
 		if msg.Err != nil {
 			m.log.Warn().Err(msg.Err).Str("playlist", msg.Name).Msg("could not add to the playlist")
 
-			return m.toasts.Push(ask.Error, toastAddFailedTitle, ask.LogBody), true
+			return m.toasts.Fail(msg.Err, toastAddFailedTitle), true
 		}
 
 		added := m.toasts.Push(ask.Info, toastAddedPrefix+msg.Name, msg.Body)

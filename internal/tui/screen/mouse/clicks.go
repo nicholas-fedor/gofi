@@ -6,6 +6,7 @@ package mouse
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 	"github.com/nicholas-fedor/gofi/internal/tui/header"
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/help"
@@ -116,7 +117,8 @@ func (m *Mouse) headerClick(tag any) (tea.Cmd, bool) {
 //     TUI does not list their source, they do what the title does.
 //   - the next track opens the Queue view.
 //   - a row of the mini player's up next list takes the cursor.
-//   - a toast is dismissed.
+//   - a toast is dismissed. A toast of a failure also opens Settings on its Log section, on the
+//     failure's entry.
 //   - an entry of the menu is chosen, as enter does with the cursor on it.
 //
 // Parameters:
@@ -146,7 +148,12 @@ func (m *Mouse) playerClick(tag any) (tea.Cmd, bool) {
 
 		return nil, true
 	case toast.Zone:
+		failure, failed := m.toasts.Failure(zone.Index)
 		m.toasts.Dismiss(zone.Index)
+
+		if failed {
+			return ask.Ask(view.OpenLogMsg{Failure: failure}), true
+		}
 
 		return nil, true
 	default:

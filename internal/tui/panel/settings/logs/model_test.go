@@ -106,3 +106,35 @@ func TestRead(t *testing.T) {
 	none.Read()
 	assert.False(t, none.Shows())
 }
+
+// TestShowFailure covers putting the cursor on a failure's newest entry. A filter that hides the
+// entry gives way to All, and a failure with no entry, or none named, leaves the cursor on the
+// newest entry.
+func TestShowFailure(t *testing.T) {
+	t.Parallel()
+
+	s, log := opened()
+	log.entries[1].Error = "refused"
+	log.add(zerolog.ErrorLevel, "later")
+	log.entries[3].Error = "refused"
+	log.add(zerolog.InfoLevel, "newest")
+	log.entries[0].Error = "dropped"
+
+	s.SetFilter(FilterErrors)
+	s.ShowFailure("refused")
+	assert.Equal(t, FilterErrors, s.filter, "the newest entry of the failure is an error")
+	assert.Equal(t, "later", s.shown[s.list.Cursor].Message)
+
+	log.entries[3].Error = ""
+	log.add(zerolog.InfoLevel, "one more")
+	s.ShowFailure("refused")
+	assert.Equal(t, FilterAll, s.filter, "the warning shows under All")
+	assert.Equal(t, "slow", s.shown[s.list.Cursor].Message)
+
+	s.ShowFailure("unknown")
+	assert.Equal(t, 0, s.list.Cursor)
+
+	s.list.Cursor = 2
+	s.ShowFailure("")
+	assert.Equal(t, 0, s.list.Cursor)
+}

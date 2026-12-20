@@ -13,6 +13,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/cause"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rs/zerolog"
@@ -69,7 +71,7 @@ const (
 // Fake failures of what the TUI calls.
 var (
 	// errDiskFull is a write failure of the fake theme keeper.
-	errDiskFull = errors.New("no space left on device")
+	errDiskFull = cause.Mark(errors.New("no space left on device"), cause.DiskFull)
 	// errFake is a failed write of a setting.
 	errFake = errors.New("fake failure")
 )
@@ -513,7 +515,7 @@ func typesOf(msgs []tea.Msg) []string {
 // TestThemeExport covers a click on Export… writing the theme under the Settings view's cursor.
 //
 // An info toast shows the theme's name over the file's path. A failure shows an error toast that
-// points at the log, where the failure is written.
+// says what went wrong, and the log keeps the failure.
 func TestThemeExport(t *testing.T) {
 	t.Parallel()
 
@@ -532,7 +534,7 @@ func TestThemeExport(t *testing.T) {
 		},
 		{
 			name: "failed", err: errDiskFull, mark: style.GlyphFailed, title: "Could not export theme",
-			body: "Details in gofi.log",
+			body: "Disk full · L shows the log",
 		},
 	}
 
