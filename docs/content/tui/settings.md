@@ -49,6 +49,7 @@ With the mouse, a click on a section opens it, a click on a pill chooses it, a c
 | Preamp           | `audio.replaygain_preamp`   | Steps of 0.5 dB, from −15 to +15 dB                                         |
 | Prevent clipping | `audio.replaygain_clip`     | **On** or **Off**                                                           |
 | Fallback gain    | `audio.replaygain_fallback` | Steps of 0.5 dB, from −15 to +15 dB                                         |
+| Equalizer        | `audio.equalizer` and more  | **Edit…** opens the [Equalizer](/playback/equalizer/#in-the-tui) dialog     |
 
 [ReplayGain](/playback/replaygain/) explains the modes, and [Sample rate](/playback/output/#sample-rate) the rate.
 

@@ -107,29 +107,65 @@ func newSettings(t *testing.T) *settings.Settings {
 	return settings.New(st, settings.Builtin())
 }
 
-// TestRead covers reading the defaults, which turn the equalizer off, and reading the curve the
-// user set once it is on.
-func TestRead(t *testing.T) {
+// TestReadWrite covers reading the defaults, which turn the equalizer off with a flat curve, and
+// reading back a setting written whole. The values the Settings view shows read the same, and the
+// curve that plays is the setting's while it is on.
+func TestReadWrite(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 	cfg := newSettings(t)
 
-	curve, err := Read(ctx, cfg)
+	set, err := Read(ctx, cfg)
 	require.NoError(t, err)
-	assert.Nil(t, curve)
+	assert.Equal(t, Setting{Curve: eq.Curve{Gains: [eq.Bands]float64{}, Preamp: 0}, On: false}, set)
+	assert.Nil(t, set.Active())
 
-	for key, value := range map[string]string{
-		settings.EqualizerKey: "true", settings.EqualizerPreampKey: "-2.5", "audio.equalizer_31": "6",
-		"audio.equalizer_16k": "-3",
-	} {
-		_, err = cfg.Set(ctx, key, []string{value})
-		require.NoError(t, err, key)
+	want := Setting{Curve: eq.Curve{Gains: [eq.Bands]float64{0: 6, 9: -3}, Preamp: -2.5}, On: true}
+	require.NoError(t, Write(ctx, cfg, want))
+
+	set, err = Read(ctx, cfg)
+	require.NoError(t, err)
+	assert.Equal(t, want, set)
+	assert.Equal(t, &want.Curve, set.Active())
+
+	values, err := cfg.List(ctx)
+	require.NoError(t, err)
+
+	shown := settings.Values{}
+	for _, value := range values {
+		shown[value.Def.Key] = value
 	}
 
-	curve, err = Read(ctx, cfg)
-	require.NoError(t, err)
-	assert.Equal(t, &eq.Curve{Gains: [eq.Bands]float64{0: 6, 9: -3}, Preamp: -2.5}, curve)
+	assert.Equal(t, want, FromValues(shown))
+}
+
+// failingSetter refuses every write of one key and stores nothing.
+type failingSetter struct {
+	// key is the key whose writes fail.
+	key string
+}
+
+// Set fails for the failing key and accepts every other key.
+func (f failingSetter) Set(_ context.Context, key string, _ []string) (settings.Value, error) {
+	if key == f.key {
+		return settings.Value{}, errBroken
+	}
+
+	return settings.Value{}, nil
+}
+
+// TestWriteFailures covers each setting failing to write. The error contains the setting's key.
+func TestWriteFailures(t *testing.T) {
+	t.Parallel()
+
+	set := Setting{Curve: eq.Curve{Gains: [eq.Bands]float64{}, Preamp: 0}, On: true}
+
+	for _, key := range []string{settings.EqualizerKey, settings.EqualizerPreampKey, "audio.equalizer_2k"} {
+		err := Write(t.Context(), failingSetter{key: key}, set)
+		require.ErrorIs(t, err, errBroken, key)
+		assert.ErrorContains(t, err, key)
+	}
 }
 
 // TestBandKeys covers the keys of the band settings, which end with the bands' frequencies, lowest

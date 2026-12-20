@@ -58,14 +58,14 @@ type segment struct {
 type Engine struct {
 	// curve is the equalizer's curve, or nil while the equalizer is off. [Engine.SetCurve] swaps
 	// it, and the audio goroutine reads it once a chunk.
-	curve atomic.Pointer[eq.Curve]
+	curve    atomic.Pointer[eq.Curve]
+	events   chan struct{}
+	cur      *Track
+	next     *Track
+	finished []Finished
+	segments []segment
 	// equalizer filters the frames through the curve. Only the audio goroutine uses it.
 	equalizer eq.Filter
-	events    chan struct{}
-	cur       *Track
-	next      *Track
-	finished  []Finished
-	segments  []segment
 	written   int64
 	pending   int64
 	// nextOffset is where next starts within the entry it plays.

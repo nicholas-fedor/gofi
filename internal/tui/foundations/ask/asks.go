@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback/equalizer"
 	"github.com/nicholas-fedor/gofi/internal/playback/sleep"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
@@ -249,55 +250,10 @@ type ImportStationsMsg struct {
 	Known []stations.Entry
 }
 
-// EditThemeMsg asks for the theme editor on a theme.
-type EditThemeMsg struct {
-	// Theme is the theme the editor starts from.
-	Theme *theme.Theme
-	// InPlace reports whether the editor changes the theme itself, with a save that writes over the
-	// theme's file. Otherwise it changes a copy.
-	InPlace bool
-}
-
-// ImportThemeMsg asks for the Import theme dialog.
-type ImportThemeMsg struct{}
-
-// ThemeSavedMsg delivers the outcome of saving the theme the editor made or changed. A theme saved
-// joins the themes the TUI paints with whether the editor still shows or not.
-type ThemeSavedMsg struct {
-	// Err is the failure, or nil.
-	Err error
-	// Owner is the editor that asked, which alone takes the outcome.
-	Owner any
-	// Saved is the theme saved.
-	Saved *theme.Theme
-	// Path is the file the theme went to, or "" when it was not saved.
-	Path string
-	// Gen is the save's number in its editor.
-	Gen uint64
-}
-
-// ThemeKeptMsg delivers the outcome of keeping an imported theme. A theme kept joins the themes the
-// TUI paints with whether the dialog still shows or not.
-type ThemeKeptMsg struct {
-	// Err is the failure, or nil.
-	Err error
-	// Owner is the dialog that asked, which alone takes the outcome.
-	Owner any
-	// Kept is the theme kept.
-	Kept *theme.Theme
-	// Gen is the call's number in its dialog.
-	Gen uint64
-}
-
-// ThemeExportedMsg reports the export of the theme under the cursor, which the caller reports in a
-// toast whether the view still shows or not.
-type ThemeExportedMsg struct {
-	// Err is why the theme was not written, or nil.
-	Err error
-	// Name is the theme's name.
-	Name string
-	// Path is where the theme went.
-	Path string
+// EqualizerMsg asks for the Equalizer dialog, which Settings › Playback opens.
+type EqualizerMsg struct {
+	// Setting is the equalizer's setting as the Settings view shows it, which the dialog opens on.
+	Setting equalizer.Setting
 }
 
 // ScrobbleChangedMsg tells the Settings view that a scrobbling service was linked or unlinked,
@@ -328,24 +284,6 @@ type CallFailedMsg struct {
 //   - tea.Cmd: the command.
 func Ask(msg tea.Msg) tea.Cmd {
 	return func() tea.Msg { return msg }
-}
-
-// Call returns the editor that asked for the save, and the save's number.
-//
-// Returns:
-//   - any: the editor.
-//   - uint64: the save's number.
-func (m ThemeSavedMsg) Call() (any, uint64) {
-	return m.Owner, m.Gen
-}
-
-// Call returns the dialog that asked for a keep of an imported theme, and the call's number.
-//
-// Returns:
-//   - any: the dialog.
-//   - uint64: the call's number.
-func (m ThemeKeptMsg) Call() (any, uint64) {
-	return m.Owner, m.Gen
 }
 
 // Under is the Run whose work runs under the context passed in.

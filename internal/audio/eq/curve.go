@@ -34,6 +34,15 @@ func Frequencies() [Bands]float64 {
 	return [Bands]float64{31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000}
 }
 
+// Names returns the bands' names, lowest first: their frequencies in Hz below 1 kHz, and in kHz
+// with a k from there, as in 63 and 2k.
+//
+// Returns:
+//   - [Bands]string: the names.
+func Names() [Bands]string {
+	return [Bands]string{"31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"}
+}
+
 // Presets returns the curves the user can pick from, Flat first.
 //
 // Returns:

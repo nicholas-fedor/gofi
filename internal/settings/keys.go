@@ -7,6 +7,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/eq"
 )
 
 // Interface holds the TUI settings the TUI starts with.
@@ -77,7 +79,7 @@ const (
 const (
 	// equalizerRange is the range of the equalizer's preamp and band gains, in dB.
 	equalizerRange = 12
-	// equalizerBandPrefix starts the key of each of the equalizer's bands, which its frequency
+	// equalizerBandPrefix starts the key of each of the equalizer's bands, which the band's name
 	// ends, as in audio.equalizer_1k.
 	equalizerBandPrefix = "audio.equalizer_"
 )
@@ -195,7 +197,7 @@ func equalizerDefs() []Def {
 	for i, band := range EqualizerBands {
 		bands = append(bands, Def{
 			Key:     band.Name(),
-			Doc:     "The equalizer's gain in dB at " + bandFrequency(equalizerBandNames[i]) + ", from -12 to 12",
+			Doc:     "The equalizer's gain in dB at " + bandFrequency(eq.Names()[i]) + ", from -12 to 12",
 			Kind:    kindFloat,
 			Default: "0",
 			Choices: nil,
@@ -224,6 +226,21 @@ func equalizerDefs() []Def {
 			Restart: false,
 		},
 	}, bands...)
+}
+
+// equalizerBandKeys returns the keys of the equalizer's bands, lowest first, each named for its
+// band.
+//
+// Returns:
+//   - [eq.Bands]Key[float64]: the keys.
+func equalizerBandKeys() [eq.Bands]Key[float64] {
+	var keys [eq.Bands]Key[float64]
+
+	for band, name := range eq.Names() {
+		keys[band] = Key[float64]{name: equalizerBandPrefix + name}
+	}
+
+	return keys
 }
 
 // bandFrequency writes an equalizer band's frequency from the name its key ends with, such as

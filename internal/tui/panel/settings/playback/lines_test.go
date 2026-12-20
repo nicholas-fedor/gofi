@@ -9,25 +9,29 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/playback/equalizer"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	settingstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
 // TestPlaybackLines covers the Playback section.
 //
 // The sample rate's picker shows the setting's rate and opens its menu. The output shows as the
 // Now playing view names it, and is left out for a device not known. ReplayGain's mode, steppers
-// and clip limit follow, with the gains' ranges from their settings.
+// and clip limit follow, with the gains' ranges from their settings. The equalizer comes last,
+// named Off while it is off and by its curve while it is on, and its button opens its dialog.
 func TestPlaybackLines(t *testing.T) {
 	t.Parallel()
 
 	state := New(settingstest.NewHost(), settingstest.BoardOutput())
 	lines := state.Lines("Playback")
 
-	assert.Equal(t, []string{sampleRateCopy, caption.GainLabel, preampCopy, clipCopy, fallbackGainCopy},
-		settingstest.Labels(lines))
+	assert.Equal(t, []string{
+		sampleRateCopy, caption.GainLabel, preampCopy, clipCopy, fallbackGainCopy, caption.EqualizerLabel,
+	}, settingstest.Labels(lines))
 	assert.Equal(t, "Auto", lines[2].Value.Text)
 	assert.Equal(t, pane.ValuePicker, lines[2].Value.Kind)
 	assert.Equal(t, len("Auto")+pane.PickerPad, lines[2].Value.Width)
@@ -44,6 +48,22 @@ func TestPlaybackLines(t *testing.T) {
 	state.SetOutput(output.Device{Backend: "", Format: "", SampleRate: 0})
 	assert.Equal(t, "PipeWire · 192 kHz · float32", state.Lines("Playback")[5].Value.Text,
 		"an output that reports no rate leaves the one named")
+
+	row := lines[len(lines)-3]
+	assert.Equal(t, caption.EqualizerLabel, row.Label)
+	assert.Equal(t, equalizerOffCopy, row.Value.Text)
+	assert.Equal(t, []string{editCopy}, row.Value.Buttons)
+	assert.Equal(t, ask.EqualizerMsg{Setting: equalizer.FromValues(settingstest.NewHost().Values())}, row.Act.Press(0)())
+
+	host := settingstest.NewHost()
+	host.Write(settings.EqualizerKey, settings.TextTrue)
+	host.Write("audio.equalizer_31", "6")
+	host.Write("audio.equalizer_63", "5")
+	host.Write("audio.equalizer_125", "4")
+	host.Write("audio.equalizer_250", "2")
+
+	on := New(host, settingstest.BoardOutput()).Lines("Playback")
+	assert.Equal(t, "Bass boost", on[len(on)-3].Value.Text, "the curve on is named for its preset")
 
 	unknown := New(settingstest.NewHost(), output.Device{Backend: "", Format: "", SampleRate: 0})
 	assert.Equal(t, pane.ValueNone, unknown.Lines("Playback")[5].Value.Kind, "no device names no output")

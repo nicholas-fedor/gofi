@@ -132,10 +132,10 @@ func TestPaneMoves(t *testing.T) {
 	assert.Equal(t, 0, rig.state.stop())
 
 	rig.press(t, "G")
-	assert.Equal(t, 4, rig.state.stop())
+	assert.Equal(t, 5, rig.state.stop(), "the Equalizer row is last")
 
 	rig.press(t, "k")
-	assert.Equal(t, 3, rig.state.stop())
+	assert.Equal(t, 4, rig.state.stop())
 
 	cmd, used := rig.state.Key("space", "")
 	assert.Nil(t, cmd)

@@ -7,10 +7,14 @@ import (
 	"math"
 	"strconv"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/format"
+	"github.com/nicholas-fedor/gofi/internal/playback/equalizer"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
@@ -41,12 +45,18 @@ const (
 	fallbackGainCopy = "Fallback gain"
 	// fallbackHintCopy starts the line below the fallback gain, before its range.
 	fallbackHintCopy = "For tracks without ReplayGain data, "
+	// equalizerHintCopy follows the equalizer.
+	equalizerHintCopy = "Ten bands from 31 Hz to 16 kHz, for every source."
+	// equalizerOffCopy is the equalizer's status while it is off.
+	equalizerOffCopy = "Off"
+	// editCopy is the button that opens the Equalizer dialog.
+	editCopy = "Edit…"
 )
 
 // Lines returns the lines of the Playback section.
 //
 // The sample rate and the output come first, then ReplayGain's mode, preamp, clip limit and
-// fallback gain.
+// fallback gain, and last the equalizer, whose button opens the Equalizer dialog.
 //
 // Parameters:
 //   - title: the section's title.
@@ -74,6 +84,17 @@ func (s *State) Lines(title string) []pane.Line {
 	gainRow(rows, values, preampCopy, preampHintCopy, settings.ReplayGainPreampKey)
 	rows.Toggle(clipCopy, clipHintCopy, settings.ReplayGainClipKey, values)
 	gainRow(rows, values, fallbackGainCopy, fallbackHintCopy, settings.ReplayGainFallbackKey)
+	rows.Group()
+
+	set := equalizer.FromValues(values)
+
+	status := equalizerOffCopy
+	if set.On {
+		status = caption.CurveName(&set.Curve)
+	}
+
+	rows.Add(caption.EqualizerLabel, equalizerHintCopy, pane.StatusValue("", theme.Text, status, editCopy),
+		pane.PressAct(func(int) tea.Cmd { return ask.Ask(ask.EqualizerMsg{Setting: set}) }))
 
 	return rows.Lines()
 }

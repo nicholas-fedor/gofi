@@ -6,7 +6,22 @@ weight: 4
 
 gofi has a 10-band graphic equalizer in its audio engine, so it shapes every source alike: local files, server songs, podcasts and internet radio. It is off by default. Turning it on changes nothing until you raise or lower a band.
 
-## Turning It On
+## In the TUI
+
+**Settings › Playback** ends with the Equalizer row. It shows the preset in use, or **Off**. **Edit…** opens the Equalizer dialog, with a slider for the preamp and for each band. Each change plays at once.
+
+| Key               | Does                                                                          |
+|-------------------|-------------------------------------------------------------------------------|
+| `←` `→`           | Moves between the sliders, steps the preset, or turns the equalizer on or off |
+| `↑` `↓`           | Raises or lowers the slider in focus by 1 dB                                  |
+| `0`               | Sets the slider in focus to 0 dB                                              |
+| `tab` `shift+tab` | Moves between the preset, **On** and **Off**, the sliders and the buttons     |
+| `enter`           | Closes the dialog and keeps the changes                                       |
+| `esc`             | Puts back the equalizer as it was when the dialog opened                      |
+
+The presets are **Flat**, **Bass boost**, **Treble boost**, **Loudness**, **Vocal** and **Bass cut**. A curve that is none of them reads **Custom**. Picking a preset or moving a slider turns the equalizer on. With the mouse, a click on a slider sets it to the gain of that row, the wheel moves the slider in focus, and a click on `‹` or `›` picks a preset.
+
+## From the Shell
 
 ```bash
 gofi config set audio.equalizer true

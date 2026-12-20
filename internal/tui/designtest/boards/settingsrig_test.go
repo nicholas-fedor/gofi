@@ -24,6 +24,7 @@ import (
 	designsettings "github.com/nicholas-fedor/gofi/internal/tui/designtest/settings"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
+	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
@@ -42,6 +43,10 @@ const (
 	// boardSignInAgain is the Scrobbling board of a ListenBrainz link that refused the sign-in,
 	// with its warning toast.
 	boardSignInAgain = "settings-scrobbling-120x36-sign-in-again"
+	// boardEqualizer is the Playback board of the Equalizer dialog on Bass boost.
+	boardEqualizer = "settings-playback-120x36-equalizer"
+	// equalizerStop is the Equalizer row's place among the Playback section's lines.
+	equalizerStop = 5
 	// appearanceRow is the Appearance section's row in the section list, where the Settings view
 	// opens.
 	appearanceRow = 2
@@ -145,6 +150,8 @@ func settingsBoards(board string) (boardBuild, bool) {
 			at.stop = 0
 		case boardSignInAgain:
 			links[0].Queued, links[0].Refused = 3, true
+		case boardEqualizer:
+			at.stop = equalizerStop
 		default:
 		}
 
@@ -254,6 +261,8 @@ func openSection(r *rig.Rig, at settingsSection) {
 //     the words held in the row's field.
 //   - the link boards open their Link dialog and type the account. The Last.fm boards start the
 //     sign-in, and the board of the wait for approval starts that wait without running it.
+//   - the Equalizer board opens the dialog from the Equalizer row, picks Bass boost and puts the
+//     focus on the 63 Hz slider. The Settings view then hears of the change of the settings.
 //   - the sign-in again board hears the scrobbler's report of ListenBrainz refusing the sign-in
 //     with three plays queued, whose toast stays up.
 //
@@ -291,6 +300,14 @@ func settingsBoardKeys(r *rig.Rig, board string) {
 	case "settings-scrobbling-120x36-lastfm-linked":
 		lastfmAccount(r)
 		r.Press(keymap.Enter)
+	case boardEqualizer:
+		// The dialog opens with the focus on the sliders. The stepper of the preset picks Bass boost,
+		// and the focus goes back to the sliders and on to 63 Hz.
+		r.Press(keymap.Enter, keymap.PrevFocus, keymap.PrevFocus, keymap.Right, keymap.NextFocus, keymap.NextFocus)
+		r.Press(keymap.Right, keymap.Right)
+		// The running gofi tells the TUI of each change of the settings, which the Settings view
+		// reads again.
+		r.Send(live.SettingsMsg{Pick: theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeAuto}})
 	case boardSignInAgain:
 		r.HoldTimers()
 		r.Send(live.ScrobbleMsg(scrobble.Report{Stream: "", Entry: 0, Services: []scrobble.ServiceReport{{

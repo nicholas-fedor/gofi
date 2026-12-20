@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/youtube"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/confirm"
 	detailsdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/details"
+	equalizerdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/equalizer"
 	folderdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/folder"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/keyring"
 	lastfmdialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/lastfm"
@@ -92,7 +93,8 @@ type Deps struct {
 
 // List returns the spec of every dialog, each opened over the dialogs' runtime: the secrets gate
 // and the confirmation, then the dialogs of the themes, the sources, the scrobbling services, the
-// music folders, the playlists and the stations, and the first run's Welcome dialog.
+// music folders, the playlists, the stations and the equalizer, and the first run's Welcome
+// dialog.
 //
 // Parameters:
 //   - deps: what the dialogs open over.
@@ -127,6 +129,13 @@ func List(deps *Deps) []dialog.Spec {
 		counts.Sources = deps.Sources
 	}
 
+	// The Equalizer dialog must receive nil settings as none at all.
+	var equalizing equalizerdialog.Settings
+
+	if deps.Settings != nil {
+		equalizing = deps.Settings
+	}
+
 	gate := keyringdialog.Deps{Keeper: deps.Secrets, Refused: deps.Refused}
 
 	accounts := accountdialog.Deps{
@@ -146,6 +155,7 @@ func List(deps *Deps) []dialog.Spec {
 		themeimportdialog.Spec(deps.ThemeFiles, deps.ReadTheme, deps.Themes),
 		accountdialog.Spec(accounts), lastfmdialog.Spec(deps.Scrobble), listenbrainzdialog.Spec(deps.Scrobble),
 		folderdialog.Spec(), playlistname.Spec(names), stationdialog.Spec(kept), stationimport.Spec(imports),
+		equalizerdialog.Spec(equalizing),
 		welcomedialog.Spec(welcomedialog.DepsFor(welcome, deps.Settings, deps.KeepTheme)),
 	}
 }
