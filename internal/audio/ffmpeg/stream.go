@@ -55,6 +55,21 @@ type ffmpegProcess struct {
 	stop context.CancelFunc
 	// stderr collects its error messages.
 	stderr *bytes.Buffer
+	// input feeds a stream to ffmpeg through stdin and keeps the first failure reading it, or is
+	// nil for a file read by path.
+	input *inputReader
+}
+
+// inputReader passes a stream's input to ffmpeg and keeps the first failure reading it. exec
+// drops that failure once ffmpeg itself fails, as ffmpeg does when its input stops before any
+// audio.
+type inputReader struct {
+	// err is the first failure reading the input, other than its end.
+	err error
+	// src is the input.
+	src io.Reader
+	// mu guards err, since exec copies stdin on its own goroutine.
+	mu sync.Mutex
 }
 
 // limitedWriter keeps at most left bytes and drops the rest, so a chatty ffmpeg cannot grow
@@ -170,7 +185,9 @@ func (s *ffmpegStream) Stream(samples [][2]float64) (int, bool) {
 	return len(samples), true
 }
 
-// finish records why the output ended. A clean end is not a failure.
+// finish records why the output ended. A clean end is not a failure. When ffmpeg fails after its
+// input failed, the input's failure is the one recorded, such as yt-dlp's, since ffmpeg failed
+// only because the input stopped.
 //
 // Parameters:
 //   - err: the read error that ended the output.
@@ -179,7 +196,12 @@ func (s *ffmpegStream) finish(err error) {
 
 	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
 		waitErr := s.proc.cmd.Wait()
-		if waitErr != nil && s.err == nil {
+
+		switch {
+		case waitErr == nil || s.err != nil:
+		case s.proc.input.failure() != nil:
+			s.err = fmt.Errorf("read input: %w", s.proc.input.failure())
+		default:
 			s.err = fmt.Errorf("ffmpeg: %w: %s", waitErr, bytes.TrimSpace(s.proc.stderr.Bytes()))
 		}
 
@@ -234,8 +256,11 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 
 	cmd := s.ff.command(ctx, args...)
 
+	var fed *inputReader
+
 	if s.src != nil {
-		cmd.Stdin = s.src
+		fed = &inputReader{err: nil, src: s.src, mu: sync.Mutex{}}
+		cmd.Stdin = fed
 	}
 
 	stderr := &bytes.Buffer{}
@@ -256,7 +281,9 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 		return fmt.Errorf("start ffmpeg: %w", err)
 	}
 
-	s.proc = &ffmpegProcess{cmd: cmd, out: bufio.NewReaderSize(out, outputBuffer), stop: cancel, stderr: stderr}
+	s.proc = &ffmpegProcess{
+		cmd: cmd, out: bufio.NewReaderSize(out, outputBuffer), stop: cancel, stderr: stderr, input: fed,
+	}
 
 	return nil
 }
@@ -277,6 +304,44 @@ func (s *ffmpegStream) stop() {
 	// A killed ffmpeg always reports its signal, which says nothing new.
 	_ = s.proc.cmd.Wait() //nolint:errcheck // The process was killed on purpose.
 	s.proc = nil
+}
+
+// Read reads the input and keeps the first failure, other than the input's end.
+//
+// Parameters:
+//   - dst: the buffer.
+//
+// Returns:
+//   - int: how many bytes were read.
+//   - error: the input's error, unchanged.
+func (r *inputReader) Read(dst []byte) (int, error) {
+	read, err := r.src.Read(dst)
+	if err != nil && !errors.Is(err, io.EOF) {
+		r.mu.Lock()
+
+		if r.err == nil {
+			r.err = err
+		}
+
+		r.mu.Unlock()
+	}
+
+	return read, err //nolint:wrapcheck // The input's error, EOF included, passes through as it is.
+}
+
+// failure returns the first failure reading the input.
+//
+// Returns:
+//   - error: the failure, or nil for a reader that is nil or read without one.
+func (r *inputReader) failure() error {
+	if r == nil {
+		return nil
+	}
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	return r.err
 }
 
 // Write keeps what fits and reports every byte written.

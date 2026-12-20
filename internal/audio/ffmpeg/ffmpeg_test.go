@@ -5,6 +5,7 @@ package ffmpeg
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -249,6 +250,39 @@ func TestFFmpegFailures(t *testing.T) {
 	frames, _ := drainPeak(dec)
 	assert.Zero(t, frames)
 	require.Error(t, dec.Stream.Err())
+	require.NoError(t, dec.Stream.Close())
+}
+
+// failingInput is an input that fails at once, as yt-dlp's output does when yt-dlp cannot fetch
+// the stream.
+type failingInput struct {
+	// err is the failure every read returns.
+	err error
+}
+
+// Read fails.
+func (f failingInput) Read([]byte) (int, error) { return 0, f.err }
+
+// Close does nothing.
+func (failingInput) Close() error { return nil }
+
+// TestFFmpegInputFailure covers a stream whose input fails before ffmpeg read any audio. The
+// decode ends with the input's failure, not with ffmpeg's complaint about the missing input.
+func TestFFmpegInputFailure(t *testing.T) {
+	t.Parallel()
+
+	ff := ffmpegOrSkip(t)
+	failed := errors.New("yt-dlp: Failed to resolve the media host")
+
+	dec, err := ff.Decode(t.Context(), decode.Input{
+		Body: failingInput{err: failed}, Path: "", Codec: audio.CodecUnknown, Rate: 0,
+	})
+	require.NoError(t, err)
+
+	frames, _ := drainPeak(dec)
+	assert.Zero(t, frames)
+	require.ErrorIs(t, dec.Stream.Err(), failed)
+	assert.NotContains(t, dec.Stream.Err().Error(), "exit status")
 	require.NoError(t, dec.Stream.Close())
 }
 
