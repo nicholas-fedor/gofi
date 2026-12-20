@@ -92,6 +92,8 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 //   - the favorites and the plays after a command or a play changed them.
 //   - the scans and the watch of the music folders.
 //   - a source a gofi source command put in search or took out, which the Sources view shows.
+//   - the registry's listing of the sources, after which each server whose status no call has
+//     told yet is checked.
 //
 // Parameters:
 //   - msg: the message.
@@ -121,7 +123,7 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 
 	case ask.ListedMsg:
-		return m.panel.TakeListing(&msg), true
+		return m.takeListing(&msg), true
 	case live.SearchMsg:
 		found := panelview.SourceSearchMsg{Err: nil, Key: msg.Key, On: msg.On}
 
@@ -135,6 +137,18 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 	default:
 		return nil, m.sources.LandLibrary(msg, m.panel.SourcesView(), m.log)
 	}
+}
+
+// takeListing lists the sources as the registry lists them now, and checks each server whose
+// status no call has told yet.
+//
+// Parameters:
+//   - msg: the registry's listing.
+//
+// Returns:
+//   - tea.Cmd: the listing of the active source and the checks, or nil.
+func (m *Model) takeListing(msg *ask.ListedMsg) tea.Cmd {
+	return tea.Batch(m.panel.TakeListing(msg), m.sources.Check(m.run))
 }
 
 // parts returns the TUI's parts in the order they are offered a message. Each reads
@@ -154,6 +168,7 @@ func (m *Model) parts() []part {
 		func(msg tea.Msg) (tea.Cmd, bool) { return m.panel.Navigate(msg, m.width, m.height) },
 		m.told,
 		m.panel.Cover().SettingsMsg, m.panel.Tabs().PartsMsg, m.reported, m.liveMsg,
+		func(msg tea.Msg) (tea.Cmd, bool) { return nil, m.sources.LandCheck(msg, m.log) },
 	}
 }
 

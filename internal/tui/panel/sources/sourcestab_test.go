@@ -235,7 +235,8 @@ func TestSourcesReadAgain(t *testing.T) {
 
 // TestSourcesTestBuiltServer covers t on a server built as at startup.
 //
-// The test sends the server itself one request. Its answer sets the status.
+// The TUI checks the server as it lists it, and the test checks it again. Each sends the server
+// itself one request, and its answer sets the status.
 func TestSourcesTestBuiltServer(t *testing.T) {
 	t.Parallel()
 
@@ -258,7 +259,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 
 			synctest.Test(t, func(t *testing.T) {
 				server := sourcemocks.NewMockServer(t)
-				server.EXPECT().Describe(mock.Anything).Return("navidrome", tt.err).Once()
+				server.EXPECT().Describe(mock.Anything).Return("navidrome", tt.err).Twice()
 				server.EXPECT().Source().Return(nil).Once()
 				server.EXPECT().Shelves().Return(source.Shelves{Genres: nil, Decades: nil}).Maybe()
 				server.EXPECT().Orders().Return(source.Orders{}).Maybe()

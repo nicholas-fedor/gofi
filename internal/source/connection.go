@@ -205,7 +205,7 @@ const (
 	// StatusConnected means the source answered its last call, or holds the local files.
 	StatusConnected Status = iota + 1
 	// StatusUnchecked means nothing has been asked of the server yet. Every server starts with
-	// it, because gofi contacts none at startup.
+	// it, until the TUI's check of the server or another call answers.
 	StatusUnchecked
 	// StatusSignIn means the server refused its credentials, or they are missing.
 	StatusSignIn

@@ -73,14 +73,14 @@ A server's card shows its name, its kind, and its status at the right, then its 
 
 | Status          | Means                                                                  |
 |-----------------|------------------------------------------------------------------------|
-| `● not checked` | gofi has not asked the server anything since it started                |
+| `● not checked` | gofi has not heard back from the server since it started               |
 | `◐ checking`    | A test is running                                                      |
 | `● connected`   | The server answered                                                    |
 | `▲ sign in`     | The server refused the stored credentials, or gofi could not read them |
 | `▲ not linked`  | The same for Plex                                                      |
 | `× offline`     | The server did not answer                                              |
 
-gofi does not contact a server when it starts. Every card reads `not checked` until you browse, search or test it. The status then follows each answer: a request that fails shows the server `offline` until it next answers, and a search that times out leaves the status as it was.
+When gofi starts, it checks each server in the background, as **Test** does, and checks a server again after you add or edit it. A card reads `not checked` until its server answers. The status then follows each answer: a request that fails shows the server `offline` until it next answers, and a search that times out leaves the status as it was.
 
 The Local card's status is `● ready`, or `● scanning 42%` during a scan, and its details show your folders, the number of albums, how gofi updates them, and whether they are in search. [Local folders](/sources/local/#updating-the-library) explains `watching for changes`, `checking every 15 min` and `folder missing · tracks kept`.
 

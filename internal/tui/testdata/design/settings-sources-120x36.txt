@@ -7,7 +7,7 @@
 │  ≡ Queue 18        5 ││▎ Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
 │  ☆ Favorites         ││  Desktop         │    Local       files       ● ready                              in search │
-│  ↺ Recently played   ││  Advanced        │    Jellyfin    Jellyfin    ● not checked                        in search │
+│  ↺ Recently played   ││  Advanced        │    Jellyfin    Jellyfin    ● connected                          in search │
 │                      ││                  │    Navidrome   Subsonic    ● connected                          in search │
 │  SOURCES           7 ││                  │    Plex        Plex        ▲ not linked                     not in search │
 │▎ ● Local       1,046 ││                  │ ───────────────────────────────────────────────────────────────────────── │

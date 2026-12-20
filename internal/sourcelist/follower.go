@@ -29,6 +29,8 @@ type Follower struct {
 	counts map[sourceCount]int
 	// builds counts the registry's puts of each source the follower took a listing of, by key.
 	builds map[string]uint64
+	// checked holds the build of each server handed out to be checked, by key.
+	checked map[string]uint64
 	// art fetches the covers of the sources the lists leave out, such as internet radio's, by key.
 	art map[string]source.ArtFetcher
 	// own is gofi's own playlists, which the Playlists view lists first, or nil without them. It
@@ -47,8 +49,8 @@ type Follower struct {
 //   - *Follower: the follower.
 func NewFollower(list []source.Connection) *Follower {
 	return &Follower{
-		counts: map[sourceCount]int{}, builds: map[string]uint64{}, art: map[string]source.ArtFetcher{}, own: nil,
-		list: slices.Clone(list),
+		counts: map[sourceCount]int{}, builds: map[string]uint64{}, checked: map[string]uint64{},
+		art: map[string]source.ArtFetcher{}, own: nil, list: slices.Clone(list),
 	}
 }
 

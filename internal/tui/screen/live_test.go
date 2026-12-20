@@ -4,6 +4,7 @@
 package screen_test
 
 import (
+	"context"
 	"testing"
 	"testing/synctest"
 
@@ -328,6 +329,38 @@ func TestNewFollowsRegistry(t *testing.T) {
 		require.NotEmpty(t, den.Queries, "the new active source lists")
 		assert.Empty(t, den.Queries[len(den.Queries)-1].Artist, "the removed source's artist filters nothing")
 		assert.Contains(t, r.Lines()[fullTop], "source Den ▾", "the server is the active source")
+	})
+}
+
+// TestListingChecksServers covers the check of a server the registry lists before any call told
+// its status: the TUI tests it once, and its card in the Sources view reads connected.
+func TestListingChecksServers(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := rig.New(t, &rig.Config{
+			Settings: nil, Options: withAdmin(accountstest.NewSourceAdmin()),
+			Sources: rig.Over(rig.ListingBrowser(source.LocalKey, 3, 3)),
+		})
+		r.Size(120, 36)
+
+		tests := 0
+		r.Put(&source.Connection{
+			Browser: rig.ListingBrowser("subsonic:9", 2, 2), Key: "subsonic:9", Name: "Den", Kind: "subsonic",
+			Label: "Subsonic", Status: source.StatusUnchecked, InSearch: true,
+			Test: func(context.Context) (source.Tested, error) {
+				tests++
+
+				return source.Tested{User: "", Playlists: 0, Counted: false}, nil
+			},
+		})
+
+		assert.Equal(t, 1, tests, "the server is checked as it is listed")
+
+		r.Press(panelview.TabSources.Key())
+		assert.Contains(t, r.Frame(), "● connected")
+		assert.NotContains(t, r.Frame(), "not checked")
+		assert.Equal(t, 1, tests, "a server is checked once")
 	})
 }
 
