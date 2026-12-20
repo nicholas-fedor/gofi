@@ -512,7 +512,8 @@ func TestServerServerTrack(t *testing.T) {
 }
 
 // TestServerSearch covers the hubs search:
-//   - The artists, albums and tracks found, each with the source key.
+//   - One hubs search of each music library, after the one call that lists the libraries.
+//   - The artists, albums and tracks found, each with the source key, in the libraries' order.
 //   - The tracks it returns without files getting them in one batch call, along with the
 //     streams that give their bit depth, sample rate and gain data.
 //   - The limit.
@@ -536,7 +537,7 @@ func TestServerSearch(t *testing.T) {
 		searches int
 	}{
 		{
-			name: "every kind", query: "3-0", limit: 5, searches: 1, batch: "/library/metadata/330,331",
+			name: "every kind", query: "3-0", limit: 5, searches: 2, batch: "/library/metadata/330,331",
 			want: catalog.Results{
 				Artists: []catalog.Artist{{Source: plexKey, Ref: "310", Name: "Artist 3-0", Albums: 0}},
 				Albums: []catalog.Album{{
@@ -561,7 +562,7 @@ func TestServerSearch(t *testing.T) {
 			},
 		},
 		{
-			name: "limit", query: "track", limit: 1, searches: 1, batch: "/library/metadata/330",
+			name: "limit", query: "track", limit: 1, searches: 2, batch: "/library/metadata/330",
 			want: catalog.Results{
 				Artists: []catalog.Artist{}, Albums: []catalog.Album{},
 				Tracks: []catalog.Track{{
@@ -573,7 +574,7 @@ func TestServerSearch(t *testing.T) {
 			},
 		},
 		{
-			name: "no tracks", query: "artist", limit: 5, searches: 1,
+			name: "no tracks", query: "artist", limit: 5, searches: 2,
 			want: catalog.Results{
 				Artists: []catalog.Artist{
 					{Source: plexKey, Ref: "310", Name: "Artist 3-0", Albums: 0},
@@ -584,7 +585,7 @@ func TestServerSearch(t *testing.T) {
 			},
 		},
 		{
-			name: "no match", query: "zebra", limit: 5, searches: 1,
+			name: "no match", query: "zebra", limit: 5, searches: 2,
 			want: catalog.Results{Artists: []catalog.Artist{}, Albums: []catalog.Album{}, Tracks: []catalog.Track{}},
 		},
 		{name: "blank query", query: "  ", limit: 5, want: catalog.Results{}},
@@ -602,20 +603,24 @@ func TestServerSearch(t *testing.T) {
 			assert.Equal(t, tt.want, results)
 			assert.Equal(t, tt.searches, count.calls("/hubs/search"))
 
+			for i, sent := range count.sent("/hubs/search") {
+				assert.Contains(t, sent, "sectionId="+[]string{"3", "4"}[i], "each search names its library")
+			}
+
 			lookups := 0
 			if tt.batch != "" {
 				lookups = 1
 				assert.Equal(t, 1, count.calls(tt.batch), "one call fetches every missing file")
 			}
 
-			// The trade for a transient token is the only other request.
-			assert.Equal(t, tt.searches+lookups+min(tt.searches, 1), count.total())
+			// The trade for a transient token and the list of libraries are the only other requests.
+			assert.Equal(t, tt.searches+lookups+2*min(tt.searches, 1), count.total())
 		})
 	}
 }
 
 // TestServerSearchKind covers a search of one kind, which asks the server only what that kind
-// needs. A search of artists or of albums sends the hubs search without the call that fetches
+// needs. A search of artists or of albums sends the hubs searches without the call that fetches
 // the tracks' files. A search of tracks or of every kind sends both. A search of playlists
 // sends nothing, since gofi shows no Plex playlists among the matches.
 func TestServerSearchKind(t *testing.T) {
@@ -638,10 +643,10 @@ func TestServerSearchKind(t *testing.T) {
 		// tracks is how many tracks the search should find.
 		tracks int
 	}{
-		{name: "every kind", kind: catalog.KindAll, searches: 1, lookups: 1, artists: 1, albums: 1, tracks: 2},
-		{name: "artists", kind: catalog.KindArtists, searches: 1, lookups: 0, artists: 1, albums: 1, tracks: 0},
-		{name: "albums", kind: catalog.KindAlbums, searches: 1, lookups: 0, artists: 1, albums: 1, tracks: 0},
-		{name: "tracks", kind: catalog.KindTracks, searches: 1, lookups: 1, artists: 1, albums: 1, tracks: 2},
+		{name: "every kind", kind: catalog.KindAll, searches: 2, lookups: 1, artists: 1, albums: 1, tracks: 2},
+		{name: "artists", kind: catalog.KindArtists, searches: 2, lookups: 0, artists: 1, albums: 1, tracks: 0},
+		{name: "albums", kind: catalog.KindAlbums, searches: 2, lookups: 0, artists: 1, albums: 1, tracks: 0},
+		{name: "tracks", kind: catalog.KindTracks, searches: 2, lookups: 1, artists: 1, albums: 1, tracks: 2},
 		{name: "playlists", kind: catalog.KindPlaylists, searches: 0, lookups: 0, artists: 0, albums: 0, tracks: 0},
 	}
 
@@ -660,7 +665,7 @@ func TestServerSearchKind(t *testing.T) {
 			assert.Equal(t, tt.lookups, count.calls("/library/metadata/330,331"))
 
 			// The trade for a transient token is the only other request.
-			assert.Equal(t, tt.searches+tt.lookups+min(tt.searches, 1), count.total())
+			assert.Equal(t, tt.searches+tt.lookups+2*min(tt.searches, 1), count.total())
 		})
 	}
 }

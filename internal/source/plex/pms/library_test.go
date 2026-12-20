@@ -164,7 +164,7 @@ func TestExpiredToken(t *testing.T) {
 			return err
 		}},
 		{name: "search", call: func(ctx context.Context) error {
-			_, err := server.Search(ctx, "album", 1)
+			_, err := server.Search(ctx, "3", "album", 1)
 
 			return err
 		}},
@@ -197,7 +197,7 @@ func TestLibraryWithTransientToken(t *testing.T) {
 	_, err = transient.Children(ctx, "320")
 	require.NoError(t, err)
 
-	_, err = transient.Search(ctx, "album", 1)
+	_, err = transient.Search(ctx, "3", "album", 1)
 	require.NoError(t, err)
 	assert.Equal(t, 1, fake.StoredUses())
 }

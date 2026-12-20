@@ -66,7 +66,7 @@ func TestServerReportsUnknown(t *testing.T) {
 
 // TestServerPlayCount covers a track's play count and last play from its own metadata. A track
 // never played has neither, as Plex leaves both out. A Ref saved as a file's part key is found by
-// a search for its title. A track the server does not have is unknown, by rating key or by part
+// a search for its title in each music library. A track the server does not have is unknown, by rating key or by part
 // key.
 func TestServerPlayCount(t *testing.T) {
 	t.Parallel()
@@ -91,12 +91,12 @@ func TestServerPlayCount(t *testing.T) {
 		{name: "never played", ref: "330", title: "Track 3-0-1", want: catalog.PlayCount{}},
 		{
 			name: "part key", ref: "/library/parts/333/1/file.flac", title: "Track 3-1-2",
-			want: catalog.PlayCount{Last: viewed, Count: 1}, searches: 1,
+			want: catalog.PlayCount{Last: viewed, Count: 1}, searches: 2,
 		},
 		{name: "unknown rating key", ref: "3999", title: "Gone", wantErr: source.ErrUnknownTrack},
 		{
 			name: "unknown part key", ref: "/library/parts/999/1/file.flac", title: "Track 3-0-1",
-			wantErr: source.ErrUnknownTrack, searches: 1,
+			wantErr: source.ErrUnknownTrack, searches: 2,
 		},
 	}
 

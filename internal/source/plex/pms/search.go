@@ -85,21 +85,29 @@ func (s *MediaServer) Metadata(ctx context.Context, ratingKeys []string) ([]Meta
 	}
 }
 
-// Search asks the server for the artists, albums and tracks that match query, across its
-// libraries.
+// Search asks the server for the artists, albums and tracks of one music library that match
+// query. The request includes the library's key, since a server may leave its music out of a
+// search across its libraries.
 //
 // Parameters:
 //   - ctx: bounds the call.
+//   - section: the music library's key.
 //   - query: what to look for. A blank query sends no request.
 //   - limit: the most results of each type, at least 1.
 //
 // Returns:
 //   - []Hub: the groups of artists, albums and tracks that have results, in the server's
 //     order. Tracks may come without their files, which [MediaServer.Metadata] fills in.
-//   - error: an error before any request for a limit below 1, or the call failure.
-func (s *MediaServer) Search(ctx context.Context, query string, limit int) ([]Hub, error) {
+//   - error: an error before any request for a limit below 1 or a library key that is not all
+//     digits, or the call failure.
+func (s *MediaServer) Search(ctx context.Context, section, query string, limit int) ([]Hub, error) {
 	if limit < 1 {
 		return nil, fmt.Errorf("%d results of each type: %w", limit, errBadPage)
+	}
+
+	err := checkKey(section)
+	if err != nil {
+		return nil, err
 	}
 
 	query = strings.TrimSpace(query)
@@ -109,11 +117,13 @@ func (s *MediaServer) Search(ctx context.Context, query string, limit int) ([]Hu
 
 	target := s.base.JoinPath("hubs", "search")
 
-	target.RawQuery = url.Values{"query": {query}, "limit": {strconv.Itoa(limit)}}.Encode()
+	target.RawQuery = url.Values{
+		"query": {query}, "limit": {strconv.Itoa(limit)}, "sectionId": {section},
+	}.Encode()
 
 	var result searchResult
 
-	err := GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
+	err = GetJSON(ctx, s.http, s.id, http.MethodGet, target, s.token, &result)
 
 	switch {
 	case errors.Is(err, ErrNotFound):

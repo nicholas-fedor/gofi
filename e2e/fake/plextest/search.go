@@ -44,9 +44,10 @@ type hub struct {
 const playlistKey = "900"
 
 // serveSearch answers a search: up to limit artists, albums and tracks whose titles contain the
-// query in any case, then a group of playlists that gofi does not show. Tracks come without
-// their files, so callers fetch those by rating key. With no music to search it answers 404, as
-// a server with no libraries does.
+// query in any case, then a group of playlists that gofi does not show. A sectionId scopes the
+// search to that music library, and a search without one looks through every library. Tracks
+// come without their files, so callers fetch those by rating key. With no music to search it
+// answers 404, as a server with no libraries does.
 //
 // Parameters:
 //   - resp: the response.
@@ -67,8 +68,13 @@ func (l *library) serveSearch(resp http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	artists, albums, tracks := l.matches("artist", query, limit), l.matches("album", query, limit),
-		l.matches("track", query, limit)
+	scope := l.all
+	if section := req.URL.Query().Get("sectionId"); section != "" {
+		scope = l.section(section)
+	}
+
+	artists, albums, tracks := matches(scope, "artist", query, limit), matches(scope, "album", query, limit),
+		matches(scope, "track", query, limit)
 	playlists := []item{{
 		RatingKey: playlistKey, Type: "playlist", Title: "Mix", ParentRatingKey: "", ParentTitle: "",
 		GrandparentTitle: "", GrandparentRatingKey: "", Media: nil,
@@ -106,20 +112,49 @@ func group(kind, title string, directory, metadata []item) hub {
 	}
 }
 
-// matches returns up to limit items of one type whose titles contain query, without their
-// files.
+// section returns the items of one music library, each artist before its albums and each album
+// before its tracks, as the library lists them all.
 //
 // Parameters:
+//   - key: the library's key.
+//
+// Returns:
+//   - []*entry: the items, none for a key no library has.
+func (l *library) section(key string) []*entry {
+	in := map[*entry]bool{}
+
+	for _, list := range [][]*entry{l.artists[key], l.albums[key], l.tracks[key]} {
+		for _, each := range list {
+			in[each] = true
+		}
+	}
+
+	scoped := make([]*entry, 0, len(in))
+
+	for _, each := range l.all {
+		if in[each] {
+			scoped = append(scoped, each)
+		}
+	}
+
+	return scoped
+}
+
+// matches returns up to limit items of one type among some items whose titles contain query,
+// without their files.
+//
+// Parameters:
+//   - scope: the items to look through.
 //   - kind: the type.
 //   - query: the text to find, in lower case.
 //   - limit: the most items to return.
 //
 // Returns:
 //   - []item: the matching items.
-func (l *library) matches(kind, query string, limit int) []item {
-	found := make([]item, 0, min(limit, len(l.all)))
+func matches(scope []*entry, kind, query string, limit int) []item {
+	found := make([]item, 0, min(limit, len(scope)))
 
-	for _, candidate := range l.all {
+	for _, candidate := range scope {
 		if len(found) == limit {
 			break
 		}

@@ -217,6 +217,6 @@ func TestSourceOpensPartKey(t *testing.T) {
 
 	play := &source.Play{At: reportedAt, Ref: ref, Title: "Track 3-0-1", Position: 0, Length: time.Minute}
 	require.NoError(t, server.ReportPlayed(ctx, play))
-	assert.Equal(t, 1, count.calls("/hubs/search"))
+	assert.Equal(t, 2, count.calls("/hubs/search"), "one search for each music library")
 	assert.Equal(t, []string{"identifier=com.plexapp.plugins.library&key=330"}, count.sent("/:/scrobble"))
 }

@@ -16,6 +16,7 @@ import (
 //   - Tracks without their files.
 //   - Every group cut to the limit and matched in any case.
 //   - A playlist group that gofi leaves out.
+//   - A sectionId scoping the search to one music library.
 func TestServeSearch(t *testing.T) {
 	t.Parallel()
 
@@ -38,6 +39,11 @@ func TestServeSearch(t *testing.T) {
 		{name: "any case", query: "ALBUM", artists: []string{}, albums: []string{"320", "321"}, tracks: []string{}},
 		{name: "limit", query: "track", artists: []string{}, albums: []string{}, tracks: []string{"330", "331"}},
 		{name: "no match", query: "nothing", artists: []string{}, albums: []string{}, tracks: []string{}},
+		{
+			name: "one library", query: "artist&sectionId=4", artists: []string{"410"}, albums: []string{},
+			tracks: []string{},
+		},
+		{name: "other library", query: "4-0&sectionId=3", artists: []string{}, albums: []string{}, tracks: []string{}},
 	}
 
 	for _, tt := range tests {

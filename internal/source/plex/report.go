@@ -174,23 +174,12 @@ func (s *server) trackKey(ctx context.Context, ref, title string) (string, error
 		return key, nil
 	}
 
-	hubs, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Hub, error) {
-		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-		defer cancel()
-
-		return server.Search(callCtx, title, plexLookup)
-	})
+	found, err := s.searchSections(ctx, title, plexLookup)
 	if err != nil {
 		return "", err
 	}
 
-	var tracks []pms.Metadata
-
-	for i := range hubs {
-		if hubs[i].Type == pms.ItemTrack {
-			tracks = append(tracks, hubs[i].Metadata...)
-		}
-	}
+	tracks := found[pms.ItemTrack]
 
 	err = s.fillFiles(ctx, tracks)
 	if err != nil {

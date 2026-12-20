@@ -99,7 +99,7 @@ func FuzzDecodeListing(f *testing.F) {
 			checkItems(t, server, items)
 		}
 
-		hubs, err := media.Search(t.Context(), "fuzz", fuzzHubLimit)
+		hubs, err := media.Search(t.Context(), "1", "fuzz", fuzzHubLimit)
 		if err != nil {
 			return
 		}

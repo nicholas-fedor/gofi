@@ -94,12 +94,14 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]catalog.Track
 	return listed, nil
 }
 
-// Search finds the artists, albums and tracks that match query across every library, through
-// one hubs search. The tracks it returns without their files are looked up together in one
-// more call, and tracks still without a file are left out.
+// Search finds the artists, albums and tracks that match query in every music library, through a
+// hubs search of each library, one after another. A server may leave its music out of a search
+// across its libraries. The matches of each kind keep the libraries' order, up to limit. The tracks found
+// without their files are looked up together in one more call, and tracks still without a file
+// are left out.
 //
-// The hubs search finds every kind in the one call and takes no kind to narrow it. A search of
-// artists or of albums sends the hubs search alone and finds no tracks, and its caller keeps the
+// A hubs search finds every kind in the one call and takes no kind to narrow it. A search of
+// artists or of albums sends the hubs searches alone and finds no tracks, and its caller keeps the
 // one kind. A search of playlists sends no request, since gofi shows no Plex playlists among the
 // matches.
 //
@@ -117,20 +119,9 @@ func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, li
 		return catalog.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
 
-	hubs, err := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Hub, error) {
-		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
-		defer cancel()
-
-		return server.Search(callCtx, query, limit)
-	})
+	found, err := s.searchSections(ctx, query, limit)
 	if err != nil {
 		return catalog.Results{}, err
-	}
-
-	found := map[string][]pms.Metadata{}
-
-	for i := range hubs {
-		found[hubs[i].Type] = append(found[hubs[i].Type], hubs[i].Metadata...)
 	}
 
 	results := catalog.Results{
@@ -154,6 +145,43 @@ func (s *server) Search(ctx context.Context, query string, kind catalog.Kind, li
 	results.Tracks = catalog.Playable(tracks, s.track)
 
 	return results, nil
+}
+
+// searchSections sends a hubs search to each music library and gathers the matches by type.
+//
+// Parameters:
+//   - ctx: bounds the calls, each within the API timeout.
+//   - query: the words to match.
+//   - limit: the most matches of each type each library returns.
+//
+// Returns:
+//   - map[string][]pms.Metadata: the matches by type, in the libraries' order.
+//   - error: the first call failure.
+func (s *server) searchSections(ctx context.Context, query string, limit int) (map[string][]pms.Metadata, error) {
+	sections, err := s.musicSections(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	found := map[string][]pms.Metadata{}
+
+	for i := range sections {
+		hubs, searchErr := withRefresh(ctx, s, func(server *pms.MediaServer) ([]pms.Hub, error) {
+			callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
+			defer cancel()
+
+			return server.Search(callCtx, sections[i].Key, query, limit)
+		})
+		if searchErr != nil {
+			return nil, searchErr
+		}
+
+		for j := range hubs {
+			found[hubs[j].Type] = append(found[hubs[j].Type], hubs[j].Metadata...)
+		}
+	}
+
+	return found, nil
 }
 
 // artistAlbums returns one page of an artist's albums from the whole list one call returns.

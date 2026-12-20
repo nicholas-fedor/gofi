@@ -32,18 +32,20 @@ func summary(hubs []Hub) []string {
 	return lines
 }
 
-// TestSearch covers searching both music libraries. The artist, album and track groups with
-// results come in that order. They are matched in any case and cut to the limit. Empty groups
-// and other types are left out.
+// TestSearch covers searching one music library. The artist, album and track groups with results
+// come in that order. They are matched in any case and cut to the limit, and the other library's
+// items are left out. Empty groups and other types are left out.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
 	server := newFakeServer(t, plextest.New(t, 0, [2]int{2, 1}))
 
-	// tests lists each query and limit and the groups the search should find.
+	// tests lists each library, query and limit and the groups the search should find.
 	tests := []struct {
 		// name names the case.
 		name string
+		// section is the music library's key.
+		section string
 		// query is the search text.
 		query string
 		// want summarizes each group found, as its type then its rating keys.
@@ -51,19 +53,21 @@ func TestSearch(t *testing.T) {
 		// limit is the most results in each group.
 		limit int
 	}{
-		{name: "album and its tracks", query: "3-1", want: []string{"album 321", "track 332 333"}, limit: 10},
-		{name: "any case", query: "ARTIST", want: []string{"artist 310 410"}, limit: 10},
-		{name: "every type", query: "4-0", want: []string{"artist 410", "album 420", "track 430 431"}, limit: 10},
-		{name: "trimmed", query: "  4-0-2 ", want: []string{"track 431"}, limit: 10},
-		{name: "limit", query: "track", want: []string{"track 330"}, limit: 1},
-		{name: "no match", query: "nothing", want: []string{}, limit: 10},
+		{name: "album and its tracks", section: "3", query: "3-1", want: []string{"album 321", "track 332 333"}, limit: 10},
+		{name: "any case", section: "3", query: "ARTIST", want: []string{"artist 310"}, limit: 10},
+		{name: "other library", section: "4", query: "ARTIST", want: []string{"artist 410"}, limit: 10},
+		{name: "every type", section: "4", query: "4-0", want: []string{"artist 410", "album 420", "track 430 431"}, limit: 10},
+		{name: "not in the library", section: "3", query: "4-0", want: []string{}, limit: 10},
+		{name: "trimmed", section: "4", query: "  4-0-2 ", want: []string{"track 431"}, limit: 10},
+		{name: "limit", section: "3", query: "track", want: []string{"track 330"}, limit: 1},
+		{name: "no match", section: "3", query: "nothing", want: []string{}, limit: 10},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			hubs, err := server.Search(t.Context(), tt.query, tt.limit)
+			hubs, err := server.Search(t.Context(), tt.section, tt.query, tt.limit)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, summary(hubs))
 		})
@@ -78,7 +82,7 @@ func TestSearchTracks(t *testing.T) {
 	server := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0}))
 	ctx := t.Context()
 
-	hubs, err := server.Search(ctx, "track 3-0-2", 5)
+	hubs, err := server.Search(ctx, "3", "track 3-0-2", 5)
 	require.NoError(t, err)
 	require.Equal(t, []string{"track 331"}, summary(hubs))
 
@@ -99,18 +103,21 @@ func TestSearchTracks(t *testing.T) {
 }
 
 // TestSearchAsksNothing covers searches that send no request. A blank query has nothing to
-// find, and a limit of none is refused.
+// find, and a limit of none and a library key that is not all digits are refused.
 func TestSearchAsksNothing(t *testing.T) {
 	t.Parallel()
 
 	server := refusingServer(t)
 
-	hubs, err := server.Search(t.Context(), " \t", 10)
+	hubs, err := server.Search(t.Context(), "3", " \t", 10)
 	require.NoError(t, err)
 	assert.Empty(t, hubs)
 
-	_, err = server.Search(t.Context(), "angel", 0)
+	_, err = server.Search(t.Context(), "3", "angel", 0)
 	require.ErrorIs(t, err, errBadPage)
+
+	_, err = server.Search(t.Context(), "3&x=1", "angel", 10)
+	require.Error(t, err)
 }
 
 // TestSearchNothingToSearch covers a server with no music answering a search with 404, which
@@ -118,7 +125,7 @@ func TestSearchAsksNothing(t *testing.T) {
 func TestSearchNothingToSearch(t *testing.T) {
 	t.Parallel()
 
-	hubs, err := newFakeServer(t, plextest.New(t, 0, [2]int{0, 0})).Search(t.Context(), "angel", 10)
+	hubs, err := newFakeServer(t, plextest.New(t, 0, [2]int{0, 0})).Search(t.Context(), "3", "angel", 10)
 	require.NoError(t, err)
 	assert.Empty(t, hubs)
 }
@@ -127,7 +134,7 @@ func TestSearchNothingToSearch(t *testing.T) {
 func TestSearchFailure(t *testing.T) {
 	t.Parallel()
 
-	_, err := cannedServer(t, http.StatusInternalServerError, "").Search(t.Context(), "angel", 10)
+	_, err := cannedServer(t, http.StatusInternalServerError, "").Search(t.Context(), "3", "angel", 10)
 	require.ErrorIs(t, err, ErrBadResponse)
 }
 
