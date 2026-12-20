@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  Scrobbling      │ Tray icon                                                       On   Off  │
 │  ☆ Favorites         ││▎ Desktop         │ An icon in the system tray with the player’s controls.                    │
 │  ↺ Recently played   ││  Advanced        │                                                                           │
-│                      ││                  │ Start at login                                                  On   Off  │
+│                      ││  Log             │ Start at login                                                  On   Off  │
 │  SOURCES           7 ││                  │ gofi starts in the background when you log in.                            │
 │▎ ● Local       1,046 ││                  │                                                                           │
 │  ● Jellyfin          ││                  │ Close with q                                    Keep playing   Quit gofi  │

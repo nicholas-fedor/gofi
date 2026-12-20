@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  Scrobbling      │ Tray icon                                                       On   Off  │
 │  ☆ Favorites         ││▎ Desktop         │ An icon in the system tray with the player’s controls.                    │
 │  ↺ Recently played   ││  Advanced        │                                            ╭────────────────────────────╮ │
-│                      ││                  │ Start at login                             │ ✓ System default · Konsole │ │
+│                      ││  Log             │ Start at login                             │ ✓ System default · Konsole │ │
 │  SOURCES           7 ││                  │ gofi starts in the background when you log │   Alacritty                │ │
 │▎ ● Local       1,046 ││                  │                                            │   Ghostty                  │ │
 │  ● Jellyfin          ││                  │ Close with q                               │   kitty                    │ │

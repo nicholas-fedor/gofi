@@ -28,10 +28,11 @@ const (
 // Parameters:
 //   - path: the log file.
 //   - level: the lowest level written, such as "info" or "debug".
+//   - recent: keeps the recent entries beside the file, or is nil.
 //
 // Returns:
 //   - The logger and the closer, or an error.
-func open(path, level string) (zerolog.Logger, io.Closer, error) {
+func open(path, level string, recent *Recent) (zerolog.Logger, io.Closer, error) {
 	parsed, err := zerolog.ParseLevel(level)
 	if err != nil {
 		return zerolog.Nop(), nil, fmt.Errorf("open log: %w", err)
@@ -42,7 +43,13 @@ func open(path, level string) (zerolog.Logger, io.Closer, error) {
 		return zerolog.Nop(), nil, err
 	}
 
-	logger := zerolog.New(file).Level(parsed).With().Timestamp().Logger()
+	var out io.Writer = file
+
+	if recent != nil {
+		out = zerolog.MultiLevelWriter(file, recent)
+	}
+
+	logger := zerolog.New(out).Level(parsed).With().Timestamp().Logger()
 
 	return logger, file, nil
 }
@@ -74,19 +81,21 @@ func rotate(path string) error {
 // runs. The move replaces the path.1 before it.
 //
 // Start also sends what the standard library's log package prints to the log, a line at a time.
-// This way libraries that print with the standard logger never draw over the TUI.
+// This way libraries that print with the standard logger never draw over the TUI. A [Recent]
+// keeps the last entries from info up as well, for the TUI to show.
 //
 // Parameters:
 //   - ctx: ends the capture when it is canceled, as stop does.
 //   - path: the log file, such as [dirs.Dirs.Log] names it.
 //   - level: the lowest level written, such as "info" or "debug".
+//   - recent: keeps the recent entries, or is nil.
 //
 // Returns:
 //   - zerolog.Logger: the logger.
 //   - func() error: puts the standard logger back and closes the file.
 //   - error: the failure to open the log.
-func Start(ctx context.Context, path, level string) (zerolog.Logger, func() error, error) {
-	logger, file, err := open(path, level)
+func Start(ctx context.Context, path, level string, recent *Recent) (zerolog.Logger, func() error, error) {
+	logger, file, err := open(path, level, recent)
 	if err != nil {
 		return zerolog.Nop(), nil, err
 	}

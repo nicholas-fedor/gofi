@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -94,6 +95,10 @@ type Config struct {
 	//
 	// Options can still change it.
 	Secrets *accountstest.SecretsKeeper
+	// Recent reads the log entries the Settings view's Log section shows, or is nil for none.
+	//
+	// Options can still change it.
+	Recent logging.Reader
 	// Dirs are gofi's directories as the Settings view names them, or nil for the session's.
 	//
 	// Options can still change them.
@@ -149,7 +154,7 @@ func (r *Rig) options(cfg *Config) *assembly.Options {
 		Radio: assembly.RadioOptions{Stations: kept, Listing: kept, Directory: nil, Picks: nil},
 		Hooks: assembly.SettingsHooks{
 			Scanner: nil, Scrobble: nil, Terminals: nil, Desktop: nil, Dirs: sess.Dirs,
-			Platform: platform.Features{Integrations: false, Attach: false},
+			Platform: platform.Features{Integrations: false, Attach: false}, Log: nil,
 		},
 		Accounts: nil, Backend: sess,
 		Library: scan.NewIndexer(&scan.IndexerOptions{
@@ -194,8 +199,8 @@ func (r *Rig) options(cfg *Config) *assembly.Options {
 	return opts
 }
 
-// settingsHooks hands the TUI the config's directories, log, platform, terminals, desktop check
-// and scrobbling links, each in place of the rig's own where the config has one.
+// settingsHooks hands the TUI the config's directories, log, platform, terminals, desktop check,
+// scrobbling links and log entries, each in place of the rig's own where the config has one.
 //
 // Parameters:
 //   - cfg: what to build the TUI over.
@@ -217,6 +222,10 @@ func (*Rig) settingsHooks(cfg *Config, opts *assembly.Options) {
 
 	if cfg.Scrobble != nil {
 		opts.Hooks.Scrobble = cfg.Scrobble
+	}
+
+	if cfg.Recent != nil {
+		opts.Hooks.Log = cfg.Recent
 	}
 }
 

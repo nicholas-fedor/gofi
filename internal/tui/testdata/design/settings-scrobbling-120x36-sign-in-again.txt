@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
 │  ☆ Favorites         ││  Desktop         │                                                                           │
 │  ↺ Recently played   ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
-│                      ││                  │                                                                           │
+│                      ││  Log             │                                                                           │
 │  SOURCES           7 ││                  │ Last.fm                                               not linked   Link…  │
 │▎ ● Local       1,046 ││                  │ Takes your own Last.fm API account.                                       │
 │  ● Jellyfin          ││                  │                                                                           │

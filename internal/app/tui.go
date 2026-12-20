@@ -48,6 +48,7 @@ func tuiOptions(started *player, stop func()) *assembly.Options {
 			Scanner: keep.library, Scrobble: keep.scrobble, Desktop: notify.Probe, Dirs: sess.Dirs,
 			Terminals: terminal.NewFinder(terminal.SystemDirs()),
 			Platform:  platform.Features{Integrations: bus.Supported, Attach: attach.CanAttach()},
+			Log:       started.recent,
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
 		SignIn:  keep.accounts,

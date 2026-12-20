@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
 │  ☆ Favorites         ││  Desktop         │  ● gofi Dark            dark                                              │
 │  ↺ Recently played   ││  Advanced        │    go╭─ gofi Dark ───────────╮                                            │
-│                      ││                  │    Te│ Use theme       enter │                                            │
+│                      ││  Log             │    Te│ Use theme       enter │                                            │
 │  SOURCES           7 ││                  │    Ca│ New from this…      n │                                            │
 │▎ ● Local       1,046 ││                  │    Ca│ Edit…               e │                                            │
 │  ● Jellyfin          ││                  │    Ca│ Export…               │                                            │

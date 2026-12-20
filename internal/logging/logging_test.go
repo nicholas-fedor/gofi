@@ -23,7 +23,7 @@ func TestOpenWritesAtLevel(t *testing.T) {
 
 	path := filepath.Join(t.TempDir(), "gofi.log")
 
-	logger, closer, err := open(path, "info")
+	logger, closer, err := open(path, "info", nil)
 	require.NoError(t, err)
 
 	logger.Debug().Msg("hidden")
@@ -48,7 +48,7 @@ func TestOpenRotatesLargeLogs(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "gofi.log")
 	require.NoError(t, os.WriteFile(path, bytes.Repeat([]byte("x"), maxSize+1), 0o600))
 
-	_, closer, err := open(path, "info")
+	_, closer, err := open(path, "info", nil)
 	require.NoError(t, err)
 	require.NoError(t, closer.Close())
 
@@ -65,21 +65,24 @@ func TestOpenRotatesLargeLogs(t *testing.T) {
 func TestOpenErrors(t *testing.T) {
 	t.Parallel()
 
-	_, _, err := open(filepath.Join(t.TempDir(), "gofi.log"), "loud")
+	_, _, err := open(filepath.Join(t.TempDir(), "gofi.log"), "loud", nil)
 	require.Error(t, err)
 
-	_, _, err = open(filepath.Join(t.TempDir(), "missing", "gofi.log"), "info")
+	_, _, err = open(filepath.Join(t.TempDir(), "missing", "gofi.log"), "info", nil)
 	require.Error(t, err)
 }
 
 // TestStart covers the log of a run. What gofi and the standard logger write goes to the file.
-// Stop puts the standard logger back. A level that does not parse opens nothing. It changes the
+// Stop puts the standard logger back. The recent entries keep what the file gets. A level that
+// does not parse opens nothing. It changes the
 // global standard logger, so it does not run in parallel.
 func TestStart(t *testing.T) {
 	out, flags := log.Writer(), log.Flags()
 	path := filepath.Join(t.TempDir(), "gofi.log")
 
-	logger, stop, err := Start(t.Context(), path, "info")
+	recent := NewRecent()
+
+	logger, stop, err := Start(t.Context(), path, "info", recent)
 	require.NoError(t, err)
 
 	logger.Info().Msg("starting")
@@ -98,7 +101,11 @@ func TestStart(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(data), "starting")
 
-	_, none, err := Start(t.Context(), path, "loud")
+	entries, _ := recent.Entries()
+	require.NotEmpty(t, entries, "the recent entries keep what the file gets")
+	assert.Equal(t, "starting", entries[0].Message)
+
+	_, none, err := Start(t.Context(), path, "loud", nil)
 	require.Error(t, err)
 	assert.Nil(t, none)
 }

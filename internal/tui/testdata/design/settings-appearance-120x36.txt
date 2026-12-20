@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
 │  ☆ Favorites         ││  Desktop         │  ● gofi Dark            dark                                              │
 │  ↺ Recently played   ││  Advanced        │    gofi Light           light                                             │
-│                      ││                  │    Terminal (ANSI)      auto                                              │
+│                      ││  Log             │    Terminal (ANSI)      auto                                              │
 │  SOURCES           7 ││                  │    Catppuccin Mocha     dark                                              │
 │▎ ● Local       1,046 ││                  │    Catppuccin Macchiato dark                                              │
 │  ● Jellyfin          ││                  │    Catppuccin Frappé    dark                                              │

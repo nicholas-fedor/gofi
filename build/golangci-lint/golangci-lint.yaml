@@ -925,6 +925,7 @@ linters:
             - github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/settings/desktop$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/settings/library$
+            - github.com/nicholas-fedor/gofi/internal/tui/panel/settings/logs$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/settings/playback$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling$
             - github.com/nicholas-fedor/gofi/internal/tui/panel/settings/sources$

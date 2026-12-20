@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
 │  ☆ Favorites         ││  Desktop         │    Local       files       ● ready                              in search │
 │  ↺ Recently played   ││  Advanced        │    Jellyfin    Jellyfin    ● connected                          in search │
-│                      ││                  │    Navidrome   Subsonic    ● connected                          in search │
+│                      ││  Log             │    Navidrome   Subsonic    ● connected                          in search │
 │  SOURCES           7 ││                  │    Plex        Plex        ▲ not linked                     not in search │
 │▎ ● Local       1,046 ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │  ● Jellyfin          ││                  │ Add, edit, test, sign in and remove sources on the Sources view.          │

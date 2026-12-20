@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/logs"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -55,6 +56,13 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 	paneEnd := inside.Col + inside.Width - paneGap
 	right := layout.Rect{Col: paneCol, Row: inside.Row, Width: paneEnd - paneCol, Height: inside.Height}
 
+	if state.section == sectionLog {
+		right.Height = max(inside.Height-1, 0)
+		state.logs.Draw(cv, &right, !state.listFocus, pal)
+
+		return
+	}
+
 	if state.section == sectionAppearance {
 		focus := appearance.FocusSection
 		if state.listFocus {
@@ -82,7 +90,9 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, _ *view.Frame, pal *s
 // Returns:
 //   - []string: the section names.
 func sectionNames() []string {
-	return []string{"Playback", "Library", caption.AppearanceCopy, "Sources", "Scrobbling", "Desktop", "Advanced"}
+	return []string{
+		"Playback", "Library", caption.AppearanceCopy, "Sources", "Scrobbling", "Desktop", "Advanced", logs.TitleCopy,
+	}
 }
 
 // drawSections draws the section list below a blank row, with the section under its cursor

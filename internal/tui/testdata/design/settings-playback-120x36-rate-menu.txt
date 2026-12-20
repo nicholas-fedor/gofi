@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  Scrobbling      │ Output                                                 44.│   44.1 kHz  │ │
 │  ☆ Favorites         ││  Desktop         │ In use now.                                               │   48 kHz    │ │
 │  ↺ Recently played   ││  Advanced        │                                                           │   88.2 kHz  │ │
-│                      ││                  │ ──────────────────────────────────────────────────────────│   96 kHz    │ │
+│                      ││  Log             │ ──────────────────────────────────────────────────────────│   96 kHz    │ │
 │  SOURCES           7 ││                  │                                                           │   176.4 kHz │ │
 │▎ ● Local       1,046 ││                  │ ReplayGain                                    Off   Track │   192 kHz   │ │
 │  ● Jellyfin          ││                  │ Auto uses album gain next to a track from the same album. ╰─────────────╯ │

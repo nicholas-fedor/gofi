@@ -72,7 +72,7 @@ func (s *State) lines() []pane.Line {
 		lines = s.desktop.Lines(sectionNames()[sectionDesktop])
 	case sectionAdvanced:
 		lines = s.advanced.Lines(sectionNames()[sectionAdvanced])
-	case sectionAppearance, sectionCount:
+	case sectionAppearance, sectionLog, sectionCount:
 		return nil
 	default:
 		return nil

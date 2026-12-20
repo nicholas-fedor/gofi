@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  Scrobbling      │ Cover art                                  Auto   Kitty   Sixel   Blocks  │
 │  ☆ Favorites         ││  Desktop         │ Auto uses kitty graphics or sixel where the terminal has them.            │
 │  ↺ Recently played   ││▎ Advanced        │                                                                           │
-│                      ││                  │ Motion                                                          On   Off  │
+│                      ││  Log             │ Motion                                                          On   Off  │
 │  SOURCES           7 ││                  │ Off shows every change at once, without animation.                        │
 │▎ ● Local       1,046 ││                  │                                                                           │
 │  ● Jellyfin          ││                  │ Secrets                                                        OS keyring │

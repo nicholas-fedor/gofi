@@ -35,7 +35,7 @@ A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. 
 
 ## The Log
 
-The TUI never writes to the terminal while it runs, so problems go to its log, `~/.local/state/gofi/gofi.log` on Linux. [Files and paths](/files/#logs) lists the other systems. Toasts point there with **Details in gofi.log**.
+The TUI never writes to the terminal while it runs, so problems go to its log, `~/.local/state/gofi/gofi.log` on Linux. [Files and paths](/files/#logs) lists the other systems. Toasts point there with **Details in gofi.log**. [Settings › Log](/tui/settings/#log) shows this run's entries inside gofi.
 
 To see more, start gofi with debug logging, then follow the log from another terminal:
 

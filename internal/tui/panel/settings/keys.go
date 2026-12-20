@@ -36,6 +36,12 @@ func (s *State) Key(key, text string) (tea.Cmd, bool) {
 		}
 
 		return s.leave(key)
+	case s.section == sectionLog:
+		if s.logs.Key(key) {
+			return nil, true
+		}
+
+		return s.leave(key)
 	default:
 		return s.paneKey(key, s.lines())
 	}

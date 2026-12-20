@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/attach"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
@@ -47,6 +48,8 @@ type player struct {
 	art *covers.Cache
 	// log is the logger for background failures.
 	log *zerolog.Logger
+	// recent keeps this run's last log entries, which the TUI's Settings view shows.
+	recent *logging.Recent
 	// ctrl is the running playback controller.
 	ctrl *playback.Controller
 	// events tell the frontend of the changes made outside it.
@@ -101,11 +104,15 @@ type mode struct {
 //   - sess: the open session with the settings and the store.
 //   - art: the art cache, which the TUI draws covers from and the media controls show.
 //   - log: the logger for background failures.
+//   - recent: keeps this run's last log entries.
 //   - run: how the player runs.
 //
 // Returns:
 //   - error: the failure that stopped the player, or nil when the frontend returned cleanly.
-func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, log *zerolog.Logger, run *mode) error {
+func runPlayer(
+	ctx context.Context, sess *session.Session, art *covers.Cache, log *zerolog.Logger, recent *logging.Recent,
+	run *mode,
+) error {
 	devices, err := openDevices(ctx, sess)
 	if err != nil {
 		return err
@@ -143,7 +150,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 
 	started := &player{
 		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.ffmpeg, run.events, log),
-		devices: &devices, art: art, log: log, ctrl: ctrl, events: run.events,
+		devices: &devices, art: art, log: log, recent: recent, ctrl: ctrl, events: run.events,
 	}
 
 	var takeover ipc.Takeover

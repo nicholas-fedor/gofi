@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/tui/components/pane"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/logs"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
@@ -63,6 +64,11 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 		s.listFocus = false
 
 		return s.appearance.Click(tag)
+	case logs.RowZone, logs.FilterZone:
+		s.listFocus = false
+		s.logs.Read()
+
+		return nil, s.logs.Click(tag)
 	default:
 		return s.appearance.Click(tag)
 	}
@@ -145,6 +151,11 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	case appearance.ThemeRowZone:
 		s.listFocus = false
 		s.appearance.Scroll(key)
+
+		return nil, true
+	case logs.RowZone:
+		s.listFocus = false
+		s.logs.Scroll(key)
 
 		return nil, true
 	default:

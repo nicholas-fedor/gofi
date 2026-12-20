@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
 │  ☆ Favorites         ││  Desktop         │    ~/Music                         watching for changes                   │
 │  ↺ Recently played   ││  Advanced        │    /mnt/nas/music                  checking every 15 min                  │
-│                      ││                  │ ───────────────────────────────────────────────────────────────────────── │
+│                      ││  Log             │ ───────────────────────────────────────────────────────────────────────── │
 │  SOURCES           7 ││                  │                                                                           │
 │▎ ● Local       1,046 ││                  │ Watch for changes                                               On   Off  │
 │  ● Jellyfin          ││                  │ New and changed files show up without a rescan.                           │

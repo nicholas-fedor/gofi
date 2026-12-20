@@ -130,6 +130,7 @@ func settingsBoards(board string) (boardBuild, bool) {
 	sections := map[string]settingsSection{
 		"playback": {row: 0, stop: 1}, "library": {row: 1, stop: 2}, "sources": {row: 3, stop: 4},
 		"scrobbling": {row: 4, stop: 2}, "desktop": {row: desktopRow, stop: 0}, "advanced": {row: 6, stop: 0},
+		"log": {row: 7, stop: 0},
 	}
 
 	name, settingsBoard := strings.CutPrefix(strings.SplitN(board, "-120x36", 2)[0], "settings-")
@@ -194,6 +195,7 @@ func openSettings(t *testing.T, board string, width, height int, links []scrobbl
 	cfg := designConfig(t, srcs)
 	cfg.Dirs, cfg.Log, cfg.Platform = &dirs, &log, boardPlatform(board)
 	cfg.Terminals, cfg.Desktop = &designsettings.BoardTerminals{}, designsettings.BoardProbe
+	cfg.Recent = designsettings.BoardLog{}
 	keeper := &designsettings.ThemeFiles{}
 	keeper.SavePath = filepath.Join(dirs.Themes(), boardSavedFile)
 

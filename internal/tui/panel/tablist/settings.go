@@ -63,7 +63,7 @@ func newSettings(
 		Probe: opts.Hooks.Desktop, Terminals: opts.Hooks.Terminals, Platform: opts.Hooks.Platform,
 		Exporter: opts.Exporter, KeepPick: nil,
 		ServiceName: scrobble.LabelOf, Apply: themes.Apply,
-		Dirs: opts.Hooks.Dirs, LogLevel: deps.Log.GetLevel().String(), Output: now.Output,
+		Dirs: opts.Hooks.Dirs, LogLevel: deps.Log.GetLevel().String(), Log: opts.Hooks.Log, Output: now.Output,
 		Kept: themes.Kept(), Themes: themes.List(), Detected: themes.Detected(),
 	}
 

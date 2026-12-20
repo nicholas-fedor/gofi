@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -26,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/appearance"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/desktop"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/library"
+	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/logs"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/playback"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/sources"
@@ -80,6 +82,8 @@ type Deps struct {
 	Kept theme.Pick
 	// LogLevel is the level gofi logs at, such as info.
 	LogLevel string
+	// Log reads this run's log entries, or is nil when gofi keeps none.
+	Log logging.Reader
 	// Output is what the audio output plays through.
 	Output output.Device
 	// Themes are the themes to choose from, in display order.
@@ -100,6 +104,8 @@ type Hooks struct {
 	Scrobble ScrobbleLinker
 	// Terminals finds the terminals the Terminal picker offers, or is nil to offer none.
 	Terminals desktop.TerminalFinder
+	// Log reads this run's log entries, or is nil when gofi keeps none.
+	Log logging.Reader
 	// Desktop checks the desktop's notification service, as gofi doctor does.
 	Desktop doctor.DesktopProbe
 	// Dirs are gofi's directories, whose themes directory holds the themes the user imported.
@@ -151,6 +157,8 @@ type State struct {
 	sources *sources.State
 	// advanced is the Advanced section.
 	advanced *advanced.State
+	// logs is the Log section.
+	logs *logs.State
 	// desktop is the Desktop section.
 	desktop *desktop.State
 	// scrobbling is the Scrobbling section.
@@ -168,27 +176,6 @@ type State struct {
 	// listFocus reports whether the section list has focus. Otherwise the section's controls do.
 	listFocus bool
 }
-
-// Sections of the Settings view, in the order the list shows them, from 0.
-const (
-	// sectionPlayback is the sample rate, the output and ReplayGain.
-	sectionPlayback section = iota
-	// sectionLibrary is the music folders and their upkeep.
-	sectionLibrary
-	// sectionAppearance is the theme and the appearance.
-	sectionAppearance
-	// sectionSources is which sources a search asks.
-	sectionSources
-	// sectionScrobbling is ListenBrainz, Last.fm and the music servers.
-	sectionScrobbling
-	// sectionDesktop is the desktop notifications.
-	sectionDesktop
-	// sectionAdvanced is the mouse, cover art, the secrets store, the first run and gofi's
-	// directories.
-	sectionAdvanced
-	// sectionCount is how many sections there are.
-	sectionCount
-)
 
 // The settings store must list the settings the sections show, and the Settings view takes keys,
 // messages and the pointer through the view contract.
@@ -219,8 +206,9 @@ func New(rt *view.Runtime, deps *Deps) *State {
 	state := &State{
 		rt: rt, store: deps.Store, lister: deps.Lister, values: settings.DefaultValues(),
 		writes:   settings.NewWriteQueue(),
-		playback: nil, appearance: nil, library: nil, sources: nil, advanced: nil, desktop: nil, scrobbling: nil,
-		edit: nil, menu: nil, stops: [sectionCount]int{}, button: 0, section: sectionAppearance, listFocus: false,
+		playback: nil, appearance: nil, library: nil, sources: nil, advanced: nil, logs: nil, desktop: nil,
+		scrobbling: nil,
+		edit:       nil, menu: nil, stops: [sectionCount]int{}, button: 0, section: sectionAppearance, listFocus: false,
 	}
 
 	state.playback = playback.New(state, deps.Output)
@@ -231,6 +219,7 @@ func New(rt *view.Runtime, deps *Deps) *State {
 	state.library = library.New(state, deps.Sources)
 	state.sources = sources.New(deps.Sources)
 	state.advanced = advanced.New(state, deps.Dirs, deps.LogLevel)
+	state.logs = logs.New(deps.Log)
 	state.scrobbling = scrobbling.New(rt, state, &scrobbling.Deps{
 		Links: deps.Links, Scrobble: deps.Scrobble, ServiceName: deps.ServiceName,
 	})
@@ -304,93 +293,4 @@ func (s *State) Marked(keys []favorites.Key) []favorites.Key {
 //   - bool: whether it does.
 func (s *State) Menu() bool {
 	return s.menu != nil
-}
-
-// OpenSection shows a section with the focus on its controls, as the Local card's Edit button
-// asks for the Library section.
-//
-// Parameters:
-//   - section: the section.
-//
-// Returns:
-//   - tea.Cmd: what the section reads as it shows, or nil.
-func (s *State) OpenSection(section view.SettingsSection) tea.Cmd {
-	switch section {
-	case view.SettingsScrobbling:
-		return s.enterSection(sectionScrobbling)
-	case view.SettingsLibrary:
-		return s.enterSection(sectionLibrary)
-	default:
-		return s.enterSection(sectionLibrary)
-	}
-}
-
-// Resize fits the theme list to the main panel.
-//
-// Parameters:
-//   - area: the main panel, border included.
-//
-// Returns:
-//   - tea.Cmd: nil, as fitting reads nothing.
-func (s *State) Resize(area layout.Rect) tea.Cmd {
-	s.appearance.Resize(area)
-
-	return nil
-}
-
-// crumb returns the name of the section the list's cursor is on, for the breadcrumb.
-//
-// Returns:
-//   - string: the name, such as Playback.
-func (s *State) crumb() string {
-	return sectionNames()[s.section]
-}
-
-// enterSection shows a section and moves the focus to its controls, as enter does on it in the
-// section list. The controls are the theme list of the Appearance section and the cursor's line
-// of the others.
-//
-// Parameters:
-//   - at: the section.
-//
-// Returns:
-//   - tea.Cmd: what the section reads as it shows, or nil.
-func (s *State) enterSection(at section) tea.Cmd {
-	cmd := s.showSection(at)
-
-	s.listFocus = false
-	if at == sectionAppearance {
-		s.appearance.FocusThemes()
-	}
-
-	return cmd
-}
-
-// showSection shows a section at the right.
-//
-// The Scrobbling section reads how the services are linked each time it shows, and the Desktop
-// section reads what it shows the first time.
-//
-// Parameters:
-//   - at: the section.
-//
-// Returns:
-//   - tea.Cmd: what the section reads as it shows, or nil.
-func (s *State) showSection(at section) tea.Cmd {
-	if at == s.section {
-		return nil
-	}
-
-	s.section, s.button = at, 0
-
-	switch at {
-	case sectionScrobbling:
-		return s.scrobbling.LoadLinks()
-	case sectionDesktop:
-		return s.desktop.Show()
-	case sectionPlayback, sectionLibrary, sectionAppearance, sectionSources, sectionAdvanced, sectionCount:
-		return nil
-	default:
-		return nil
-	}
 }

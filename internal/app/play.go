@@ -65,7 +65,9 @@ func own(ctx context.Context, dataDir, logLevel string, run *mode) error {
 		return fmt.Errorf("start player: %w", err)
 	}
 
-	log, stopLog, err := logging.Start(ctx, sess.Dirs.Log(), logLevel)
+	recent := logging.NewRecent()
+
+	log, stopLog, err := logging.Start(ctx, sess.Dirs.Log(), logLevel, recent)
 	if err != nil {
 		return errors.Join(err, sess.Close())
 	}
@@ -77,7 +79,7 @@ func own(ctx context.Context, dataDir, logLevel string, run *mode) error {
 		return errors.Join(fmt.Errorf("open the art cache: %w", err), stopLog(), sess.Close())
 	}
 
-	err = runPlayer(log.WithContext(ctx), sess, art, &log, run)
+	err = runPlayer(log.WithContext(ctx), sess, art, &log, recent, run)
 
 	// The player has stopped, so every fetch has lost its waiters and ends at once.
 	art.Wait()

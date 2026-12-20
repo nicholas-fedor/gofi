@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
 │  ☆ Favorites         ││  D╭─ Link ListenBrainz ──────────────────────────────────────────╮                           │
 │  ↺ Recently played   ││  A│                                                              │────────────────────────── │
-│                      ││   │  Copy your user token from listenbrainz.org/settings         │                           │
+│                      ││  L│  Copy your user token from listenbrainz.org/settings         │                           │
 │  SOURCES           7 ││   │                                                              │       not linked   Link…  │
 │▎ ● Local       1,046 ││   │  User token                                                  │                           │
 │  ● Jellyfin          ││   │   ••••••••••••••••••••••••••••••••••••                       │                           │

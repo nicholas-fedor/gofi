@@ -159,7 +159,7 @@ func TestDrawSections(t *testing.T) {
 			drawSections(got, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 9}, state, pal)
 
 			want := canvas.New(20, 9, pal.Base)
-			for i, name := range []string{"Playback", "Library", "", "Sources", "Scrobbling", "Desktop", "Advanced"} {
+			for i, name := range []string{"Playback", "Library", "", "Sources", "Scrobbling", "Desktop", "Advanced", "Log"} {
 				want.Text(2, 1+i, name, pal.Muted, -1)
 			}
 

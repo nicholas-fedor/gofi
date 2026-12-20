@@ -254,9 +254,9 @@ func TestSettingsSectionList(t *testing.T) {
 	assert.Equal(t, sectionPlayback, rig.state.section)
 
 	rig.pressAll("esc", "G")
-	assert.Equal(t, sectionAdvanced, rig.state.section)
+	assert.Equal(t, sectionLog, rig.state.section)
 
-	rig.pressAll("k", "k", "k", "k", "enter")
+	rig.pressAll("k", "k", "k", "k", "k", "enter")
 	assert.Equal(t, sectionAppearance, rig.state.section)
 	assert.False(t, rig.state.listFocus)
 	assert.Equal(t, themesFocused(t), keptRowStyle(t, rig), "enter focuses the theme list")

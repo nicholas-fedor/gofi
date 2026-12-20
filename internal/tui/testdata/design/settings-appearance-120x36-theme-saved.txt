@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
 │  ☆ Favorites         ││  Desktop         │    Everforest Dark      dark                                              │
 │  ↺ Recently played   ││  Advanced        │    Everforest Light     light                                             │
-│                      ││                  │    Kanagawa Wave        dark                                              │
+│                      ││  Log             │    Kanagawa Wave        dark                                              │
 │  SOURCES           7 ││                  │    Kanagawa Lotus       light                                             │
 │▎ ● Local       1,046 ││                  │    Solarized Dark       dark                                              │
 │  ● Jellyfin          ││                  │    Solarized Light      light                                             │

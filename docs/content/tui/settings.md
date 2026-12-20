@@ -4,7 +4,7 @@ description: The Settings view's sections, their rows and keys, and the dialogs 
 weight: 7
 ---
 
-`,` opens Settings over the main panel, and so does **⚙ Settings** at the bottom of the sidebar. The section list at the left holds **Playback**, **Library**, **Appearance**, **Sources**, **Scrobbling**, **Desktop** and **Advanced**, and the section under its cursor shows at the right. The breadcrumb names it, as in `gofi › Settings › Library`.
+`,` opens Settings over the main panel, and so does **⚙ Settings** at the bottom of the sidebar. The section list at the left holds **Playback**, **Library**, **Appearance**, **Sources**, **Scrobbling**, **Desktop**, **Advanced** and **Log**, and the section under its cursor shows at the right. The breadcrumb names it, as in `gofi › Settings › Library`.
 
 Settings opens on Appearance with the theme list in focus. A change is written at once, as [`gofi config set`](/settings/#from-the-shell) writes it, and a change made with `gofi config` in another terminal shows in the open section. Rows whose hint reads **Applies after a restart.** take effect at the next start.
 
@@ -131,3 +131,15 @@ The Status check and the list of terminals are read the first time the section s
 | Welcome                    | **Show the welcome again**, which turns `ui.first_run` back on and opens the [Welcome screen](/getting-started/first-run/) in Settings' place                            |
 | Data, Config, Cache, State | gofi's [directories](/files/), with your home shortened to `~`                                                                                                           |
 | Log level                  | The level gofi started with, which `--log-level`, `--debug` and `GOFI_LOG_LEVEL` set                                                                                     |
+
+## Log
+
+The Log section lists this run's log entries, newest first. It keeps the last 500 entries at `info` and above from the time gofi started, and adds new ones on top as they come. The pills at the top choose what it lists:
+
+| Pill     | Lists                     |
+|----------|---------------------------|
+| Errors   | The errors                |
+| Warnings | The warnings and errors   |
+| All      | Every entry it keeps      |
+
+`←` `→` move between the pills, and a click chooses one. `↑` `↓`, `j` `k` and the paging keys move the cursor, and a click puts it on an entry. Below the list, the entry under the cursor shows in full: its time, level and message, then its error, then its other values, such as the source. Debug entries and earlier runs are only in [the log file](/files/#logs).

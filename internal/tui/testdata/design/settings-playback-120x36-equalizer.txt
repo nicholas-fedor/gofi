@@ -8,7 +8,7 @@
 │  ◎ Radio           6 ││  S│                                                              │        44.1 kHz · float32 │
 │  ☆ Favorites         ││  D│  Preset   ‹ Bass boost ›                          On   Off   │                           │
 │  ↺ Recently played   ││  A│                                                              │                           │
-│                      ││   │  +12  │    │    │    │    │    │    │    │    │    │    │    │────────────────────────── │
+│                      ││  L│  +12  │    │    │    │    │    │    │    │    │    │    │    │────────────────────────── │
 │  SOURCES           7 ││   │       │    │    │    │    │    │    │    │    │    │    │    │                           │
 │▎ ● Local       1,046 ││   │       │   ━━━  ━━━   │    │    │    │    │    │    │    │    │ff   Track   Album   Auto  │
 │  ● Jellyfin          ││   │       │    ┃    ┃   ━━━  ━━━   │    │    │    │    │    │    │ame album.                 │
