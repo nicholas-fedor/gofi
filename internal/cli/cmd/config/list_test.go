@@ -31,6 +31,18 @@ func TestListGetSet(t *testing.T) {
 		"audio.replaygain_preamp    0                                   default\n"+
 		"audio.replaygain_clip      true                                default\n"+
 		"audio.replaygain_fallback  0                                   default\n"+
+		"audio.equalizer            false                               default\n"+
+		"audio.equalizer_preamp     0                                   default\n"+
+		"audio.equalizer_31         0                                   default\n"+
+		"audio.equalizer_63         0                                   default\n"+
+		"audio.equalizer_125        0                                   default\n"+
+		"audio.equalizer_250        0                                   default\n"+
+		"audio.equalizer_500        0                                   default\n"+
+		"audio.equalizer_1k         0                                   default\n"+
+		"audio.equalizer_2k         0                                   default\n"+
+		"audio.equalizer_4k         0                                   default\n"+
+		"audio.equalizer_8k         0                                   default\n"+
+		"audio.equalizer_16k        0                                   default\n"+
 		"local.paths                (none)                              default\n"+
 		"local.watch                true                                default\n"+
 		"local.poll_minutes         15                                  default\n"+

@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/eq"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
@@ -54,13 +56,18 @@ type segment struct {
 // controller. Load and Seek must run inside [output.Sink.Flush] so that discarded audio and the
 // position bookkeeping stay in step.
 type Engine struct {
-	events   chan struct{}
-	cur      *Track
-	next     *Track
-	finished []Finished
-	segments []segment
-	written  int64
-	pending  int64
+	// curve is the equalizer's curve, or nil while the equalizer is off. [Engine.SetCurve] swaps
+	// it, and the audio goroutine reads it once a chunk.
+	curve atomic.Pointer[eq.Curve]
+	// equalizer filters the frames through the curve. Only the audio goroutine uses it.
+	equalizer eq.Filter
+	events    chan struct{}
+	cur       *Track
+	next      *Track
+	finished  []Finished
+	segments  []segment
+	written   int64
+	pending   int64
 	// nextOffset is where next starts within the entry it plays.
 	nextOffset time.Duration
 	// rate is the output's rate.
@@ -94,6 +101,8 @@ var _ output.FrameSource = (*Engine)(nil)
 // rate until [Open] has it follow the tracks' rates.
 func newEngine(rate int) *Engine {
 	return &Engine{
+		curve:      atomic.Pointer[eq.Curve]{},
+		equalizer:  eq.Filter{},
 		events:     make(chan struct{}, 1),
 		cur:        nil,
 		next:       nil,
@@ -264,15 +273,17 @@ func (e *Engine) cursorLocked() int64 {
 }
 
 // fill fills chunk and advances the write cursor. Each track's frames get that track's gain, so
-// a gapless change of track changes the gain on the exact frame. While the output must switch
-// rates first, the rest of the chunk is silence. A remote track plays silent frames while its
-// server stalls, and the track's position does not advance over them.
+// a gapless change of track changes the gain on the exact frame. The equalizer then filters them
+// at the track's rate. While the output must switch rates first, the rest of the chunk is
+// silence. A remote track plays silent frames while its server stalls, and the track's position
+// does not advance over them.
 //
 // The decoder streams outside the engine lock. A slow decoder then holds up only the audio, and
 // the controller's calls into the engine still return. Since a remote track decodes ahead on a
 // goroutine of its own, its decoder never waits on the network here. Load and Seek change the
 // current track and its decoder, and they run inside [output.Sink.Flush]. Since a flush never
-// runs while the sink streams, the track cannot change while it decodes.
+// runs while the sink streams, the track cannot change while it decodes. The equalizer filters
+// outside the lock too, since it reads its curve atomically.
 func (e *Engine) fill(chunk [][2]float64) {
 	filled := 0
 
@@ -288,6 +299,7 @@ func (e *Engine) fill(chunk [][2]float64) {
 		}
 
 		before := cur.silenced()
+		start := filled
 		streamed, ok := cur.streamer.Stream(chunk[filled:])
 
 		e.mu.Lock()
@@ -308,6 +320,8 @@ func (e *Engine) fill(chunk [][2]float64) {
 		}
 
 		e.mu.Unlock()
+
+		e.equalizer.Apply(chunk[start:filled], e.curve.Load(), cur.rate)
 	}
 
 	clear(chunk[filled:])

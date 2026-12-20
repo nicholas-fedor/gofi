@@ -1,7 +1,7 @@
 ---
 title: History
 description: What gofi counts as played, the history it keeps, and clearing it
-weight: 7
+weight: 8
 ---
 
 gofi keeps a history of what you played recently, from every source: tracks, podcast episodes and radio stations. It lives in gofi's database and never leaves your machine. [Scrobbling](/scrobbling/) is separate, with rules of its own.

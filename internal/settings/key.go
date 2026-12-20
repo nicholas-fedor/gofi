@@ -61,6 +61,26 @@ var (
 	ReplayGainClip = Key[bool]{name: ReplayGainClipKey}
 	// ReplayGainFallback is the gain of a track without ReplayGain tags, in dB.
 	ReplayGainFallback = Key[float64]{name: ReplayGainFallbackKey}
+	// Equalizer is whether the equalizer is on.
+	Equalizer = Key[bool]{name: EqualizerKey}
+	// EqualizerPreamp is the equalizer's gain of the whole sound, in dB.
+	EqualizerPreamp = Key[float64]{name: EqualizerPreampKey}
+	// EqualizerBands are the gains of the equalizer's bands in dB, lowest first: the ISO octave
+	// bands from 31 Hz to 16 kHz.
+	EqualizerBands = [...]Key[float64]{
+		{name: equalizerBandPrefix + equalizerBandNames[0]},
+		{name: equalizerBandPrefix + equalizerBandNames[1]},
+		{name: equalizerBandPrefix + equalizerBandNames[2]},
+		{name: equalizerBandPrefix + equalizerBandNames[3]},
+		{name: equalizerBandPrefix + equalizerBandNames[4]},
+		{name: equalizerBandPrefix + equalizerBandNames[5]},
+		{name: equalizerBandPrefix + equalizerBandNames[6]},
+		{name: equalizerBandPrefix + equalizerBandNames[7]},
+		{name: equalizerBandPrefix + equalizerBandNames[8]},
+		{name: equalizerBandPrefix + equalizerBandNames[9]},
+	}
+	// equalizerBandNames are the frequencies of the equalizer's bands, as their keys end.
+	equalizerBandNames = [...]string{"31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"}
 	// Autostart is whether gofi starts in the background at login, as its systemd user service.
 	Autostart = Key[bool]{name: AutostartKey}
 	// Notifications is whether gofi shows a desktop notification for each new track.

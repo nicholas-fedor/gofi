@@ -6,6 +6,7 @@ package settings
 import (
 	"context"
 	"fmt"
+	"strings"
 )
 
 // Interface holds the TUI settings the TUI starts with.
@@ -66,6 +67,19 @@ const (
 	ReplayGainClipKey = "audio.replaygain_clip"
 	// ReplayGainFallbackKey is the gain of a track without ReplayGain tags, in dB.
 	ReplayGainFallbackKey = "audio.replaygain_fallback"
+	// EqualizerKey is whether the equalizer is on.
+	EqualizerKey = "audio.equalizer"
+	// EqualizerPreampKey is the equalizer's gain of the whole sound, in dB.
+	EqualizerPreampKey = "audio.equalizer_preamp"
+)
+
+// The equalizer's ranges and band keys.
+const (
+	// equalizerRange is the range of the equalizer's preamp and band gains, in dB.
+	equalizerRange = 12
+	// equalizerBandPrefix starts the key of each of the equalizer's bands, which its frequency
+	// ends, as in audio.equalizer_1k.
+	equalizerBandPrefix = "audio.equalizer_"
 )
 
 // The desktop's settings.
@@ -166,6 +180,82 @@ func audioDefs() []Def {
 			Restart: false,
 		},
 	}
+}
+
+// equalizerDefs returns the settings of the equalizer: whether it is on, its preamp, and the gain
+// of each of its ten bands, lowest first. It is off by default, and every gain is 0 dB. Turning
+// it on changes nothing until the user moves a band.
+//
+// Returns:
+//   - []Def: the settings, in list order.
+func equalizerDefs() []Def {
+	gains := &bounds{Min: -equalizerRange, Max: equalizerRange}
+	bands := make([]Def, 0, len(EqualizerBands))
+
+	for i, band := range EqualizerBands {
+		bands = append(bands, Def{
+			Key:     band.Name(),
+			Doc:     "The equalizer's gain in dB at " + bandFrequency(equalizerBandNames[i]) + ", from -12 to 12",
+			Kind:    kindFloat,
+			Default: "0",
+			Choices: nil,
+			Bounds:  gains,
+			Restart: false,
+		})
+	}
+
+	return append([]Def{
+		{
+			Key:     EqualizerKey,
+			Doc:     "Whether the equalizer is on",
+			Kind:    kindBool,
+			Default: "false",
+			Choices: nil,
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     EqualizerPreampKey,
+			Doc:     "The equalizer's gain in dB of the whole sound, from -12 to 12",
+			Kind:    kindFloat,
+			Default: "0",
+			Choices: nil,
+			Bounds:  gains,
+			Restart: false,
+		},
+	}, bands...)
+}
+
+// bandFrequency writes an equalizer band's frequency from the name its key ends with, such as
+// 63 Hz for 63 and 2 kHz for 2k.
+//
+// Parameters:
+//   - name: the band's name.
+//
+// Returns:
+//   - string: the frequency with its unit.
+func bandFrequency(name string) string {
+	if kilo, ok := strings.CutSuffix(name, "k"); ok {
+		return kilo + " kHz"
+	}
+
+	return name + " Hz"
+}
+
+// EqualizerKeys returns the names of the equalizer's settings, which a follower of the equalizer
+// asks [Watcher.Changes] for.
+//
+// Returns:
+//   - []string: the names, in list order.
+func EqualizerKeys() []string {
+	defs := equalizerDefs()
+	names := make([]string, 0, len(defs))
+
+	for _, def := range defs {
+		names = append(names, def.Key)
+	}
+
+	return names
 }
 
 // Interface reads the TUI settings the TUI starts with.

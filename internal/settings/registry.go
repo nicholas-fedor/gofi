@@ -85,7 +85,8 @@ var (
 func Builtin() *Registry {
 	return newRegistry(
 		slices.Concat(
-			audioDefs(), localDefs(), interfaceDefs(), desktopDefs(), scrobbleDefs(), radioDefs(), podcastDefs(),
+			audioDefs(), equalizerDefs(), localDefs(), interfaceDefs(), desktopDefs(), scrobbleDefs(), radioDefs(),
+			podcastDefs(),
 		),
 	)
 }

@@ -1,7 +1,7 @@
 ---
 title: Favorites
 description: Mark tracks, albums, artists and radio stations as favorites, from any source, and what happens when a source goes
-weight: 6
+weight: 7
 ---
 
 gofi keeps your favorites in its database: tracks and podcast episodes, albums and artists from your music folders, your servers and YouTube, and your radio stations. Each favorite keeps the title, artist, album and length it had when you marked it. The favorites then list without asking their sources first.

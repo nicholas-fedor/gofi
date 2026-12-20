@@ -8,6 +8,8 @@ import (
 	"math"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/eq"
+	"github.com/nicholas-fedor/gofi/internal/playback/equalizer"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
@@ -42,10 +44,11 @@ type Transport interface {
 // restartThreshold is how far into a track Prev restarts it instead of going back.
 const restartThreshold = 3 * time.Second
 
-// The playback controller applies the settings the ReplayGain watch reads, and takes the
-// transport commands.
+// The playback controller applies the settings the ReplayGain and equalizer watches read, and
+// takes the transport commands.
 var (
 	_ replaygain.Player = (*Controller)(nil)
+	_ equalizer.Player  = (*Controller)(nil)
 	_ Transport         = (*Controller)(nil)
 )
 
@@ -61,6 +64,23 @@ var (
 func (c *Controller) SetReplayGain(ctx context.Context, settings replaygain.Settings) error {
 	return c.do(ctx, func(context.Context) error {
 		c.gains.Set(settings)
+
+		return nil
+	})
+}
+
+// SetEqualizer changes the equalizer's curve. The next chunk of output plays through it.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - curve: the curve, or nil to turn the equalizer off. The controller keeps the curve. The
+//     caller must leave it unchanged.
+//
+// Returns:
+//   - error: the controller has stopped or ctx ended.
+func (c *Controller) SetEqualizer(ctx context.Context, curve *eq.Curve) error {
+	return c.do(ctx, func(context.Context) error {
+		c.engine.SetCurve(curve)
 
 		return nil
 	})

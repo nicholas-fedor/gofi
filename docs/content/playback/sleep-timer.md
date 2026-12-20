@@ -1,7 +1,7 @@
 ---
 title: Sleep Timer
 description: Pausing playback after a while, or stopping at the end of the track
-weight: 8
+weight: 9
 ---
 
 The sleep timer pauses playback on its own. The running gofi keeps it, so it holds while the TUI is closed or detached from `gofi serve`, and every frontend sees the same timer.

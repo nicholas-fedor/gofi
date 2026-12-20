@@ -1,7 +1,7 @@
 ---
 title: Audio Output
 description: Gapless playback, the output sample rate, volume and mute, the audio backends, and the formats that need ffmpeg
-weight: 4
+weight: 5
 ---
 
 ## Gapless Playback

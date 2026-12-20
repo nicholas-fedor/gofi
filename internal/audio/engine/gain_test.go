@@ -4,10 +4,13 @@
 package engine
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/eq"
 )
 
 // constFrames returns count frames whose samples are all value.
@@ -142,6 +145,32 @@ func TestEngineGain(t *testing.T) {
 
 	for i := 50; i < 60; i++ {
 		require.InDelta(t, 2*0.75, out[i][1], 1e-12, "frame %d after the ramp", i)
+	}
+}
+
+// TestEngineCurve covers the equalizer after the gain stage: the next chunk after SetCurve plays
+// through the curve, on top of the track's gain, and a nil curve plays the frames as they are.
+func TestEngineCurve(t *testing.T) {
+	t.Parallel()
+
+	e := newEngine(testRate)
+	track, _ := seqTrack(2, 300, testRate)
+	track.level.set(0.5)
+	e.EnqueueAt(track, 0)
+
+	half := eq.Curve{Gains: [eq.Bands]float64{}, Preamp: 20 * math.Log10(0.5)}
+	e.SetCurve(&half)
+
+	out := pull(e, 10)
+	for i := range out {
+		require.InDelta(t, 0.5*0.5*2, out[i][1], 1e-12, "frame %d at half the track's gain", i)
+	}
+
+	e.SetCurve(nil)
+
+	out = pull(e, 10)
+	for i := range out {
+		require.InDelta(t, 0.5*2, out[i][1], 1e-12, "frame %d at the track's gain", i)
 	}
 }
 

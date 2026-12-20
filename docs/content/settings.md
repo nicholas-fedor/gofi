@@ -15,6 +15,9 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`audio.replaygain_preamp`](/playback/replaygain/#fine-tuning)        | `0`       | Gain in dB, from -15 to 15, added to each track's ReplayGain                                                                                                         | At once           |
 | [`audio.replaygain_clip`](/playback/replaygain/#fine-tuning)          | `true`    | Whether ReplayGain is lowered where it would make a track's peak clip                                                                                                | At once           |
 | [`audio.replaygain_fallback`](/playback/replaygain/#fine-tuning)      | `0`       | Gain in dB, from -15 to 15, of tracks without ReplayGain data                                                                                                        | At once           |
+| [`audio.equalizer`](/playback/equalizer/)                             | `false`   | Whether the equalizer is on                                                                                                                                          | At once           |
+| [`audio.equalizer_preamp`](/playback/equalizer/#the-bands)            | `0`       | The equalizer's gain in dB of the whole sound, from -12 to 12                                                                                                        | At once           |
+| [`audio.equalizer_<band>`](/playback/equalizer/#the-bands)            | `0`       | Each band's gain in dB, from -12 to 12. The bands are `31`, `63`, `125`, `250`, `500`, `1k`, `2k`, `4k`, `8k` and `16k`                                              | At once           |
 | [`local.paths`](/sources/local/#choosing-the-folders)                 | none      | The folders scanned for music                                                                                                                                        | At once           |
 | [`local.watch`](/sources/local/#turning-the-watcher-off)              | `true`    | Whether the running gofi watches the music folders for changes                                                                                                       | At once           |
 | [`local.poll_minutes`](/sources/local/#updating-the-library)          | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                                                                             | At once           |
@@ -60,6 +63,18 @@ audio.replaygain           off                                 default
 audio.replaygain_preamp    0                                   default
 audio.replaygain_clip      true                                default
 audio.replaygain_fallback  0                                   default
+audio.equalizer            false                               default
+audio.equalizer_preamp     0                                   default
+audio.equalizer_31         0                                   default
+audio.equalizer_63         0                                   default
+audio.equalizer_125        0                                   default
+audio.equalizer_250        0                                   default
+audio.equalizer_500        0                                   default
+audio.equalizer_1k         0                                   default
+audio.equalizer_2k         0                                   default
+audio.equalizer_4k         0                                   default
+audio.equalizer_8k         0                                   default
+audio.equalizer_16k        0                                   default
 local.paths                (none)                              default
 local.watch                true                                default
 local.poll_minutes         15                                  default

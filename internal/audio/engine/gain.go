@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/eq"
 )
 
 // level is a track's gain stage: the factor its samples are multiplied by, which ramps to a new
@@ -46,6 +47,16 @@ func (e *Engine) SetGain(track *Track, gain float64) {
 	}
 
 	track.level.set(gain)
+}
+
+// SetCurve changes the equalizer's curve, which the next chunk of output is filtered through. It
+// takes no lock, so it never waits on the audio goroutine.
+//
+// Parameters:
+//   - curve: the curve, or nil to turn the equalizer off. The engine keeps the curve. The
+//     caller must leave it unchanged.
+func (e *Engine) SetCurve(curve *eq.Curve) {
+	e.curve.Store(curve)
 }
 
 // rampFrames returns how many output frames a gain ramp takes.

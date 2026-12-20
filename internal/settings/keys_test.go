@@ -146,3 +146,36 @@ func indexOf(keys []string, key string) int {
 
 	return -1
 }
+
+// TestBuiltinEqualizer covers the equalizer's settings: off by default, a preamp and ten bands at
+// 0 dB, each from -12 to 12 and named for its frequency, and the key list a follower watches.
+func TestBuiltinEqualizer(t *testing.T) {
+	t.Parallel()
+
+	reg := Builtin()
+
+	on, err := reg.Lookup(EqualizerKey)
+	require.NoError(t, err)
+	assert.Equal(t, "false", on.Default)
+
+	keys := EqualizerKeys()
+	require.Len(t, keys, len(EqualizerBands)+2)
+	assert.Equal(t, []string{EqualizerKey, EqualizerPreampKey}, keys[:2])
+
+	for i, band := range EqualizerBands {
+		assert.Equal(t, band.Name(), keys[i+2])
+
+		def, lookupErr := reg.Lookup(band.Name())
+		require.NoError(t, lookupErr)
+		assert.Equal(t, "0", def.Default)
+		assert.Equal(t, &bounds{Min: -12, Max: 12}, def.Bounds)
+	}
+
+	sixteen, err := reg.Lookup("audio.equalizer_16k")
+	require.NoError(t, err)
+	assert.Equal(t, "The equalizer's gain in dB at 16 kHz, from -12 to 12", sixteen.Doc)
+
+	low, err := reg.Lookup("audio.equalizer_63")
+	require.NoError(t, err)
+	assert.Equal(t, "The equalizer's gain in dB at 63 Hz, from -12 to 12", low.Doc)
+}

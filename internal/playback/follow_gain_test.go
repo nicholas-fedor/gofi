@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/eq"
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 )
@@ -134,6 +135,35 @@ func TestSetReplayGainLive(t *testing.T) {
 	next := h.sink.Advance(10)
 	for i := range next {
 		require.InDelta(t, factor(-9), next[i][1], 1e-12, "frame %d: the next track plays at its new gain", i)
+	}
+}
+
+// TestSetEqualizerLive covers the equalizer's curve while a track plays: once the frames read
+// ahead have played, the output plays through the curve, and a nil curve plays it as it is again.
+func TestSetEqualizerLive(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, uniform(1000, "a"))
+	ctx := t.Context()
+
+	require.NoError(t, h.c.Play(ctx, []queue.Item{onAlbum("a", "", dbGain(-6, -3))}, 0))
+	h.settle(t)
+	h.sink.Advance(100)
+
+	require.NoError(t, h.c.SetEqualizer(ctx, &eq.Curve{Gains: [eq.Bands]float64{}, Preamp: -6}))
+	h.settle(t)
+
+	out := h.sink.Advance(testAhead + 10)
+	for i := testAhead; i < len(out); i++ {
+		require.InDelta(t, factor(-6), out[i][1], 1e-12, "frame %d through the curve", i)
+	}
+
+	require.NoError(t, h.c.SetEqualizer(ctx, nil))
+	h.settle(t)
+
+	out = h.sink.Advance(testAhead + 10)
+	for i := testAhead; i < len(out); i++ {
+		require.InDelta(t, 1, out[i][1], 1e-12, "frame %d as it is", i)
 	}
 }
 

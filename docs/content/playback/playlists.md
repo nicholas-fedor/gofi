@@ -1,7 +1,7 @@
 ---
 title: Playlists
 description: Your own playlists in gofi, mixing tracks and podcast episodes from any source, and what happens when a source goes
-weight: 5
+weight: 6
 ---
 
 gofi keeps playlists of your own in its database. A playlist can mix tracks from your music folders, your servers and YouTube with podcast episodes, and it lists and plays without asking those sources first, because each entry keeps the title, artist, album, length, format and ReplayGain data it had when you added it.
