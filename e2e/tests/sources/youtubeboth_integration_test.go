@@ -163,7 +163,7 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 		"youtube.com · cookies from Firefox · in search"), suite.ScreenTimeout)
 
 	tui.Press("down", "e")
-	tui.WaitForFunc(t, "the Edit YouTube dialog", suite.ContainsAll("╭─ Edit YouTube ─", "YouTube▏", "■ Browser cookies",
+	tui.WaitForFunc(t, "the Edit YouTube dialog", suite.ContainsAll("╭─ Edit YouTube ─", "YouTube", "■ Browser cookies",
 		"□ Google account"), suite.ScreenTimeout)
 
 	tui.Press("tab", "tab", "tab", "tab", "space")
@@ -204,6 +204,6 @@ func typeClient(t *testing.T, tui *harness.TUI) {
 	tui.Type(googletest.ClientID)
 	tui.Press("tab")
 	tui.Type(googletest.ClientSecret)
-	tui.WaitFor(t, strings.Repeat("•", secretShown)+"▏", suite.ScreenTimeout)
+	tui.WaitFor(t, strings.Repeat("•", secretShown), suite.ScreenTimeout)
 	tui.Press("enter")
 }

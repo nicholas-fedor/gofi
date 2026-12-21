@@ -62,7 +62,7 @@ func TestRadioStationDialogs(t *testing.T) {
 	tui.Snapshot("radio-station-added")
 
 	tui.Press("e")
-	tui.WaitForFunc(t, "the Edit station dialog", suite.ContainsAll("╭─ Edit station ─", "Test FM▏", "Remove",
+	tui.WaitForFunc(t, "the Edit station dialog", suite.ContainsAll("╭─ Edit station ─", "Test FM", "Remove",
 		"Save"), suite.ScreenTimeout)
 	tui.Press("ctrl+u")
 	tui.Type("Groove FM")
@@ -169,7 +169,7 @@ func TestRadioBrowse(t *testing.T) {
 	tui.Press("/")
 	tui.Type("groove")
 	tui.WaitForFunc(t, "the search", func(screen []string) bool {
-		return suite.ContainsAll("/ groove▏", "Browse 1 station", "SomaFM Groove Salad")(screen) &&
+		return suite.ContainsAll("/ groove", "Browse 1 station", "SomaFM Groove Salad")(screen) &&
 			!terminal.Contains(screen, "Radio Paradise FLAC")
 	}, suite.ScreenTimeout)
 

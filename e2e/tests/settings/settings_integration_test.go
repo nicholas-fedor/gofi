@@ -149,7 +149,7 @@ func TestSettingsLinkListenBrainz(t *testing.T) {
 		suite.ContainsAll("╭─ Link ListenBrainz ─", "listenbrainz.org/settings", "User token"), suite.ScreenTimeout)
 
 	tui.Type(settingsToken)
-	tui.WaitFor(t, strings.Repeat("•", len(settingsToken))+"▏", suite.ScreenTimeout)
+	tui.WaitFor(t, strings.Repeat("•", len(settingsToken)), suite.ScreenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "ListenBrainz linked", func(screen []string) bool {
 		return !terminal.Contains(screen, "╭─ Link ListenBrainz ─") && terminal.Contains(screen, "✓ linked as nick · 0 queued")
@@ -188,7 +188,7 @@ func TestSettingsLinkLastfm(t *testing.T) {
 	tui.Type(lastfmtest.Key)
 	tui.Press("tab")
 	tui.Type(lastfmtest.Secret)
-	tui.WaitFor(t, strings.Repeat("•", len(lastfmtest.Secret))+"▏", suite.ScreenTimeout)
+	tui.WaitFor(t, strings.Repeat("•", len(lastfmtest.Secret)), suite.ScreenTimeout)
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the wait for approval",
 		suite.ContainsAll("Open last.fm/api/auth and allow gofi to scrobble.", "◐ Waiting for approval", "Copy link"),

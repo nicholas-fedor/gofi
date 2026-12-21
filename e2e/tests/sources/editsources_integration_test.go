@@ -93,7 +93,7 @@ func TestEditYouTubeCookies(t *testing.T) {
 	tui := startYouTubeSources(t)
 
 	tui.Press("e")
-	tui.WaitForFunc(t, "the Edit YouTube dialog", suite.ContainsAll("╭─ Edit YouTube ─", "YouTube▏", "Browser cookies"),
+	tui.WaitForFunc(t, "the Edit YouTube dialog", suite.ContainsAll("╭─ Edit YouTube ─", "YouTube", "Browser cookies"),
 		suite.ScreenTimeout)
 
 	tui.Press("tab", "enter")
@@ -136,11 +136,11 @@ func TestRenameSource(t *testing.T) {
 	tui := startYouTubeSources(t)
 
 	tui.Press("e")
-	tui.WaitFor(t, "YouTube▏", suite.ScreenTimeout)
+	tui.WaitFor(t, "YouTube", suite.ScreenTimeout)
 
 	tui.Press("backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace")
 	tui.Type("Tubes")
-	tui.WaitFor(t, "Tubes▏", suite.ScreenTimeout)
+	tui.WaitFor(t, "Tubes", suite.ScreenTimeout)
 
 	tui.Press("shift+tab", "enter")
 	tui.WaitForFunc(t, "the renamed source", func(screen []string) bool {

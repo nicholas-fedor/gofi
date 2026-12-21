@@ -100,7 +100,7 @@ func TestPlayFailureToast(t *testing.T) {
 	tui.Press("enter")
 	tui.WaitFor(t, "gofi › Albums › Mezzanine", suite.ScreenTimeout)
 	tui.Press("enter")
-	tui.WaitForFunc(t, "the error toast", suite.ContainsAll("× Could not play", "Details in gofi.log"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the error toast", suite.ContainsAll("× Could not play", "L shows the log"), suite.ScreenTimeout)
 
 	tui.Press("esc")
 	tui.WaitForFunc(t, "the toast dismissed", func(screen []string) bool {

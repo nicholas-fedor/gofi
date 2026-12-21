@@ -25,7 +25,7 @@ import (
 
 // TestLinkPlex covers signing in to a Plex server again through the Link Plex dialog, once plex.tv
 // has refused gofi's sign-in:
-//   - a test of the card finds the server not linked.
+//   - the check at startup finds the server not linked, which its card shows.
 //   - Sign in opens the dialog with the short code to enter at plex.tv/link.
 //   - once the fake plex.tv approves the code, the dialog closes. The card tests the server at
 //     once and shows it connected.
@@ -61,13 +61,10 @@ func TestLinkPlex(t *testing.T) {
 	tui.WaitFor(t, "Mezzanine", suite.StartTimeout)
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the card", suite.ContainsAll("Sources 2 configured", "╭─ Den ─ Plex", "Test"), suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the card to sign in to", suite.ContainsAll("Sources 2 configured", "╭─ Den ─ Plex",
+		"▲ not linked", "Not linked", "Sign in"), suite.ScreenTimeout)
 
 	tui.Press("down", "enter")
-	tui.WaitForFunc(t, "the card to sign in to", suite.ContainsAll("▲ not linked", "Not linked", "Sign in"),
-		suite.ScreenTimeout)
-
-	tui.Press("enter")
 	tui.WaitForFunc(t, "the Link Plex dialog", suite.ContainsAll("╭─ Link Plex ─", "plex.tv/link", "K 7 Q 4",
 		"Waiting for approval"), suite.ScreenTimeout)
 	tui.Snapshot("link-plex")
@@ -92,7 +89,7 @@ func TestLinkPlex(t *testing.T) {
 
 // TestJellyfinQuickConnect covers signing in to a Jellyfin server again through Quick Connect, once
 // the server has refused gofi's token:
-//   - a test of the card finds it needs a sign-in.
+//   - the check at startup finds it needs a sign-in, which its card shows.
 //   - Sign in opens the dialog with the address filled in.
 //   - enter asks the server for a code.
 //   - once the fake approves the code in Jellyfin, the dialog closes. The card tests the server
@@ -118,13 +115,10 @@ func TestJellyfinQuickConnect(t *testing.T) {
 	})
 
 	tui.Press(terminal.ViewSources)
-	tui.WaitForFunc(t, "the card", suite.ContainsAll("Sources 2 configured", "╭─ Den ─ Jellyfin", "Test"),
-		suite.ScreenTimeout)
+	tui.WaitForFunc(t, "the card to sign in to", suite.ContainsAll("Sources 2 configured", "╭─ Den ─ Jellyfin",
+		"▲ sign in", "Sign in"), suite.ScreenTimeout)
 
 	tui.Press("down", "enter")
-	tui.WaitForFunc(t, "the card to sign in to", suite.ContainsAll("▲ sign in", "Sign in"), suite.ScreenTimeout)
-
-	tui.Press("enter")
 	tui.WaitForFunc(t, "the sign-in dialog", suite.ContainsAll("╭─ Sign in to Den ─", server.URL(), "Use password"),
 		suite.ScreenTimeout)
 

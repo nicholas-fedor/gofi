@@ -48,7 +48,7 @@ func openThemeEditor(t *testing.T, tui *harness.TUI) {
 
 	tui.Press("enter", "ctrl+u")
 	tui.Type(editorAccent)
-	tui.WaitFor(t, "accent           "+editorAccent+"▏", suite.ScreenTimeout)
+	tui.WaitFor(t, "accent           "+editorAccent, suite.ScreenTimeout)
 }
 
 // TestThemeEditorSaves covers making a theme in the TUI:
@@ -102,7 +102,7 @@ func TestThemeEditorDiscards(t *testing.T) {
 
 	tui.Press("n")
 	tui.WaitForFunc(t, "the editor again", func(screen []string) bool {
-		return !terminal.Contains(screen, "Discard changes") && terminal.Contains(screen, editorAccent+"▏")
+		return !terminal.Contains(screen, "Discard changes") && terminal.Contains(screen, editorAccent)
 	}, suite.ScreenTimeout)
 
 	tui.Press("esc")

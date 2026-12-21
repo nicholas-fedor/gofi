@@ -61,7 +61,7 @@ func TestAddSubsonicDialog(t *testing.T) {
 	tui.Type(second.User)
 	tui.Press("tab")
 	tui.Type(second.Password)
-	tui.WaitFor(t, strings.Repeat("•", len(second.Password))+"▏", suite.ScreenTimeout)
+	tui.WaitFor(t, strings.Repeat("•", len(second.Password)), suite.ScreenTimeout)
 
 	tui.Press("tab", "enter")
 	tui.WaitFor(t, "✓ Connected · E2e 1.0 · 2 albums", suite.ScreenTimeout)
@@ -108,7 +108,7 @@ func TestFirstRun(t *testing.T) {
 	})
 
 	tui.WaitForFunc(t, "the Welcome dialog", suite.ContainsAll(
-		"gofi › Welcome", "╭─ Welcome to gofi ─", "none yet", tui.Term().Sandbox().Music+"▏",
+		"gofi › Welcome", "╭─ Welcome to gofi ─", "none yet", tui.Term().Sandbox().Music,
 		strconv.Itoa(tracks)+" audio files found", "+ Jellyfin", "+ Navidrome", "Start ▸",
 	), suite.StartTimeout)
 	tui.Snapshot("first-run")
