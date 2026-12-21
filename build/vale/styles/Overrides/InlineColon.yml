@@ -1,0 +1,18 @@
+# Overrides.InlineColon
+#
+# Reports a colon inside a sentence. A colon introduces a list or a block of
+# its own, or follows the label of a list item.
+
+extends: existence
+message: "Start a new sentence or a list instead of using a colon inside a sentence."
+level: error
+nonword: true
+scope:
+  - paragraph
+  - list
+tokens:
+  # A colon with more text after it, but not the heading of a Parameters or
+  # Returns list, an SPDX tag, a deprecation notice, or mockery's directive.
+  # The match stops at the colon, since Vale drops a match that includes a word
+  # of the vocabulary.
+  - '(?<!\b(?:Parameters|Returns|SPDX-License-Identifier|Deprecated|Output|mockery)):(?=\s+\S)'
