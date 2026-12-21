@@ -12,21 +12,21 @@ These commands control the running gofi, and need one to be running:
 
 | Command                                                                                                                 | Does                                                                                                              |
 |-------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
-| [`gofi play [PATH...\|LINK...]`](/cli-reference/play/) | Plays files and folders, or YouTube links, replacing the queue, or resumes with neither |
-| [`gofi pause`](/cli-reference/pause/), [`gofi resume`](/cli-reference/resume/), [`gofi toggle`](/cli-reference/toggle/) | Pauses, resumes, or flips between the two                                                                         |
-| [`gofi stop`](/cli-reference/stop/)                                                                                     | Stops playback and keeps the queue                                                                                |
-| [`gofi next`](/cli-reference/next/), [`gofi prev`](/cli-reference/prev/)                                                | Skips forward, or restarts the track or goes back one                                                             |
-| [`gofi seek POSITION`](/cli-reference/seek/)                                                                            | Seeks to a position such as `1:30`, or by an offset such as `+10s`                                                |
-| [`gofi volume LEVEL`](/cli-reference/volume/)                                                                           | Sets the volume in percent, or changes it by an offset such as `+5`                                               |
-| [`gofi repeat off\|all\|one`](/cli-reference/repeat/)                                                                   | Sets the repeat mode                                                                                              |
-| [`gofi shuffle [on\|off]`](/cli-reference/shuffle/)                                                                     | Turns shuffle on or off, or flips it                                                                              |
-| [`gofi sleep [DURATION\|end\|off]`](/cli-reference/sleep/)                                                              | Pauses after a while, such as `30m`, or stops at the end of the track, or shows when                              |
-| [`gofi status`](/cli-reference/status/)                                                                                 | Shows what is playing, once or as it changes                                                                      |
-| [`gofi queue`](/cli-reference/queue/)                                                                                   | Lists the queue, and `add`, `remove`, `jump`, `move`, `clear` and `reshuffle` edit it                             |
-| [`gofi radio play NAME`](/cli-reference/radio/play/)                                                                    | Plays a saved station                                                                                             |
-| [`gofi podcast play NAME [EPISODE]`](/cli-reference/podcast/play/)                                                      | Plays a [podcast](/sources/podcasts/) episode from where it stopped                                               |
-| [`gofi playlist play NAME`](/cli-reference/playlist/play/)                                                              | Plays one of your [playlists](/playback/playlists/), with `--shuffle` to shuffle it                               |
-| [`gofi quit`](/cli-reference/quit/)                                                                                     | Stops [`gofi serve`](/desktop/#background-service). A gofi that runs its own TUI refuses, since that TUI quits it |
+| [`gofi play [PATH...\|LINK...]`](../cli-reference/play/) | Plays files and folders, or YouTube links, replacing the queue, or resumes with neither |
+| [`gofi pause`](../cli-reference/pause/), [`gofi resume`](../cli-reference/resume/), [`gofi toggle`](../cli-reference/toggle/) | Pauses, resumes, or flips between the two                                                                         |
+| [`gofi stop`](../cli-reference/stop/)                                                                                     | Stops playback and keeps the queue                                                                                |
+| [`gofi next`](../cli-reference/next/), [`gofi prev`](../cli-reference/prev/)                                                | Skips forward, or restarts the track or goes back one                                                             |
+| [`gofi seek POSITION`](../cli-reference/seek/)                                                                            | Seeks to a position such as `1:30`, or by an offset such as `+10s`                                                |
+| [`gofi volume LEVEL`](../cli-reference/volume/)                                                                           | Sets the volume in percent, or changes it by an offset such as `+5`                                               |
+| [`gofi repeat off\|all\|one`](../cli-reference/repeat/)                                                                   | Sets the repeat mode                                                                                              |
+| [`gofi shuffle [on\|off]`](../cli-reference/shuffle/)                                                                     | Turns shuffle on or off, or flips it                                                                              |
+| [`gofi sleep [DURATION\|end\|off]`](../cli-reference/sleep/)                                                              | Pauses after a while, such as `30m`, or stops at the end of the track, or shows when                              |
+| [`gofi status`](../cli-reference/status/)                                                                                 | Shows what is playing, once or as it changes                                                                      |
+| [`gofi queue`](../cli-reference/queue/)                                                                                   | Lists the queue, and `add`, `remove`, `jump`, `move`, `clear` and `reshuffle` edit it                             |
+| [`gofi radio play NAME`](../cli-reference/radio/play/)                                                                    | Plays a saved station                                                                                             |
+| [`gofi podcast play NAME [EPISODE]`](../cli-reference/podcast/play/)                                                      | Plays a [podcast](../sources/podcasts/) episode from where it stopped                                               |
+| [`gofi playlist play NAME`](../cli-reference/playlist/play/)                                                              | Plays one of your [playlists](../playback/playlists/), with `--shuffle` to shuffle it                               |
+| [`gofi quit`](../cli-reference/quit/)                                                                                     | Stops [`gofi serve`](../desktop/#background-service). A gofi that runs its own TUI refuses, since that TUI quits it |
 
 On success they print nothing, except `status`, `queue` and `sleep` with no argument, which print what they show, `podcast play`, which prints the episode it plays, and `playlist play`, which prints the playlist and counts its tracks. With no gofi running, each prints `gofi: gofi is not running` and exits with status 1. They never start gofi themselves.
 
@@ -37,7 +37,7 @@ gofi seek -- -15s
 gofi volume -- -10
 ```
 
-[The queue](/playback/queue/) and [Seeking](/playback/seeking/) explain what each command does in detail.
+[The queue](../playback/queue/) and [Seeking](../playback/seeking/) explain what each command does in detail.
 
 ## Following the State
 
@@ -48,7 +48,7 @@ playing  Angel · Massive Attack · Mezzanine
 0:30 / 6:19 · volume 50% · repeat off · shuffle off
 ```
 
-The first line is the status and the track, or `nothing queued`. The second line ends with `sleep in 24 min` or `sleep at the end of the track` while a [sleep timer](/playback/sleep-timer/) is set. The status reads `loading` while the track opens, as a YouTube video or a song on a slow server can take a few seconds to. A station shows the song it names and the station. An `error` line follows when a track failed to play.
+The first line is the status and the track, or `nothing queued`. The second line ends with `sleep in 24 min` or `sleep at the end of the track` while a [sleep timer](../playback/sleep-timer/) is set. The status reads `loading` while the track opens, as a YouTube video or a song on a slow server can take a few seconds to. A station shows the song it names and the station. An `error` line follows when a track failed to play.
 
 `--follow` keeps printing the state as it changes, and `--json` prints it as JSON, one object per line. Together they suit a status bar or a script:
 
@@ -75,13 +75,13 @@ It runs until you interrupt it, and then exits with status 0. A change of positi
 | `streamTitle`  | string  | The song a radio station names. Left out when there is none                                             |
 | `streamArt`    | string  | The link to the art a radio station names with its song. Left out when there is none                    |
 | `entry`        | object  | The current entry. Left out when there is none                                                          |
-| `sleep`        | object  | The [sleep timer](/playback/sleep-timer/), with `atMs` or `trackEnd`. Left out while no timer is set    |
+| `sleep`        | object  | The [sleep timer](../playback/sleep-timer/), with `atMs` or `trackEnd`. Left out while no timer is set    |
 | `version`      | number  | Counts up with every change of state                                                                    |
 | `queueVersion` | number  | Changes whenever the queue's entries or their order do                                                  |
 | `current`      | number  | The ID of the current entry, or 0 for none                                                              |
 | `positionMs`   | number  | The position in milliseconds                                                                            |
 | `durationMs`   | number  | The current track's length in milliseconds, or 0 when unknown                                           |
-| `queueLength`  | number  | How many entries the queue holds. [`gofi queue`](/cli-reference/queue/) lists them                      |
+| `queueLength`  | number  | How many entries the queue holds. [`gofi queue`](../cli-reference/queue/) lists them                      |
 | `volume`       | number  | The volume, from 0 to 1                                                                                 |
 | `shuffle`      | boolean | Whether shuffle is on                                                                                   |
 | `muted`        | boolean | `true` while the output is muted, and `volume` then holds the level the mute keeps. Left out otherwise  |
@@ -110,19 +110,19 @@ gofi status --follow --json |
 
 Commands that change settings, stations, playlists, favorites, the history or the library go through the running gofi, so it takes the change at once. With no gofi running, they change the database themselves:
 
-- [`gofi config`](/cli-reference/config/) `set`, `reset`, `import`, and also `get`, `list` and `export`
-- [`gofi radio add`](/cli-reference/radio/add/), [`import`](/cli-reference/radio/import/) and [`remove`](/cli-reference/radio/remove/)
-- [`gofi podcast add`](/cli-reference/podcast/add/), [`import`](/cli-reference/podcast/import/), [`refresh`](/cli-reference/podcast/refresh/) and [`remove`](/cli-reference/podcast/remove/), for which the running gofi fetches the feeds
-- [`gofi playlist create`](/cli-reference/playlist/create/), [`rename`](/cli-reference/playlist/rename/), [`delete`](/cli-reference/playlist/delete/), [`add`](/cli-reference/playlist/add/), [`remove`](/cli-reference/playlist/remove/) and [`move`](/cli-reference/playlist/move/), for which `add` takes the running gofi's queue
-- [`gofi favorite add`](/cli-reference/favorite/add/) and [`remove`](/cli-reference/favorite/remove/), for which `--current` takes the running gofi's current track
-- [`gofi history clear`](/cli-reference/history/clear/)
-- [`gofi source search`](/cli-reference/source/search/)
-- [`gofi local scan`](/cli-reference/local/scan/), which shows the running gofi's scan progress
+- [`gofi config`](../cli-reference/config/) `set`, `reset`, `import`, and also `get`, `list` and `export`
+- [`gofi radio add`](../cli-reference/radio/add/), [`import`](../cli-reference/radio/import/) and [`remove`](../cli-reference/radio/remove/)
+- [`gofi podcast add`](../cli-reference/podcast/add/), [`import`](../cli-reference/podcast/import/), [`refresh`](../cli-reference/podcast/refresh/) and [`remove`](../cli-reference/podcast/remove/), for which the running gofi fetches the feeds
+- [`gofi playlist create`](../cli-reference/playlist/create/), [`rename`](../cli-reference/playlist/rename/), [`delete`](../cli-reference/playlist/delete/), [`add`](../cli-reference/playlist/add/), [`remove`](../cli-reference/playlist/remove/) and [`move`](../cli-reference/playlist/move/), for which `add` takes the running gofi's queue
+- [`gofi favorite add`](../cli-reference/favorite/add/) and [`remove`](../cli-reference/favorite/remove/), for which `--current` takes the running gofi's current track
+- [`gofi history clear`](../cli-reference/history/clear/)
+- [`gofi source search`](../cli-reference/source/search/)
+- [`gofi local scan`](../cli-reference/local/scan/), which shows the running gofi's scan progress
 
 These commands only read the database, so they work alongside a running gofi, or without one:
 
-- [`gofi local search`](/cli-reference/local/search/), [`gofi radio list`](/cli-reference/radio/list/), [`gofi podcast list`](/cli-reference/podcast/list/), [`episodes`](/cli-reference/podcast/episodes/) and [`export`](/cli-reference/podcast/export/), [`gofi playlist list`](/cli-reference/playlist/list/) and [`show`](/cli-reference/playlist/show/), [`gofi favorite list`](/cli-reference/favorite/list/), [`gofi history`](/cli-reference/history/), [`gofi source list`](/cli-reference/source/list/), [`gofi scrobble status`](/cli-reference/scrobble/status/) and [`gofi auth status`](/cli-reference/auth/status/)
-- [`gofi source test`](/cli-reference/source/test/), which also reads the source's credentials, asking for the secrets file's passphrase when they live there, and keeps nothing it reads. A SoundCloud source's test renews its sign-in, so it needs gofi closed
+- [`gofi local search`](../cli-reference/local/search/), [`gofi radio list`](../cli-reference/radio/list/), [`gofi podcast list`](../cli-reference/podcast/list/), [`episodes`](../cli-reference/podcast/episodes/) and [`export`](../cli-reference/podcast/export/), [`gofi playlist list`](../cli-reference/playlist/list/) and [`show`](../cli-reference/playlist/show/), [`gofi favorite list`](../cli-reference/favorite/list/), [`gofi history`](../cli-reference/history/), [`gofi source list`](../cli-reference/source/list/), [`gofi scrobble status`](../cli-reference/scrobble/status/) and [`gofi auth status`](../cli-reference/auth/status/)
+- [`gofi source test`](../cli-reference/source/test/), which also reads the source's credentials, asking for the secrets file's passphrase when they live there, and keeps nothing it reads. A SoundCloud source's test renews its sign-in, so it needs gofi closed
 
 After an upgrade, these commands refuse to read the database until gofi upgrades it. Start gofi, or restart it if it still runs, and they read it again.
 
@@ -132,17 +132,17 @@ Credentials never cross gofi's socket, so the commands that save or remove them 
 
 | Command                                                                                                                                                                                 | While gofi runs, prints                                                           |
 |-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
-| [`gofi source add`](/cli-reference/source/add/)                                                                                                                                         | `gofi: already running: add sources from its Sources view, or quit it first`      |
-| [`gofi source add youtube`](/cli-reference/source/add/youtube/)                                                                                                                         | `gofi: already running: add YouTube from its Sources view, or quit it first`      |
-| [`gofi source edit`](/cli-reference/source/edit/)                                                                                                                                       | `gofi: already running: edit sources from its Sources view, or quit it first`     |
-| [`gofi source remove`](/cli-reference/source/remove/)                                                                                                                                   | `gofi: already running: remove sources from its Sources view, or quit it first`   |
-| [`gofi source test`](/cli-reference/source/test/) of a SoundCloud source                                                                                                                | `gofi: already running: a SoundCloud test renews its sign-in, so quit gofi first` |
-| [`gofi scrobble listenbrainz login`](/cli-reference/scrobble/listenbrainz/login/), [`lastfm login`](/cli-reference/scrobble/lastfm/login/), [`logout`](/cli-reference/scrobble/logout/) | `gofi: scrobble: already running (data directory ...)`                            |
-| [`gofi auth init`](/cli-reference/auth/init/)                                                                                                                                           | `gofi: auth: already running (data directory ...)`                                |
+| [`gofi source add`](../cli-reference/source/add/)                                                                                                                                         | `gofi: already running: add sources from its Sources view, or quit it first`      |
+| [`gofi source add youtube`](../cli-reference/source/add/youtube/)                                                                                                                         | `gofi: already running: add YouTube from its Sources view, or quit it first`      |
+| [`gofi source edit`](../cli-reference/source/edit/)                                                                                                                                       | `gofi: already running: edit sources from its Sources view, or quit it first`     |
+| [`gofi source remove`](../cli-reference/source/remove/)                                                                                                                                   | `gofi: already running: remove sources from its Sources view, or quit it first`   |
+| [`gofi source test`](../cli-reference/source/test/) of a SoundCloud source                                                                                                                | `gofi: already running: a SoundCloud test renews its sign-in, so quit gofi first` |
+| [`gofi scrobble listenbrainz login`](../cli-reference/scrobble/listenbrainz/login/), [`lastfm login`](../cli-reference/scrobble/lastfm/login/), [`logout`](../cli-reference/scrobble/logout/) | `gofi: scrobble: already running (data directory ...)`                            |
+| [`gofi auth init`](../cli-reference/auth/init/)                                                                                                                                           | `gofi: auth: already running (data directory ...)`                                |
 
-The TUI's [Sources view](/sources/#the-sources-view) adds, edits, signs in and removes servers while gofi runs.
+The TUI's [Sources view](../sources/#the-sources-view) adds, edits, signs in and removes servers while gofi runs.
 
-`gofi version`, `gofi help` and `gofi completion` never touch the database. `gofi doctor` only reads the settings, and while gofi runs it asks gofi for its output device and ffmpeg rather than opening a second device. Nor do [`gofi radio search`](/cli-reference/radio/search/) and [`gofi radio browse`](/cli-reference/radio/browse/), which ask [radio-browser.info](/sources/radio/#finding-stations-on-radio-browserinfo) themselves, so they work whether gofi runs or not. `gofi radio add --from-browser` goes through the running gofi as any `gofi radio add` does.
+`gofi version`, `gofi help` and `gofi completion` never touch the database. `gofi doctor` only reads the settings, and while gofi runs it asks gofi for its output device and ffmpeg rather than opening a second device. Nor do [`gofi radio search`](../cli-reference/radio/search/) and [`gofi radio browse`](../cli-reference/radio/browse/), which ask [radio-browser.info](../sources/radio/#finding-stations-on-radio-browserinfo) themselves, so they work whether gofi runs or not. `gofi radio add --from-browser` goes through the running gofi as any `gofi radio add` does.
 
 ## The Socket
 

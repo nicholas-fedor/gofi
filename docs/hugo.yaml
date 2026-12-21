@@ -48,6 +48,21 @@ menus:
 module:
   imports:
     - path: github.com/imfing/hextra
+      # The theme's static directory holds its own favicons and logo, which the
+      # site replaces. Mounting the other directories leaves it out.
+      mounts:
+        - source: layouts
+          target: layouts
+        # The site's link hook replaces the theme's. This mount keeps the
+        # theme's hook callable as a partial, so the site's hook can end with it.
+        - source: layouts/_markup/render-link.html
+          target: layouts/_partials/hextra/render-link.html
+        - source: assets
+          target: assets
+        - source: i18n
+          target: i18n
+        - source: data
+          target: data
   mounts:
     # The navbar logo and the favicons come from the repository's own assets rather than a copy.
     # A mount for a target replaces that target's default mount, so docs/static, which holds the

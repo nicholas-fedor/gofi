@@ -18,12 +18,12 @@ gofi queue [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi queue add](/cli-reference/queue/add/) | Add files and folders to the end of the queue |
-| [gofi queue clear](/cli-reference/queue/clear/) | Remove every queue entry except the current one |
-| [gofi queue jump](/cli-reference/queue/jump/) | Play a queue entry by the ID gofi queue lists |
-| [gofi queue move](/cli-reference/queue/move/) | Move a queue entry down by OFFSET places, or up when OFFSET is negative |
-| [gofi queue remove](/cli-reference/queue/remove/) | Remove a queue entry by the ID gofi queue lists |
-| [gofi queue reshuffle](/cli-reference/queue/reshuffle/) | Shuffle the queue entries up next once |
+| [gofi queue add](add/) | Add files and folders to the end of the queue |
+| [gofi queue clear](clear/) | Remove every queue entry except the current one |
+| [gofi queue jump](jump/) | Play a queue entry by the ID gofi queue lists |
+| [gofi queue move](move/) | Move a queue entry down by OFFSET places, or up when OFFSET is negative |
+| [gofi queue remove](remove/) | Remove a queue entry by the ID gofi queue lists |
+| [gofi queue reshuffle](reshuffle/) | Shuffle the queue entries up next once |
 
 ## Global Flags
 

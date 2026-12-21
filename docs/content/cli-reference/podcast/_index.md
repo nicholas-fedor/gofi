@@ -19,14 +19,14 @@ gofi podcast [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi podcast add](/cli-reference/podcast/add/) | Subscribe to a podcast by its feed URL |
-| [gofi podcast episodes](/cli-reference/podcast/episodes/) | List a podcast's episodes, newest first |
-| [gofi podcast export](/cli-reference/podcast/export/) | Write the podcasts to an OPML subscription list, or to standard output for - |
-| [gofi podcast import](/cli-reference/podcast/import/) | Subscribe to every podcast of an OPML subscription list |
-| [gofi podcast list](/cli-reference/podcast/list/) | List the podcasts |
-| [gofi podcast play](/cli-reference/podcast/play/) | Play an episode in the running gofi, where it stopped |
-| [gofi podcast refresh](/cli-reference/podcast/refresh/) | Fetch the feed of a podcast, or of every podcast |
-| [gofi podcast remove](/cli-reference/podcast/remove/) | Unsubscribe from a podcast |
+| [gofi podcast add](add/) | Subscribe to a podcast by its feed URL |
+| [gofi podcast episodes](episodes/) | List a podcast's episodes, newest first |
+| [gofi podcast export](export/) | Write the podcasts to an OPML subscription list, or to standard output for - |
+| [gofi podcast import](import/) | Subscribe to every podcast of an OPML subscription list |
+| [gofi podcast list](list/) | List the podcasts |
+| [gofi podcast play](play/) | Play an episode in the running gofi, where it stopped |
+| [gofi podcast refresh](refresh/) | Fetch the feed of a podcast, or of every podcast |
+| [gofi podcast remove](remove/) | Unsubscribe from a podcast |
 
 ## Global Flags
 

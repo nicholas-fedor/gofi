@@ -33,7 +33,7 @@ type: docs
 | Command | Description |
 | --- | --- |
 {{- range .Subcommands }}
-| [{{ .Path }}]({{ .URL }}) | {{ cell .Short }} |
+| [{{ .Path }}]({{ .Name }}/) | {{ cell .Short }} |
 {{- end }}
 {{- end }}
 {{- if .Flags }}

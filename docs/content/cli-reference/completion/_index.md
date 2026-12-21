@@ -20,10 +20,10 @@ gofi completion [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi completion bash](/cli-reference/completion/bash/) | Generate the autocompletion script for bash |
-| [gofi completion fish](/cli-reference/completion/fish/) | Generate the autocompletion script for fish |
-| [gofi completion powershell](/cli-reference/completion/powershell/) | Generate the autocompletion script for powershell |
-| [gofi completion zsh](/cli-reference/completion/zsh/) | Generate the autocompletion script for zsh |
+| [gofi completion bash](bash/) | Generate the autocompletion script for bash |
+| [gofi completion fish](fish/) | Generate the autocompletion script for fish |
+| [gofi completion powershell](powershell/) | Generate the autocompletion script for powershell |
+| [gofi completion zsh](zsh/) | Generate the autocompletion script for zsh |
 
 ## Global Flags
 

@@ -16,7 +16,7 @@ It shows the cover large, the title, the artist, and a line with the album, the 
 | Output     | The audio output, its sample rate and sample format                                                                                                                     |
 | Scrobble   | A mark for Last.fm and for ListenBrainz, when each is linked and on                                                                                                     |
 
-The [Scrobble row](/scrobbling/#the-scrobble-row) marks whether the play has counted yet, and whether it was sent, queued or refused.
+The [Scrobble row](../../scrobbling/#the-scrobble-row) marks whether the play has counted yet, and whether it was sent, queued or refused.
 
 **UP NEXT** lists up to 6 of the tracks that follow. With nothing playing, the view reads `Nothing playing` and `Pick something from your library`.
 
@@ -51,6 +51,6 @@ A click on these goes where they point, and closes the view:
 
 A double-click on an UP NEXT entry plays it. The player's artist and album lines link the same way.
 
-While a station plays, the title is the song the station names, the artist line is the station, and Source reads `Internet radio`. While a [podcast](/sources/podcasts/#podcasts-in-the-tui) episode plays, the artist is the podcast's author, the album is the podcast, and Source reads `Podcast`.
+While a station plays, the title is the song the station names, the artist line is the station, and Source reads `Internet radio`. While a [podcast](../../sources/podcasts/#podcasts-in-the-tui) episode plays, the artist is the podcast's author, the album is the podcast, and Source reads `Podcast`.
 
-The playback keys keep working while the view is open. `*` marks what plays as a [favorite](/playback/favorites/), or unmarks it, a station as the station, and the player marks a favorite with a `*` after its title, or a station's after its name. `P` opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the track that plays. `1` to `7`, `/`, `,`, `ctrl+s` and `ctrl+o` close the view and then do what they do.
+The playback keys keep working while the view is open. `*` marks what plays as a [favorite](../../playback/favorites/), or unmarks it, a station as the station, and the player marks a favorite with a `*` after its title, or a station's after its name. `P` opens the [Add to playlist](../library/#add-to-playlist) menu for the track that plays. `1` to `7`, `/`, `,`, `ctrl+s` and `ctrl+o` close the view and then do what they do.

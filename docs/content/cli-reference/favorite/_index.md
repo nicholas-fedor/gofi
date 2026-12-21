@@ -19,9 +19,9 @@ gofi favorite [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi favorite add](/cli-reference/favorite/add/) | Mark the track playing, its album or artist, or a station as a favorite |
-| [gofi favorite list](/cli-reference/favorite/list/) | List the favorites, newest first |
-| [gofi favorite remove](/cli-reference/favorite/remove/) | Unmark the track playing, its album or artist, or a station |
+| [gofi favorite add](add/) | Mark the track playing, its album or artist, or a station as a favorite |
+| [gofi favorite list](list/) | List the favorites, newest first |
+| [gofi favorite remove](remove/) | Unmark the track playing, its album or artist, or a station |
 
 ## Global Flags
 

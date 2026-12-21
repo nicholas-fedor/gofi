@@ -67,7 +67,7 @@ func flagNames(flags []flagDoc) []string {
 	return names
 }
 
-// TestExtract covers the pages of a tree: paths, names, directories and addresses, usage lines,
+// TestExtract covers the pages of a tree: paths, names, directories, usage lines,
 // local and inherited flags, and the commands that are left out.
 func TestExtract(t *testing.T) {
 	t.Parallel()
@@ -77,7 +77,6 @@ func TestExtract(t *testing.T) {
 	assert.Equal(t, "app", root.Path)
 	assert.Equal(t, "app", root.Name)
 	assert.Empty(t, root.Dir, "the root command's page is the index")
-	assert.Equal(t, "/cli-reference/", root.URL)
 	assert.Equal(t, "App is a tool.", root.Long)
 	assert.Equal(t, []string{"app [flags]", "app [command]"}, root.Usage)
 	assert.Equal(t, []string{"data", "level"}, flagNames(root.Flags))
@@ -88,7 +87,6 @@ func TestExtract(t *testing.T) {
 	assert.Equal(t, "app group", group.Path)
 	assert.Equal(t, "group", group.Name)
 	assert.Equal(t, "group", group.Dir)
-	assert.Equal(t, "/cli-reference/group/", group.URL)
 	assert.Equal(t, []string{"app group [command]"}, group.Usage)
 	require.Len(t, group.Subcommands, 1)
 
@@ -96,7 +94,6 @@ func TestExtract(t *testing.T) {
 	assert.Equal(t, "app group leaf", leaf.Path)
 	assert.Equal(t, "leaf", leaf.Name)
 	assert.Equal(t, "group/leaf", leaf.Dir, "a subcommand's page nests below its parent's")
-	assert.Equal(t, "/cli-reference/group/leaf/", leaf.URL)
 	assert.Equal(t, []string{"app group leaf NAME [flags]"}, leaf.Usage)
 	assert.Empty(t, leaf.Long, "a long description that repeats the short one is dropped")
 	assert.Equal(t, "app group leaf one\napp group leaf two    # a comment", leaf.Example)

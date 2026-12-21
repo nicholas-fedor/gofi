@@ -8,23 +8,23 @@ gofi keeps your favorites in its database: tracks and podcast episodes, albums a
 
 ## In the TUI
 
-`*` marks the row under the cursor as a favorite, or unmarks it when it is one: a track, an album or an artist in the [library views](/tui/library/) and in [Search](/tui/search/), an entry of the [Queue view](/tui/queue/), a station in the [Radio view](/tui/radio/) or in [Browse](/tui/radio/#browse), which adds it to your stations first, or what plays in the [Now playing view](/tui/now-playing/) and the [mini player](/tui/#mini). The player's [favorite star](/tui/#shuffle-repeat-and-favorite), after repeat, marks or unmarks what plays with a click. A toast says what changed, such as `Added to favorites` over `Reckoner · Radiohead`. Every list marks its favorites with a `*` where the `▶` of what plays shows, Search marks its favorite albums and tracks before their titles, the player follows a favorite's title with a `*`, the Radio view lists the favorite stations first, and the Albums and Tracks views' top borders offer a `☆ favorites` toggle, which `F` turns on and off.
+`*` marks the row under the cursor as a favorite, or unmarks it when it is one: a track, an album or an artist in the [library views](../../tui/library/) and in [Search](../../tui/search/), an entry of the [Queue view](../../tui/queue/), a station in the [Radio view](../../tui/radio/) or in [Browse](../../tui/radio/#browse), which adds it to your stations first, or what plays in the [Now playing view](../../tui/now-playing/) and the [mini player](../../tui/#mini). The player's [favorite star](../../tui/#shuffle-repeat-and-favorite), after repeat, marks or unmarks what plays with a click. A toast says what changed, such as `Added to favorites` over `Reckoner · Radiohead`. Every list marks its favorites with a `*` where the `▶` of what plays shows, Search marks its favorite albums and tracks before their titles, the player follows a favorite's title with a `*`, the Radio view lists the favorite stations first, and the Albums and Tracks views' top borders offer a `☆ favorites` toggle, which `F` turns on and off.
 
-[Favorites](/tui/library/#favorites), the first of gofi's own lists in the Playlists view, lists every favorite, newest first, with its kind's icon and its source. `enter` plays a track or a station, or opens an album or an artist on its source, and `x` removes the favorite under the cursor. A change `gofi favorite` makes while gofi runs shows at once.
+[Favorites](../../tui/library/#favorites), the first of gofi's own lists in the Playlists view, lists every favorite, newest first, with its kind's icon and its source. `enter` plays a track or a station, or opens an album or an artist on its source, and `x` removes the favorite under the cursor. A change `gofi favorite` makes while gofi runs shows at once.
 
 ## Marking Favorites
 
-[`gofi favorite`](/cli-reference/favorite/) marks and lists them from the shell:
+[`gofi favorite`](../../cli-reference/favorite/) marks and lists them from the shell:
 
 | Command                                                                         | Does                                                               |
 |---------------------------------------------------------------------------------|--------------------------------------------------------------------|
-| [`gofi favorite add --current`](/cli-reference/favorite/add/)                   | Marks the track playing                                            |
-| [`gofi favorite add --current --album`](/cli-reference/favorite/add/)           | Marks the album of the track playing                               |
-| [`gofi favorite add --current --artist`](/cli-reference/favorite/add/)          | Marks the artist of the track playing                              |
-| [`gofi favorite add --station NAME`](/cli-reference/favorite/add/)              | Marks one of your [radio stations](/sources/radio/) by its name    |
-| [`gofi favorite remove ...`](/cli-reference/favorite/remove/)                   | Unmarks what the same flags name                                   |
-| [`gofi favorite list`](/cli-reference/favorite/list/)                           | Lists the favorites, newest first, with their kind                 |
-| [`gofi favorite list --kind KIND`](/cli-reference/favorite/list/)               | Lists only the tracks, albums, artists or stations                 |
+| [`gofi favorite add --current`](../../cli-reference/favorite/add/)                   | Marks the track playing                                            |
+| [`gofi favorite add --current --album`](../../cli-reference/favorite/add/)           | Marks the album of the track playing                               |
+| [`gofi favorite add --current --artist`](../../cli-reference/favorite/add/)          | Marks the artist of the track playing                              |
+| [`gofi favorite add --station NAME`](../../cli-reference/favorite/add/)              | Marks one of your [radio stations](../../sources/radio/) by its name    |
+| [`gofi favorite remove ...`](../../cli-reference/favorite/remove/)                   | Unmarks what the same flags name                                   |
+| [`gofi favorite list`](../../cli-reference/favorite/list/)                           | Lists the favorites, newest first, with their kind                 |
+| [`gofi favorite list --kind KIND`](../../cli-reference/favorite/list/)               | Lists only the tracks, albums, artists or stations                 |
 
 ```bash
 gofi favorite add --current
@@ -33,7 +33,7 @@ gofi favorite add --station "Groove Salad"
 gofi favorite list --kind album
 ```
 
-`--current` takes the track playing, or the one a stopped queue is on. While gofi is closed, it is the one in the queue gofi resumes on its next start. While a radio station plays, `--current` marks the station, as long as it is one of your stations. A station you played from Browse without adding it cannot be a favorite until you add it, with `*` in Browse or with [`gofi radio add`](/cli-reference/radio/add/).
+`--current` takes the track playing, or the one a stopped queue is on. While gofi is closed, it is the one in the queue gofi resumes on its next start. While a radio station plays, `--current` marks the station, as long as it is one of your stations. A station you played from Browse without adding it cannot be a favorite until you add it, with `*` in Browse or with [`gofi radio add`](../../cli-reference/radio/add/).
 
 Marking a favorite twice keeps the first, and says so: `The track Angel by Massive Attack is already a favorite.` Unmarking one that is not a favorite says that too. Neither is an error.
 
@@ -61,7 +61,7 @@ Plex keeps no favorites of its own, so gofi keeps those of a Plex server's items
 
 ## Favorites Whose Source Is Gone
 
-A favorite stays when its source goes, and `list` marks why it cannot play, as it does for [playlists](/playback/playlists/#entries-whose-source-is-gone):
+A favorite stays when its source goes, and `list` marks why it cannot play, as it does for [playlists](../playlists/#entries-whose-source-is-gone):
 
 | Mark             | Means                                                                                          |
 |------------------|------------------------------------------------------------------------------------------------|
@@ -76,4 +76,4 @@ Each favorite keeps its kind, the source it plays from, the reference that sourc
 
 ## While gofi Runs
 
-While gofi runs, `add` and `remove` go through it, so it makes the change as the one writer of its database, and `--current` takes the track it is playing. `list` reads the database alongside it. With gofi closed, `add` and `remove` write the database themselves. See [Remote control](/remote-control/#commands-that-work-while-gofi-runs).
+While gofi runs, `add` and `remove` go through it, so it makes the change as the one writer of its database, and `--current` takes the track it is playing. `list` reads the database alongside it. With gofi closed, `add` and `remove` write the database themselves. See [Remote control](../../remote-control/#commands-that-work-while-gofi-runs).

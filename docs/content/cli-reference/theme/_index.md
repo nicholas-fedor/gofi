@@ -17,8 +17,8 @@ gofi theme [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi theme export](/cli-reference/theme/export/) | Write a theme as gofi TOML, to PATH or to standard output |
-| [gofi theme import](/cli-reference/theme/import/) | Import a gofi, Ghostty, base16 or base24 theme |
+| [gofi theme export](export/) | Write a theme as gofi TOML, to PATH or to standard output |
+| [gofi theme import](import/) | Import a gofi, Ghostty, base16 or base24 theme |
 
 ## Global Flags
 

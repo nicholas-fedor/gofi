@@ -19,15 +19,15 @@ gofi playlist [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi playlist add](/cli-reference/playlist/add/) | Add the playing track, or the whole queue, to a playlist |
-| [gofi playlist create](/cli-reference/playlist/create/) | Create an empty playlist |
-| [gofi playlist delete](/cli-reference/playlist/delete/) | Delete a playlist |
-| [gofi playlist list](/cli-reference/playlist/list/) | List the playlists |
-| [gofi playlist move](/cli-reference/playlist/move/) | Move an entry of a playlist to another position |
-| [gofi playlist play](/cli-reference/playlist/play/) | Play a playlist in the running gofi |
-| [gofi playlist remove](/cli-reference/playlist/remove/) | Remove entries from a playlist by their positions |
-| [gofi playlist rename](/cli-reference/playlist/rename/) | Rename a playlist |
-| [gofi playlist show](/cli-reference/playlist/show/) | List a playlist's entries, with their positions |
+| [gofi playlist add](add/) | Add the playing track, or the whole queue, to a playlist |
+| [gofi playlist create](create/) | Create an empty playlist |
+| [gofi playlist delete](delete/) | Delete a playlist |
+| [gofi playlist list](list/) | List the playlists |
+| [gofi playlist move](move/) | Move an entry of a playlist to another position |
+| [gofi playlist play](play/) | Play a playlist in the running gofi |
+| [gofi playlist remove](remove/) | Remove entries from a playlist by their positions |
+| [gofi playlist rename](rename/) | Rename a playlist |
+| [gofi playlist show](show/) | List a playlist's entries, with their positions |
 
 ## Global Flags
 

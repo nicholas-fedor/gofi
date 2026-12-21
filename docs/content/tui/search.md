@@ -38,8 +38,8 @@ A search of every source shows at most 3 artists, 5 albums, 10 tracks and 5 play
 | `[`, `]`                 | Steps the scope through every source, then each source one after another                      |
 | `enter`                  | Plays a track on its own, or an album from its first track. On an artist, opens their albums  |
 | `a`                      | Adds a track or an album to the queue                                                         |
-| `*`                      | Marks the artist, the album or the track as a [favorite](/playback/favorites/), or unmarks it |
-| `P`                      | Opens the [Add to playlist](/tui/library/#add-to-playlist) menu for the album or the track    |
+| `*`                      | Marks the artist, the album or the track as a [favorite](../../playback/favorites/), or unmarks it |
+| `P`                      | Opens the [Add to playlist](../library/#add-to-playlist) menu for the album or the track    |
 | `1` to `7`               | Closes Search and opens that view                                                             |
 
 A `*` before an album's or a track's title marks a favorite. `*` and `P` do nothing on a playlist.
@@ -52,10 +52,10 @@ The playback keys keep working while the results have focus: `space`, `n`, `p`, 
 
 `→` on a group, a click on its header, or `[` and `]` scope the search to one source, and the scope's name shows at the right of the search box. A scoped search requests up to 50 artists, albums and tracks, and its results scroll. `←` goes back to every source. Search opens in the scope you used last.
 
-An artist you open with `enter` shows their albums in the [Albums view](/tui/library/#albums). `esc` there brings back the search results.
+An artist you open with `enter` shows their albums in the [Albums view](../library/#albums). `esc` there brings back the search results.
 
 ## Find
 
-`f` in the Albums, Artists, Tracks or Playlists view opens Search as a find: a search of the source you browse, for albums, artists, tracks or playlists alone, as the view lists them. The kind shows after the scope in the search box, such as `Local · albums ▾`, and `[` and `]` keep it as they change the scope. Closing Search ends the find. See [Finding in a list](/tui/library/#finding-in-a-list).
+`f` in the Albums, Artists, Tracks or Playlists view opens Search as a find: a search of the source you browse, for albums, artists, tracks or playlists alone, as the view lists them. The kind shows after the scope in the search box, such as `Local · albums ▾`, and `[` and `]` keep it as they change the scope. Closing Search ends the find. See [Finding in a list](../library/#finding-in-a-list).
 
-[Search across sources](/sources/search/) explains which sources a search asks, how to leave one out, and how local files match.
+[Search across sources](../../sources/search/) explains which sources a search asks, how to leave one out, and how local files match.

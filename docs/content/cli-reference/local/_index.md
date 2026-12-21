@@ -17,8 +17,8 @@ gofi local [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi local scan](/cli-reference/local/scan/) | Index the folders in local.paths, or the OS music folder |
-| [gofi local search](/cli-reference/local/search/) | Search the local files by title, artist, album and genre |
+| [gofi local scan](scan/) | Index the folders in local.paths, or the OS music folder |
+| [gofi local search](search/) | Search the local files by title, artist, album and genre |
 
 ## Global Flags
 

@@ -20,7 +20,7 @@ In the TUI, press `,` for Settings, which opens on the Appearance section with t
 
 Picking the other variant of a family, such as gofi Light while the terminal is dark, also sets the appearance to match it. Choosing Dark or Light on a family theme moves the cursor to that family's variant.
 
-The Welcome screen of the [first run](/getting-started/first-run/) has a theme picker too.
+The Welcome screen of the [first run](../getting-started/first-run/) has a theme picker too.
 
 From the command line, two settings choose the theme:
 
@@ -34,7 +34,7 @@ gofi config set ui.appearance auto
 - **A family**, such as `gofi` or `catppuccin`, has a dark variant and, in most families, a light one. `ui.appearance` picks the variant: `dark`, `light`, or `auto` (the default), which asks the terminal for its background colour and follows it, or uses the dark variant when the terminal does not answer. gofi asks when it starts, and again when you choose Auto in Settings. A family without a light variant uses its dark one.
 - **One theme**, such as `rose-pine-moon` or a theme you imported, is used whatever `ui.appearance` says.
 
-A running gofi follows both settings as they change, including changes made with `gofi config set` from another terminal. While Settings is open, such a change waits until you close it, and `enter` there keeps your own pick instead. If `ui.theme` names no theme, gofi uses the gofi family and writes a warning to its [log](/files/#logs).
+A running gofi follows both settings as they change, including changes made with `gofi config set` from another terminal. While Settings is open, such a change waits until you close it, and `enter` there keeps your own pick instead. If `ui.theme` names no theme, gofi uses the gofi family and writes a warning to its [log](../files/#logs).
 
 ## Built-In Themes
 

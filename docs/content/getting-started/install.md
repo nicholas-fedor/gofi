@@ -4,7 +4,7 @@ description: Install gofi from a release archive, a Linux package, go install or
 weight: 1
 ---
 
-gofi is one binary, built without cgo, for Linux, macOS and Windows on amd64 and arm64. Pick whichever way of installing suits your system, then check the [requirements](/getting-started/requirements/).
+gofi is one binary, built without cgo, for Linux, macOS and Windows on amd64 and arm64. Pick whichever way of installing suits your system, then check the [requirements](../requirements/).
 
 ## Release Archives
 
@@ -26,7 +26,7 @@ The Linux archives also contain, under `lib/` and `share/`, what a package insta
 
 Each release attaches `.deb`, `.rpm`, `.apk` and Arch Linux packages for amd64 and arm64, named like the archives, such as `gofi_linux_amd64_<version>.deb`. Download the one for your distribution, then install it from the directory you saved it in.
 
-The package installs `gofi` to `/usr/bin`, with what every Linux desktop reads: the app entry, the icon, and the D-Bus activation file through which the Plasma widget starts gofi. Every package but Alpine's, since Alpine has no systemd, also installs the systemd user service that runs gofi in the [background](/desktop/#background-service).
+The package installs `gofi` to `/usr/bin`, with what every Linux desktop reads: the app entry, the icon, and the D-Bus activation file through which the Plasma widget starts gofi. Every package but Alpine's, since Alpine has no systemd, also installs the systemd user service that runs gofi in the [background](../../desktop/#background-service).
 
 {{< tabs >}}
 {{< tab name="Debian, Ubuntu" >}}
@@ -59,11 +59,11 @@ sudo pacman -U gofi_linux_*.pkg.tar.zst
 {{< /tab >}}
 {{< /tabs >}}
 
-The `.deb` and `.rpm` packages suggest ffmpeg, and the Arch package lists it as an optional dependency. gofi uses it for the formats it does not decode itself. Install it alongside if you want those. See [ffmpeg](/getting-started/requirements/#ffmpeg-optional).
+The `.deb` and `.rpm` packages suggest ffmpeg, and the Arch package lists it as an optional dependency. gofi uses it for the formats it does not decode itself. Install it alongside if you want those. See [ffmpeg](../requirements/#ffmpeg-optional).
 
 ### Plasma Widget
 
-On KDE Plasma 6, the `gofi-plasma-widget` package adds the [Plasma widget](/desktop/#plasma-widget). It contains no binary, so one package fits every architecture, such as `gofi-plasma-widget_linux_all_<version>.deb`. It needs `gofi` and Plasma's `plasma-workspace` (the `.rpm` only recommends `plasma-workspace`, since openSUSE names it `plasma6-workspace`), so install it the same way, after gofi. Other desktops have no use for it.
+On KDE Plasma 6, the `gofi-plasma-widget` package adds the [Plasma widget](../../desktop/#plasma-widget). It contains no binary, so one package fits every architecture, such as `gofi-plasma-widget_linux_all_<version>.deb`. It needs `gofi` and Plasma's `plasma-workspace` (the `.rpm` only recommends `plasma-workspace`, since openSUSE names it `plasma6-workspace`), so install it the same way, after gofi. Other desktops have no use for it.
 
 ## Verify a Download
 
@@ -116,7 +116,7 @@ task install
 source <(gofi completion bash)
 ```
 
-The [completion reference](/cli-reference/completion/) shows how to load it in every new session for each shell.
+The [completion reference](../../cli-reference/completion/) shows how to load it in every new session for each shell.
 
 ## Check the Install
 
@@ -125,4 +125,4 @@ gofi version
 gofi doctor
 ```
 
-`gofi doctor` checks the audio output, ffmpeg, the desktop integration and the keyring, and [Troubleshooting](/troubleshooting/#gofi-doctor) explains each line. Then [start gofi](/getting-started/first-run/).
+`gofi doctor` checks the audio output, ffmpeg, the desktop integration and the keyring, and [Troubleshooting](../../troubleshooting/#gofi-doctor) explains each line. Then [start gofi](../first-run/).

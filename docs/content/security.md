@@ -11,7 +11,7 @@ gofi keeps every credential in your operating system's keyring, or in an encrypt
 | Store                      | Where                                                                                                                       |
 |----------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | The OS keyring, by default | The Secret Service (gnome-keyring, KWallet or KeePassXC) on Linux, the Keychain on macOS, the Credential Manager on Windows |
-| An encrypted file          | `secrets.age` in the [data directory](/files/), encrypted with [age](https://age-encryption.org) under a passphrase         |
+| An encrypted file          | `secrets.age` in the [data directory](../files/), encrypted with [age](https://age-encryption.org) under a passphrase         |
 
 In the keyring, gofi's items belong to the service `gofi`, one item per credential field, and every keyring call gives up after 10 seconds.
 
@@ -105,7 +105,7 @@ Server URLs may use plain `http://`. gofi warns when you add a server at a plain
 
 gofi always verifies TLS certificates, and has no option to skip that. It uses proxies from the standard `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` variables.
 
-For Plex, gofi asks plex.tv for the server's addresses, tries the `https` ones first, and uses plain `http` only for a private, loopback, link-local or Tailscale IP address, never a host name. It never sends a Plex token over plain `http` to any other address. [Plex](/sources/plex/) has the details.
+For Plex, gofi asks plex.tv for the server's addresses, tries the `https` ones first, and uses plain `http` only for a private, loopback, link-local or Tailscale IP address, never a host name. It never sends a Plex token over plain `http` to any other address. [Plex](../sources/plex/) has the details.
 
 Every client that sends a credential, for Navidrome and Subsonic, Jellyfin, Plex, ListenBrainz and Last.fm, follows a redirect only to the same host and port, and never from `https` to `http`. gofi refuses any other redirect before it sends anything. A server that redirects to another port, such as Jellyfin moving from 8096 to 8920 when it requires `https`, is refused with an error that gives the address, so you can add the server at that address instead.
 
@@ -116,10 +116,10 @@ While gofi waits for a Jellyfin Quick Connect approval, it sends the Quick Conne
 - gofi creates its data, config, cache, state and runtime directories readable by you only (mode 0700). Directories that already exist keep their permissions.
 - The database and its backups, the log, the lock, `secrets.age`, the socket, exported settings, themes and podcast lists are readable by you only (mode 0600).
 - The remote control socket refuses connections from other users on Linux and macOS. Other systems, such as Windows and the BSDs, have no such check, and rely on the socket's permissions and its directory's alone.
-- On Linux, the [MPRIS media controls](/desktop/) publish the current track's details on your session bus, with a local file's location and the cover gofi cached for the track as `file://` URLs, and [notifications](/desktop/#notifications) send the track's details to your notification server. Both stay on your own session.
+- On Linux, the [MPRIS media controls](../desktop/) publish the current track's details on your session bus, with a local file's location and the cover gofi cached for the track as `file://` URLs, and [notifications](../desktop/#notifications) send the track's details to your notification server. Both stay on your own session.
 
 ## radio-browser.info
 
-`gofi radio search` and `gofi radio browse` send your words and flags to [radio-browser.info](https://www.radio-browser.info), and `gofi radio add --from-browser` asks it for the station you picked. In the TUI, the Radio view's [Browse](/tui/radio/#browse) asks it for stations as it opens and as you search, filter and scroll, and for its tag, country and language lists. Each request names gofi and its version as its User-Agent.
+`gofi radio search` and `gofi radio browse` send your words and flags to [radio-browser.info](https://www.radio-browser.info), and `gofi radio add --from-browser` asks it for the station you picked. In the TUI, the Radio view's [Browse](../tui/radio/#browse) asks it for stations as it opens and as you search, filter and scroll, and for its tag, country and language lists. Each request names gofi and its version as its User-Agent.
 
-The running gofi tells radio-browser.info each time a station from it starts playing, as the directory asks of every app, so that popular stations rank higher. That is a station you added from it, or one you played from Browse while that gofi runs. The request gives the station's ID and comes from your address, so radio-browser.info learns which of its stations you play. Stations you add by their URL or import from a playlist never contact it, unless you also added the same stream from radio-browser.info. A gofi that never opens Browse and plays no station from the directory never contacts it at all. `gofi config set radio.report_clicks false` turns these requests off, at once. See [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees).
+The running gofi tells radio-browser.info each time a station from it starts playing, as the directory asks of every app, so that popular stations rank higher. That is a station you added from it, or one you played from Browse while that gofi runs. The request gives the station's ID and comes from your address, so radio-browser.info learns which of its stations you play. Stations you add by their URL or import from a playlist never contact it, unless you also added the same stream from radio-browser.info. A gofi that never opens Browse and plays no station from the directory never contacts it at all. `gofi config set radio.report_clicks false` turns these requests off, at once. See [What radio-browser.info sees](../sources/radio/#what-radio-browserinfo-sees).

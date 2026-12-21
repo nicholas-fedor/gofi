@@ -8,7 +8,7 @@ gofi works with [Navidrome](https://www.navidrome.org) and any other server that
 
 ## Adding the Server
 
-In the TUI, choose **Navidrome / Subsonic** in the [add source menu](/sources/#adding-sources), which `n` in the [Sources view](/sources/#the-sources-view) and **+ Add source** open, or **+ Navidrome** on the first run's Welcome screen. Either opens **Add Navidrome / Subsonic**. Fill in the **Server URL**, **Username** and **Password**. **Test** checks them without saving anything, and shows the server and its albums, such as `Connected · Navidrome 0.58 · 2,104 albums`. **Add source** adds the server, and the Sources view tests it at once.
+In the TUI, choose **Navidrome / Subsonic** in the [add source menu](../#adding-sources), which `n` in the [Sources view](../#the-sources-view) and **+ Add source** open, or **+ Navidrome** on the first run's Welcome screen. Either opens **Add Navidrome / Subsonic**. Fill in the **Server URL**, **Username** and **Password**. **Test** checks them without saving anything, and shows the server and its albums, such as `Connected · Navidrome 0.58 · 2,104 albums`. **Add source** adds the server, and the Sources view tests it at once.
 
 From the shell, with gofi closed:
 
@@ -31,7 +31,7 @@ gofi then asks for the key. In the TUI, **Use API key** beside **Test** switches
 | Password | A random salt and the token made from it |
 | API key  | The key                                  |
 
-The salt and token let anyone who holds them sign in to that server as you, so gofi keeps them in the [secrets store](/security/) like a password. The token goes with every request, so use an `https://` address for a server you reach over a network you do not trust. gofi warns when you add a plain `http://` address outside your private network:
+The salt and token let anyone who holds them sign in to that server as you, so gofi keeps them in the [secrets store](../../security/) like a password. The token goes with every request, so use an `https://` address for a server you reach over a network you do not trust. gofi warns when you add a plain `http://` address outside your private network:
 
 ```text
 Warning: the address is plain http outside a private network, so credentials travel unencrypted. Use https if the server offers it.
@@ -44,15 +44,15 @@ The TUI's dialog shows `× Not encrypted · use https` under the address instead
 - **Albums** come in pages, in the orders Recently added, Name, Artist, Year, Most played and Random. Once gofi has copied the server's lists, they also come by Genre, Tracks and Length.
 - **Artists** list the server's artists, by name or by album count, and by recently added once gofi has copied the server's lists.
 - **Tracks** need a server with OpenSubsonic support. They come by artist until gofi has copied them, and in every sort order after that: Artist, Title, Album, Recently added and Length. Other Subsonic servers show `no track listing on` and the server's name.
-- **Songs** stream as the original file, without transcoding. [Seeking](/playback/seeking/#server-songs) uses byte ranges, or the server's transcoding from a time offset for formats it cannot open partway through.
+- **Songs** stream as the original file, without transcoding. [Seeking](../../playback/seeking/#server-songs) uses byte ranges, or the server's transcoding from a time offset for formats it cannot open partway through.
 - **Covers** come from the server.
 - **ReplayGain** comes from the OpenSubsonic `replayGain` fields, when the server sends them.
-- **Plays** go to the server as now playing and as scrobbles, so its play counts are up to date. See [Scrobbling](/scrobbling/#your-music-servers).
-- **Lyrics** come through OpenSubsonic `songLyrics`, synced where the server has them, or else by artist and title. See [Lyrics](/tui/now-playing/#lyrics).
+- **Plays** go to the server as now playing and as scrobbles, so its play counts are up to date. See [Scrobbling](../../scrobbling/#your-music-servers).
+- **Lyrics** come through OpenSubsonic `songLyrics`, synced where the server has them, or else by artist and title. See [Lyrics](../../tui/now-playing/#lyrics).
 
 ## When the Password Changes
 
-When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Error 50 (not authorized for the operation) is different. The user lacks a permission, such as the one to stream, and a new sign-in does not change that. The card stays connected, and the call that failed shows the server's message. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in, or type the new password in its [Edit dialog](#editing-the-server), or run `gofi source edit NAME --password` with gofi closed. See [Signing in again](/sources/#signing-in-again).
+When the server refuses the stored token, the card reads `▲ sign in`. gofi reads an HTTP 401, or the Subsonic errors 40 (wrong user name or password), 41 (token sign-in not supported) and 44 (invalid API key), as a refusal rather than the server being offline. Error 50 (not authorized for the operation) is different. The user lacks a permission, such as the one to stream, and a new sign-in does not change that. The card stays connected, and the call that failed shows the server's message. Press `enter` on it in the Sources view to sign in again, with the address and user name filled in, or type the new password in its [Edit dialog](#editing-the-server), or run `gofi source edit NAME --password` with gofi closed. See [Signing in again](../#signing-in-again).
 
 ## Editing the Server
 
@@ -81,4 +81,4 @@ When the server refuses the stored token, the card reads `▲ sign in`. gofi rea
 ╰──────────────────────────────────────────────────────────────╯
 ```
 
-The **Password** field reads `unchanged` while it is empty, and an empty password keeps the stored credentials. **Test** checks the sign-in the edit would save, with the stored credentials when the password is empty, and saves nothing. **Save** checks the sign-in at the new address before it stores anything. [Editing sources](/sources/#editing-sources) covers what saving keeps and what the status line says. With gofi closed, `gofi source edit` does the same from the shell, as [Editing a source](/sources/#editing-a-source) explains.
+The **Password** field reads `unchanged` while it is empty, and an empty password keeps the stored credentials. **Test** checks the sign-in the edit would save, with the stored credentials when the password is empty, and saves nothing. **Save** checks the sign-in at the new address before it stores anything. [Editing sources](../#editing-sources) covers what saving keeps and what the status line says. With gofi closed, `gofi source edit` does the same from the shell, as [Editing a source](../#editing-a-source) explains.

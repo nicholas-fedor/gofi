@@ -8,7 +8,7 @@ gofi's keys are fixed. Keys are named as your terminal sends them: `A` is `shift
 
 ## Everywhere
 
-These work in every view of the compact and full layouts. The playback keys also work in the [mini player](/tui/#mini).
+These work in every view of the compact and full layouts. The playback keys also work in the [mini player](../#mini).
 
 | Key                  | Does                                                       |
 |----------------------|------------------------------------------------------------|
@@ -17,7 +17,7 @@ These work in every view of the compact and full layouts. The playback keys also
 | `o`                  | Now playing view                                           |
 | `.`                  | Show what plays: its album at the track, or the Queue      |
 | `,`                  | Settings                                                   |
-| `L`                  | [Settings › Log](/tui/settings/#log), on the newest error toast's entry |
+| `L`                  | [Settings › Log](../settings/#log), on the newest error toast's entry |
 | `?`                  | Help overlay                                               |
 | `q`                  | Close the TUI. See [Closing and quitting](#closing-and-quitting) |
 | `Q`, `ctrl+c`        | Quit gofi                                                  |
@@ -38,7 +38,7 @@ These work in every view of the compact and full layouts. The playback keys also
 
 ### Closing and Quitting
 
-When gofi runs its own TUI, `q`, `Q` and `ctrl+c` all quit it. When the TUI is open on the [background service](/desktop/#background-service), `q` closes the TUI and the music plays on, and `Q` and `ctrl+c` quit gofi and stop the music. To make `q` quit gofi too, set **Close with q** to **Quit gofi** in Settings › Desktop, or `gofi config set ui.q quit`.
+When gofi runs its own TUI, `q`, `Q` and `ctrl+c` all quit it. When the TUI is open on the [background service](../../desktop/#background-service), `q` closes the TUI and the music plays on, and `Q` and `ctrl+c` quit gofi and stop the music. To make `q` quit gofi too, set **Close with q** to **Quit gofi** in Settings › Desktop, or `gofi config set ui.q quit`.
 
 ## Lists
 
@@ -52,7 +52,7 @@ When gofi runs its own TUI, `q`, `Q` and `ctrl+c` all quit it. When the TUI is o
 
 ## Panel Focus
 
-In the [full layout](/tui/#full), `tab` moves the focus from the sidebar to the main panel and then to the Up next panel, where it shows, and round again. `shift+tab` goes the other way. The panel with focus has its border in the focus colour. The compact layout has only the main panel, so there `tab` moves no focus.
+In the [full layout](../#full), `tab` moves the focus from the sidebar to the main panel and then to the Up next panel, where it shows, and round again. `shift+tab` goes the other way. The panel with focus has its border in the focus colour. The compact layout has only the main panel, so there `tab` moves no focus.
 
 | Panel   | Takes                                                                                                                             |
 |---------|-----------------------------------------------------------------------------------------------------------------------------------|
@@ -83,17 +83,17 @@ The sidebar's cursor starts on the open view, and the Up next panel's on the cur
 | `shift+↑`, `shift+↓` | Tracks, detail                                        | Move and select every track from where the selection started                 |
 | `esc`                | Tracks, detail                                        | Clear the selection, before it goes back                                     |
 
-`shift+F10`, or the Menu key where your terminal sends it, opens the [context menu](/tui/mouse/#context-menus) of the row under the cursor, at the row, as a right click on it does. In the Queue, the Radio and Sources views, the station finder, Settings › Appearance and Now playing it does the same for their rows, and while the Up next panel has focus it opens the menu of the entry under its cursor. Where the cursor is on no row, it opens the view's own menu.
+`shift+F10`, or the Menu key where your terminal sends it, opens the [context menu](../mouse/#context-menus) of the row under the cursor, at the row, as a right click on it does. In the Queue, the Radio and Sources views, the station finder, Settings › Appearance and Now playing it does the same for their rows, and while the Up next panel has focus it opens the menu of the entry under its cursor. Where the cursor is on no row, it opens the view's own menu.
 
 ### Selecting Several Tracks
 
 In the Tracks view, the album and playlist details and the [Queue view](#queue-view) you can select several tracks and act on them together. `t` selects the track under the cursor, and a second `t` takes it out again. `shift+↓` and `shift+↑` move the cursor and select every track from where the selection started, as in a desktop list. With the mouse, a click with `ctrl` held selects one more track, and a click with `shift` held selects the range. The panel's title counts the tracks, such as `Tracks 8,412 · 4 selected`, and each selected track shows `▎` and its text in the accent.
 
-While tracks are selected, `enter` plays them, `a` adds them to the queue, `P` adds them to one of gofi's playlists, and **Play next** in their [context menu](/tui/mouse/#context-menus) queues them next. `*` marks them all as favorites, or unmarks them all when each is one already. `esc` or a plain click clears the selection. A right click or `shift+F10` on a track outside the selection clears it and acts on that track alone.
+While tracks are selected, `enter` plays them, `a` adds them to the queue, `P` adds them to one of gofi's playlists, and **Play next** in their [context menu](../mouse/#context-menus) queues them next. `*` marks them all as favorites, or unmarks them all when each is one already. `esc` or a plain click clears the selection. A right click or `shift+F10` on a track outside the selection clears it and acts on that track alone.
 
 `.` opens the album of the track that plays with the cursor on the track. A station has no album, so there `.` opens the Queue view at the current entry instead. It does the same when nothing plays or gofi doesn't list the track's source.
 
-In the [Now playing view](/tui/now-playing/), `*` and `P` act on what plays, and so does `*` in the [mini player](/tui/#mini). The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](/tui/library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](/tui/library/#finding-in-a-list) what `f` finds.
+In the [Now playing view](../now-playing/), `*` and `P` act on what plays, and so does `*` in the [mini player](../#mini). The Albums, Artists and Tracks views share one source, and the Playlists view keeps its own. [Library views](../library/) says what `enter`, `a` and `A` do in each view, and [Finding in a list](../library/#finding-in-a-list) what `f` finds.
 
 ## Playlists View
 
@@ -153,14 +153,14 @@ In Browse:
 | `ctrl+r` | Ask radio-browser.info again     |
 | `esc`    | Back to the Radio list           |
 
-The search field takes every key but `ctrl+c`, and `enter`, `esc`, `tab` or `↓` leave it. In a picker's menu, `←` and `→` move to the picker beside, `enter` chooses, and `esc`, `f` or `ctrl+o` close it. In Import M3U/PLS, `space` checks a station and `a` checks them all. [Radio view](/tui/radio/) has the details.
+The search field takes every key but `ctrl+c`, and `enter`, `esc`, `tab` or `↓` leave it. In a picker's menu, `←` and `→` move to the picker beside, `enter` chooses, and `esc`, `f` or `ctrl+o` close it. In Import M3U/PLS, `space` checks a station and `a` checks them all. [Radio view](../radio/) has the details.
 
 ## Sources View
 
 | Key     | Does                                                                                                                |
 |---------|---------------------------------------------------------------------------------------------------------------------|
 | `n`     | Open the add source menu: **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud**, **YouTube**             |
-| `e`     | Open the [Edit dialog](/sources/#editing-sources), or Settings › Library on Local                                   |
+| `e`     | Open the [Edit dialog](../../sources/#editing-sources), or Settings › Library on Local                                   |
 | `enter` | Sign in again, or test the server. On a SoundCloud card or a YouTube card whose Google account is on, sign in again |
 | `t`     | Test the server, or the YouTube or SoundCloud source                                                                |
 | `i`     | Put the source in searches of every source, or leave it out                                                         |
@@ -181,7 +181,7 @@ The panel's first row lists these keys, `n add · e edit · t test · i in searc
 | `enter`             | Play the track or album, or open the artist's albums |
 | `a`                 | Add the track or album to the queue                  |
 
-While you type a query, every key goes into it, except `ctrl+c`. A [find](/tui/library/#finding-in-a-list) on `f` takes the same keys.
+While you type a query, every key goes into it, except `ctrl+c`. A [find](../library/#finding-in-a-list) on `f` takes the same keys.
 
 ## Settings
 
@@ -206,12 +206,12 @@ In a section:
 | `e`              | Edit the theme under the cursor, or a copy of a built-in one, in Appearance |
 | `,`              | Close Settings                                                              |
 
-[Settings view](/tui/settings/) lists the rows of each section.
+[Settings view](../settings/) lists the rows of each section.
 
-In the theme editor, `↑` `↓` move between the tokens, `←` `→` switch columns or nudge the focused stepper, `enter` edits the token's colour, `tab` and `shift+tab` move between the controls, `ctrl+s` saves and `esc` cancels. It takes every key but `ctrl+c`. [Making a theme](/themes/#making-a-theme) has the details.
+In the theme editor, `↑` `↓` move between the tokens, `←` `→` switch columns or nudge the focused stepper, `enter` edits the token's colour, `tab` and `shift+tab` move between the controls, `ctrl+s` saves and `esc` cancels. It takes every key but `ctrl+c`. [Making a theme](../../themes/#making-a-theme) has the details.
 
 ## Menus and Dialogs
 
 In the source, sort, add source and Add to playlist menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q`, `Q` and `ctrl+c` close or quit from a menu as they do elsewhere. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste. A dialog that asks before it removes, deletes or unlinks something takes `y` to go ahead and `n` or `esc` to cancel.
 
-In Add YouTube and Edit YouTube, `space` or `enter` checks or unchecks the **Browser cookies** or **Google account** row in focus, and the **Browser** and **Profile** pickers take `←` `→` or `space` to step through their choices, and `enter` to open a menu of them all. In that menu, `↑` `↓` or `k` `j` move, `enter` or `space` chooses, and `esc` closes it without choosing. [Choosing the browser and profile](/sources/youtube/#choosing-the-browser-and-profile) has the details.
+In Add YouTube and Edit YouTube, `space` or `enter` checks or unchecks the **Browser cookies** or **Google account** row in focus, and the **Browser** and **Profile** pickers take `←` `→` or `space` to step through their choices, and `enter` to open a menu of them all. In that menu, `↑` `↓` or `k` `j` move, `enter` or `space` chooses, and `esc` closes it without choosing. [Choosing the browser and profile](../../sources/youtube/#choosing-the-browser-and-profile) has the details.

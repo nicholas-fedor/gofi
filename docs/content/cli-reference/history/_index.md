@@ -27,7 +27,7 @@ gofi history --limit 10
 
 | Command | Description |
 | --- | --- |
-| [gofi history clear](/cli-reference/history/clear/) | Delete every play from the history |
+| [gofi history clear](clear/) | Delete every play from the history |
 
 ## Flags
 

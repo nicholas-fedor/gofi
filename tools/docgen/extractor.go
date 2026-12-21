@@ -28,8 +28,6 @@ type commandDoc struct {
 	// Dir is the page's directory below the reference, such as config/set. It is empty for the
 	// root command, whose page is the reference's index.
 	Dir string
-	// URL is the page's address on the site, such as /cli-reference/config/set/.
-	URL string
 	// Usage lists the usage lines, as the command's help prints them.
 	Usage []string
 	// Flags lists the command's own flags.
@@ -68,9 +66,6 @@ const (
 	// Each other command's page is in a directory of its own, and the pages of its subcommands
 	// nest below it.
 	indexFile = "_index.md"
-	// sectionURL is the address of the reference on the site, which every page's address starts
-	// with.
-	sectionURL = "/cli-reference/"
 )
 
 // zeroDefaults lists the default values that cobra's help leaves out, because they are the zero
@@ -90,16 +85,13 @@ func extract(cmd *cobra.Command) *commandDoc {
 	// command does. The usage line then matches the binary's help.
 	inherited := flagDocs(cmd.InheritedFlags())
 
-	dir := pageDir(cmd)
-
 	doc := &commandDoc{
 		Path:        cmd.CommandPath(),
 		Name:        cmd.Name(),
 		Short:       cmd.Short,
 		Long:        longText(cmd),
 		Example:     dedent(cmd.Example),
-		Dir:         dir,
-		URL:         pageURL(dir),
+		Dir:         pageDir(cmd),
 		Usage:       usageLines(cmd),
 		Flags:       flagDocs(cmd.LocalFlags()),
 		Inherited:   inherited,
@@ -147,21 +139,6 @@ func pageDir(cmd *cobra.Command) string {
 	names := strings.Fields(cmd.CommandPath())
 
 	return path.Join(names[1:]...)
-}
-
-// pageURL returns the site address of the page in a directory below the reference.
-//
-// Parameters:
-//   - dir: the page's directory, or empty for the index.
-//
-// Returns:
-//   - string: the address, such as /cli-reference/config/set/.
-func pageURL(dir string) string {
-	if dir == "" {
-		return sectionURL
-	}
-
-	return sectionURL + dir + "/"
 }
 
 // longText returns the command's description beyond its one-line summary, as Markdown.

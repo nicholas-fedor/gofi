@@ -15,7 +15,7 @@ gofi radio add "Night Owl" https://radio.example.com/stream.mp3 --genre jazz --c
 
 `gofi radio add` saves the station without contacting it, and prints `Added Groove Salad.` A name is 1 to 100 characters and must be new, and the URL must start with `http://` or `https://`. `--genre`, `--country`, a two-letter code, and `--logo`, a link to the station's logo, are optional. The codec, the bitrate and a missing genre fill in from the stream the first time the station plays.
 
-These commands work whether gofi runs or not, and a running gofi's Radio view shows the change at once. In the TUI, the [Radio view](/tui/radio/) adds, edits, removes and imports stations, and **+ Radio** on the first run's Welcome screen adds one. To find a station's stream URL, [search radio-browser.info](#finding-stations-on-radio-browserinfo).
+These commands work whether gofi runs or not, and a running gofi's Radio view shows the change at once. In the TUI, the [Radio view](../../tui/radio/) adds, edits, removes and imports stations, and **+ Radio** on the first run's Welcome screen adds one. To find a station's stream URL, [search radio-browser.info](#finding-stations-on-radio-browserinfo).
 
 ### Importing a Playlist
 
@@ -24,7 +24,7 @@ gofi radio import stations.m3u
 gofi radio import somafm.pls
 ```
 
-`gofi radio import` adds every station of an M3U or PLS playlist file, and prints how many it added and how many it skipped because their names were already taken. A station takes its name from the playlist's `#EXTINF` or `TitleN` entry, or else from the end of its URL. gofi keeps only `http://` and `https://` entries, once each. In the TUI, [Import M3U/PLS](/tui/radio/#importing-a-playlist) reads the same playlists and lets you pick the stations.
+`gofi radio import` adds every station of an M3U or PLS playlist file, and prints how many it added and how many it skipped because their names were already taken. A station takes its name from the playlist's `#EXTINF` or `TitleN` entry, or else from the end of its URL. gofi keeps only `http://` and `https://` entries, once each. In the TUI, [Import M3U/PLS](../../tui/radio/#importing-a-playlist) reads the same playlists and lets you pick the stations.
 
 ### Listing and Removing
 
@@ -33,11 +33,11 @@ $ gofi radio list
 Groove Salad          https://ice.somafm.com/groovesalad-128-mp3
 ```
 
-`gofi radio list` shows each station's name, genre, codec, bitrate, country and URL, by name. The genre, codec, bitrate and country of this new station are still blank. `gofi radio remove NAME` removes a station, and leaves the queue as it is. In the TUI, **Remove** in the [Edit station](/tui/radio/#editing-and-removing) dialog does the same.
+`gofi radio list` shows each station's name, genre, codec, bitrate, country and URL, by name. The genre, codec, bitrate and country of this new station are still blank. `gofi radio remove NAME` removes a station, and leaves the queue as it is. In the TUI, **Remove** in the [Edit station](../../tui/radio/#editing-and-removing) dialog does the same.
 
 ## Finding Stations on radio-browser.info
 
-[radio-browser.info](https://www.radio-browser.info) is a community directory of internet radio stations. `gofi radio search` finds stations in it, and `gofi radio add --from-browser` adds one with what the directory knows of it. In the TUI, [Browse](/tui/radio/#browse) in the Radio view does both.
+[radio-browser.info](https://www.radio-browser.info) is a community directory of internet radio stations. `gofi radio search` finds stations in it, and `gofi radio add --from-browser` adds one with what the directory knows of it. In the TUI, [Browse](../../tui/radio/#browse) in the Radio view does both.
 
 ### Searching
 
@@ -106,7 +106,7 @@ gofi finds the directory's servers through DNS, tries them in random order, and 
 
 The running gofi sends a click each time a station from the directory starts playing, as the directory asks every app to, so that popular stations rank higher. A station from the directory is one you added with `--from-browser` or Browse's `a`, one whose stream URL is the same as one of theirs, or one you played from Browse while gofi runs, whose ID gofi keeps in memory for that run only, for up to 256 stations. Playing the station anew counts as a start, while pausing and resuming it, a [reconnect](#reconnecting), or the stream gofi opens ahead for gapless playback does not.
 
-Stations you add by their URL or import from a playlist never contact the directory, unless you also added the same stream from it. A station whose stream URL you change in [Edit station](/tui/radio/#editing-and-removing) forgets its directory ID, and its plays stop counting there. A gofi that never opens Browse and plays no station from the directory never contacts it. To keep your plays to yourself, turn the clicks off, which takes effect at once, even in a running gofi:
+Stations you add by their URL or import from a playlist never contact the directory, unless you also added the same stream from it. A station whose stream URL you change in [Edit station](../../tui/radio/#editing-and-removing) forgets its directory ID, and its plays stop counting there. A gofi that never opens Browse and plays no station from the directory never contacts it. To keep your plays to yourself, turn the clicks off, which takes effect at once, even in a running gofi:
 
 ```bash
 gofi config set radio.report_clicks false
@@ -114,7 +114,7 @@ gofi config set radio.report_clicks false
 
 ## The Radio View
 
-`6` opens the Radio view, which lists your stations, plays them, and adds, edits, removes, imports and browses for them. [Radio view](/tui/radio/) covers its keys, its dialogs and Browse.
+`6` opens the Radio view, which lists your stations, plays them, and adds, edits, removes, imports and browses for them. [Radio view](../../tui/radio/) covers its keys, its dialogs and Browse.
 
 From the shell, `gofi radio play NAME` plays a saved station in the running gofi, replacing the queue.
 
@@ -133,8 +133,8 @@ Pausing a station ends its connection. A paused station uses no bandwidth. Resum
 A station's stream URL can be an HLS playlist, as many broadcasters and radio-browser.info list them, often ending in `.m3u8`. gofi follows it as a stream:
 
 - **Variants.** From a playlist that offers several streams, gofi picks an audio-only one with the highest bandwidth, then one whose codecs the playlist does not give, and from streams that also have video the one with the lowest bandwidth, since only its audio plays.
-- **Segments.** gofi plays segments of packed MP3, packed AAC, or MPEG-TS carrying AAC. MP3 plays natively, and AAC and MPEG-TS need [ffmpeg](/playback/output/#formats-that-need-ffmpeg).
-- **Refused.** A stream that encrypts its segments, or sends fragmented MP4 segments, does not play. It fails with a **Could not play** toast, and the [log](/files/#logs) says why.
+- **Segments.** gofi plays segments of packed MP3, packed AAC, or MPEG-TS carrying AAC. MP3 plays natively, and AAC and MPEG-TS need [ffmpeg](../../playback/output/#formats-that-need-ffmpeg).
+- **Refused.** A stream that encrypts its segments, or sends fragmented MP4 segments, does not play. It fails with a **Could not play** toast, and the [log](../../files/#logs) says why.
 - **Titles.** The song comes from the ID3 tags in the segments, or the titles in the playlist.
 - **Live playlists.** gofi reloads a live playlist as the stream asks. One that gains no new segment for 4 of its target durations counts as dropped, and gofi [reconnects](#reconnecting), as it does when a reload or a segment fails. A playlist that ends, such as a finished event, plays to its end and is not reopened.
 
@@ -148,8 +148,8 @@ A station that fails to open in the first place is not retried.
 
 ## Formats
 
-gofi plays a stream by the type the station sends. MP3, Ogg Vorbis, FLAC and WAV streams play natively. AAC, MP4, Opus and WebM streams need [ffmpeg](/playback/output/#formats-that-need-ffmpeg). [HLS stations](#hls-stations) play by their segments. A playlist link that is not HLS, such as a `.m3u` or `.pls` list of stream addresses given as the stream URL, does not play. Download the playlist and import the file with `gofi radio import`, or with [Import M3U/PLS](/tui/radio/#importing-a-playlist) in the TUI, instead.
+gofi plays a stream by the type the station sends. MP3, Ogg Vorbis, FLAC and WAV streams play natively. AAC, MP4, Opus and WebM streams need [ffmpeg](../../playback/output/#formats-that-need-ffmpeg). [HLS stations](#hls-stations) play by their segments. A playlist link that is not HLS, such as a `.m3u` or `.pls` list of stream addresses given as the stream URL, does not play. Download the playlist and import the file with `gofi radio import`, or with [Import M3U/PLS](../../tui/radio/#importing-a-playlist) in the TUI, instead.
 
 ## Scrobbling
 
-Radio plays go to ListenBrainz only, when the station sends its songs as `Artist - Title`. See [Scrobbling](/scrobbling/#listenbrainz).
+Radio plays go to ListenBrainz only, when the station sends its songs as `Artist - Title`. See [Scrobbling](../../scrobbling/#listenbrainz).

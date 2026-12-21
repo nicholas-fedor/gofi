@@ -114,12 +114,12 @@ func TestReferenceIsCurrent(t *testing.T) {
 	require.NotEmpty(t, want)
 
 	for name, page := range want {
-		assert.Equal(t, page, got[name], "%s is stale or missing (run task docs)", name)
+		assert.Equal(t, page, got[name], "%s is stale or missing (run task docs:gen)", name)
 	}
 
 	for name := range got {
 		_, ok := want[name]
-		assert.True(t, ok, "%s documents no command (run task docs)", name)
+		assert.True(t, ok, "%s documents no command (run task docs:gen)", name)
 	}
 }
 

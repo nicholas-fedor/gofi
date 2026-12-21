@@ -34,7 +34,7 @@ The progress bar seeks only in a track whose length gofi knows, and never in a s
 
 ## Sidebar and Tabs
 
-In the full layout, a click on a view in the sidebar or on **SOURCES** opens it, a click on **☆ Favorites** or **↺ Recently played** opens that list of gofi's own, a click on a source makes it the one you browse, as [Choosing the source](/tui/library/#choosing-the-source) says for the Playlists view and YouTube, **+ Add source** opens the Sources view with the add source menu, and **⚙ Settings** opens or closes Settings. In the compact layout, a click on a tab opens its view.
+In the full layout, a click on a view in the sidebar or on **SOURCES** opens it, a click on **☆ Favorites** or **↺ Recently played** opens that list of gofi's own, a click on a source makes it the one you browse, as [Choosing the source](../library/#choosing-the-source) says for the Playlists view and YouTube, **+ Add source** opens the Sources view with the add source menu, and **⚙ Settings** opens or closes Settings. In the compact layout, a click on a tab opens its view.
 
 ## Views
 
@@ -52,11 +52,11 @@ In the full layout, a click on a view in the sidebar or on **SOURCES** opens it,
 | Search          | Selects a result                                     | Does what `enter` does                                                                                                    | Scrolls the results                                                                  |
 | Settings        | Opens a section, moves to a row, or previews a theme | Keeps the theme                                                                                                           | Moves, and previews a theme                                                          |
 | Up next panel   | Focuses the panel and selects                        | Plays the entry                                                                                                           | Scrolls                                                                              |
-| Now playing     | Opens what a [link](/tui/now-playing/#links) names   | Plays an UP NEXT entry                                                                                                    |                                                                                      |
+| Now playing     | Opens what a [link](../now-playing/#links) names   | Plays an UP NEXT entry                                                                                                    |                                                                                      |
 
-The middle button on a row puts the cursor on it and adds it to the queue, as the row's **Add to queue** entry in its [context menu](#context-menus) does. On a track you [selected](/tui/keys/#selecting-several-tracks) it adds every selected track. A row whose menu has no **Add to queue**, such as a Queue entry, takes no middle click.
+The middle button on a row puts the cursor on it and adds it to the queue, as the row's **Add to queue** entry in its [context menu](#context-menus) does. On a track you [selected](../keys/#selecting-several-tracks) it adds every selected track. A row whose menu has no **Add to queue**, such as a Queue entry, takes no middle click.
 
-In the Tracks view, the album and playlist details and the Queue view, a click with `ctrl` held adds the track to the [selection](/tui/keys/#selecting-several-tracks), or takes it out, and a click with `shift` held selects every track from where the selection started. Kitty, WezTerm and Ghostty keep `shift` and a click for their own text selection unless set otherwise. In Ghostty, set `mouse-shift-capture = true` to pass it to gofi.
+In the Tracks view, the album and playlist details and the Queue view, a click with `ctrl` held adds the track to the [selection](../keys/#selecting-several-tracks), or takes it out, and a click with `shift` held selects every track from where the selection started. Kitty, WezTerm and Ghostty keep `shift` and a click for their own text selection unless set otherwise. In Ghostty, set `mouse-shift-capture = true` to pass it to gofi.
 
 The panels' borders have more controls:
 
@@ -65,10 +65,10 @@ The panels' borders have more controls:
 - **Artists**: the source picker opens the source menu, and the sort picker the sort menu. A click on the **Artists** column title sorts by name, or runs that order the other way.
 - **Album and playlist detail**: **▶ Play**, **⇄ Shuffle** and **+ Add to queue**, and `esc back`.
 - **Tracks**: the source picker opens the source menu, the sort picker the sort menu, and **☆ favorites** lists the favorites alone, as `F` does. A click on the **Title**, **Artist**, **Album** or **Length** column's title sorts by it, when the source offers that order.
-- **Now playing**: **Details** and **Lyrics** show the view's [details or lyrics](/tui/now-playing/#lyrics). Over lyrics that are not synced, the wheel scrolls them.
+- **Now playing**: **Details** and **Lyrics** show the view's [details or lyrics](../now-playing/#lyrics). Over lyrics that are not synced, the wheel scrolls them.
 - **Queue**: **⇄ Shuffle** reshuffles what is up next, **↻ Repeat** cycles the repeat mode, and **Clear** clears the queue but the current entry.
-- **Radio**: **+ Add station**, **Import M3U/PLS** and **Browse ›** do what `n`, `i` and `b` do. In [Browse](/tui/radio/#browse), a click on the search field focuses it, a click on a filter or the sort picker opens its menu, and a click on `esc back` goes back to the list.
-- **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud** and **YouTube**. Each card has its **Sign in** or **Test** button, or both on a SoundCloud card or a YouTube card whose Google account is on, then **Edit** and **Remove**, as [The Sources view](/sources/#the-sources-view) lists. The Local card has **Edit** alone.
+- **Radio**: **+ Add station**, **Import M3U/PLS** and **Browse ›** do what `n`, `i` and `b` do. In [Browse](../radio/#browse), a click on the search field focuses it, a click on a filter or the sort picker opens its menu, and a click on `esc back` goes back to the list.
+- **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud** and **YouTube**. Each card has its **Sign in** or **Test** button, or both on a SoundCloud card or a YouTube card whose Google account is on, then **Edit** and **Remove**, as [The Sources view](../../sources/#the-sources-view) lists. The Local card has **Edit** alone.
 - **Search**: a click on a source's header shows that source's results alone, or every source again.
 - **Settings**: a click on a choice chooses it, on a stepper's `‹` or `›` steps it, and on a button presses it. In Appearance, **Import…** opens the Import theme dialog, **Export…** saves the theme under the cursor, and **Auto**, **Dark** and **Light** preview that appearance.
 
@@ -120,7 +120,7 @@ A right click on a track in the Tracks view, the album detail or the search's re
 ╰─────────────────────────╯
 ```
 
-A right click on a track you [selected](/tui/keys/#selecting-several-tracks) opens the menu of every selected track instead, titled with their count, such as `4 tracks`. It holds Play, Play next, Add to queue, Add to playlist… and Favorite, which act on them all. Favorite reads Unfavorite when each selected track is a favorite. In one of your playlists it also holds Remove, and in Favorites the menu counts favorites. A right click on a track outside the selection clears it.
+A right click on a track you [selected](../keys/#selecting-several-tracks) opens the menu of every selected track instead, titled with their count, such as `4 tracks`. It holds Play, Play next, Add to queue, Add to playlist… and Favorite, which act on them all. Favorite reads Unfavorite when each selected track is a favorite. In one of your playlists it also holds Remove, and in Favorites the menu counts favorites. A right click on a track outside the selection clears it.
 
 Each entry does what the key at its right does on the row. Play next queues the track right after what plays, ahead of the rest of the queue, whether the queue shuffles or not. A track the search found has no Add album, as `A` adds nothing there. Favorite reads Unfavorite on a favorite, and shows only while gofi keeps favorites. Go to album and Go to artist show where the track's source names them and gofi lists that source. Go to album opens the album with the cursor on the track.
 
@@ -234,7 +234,7 @@ A right click on an entry in the Queue view or the Up next panel opens its menu 
 ╰─────────────────────────╯
 ```
 
-A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Stop stops playback and keeps the queue, as [`gofi stop`](/cli-reference/stop/) does, and `space` then plays the track again from its start. Sleep timer… shows the [sleep timer](/playback/sleep-timer/)'s choices in the menu's place: 15, 30 or 45 minutes, an hour, two hours, End of track, and Off while a timer is set. Add to playlist…, Favorite, Copy, Details… and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
+A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Stop stops playback and keeps the queue, as [`gofi stop`](../../cli-reference/stop/) does, and `space` then plays the track again from its start. Sleep timer… shows the [sleep timer](../../playback/sleep-timer/)'s choices in the menu's place: 15, 30 or 45 minutes, an hour, two hours, End of track, and Off while a timer is set. Add to playlist…, Favorite, Copy, Details… and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
 
 ```text
 ╭─ Dissolved Girl ────────╮

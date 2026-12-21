@@ -4,7 +4,7 @@ description: The Radio view, its Add station, Edit station and Import dialogs, a
 weight: 4
 ---
 
-`6` opens the Radio view, a list of your [internet radio stations](/sources/radio/): your [favorite](/playback/favorites/) stations first, each marked with a `*` where the `▶` of the station playing shows, and then the others, each group by name. The panel's title counts them, such as `9 stations`, and a list with none reads `No stations yet`.
+`6` opens the Radio view, a list of your [internet radio stations](../../sources/radio/): your [favorite](../../playback/favorites/) stations first, each marked with a `*` where the `▶` of the station playing shows, and then the others, each group by name. The panel's title counts them, such as `9 stations`, and a list with none reads `No stations yet`.
 
 The columns are **Station**, **Genre**, **Codec**, **kbps**, **Ctry** and **Decoder**. The Decoder column tells you how the station plays:
 
@@ -47,11 +47,11 @@ The panel's top border has the same actions as buttons: **+ Add station**, **Imp
 | Country (optional)  | A two-letter code, such as `US`, in either case                |
 | Logo URL (optional) | A link to the station's logo, starting `http://` or `https://` |
 
-`enter` in the Name field moves on to the Stream URL, and `enter` in a later field, or **Add station**, adds the station. gofi saves it without contacting it, as [`gofi radio add`](/sources/radio/#adding-stations) does. The status line reads `Adding…`, then the dialog closes and the station shows in the list. A missing field reads `Enter the station name` or `Enter the stream URL`, and a value gofi refuses, such as a name another station has, leaves the dialog open with the reason in the status line.
+`enter` in the Name field moves on to the Stream URL, and `enter` in a later field, or **Add station**, adds the station. gofi saves it without contacting it, as [`gofi radio add`](../../sources/radio/#adding-stations) does. The status line reads `Adding…`, then the dialog closes and the station shows in the list. A missing field reads `Enter the station name` or `Enter the stream URL`, and a value gofi refuses, such as a name another station has, leaves the dialog open with the reason in the status line.
 
 ## Editing and Removing
 
-`e` opens **Edit station** on the station under the cursor, with its fields filled in. **Save** keeps the changes. A station whose stream URL you change forgets what its old stream reported, its codec, bitrate and description, and the radio-browser.info ID it came with. Its plays no longer [count on radio-browser.info](/sources/radio/#what-radio-browserinfo-sees). Its homepage stays. The Logo URL sets the logo the player shows while the stream gives no art, and emptying it clears the logo.
+`e` opens **Edit station** on the station under the cursor, with its fields filled in. **Save** keeps the changes. A station whose stream URL you change forgets what its old stream reported, its codec, bitrate and description, and the radio-browser.info ID it came with. Its plays no longer [count on radio-browser.info](../../sources/radio/#what-radio-browserinfo-sees). Its homepage stays. The Logo URL sets the logo the player shows while the stream gives no art, and emptying it clears the logo.
 
 **Remove**, at the left of the dialog's buttons, asks first: **Remove** and the station's name, with its stream URL. `y` or `enter` removes it, and `n` or `esc` keeps it. Removing a station leaves the queue as it is. The Radio view has no key of its own for removing.
 
@@ -72,11 +72,11 @@ The panel's top border has the same actions as buttons: **+ Add station**, **Imp
 | `tab`, `shift+tab` | Move to the next or previous control                                     |
 | `esc`              | Close the dialog                                                         |
 
-A click on a station checks or unchecks it. The playlist is read as [`gofi radio import`](/sources/radio/#importing-a-playlist) reads it. A path without a file at it reads `File not found`, and Import with nothing checked reads `Check a station to import`. Once the stations are in, the dialog closes and a toast counts them, as in **Stations imported** with **9 stations added**. A station whose name is taken by then is left out.
+A click on a station checks or unchecks it. The playlist is read as [`gofi radio import`](../../sources/radio/#importing-a-playlist) reads it. A path without a file at it reads `File not found`, and Import with nothing checked reads `Check a station to import`. Once the stations are in, the dialog closes and a toast counts them, as in **Stations imported** with **9 stations added**. A station whose name is taken by then is left out.
 
 ## Browse
 
-`b`, or **Browse ›**, shows Browse in the Radio view's place: a search of [radio-browser.info](/sources/radio/#finding-stations-on-radio-browserinfo), the community directory of internet radio. The breadcrumb reads `gofi › Radio › Browse`.
+`b`, or **Browse ›**, shows Browse in the Radio view's place: a search of [radio-browser.info](../../sources/radio/#finding-stations-on-radio-browserinfo), the community directory of internet radio. The breadcrumb reads `gofi › Radio › Browse`.
 
 Browse opens on the directory's most popular stations. From the top down it has:
 
@@ -101,9 +101,9 @@ The sort picker is in the panel's top border, the number of stations found in it
 
 The list keys move the cursor, and the playback keys keep working, `n` and the arrows too.
 
-`a` adds the station to your stations, not to the queue, with what the directory knows of it, as [`gofi radio add --from-browser`](/sources/radio/#adding-a-station-from-the-directory) does. A toast reads **Added to stations** and the station's name, or **Already in stations** when a station has that name, or **Could not add station**. `enter` plays the station without adding it.
+`a` adds the station to your stations, not to the queue, with what the directory knows of it, as [`gofi radio add --from-browser`](../../sources/radio/#adding-a-station-from-the-directory) does. A toast reads **Added to stations** and the station's name, or **Already in stations** when a station has that name, or **Could not add station**. `enter` plays the station without adding it.
 
-`*` marks the station as a [favorite](/playback/favorites/). A station that is not one of your stations is added to them first, in one step, and the toast reads **Added to favorites** and its name. On one of your stations, `*` marks or unmarks it and keeps it in your stations. A station whose name another of your stations has reads **Already in stations**, as `a` does. `P` adds nothing in Browse.
+`*` marks the station as a [favorite](../../playback/favorites/). A station that is not one of your stations is added to them first, in one step, and the toast reads **Added to favorites** and its name. On one of your stations, `*` marks or unmarks it and keeps it in your stations. A station whose name another of your stations has reads **Already in stations**, as `a` does. `P` adds nothing in Browse.
 
 Browse keeps its search, its filters and its stations when you go back to the list, and shows them again the next time it opens.
 
@@ -134,7 +134,7 @@ The tag, country and language lists load the first time their picker opens, and 
 | `No stations found`                           | The search and the filters match no station          |
 | `× radio-browser.info offline · ctrl+r`       | The directory did not answer. `ctrl+r` asks it again |
 
-Browse asks the directory as it opens, as you search and as you scroll, and each station you play from it counts as a start there. [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees) has the details.
+Browse asks the directory as it opens, as you search and as you scroll, and each station you play from it counts as a start there. [What radio-browser.info sees](../../sources/radio/#what-radio-browserinfo-sees) has the details.
 
 ## The Mouse
 

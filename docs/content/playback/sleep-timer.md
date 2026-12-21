@@ -27,4 +27,4 @@ Setting a new timer replaces the one that was set. Either kind turns off once it
 
 ## Seeing It
 
-While a timer is set, the TUI's title bar shows `☾ 24 min` or `☾ end of track` left of `? help`, or the moon alone where the words do not fit. `gofi sleep` with no argument prints `sleep in 24 min`, `sleep at the end of the track` or `sleep off`. [`gofi status`](/remote-control/#following-the-state) ends its second line with the same words while a timer is set, and its JSON has a `sleep` object with `atMs`, when the timer runs out in milliseconds since the Unix epoch, or `trackEnd`.
+While a timer is set, the TUI's title bar shows `☾ 24 min` or `☾ end of track` left of `? help`, or the moon alone where the words do not fit. `gofi sleep` with no argument prints `sleep in 24 min`, `sleep at the end of the track` or `sleep off`. [`gofi status`](../../remote-control/#following-the-state) ends its second line with the same words while a timer is set, and its JSON has a `sleep` object with `atMs`, when the timer runs out in milliseconds since the Unix epoch, or `trackEnd`.

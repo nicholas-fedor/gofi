@@ -17,12 +17,12 @@ gofi source [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi source add](/cli-reference/source/add/) | Add a music server, YouTube or SoundCloud |
-| [gofi source edit](/cli-reference/source/edit/) | Rename a source, or change its address or how it signs in |
-| [gofi source list](/cli-reference/source/list/) | List the sources you added |
-| [gofi source remove](/cli-reference/source/remove/) | Remove a source, its credentials and its songs in the queue |
-| [gofi source search](/cli-reference/source/search/) | Put a source, or local for the music folders, in search or leave it out |
-| [gofi source test](/cli-reference/source/test/) | Sign in to a source with its stored credentials |
+| [gofi source add](add/) | Add a music server, YouTube or SoundCloud |
+| [gofi source edit](edit/) | Rename a source, or change its address or how it signs in |
+| [gofi source list](list/) | List the sources you added |
+| [gofi source remove](remove/) | Remove a source, its credentials and its songs in the queue |
+| [gofi source search](search/) | Put a source, or local for the music folders, in search or leave it out |
+| [gofi source test](test/) | Sign in to a source with its stored credentials |
 
 ## Global Flags
 

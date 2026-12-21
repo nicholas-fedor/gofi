@@ -35,7 +35,7 @@ A negative value needs `--` before it, so that it is not read as a flag:
 gofi config set audio.replaygain_preamp -- -3.5
 ```
 
-Every ReplayGain setting applies at once, also in a running gofi. The track that is playing glides to its new gain over 50 milliseconds, and the next track starts with it. Each track's gain starts on the exact sample where the track starts, so [gapless](/playback/output/#gapless-playback) albums stay gapless.
+Every ReplayGain setting applies at once, also in a running gofi. The track that is playing glides to its new gain over 50 milliseconds, and the next track starts with it. Each track's gain starts on the exact sample where the track starts, so [gapless](../output/#gapless-playback) albums stay gapless.
 
 ## Where the Gain Comes From
 
@@ -46,8 +46,8 @@ Every ReplayGain setting applies at once, also in a running gofi. The track that
 | Jellyfin            | The track's and the album's normalization gain, without peaks                                                                                |
 | Plex                | The gain and peak of the track's and the album's audio stream                                                                                |
 
-gofi reads the gain of local files when it [scans](/sources/local/) them, so files played by path from outside your music folders have no gain data and play at the fallback gain. [Podcast](/sources/podcasts/) episodes have no gain data either. A value out of range, such as a gain beyond 50 dB or a peak of 0, counts as missing.
+gofi reads the gain of local files when it [scans](../../sources/local/) them, so files played by path from outside your music folders have no gain data and play at the fallback gain. [Podcast](../../sources/podcasts/) episodes have no gain data either. A value out of range, such as a gain beyond 50 dB or a peak of 0, counts as missing.
 
 ## Checking the Gain
 
-While ReplayGain is on, the [Now playing view](/tui/now-playing/) has a ReplayGain row with the gain gofi applies to the current track and where it comes from: `track`, `album` or `fallback`, the gain in dB, and the peak once known, such as `album  −7.1 dB  (peak 0.98)`. `· limited` follows a gain the clip limit lowered.
+While ReplayGain is on, the [Now playing view](../../tui/now-playing/) has a ReplayGain row with the gain gofi applies to the current track and where it comes from: `track`, `album` or `fallback`, the gain in dB, and the peak once known, such as `album  −7.1 dB  (peak 0.98)`. `· limited` follows a gain the clip limit lowered.

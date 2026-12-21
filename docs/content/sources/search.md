@@ -4,13 +4,13 @@ description: Which sources a search asks, how to leave one out, timeouts, and ho
 weight: 9
 ---
 
-A search in the TUI asks your music folders and every server at once, and shows the results grouped by source as they arrive. [Search](/tui/search/) covers the view and its keys. This page covers what a search asks and how.
+A search in the TUI asks your music folders and every server at once, and shows the results grouped by source as they arrive. [Search](../../tui/search/) covers the view and its keys. This page covers what a search asks and how.
 
 ## Which Sources Take Part
 
-A search of every source asks your music folders and each server that is in search. Every source starts in search. Radio stations and [podcasts](/sources/podcasts/) are never searched.
+A search of every source asks your music folders and each server that is in search. Every source starts in search. Radio stations and [podcasts](../podcasts/) are never searched.
 
-To leave a source out, press `i` on its card in the [Sources view](/sources/#the-sources-view), or from the shell:
+To leave a source out, press `i` on its card in the [Sources view](../#the-sources-view), or from the shell:
 
 ```bash
 gofi source search plex off
@@ -41,7 +41,7 @@ A search of every source asks each source for up to 10 matches of each kind, and
 
 `mass ang` finds Angel by Massive Attack in your music folders, and `bjork` finds Björk. For Chinese, Japanese and Korean, a local search matches the text anywhere in those fields. What a server matches depends on the server.
 
-A [find](/tui/library/#finding-in-a-list) on `f` wants one kind of match: albums, artists, tracks or playlists. It asks your music folders, Navidrome and Subsonic servers, Jellyfin, YouTube and SoundCloud for that kind alone, and keeps only that kind from a Plex server's answer. YouTube and SoundCloud have no artists or albums, so a find of those finds nothing there.
+A [find](../../tui/library/#finding-in-a-list) on `f` wants one kind of match: albums, artists, tracks or playlists. It asks your music folders, Navidrome and Subsonic servers, Jellyfin, YouTube and SoundCloud for that kind alone, and keeps only that kind from a Plex server's answer. YouTube and SoundCloud have no artists or albums, so a find of those finds nothing there.
 
 ## From the Shell
 

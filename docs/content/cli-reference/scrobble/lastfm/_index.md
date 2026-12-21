@@ -17,7 +17,7 @@ gofi scrobble lastfm [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi scrobble lastfm login](/cli-reference/scrobble/lastfm/login/) | Link Last.fm with your own API account from last.fm/api/account/create |
+| [gofi scrobble lastfm login](login/) | Link Last.fm with your own API account from last.fm/api/account/create |
 
 ## Global Flags
 

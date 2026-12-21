@@ -76,7 +76,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task build`            | Builds `./bin/gofi` without cgo, with the version stamped in                               |
 | `task run -- ARGS`      | Builds and runs gofi                                                                       |
 | `task install`          | Installs gofi to `$GOBIN`                                                                  |
-| `task docs`             | Regenerates the Hugo CLI reference in `docs/content/cli-reference/`                        |
+| `task docs:gen`         | Regenerates the Hugo CLI reference in `docs/content/cli-reference/`                        |
 | `task mocks`            | Regenerates the mockery mocks                                                              |
 | `task generate`         | Regenerates the built-in themes and the docs site's theme colours from `design/tokens.json` |
 | `task fixtures`         | Regenerates the audio, library, ReplayGain and cover art test fixtures                     |
@@ -86,7 +86,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task release:snapshot` | Builds every release artifact locally, without signing or publishing                       |
 | `task clean`            | Removes `bin/`, `dist/` and the coverage profile                                           |
 
-Run `task docs` after any change to a command's description, arguments, examples or flags, and commit the regenerated pages. `task test` fails while the committed pages differ from what the command tree generates. Run `task mocks` after changing an interface. Never edit the generated mocks, themes or CLI pages by hand.
+Run `task docs:gen` after any change to a command's description, arguments, examples or flags, and commit the regenerated pages. `task test` fails while the committed pages differ from what the command tree generates. Run `task mocks` after changing an interface. Never edit the generated mocks, themes or CLI pages by hand.
 
 `task prose` downloads Vale's style packages into `build/vale/styles/` on its first run. The configuration is `.vale.ini`. gofi's own rules are in `build/vale/styles/Overrides/`, and the words it accepts are in `build/vale/styles/config/vocabularies/`. Each rule the configuration turns off has its reason beside it. The comments in Go sources are read as Markdown. In them, the name that labels an item of a `Parameters:` or `Returns:` list is left alone, and so is a literal value in straight quotes.
 

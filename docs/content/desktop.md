@@ -6,7 +6,7 @@ weight: 5
 
 On Linux, the running gofi joins your desktop session: it is an MPRIS player, so media keys, desktop widgets and `playerctl` control it, and it shows a notification when the track changes. Both need a D-Bus session bus, which every Linux desktop runs. macOS and Windows have neither, and gofi plays on without them.
 
-Both run while gofi does, with the TUI or as the [background service](#background-service). `gofi doctor` checks them, as [Troubleshooting](/troubleshooting/#gofi-doctor) explains.
+Both run while gofi does, with the TUI or as the [background service](#background-service). `gofi doctor` checks them, as [Troubleshooting](../troubleshooting/#gofi-doctor) explains.
 
 ## What Works Where
 
@@ -26,7 +26,7 @@ On Linux without systemd, such as Alpine, Void or Artix, run `gofi serve` yourse
 
 ## Background Service
 
-`gofi serve` runs gofi without the TUI. Playback, the media controls, notifications, scrobbling and the [remote control commands](/remote-control/) keep working with no terminal open. On Linux with systemd, the gofi packages and `task install` also install a systemd user unit that runs it:
+`gofi serve` runs gofi without the TUI. Playback, the media controls, notifications, scrobbling and the [remote control commands](../remote-control/) keep working with no terminal open. On Linux with systemd, the gofi packages and `task install` also install a systemd user unit that runs it:
 
 ```bash
 systemctl --user start gofi     # start it now
@@ -38,7 +38,7 @@ On every system, `gofi quit` stops the service from any terminal, as **Quit gofi
 
 To start it with your desktop session, turn on **Start at login** in Settings › Desktop, or run `gofi config set desktop.autostart true`. The running gofi then enables the unit through systemd, as `systemctl --user enable gofi` would, and disables it again when you turn the setting off. While the setting is on, each start of gofi makes sure the unit is enabled. While it is off, gofi leaves the unit as `systemctl` left it, until you turn the setting on and off again.
 
-gofi still writes its own [log](/files/#logs). The service runs with the environment of your systemd user session, which KDE Plasma and GNOME fill from the desktop session, so ffmpeg and yt-dlp must be on that `PATH`.
+gofi still writes its own [log](../files/#logs). The service runs with the environment of your systemd user session, which KDE Plasma and GNOME fill from the desktop session, so ffmpeg and yt-dlp must be on that `PATH`.
 
 The unit runs gofi in a sandbox. It sees your home folder and the rest of the system read-only, and writes only its own folders, the yt-dlp and Deno caches, and `/tmp`. Its own folders are the default ones under `~/.local/share`, `~/.config`, `~/.cache` and `~/.local/state`. If you moved gofi's data or state folder with `XDG_DATA_HOME` or `XDG_STATE_HOME`, add it in a drop-in, which `systemctl --user edit gofi` opens:
 
@@ -63,7 +63,7 @@ ProtectHostname=no
 
 ### Opening the TUI
 
-On Linux and macOS, `gofi` opens the TUI on the service when the service runs, and on Linux it starts the service first when it is installed and stopped. The TUI then runs inside the service, on your terminal, as if gofi had started there. `q` closes it and the music plays on, and `Q` or `ctrl+c` quit gofi and stop the service, as [Closing and quitting](/tui/keys/#closing-and-quitting) explains.
+On Linux and macOS, `gofi` opens the TUI on the service when the service runs, and on Linux it starts the service first when it is installed and stopped. The TUI then runs inside the service, on your terminal, as if gofi had started there. `q` closes it and the music plays on, and `Q` or `ctrl+c` quit gofi and stop the service, as [Closing and quitting](../tui/keys/#closing-and-quitting) explains.
 
 The TUI shows on one terminal at a time. Running `gofi` in a second terminal moves it there, and the first prints `gofi: open gofi: gofi opened in another terminal`. The TUI opens as you left it: the same view, cursor, open album and search, on whichever terminal opens it, while covers are drawn again for that terminal. Changes made while it was closed, such as a scan or a playlist edited with `gofi playlist`, show as it opens. To open it afresh each time instead, turn off **Reopen where you left off** in Settings › Desktop, or run `gofi config set ui.resume false`.
 
@@ -118,7 +118,7 @@ gofi talks to the widget on the session bus as `com.nickfedor.Gofi1`, and D-Bus 
 
 ## Media Controls (MPRIS)
 
-gofi registers on the session bus as `org.mpris.MediaPlayer2.gofi`. When that name is taken, such as by a second gofi with its own [data directory](/files/#another-data-directory), it registers as `org.mpris.MediaPlayer2.gofi.instance<PID>` instead.
+gofi registers on the session bus as `org.mpris.MediaPlayer2.gofi`. When that name is taken, such as by a second gofi with its own [data directory](../files/#another-data-directory), it registers as `org.mpris.MediaPlayer2.gofi.instance<PID>` instead.
 
 [playerctl](https://github.com/altdesktop/playerctl) addresses it as `gofi`:
 
@@ -148,7 +148,7 @@ playerctl -p gofi metadata
 
 While a station plays, the title is the song the station names, and the artist is the station.
 
-gofi has no track list or playlists over MPRIS. The queue is the [Queue view](/tui/queue/) and [`gofi queue`](/cli-reference/queue/).
+gofi has no track list or playlists over MPRIS. The queue is the [Queue view](../tui/queue/) and [`gofi queue`](../cli-reference/queue/).
 
 ## Notifications
 
@@ -164,4 +164,4 @@ gofi config set notifications.enabled false
 
 ## Without a Session Bus
 
-gofi finds the session bus through `DBUS_SESSION_BUS_ADDRESS`, or `$XDG_RUNTIME_DIR/bus`, and never starts one. Without it, as over a plain SSH login or on a console, media controls and notifications are off, gofi logs `integration is off`, and playback is unaffected. The [remote control commands](/remote-control/) work without a bus.
+gofi finds the session bus through `DBUS_SESSION_BUS_ADDRESS`, or `$XDG_RUNTIME_DIR/bus`, and never starts one. Without it, as over a plain SSH login or on a console, media controls and notifications are off, gofi logs `integration is off`, and playback is unaffected. The [remote control commands](../remote-control/) work without a bus.

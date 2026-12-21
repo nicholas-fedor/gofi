@@ -37,7 +37,7 @@ gofi podcast add - --private
 
 `gofi podcast add -` asks for the URL with `Feed URL:` and does not show what you type. The URL never enters your shell history. `gofi podcast add URL` refuses a private URL with `private feed: add it with gofi podcast add -, which asks for its URL`. Add private feeds while gofi is closed. While it runs, the command prints `already running: quit it first to add a private feed`.
 
-The full URL is kept in the [secrets store](/security/), and with no secrets store gofi refuses the feed. The database keeps the address without its credentials, or only its scheme and host for `--private`, and `gofi podcast list` shows that address. gofi saves no address of a private feed's audio or cover art. It finds each episode in a fresh fetch of the feed when the episode plays. Episodes keep their details and where you stopped, as any podcast's do.
+The full URL is kept in the [secrets store](../../security/), and with no secrets store gofi refuses the feed. The database keeps the address without its credentials, or only its scheme and host for `--private`, and `gofi podcast list` shows that address. gofi saves no address of a private feed's audio or cover art. It finds each episode in a fresh fetch of the feed when the episode plays. Episodes keep their details and where you stopped, as any podcast's do.
 
 gofi keeps the addresses a fetch found only while it runs. After a restart, a private feed's episode plays only once gofi fetches the feed again. An episode the feed no longer lists then cannot play, with `the feed no longer lists the episode`. And while the feed's host is down, none of its episodes plays until gofi can fetch the feed again.
 
@@ -61,7 +61,7 @@ While gofi runs, it refreshes each podcast once `podcasts.refresh_hours` have pa
 gofi config set podcasts.refresh_hours 24
 ```
 
-The setting takes 1 to 168 hours and applies at once. A podcast that is due when gofi starts, such as one last refreshed the day before, refreshes straight away. A refresh that fails goes to the [log](/files/#logs), and gofi tries that podcast again after the same interval.
+The setting takes 1 to 168 hours and applies at once. A podcast that is due when gofi starts, such as one last refreshed the day before, refreshes straight away. A refresh that fails goes to the [log](../../files/#logs), and gofi tries that podcast again after the same interval.
 
 ## Naming a Podcast
 
@@ -99,25 +99,25 @@ Playing Portishead - Roads from Song Exploder.
 
 `gofi podcast play NAME...` replaces the queue with an episode in the running gofi and plays it from where it stopped. Every word is part of the podcast's name, as with the other podcast commands. `--episode` (`-e`) names the episode by its number in `gofi podcast episodes`, or by its title or part of it. Without it, gofi plays the newest episode you stopped partway through, else the newest one you have not finished, else the newest. With no gofi running, it prints `gofi: gofi is not running`.
 
-An episode starts where it stopped when it can open partway through: an MP3, a FLAC with a seek table, a WAV, a WebM or a fragmented MP4, from a host that answers byte range requests, as [server songs](/playback/seeking/#server-songs) do. Any other episode plays from its start, and so does an episode you finished.
+An episode starts where it stopped when it can open partway through: an MP3, a FLAC with a seek table, a WAV, a WebM or a fragmented MP4, from a host that answers byte range requests, as [server songs](../../playback/seeking/#server-songs) do. Any other episode plays from its start, and so does an episode you finished.
 
 ### How Far You Played
 
 While an episode plays, gofi saves its position every 10 seconds, at once when you pause it, and when playback moves on from it. An episode heard to within 30 seconds of its end, or to its last tenth when it is under 5 minutes long, counts as played, as does one the queue ran out after.
 
-An episode starts where it stopped whichever way it starts: with `gofi podcast play`, with `enter` in the [Queue view](/tui/queue/) or the Up next panel, with `n`, `p` or `gofi queue jump`, with `space` after a stop, or when playback moves on to it from the entry before it. An episode you finished or never started plays from its beginning, and so does an episode you restart: `p` more than 3 seconds into it, or repeat playing it again once it ends. A seek you make while an episode opens takes it to where you sought instead.
+An episode starts where it stopped whichever way it starts: with `gofi podcast play`, with `enter` in the [Queue view](../../tui/queue/) or the Up next panel, with `n`, `p` or `gofi queue jump`, with `space` after a stop, or when playback moves on to it from the entry before it. An episode you finished or never started plays from its beginning, and so does an episode you restart: `p` more than 3 seconds into it, or repeat playing it again once it ends. A seek you make while an episode opens takes it to where you sought instead.
 
-After gofi restarts, an episode that was current comes back at the queue's saved position, and `space` carries on from there. When gofi was closed with playback stopped, the queue's saved position is the episode's start, so `space` starts the episode where it stopped instead. An episode that cannot open partway through plays from its start, as a [station](/playback/queue/#what-a-restart-keeps) does.
+After gofi restarts, an episode that was current comes back at the queue's saved position, and `space` carries on from there. When gofi was closed with playback stopped, the queue's saved position is the episode's start, so `space` starts the episode where it stopped instead. An episode that cannot open partway through plays from its start, as a [station](../../playback/queue/#what-a-restart-keeps) does.
 
 ### Seeking and Formats
 
-An episode seeks as it resumes: MP3, FLAC with a seek table, WAV, WebM and fragmented MP4 episodes seek, from a host that answers byte range requests, and other formats, such as a plain M4A, do not. gofi tells an episode's format from the media type its host sends, then the type the feed gives, then the file's extension. Episodes in AAC, M4A or Opus need [ffmpeg](/playback/output/#formats-that-need-ffmpeg), and an episode whose format gofi cannot tell fails with `unsupported episode format`.
+An episode seeks as it resumes: MP3, FLAC with a seek table, WAV, WebM and fragmented MP4 episodes seek, from a host that answers byte range requests, and other formats, such as a plain M4A, do not. gofi tells an episode's format from the media type its host sends, then the type the feed gives, then the file's extension. Episodes in AAC, M4A or Opus need [ffmpeg](../../playback/output/#formats-that-need-ffmpeg), and an episode whose format gofi cannot tell fails with `unsupported episode format`.
 
 ## Podcasts in the TUI
 
-The library views and Search do not list podcasts, so play an episode with `gofi podcast play`. Once it plays, it shows in the queue, the player and the [Now playing view](/tui/now-playing/) like a track: the title is the episode's, the artist is the podcast's author, the album is the podcast, and the year is the episode's. The source reads `Podcast`. Episodes have no cover art in the TUI.
+The library views and Search do not list podcasts, so play an episode with `gofi podcast play`. Once it plays, it shows in the queue, the player and the [Now playing view](../../tui/now-playing/) like a track: the title is the episode's, the artist is the podcast's author, the album is the podcast, and the year is the episode's. The source reads `Podcast`. Episodes have no cover art in the TUI.
 
-An episode is not a music play, so gofi [scrobbles](/scrobbling/) none of them, to any service.
+An episode is not a music play, so gofi [scrobbles](../../scrobbling/) none of them, to any service.
 
 ## OPML Subscription Lists
 
@@ -159,4 +159,4 @@ Removing a podcast deletes its episodes and how far you played them. It leaves t
 | `gofi podcast list`, `episodes`, `export`         | Read the database alongside it                                   | Read the database                  |
 | `gofi podcast play`                               | Plays in the running gofi                                        | Prints `gofi: gofi is not running` |
 
-gofi fetches feeds and episodes straight from their hosts, and names itself and its version in each request, such as `gofi/0.1.0`. [`gofi podcast`](/cli-reference/podcast/) lists every command and flag.
+gofi fetches feeds and episodes straight from their hosts, and names itself and its version in each request, such as `gofi/0.1.0`. [`gofi podcast`](../../cli-reference/podcast/) lists every command and flag.

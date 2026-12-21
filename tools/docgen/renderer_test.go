@@ -74,7 +74,7 @@ func TestRenderCommandGroup(t *testing.T) {
 	group := extract(newTestTree()).Subcommands[0]
 	page := renderPage(t, func(path string) error { return pages.renderCommand(group, path) })
 
-	assert.Contains(t, page, "| [app group leaf](/cli-reference/group/leaf/) | A leaf |\n")
+	assert.Contains(t, page, "| [app group leaf](leaf/) | A leaf |\n")
 	assert.NotContains(t, page, "## Examples")
 	assert.NotContains(t, page, "\n## Flags")
 }
@@ -97,7 +97,7 @@ func TestRenderIndex(t *testing.T) {
 		"---\n\nApp is a tool.\n",
 		"`app COMMAND --help`",
 		"```text\napp [flags]\napp [command]\n```\n",
-		"| [app group](/cli-reference/group/) | A group |\n| [app group leaf](/cli-reference/group/leaf/) | A leaf |\n",
+		"| [app group](group/) | A group |\n| [app group leaf](group/leaf/) | A leaf |\n",
 		"| `--data` | string | | where data lives |\n",
 	} {
 		assert.Contains(t, page, want)

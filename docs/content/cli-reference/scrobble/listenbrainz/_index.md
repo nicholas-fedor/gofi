@@ -17,7 +17,7 @@ gofi scrobble listenbrainz [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi scrobble listenbrainz login](/cli-reference/scrobble/listenbrainz/login/) | Link ListenBrainz with the user token from listenbrainz.org/settings |
+| [gofi scrobble listenbrainz login](login/) | Link ListenBrainz with the user token from listenbrainz.org/settings |
 
 ## Global Flags
 

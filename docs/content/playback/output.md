@@ -56,14 +56,14 @@ gofi plays through the system's default output device. On Linux, to play through
 
 gofi is built without cgo, so none of these is needed at build time. On Linux, gofi talks to the PulseAudio server directly and loads `libasound.so.2` only when it falls back to ALSA. Audio plays on the machine that runs gofi, so over SSH it plays on the remote machine.
 
-When gofi cannot open the audio device, the TUI does not start, and gofi prints the reason with a hint to run [`gofi doctor`](/troubleshooting/#gofi-doctor). A device that fails while music plays stops playback, with an **Audio device unavailable** toast.
+When gofi cannot open the audio device, the TUI does not start, and gofi prints the reason with a hint to run [`gofi doctor`](../../troubleshooting/#gofi-doctor). A device that fails while music plays stops playback, with an **Audio device unavailable** toast.
 
 ## Formats That Need ffmpeg
 
 gofi decodes MP3, MP2, FLAC, Ogg Vorbis and WAV itself. Its [MPEG audio decoder](https://github.com/nicholas-fedor/mp3-decoder) plays Layers I, II and III of MPEG-1, MPEG-2 and MPEG-2.5, free-format files among them. These play through [ffmpeg](https://ffmpeg.org), when it is installed:
 
 - Files ending in `.m4a`, `.m4b`, `.mp4`, `.aac`, `.opus`, `.webm`, `.mka`, `.wma`, `.aif`, `.aiff`, `.ape` and `.wv`, which covers AAC, ALAC, Opus, WMA, AIFF, Monkey's Audio and WavPack.
-- Streams that a server or a radio station sends as AAC, MP4, Opus or WebM audio, [HLS stations](/sources/radio/#hls-stations) whose segments are AAC or MPEG-TS, and podcast episodes in those formats.
-- The audio of [YouTube](/sources/youtube/) and [SoundCloud](/sources/soundcloud/), which they send as Opus or AAC.
+- Streams that a server or a radio station sends as AAC, MP4, Opus or WebM audio, [HLS stations](../../sources/radio/#hls-stations) whose segments are AAC or MPEG-TS, and podcast episodes in those formats.
+- The audio of [YouTube](../../sources/youtube/) and [SoundCloud](../../sources/soundcloud/), which they send as Opus or AAC.
 
 gofi looks for `ffmpeg` on your `PATH` when its player starts, in the TUI or in `gofi serve`, so restart gofi after installing it. `gofi serve` run as the systemd user service looks on the service's `PATH`. Without it, those tracks fail with an **ffmpeg not installed** toast, and `gofi doctor` warns that AAC, M4A, Opus and some radio stations do not play.

@@ -7,7 +7,7 @@ type: docs
 
 {{ with .Root.Long }}{{ . }}{{ else }}{{ .Root.Short }}{{ end }}
 
-These pages are generated from gofi's command tree by `task docs`. `{{ .Root.Path }} COMMAND --help` prints the same text in the terminal.
+These pages are generated from gofi's command tree by `task docs:gen`. `{{ .Root.Path }} COMMAND --help` prints the same text in the terminal.
 {{- if .Root.Usage }}
 
 ## Usage
@@ -23,7 +23,7 @@ These pages are generated from gofi's command tree by `task docs`. `{{ .Root.Pat
 | Command | Description |
 | --- | --- |
 {{- range .Commands }}
-| [{{ .Path }}]({{ .URL }}) | {{ cell .Short }} |
+| [{{ .Path }}]({{ .Dir }}/) | {{ cell .Short }} |
 {{- end }}
 {{- end }}
 {{- if .Root.Flags }}

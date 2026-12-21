@@ -24,7 +24,7 @@ gofi source add plex den --server "Living Room"
 
 Without `--server`, gofi lists the servers' names so you can pick one. The name matches whatever its case.
 
-In the TUI, choose **Plex** in the [add source menu](/sources/#adding-sources), which `n` in the Sources view and **+ Add source** open, or **+ Plex** on the first run's Welcome screen. Either opens **Link Plex**. It shows a short code with **Open plex.tv/link and enter:** and counts down, as in **Waiting for approval · expires in 3:58**. Open [plex.tv/link](https://plex.tv/link) on any device, enter the code, and gofi adds the server. **Copy link** copies the address and **Copy code** copies the code, where your terminal allows it. When the account has several servers, the dialog asks you to **Choose a server**. When the code expires, the dialog says `The code expired`. Close it and start again.
+In the TUI, choose **Plex** in the [add source menu](../#adding-sources), which `n` in the Sources view and **+ Add source** open, or **+ Plex** on the first run's Welcome screen. Either opens **Link Plex**. It shows a short code with **Open plex.tv/link and enter:** and counts down, as in **Waiting for approval · expires in 3:58**. Open [plex.tv/link](https://plex.tv/link) on any device, enter the code, and gofi adds the server. **Copy link** copies the address and **Copy code** copies the code, where your terminal allows it. When the account has several servers, the dialog asks you to **Choose a server**. When the code expires, the dialog says `The code expired`. Close it and start again.
 
 ## Choosing an Address
 
@@ -39,23 +39,23 @@ gofi never sends your Plex token over plain `http` to a public address or to a h
 
 ## What gofi Stores
 
-Your plex.tv account token and the server's access token, in the [secrets store](/security/). The database keeps the address gofi chose and the IDs plex.tv gave gofi. Removing the server from gofi does not remove gofi from your Plex account's authorized devices.
+Your plex.tv account token and the server's access token, in the [secrets store](../../security/). The database keeps the address gofi chose and the IDs plex.tv gave gofi. Removing the server from gofi does not remove gofi from your Plex account's authorized devices.
 
 ## Browsing and Playing
 
 - **Albums** come in pages, in the orders Recently added, Name, Artist, Year, Most played and Random. Once gofi has copied the server's lists, they also come by Genre, Tracks and Length.
-- **Genre…** and **Decade…** in the sort menu of the Albums view list the genres and decades of the albums of every music library, and then that genre's or decade's albums in the order chosen. See [Browsing by genre or decade](/tui/library/#browsing-by-genre-or-decade).
+- **Genre…** and **Decade…** in the sort menu of the Albums view list the genres and decades of the albums of every music library, and then that genre's or decade's albums in the order chosen. See [Browsing by genre or decade](../../tui/library/#browsing-by-genre-or-decade).
 - **Artists** and **Tracks** list the server's music libraries. Artists come by name or recently added, and by album count once gofi has copied the server's lists. Tracks come in every sort order: Artist, Title, Album, Recently added and Length.
-- **Songs** stream as the original file, without transcoding. [Seeking](/playback/seeking/#server-songs) uses byte ranges, so it works for WAV, MP3, MP2 and FLAC with a seek table. WebM and fragmented MP4 files seek to the nearest point their index names. Other formats cannot seek.
+- **Songs** stream as the original file, without transcoding. [Seeking](../../playback/seeking/#server-songs) uses byte ranges, so it works for WAV, MP3, MP2 and FLAC with a seek table. WebM and fragmented MP4 files seek to the nearest point their index names. Other formats cannot seek.
 - **Covers** come from the server.
 - **ReplayGain** comes from the server's loudness analysis of the track and the album.
-- **Plays** are reported to the server's timeline and scrobbled. See [Scrobbling](/scrobbling/#your-music-servers).
-- **Lyrics** come from the lyrics Plex keeps for a track, such as an `.lrc` or `.txt` file beside it. See [Lyrics](/tui/now-playing/#lyrics).
+- **Plays** are reported to the server's timeline and scrobbled. See [Scrobbling](../../scrobbling/#your-music-servers).
+- **Lyrics** come from the lyrics Plex keeps for a track, such as an `.lrc` or `.txt` file beside it. See [Lyrics](../../tui/now-playing/#lyrics).
 
 ## Linking Again
 
-When plex.tv signs gofi out, the card reads `▲ not linked` and a **Plex not linked** toast appears. Press `enter` on the card in the Sources view to link again, or **Link again** in its [Edit dialog](#editing-the-server). See [Signing in again](/sources/#signing-in-again).
+When plex.tv signs gofi out, the card reads `▲ not linked` and a **Plex not linked** toast appears. Press `enter` on the card in the Sources view to link again, or **Link again** in its [Edit dialog](#editing-the-server). See [Signing in again](../#signing-in-again).
 
 ## Editing the Server
 
-`e` or **Edit** on the server's card in the Sources view opens **Edit** and the server's name, such as **Edit Plex**. It has the **Name** field, then **Link again** at the left, and **Cancel** and **Save**. **Save** renames the server, as [Editing sources](/sources/#editing-sources) explains. **Link again** closes the Edit dialog and opens **Link Plex**, which signs in to the server again, so a name you typed and did not save is dropped.
+`e` or **Edit** on the server's card in the Sources view opens **Edit** and the server's name, such as **Edit Plex**. It has the **Name** field, then **Link again** at the left, and **Cancel** and **Save**. **Save** renames the server, as [Editing sources](../#editing-sources) explains. **Link again** closes the Edit dialog and opens **Link Plex**, which signs in to the server again, so a name you typed and did not save is dropped.

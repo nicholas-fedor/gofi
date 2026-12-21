@@ -6,7 +6,7 @@ weight: 7
 
 `,` opens Settings over the main panel, and so does **⚙ Settings** at the bottom of the sidebar. The section list at the left holds **Playback**, **Library**, **Appearance**, **Sources**, **Scrobbling**, **Desktop**, **Advanced** and **Log**, and the section under its cursor shows at the right. The breadcrumb names it, as in `gofi › Settings › Library`.
 
-Settings opens on Appearance with the theme list in focus. A change is written at once, as [`gofi config set`](/settings/#from-the-shell) writes it, and a change made with `gofi config` in another terminal shows in the open section. Rows whose hint reads **Applies after a restart.** take effect at the next start.
+Settings opens on Appearance with the theme list in focus. A change is written at once, as [`gofi config set`](../../settings/#from-the-shell) writes it, and a change made with `gofi config` in another terminal shows in the open section. Rows whose hint reads **Applies after a restart.** take effect at the next start.
 
 ## Keys
 
@@ -37,7 +37,7 @@ The rows come in a few kinds:
 | Buttons | One or more buttons                                             | `←` `→` to pick one, `enter` to press it |
 | Text    | A value gofi reports, such as the output                        | Nothing. The cursor skips it             |
 
-With the mouse, a click on a section opens it, a click on a pill chooses it, a click on `‹` or `›` steps, and a click on a button presses it. Appearance takes its own keys, which [Choosing a theme](/themes/#choosing-a-theme) lists.
+With the mouse, a click on a section opens it, a click on a pill chooses it, a click on `‹` or `›` steps, and a click on a button presses it. Appearance takes its own keys, which [Choosing a theme](../../themes/#choosing-a-theme) lists.
 
 ## Playback
 
@@ -49,15 +49,15 @@ With the mouse, a click on a section opens it, a click on a pill chooses it, a c
 | Preamp           | `audio.replaygain_preamp`   | Steps of 0.5 dB, from −15 to +15 dB                                         |
 | Prevent clipping | `audio.replaygain_clip`     | **On** or **Off**                                                           |
 | Fallback gain    | `audio.replaygain_fallback` | Steps of 0.5 dB, from −15 to +15 dB                                         |
-| Equalizer        | `audio.equalizer` and more  | **Edit…** opens the [Equalizer](/playback/equalizer/#in-the-tui) dialog     |
+| Equalizer        | `audio.equalizer` and more  | **Edit…** opens the [Equalizer](../../playback/equalizer/#in-the-tui) dialog     |
 
-[ReplayGain](/playback/replaygain/) explains the modes, and [Sample rate](/playback/output/#sample-rate) the rate.
+[ReplayGain](../../playback/replaygain/) explains the modes, and [Sample rate](../../playback/output/#sample-rate) the rate.
 
 ## Library
 
-`e` or **Edit** on the Local card in the [Sources view](/sources/#the-sources-view) opens this section. The **Music folders** row has two buttons. **Add folder…** opens the Add folder dialog, and **Rescan now** scans the folders, as [`gofi local scan`](/cli-reference/local/scan/) does, with the Local card showing how far it has come.
+`e` or **Edit** on the Local card in the [Sources view](../../sources/#the-sources-view) opens this section. The **Music folders** row has two buttons. **Add folder…** opens the Add folder dialog, and **Rescan now** scans the folders, as [`gofi local scan`](../../cli-reference/local/scan/) does, with the Local card showing how far it has come.
 
-Below it, each music folder has a row, which shows how gofi updates it while Watch for changes is on: `watching for changes`, `checking every 15 min` or `folder missing`, as on the [Local card](/sources/local/#updating-the-library). The row under the cursor shows **Remove**. A list with no folders reads `No music folders yet`.
+Below it, each music folder has a row, which shows how gofi updates it while Watch for changes is on: `watching for changes`, `checking every 15 min` or `folder missing`, as on the [Local card](../../sources/local/#updating-the-library). The row under the cursor shows **Remove**. A list with no folders reads `No music folders yet`.
 
 | Row               | Setting                | Takes                          |
 |-------------------|------------------------|--------------------------------|
@@ -81,11 +81,11 @@ Below it, each music folder has a row, which shows how gofi updates it while Wat
 
 ## Appearance
 
-The theme list, the Auto, Dark and Light choice, and **New theme…**, **Import…** and **Export…**. The list shows up to nine themes and scrolls through the rest. [Themes](/themes/#choosing-a-theme) covers them, and [Making a theme](/themes/#making-a-theme) covers the theme editor that **New theme…**, `n` and `e` open.
+The theme list, the Auto, Dark and Light choice, and **New theme…**, **Import…** and **Export…**. The list shows up to nine themes and scrolls through the rest. [Themes](../../themes/#choosing-a-theme) covers them, and [Making a theme](../../themes/#making-a-theme) covers the theme editor that **New theme…**, `n` and `e` open.
 
 ## Sources
 
-The section's title has an **Open Sources view** button, which closes Settings and opens the [Sources view](/sources/#the-sources-view). Below it, **In search** lists your sources with their kind and status, as their cards show them, and `in search` or `not in search` at the right. `←`, `→` and `enter` put the source in searches of every source or leave it out, as `i` on its card does. A note below the list reads `Add, edit, test, sign in and remove sources on the Sources view.`
+The section's title has an **Open Sources view** button, which closes Settings and opens the [Sources view](../../sources/#the-sources-view). Below it, **In search** lists your sources with their kind and status, as their cards show them, and `in search` or `not in search` at the right. `←`, `→` and `enter` put the source in searches of every source or leave it out, as `i` on its card does. A note below the list reads `Add, edit, test, sign in and remove sources on the Sources view.`
 
 ## Scrobbling
 
@@ -100,13 +100,13 @@ The section's title has an **Open Sources view** button, which closes Settings a
 
 A linked service reads `✓ linked as <user> · 0 queued`, with **Unlink**. When the service refuses the sign-in, the row reads `▲ sign in again as <user> · 0 queued`, with **Link…**. A service that is not linked reads `not linked`, with **Link…**. The count is the plays that wait to be sent.
 
-**radio-browser.info** sets whether gofi tells the directory of each play of a station from it, as [What radio-browser.info sees](/sources/radio/#what-radio-browserinfo-sees) explains. **Link…** opens the service's link dialog, and **Unlink** asks first. [Scrobbling from the TUI](/scrobbling/#from-the-tui) walks through both dialogs and what they store. Before either opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](/security/#without-a-keyring) explains.
+**radio-browser.info** sets whether gofi tells the directory of each play of a station from it, as [What radio-browser.info sees](../../sources/radio/#what-radio-browserinfo-sees) explains. **Link…** opens the service's link dialog, and **Unlink** asks first. [Scrobbling from the TUI](../../scrobbling/#from-the-tui) walks through both dialogs and what they store. Before either opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](../../security/#without-a-keyring) explains.
 
 **Unlink ListenBrainz** or **Unlink Last.fm** shows the account and the plays it drops, such as `Drops 3 queued plays`, or reads `No plays are queued for it`. It takes the same keys as the dialog that removes a folder.
 
 ## Desktop
 
-The section shows only the rows your system supports, as [What works where](/desktop/#what-works-where) sets out. Linux shows them all. macOS shows **Close with q** and **Reopen where you left off**, since a terminal there can open the TUI of `gofi serve`, but it has none of the desktop integrations. Windows has neither, and the section reads **No desktop settings on this system.** The settings stay in `gofi config` either way.
+The section shows only the rows your system supports, as [What works where](../../desktop/#what-works-where) sets out. Linux shows them all. macOS shows **Close with q** and **Reopen where you left off**, since a terminal there can open the TUI of `gofi serve`, but it has none of the desktop integrations. Windows has neither, and the section reads **No desktop settings on this system.** The settings stay in `gofi config` either way.
 
 | Row            | Shows or sets                                                                                                                                   |
 |----------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -116,7 +116,7 @@ The section shows only the rows your system supports, as [What works where](/des
 | Close with q   | `ui.q`: **Keep playing** closes the TUI while gofi plays on in the background, **Quit gofi** quits it. `Q` always quits gofi                    |
 | Reopen where you left off | `ui.resume`, **On** or **Off**. On, the TUI of the background service opens as you left it                                |
 | Terminal       | `desktop.terminal`, the terminal the tray icon and the widget open gofi in. `enter` or a click opens a menu of **System default**, named after the terminal it finds, the terminals gofi finds installed, and **Custom command…**, whose field takes a command of your own |
-| Status         | The desktop as [`gofi doctor`](/troubleshooting/#gofi-doctor) reports it: `✓` and what answers, `▲` and what is missing, or `×` and the failure |
+| Status         | The desktop as [`gofi doctor`](../../troubleshooting/#gofi-doctor) reports it: `✓` and what answers, `▲` and what is missing, or `×` and the failure |
 
 The Status check and the list of terminals are read the first time the section shows. The Status check reads `◐ checking` meanwhile. While the Terminal menu is open, `↑` `↓` move, `enter` or a click chooses, and `esc` or a click outside it closes it. While you edit a custom command, the field takes every key but `ctrl+c`, `enter` saves it and `esc` puts it back.
 
@@ -128,8 +128,8 @@ The Status check and the list of terminals are read the first time the section s
 | Cover art                  | `ui.cover_art`, **Auto**, **Kitty**, **Sixel** or **Blocks**. Auto uses kitty graphics or sixel where the terminal has them, for covers and the shuffle and repeat icons |
 | Motion                     | `ui.motion`, **On** or **Off**. Off shows every change at once, without animation, such as toasts sliding in and out                                                     |
 | Secrets                    | Where credentials are kept, the OS keyring or the encrypted file, which `gofi auth init` and the No keyring available dialog set                                         |
-| Welcome                    | **Show the welcome again**, which turns `ui.first_run` back on and opens the [Welcome screen](/getting-started/first-run/) in Settings' place                            |
-| Data, Config, Cache, State | gofi's [directories](/files/), with your home shortened to `~`                                                                                                           |
+| Welcome                    | **Show the welcome again**, which turns `ui.first_run` back on and opens the [Welcome screen](../../getting-started/first-run/) in Settings' place                            |
+| Data, Config, Cache, State | gofi's [directories](../../files/), with your home shortened to `~`                                                                                                           |
 | Log level                  | The level gofi started with, which `--log-level`, `--debug` and `GOFI_LOG_LEVEL` set                                                                                     |
 
 ## Log
@@ -142,4 +142,4 @@ The Log section lists this run's log entries, newest first. It keeps the last 50
 | Warnings | The warnings and errors   |
 | All      | Every entry it keeps      |
 
-`←` `→` move between the pills, and a click chooses one. `↑` `↓`, `j` `k` and the paging keys move the cursor, and a click puts it on an entry. Below the list, the entry under the cursor shows in full: its time, level and message, then its error, then its other values, such as the source. `L` anywhere in gofi opens this section on the entry of the newest error toast, and so does a click on an error toast. Debug entries and earlier runs are only in [the log file](/files/#logs).
+`←` `→` move between the pills, and a click chooses one. `↑` `↓`, `j` `k` and the paging keys move the cursor, and a click puts it on an entry. Below the list, the entry under the cursor shows in full: its time, level and message, then its error, then its other values, such as the source. `L` anywhere in gofi opens this section on the entry of the newest error toast, and so does a click on an error toast. Debug entries and earlier runs are only in [the log file](../../files/#logs).

@@ -17,10 +17,10 @@ gofi scrobble [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi scrobble lastfm](/cli-reference/scrobble/lastfm/) | Link Last.fm |
-| [gofi scrobble listenbrainz](/cli-reference/scrobble/listenbrainz/) | Link ListenBrainz |
-| [gofi scrobble logout](/cli-reference/scrobble/logout/) | Unlink a service and drop the plays waiting for it |
-| [gofi scrobble status](/cli-reference/scrobble/status/) | Show which services are linked and how many plays wait for each |
+| [gofi scrobble lastfm](lastfm/) | Link Last.fm |
+| [gofi scrobble listenbrainz](listenbrainz/) | Link ListenBrainz |
+| [gofi scrobble logout](logout/) | Unlink a service and drop the plays waiting for it |
+| [gofi scrobble status](status/) | Show which services are linked and how many plays wait for each |
 
 ## Global Flags
 
