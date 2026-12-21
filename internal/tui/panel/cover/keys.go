@@ -158,8 +158,8 @@ func (c *Cover) nowPlayingKey(key string) (tea.Cmd, bool) {
 }
 
 // coverLeaves reports whether a key opens a view that takes the place of the Now playing or the
-// Settings view: a library view, the Search view, Settings, Now playing, the place of what plays,
-// or the source or sort menu.
+// Settings view. Those are the keys of a library view, the Search view, Settings, Now playing, the
+// place of what plays, and the source and sort menus.
 //
 // Parameters:
 //   - key: the key press.

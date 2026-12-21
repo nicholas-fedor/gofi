@@ -13,9 +13,9 @@ import (
 	accountstest "github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
-// TestSubsonic covers the Navidrome / Subsonic declaration: the password and API key methods in the
-// order the switch goes through them, each with the switch beside Test and sized for the password's
-// three fields. An edit that leaves the API key empty keeps it.
+// TestSubsonic covers the password and API key methods of the Navidrome / Subsonic declaration, in
+// the order the switch goes through them. Each has the switch beside Test and is sized for the
+// password's three fields. An edit that leaves the API key empty keeps it.
 func TestSubsonic(t *testing.T) {
 	t.Parallel()
 

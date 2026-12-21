@@ -32,8 +32,8 @@ import (
 // errFake is the failure of a server the tests list.
 var errFake = errors.New("fake failure")
 
-// sessionOptions returns the options of a TUI over a session: its settings, its store, its
-// directories, an indexer, and a stations library over it, and no accounts.
+// sessionOptions returns the options of a TUI over a session. They have the session's settings,
+// store, and directories, an indexer, and a stations library over the store, and no accounts.
 //
 // Parameters:
 //   - t: the test.

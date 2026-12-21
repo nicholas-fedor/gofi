@@ -26,8 +26,8 @@ func boardArea() layout.Rect {
 	return layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
 }
 
-// boardFavorite reports the favorites of the Queue board: Black Milk, Glory Box, and Kelly Watch
-// the Stars.
+// boardFavorite reports the favorites of the Queue board, which are Black Milk, Glory Box, and
+// Kelly Watch the Stars.
 //
 // Parameters:
 //   - item: the entry's item.
@@ -41,7 +41,7 @@ func boardFavorite(item *queue.Item) bool {
 // boardMarks marks the board's favorites, which are queue entries alone.
 type boardMarks struct{}
 
-// boardFrame returns what the Queue panel draws with on the board: the playback state, its
+// boardFrame returns what the Queue panel draws with on the board. It has the playback state, its
 // favorites, and a repeat zone of its own.
 //
 // Parameters:
@@ -83,7 +83,7 @@ func (boardMarks) Queued(item *queue.Item) bool { return boardFavorite(item) }
 // repeatZone takes the place of the caller's zone of the repeat button.
 type repeatZone struct{}
 
-// boardState returns the Queue view state the board shows: opened on the playing entry and then
+// boardState returns the Queue view as the board shows it, opened on the playing entry and then
 // moved down twice to Black Milk.
 //
 // Parameters:
@@ -282,7 +282,8 @@ func TestDrawToolbar(t *testing.T) {
 	}
 }
 
-// TestDrawEmpty covers an empty queue: the title alone, the header, and no rows or footer.
+// TestDrawEmpty covers an empty queue, which shows the title alone, the header, and no rows or
+// footer.
 func TestDrawEmpty(t *testing.T) {
 	t.Parallel()
 

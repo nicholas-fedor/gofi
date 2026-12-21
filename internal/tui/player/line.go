@@ -19,15 +19,15 @@ const (
 	shortControlsRow = 3
 )
 
-// DrawLine draws the one-line player below the divider: the info line, a blank row, the controls,
-// and the progress row on the last row.
+// DrawLine draws the one-line player below the divider. The info line comes first, then a blank
+// row, the controls, and the progress row on the last row.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
 //   - row: the info row.
 //   - tr: where the controls go, below the info row, with the volume's edge.
-//   - playing: what the player shows: the state, the control icons, and what the time at the end of
-//     the progress shows.
+//   - playing: what the player shows, with the state, the control icons, and what the time at the
+//     end of the progress shows.
 //   - pal: the styles to draw with.
 func DrawLine(cv *canvas.Canvas, row int, tr transport.Transport, playing *Playing, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
@@ -48,8 +48,8 @@ func DrawLine(cv *canvas.Canvas, row int, tr transport.Transport, playing *Playi
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
-//   - playing: what the player shows: the state, the control icons, and what the time at the end
-//     shows.
+//   - playing: what the player shows, with the state, the control icons, and what the time at the
+//     end shows.
 //   - pal: the styles to draw with.
 func DrawShort(cv *canvas.Canvas, playing *Playing, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()

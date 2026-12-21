@@ -100,9 +100,9 @@ func (p *Panel) MenuHover(tag any) {
 	p.context.Hover(tag)
 }
 
-// MenuKey hands a key press to the open menu: one of the open tab's view, the Add to playlist menu,
-// or the context menu, which takes every key. A view's menu leaves the quit keys to the global
-// keys.
+// MenuKey hands a key press to the open menu, which takes every key. That is one of the open tab's
+// view, the Add to playlist menu, or the context menu. A view's menu leaves the quit keys to the
+// global keys.
 //
 // Parameters:
 //   - key: the key press.
@@ -209,8 +209,8 @@ func (p *Panel) Pointers() []view.Pointer {
 	return part
 }
 
-// TakesKeys reports whether the main panel takes the keys over the other panels of the full layout:
-// while the Search view shows, a menu is open, or a field of a view has the focus.
+// TakesKeys reports whether the main panel takes the keys over the other panels of the full layout.
+// It does while the Search view shows, a menu is open, or a field of a view has the focus.
 //
 // Parameters:
 //   - width: the window width.
@@ -261,8 +261,8 @@ func (p *Panel) outsideMenu(tag any) bool {
 }
 
 // typingPart returns the view a field of which has the focus, in a layout that draws the main
-// panel: the Settings view while it is open, or else the open tab's view while no view shows in the
-// tab's place.
+// panel. That is the Settings view while it is open, or else the open tab's view while no view
+// shows in the tab's place.
 //
 // Parameters:
 //   - mode: the layout the terminal shows.

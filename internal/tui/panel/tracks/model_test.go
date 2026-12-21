@@ -330,7 +330,7 @@ func firstTrackRow(t *testing.T, state *State) string {
 	return rowText(&rows[0])
 }
 
-// rowText returns the text of a table row: its first cell and then its note.
+// rowText returns the first cell of a table row and then its note.
 func rowText(row *table.Row) string {
 	var text strings.Builder
 
@@ -613,8 +613,8 @@ func TestToggleFavorites(t *testing.T) {
 	assert.Nil(t, favoritesToggle{state: plain}.Toggle())
 }
 
-// TestListing covers what the view tells its caller of its listing: the listed source, the
-// cursor, the track under it, and the tracks that have loaded.
+// TestListing covers the listed source, the cursor, the track under it, and the tracks that have
+// loaded, as the view tells them to its caller.
 func TestListing(t *testing.T) {
 	t.Parallel()
 

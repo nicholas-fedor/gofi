@@ -74,9 +74,11 @@ type MirroredMsg struct {
 }
 
 // Follow passes a program what comes to the TUI from outside it while the program runs, each as its
-// message: a [StateMsg] for each playback snapshot, the settings' messages after each change of the
-// settings, an [ask.ListedMsg] for each listing of the source registry, and the message of each change
-// made outside the TUI.
+// message:
+//   - a [StateMsg] for each playback snapshot.
+//   - the settings' messages after each change of the settings.
+//   - an [ask.ListedMsg] for each listing of the source registry.
+//   - the message of each change made outside the TUI.
 //
 // It returns once ctx ends, with every forwarding stopped.
 //

@@ -23,8 +23,8 @@ type BackgroundZone struct{}
 // PlayNextMsg asks the open view to have what its cursor is on play right after what plays.
 type PlayNextMsg struct{}
 
-// ContextMenu is a view's part of the context menu of the row a right click hit: the title the
-// menu shows and the entries that are the view's own. The TUI adds the entries the shared keys
+// ContextMenu is a view's part of the context menu of the row a right click hit. It has the title
+// the menu shows and the entries that are the view's own. The TUI adds the entries the shared keys
 // act with on the row [Shown.Focused] returns.
 type ContextMenu struct {
 	// Title names the row, such as a track's title.
@@ -38,7 +38,8 @@ type ContextMenu struct {
 // sleepWaits are the waits the sleep timer's choices offer.
 var sleepWaits = []time.Duration{15 * time.Minute, 30 * time.Minute, 45 * time.Minute, time.Hour, 2 * time.Hour}
 
-// BrowseEntries returns the entries every list of a source has: Source…, Find…, and Refresh.
+// BrowseEntries returns the entries every list of a source has, which are Source…, Find…, and
+// Refresh.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.
@@ -83,7 +84,7 @@ func SortEntry() menu.ContextItem {
 }
 
 // CollectionEntries returns the entries the context menu of a collection of tracks takes, such as
-// an album's or a playlist's: Open, Play, Shuffle, and Add to queue.
+// an album's or a playlist's. Those are Open, Play, Shuffle, and Add to queue.
 //
 // Parameters:
 //   - play: the ask that plays the collection from its first track.
@@ -100,8 +101,8 @@ func CollectionEntries(play, shuffle tea.Msg) []menu.ContextItem {
 	}
 }
 
-// PlayEntries returns the entries a track's context menu takes from a list where enter plays the
-// track and a adds it: Play, Play next, and Add to queue.
+// PlayEntries returns the Play, Play next, and Add to queue entries. They are for the context menu
+// of a track in a list where enter plays the track and a adds it.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.
@@ -113,9 +114,9 @@ func PlayEntries() []menu.ContextItem {
 	}
 }
 
-// PlayingMenu returns the context menu of what plays, titled with the current item: Pause or Play,
-// Stop unless stopped, Sleep timer…, which opens the timer's choices, Next, Previous, and Open
-// Queue as a place.
+// PlayingMenu returns the context menu of what plays, titled with the current item. Its entries are
+// Pause or Play, Stop unless stopped, Sleep timer…, which opens the timer's choices, Next,
+// Previous, and Open Queue as a place.
 //
 // Parameters:
 //   - st: the playback state.
@@ -159,8 +160,8 @@ func PlayingMenu(st *playback.State) (ContextMenu, Row, bool) {
 	}, row, true
 }
 
-// sleepChoices returns the sleep timer's choices: a wait of 15, 30, or 45 minutes, an hour, or two
-// hours, or the end of the track, and Off while a timer is set.
+// sleepChoices returns the sleep timer's choices. Those are a wait of 15, 30, or 45 minutes, an
+// hour, or two hours, or the end of the track, and Off while a timer is set.
 //
 // Parameters:
 //   - st: the playback state, for whether a timer is set.
@@ -189,8 +190,8 @@ func sleepChoices(st *playback.State) []menu.ContextItem {
 	return choices
 }
 
-// QueueEntries returns the entries a queue entry's context menu takes from the queue's keys: Play,
-// Move up unless the entry is first, Move down unless it is last, and Remove.
+// QueueEntries returns the entries a queue entry's context menu takes from the queue's keys. Those
+// are Play, Move up unless the entry is first, Move down unless it is last, and Remove.
 //
 // Parameters:
 //   - at: the entry's position in play order.
@@ -212,8 +213,8 @@ func QueueEntries(at, count int) []menu.ContextItem {
 	return append(entries, menu.ContextItem{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove})
 }
 
-// TrackEntries returns the entries a track's context menu takes from a list of tracks where A also
-// adds the track's album: the [PlayEntries] and then Add album.
+// TrackEntries returns the [PlayEntries] and then Add album. They are for the context menu of a
+// track in a list where A also adds the track's album.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.

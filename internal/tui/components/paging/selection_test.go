@@ -47,9 +47,9 @@ func TestSelection(t *testing.T) {
 	assert.Equal(t, []int{7, 8, 9}, sel.Keys(), "with nothing picked the range starts where told")
 }
 
-// TestSelectionKey covers the keys that pick rows: t picks the row under the cursor only where it
-// can be picked, shift and an arrow key pick from it as the cursor moves, esc drops every row, and
-// is left while none is picked, and another key is left.
+// TestSelectionKey covers the keys that pick rows. t picks the row under the cursor only where it
+// can be picked, and shift and an arrow key pick from it as the cursor moves. esc drops every row,
+// and is left while none is picked. Another key is left.
 func TestSelectionKey(t *testing.T) {
 	t.Parallel()
 

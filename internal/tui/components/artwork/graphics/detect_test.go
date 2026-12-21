@@ -79,8 +79,8 @@ func TestChooseAuto(t *testing.T) {
 	}
 }
 
-// TestChooseInTmux covers auto inside tmux, from the order tmux gives the answers in: its own
-// attributes first and then those of the terminal it runs in.
+// TestChooseInTmux covers auto inside tmux, from the order tmux gives the answers in. Its own
+// attributes come first and then those of the terminal it runs in.
 //
 // Kitty graphics pass through to Ghostty, and sixel needs tmux and Konsole both to list it. The
 // probe ends only on the second attributes.

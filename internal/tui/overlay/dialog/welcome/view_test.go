@@ -57,8 +57,9 @@ func TestWelcomeDrawFolders(t *testing.T) {
 	assert.True(t, strings.HasPrefix(rows[24], strings.Repeat(" ", 22)+"╰"), "the dialog is 21 rows tall")
 }
 
-// TestWelcomeDrawFocus covers the look of the controls in focus and of the picked appearance: the
-// theme picker and a focused button underlined, and the picked appearance in the accent fill.
+// TestWelcomeDrawFocus covers the look of the controls in focus and of the picked appearance. The
+// theme picker and a focused button are underlined, and the picked appearance is in the accent
+// fill.
 func TestWelcomeDrawFocus(t *testing.T) {
 	t.Parallel()
 

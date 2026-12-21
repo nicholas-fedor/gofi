@@ -25,7 +25,7 @@ func trackRow(title string) view.Row {
 	return row
 }
 
-// TestOpenRows covers opening the menu on several rows, such as the tracks the user picked: their
+// TestOpenRows covers opening the menu on several rows, such as the tracks the user picked. Their
 // tracks join in their order, a station and a station Browse found add nothing among them, and the
 // outcome counts the tracks. No rows open nothing.
 func TestOpenRows(t *testing.T) {
@@ -69,8 +69,7 @@ func TestOpenRows(t *testing.T) {
 	assert.Equal(t, []queue.Item{{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}}, items)
 }
 
-// TestSharedSource covers the source requests share: one source, and none when they come from
-// several.
+// TestSharedSource covers the source that requests share, and none when they come from several.
 func TestSharedSource(t *testing.T) {
 	t.Parallel()
 

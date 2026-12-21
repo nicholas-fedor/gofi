@@ -26,8 +26,8 @@ type To struct {
 type Y struct {
 	// Pos is the place, in parts of a row, counted from the top of the screen.
 	Pos int
-	// Parts is how many parts a row holds: the cell's height in pixels, or 1 where the terminal
-	// reports whole cells.
+	// Parts is how many parts a row has, which is the cell's height in pixels, or 1 where the
+	// terminal reports whole cells.
 	Parts int
 }
 

@@ -17,8 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
-// TestPlaylistLister covers the fake playlists: pages of the listing, the tracks of a playlist by
-// its Ref or of any other, the built-in lists' rows, what it records, and its failures.
+// TestPlaylistLister covers the fake playlists. It checks the pages of the listing, the tracks of a
+// playlist by its Ref or of any other, the built-in lists' rows, what the fake records, and its
+// failures.
 func TestPlaylistLister(t *testing.T) {
 	t.Parallel()
 
@@ -72,8 +73,8 @@ func TestPlaylistLister(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestPlaylistLibrary covers the fake library: a playlist's entries and the items of those that
-// can play, a playlist it has no entries for, the changes it records, and its failures.
+// TestPlaylistLibrary covers the fake library. It checks a playlist's entries and the items of
+// those that can play, a playlist it has no entries for, the changes it records, and its failures.
 func TestPlaylistLibrary(t *testing.T) {
 	t.Parallel()
 

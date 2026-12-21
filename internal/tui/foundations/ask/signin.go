@@ -7,8 +7,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Source is a source a dialog signs in to again or edits: its key and name, and the address, user,
-// and sign-in method its card knows.
+// Source is a source a dialog signs in to again or edits, with its key and name and the address,
+// user, and sign-in method its card knows.
 type Source struct {
 	// Key is the source's key, such as "subsonic:3".
 	Key string

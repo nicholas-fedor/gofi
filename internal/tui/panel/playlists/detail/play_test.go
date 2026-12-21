@@ -108,7 +108,7 @@ func TestFavoritesPlay(t *testing.T) {
 	assert.Equal(t, queued, open.queue())
 }
 
-// TestSoundCloudDetail covers a SoundCloud playlist's tracks that do not play in full: enter and a
+// TestSoundCloudDetail covers a SoundCloud playlist's tracks that do not play in full. enter and a
 // on them play and queue nothing, and playing the playlist leaves them out.
 func TestSoundCloudDetail(t *testing.T) {
 	t.Parallel()

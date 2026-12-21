@@ -97,9 +97,9 @@ func TestLibraryNoFolders(t *testing.T) {
 		settingstest.Labels(lines))
 }
 
-// TestFolderStatus covers how a music folder reads: watched, checked every so many minutes, or
-// missing. It reads nothing while the watch has not reported it, while watching is off, or without
-// a Sources view to read.
+// TestFolderStatus covers how a music folder reads, which is watched, checked every so many
+// minutes, or missing. It reads nothing while the watch has not reported it, while watching is off,
+// or without a Sources view to read.
 func TestFolderStatus(t *testing.T) {
 	t.Parallel()
 

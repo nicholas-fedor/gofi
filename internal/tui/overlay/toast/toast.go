@@ -120,8 +120,8 @@ func (s *Stack) TakeFailure() string {
 	return ""
 }
 
-// lookOf returns how a kind of toast shows: a cross in the error color, a triangle in the warning
-// color, or an "i" in the accent color.
+// lookOf returns how a kind of toast shows, which is a cross in the error color, a triangle in the
+// warning color, or an "i" in the accent color.
 //
 // Parameters:
 //   - kind: the kind of toast.

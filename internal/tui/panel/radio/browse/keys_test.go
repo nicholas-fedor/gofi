@@ -58,7 +58,7 @@ func TestStationBrowsePlay(t *testing.T) {
 }
 
 // TestStationBrowseAdd covers a adding the station under the cursor with what the directory lists
-// of it: its genre from its first tags, its country, its codec, its bitrate, and its ID.
+// of it. That is its genre from its first tags, its country, its codec, its bitrate, and its ID.
 func TestStationBrowseAdd(t *testing.T) {
 	t.Parallel()
 

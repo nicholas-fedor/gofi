@@ -16,7 +16,7 @@ import (
 type pickerRow struct {
 	// name is the theme name.
 	name string
-	// appearance is the appearance the row shows: dark, light, or auto.
+	// appearance is the appearance the row shows, which is dark, light, or auto.
 	appearance string
 }
 
@@ -34,8 +34,8 @@ var boardPickerRows = []pickerRow{
 	{name: "Dracula", appearance: "dark"},
 }
 
-// TestBuiltinThemes covers the built-in theme set: its size, the gofi dark default first, the last
-// theme, a known color, and unique IDs.
+// TestBuiltinThemes covers the size of the built-in theme set, the gofi dark default first, the
+// last theme, a known color, and unique IDs.
 func TestBuiltinThemes(t *testing.T) {
 	t.Parallel()
 
@@ -151,7 +151,7 @@ type drawnPair struct {
 	bg Token
 }
 
-// TestTerminalTheme covers the Terminal theme's identity and its color for every token: the
+// TestTerminalTheme covers the Terminal theme's identity and its color for every token. That is the
 // terminal's default for the text and the backgrounds, and an ANSI color for the rest.
 func TestTerminalTheme(t *testing.T) {
 	t.Parallel()
@@ -225,8 +225,8 @@ func TestTerminalPairsStayReadable(t *testing.T) {
 		Success, Warning, Error, ProgressFill, ProgressTrack,
 	}
 
-	// tests lists each foreground token with a background token the TUI draws it on: every text and
-	// glyph token on each plain background and then the pairs drawn on a highlight.
+	// tests lists each foreground token with a background token the TUI draws it on. Every text and
+	// glyph token comes on each plain background, and then the pairs drawn on a highlight.
 	tests := make([]drawnPair, 0, len(backgrounds)*len(foregrounds)+5)
 
 	for _, bg := range backgrounds {

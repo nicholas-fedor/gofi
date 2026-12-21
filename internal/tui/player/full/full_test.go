@@ -34,9 +34,9 @@ func TestNowPlayingArtZone(t *testing.T) {
 	assert.Equal(t, canvas.Zone{Tag: player.NowViewZone{}, Cells: want}, zone)
 }
 
-// TestTrackFormat covers the format the Now playing panel names after the source: the codec, the
-// bit depth, and the sample rate without the bitrate, none for a station or another live stream,
-// and none without a current track.
+// TestTrackFormat covers the format the Now playing panel names after the source. It gives the
+// codec, the bit depth, and the sample rate without the bitrate. A station or another live stream
+// has none, and neither has the panel without a current track.
 func TestTrackFormat(t *testing.T) {
 	t.Parallel()
 

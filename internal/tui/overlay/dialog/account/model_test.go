@@ -63,8 +63,8 @@ func TestNewSignIn(t *testing.T) {
 	assert.Equal(t, designtest.ServerKey, d.key)
 }
 
-// TestDialogLand covers the outcomes the dialog takes in: the add that succeeds closing it, and
-// a message that is no outcome of its own left alone.
+// TestDialogLand covers the outcomes the dialog takes in. An add that succeeds closes it, and a
+// message that is no outcome of its own is left alone.
 func TestDialogLand(t *testing.T) {
 	t.Parallel()
 
@@ -136,8 +136,8 @@ func TestEditLand(t *testing.T) {
 	assert.True(t, designtest.Landed(t, d, stale), "a saved edit closes the dialog")
 }
 
-// TestControlPlaces covers the places of the controls in the focus order: the fields and the buttons
-// after them, an edit's name first, and a control the dialog has not.
+// TestControlPlaces covers the places of the controls in the focus order. The buttons come after
+// the fields, and an edit's name comes first. A control the dialog has not has no place.
 func TestControlPlaces(t *testing.T) {
 	t.Parallel()
 

@@ -65,8 +65,8 @@ func TestDrawPaneButtonsFocus(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, plain), designtest.StyleAt(t, cv.Render(), "Only"))
 }
 
-// TestDrawPaneValueNone covers values that draw nothing: no value, and a cursor-only button away
-// from the cursor.
+// TestDrawPaneValueNone covers values that draw nothing, which are no value and a cursor-only
+// button away from the cursor.
 func TestDrawPaneValueNone(t *testing.T) {
 	t.Parallel()
 

@@ -35,7 +35,7 @@ const (
 	Closes
 )
 
-// ChoiceButtons is how many buttons follow the options: Cancel and Add source.
+// ChoiceButtons is how many buttons follow the options. The buttons are Cancel and Add source.
 const ChoiceButtons = 2
 
 // Chosen returns the place of the option chosen.
@@ -119,7 +119,7 @@ func (s *State) Pick(at int) error {
 	return s.pick(at)
 }
 
-// Press presses the control in focus while the options show: an option or Add source asks for the
+// Press presses the control in focus while the options show. An option or Add source asks for the
 // add of the option chosen, and Cancel closes the dialog.
 //
 // Parameters:

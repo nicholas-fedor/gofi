@@ -439,8 +439,9 @@ func radioWith(t *testing.T, player view.Player, rows int) *State {
 	return s
 }
 
-// boardView returns the Radio view the board shows: the stations loaded in the order the stations
-// library lists them, NTS Radio 1 under the cursor, and the stream title on air for 0:42.
+// boardView returns the Radio view the board shows. The stations are loaded in the order the
+// stations library lists them, with NTS Radio 1 under the cursor and the stream title on air for
+// 0:42.
 //
 // Parameters:
 //   - t: the test.
@@ -546,8 +547,8 @@ func TestTab(t *testing.T) {
 	}, Tab())
 }
 
-// TestHelp covers the keys the help overlay names for the view: the keys that add and find stations
-// while the stations show, and Browse's own while Browse shows in their place.
+// TestHelp covers the keys the help overlay names for the view. Those are the keys that add and
+// find stations while the stations show, and Browse's own while Browse shows in their place.
 func TestHelp(t *testing.T) {
 	t.Parallel()
 

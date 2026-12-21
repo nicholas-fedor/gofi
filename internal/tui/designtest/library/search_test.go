@@ -42,8 +42,8 @@ func TestSearcher(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestSearchAsker covers the scripted asker: a scripted answer, a source asked itself with its
-// scripted time, and a pending source that answers only once its context ends.
+// TestSearchAsker covers the scripted asker. It gives a scripted answer, or asks a source itself
+// with its scripted time. A pending source answers only once its context ends.
 func TestSearchAsker(t *testing.T) {
 	t.Parallel()
 

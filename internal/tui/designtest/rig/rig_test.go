@@ -95,8 +95,8 @@ func TestBoard(t *testing.T) {
 
 // TestCellStyle covers the frame's style read by cell.
 //
-// The top row has the corners of the sidebar and of the main panel, which draw the same character:
-// the main panel's in the focused border over its ground, and the sidebar's in the plain border
+// The top row has the corners of the sidebar and of the main panel, which draw the same character.
+// The main panel's is in the focused border over its ground, and the sidebar's in the plain border
 // over its own. Tab moves the focus to the sidebar, and the two corners trade their colors.
 func TestCellStyle(t *testing.T) {
 	t.Parallel()
@@ -182,7 +182,7 @@ func TestRunRawValue(t *testing.T) {
 	})
 }
 
-// TestRunTimer covers a command that waits on a timer: an 8 second tick delivers its message once
+// TestRunTimer covers a command that waits on a timer. An 8 second tick delivers its message once
 // the bubble's clock has moved 8 seconds, and Run returns with no real wait.
 func TestRunTimer(t *testing.T) {
 	t.Parallel()

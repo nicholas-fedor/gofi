@@ -76,7 +76,7 @@ func DrawButtons(cv *canvas.Canvas, col, row, gap int, buttons []Button, pal *st
 	}
 }
 
-// drawButton draws one button: its label with a space on either side, in the look of its kind. A
+// drawButton draws one button. Its label has a space on either side, in the look of its kind. A
 // focused button underlines its label, and a button with a tag takes the clicks on it.
 //
 // Parameters:
@@ -120,7 +120,7 @@ func drawButton(cv *canvas.Canvas, col, row int, btn *Button, pal *style.Palette
 	return written + style.BorderCells
 }
 
-// ButtonWidth returns the cells a button with label takes: the label and a space either side.
+// ButtonWidth returns how many cells a button takes, with a space on either side of its label.
 //
 // Parameters:
 //   - label: the label.

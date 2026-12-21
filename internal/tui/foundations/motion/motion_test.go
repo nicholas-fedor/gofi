@@ -34,7 +34,7 @@ func frameAfter(t *testing.T, cmd tea.Cmd) time.Duration {
 	return time.Since(start)
 }
 
-// TestAnimateFrames covers the frames of an animation: they come 60 a second until the animation
+// TestAnimateFrames covers the frames of an animation. They come 60 a second until the animation
 // ends, one at a time while several animations run, and stop at its end.
 func TestAnimateFrames(t *testing.T) {
 	t.Parallel()
@@ -82,8 +82,8 @@ func TestFocus(t *testing.T) {
 	})
 }
 
-// TestOff covers motion turned off: no frames come, every animation is at its end, and runs for no
-// time, and a pending frame returns no command for the next.
+// TestOff covers motion turned off. No frames come. Every animation is at its end and runs for no
+// time. A pending frame returns no command for the next.
 func TestOff(t *testing.T) {
 	t.Parallel()
 
@@ -100,8 +100,8 @@ func TestOff(t *testing.T) {
 	assert.Equal(t, time.Duration(0), clock.Span(time.Second))
 }
 
-// TestProgress covers the share of an animation that has passed: none before it starts, half
-// midway, and the whole span at its end and after, and at once for an animation of no span.
+// TestProgress covers the share of an animation that has passed. It is none before it starts, half
+// midway, and the whole span at its end and after. An animation of no span is at its end at once.
 func TestProgress(t *testing.T) {
 	t.Parallel()
 
@@ -138,7 +138,7 @@ func TestProgress(t *testing.T) {
 	}
 }
 
-// TestNil covers a nil clock, which a stack built without one holds: nothing animates and it tells
+// TestNil covers a nil clock, which a stack built without one has. It animates nothing and tells
 // the time.
 func TestNil(t *testing.T) {
 	t.Parallel()

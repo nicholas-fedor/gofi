@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestPanelHeight covers the main panel taking the same rows in both layouts that draw it: 17 rows
-// at 80x24 and 29 at 120x36, with as many rows above and below it in each.
+// TestPanelHeight covers the main panel taking the same rows in both layouts that draw it. It takes
+// 17 rows at 80x24 and 29 at 120x36, with as many rows above and below it in each.
 func TestPanelHeight(t *testing.T) {
 	t.Parallel()
 

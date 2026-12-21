@@ -129,7 +129,7 @@ func TestToastsPanelRegion(t *testing.T) {
 	panel := layout.Rect{Col: 0, Row: 0, Width: boardMainPanel.Width, Height: boardMainPanel.Height}
 	cv := dotted(panel.Width, panel.Height, pal)
 
-	// The stack the notifications board shows: the audio device error, the Plex warning, and the
+	// The stack the notifications board shows has the audio device error, the Plex warning, and the
 	// scrobble info, oldest first.
 	var stack toast.Stack
 

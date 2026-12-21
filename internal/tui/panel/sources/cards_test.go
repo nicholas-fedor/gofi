@@ -34,7 +34,7 @@ import (
 //   - the address, user, albums, and search on the first row.
 //   - the status word and its color.
 //   - where its credentials are kept.
-//   - its buttons: Test or Sign in and then Edit and Remove.
+//   - its buttons, which are Test or Sign in and then Edit and Remove.
 //
 // A Plex server that needs linking says so in place of its address. A server whose credentials
 // are missing keeps none, and a server being tested shows checking.

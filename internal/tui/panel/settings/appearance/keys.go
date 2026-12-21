@@ -113,8 +113,8 @@ func (s *State) editAsk() tea.Cmd {
 }
 
 // themeAsk returns the command that requests the dialog of one of the Appearance section's keys
-// from the caller: "i" for the Import theme dialog, "n" for the theme editor with a copy of the
-// theme under the cursor, and "e" for the theme editor on it.
+// from the caller. "i" opens the Import theme dialog, "n" the theme editor with a copy of the theme
+// under the cursor, and "e" the theme editor on it.
 //
 // The editor changes a theme the user saved itself, and a built-in theme only as a copy.
 //

@@ -183,9 +183,8 @@ func TestDrawSourcesDialog(t *testing.T) {
 	assert.Equal(t, designtest.SGR(pal.Style(theme.Text, theme.Surface, false)), designtest.StyleAt(t, rendered[15], " Cancel "))
 }
 
-// TestDrawSourcesPages covers a panel too short for every card: the cards page with the
-// cursor, the bottom border shows the cards in view, and a scrollbar runs in the last column
-// beside the cards.
+// TestDrawSourcesPages covers a panel too short for every card. The cards page with the cursor, the
+// bottom border shows the cards in view, and a scrollbar runs in the last column beside the cards.
 func TestDrawSourcesPages(t *testing.T) {
 	t.Parallel()
 

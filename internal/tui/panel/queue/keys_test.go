@@ -51,9 +51,9 @@ func TestKey(t *testing.T) {
 	assert.Nil(t, cmd)
 }
 
-// TestKeySelect covers the keys that pick entries: t and shift and down pick them by ID, so they
-// keep to their entries, x removes them in one call and drops them, J drops them, esc drops them
-// and is left with none picked, and shift and up from an empty pick starts at the cursor.
+// TestKeySelect covers the keys that pick entries. t and shift and down pick them by ID, so they
+// keep to their entries. x removes them in one call and drops them, and J drops them. esc drops
+// them and is left with none picked. shift and up from an empty pick starts at the cursor.
 func TestKeySelect(t *testing.T) {
 	t.Parallel()
 

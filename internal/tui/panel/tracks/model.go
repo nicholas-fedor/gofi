@@ -23,8 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// State is the state of the Tracks view: the listing of the active source's tracks, with its cursor
-// and scroll position.
+// State is the listing of the active source's tracks, with its cursor and scroll position.
 //
 // It lists one source under one generation of the lineup. Opening the view, or a key press in it,
 // follows a new active source or generation by starting a new listing. A page of an old listing

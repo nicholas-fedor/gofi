@@ -14,8 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// The keys that move the sort menu's cursor to an entry of the genre boards: from Recently added
-// down to Genre…, below the six orders, and from Any genre down to Trip hop, the twelfth genre.
+// These keys move the sort menu's cursor to an entry of the genre boards. The first go from
+// Recently added down to Genre…, below the six orders. The others go from Any genre down to Trip
+// hop, the twelfth genre.
 var (
 	// genreEntry moves to Genre….
 	genreEntry = strings.Repeat(keymap.Down+" ", 6)

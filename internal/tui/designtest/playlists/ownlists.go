@@ -31,8 +31,8 @@ const (
 	LateNightTracks = 27
 	// OwnCursor is the row of gofi's own lists the boards' cursor is on, Late Night.
 	OwnCursor = 2
-	// OwnRows is how many of gofi's own lists the boards list: the two built in and four of the
-	// user's.
+	// OwnRows is how many of gofi's own lists the boards list, which are the two built in and four
+	// of the user's.
 	OwnRows = 6
 	// GoneServerKey is the key of the removed server some of the boards' rows came from.
 	GoneServerKey = "subsonic:9"

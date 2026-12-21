@@ -55,8 +55,8 @@ func marqueeState() live.StateMsg {
 	return live.StateMsg(st)
 }
 
-// TestMarqueeRests covers the long title at rest: cut short with "…" for 0.9 s, back at rest once
-// it has scrolled around, and at rest while motion is off.
+// TestMarqueeRests covers the long title at rest. It is cut short with "…" for 0.9 s, is back at
+// rest once it has scrolled around, and is at rest while motion is off.
 func TestMarqueeRests(t *testing.T) {
 	t.Parallel()
 

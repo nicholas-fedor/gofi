@@ -45,7 +45,7 @@ func DrawLinkIntro(cv *canvas.Canvas, rect *layout.Rect, lead, page, tail string
 	cv.Text(at, rect.Row+form.Top, tail, text, max(col+width-at, 0))
 }
 
-// DrawLinkForm draws a link dialog's form below its intro line: its fields, the status line,
+// DrawLinkForm draws a link dialog's form below its intro line, with its fields, the status line,
 // and the buttons at the right.
 //
 // Parameters:

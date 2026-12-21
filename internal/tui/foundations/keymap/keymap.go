@@ -11,7 +11,7 @@ type Group struct {
 	Entries []Entry
 }
 
-// Entry is one row of the help overlay: the keys as the help shows them, what they do, and the
+// Entry is one row of the help overlay, with the keys as the help shows them, what they do, and the
 // key presses they stand for.
 type Entry struct {
 	// Caps are the keys as the help shows them, such as "n p".
@@ -171,8 +171,8 @@ const (
 	// Search opens the Search view from any view of the compact and full layouts. In the
 	// results it moves focus back to the input.
 	Search = "/"
-	// Find opens the Search view as a find in the open list: scoped to the source the list shows
-	// and the kind of match the list shows.
+	// Find opens the Search view as a find in the open list, scoped to the source and the kind of
+	// match the list shows.
 	Find = "f"
 	// FavoritesOnly turns the favorites toggle of the Albums and Tracks views on or off.
 	FavoritesOnly = "F"
@@ -206,14 +206,14 @@ const (
 // playlists, and the themes, from the keymap board. A view shadows a player key of the same name,
 // such as Next, while it shows.
 const (
-	// New opens the dialog that adds a row: a source, a station, a playlist, or a theme copied from
-	// the one under the cursor.
+	// New opens the dialog that adds a row, which is a source, a station, a playlist, or a theme
+	// copied from the one under the cursor.
 	New = "n"
-	// Edit opens the edit dialog of the row under the cursor: a source, a station, a playlist's
-	// name, or a theme.
+	// Edit opens the edit dialog of the row under the cursor, which is a source, a station, a
+	// playlist's name, or a theme.
 	Edit = "e"
-	// Remove removes the row under the cursor: a queue entry, a playlist's entry, or a favorite. It
-	// asks first for a source or one of gofi's own playlists.
+	// Remove removes the row under the cursor, such as a queue entry, a playlist's entry, or a
+	// favorite. It asks first for a source or one of gofi's own playlists.
 	Remove = "x"
 	// DeletePlaylist deletes the playlist the detail shows, asking first.
 	DeletePlaylist = "X"
@@ -257,8 +257,8 @@ const (
 	ClearLine = "ctrl+u"
 )
 
-// EditEntries returns the help entries of the keys that edit a list in its own order, such as the
-// queue or one of the user's playlists: move and then remove.
+// EditEntries returns the help entries of the move and remove keys that edit a list in its own
+// order, such as the queue or one of the user's playlists.
 //
 // Returns:
 //   - []Entry: the entries.

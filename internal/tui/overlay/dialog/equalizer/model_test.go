@@ -146,8 +146,8 @@ func run(cmd tea.Cmd) []tea.Msg {
 	return []tea.Msg{msg}
 }
 
-// TestNewDialog covers the dialog as it opens: the focus on the sliders at the preamp, the setting
-// it opened on shown, and no other message taken.
+// TestNewDialog covers the dialog as it opens. The focus is on the sliders at the preamp, and the
+// setting it opened on shows. It takes no other message.
 func TestNewDialog(t *testing.T) {
 	t.Parallel()
 
@@ -164,8 +164,8 @@ func TestNewDialog(t *testing.T) {
 	d.Release()
 }
 
-// TestSetGain covers moving a slider: the gain stays within ±12 dB, a change turns the equalizer
-// on and stores the setting, and a gain that does not change stores nothing.
+// TestSetGain covers moving a slider. The gain stays within ±12 dB. A change turns the equalizer on
+// and stores the setting, and a gain that does not change stores nothing.
 func TestSetGain(t *testing.T) {
 	t.Parallel()
 

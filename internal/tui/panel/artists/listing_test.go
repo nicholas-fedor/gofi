@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// TestFocused covers the row under the cursor of the column in focus: an album, then an artist,
-// then a track. The view reports none past a column's end or in a column it does not have.
+// TestFocused covers the row under the cursor of the column in focus, first an album, then an
+// artist, then a track. The view reports none past a column's end or in a column it does not have.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 
@@ -53,8 +53,8 @@ func TestFocused(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestListing covers what the view tells its caller of its listing: the listed source, the
-// column in focus, each column's cursor, and the rows that have loaded.
+// TestListing covers the listed source, the column in focus, each column's cursor, and the rows
+// that have loaded, as the view tells them to its caller.
 func TestListing(t *testing.T) {
 	t.Parallel()
 

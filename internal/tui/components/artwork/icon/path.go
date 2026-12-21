@@ -98,7 +98,7 @@ func parse(data string) ([][]point, error) {
 //   - command: the command letter.
 //
 // Returns:
-//   - byte: the command more numbers repeat: a line after a move, none after a close, and
+//   - byte: the command more numbers repeat, which is a line after a move, none after a close, and
 //     the command itself otherwise.
 //   - error: an error for a command the outlines do not use, or a command without its numbers.
 func (t *tracer) apply(reader *pathReader, command byte) (byte, error) {

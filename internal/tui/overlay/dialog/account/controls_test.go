@@ -82,8 +82,8 @@ func TestOpenOnMethod(t *testing.T) {
 	}
 }
 
-// TestEditKeepsOwnSecret covers an edit of an API-key source: Save with the key left empty keeps
-// the stored key and saves on the API key method, while an edit switched to the password needs the
+// TestEditKeepsOwnSecret covers an edit of an API-key source. Save with the key left empty keeps
+// the stored key and saves on the API key method. An edit switched to the password needs the
 // password, says so, and calls nothing.
 func TestEditKeepsOwnSecret(t *testing.T) {
 	t.Parallel()

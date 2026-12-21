@@ -269,8 +269,8 @@ func TestRadioTypingElsewhere(t *testing.T) {
 	})
 }
 
-// TestRadioButtonClicks covers the Radio panel's buttons doing what their keys do: Add station and
-// Import opening their dialogs, and Browse opening Browse.
+// TestRadioButtonClicks covers the Radio panel's buttons doing what their keys do. Add station and
+// Import open their dialogs, and Browse opens Browse.
 func TestRadioButtonClicks(t *testing.T) {
 	t.Parallel()
 

@@ -88,9 +88,10 @@ func TestSearchCursorSkipsHeldBack(t *testing.T) {
 	assert.Equal(t, "Teaser", track.Title, "with no row that plays, the cursor starts on the first")
 }
 
-// TestHeldBackText covers what a track's row shows at its right: the length alone for a track that
-// plays, unavailable in place of the length for a video of a kind that declares videos, and the
-// length beside why for any other source's track.
+// TestHeldBackText covers what a track's row shows at its right:
+//   - the length alone for a track that plays.
+//   - unavailable in place of the length for a video of a kind that declares videos.
+//   - the length beside why for any other source's track.
 func TestHeldBackText(t *testing.T) {
 	t.Parallel()
 
@@ -226,8 +227,8 @@ func TestNothingFound(t *testing.T) {
 	}
 }
 
-// TestSearchFormats covers the small formatters of the results: answer times, album counts, joined
-// details, and track lengths.
+// TestSearchFormats covers the text the results show for an answer time, an album count, joined
+// details, and a track length.
 func TestSearchFormats(t *testing.T) {
 	t.Parallel()
 

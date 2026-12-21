@@ -152,7 +152,7 @@ func TestImportKeepsASCIIIDs(t *testing.T) {
 	dir := t.TempDir()
 
 	// files lists each theme file, by the name the import reads it under, with the ID and name it
-	// takes: one the file names, and one named by its file name.
+	// takes. The first gives its own name, and the second takes its file's name.
 	files := []struct {
 		// data is the file.
 		data []byte

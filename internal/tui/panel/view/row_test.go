@@ -34,8 +34,8 @@ func TestRowOf(t *testing.T) {
 	assert.Empty(t, row.Album.Title)
 }
 
-// TestItemRow covers the row of a queue item: a station's for a radio stream, and a track's for any
-// other. The row has its own copy of the item.
+// TestItemRow covers the row of a queue item. A radio stream gives a station's row, and any other
+// item a track's. The row has its own copy of the item.
 func TestItemRow(t *testing.T) {
 	t.Parallel()
 
@@ -70,8 +70,8 @@ func TestPlayingRow(t *testing.T) {
 	assert.False(t, ok, "nothing is current")
 }
 
-// TestRowSong covers the track of a row: a track row's own, a queue item's as a track of its
-// source, and none for a station or a row of another kind.
+// TestRowSong covers the track of a row. That is a track row's own, a queue item's as a track of
+// its source, and none for a station or a row of another kind.
 func TestRowSong(t *testing.T) {
 	t.Parallel()
 

@@ -24,8 +24,8 @@ func (s *State) ArtistOrder() catalog.AlbumSort {
 	return s.order.artist.InUse()
 }
 
-// Focused returns the row under the cursor as the row the shared keys act on: the track under the
-// album detail's cursor while it shows, or the album under the list's or the grid's.
+// Focused returns the row under the cursor as the row the shared keys act on. That is the track
+// under the album detail's cursor while it shows, or the album under the list's or the grid's.
 //
 // Returns:
 //   - view.Row: the row.
@@ -43,8 +43,8 @@ func (s *State) Focused() (view.Row, bool) {
 	return row, ok
 }
 
-// Art returns the art tiles the view shows in area: the cover of the album detail while it shows,
-// or else the covers of the grid's cards while the grid shows.
+// Art returns the art tiles the view shows in area. Those are the cover of the album detail while
+// it shows, or else the covers of the grid's cards while the grid shows.
 //
 // Parameters:
 //   - area: the main panel, border included.
@@ -63,8 +63,8 @@ func (s *State) Art(area layout.Rect) []artwork.Want {
 	return grid.Art(&s.grid, s.albums, area, albumCover)
 }
 
-// Crumbs returns the view's place: its title, then the artist, the genre, or the decade while it
-// lists their albums, then the album its detail shows.
+// Crumbs returns the view's place. Its title comes first, then the artist, the genre, or the decade
+// while it lists their albums, then the album its detail shows.
 //
 // Returns:
 //   - []string: the place.

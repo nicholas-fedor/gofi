@@ -520,10 +520,10 @@ func TestPassesSearch(t *testing.T) {
 
 // searchModelWith builds an 80x24 rig over the sources of the search boards.
 //
-// The sources show in display order: Local, Jellyfin, and Navidrome in search, and Plex out of it.
-// Each source lists 30 albums in every order a server offers, and finds nothing until a test sets
-// its searcher's reply. The mouse is off, and the controller mock has no expectations. It is called
-// inside a synctest bubble.
+// The sources show in display order. Local, Jellyfin, and Navidrome are in search, and Plex is out
+// of it. Each source lists 30 albums in every order a server offers, and finds nothing until a test
+// sets its searcher's reply. The mouse is off, and the controller mock has no expectations. It is
+// called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.

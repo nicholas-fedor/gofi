@@ -35,8 +35,8 @@ const (
 	quickStatusRow = 11
 )
 
-// jellyfin returns the declaration of the dialogs of a Jellyfin server: its address and the Quick
-// Connect code the user approves in Jellyfin, or its address, user, and password.
+// jellyfin returns the declaration of the dialogs of a Jellyfin server. A sign-in takes its address
+// and the Quick Connect code the user approves in Jellyfin, or its address, user, and password.
 //
 // Returns:
 //   - Kind: the declaration.

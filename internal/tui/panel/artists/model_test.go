@@ -279,9 +279,9 @@ func columnsPanel(rows int) layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: 96, Height: rows + style.BorderCells + table.HeaderRows + 1}
 }
 
-// artistsBoardState returns the Artists view as the board shows it: the local files listed, Massive
-// Attack under the artist cursor, and Mezzanine under the album cursor with the Albums column in
-// focus.
+// artistsBoardState returns the Artists view as the board shows it. The local files are listed,
+// with Massive Attack under the artist cursor, and Mezzanine under the album cursor with the Albums
+// column in focus.
 func artistsBoardState(t *testing.T) (*State, *viewmocks.MockPlayer, *library.ArtistsBrowser) {
 	t.Helper()
 

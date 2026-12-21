@@ -63,11 +63,12 @@ const (
 // Layout of a menu with status marks and counts, such as the source menu, from the source menu
 // boards.
 const (
-	// markInset is how far the names of a menu with marks start from its left border: the border, a
-	// space, the mark, and a space. The names line up under the picker's text.
+	// markInset is how far the names of a menu with marks start from its left edge. It covers the
+	// border, a space, the mark, and a space, which lines the names up under the picker's text.
 	markInset = 4
 	// markChrome is how many cells of a row of a menu with marks are outside the name and its
-	// label: the two borders, the spaces around the mark, the mark, and the space after the label.
+	// label. Those are the two borders, the spaces around the mark, the mark, and the space after
+	// the label.
 	markChrome = 6
 	// countCells is the least room a count label takes. A menu keeps one width for counts of up to
 	// five characters, such as 1,046, and one held against the panel's right edge starts its names
@@ -102,8 +103,8 @@ func (b *bar) Close() {
 	b.open = noPicker
 }
 
-// Segments returns the pickers in a panel's top border: the source picker, then the sort picker
-// after a separator, then the favorites toggle after another where the panel offers it.
+// Segments returns the pickers in a panel's top border. The source picker comes first, then the
+// sort picker after a separator, then the favorites toggle after another where the panel offers it.
 //
 // A picker whose menu shows takes the accent, and the rest takes text-muted. A wide panel labels
 // each picker in text-dim, and the toggle with favorites after its star. The toggle's star is an
@@ -230,8 +231,8 @@ func (b *bar) key(key string, entries int) (int, bool) {
 	return -1, true
 }
 
-// picker returns a picker's segment: its text and the menu arrow, in the accent while its menu
-// shows.
+// picker returns a picker's segment, which is its text and the menu arrow, in the accent while its
+// menu shows.
 //
 // Parameters:
 //   - menu: the picker.

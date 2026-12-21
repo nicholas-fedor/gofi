@@ -77,7 +77,7 @@ func (d *equalizerDialog) cancel() tea.Cmd {
 	return d.change(d.kept)
 }
 
-// sliderKey handles a key on the sliders: left and right move between them, up and down move the
+// sliderKey handles a key on the sliders. left and right move between them, up and down move the
 // one in focus a dB, and 0 sets it to 0 dB.
 //
 // Parameters:
@@ -154,7 +154,7 @@ func (d *equalizerDialog) pick(by int) tea.Cmd {
 	return d.change(equalizer.Setting{Curve: presets[at].Curve, On: true})
 }
 
-// tabs reports whether a key moves the focus wherever it is: tab or shift+tab.
+// tabs reports whether a key is tab or shift+tab, which move the focus wherever it is.
 //
 // Parameters:
 //   - key: the key press.

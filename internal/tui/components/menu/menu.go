@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Row is one entry of a menu as it is drawn: its texts and their styles.
+// Row is one entry of a menu as it is drawn, with its texts and their styles.
 type Row struct {
 	// Mark is the status mark before the name, or "" in a menu without marks.
 	Mark string
@@ -29,7 +29,7 @@ type Row struct {
 	LabelStyle canvas.Style
 }
 
-// SourceEntry is a source as a source menu lists it: the key a pick chooses, and what its row
+// SourceEntry is a source as a source menu lists it, with the key a pick chooses and what its row
 // draws.
 type SourceEntry struct {
 	// Key is the source's key, such as "local" or "subsonic:3".
@@ -47,7 +47,7 @@ type SourceEntry struct {
 	LabelTone theme.Token
 }
 
-// Layout is a menu as Draw draws it: its rows, the cursor, and where the names go.
+// Layout is a menu as Draw draws it, with its rows, the cursor, and where the names go.
 type Layout struct {
 	// BoxTag is the zone a click on the menu's box hits, between and around its entries.
 	BoxTag any
@@ -76,10 +76,11 @@ type Layout struct {
 // Menu layout, from the source menu and sort menu boards.
 const (
 	// PlainInset is how far the names of a menu without marks, such as the sort menu, start from
-	// its left border: the border and a space. The names line up under the picker's text.
+	// its left edge. It covers the border and a space, which lines the names up under the picker's
+	// text.
 	PlainInset = 2
-	// PlainChrome is how many cells of a row of a menu without marks or labels are outside the
-	// name: the two borders and a space on either side of the name.
+	// PlainChrome is how many cells the borders and a space on either side of the name take, in a
+	// row of a menu without marks or labels.
 	PlainChrome = 4
 	// LabelGap is the least space between an entry's name and its label.
 	LabelGap = 2
@@ -189,8 +190,8 @@ func drawEntry(cv *canvas.Canvas, box *layout.Rect, geometry *Layout, first, ind
 	cv.Mark(box.Col+1, line, box.Width-style.BorderCells, 1, geometry.ItemTag(index))
 }
 
-// Highlight turns the row into the one the cursor shows: every text in the selection colors, with
-// the name in bold.
+// Highlight turns the row into the one the cursor shows, with every text in the selection colors
+// and the name in bold.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -200,8 +201,9 @@ func (r *Row) Highlight(pal *style.Palette) {
 	r.MarkStyle, r.NameStyle, r.LabelStyle = plain, pal.Style(theme.SelectionFg, theme.SelectionBg, true), plain
 }
 
-// DrawRow draws one entry on its row of a menu: the mark when it has one, the name, and the label
-// at the right, such as a source's count or status word. A name too long for the row is cut short.
+// DrawRow draws one entry on its row of a menu. It draws the mark when it has one, the name, and
+// the label at the right, such as a source's count or status word. A name too long for the row is
+// cut short.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

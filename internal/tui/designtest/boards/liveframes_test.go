@@ -195,9 +195,11 @@ func TestLivePlayerNext(t *testing.T) {
 	assert.Equal(t, designtest.StyleCode(t, pal.Text), designtest.StyleAt(t, controls, style.GlyphNext+style.GlyphNextBar), "the next entry can play")
 }
 
-// TestLivePlayerStyles covers the colors of the 120x36 board's live player: the bold title and the
-// muted station, the accent badge, the muted listening time, the dim description, source name, and
-// format, the connected source mark, and the dim skip controls of a station with no entry after it.
+// TestLivePlayerStyles covers the colors of the 120x36 board's live player:
+//   - the bold title and the muted station.
+//   - the accent badge and the muted listening time.
+//   - the dim description, source name, and format, and the connected source mark.
+//   - the dim skip controls of a station with no entry after it.
 func TestLivePlayerStyles(t *testing.T) {
 	t.Parallel()
 

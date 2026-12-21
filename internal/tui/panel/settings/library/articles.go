@@ -33,8 +33,8 @@ const (
 	customEntry
 )
 
-// articlesValue returns the Sort without row's value: the row's field while the words are edited,
-// or else the picker, with its menu while open.
+// articlesValue returns the Sort without row's value, which is the row's field while the words are
+// edited, or else the picker, with its menu while open.
 //
 // Returns:
 //   - pane.Value: the value.
@@ -51,7 +51,7 @@ func (s *State) articlesValue() pane.Value {
 	return value
 }
 
-// articlesText returns what the closed picker shows: Default, None, or the words.
+// articlesText returns Default, None, or the words, as the closed picker shows them.
 //
 // Returns:
 //   - string: the text.
@@ -66,8 +66,8 @@ func (s *State) articlesText() string {
 	}
 }
 
-// chosenArticles returns the menu entry that matches the setting: the default articles, none, or
-// other words.
+// chosenArticles returns the menu entry that matches the setting, which is the default articles,
+// none, or other words.
 //
 // Returns:
 //   - int: the entry.
@@ -84,8 +84,8 @@ func (s *State) chosenArticles() int {
 	}
 }
 
-// articlesMenu returns the Sort without menu with the cursor on the entry that matches the setting:
-// Default, None, and Custom words set apart by a rule.
+// articlesMenu returns the Sort without menu with the cursor on the entry that matches the setting.
+// Its entries are Default, None, and Custom words set apart by a rule.
 //
 // Returns:
 //   - *pane.PickerMenu: the menu.

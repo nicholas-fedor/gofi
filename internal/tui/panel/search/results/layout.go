@@ -48,7 +48,7 @@ const (
 
 // Kinds of line.
 const (
-	// lineHeader is a group's header: the source's name, its count, and its status.
+	// lineHeader is a group's header, with the source's name, its count, and its status.
 	lineHeader lineKind = iota + 1
 	// lineLabel names the kind of the matches below it, such as ARTISTS.
 	lineLabel
@@ -113,8 +113,7 @@ func (l *List) lines(rows int) []resultLine {
 	return fitted[:min(len(fitted), rows)]
 }
 
-// fixedLines returns how many lines the groups take besides their rows: the headers and the
-// blank lines between groups.
+// fixedLines returns how many lines the headers and the blank lines between groups take.
 //
 // Parameters:
 //   - want: how many rows of each kind each group would show.
@@ -156,8 +155,8 @@ func kindCount(results *catalog.Results, kind resultKind) int {
 	}
 }
 
-// kindLabel returns the label of a kind of match in a group: VIDEOS for the tracks of a source
-// whose kind plays videos, such as YouTube, and the kind's own label otherwise.
+// kindLabel returns the label of a kind of match in a group. That is VIDEOS for the tracks of a
+// source whose kind plays videos, such as YouTube, and the kind's own label otherwise.
 //
 // Parameters:
 //   - group: the group the matches belong to.

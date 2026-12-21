@@ -16,8 +16,8 @@ import (
 // TabNumber is one of the library sections in the tab strip.
 type TabNumber int
 
-// Tab is one tab of the strip and the sidebar: what it is called, and what the sidebar counts while
-// it shows.
+// Tab is one tab of the strip and the sidebar, with what it is called and what the sidebar counts
+// while it shows.
 type Tab struct {
 	// Title is the tab's name in the strip, the sidebar, and the breadcrumb.
 	Title string

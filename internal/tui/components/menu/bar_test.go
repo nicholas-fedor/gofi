@@ -112,9 +112,9 @@ func TestBarOpen(t *testing.T) {
 	assert.Equal(t, noPicker, b.showing())
 }
 
-// TestBarSegments covers the pickers in a panel's top border: the source picker, the separator, and
-// the sort picker. A wide panel labels both, and a panel with the source picker alone shows no
-// separator. The open menu's picker takes the accent.
+// TestBarSegments covers the source picker, the separator, and the sort picker in a panel's top
+// border. A wide panel labels both, and a panel with the source picker alone shows no separator.
+// The open menu's picker takes the accent.
 func TestBarSegments(t *testing.T) {
 	t.Parallel()
 
@@ -151,8 +151,8 @@ func styles(menus []style.Segment) []canvas.Style {
 	return all
 }
 
-// TestBarDraw covers the open menu over a panel: the source menu with its marks and labels under
-// the source picker, and the sort menu with its rule under the sort picker.
+// TestBarDraw covers the open menu over a panel. The source menu is under the source picker with
+// its marks and labels, and the sort menu is under the sort picker with its rule.
 //
 // Each entry takes the clicks on it, and the box those between them, while no menu draws nothing.
 func TestBarDraw(t *testing.T) {
@@ -196,9 +196,9 @@ func TestBarDraw(t *testing.T) {
 	assert.Contains(t, row, "8 │")
 }
 
-// TestBarToggle covers the favorites toggle after the sort picker: an outline star in text-muted
-// while off and a filled star in the accent while on, labeled favorites on a wide panel. Its span
-// starts after the second separator, and the sort picker's ends before it.
+// TestBarToggle covers the favorites toggle after the sort picker. It is an outline star in
+// text-muted while off and a filled star in the accent while on, labeled favorites on a wide panel.
+// Its span starts after the second separator, and the sort picker's ends before it.
 func TestBarToggle(t *testing.T) {
 	t.Parallel()
 

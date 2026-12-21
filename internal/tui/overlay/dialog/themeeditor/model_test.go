@@ -31,8 +31,8 @@ func newBoardEditor(t *testing.T, id string) *editor {
 	return newCopy(boardDeps(t), from, settings.BuiltinThemes(t))
 }
 
-// boardDeps returns what the boards' editors call at once: a fake keeper and a paint that does
-// nothing.
+// boardDeps returns what the boards' editors call at once, which is a fake keeper and a paint that
+// does nothing.
 func boardDeps(t *testing.T) editorDeps {
 	t.Helper()
 

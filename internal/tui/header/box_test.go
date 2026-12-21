@@ -144,8 +144,8 @@ func TestSearchBoxCaret(t *testing.T) {
 	assert.False(t, ok, "the box shows no caret while the results have the focus")
 }
 
-// TestPlaceholderFor covers the hint of an empty box: the full placeholder where it fits, and the
-// short one, cut to the room, where it does not.
+// TestPlaceholderFor covers the hint of an empty box. The full placeholder shows where it fits, and
+// the short one, cut to the room, where it does not.
 func TestPlaceholderFor(t *testing.T) {
 	t.Parallel()
 

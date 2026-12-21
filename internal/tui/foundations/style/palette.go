@@ -186,7 +186,7 @@ func (pal *Palette) Dimmer() func(canvas.Style) canvas.Style {
 
 // Lift returns how a cell looks while the pointer is over its row, tab, or button.
 //
-// That is a step lighter: a cell on the background takes the surface, and one on the surface takes
+// That is a step lighter. A cell on the background takes the surface, and one on the surface takes
 // surface-alt. The text of a cell on surface-alt, a button's, takes the accent. A cell on any other
 // background, such as the cursor row or a chosen pill, keeps its look.
 //

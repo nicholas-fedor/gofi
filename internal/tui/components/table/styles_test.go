@@ -111,8 +111,8 @@ func TestPlainStyles(t *testing.T) {
 	}
 }
 
-// TestFailedStyles covers a row whose item would not play: every column dim, and the failed mark in
-// error.
+// TestFailedStyles covers a row whose item would not play, with every column dim and the failed
+// mark in error.
 func TestFailedStyles(t *testing.T) {
 	t.Parallel()
 

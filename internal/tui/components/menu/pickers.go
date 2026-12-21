@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Sources is the source side of a tab's pickers: the sources its source menu offers, the one the
-// tab lists, and what a pick or a step does.
+// Sources is the source side of a tab's pickers. It gives the sources its source menu offers, the
+// one the tab lists, and what a pick or a step does.
 type Sources interface {
 	// Choices returns the sources the source menu offers, in order, each as its entry draws.
 	Choices() []SourceEntry
@@ -39,8 +39,8 @@ type Favorites interface {
 	Toggle() tea.Cmd
 }
 
-// Sorts is the sort side of a tab's pickers: the sort menu's entries, the one in use, and what a
-// choice does.
+// Sorts is the sort side of a tab's pickers. It gives the sort menu's entries, the one in use, and
+// what a choice does.
 type Sorts interface {
 	// Names returns the sort menu's entries, in order, or nil while the menu has nothing to
 	// offer.
@@ -112,7 +112,7 @@ func (p *Pickers) Draw(cv *canvas.Canvas, area *layout.Rect, menus []style.Segme
 
 // Key acts on a key press.
 //
-// While a menu shows, the menu takes every key but the quit keys: the list keys move its cursor,
+// While a menu shows, the menu takes every key but the quit keys. The list keys move its cursor,
 // enter chooses the entry under it, esc closes it, and the other picker's key opens the other menu.
 // Otherwise [ and ] step through the sources, ctrl+s opens the source menu, ctrl+o opens the sort
 // menu while it has something to offer, and F turns Favorites only on or off where the tab offers
@@ -280,8 +280,8 @@ func (p *Pickers) offersFavorites() bool {
 	return p.favorites != nil && p.favorites.Offered()
 }
 
-// open shows a picker's menu with the cursor on the entry in use: the listed source, or the order
-// the tab lists in. A sort menu with nothing to offer does not open.
+// open shows a picker's menu with the cursor on the entry in use, which is the listed source or the
+// order the tab lists in. A sort menu with nothing to offer does not open.
 //
 // Parameters:
 //   - which: the picker.
@@ -300,8 +300,8 @@ func (p *Pickers) open(which which) {
 	p.bar.show(sourcePicker, at)
 }
 
-// rows returns the open menu's entries as the menu draws them: each source with its status and
-// count, or the orders.
+// rows returns the open menu's entries as the menu draws them, which are each source with its
+// status and count, or the orders.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -339,7 +339,7 @@ func (p *Pickers) sortNames() []string {
 }
 
 // sourceRow returns how a source shows in a source menu away from the cursor, on the menu's
-// surface: its status mark, its name, and its label, each in its color.
+// surface. It has its status mark, its name, and its label, each in its color.
 //
 // Parameters:
 //   - entry: the source's entry.
@@ -358,7 +358,7 @@ func sourceRow(entry *SourceEntry, pal *style.Palette) Row {
 	}
 }
 
-// inMenu reports whether a zone belongs to the open menu: its entries and its box.
+// inMenu reports whether a zone is an entry or the box of the open menu.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil.

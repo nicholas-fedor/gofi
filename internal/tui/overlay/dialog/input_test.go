@@ -125,8 +125,8 @@ func TestFlowHolds(t *testing.T) {
 	assert.True(t, h.Takes(ControlZone{Index: 0}))
 }
 
-// TestHostCaret covers the caret of the dialogs: the dialog beneath the others has it while it
-// shows alone, and the dialog open over it takes it, with or without a field of its own.
+// TestHostCaret covers the caret of the dialogs. The dialog beneath the others has it while it
+// shows alone. The dialog open over it takes it, with or without a field of its own.
 func TestHostCaret(t *testing.T) {
 	t.Parallel()
 

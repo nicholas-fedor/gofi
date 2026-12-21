@@ -54,8 +54,8 @@ const (
 	noteGap = 3
 )
 
-// Draw draws the top row: gofi's name and the breadcrumb, the search box, the note, and the help
-// hint.
+// Draw draws the top row with gofi's name and the breadcrumb, the search box, the note, and the
+// help hint.
 //
 // The box goes 20 cells in from each side of the window in the compact layout, and 44 cells wide in
 // the middle of the full one. It starts further right, 2 cells after the breadcrumb, when the
@@ -101,8 +101,8 @@ func Draw(cv *canvas.Canvas, vals *Values, mode layout.Mode, pal *style.Palette)
 	cv.MarkHover(width-helpOffset, 0, helpTextGap+canvas.Width(helpCopy), 1, HelpZone{})
 }
 
-// boxPlace returns where the search box goes on the top row: 44 cells wide in the middle of the
-// full layout, and 20 cells in from each side of the window in the compact one.
+// boxPlace returns where the search box goes on the top row. It is 44 cells wide in the middle of
+// the full layout, and 20 cells in from each side of the window in the compact one.
 //
 // Parameters:
 //   - width: the window width.

@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// chunk is one kitty graphics command of an upload: its options and its base64 payload.
+// chunk is one kitty graphics command of an upload, with its options and its base64 payload.
 type chunk struct {
 	// opts are the command's options.
 	opts string

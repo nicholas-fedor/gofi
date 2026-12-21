@@ -66,8 +66,9 @@ func TestStartedCall(t *testing.T) {
 	assert.Equal(t, uint64(4), gen)
 }
 
-// TestStray covers the starts Stray closes: one whose dialog closed or never named itself, and one
-// of another dialog. The dialog that shows keeps its own, and any other message is no start.
+// TestStray covers the starts Stray closes. The dialog of one closed or never named itself, and the
+// other is of another dialog. The dialog that shows keeps its own, and any other message is no
+// start.
 func TestStray(t *testing.T) {
 	t.Parallel()
 

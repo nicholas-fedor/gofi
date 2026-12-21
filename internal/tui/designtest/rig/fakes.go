@@ -33,9 +33,9 @@ func ListingBrowser(key string, length, total int) *library.AlbumsBrowser {
 	}
 }
 
-// Over returns the sources of the browsers, in order: the local files and then servers named server
-// 1 on, keyed server:1 on. Each takes the capabilities its browser has, such as listing artists or
-// a refresh.
+// Over returns the sources of the browsers, in order. The local files come first and then servers
+// named server 1 on, keyed server:1 on. Each takes the capabilities its browser has, such as
+// listing artists or a refresh.
 //
 // Every source has a searcher, one that finds nothing for a browser that does not search. The local
 // files return each track's Ref as its file.

@@ -73,7 +73,7 @@ func callsIn(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	}
 }
 
-// TestStart covers a button's controller calls in the calling goroutine: Play plays from the first
+// TestStart covers a button's controller calls in the calling goroutine. Play plays from the first
 // item, and Shuffle turns shuffle on first.
 func TestStart(t *testing.T) {
 	t.Parallel()

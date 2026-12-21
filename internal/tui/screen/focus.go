@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// focusOrder returns the panels that take focus in a window, from the left: the sidebar, the main
-// panel, and the Up next panel where it shows in the full layout, and the main panel alone in every
-// other layout.
+// focusOrder returns the panels that take focus in a window, from the left. In the full layout,
+// those are the sidebar, the main panel, and the Up next panel where it shows. In every other
+// layout, that is the main panel alone.
 //
 // Parameters:
 //   - width: the window width in cells.
@@ -98,8 +98,8 @@ func (m *Model) focusPanel(target frame.Focus) {
 	}
 }
 
-// focusPress gives the focus to the panel a press of the mouse hit in the full layout: the main
-// panel, or the Up next panel with its cursor on the entry pressed.
+// focusPress gives the focus to the panel a press of the mouse hit in the full layout. That is the
+// main panel, or the Up next panel with its cursor on the entry pressed.
 //
 // A press on the sidebar acts on its row and leaves the focus where it is, and the keys then go to
 // what the row opened.

@@ -16,7 +16,8 @@ import (
 )
 
 // TestTerminalPaletteKeepsANSIColors covers New passing the Terminal theme's colors into the cell
-// styles as they are: an ANSI color or nil for the terminal's default, never an RGB approximation.
+// styles as they are. Each is an ANSI color or nil for the terminal's default, never an RGB
+// approximation.
 func TestTerminalPaletteKeepsANSIColors(t *testing.T) {
 	t.Parallel()
 
@@ -80,9 +81,9 @@ func TestOn(t *testing.T) {
 	}, button)
 }
 
-// TestLift covers the look of a hovered cell, a step lighter: the background takes the surface,
-// the surface takes surface-alt, a button on surface-alt takes accent text, and any other
-// background keeps its look.
+// TestLift covers the look of a hovered cell, a step lighter. The background takes the surface, the
+// surface takes surface-alt, and a button on surface-alt takes accent text. Any other background
+// keeps its look.
 func TestLift(t *testing.T) {
 	t.Parallel()
 
@@ -255,8 +256,8 @@ func terminalPalette(t *testing.T) *Palette {
 	return &p
 }
 
-// TestDrawUnfolded covers a cut text drawn in full: from its cut on, in its color on surface-alt
-// with a cell of surface-alt after it, moved left where it would run past the edge.
+// TestDrawUnfolded covers a cut text drawn in full. It runs from its cut on, in its color on
+// surface-alt with a cell of surface-alt after it. It moves left where it would run past the edge.
 func TestDrawUnfolded(t *testing.T) {
 	t.Parallel()
 

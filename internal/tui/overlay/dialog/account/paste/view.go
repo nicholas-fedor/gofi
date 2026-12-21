@@ -34,8 +34,8 @@ const (
 	pageHeight = pageButtonsRow + form.ButtonsToBottom + 1
 )
 
-// Draw draws the wait for the browser: the line that shows the page where the user approves the
-// sign-in, the status line, the field the browser's address is pasted in, and the buttons.
+// Draw draws the wait for the browser. It has the line that shows the page where the user approves
+// the sign-in, the status line, the field the browser's address is pasted in, and the buttons.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -70,8 +70,8 @@ func Gaps() []int {
 	return []int{pasteButtonsRow - 1, 1, pasteStatusRow + 1, pasteButtonsRow + 1}
 }
 
-// DrawPage draws the wait for the user to allow gofi on a page: the line that shows the page, the
-// status line, and the buttons.
+// DrawPage draws the wait for the user to allow gofi on a page, with the line that shows the page,
+// the status line, and the buttons.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

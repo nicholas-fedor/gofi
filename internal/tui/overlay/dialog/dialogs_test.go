@@ -83,7 +83,7 @@ func TestFittedDialogTakesClicks(t *testing.T) {
 //   - r: the rig.
 //
 // Returns:
-//   - string: the appearance: auto, dark, or light.
+//   - string: the appearance, which is auto, dark, or light.
 func pickedAppearance(t *testing.T, r *rig.Rig) string {
 	t.Helper()
 

@@ -45,8 +45,8 @@ const (
 	dialogHeight = 17
 	// nameRow is the row of an edit's Name label, above the rows it moves down.
 	nameRow = 4
-	// nameRows is how many rows the Name field adds above the rows: its label, its fill, and
-	// the row its line shows on while it has focus.
+	// nameRows is how many rows the Name field adds above the rows. Those are its label, its fill,
+	// and the row its line shows on while it has focus.
 	nameRows = form.Stride
 	// cookiesRow is the row of the Browser cookies row.
 	cookiesRow = 4
@@ -54,8 +54,8 @@ const (
 	googleRow = 9
 	// buttonsRow is the row of Cancel and Add source.
 	buttonsRow = 14
-	// choiceTextInset is how far a row's title, note, and fields start from the dialog's inset: its
-	// check box, one cell in, and a space.
+	// choiceTextInset is how far a row's title, note, and fields start from the dialog's inset. It
+	// covers the check box, one cell in, and a space.
 	choiceTextInset = 3
 	// choiceLabelsRow is the row of a row's labels, below its title.
 	choiceLabelsRow = 2
@@ -231,8 +231,8 @@ func (f *Form) drawClient(cv *canvas.Canvas, rect *layout.Rect, pal *style.Palet
 	f.drawKeptSecret(cv, &right, pal)
 }
 
-// drawChoiceField draws a text field of a row below its label: with the caret and its line while it
-// has focus, and otherwise its text from the start, cut short with an ellipsis, in tone.
+// drawChoiceField draws a text field of a row below its label. While it has focus, it has the caret
+// and its line. Otherwise its text shows from the start, cut short with an ellipsis, in tone.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -262,8 +262,8 @@ func (f *Form) drawChoiceField(
 		room)
 }
 
-// tonesOf returns the colors of a row's fields: muted labels, the body text, and a muted arrow
-// while the row is checked, and dim while it is not.
+// tonesOf returns the colors of a row's fields. While the row is checked, they are muted labels,
+// the body text, and a muted arrow. All are dim while it is not.
 //
 // Parameters:
 //   - control: the row's place in the focus order.

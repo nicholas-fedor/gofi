@@ -115,9 +115,9 @@ func gofiPalette(t *testing.T) *style.Palette {
 	return &p
 }
 
-// TestArrowed covers the arrow on the title of the column a list is ordered by: after a title
-// aligned left, before one aligned right, down while the highest value comes first, and none for a
-// column outside the table.
+// TestArrowed covers the arrow on the title of the column a list is ordered by. It comes after a
+// title aligned left and before one aligned right, and points down while the highest value comes
+// first. A column outside the table has none.
 //
 // The columns given stay as they were.
 func TestArrowed(t *testing.T) {
@@ -133,8 +133,8 @@ func TestArrowed(t *testing.T) {
 	assert.Equal(t, "Title", columns[0].Title, "the columns given stay")
 }
 
-// TestGutter covers the cells beside a table's rows: the area's last column, from below the header
-// and its rule to the bottom.
+// TestGutter covers the cells beside a table's rows. Those are the area's last column from below
+// the header and its rule to the bottom.
 func TestGutter(t *testing.T) {
 	t.Parallel()
 

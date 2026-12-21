@@ -51,8 +51,8 @@ func stationState() playback.State {
 	}
 }
 
-// TestStation covers the current station: its item as it is in the queue, and none for a track or
-// nothing current.
+// TestStation covers the current station, which is its item as it is in the queue. A track or
+// nothing current gives none.
 func TestStation(t *testing.T) {
 	t.Parallel()
 

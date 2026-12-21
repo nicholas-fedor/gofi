@@ -97,8 +97,8 @@ const (
 // QueueFavorites names the entries the Queue board marks as favorites.
 var QueueFavorites = []string{"Black Milk", "Glory Box", "Kelly Watch the Stars"}
 
-// NowPlayingOutput is the audio output of the Now playing board: ALSA's default device at 44.1 kHz,
-// sent float32 samples.
+// NowPlayingOutput is the audio output of the Now playing board, which is ALSA's default device at
+// 44.1 kHz, sent float32 samples.
 var NowPlayingOutput = output.Device{Backend: "ALSA default", Format: "float32", SampleRate: nowPlayingRate}
 
 // State returns the sample playback state the design boards show, thirteen tracks from the local

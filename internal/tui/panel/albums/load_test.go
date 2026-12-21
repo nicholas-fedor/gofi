@@ -302,8 +302,8 @@ func TestPageReports(t *testing.T) {
 	}
 }
 
-// TestPageCounts covers the totals that do not count the source: one artist's albums, a random
-// sample, and the favorites alone.
+// TestPageCounts covers the totals of one artist's albums, of a random sample, and of the favorites
+// alone, which do not count the source.
 func TestPageCounts(t *testing.T) {
 	t.Parallel()
 
@@ -414,7 +414,7 @@ func TestUpdateOthers(t *testing.T) {
 	}
 }
 
-// TestUpdateOpenAlbum covers the TUI's hand-off of an album to open: the view drops an artist's
+// TestUpdateOpenAlbum covers the TUI's hand-off of an album to open. The view drops an artist's
 // filter, shows its listing, and opens the album's detail, loading its tracks and the first albums.
 func TestUpdateOpenAlbum(t *testing.T) {
 	t.Parallel()
@@ -435,8 +435,8 @@ func TestUpdateOpenAlbum(t *testing.T) {
 }
 
 // TestUpdateListing covers the view following a new listing of the active source, whether it shows
-// or not: another source drops the artist filter and the album detail, a refresh keeps them, a scan
-// keeps the cursor's album to go back to, and a dropped filter lists every album.
+// or not. Another source drops the artist filter and the album detail, and a refresh keeps them. A
+// scan keeps the cursor's album to go back to, and a dropped filter lists every album.
 //
 // Each loads the first pages.
 func TestUpdateListing(t *testing.T) {
@@ -517,7 +517,7 @@ func TestRescanTakesNewOrders(t *testing.T) {
 	assert.Zero(t, s.albums.Cursor())
 }
 
-// TestUpdateHandOffs covers what the TUI hands the Albums view alone or every view: a tab's key
+// TestUpdateHandOffs covers what the TUI hands the Albums view alone or every view. A tab's key
 // closes the album detail, and an artist to open lists the artist's albums with the detail closed.
 func TestUpdateHandOffs(t *testing.T) {
 	t.Parallel()

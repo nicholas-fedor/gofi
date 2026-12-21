@@ -12,8 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestPolicy covers the policy's 20 pairs: the three tiers of text on each of three backgrounds,
-// six colors on the background, and five other pairs. The slice is made to hold them exactly.
+// TestPolicy covers the policy's 20 pairs, which are the three tiers of text on each of three
+// backgrounds, six colors on the background, and five other pairs. The slice is made to fit them
+// exactly.
 func TestPolicy(t *testing.T) {
 	t.Parallel()
 

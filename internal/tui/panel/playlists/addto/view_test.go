@@ -95,8 +95,8 @@ func TestDrawAddToPlaces(t *testing.T) {
 	assert.Equal(t, strings.Repeat(" ", 6), strings.Split(cv.Plain(), "\n")[1], "no room draws nothing")
 }
 
-// ownEntries returns the entries of a menu of gofi's own playlists: one for each name and then the
-// row that creates one.
+// ownEntries returns the entries of a menu of gofi's own playlists, which are one for each name and
+// then the row that creates one.
 //
 // Parameters:
 //   - names: the playlists' names.
@@ -112,8 +112,8 @@ func ownEntries(names ...string) []entry {
 	return append(entries, entry{name: NewPlaylistCopy, ref: "", kind: newOwn})
 }
 
-// TestLines covers the lines of a menu with a server's playlists: gofi's own, the server's heading,
-// and the server's, with the rows that create a playlist apart.
+// TestLines covers the lines of a menu with a server's playlists. gofi's own come first, then the
+// server's heading, and then the server's, with the rows that create a playlist apart.
 //
 // The cursor's line is its entry's, or the last line while it rests on a row that creates a
 // playlist.

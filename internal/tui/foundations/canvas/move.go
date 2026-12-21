@@ -5,8 +5,8 @@ package canvas
 
 import "time"
 
-// Mover moves what a frame draws: a text too wide for its cells, which scrolls around, and an
-// effect that loops, such as the shimmer of rows that load.
+// Mover moves what a frame draws. That is a text too wide for its cells, which scrolls around, or
+// an effect that loops, such as the shimmer of rows that load.
 type Mover interface {
 	// Scroll returns what shows of a text in a width of cells, at most that wide.
 	Scroll(text string, width int) string

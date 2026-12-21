@@ -98,8 +98,8 @@ func (m *Menu) addTo(chosen entry, request addRequest) tea.Cmd {
 	})
 }
 
-// ask lists the playlists the menu offers for a request: gofi's own, and those of the request's
-// server that the user can add to, and the menu opens on the request once they have listed.
+// ask lists the playlists the menu offers for a request. Those are gofi's own, and those of the
+// request's server that the user can add to. The menu opens on the request once they have listed.
 //
 // Parameters:
 //   - request: what the menu adds.

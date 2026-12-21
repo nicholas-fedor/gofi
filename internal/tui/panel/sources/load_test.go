@@ -198,8 +198,9 @@ func TestKeptGoogleDetails(t *testing.T) {
 	}
 }
 
-// TestServerMethods covers the sign-in method the details record for each server: a Subsonic
-// server's from the credentials it keeps, an API key or a password's, and none for another kind.
+// TestServerMethods covers the sign-in method the details record for each server. A Subsonic
+// server's comes from the credentials it keeps, an API key or a password's, and another kind has
+// none.
 func TestServerMethods(t *testing.T) {
 	t.Parallel()
 

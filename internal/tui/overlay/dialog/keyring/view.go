@@ -31,7 +31,8 @@ const (
 	chooseRow = 3
 	// choicesRow is the row of the first choice's name.
 	choicesRow = 5
-	// choiceStride is how many rows each choice takes: its name, its note, and a blank row.
+	// choiceStride is how many rows each choice takes, which are its name, its note, and a blank
+	// row.
 	choiceStride = 3
 	// textIndent is how far the line under the status line starts from the status mark, below the
 	// status text.
@@ -40,13 +41,12 @@ const (
 	choiceIndent = 1
 	// nameIndent is how far each choice's name and note start from the status mark.
 	nameIndent = 3
-	// choiceRows is how many rows each choice's fill takes: its name and its note.
+	// choiceRows is how many rows each choice's fill takes, which are its name and its note.
 	choiceRows = 2
 )
 
-// Draw draws the dialog in the middle of the area: the status line, the line "Choose where to keep
-// credentials:", the choices with the one picked on the selection fill, and the "gofi doctor"
-// button and Continue.
+// Draw draws the dialog in the middle of the area. It has the status line, a heading, the choices
+// with the one picked on the selection fill, and the "gofi doctor" button and Continue.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -102,8 +102,9 @@ func (d *noKeyring[F]) Gaps() []int {
 	return []int{buttons - 1, 1, chooseRow + 1, last, below, below + choiceStride, buttons + 1}
 }
 
-// drawChoice draws one choice on its two rows: its mark and name, and its note. The choice picked
-// shows on the selection fill, and the others show their marks and notes dimmed.
+// drawChoice draws one choice on its two rows, with its mark and name on the first and its note on
+// the second. The choice picked shows on the selection fill, and the others show their marks and
+// notes dimmed.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -55,8 +55,8 @@ type Deps struct {
 	Covered func() bool
 }
 
-// addRequest is what the Add to playlist menu adds: the items it loads, and what its outcome says
-// of them.
+// addRequest is what the Add to playlist menu adds, with the items it loads and what its outcome
+// says of them.
 type addRequest struct {
 	// Load returns the items, such as an album's tracks once they load.
 	Load func(ctx context.Context) ([]queue.Item, error)
@@ -199,8 +199,8 @@ func (m *Menu) show(msg *listedMsg) {
 	}
 }
 
-// body says what a request added, for its outcome: a track's title and artist, an album's title and
-// how many of its tracks joined, or how many tracks several rows added.
+// body says what a request added, for its outcome. That is a track's title and artist, an album's
+// title and how many of its tracks joined, or how many tracks several rows added.
 //
 // Parameters:
 //   - count: how many items were added.

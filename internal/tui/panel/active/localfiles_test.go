@@ -21,9 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/active/mocks"
 )
 
-// TestCountLocal covers the local files' count: none without local files or their browser, a
-// failed count written to the log, and the counts the index reports tallied for the sidebar once
-// the count's message arrives.
+// TestCountLocal covers the local files' count. Without local files or their browser it is none,
+// and a failed count is written to the log. The counts the index reports are tallied for the
+// sidebar once the count's message arrives.
 func TestCountLocal(t *testing.T) {
 	t.Parallel()
 

@@ -43,8 +43,8 @@ type tracksMsg struct {
 	seq uint64
 }
 
-// Update handles the messages of the Artists view: the pages of artists and albums, the tracks, and
-// the steps of an artist's add.
+// Update handles the messages of the Artists view, which are the pages of artists and albums, the
+// tracks, and the steps of an artist's add.
 //
 // These arrive whether the view shows or not. It also handles Play next, which has the album or the
 // track under the cursor play right after what plays.

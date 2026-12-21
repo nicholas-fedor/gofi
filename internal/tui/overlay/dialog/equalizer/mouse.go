@@ -36,8 +36,8 @@ func (d *equalizerDialog) Click(at int) (tea.Cmd, bool) {
 	}
 }
 
-// clickZone acts on a zone past the controls: an arrow of the stepper, a pill, a slider's cell, or
-// a slider's name.
+// clickZone acts on a click past the controls, on an arrow of the stepper, a pill, a slider's cell,
+// or a slider's name.
 //
 // Parameters:
 //   - at: the zone.

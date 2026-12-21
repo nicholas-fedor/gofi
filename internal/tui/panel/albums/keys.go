@@ -83,9 +83,9 @@ func (s *State) Key(key, _ string) (tea.Cmd, bool) {
 	return s.listKey(key)
 }
 
-// toggleFavorites turns Favorites only on or off: the active source's favorite albums alone, in the
-// order in use, or every album again. Either way the view lists from the top in a new generation,
-// and a genre's or a decade's listing ends.
+// toggleFavorites turns Favorites only on or off. On, the view lists the active source's favorite
+// albums alone, in the order in use. Off, it lists every album again. Either way the view lists
+// from the top in a new generation, and a genre's or a decade's listing ends.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.
@@ -96,9 +96,9 @@ func (s *State) toggleFavorites() tea.Cmd {
 	return s.listAgain()
 }
 
-// sortBy chooses the order of the listing the view shows: every album of the active source, its
-// favorite albums while the favorites toggle is on, or the artist's albums while the artist filter
-// is set.
+// sortBy chooses the order of the listing the view shows. That is every album of the active source,
+// its favorite albums while the favorites toggle is on, or the artist's albums while the artist
+// filter is set.
 //
 // The choice stays for the session. Choosing the order in use again runs it the other way, where
 // the source lists it so, and another order runs its own way first.
@@ -138,9 +138,9 @@ func (o sorts) InUse() int {
 	}
 }
 
-// Names returns the sort menu's entries: each order the active source offers and then Genre… and
-// Decade… where the source offers them. While a menu of genres or decades shows in its place, its
-// entries are Any and each genre or decade.
+// Names returns the sort menu's entries, which are each order the active source offers and then
+// Genre… and Decade… where the source offers them. While a menu of genres or decades shows in its
+// place, its entries are Any and each genre or decade.
 //
 // Returns:
 //   - []string: the entries, or nil while the album detail shows.
@@ -305,8 +305,8 @@ func (s *State) listAgain() tea.Cmd {
 	return s.load()
 }
 
-// listKey acts on the list's keys: enter opens the album under the cursor, a and A add it, esc asks
-// the TUI to leave the artist whose albums the view lists, and the list keys move the cursor.
+// listKey acts on the list's keys. enter opens the album under the cursor, and the add keys add it.
+// esc asks the TUI to leave the artist whose albums the view lists. The list keys move the cursor.
 //
 // Parameters:
 //   - key: the key press.

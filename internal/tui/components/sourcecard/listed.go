@@ -38,8 +38,8 @@ func Listed(status source.Status) Badge {
 	}
 }
 
-// Label returns what follows a source's name in the sidebar and the source menu: the status word of
-// a server that needs attention, or else the count once it is known.
+// Label returns what follows a source's name in the sidebar and the source menu. That is the status
+// word of a server that needs attention, or else the count once it is known.
 //
 // Parameters:
 //   - badge: how the source's status shows.
@@ -60,8 +60,8 @@ func Label(badge *Badge, count int, counted bool) (string, theme.Token) {
 	}
 }
 
-// MenuEntry returns a source as a source menu lists it: its key, its name, its status mark, and the
-// count or status word after the name, each with its color.
+// MenuEntry returns a source as a source menu lists it. It has its key, its name, its status mark,
+// and the count or status word after the name, each with its color.
 //
 // Parameters:
 //   - choice: the source.

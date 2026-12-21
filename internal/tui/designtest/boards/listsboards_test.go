@@ -224,8 +224,8 @@ func serverListsSources() []source.Connection {
 }
 
 // datedSorts returns the orders of the sources whose playlists have their dates and counts, such as
-// a Subsonic server's and a SoundCloud account's: the newest first, by name, the latest change
-// first, and the most tracks first.
+// a Subsonic server's and a SoundCloud account's. They are the newest first, by name, the latest
+// change first, and the most tracks first.
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders.

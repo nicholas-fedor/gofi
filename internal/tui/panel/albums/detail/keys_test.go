@@ -76,8 +76,8 @@ func TestDetailKeyActs(t *testing.T) {
 	}
 }
 
-// TestDetailKeySelect covers the keys on the tracks the user picked: t and shift and down pick
-// them, enter plays them alone, a and Play next queue them, esc drops them before it closes the
+// TestDetailKeySelect covers the keys on the tracks the user picked. t and shift and down pick
+// them, and enter plays them alone. a and Play next queue them. esc drops them before it closes the
 // detail, and the shared keys read them.
 func TestDetailKeySelect(t *testing.T) {
 	t.Parallel()
@@ -184,8 +184,8 @@ func TestDetailKeyMovesCursor(t *testing.T) {
 	}
 }
 
-// TestDetailKeyPassesOtherKeys covers the keys the detail leaves to the caller: the playback, tab,
-// search, and quit keys.
+// TestDetailKeyPassesOtherKeys covers the keys the detail leaves to the caller, which are the
+// playback, tab, search, and quit keys.
 func TestDetailKeyPassesOtherKeys(t *testing.T) {
 	t.Parallel()
 

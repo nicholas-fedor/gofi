@@ -280,8 +280,8 @@ func TestOpenArtistNeedsSource(t *testing.T) {
 	})
 }
 
-// TestCrumbsOf covers the breadcrumb of the part the main panel shows: the Search view over the
-// open tab, the open tab's part, and the first run.
+// TestCrumbsOf covers the breadcrumb of the part the main panel shows. That is the Search view over
+// the open tab, the open tab's part, and the first run.
 //
 // An artist filter left on the Albums tab does not show on another tab.
 func TestCrumbsOf(t *testing.T) {

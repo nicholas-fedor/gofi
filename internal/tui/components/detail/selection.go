@@ -67,7 +67,7 @@ func (l *List) SelectAt(index int) {
 	}
 }
 
-// SelectKey acts on a key that picks tracks: t picks the one under the cursor or drops it, shift
+// SelectKey acts on a key that picks tracks. t picks the one under the cursor or drops it, shift
 // and up or down pick a range from the anchor, and esc drops every one picked.
 //
 // Parameters:

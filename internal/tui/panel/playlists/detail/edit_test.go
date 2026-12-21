@@ -67,7 +67,7 @@ func TestDetailEditKeys(t *testing.T) {
 }
 
 // TestDetailEditPicked covers the edit keys on the entries the user picked in one of the user's
-// playlists: x removes them all at once and drops them, and J moves the entry under the cursor and
+// playlists. x removes them all at once and drops them. J moves the entry under the cursor and
 // drops the entries picked, whose places move.
 func TestDetailEditPicked(t *testing.T) {
 	t.Parallel()

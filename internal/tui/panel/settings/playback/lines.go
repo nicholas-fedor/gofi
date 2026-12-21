@@ -181,7 +181,7 @@ func rateLabel(choice string) string {
 	return format.Rate(hz)
 }
 
-// signed formats a whole number with its sign: −15 with the minus sign, +15, or 0.
+// signed formats a whole number with its sign, such as −15 with the minus sign, +15, or 0.
 //
 // Parameters:
 //   - number: the number.

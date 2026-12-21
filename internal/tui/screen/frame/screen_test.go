@@ -76,9 +76,9 @@ func TestTooSmall(t *testing.T) {
 	assert.Contains(t, got, "Dissolved Girl", "30x5 is the smallest player")
 }
 
-// TestDrawFull covers the full layout's regions around the main panel: the header, the sidebar, and
-// the Now playing panel with the current track's source at 120x36, and from 200x50 the Up next
-// panel and the track's format after its source.
+// TestDrawFull covers the full layout's regions around the main panel. At 120x36, those are the
+// header, the sidebar, and the Now playing panel with the current track's source. From 200x50, the
+// Up next panel and the track's format after its source join them.
 func TestDrawFull(t *testing.T) {
 	t.Parallel()
 
@@ -123,8 +123,8 @@ func TestDrawFull(t *testing.T) {
 	assert.Contains(t, wideRows[47], "Navidrome  FLAC · 16-bit · 44.1 kHz")
 }
 
-// TestDrawOverlays covers what shows over the compact and full layouts: the dialogs, the toasts
-// over the main panel and the dialogs, and the help overlay.
+// TestDrawOverlays covers what shows over the compact and full layouts, which are the dialogs, the
+// toasts over the main panel and the dialogs, and the help overlay.
 //
 // The toast's zone lies over the dialog's zone. The help overlay's close zone covers the whole
 // window, and a click anywhere closes it. The main panel draws without the focus colors while
@@ -172,8 +172,8 @@ func TestDrawOverlays(t *testing.T) {
 	assert.Equal(t, help.CloseZone{}, zone.Tag)
 }
 
-// TestDrawCompact covers the compact layout: the header and the tab strip with the open tab, the
-// main panel below them, and the player at the bottom.
+// TestDrawCompact covers the compact layout. The header and the tab strip with the open tab are at
+// the top, the main panel is below them, and the player is at the bottom.
 func TestDrawCompact(t *testing.T) {
 	t.Parallel()
 
@@ -259,9 +259,11 @@ func TestMiniQueueRow(t *testing.T) {
 	assert.Equal(t, "   1 Man Next Door                    5:55  ", rows[1])
 }
 
-// TestArt covers the art tiles a frame shows: in the full layout the current entry's cover at the Now playing panel's
-// size, or the art its stream names, and the main panel's, in the compact layout the main panel's alone, and none in
-// a mini layout.
+// TestArt covers the art tiles a frame shows:
+//   - in the full layout, the main panel's, and the current entry's cover at the Now playing
+//     panel's size or the art its stream names.
+//   - in the compact layout, the main panel's alone.
+//   - in a mini layout, none.
 func TestArt(t *testing.T) {
 	t.Parallel()
 

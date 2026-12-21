@@ -36,7 +36,7 @@ type detailsDialog struct {
 	rows []detailRow
 }
 
-// detailRow is one detail: a label and what it says.
+// detailRow is one detail, with a label and what it says.
 type detailRow struct {
 	// Label names the detail, such as Artist.
 	Label string

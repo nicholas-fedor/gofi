@@ -365,9 +365,9 @@ func TestTrackSorts(t *testing.T) {
 	assert.False(t, state.favorites)
 }
 
-// TestTrackMenuCloses covers what closes an open menu beside its keys: a click elsewhere, opening
-// the view again, and a panel with no room, as in a layout without the main panel. The click does
-// nothing else, and the wheel elsewhere does nothing while the menu shows.
+// TestTrackMenuCloses covers what closes an open menu beside its keys. That is a click elsewhere,
+// opening the view again, and a panel with no room, as in a layout without the main panel. The
+// click does nothing else, and the wheel elsewhere does nothing while the menu shows.
 func TestTrackMenuCloses(t *testing.T) {
 	t.Parallel()
 
@@ -398,7 +398,8 @@ func TestTrackMenuCloses(t *testing.T) {
 }
 
 // TestTrackSortsSide covers the sort side of the pickers on its own, for a source that offers no
-// order: no menu and no rule, the order in use, and the entries chosen, which list nothing new.
+// order. It has no menu and no rule, the order in use, and the entries chosen, which list nothing
+// new.
 func TestTrackSortsSide(t *testing.T) {
 	t.Parallel()
 

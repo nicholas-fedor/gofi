@@ -59,8 +59,8 @@ func (s *Sources) CountLocal(run ask.Run) tea.Cmd {
 	})
 }
 
-// LandLibrary takes in what changes in the music folders while the TUI runs: how far a whole
-// scan has come, how the folders are kept current, and the local files' count after a scan.
+// LandLibrary takes in what changes in the music folders while the TUI runs. That is how far a
+// whole scan has come, how the folders are kept current, and the local files' count after a scan.
 //
 // Parameters:
 //   - msg: the message.

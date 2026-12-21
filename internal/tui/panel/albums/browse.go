@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/components/caption"
 )
 
-// shelfMenu is what the sort menu lists: the orders, the source's genres, or its decades.
+// shelfMenu is what the sort menu lists, which is the orders, the source's genres, or its decades.
 type shelfMenu int
 
 // extra is an entry of the sort menu below its orders.
@@ -126,8 +126,8 @@ func (f *shelf) inUse() int {
 	return slices.Index(f.decades, f.decade) + 1
 }
 
-// names returns the entries of the menu of genres or decades: Any genre or Any decade and then
-// each.
+// names returns the entries of the menu of genres or decades, which are Any genre or Any decade and
+// then each.
 //
 // Returns:
 //   - []string: the entries.

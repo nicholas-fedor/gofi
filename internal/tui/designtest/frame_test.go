@@ -31,7 +31,7 @@ type formDialog struct {
 	labels []string
 	// name is the first field's text.
 	name form.Input
-	// focused are the places of the controls drawn in focus: the fields, Cancel, and Add.
+	// focused are the places of the controls drawn in focus, which are the fields, Cancel, and Add.
 	focused []int
 	// gaps are the rows it names as blank.
 	gaps []int
@@ -174,8 +174,8 @@ func TestControl(t *testing.T) {
 	assert.Contains(t, failed.errors[0], "no control shows the text")
 }
 
-// TestFocused covers the control drawn in focus: a field by its caret and a button by its
-// underline. The test fails unless exactly one control has the focus.
+// TestFocused covers the control drawn in focus. A field shows its caret, and a button is
+// underlined. The test fails unless exactly one control has the focus.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 
@@ -231,7 +231,7 @@ func TestOpened(t *testing.T) {
 	assert.Equal(t, done{}, cmd())
 }
 
-// TestGapsBlank covers the blank rows of a form: the ones form.Gaps names pass.
+// TestGapsBlank covers the blank rows of a form, where the ones form.Gaps names pass.
 func TestGapsBlank(t *testing.T) {
 	t.Parallel()
 

@@ -82,9 +82,14 @@ func (r *Runtimes) For(count sourcelist.CountKind, title string) *view.Runtime {
 	return rt
 }
 
-// Plain returns what a view reaches outside itself through, but for the lineup: the TUI's context,
-// the player, the work, calls, and loads, the playback state, the favorites while gofi keeps them,
-// the items that cannot play, and the clock.
+// Plain returns what a view reaches outside itself through, but for the lineup:
+//   - the TUI's context.
+//   - the player.
+//   - the work, calls, and loads.
+//   - the playback state.
+//   - the favorites while gofi keeps them.
+//   - the items that cannot play.
+//   - the clock.
 //
 // Returns:
 //   - *view.Runtime: the runtime, with no lineup.

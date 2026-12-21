@@ -150,8 +150,8 @@ func (a *Answers) Version(name string) {
 	a.Name = name
 }
 
-// Choose picks the protocol covers draw with: a forced mode as it is, or for auto the first that
-// fits:
+// Choose picks the protocol covers draw with. A forced mode is taken as it is, and auto takes the
+// first that fits:
 //   - kitty graphics for a terminal known to draw its placeholders that took the query.
 //   - sixel for a terminal that lists it and gave its cell size. When gofi runs inside tmux,
 //     tmux must list sixel too.

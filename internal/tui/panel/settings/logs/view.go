@@ -55,9 +55,9 @@ const (
 	fieldSeparator = "  "
 )
 
-// Draw draws the section in an area: its title with the filter's pills, the entries that match the
-// filter, and the details of the entry under the cursor below a rule. While the section
-// has the focus, the cursor's entry shows in the selection colors.
+// Draw draws the section in an area, with its title and the filter's pills, the entries that match
+// the filter, and the details of the entry under the cursor below a rule. While the section has the
+// focus, the cursor's entry shows in the selection colors.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -120,7 +120,7 @@ func (s *State) drawFilter(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 	}
 }
 
-// drawEntries draws the entries in the list's window: each one's time, its level's mark, its
+// drawEntries draws the entries in the list's window, each with its time, its level's mark, its
 // message, and its failure.
 //
 // Parameters:
@@ -158,8 +158,8 @@ func (s *State) drawEntries(cv *canvas.Canvas, list *layout.Rect, cursor int, pa
 	}
 }
 
-// drawDetails draws an entry in full: its time, level, and message, then its failure and its other
-// values. Each is wrapped to the area's width, as far as the area holds them.
+// drawDetails draws an entry in full. Its time, level, and message come first, then its failure and
+// its other values. Each is wrapped to the area's width, as far as the area has rows for them.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -203,8 +203,8 @@ func filterLabels() []string {
 	return []string{"Errors", "Warnings", "All"}
 }
 
-// levelMark returns an entry's mark and its color: a cross for an error, a triangle for a warning,
-// and a dot for the rest.
+// levelMark returns an entry's mark and its color. That is a cross for an error, a triangle for a
+// warning, and a dot for the rest.
 //
 // Parameters:
 //   - level: the entry's level.
@@ -224,7 +224,7 @@ func levelMark(level zerolog.Level, pal *style.Palette) (string, canvas.Style) {
 	}
 }
 
-// levelName names an entry's level in the details: error, warning, or info.
+// levelName names an entry's level in the details, which is error, warning, or info.
 //
 // Parameters:
 //   - level: the level.

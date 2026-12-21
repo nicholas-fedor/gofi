@@ -45,7 +45,7 @@ type Deps struct {
 	Sources Sources
 }
 
-// page is which page of the view shows: the current track's details or its lyrics.
+// page is the page of the view that shows, either the current track's details or its lyrics.
 type page int
 
 // words are the lyrics the view holds for one track and how far the page scrolls them.
@@ -159,8 +159,8 @@ func (s *State) Focused() (view.Row, bool) {
 	return view.PlayingRow(s.rt.State())
 }
 
-// Help returns the view's keys for the help overlay: v, which switches between the details and the
-// lyrics, and the keys that scroll lyrics that are not synced.
+// Help returns the view's keys for the help overlay. Those are v, which switches between the
+// details and the lyrics, and the keys that scroll lyrics that are not synced.
 //
 // Returns:
 //   - keymap.Group: the group.

@@ -70,9 +70,9 @@ func RecentNow() time.Time {
 
 // BoardFavorites returns the favorites that the Favorites board lists.
 //
-// It returns 148 of them, newest first: 128 tracks, 12 albums, 5 artists, and 3 stations, of which
-// the first 15 are the board's. Teardrop's source is gone, and Svefn-g-englar's file is missing.
-// The tracks after the board's last as long as the gofi board says Favorites lasts in all.
+// It returns 128 tracks, 12 albums, 5 artists, and 3 stations, newest first, of which the first 15
+// are the board's. Teardrop's source is gone, and Svefn-g-englar's file is missing. The tracks
+// after the board's last as long as the gofi board says Favorites lasts in all.
 //
 // Returns:
 //   - []favorites.Favorite: the favorites.

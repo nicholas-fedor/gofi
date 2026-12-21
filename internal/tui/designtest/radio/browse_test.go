@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// TestBrowseStations covers the Browse board's listing: BrowseTotal stations, NTS Radio 1 under
-// the board's cursor, and a stream over HLS whose codec the directory does not know.
+// TestBrowseStations covers the Browse board's listing. It has BrowseTotal stations, NTS Radio 1
+// under the board's cursor, and a stream over HLS whose codec the directory does not know.
 func TestBrowseStations(t *testing.T) {
 	t.Parallel()
 

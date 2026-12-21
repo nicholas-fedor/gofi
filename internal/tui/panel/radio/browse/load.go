@@ -45,8 +45,8 @@ const (
 	addFailedTitle = "Could not add station"
 )
 
-// Update takes in the messages of Browse: the pages of its queries, the pauses in typing, and the
-// lists its pickers offer, whether Browse shows or not.
+// Update takes in the messages of Browse, whether Browse shows or not. Those are the pages of its
+// queries, the pauses in typing, and the lists its pickers offer.
 //
 // Parameters:
 //   - msg: the message.

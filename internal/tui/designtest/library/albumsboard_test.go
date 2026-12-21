@@ -31,8 +31,8 @@ func TestBoardAlbums(t *testing.T) {
 	assert.Equal(t, "Album", albums[AlbumsCount-1].Title)
 }
 
-// TestAlbumsListings covers the Albums boards' listings: the albums the boards name at their rows,
-// the fillers around them, and the totals and counts the boards report.
+// TestAlbumsListings covers the Albums boards' listings, with the albums the boards name at their
+// rows, the fillers around them, and the totals and counts the boards report.
 func TestAlbumsListings(t *testing.T) {
 	t.Parallel()
 

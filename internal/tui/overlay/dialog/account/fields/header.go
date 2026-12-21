@@ -23,8 +23,8 @@ const (
 	headerFieldsRow = 5
 )
 
-// DrawHeader draws the form of a kind with a header: the header's note in text-dim, its value after
-// its label, the fields, and the buttons.
+// DrawHeader draws the form of a kind with a header. The header's note is in text-dim, with its
+// value after its label. The fields and the buttons follow.
 //
 // The status line shows between the fields and the buttons only while it says something, which
 // moves the buttons down.
@@ -70,8 +70,8 @@ func (s *Set) DrawHeader(
 		look.Left, look.Right, pal)
 }
 
-// DrawIntro draws the form of a kind with an intro line: the line that shows the page and then the
-// fields, the status line, and the buttons at the right.
+// DrawIntro draws the form of a kind with an intro line. The line shows the page. The fields, the
+// status line, and the buttons at the right follow it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -109,8 +109,8 @@ func headerStatusRow(fields int) int {
 	return headerFieldsRow + fields*form.Stride
 }
 
-// headerButtonsRow returns the row of the buttons of a form under a header: right after the status
-// line's row while the status line is blank, and below it and two blank rows while it says
+// headerButtonsRow returns the row of the buttons of a form under a header. That is right after the
+// status line's row while the status line is blank, and below it and two blank rows while it says
 // something.
 //
 // Parameters:

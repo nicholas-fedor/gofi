@@ -72,8 +72,8 @@ func (c *Cover) OpenLog(failure string, width, height int) tea.Cmd {
 	return tea.Batch(opened, c.settings.OpenLog(failure))
 }
 
-// SettingsMsg takes in the messages of the Settings view: what its sections ask of the TUI, the
-// outcome of the rescan they asked for, and the view's own reads and writes.
+// SettingsMsg takes in the messages of the Settings view, which are what its sections ask of the
+// TUI, the outcome of the rescan they asked for, and the view's own reads and writes.
 //
 // Parameters:
 //   - msg: the message.

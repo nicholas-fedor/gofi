@@ -48,8 +48,8 @@ func TestMarks(t *testing.T) {
 	assert.False(t, marks.Track(&track))
 }
 
-// TestPlaying covers the player's mark: none while nothing is current or the current item is no
-// favorite, and the favorite's mark once the current item was found to be one.
+// TestPlaying covers the player's mark. The player has none while nothing is current or the current
+// item is no favorite. The favorite's mark shows once the current item was found to be one.
 func TestPlaying(t *testing.T) {
 	t.Parallel()
 

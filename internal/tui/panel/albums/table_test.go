@@ -180,7 +180,7 @@ func TestAlbumRows(t *testing.T) {
 	}
 }
 
-// rowText returns the text a table row starts with: its first cell, or its note.
+// rowText returns the first cell of a table row, or its note.
 //
 // Parameters:
 //   - row: the row.

@@ -55,8 +55,8 @@ func (m *Model) Key(key string) tea.Cmd {
 	return m.upNext.MiniKey(key, m.state)
 }
 
-// helpMsg handles the key presses of the help overlay: every key but ctrl+c while it shows, and the
-// help key that opens it.
+// helpMsg handles the key presses of the help overlay. It takes every key but ctrl+c while the
+// overlay shows, and the help key that opens it.
 //
 // The help key opens it over the compact and full layouts. It does not while the source or sort
 // menu or the remove dialog of the Sources view is open. Nor does it while the search input has
@@ -83,9 +83,9 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 
 // press handles a key press outside the Search view.
 //
-// The keys of panel focus come first and then what covers the open tab of the compact and full
-// layouts: the toasts, and the Now playing and Settings views. While one of those views shows, the
-// keys it leaves are the global keys, which skip the tab it hides.
+// The keys of panel focus come first. What covers the open tab of the compact and full layouts
+// comes next, which is the toasts and the Now playing and Settings views. While one of those views
+// shows, the keys it leaves are the global keys, which skip the tab it hides.
 //
 // Otherwise the open view takes the key when it binds keys the global keys also use, and the rest
 // go to [Model.Key].
@@ -121,9 +121,9 @@ func (m *Model) press(key string) tea.Cmd {
 	return m.Key(key)
 }
 
-// menuTarget returns what the menu key opens a context menu on: the entry under the Up next panel's
-// cursor while that panel has focus, or else the zone under the cursor of the view the main panel
-// shows.
+// menuTarget returns what the menu key opens a context menu on. That is the entry under the Up next
+// panel's cursor while that panel has focus, or else the zone under the cursor of the view the main
+// panel shows.
 //
 // Returns:
 //   - func(tag any) bool: reports whether a zone's tag is the target, or nil for no target, where

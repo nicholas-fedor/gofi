@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/radio/browse/filters"
 )
 
-// marks is what marks a station row of Browse: the station that plays, the stations that would
-// not play, and the favorites.
+// marks has the station that plays, the stations that would not play, and the favorites, which
+// Browse marks on its rows.
 type marks struct {
 	// playing is the current station's item, or the zero item.
 	playing *queue.Item

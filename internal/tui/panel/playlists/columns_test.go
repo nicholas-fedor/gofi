@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// TestColumnOrders covers the playlists table's titles that name an order: Playlist, by name, and
-// the count, the most first.
+// TestColumnOrders covers the playlists table's titles that name an order. Those are Playlist, by
+// name, and the count, the most first.
 //
 // The title the listing is ordered by carries an arrow, and a click on a title lists in its order or runs
 // the order in use the other way.

@@ -22,8 +22,8 @@ const (
 	geogaddi = "Geogaddi"
 )
 
-// SearchResults returns the matches the Local group of the search boards shows for "boards": the
-// artist, six albums, and 36 tracks.
+// SearchResults returns the matches the Local group of the search boards shows for "boards", which
+// are the artist, six albums, and 36 tracks.
 //
 // Returns:
 //   - catalog.Results: the matches.
@@ -91,8 +91,8 @@ func SearchResults() catalog.Results {
 	return found
 }
 
-// NavidromeSearchResults returns what the Navidrome server finds for "boards": the artist, one
-// album, and two tracks.
+// NavidromeSearchResults returns what the Navidrome server finds for "boards", which is the artist,
+// one album, and two tracks.
 //
 // Returns:
 //   - catalog.Results: the matches.
@@ -121,8 +121,8 @@ func NavidromeSearchResults() catalog.Results {
 	}
 }
 
-// YouTubeSearchResults returns what YouTube finds for "teardrop" on the search board: ten videos by
-// their channels and ten playlists, of which the board shows the first five.
+// YouTubeSearchResults returns what YouTube finds for "teardrop" on the search board. It has ten
+// videos by their channels and ten playlists, of which the board shows the first five.
 //
 // Returns:
 //   - catalog.Results: the matches.

@@ -45,9 +45,9 @@ func TestTrackPlace(t *testing.T) {
 	}
 }
 
-// TestTrackNumbers covers the numbers of an album's tracks: each track's number on its disc,
-// the disc before it on an album of several discs, and the position for a track whose number is
-// not known.
+// TestTrackNumbers covers the numbers of an album's tracks. A track has its number on its disc,
+// with the disc before it on an album of several discs. A track whose number is not known has its
+// position.
 func TestTrackNumbers(t *testing.T) {
 	t.Parallel()
 
@@ -82,8 +82,8 @@ func TestTrackNumbers(t *testing.T) {
 		return numbers
 	}
 
-	// tests lists albums at the edges of the padding: discs of 9, 10, and 12 tracks, and single
-	// discs, which are never padded.
+	// tests lists albums at the edges of the padding. They have discs of 9, 10, and 12 tracks, and
+	// single discs, which are never padded.
 	tests := []struct {
 		name   string
 		tracks []catalog.Track
@@ -110,8 +110,9 @@ func TestTrackNumbers(t *testing.T) {
 	}
 }
 
-// TestPlaylistCount covers a playlist's count: videos for a source whose kind plays videos, tracks
-// for any other or without declarations, separated thousands, and nothing for an unknown count.
+// TestPlaylistCount covers a playlist's count, with separated thousands. It counts videos for a
+// source whose kind plays videos, and tracks for any other or without declarations. An unknown
+// count gives nothing.
 func TestPlaylistCount(t *testing.T) {
 	t.Parallel()
 
@@ -125,8 +126,8 @@ func TestPlaylistCount(t *testing.T) {
 	assert.Equal(t, "4 tracks", PlaylistCount("youtube:4", 4, nil))
 }
 
-// TestPlaylistMark covers the mark after a playlist's title: smart for a smart playlist, even a
-// read-only one, read-only for a playlist its source refuses changes to, and none for any other.
+// TestPlaylistMark covers the mark after a playlist's title. It is smart for a smart playlist, even
+// a read-only one, read-only for a playlist its source refuses changes to, and none for any other.
 func TestPlaylistMark(t *testing.T) {
 	t.Parallel()
 

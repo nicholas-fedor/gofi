@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// Transport places the transport controls on one row, mirrored around the play/pause button:
-// shuffle, previous, play/pause, next, and repeat, and then the favorite star.
+// Transport places the transport controls on one row, mirrored around the play/pause button.
+// Shuffle and previous come before it, next and repeat after it, and then the favorite star.
 //
 // Shuffle, repeat, and the star are icons two cells wide, 2 cells from the control before or after
 // them. They are images where the terminal draws them, and their glyphs otherwise. The star gives
@@ -61,7 +61,7 @@ const (
 	boxHalf = 3
 	// skipGap is the empty cells between the play/pause button and each skip control.
 	skipGap = 2
-	// skipWidth is the width of a skip control: its bar and its arrow.
+	// skipWidth is the width of a skip control, which is its bar and its arrow.
 	skipWidth = 2
 	// ModeGap is the gap of the compact and mini players, the empty cells between the favorite star
 	// and the volume that follows it.
@@ -98,9 +98,9 @@ func (tr Transport) ButtonStart() int {
 	return tr.Center - tr.half()
 }
 
-// End returns the first column right of the controls: of the favorite star, or of the repeat icon
-// where the star gives way. The repeat icon is as wide as the widest repeat glyph, so nothing drawn
-// after the controls moves with the repeat mode.
+// End returns the first column right of the favorite star, or of the repeat icon where the star
+// gives way. The repeat icon is as wide as the widest repeat glyph, so nothing drawn after the
+// controls moves with the repeat mode.
 //
 // Parameters:
 //   - st: the playback state, for what follows the controls.
@@ -127,10 +127,10 @@ func (tr Transport) FollowCol(st *playback.State) int {
 	return tr.End(st) + tr.Gap
 }
 
-// followWidth returns the width of the narrowest text that follows the controls, at its widest: the
-// volume at 100%, the time left of what plays, or the short LIVE badge of a station. The width is
-// the same while the volume turns and the end time flips between the length and the time left.
-// Whether the star shows depends on that width, and does not change with them.
+// followWidth returns the width of the narrowest text that follows the controls, at its widest.
+// That is the volume at 100%, the time left of what plays, or the short LIVE badge of a station.
+// The width is the same while the volume turns and the end time flips between the length and the
+// time left. Whether the star shows depends on that width, and does not change with them.
 //
 // Parameters:
 //   - st: the playback state, for the length and whether a station plays.
@@ -178,9 +178,9 @@ func (tr Transport) prevCol() int {
 	return tr.ButtonStart() - skipGap - skipWidth
 }
 
-// starShown reports whether the favorite star shows: on a row with room for all that follows it,
-// and otherwise while the narrowest text that follows the controls still fits after it with a
-// blank cell between.
+// starShown reports whether the favorite star shows. It does on a row with room for all that
+// follows it, and otherwise while the narrowest text that follows the controls still fits after it
+// with a blank cell between.
 //
 // Parameters:
 //   - st: the playback state, for what follows the controls.

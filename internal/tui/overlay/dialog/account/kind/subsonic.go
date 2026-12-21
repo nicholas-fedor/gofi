@@ -23,9 +23,9 @@ const (
 // their height.
 const subsonicRows = 3
 
-// subsonic returns the declaration of the dialogs of a Navidrome or other Subsonic server: its
-// address, user, and password, or its address and an API key. Both methods keep Test, with the
-// switch to the other after it.
+// subsonic returns the declaration of the dialogs of a Navidrome or other Subsonic server. A
+// sign-in takes its address, user, and password, or its address and an API key. Both methods keep
+// Test, with the switch to the other after it.
 //
 // Returns:
 //   - Kind: the declaration.

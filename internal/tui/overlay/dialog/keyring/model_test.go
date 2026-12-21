@@ -38,8 +38,8 @@ func TestNew(t *testing.T) {
 	d.Release()
 }
 
-// TestNewFailed covers the dialog that comes back for a secrets file that did not open: the
-// encrypted file picked, and the first line saying why the file did not open.
+// TestNewFailed covers the dialog that comes back for a secrets file that did not open. The
+// encrypted file is picked, and the first line says why the file did not open.
 func TestNewFailed(t *testing.T) {
 	t.Parallel()
 

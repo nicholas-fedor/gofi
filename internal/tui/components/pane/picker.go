@@ -175,8 +175,8 @@ func drawPickerMenu(cv *canvas.Canvas, pane, line *layout.Rect, open *PickerMenu
 	}
 }
 
-// drawField draws a text setting's field ending before a column: in focus with its caret and the
-// focus line on the row below while it is edited, or its text on the input fill.
+// drawField draws a text setting's field ending before a column. While it is edited, it is in focus
+// with its caret and the focus line on the row below. Otherwise its text is on the input fill.
 //
 // The field is as wide as the picker it replaces. At that width the focus line ends the hint's row
 // clear of the hint.

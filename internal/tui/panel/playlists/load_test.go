@@ -57,7 +57,7 @@ func TestOpen(t *testing.T) {
 	assert.Len(t, server.Pages, 1)
 }
 
-// TestChoose covers choosing the source the view lists apart from the active source: another source
+// TestChoose covers choosing the source the view lists apart from the active source. Another source
 // lists from its first playlist, while the source listed already and a key no source has change
 // nothing.
 func TestChoose(t *testing.T) {
@@ -296,8 +296,8 @@ func TestCreatingRow(t *testing.T) {
 	assert.True(t, r.s.creating())
 }
 
-// TestUpdate covers the only messages the view handles, whether it shows or not: the pages of
-// playlists, which ask for the pages still missing, and the tracks of the detail.
+// TestUpdate covers the only messages the view handles, whether it shows or not. Those are the
+// pages of playlists, which ask for the pages still missing, and the tracks of the detail.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 

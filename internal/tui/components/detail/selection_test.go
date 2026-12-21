@@ -23,9 +23,11 @@ func titles(tracks []catalog.Track) []string {
 	return out
 }
 
-// TestListSelect covers picking tracks of a detail: t picks the track under the cursor, shift and
-// down pick on from it, ctrl and a click pick or drop one, shift and a click pick a range, esc and
-// Unselect drop them all, and a new listing starts with none picked.
+// TestListSelect covers picking tracks of a detail:
+//   - t picks the track under the cursor, and shift and down pick on from it.
+//   - ctrl and a click pick or drop one, and shift and a click pick a range.
+//   - esc and Unselect drop them all.
+//   - a new listing starts with none picked.
 func TestListSelect(t *testing.T) {
 	t.Parallel()
 

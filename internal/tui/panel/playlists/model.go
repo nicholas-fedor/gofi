@@ -24,7 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// listedSource is a source the Playlists view lists: its key, its display name, and its playlists.
+// listedSource is a source the Playlists view lists, with its key, its display name, and its
+// playlists.
 type listedSource struct {
 	// Lists is the browser of the source's playlists and their tracks.
 	Lists source.PlaylistBrowser
@@ -66,13 +67,13 @@ type Lineup interface {
 type Deps struct {
 	// Library is gofi's own playlists, which its keys edit, or nil while gofi keeps none.
 	Library detail.Library
-	// Builtins lists the rows of gofi's built-in lists: Favorites and Recently played, which gofi's
+	// Builtins lists the rows of gofi's built-in lists, Favorites and Recently played, which gofi's
 	// own playlists list first. It is nil while gofi keeps no playlists.
 	Builtins detail.Builtins
 	// Sources lists the sources the view lists, in its source menu's order.
 	Sources Lineup
 	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
-	// update loop: items loads them as queue items, and act hands them to the controller.
+	// update loop. items loads them as queue items, and act hands them to the controller.
 	//
 	// The command reports how both went for the source with key in the lineup's generation gen.
 	// When the tracks do not load, the failure shows as "Could not load playlist".
@@ -214,8 +215,8 @@ func (s *State) Help() keymap.Group {
 	}
 }
 
-// Warms returns what the warms follow while the Playlists view shows: the row under the cursor of
-// the playlist detail, and the playlist the detail shows with its first track.
+// Warms returns the row under the cursor of the playlist detail, and the detail's playlist with its
+// first track. The warms follow them while the Playlists view shows.
 //
 // The listing shows no row the warms follow, so while no detail shows every target is the zero
 // target.

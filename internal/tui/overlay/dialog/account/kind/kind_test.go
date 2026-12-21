@@ -70,9 +70,9 @@ func TestOpensStore(t *testing.T) {
 	}
 }
 
-// TestDeclare covers a kind taking what it declares of itself: the page each code shows alone on,
-// the redirect address its header names, and its rules. A kind declared with no accounts is left
-// as it is.
+// TestDeclare covers a kind taking the page each code shows alone on, the redirect address its
+// header names, and its rules from what it declares of itself. A kind declared with no accounts is
+// left as it is.
 func TestDeclare(t *testing.T) {
 	t.Parallel()
 

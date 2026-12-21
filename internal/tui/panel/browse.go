@@ -58,8 +58,8 @@ func (p *Panel) Browse(key string, st *playback.State) tea.Cmd {
 	}
 }
 
-// Crumbs returns the breadcrumb after the app name: the place of the view the main panel shows or
-// the first run's while it shows.
+// Crumbs returns the breadcrumb after the app name. It is the place of the view the main panel
+// shows, or the first run's while it shows.
 //
 // Returns:
 //   - []string: the parts of the breadcrumb, the last of which is the current place.
@@ -102,8 +102,8 @@ func (p *Panel) Back(places int) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// LandScan takes in a scan of the music folders: the first run's, the one gofi local scan asked
-// for, or a rescan gofi started itself.
+// LandScan takes in a scan of the music folders. That is the first run's, the one gofi local scan
+// asked for, or a rescan gofi started itself.
 //
 // A failed scan is logged. A scan that changed the index counts the local files again for the
 // sidebar and their card. While they are the active source, it lists them again, with the cursor

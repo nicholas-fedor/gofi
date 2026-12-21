@@ -29,8 +29,8 @@ type List struct {
 	// The views read it and clear it. The list's keys and clicks pick the tracks, since they move
 	// the cursor too.
 	Selection paging.Selection[int]
-	// Tracks are the tracks in the order the detail lists them, once they have loaded: an album's
-	// in disc and track order, or a playlist's in playlist order.
+	// Tracks are the tracks in the order the detail lists them, once they have loaded. An album's
+	// come in disc and track order, and a playlist's in playlist order.
 	Tracks []catalog.Track
 	// Pos is the cursor and the first visible track.
 	Pos paging.Position

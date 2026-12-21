@@ -34,8 +34,9 @@ func (stepper) Phase(time.Duration) (float64, bool) {
 	return 0.5, true
 }
 
-// TestScrolled covers a text that may scroll and a loop: cut short with "…" and still while the
-// canvas has no mover, and as its mover, which Reset keeps, shows them with one.
+// TestScrolled covers a text that may scroll and a loop. While the canvas has no mover, the text is
+// cut short with "…" and both are still. With one, which Reset keeps, they are as the mover shows
+// them.
 func TestScrolled(t *testing.T) {
 	t.Parallel()
 

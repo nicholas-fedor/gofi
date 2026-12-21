@@ -76,8 +76,8 @@ func locate(t *testing.T, rows []string, text string) (int, int) {
 	return col, row
 }
 
-// TestDraw covers the dialog as the Equalizer board draws it: the box, the preset, the choice, the
-// scale, the sliders with their names and gains, and the hint beside the buttons.
+// TestDraw covers the dialog as the Equalizer board draws it, with the box, the preset, the choice,
+// the scale, the sliders with their names and gains, and the hint beside the buttons.
 //
 // The slider in focus shows in the accent with its name underlined, and the On pill in the accent
 // fill.
@@ -125,9 +125,9 @@ func (o onlyFocus) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette
 	o.d.Draw(cv, area, pal)
 }
 
-// TestDrawFocus covers each control in focus, which the dialog marks with an underline: on their own
-// zones for the name of the preset and the buttons, on its pill's for the chosen pill, and on its
-// name's for the slider.
+// TestDrawFocus covers each control in focus, which the dialog marks with an underline. The name of
+// the preset and the buttons have it on their own zones, the chosen pill on its pill's, and the
+// slider on its name's.
 func TestDrawFocus(t *testing.T) {
 	t.Parallel()
 
@@ -167,8 +167,8 @@ func TestGaps(t *testing.T) {
 	assert.Implements(t, (*dialog.Scroller)(nil), board(t))
 }
 
-// TestSignedGain covers the gains the sliders show: a plus above zero, the minus sign below it, and
-// 0 bare, in whole dB.
+// TestSignedGain covers the gains the sliders show in whole dB. One above zero has a plus, one
+// below it the minus sign, and 0 is bare.
 func TestSignedGain(t *testing.T) {
 	t.Parallel()
 

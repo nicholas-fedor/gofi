@@ -183,7 +183,7 @@ func TestArtworkKey(t *testing.T) {
 	}
 }
 
-// TestArtworkDepth covers the color depths: truecolor and 256 colors draw covers in their own
+// TestArtworkDepth covers the color depths. Truecolor and 256 colors draw covers in their own
 // colors, and fewer colors draw none. A depth that changes starts a new generation that cancels the
 // loads in flight, and the same depth again changes nothing.
 func TestArtworkDepth(t *testing.T) {
@@ -373,8 +373,8 @@ func TestArtworkFollow(t *testing.T) {
 	assert.Equal(t, gen+2, a.gen)
 }
 
-// TestArtworkPlaying covers the current entry's tile: the tile of its album once drawn, and none
-// without a current entry.
+// TestArtworkPlaying covers the current entry's tile, which is the tile of its album once drawn. It
+// is nil without a current entry.
 func TestArtworkPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -429,8 +429,8 @@ func TestTake(t *testing.T) {
 	assert.False(t, taken(a.Update(tea.WindowSizeMsg{Width: 80, Height: 24})))
 }
 
-// TestLoads covers which artwork loads covers: one with a loader, and neither one without nor a nil
-// artwork.
+// TestLoads covers which artwork loads covers. One with a loader does, and neither one without nor
+// a nil artwork.
 func TestLoads(t *testing.T) {
 	t.Parallel()
 

@@ -107,9 +107,9 @@ func (t *Themes) SettingsChanged(pick theme.Pick) tea.Cmd {
 	return read
 }
 
-// ThemeOutcome takes in the outcomes of the theme dialogs and of the export that change the
-// themes whatever shows: the theme imported and kept, the theme exported, and the theme the editor
-// saved.
+// ThemeOutcome takes in the outcomes of the theme dialogs and of the export that change the themes
+// whatever shows. Those are the theme imported and kept, the theme exported, and the theme the
+// editor saved.
 //
 // Parameters:
 //   - msg: the message.
@@ -130,9 +130,9 @@ func (t *Themes) ThemeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// landThemeExported reports an export in a toast: an info toast with the file's path, with the home
-// directory as ~/, cut from its start so the file's name shows, or an error toast that says what
-// went wrong.
+// landThemeExported reports an export in a toast. An info toast gives the file's path, with the
+// home directory as ~/, cut from its start so the file's name shows. An error toast says what went
+// wrong.
 //
 // Parameters:
 //   - msg: the outcome.

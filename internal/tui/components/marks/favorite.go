@@ -261,8 +261,8 @@ func (f *Favorites) ToggleAll(subs []favorites.Subject) tea.Cmd {
 	})
 }
 
-// landAll takes in how a change of several rows went: their marks follow at once, the views that
-// list the favorites list them again, and one toast counts the tracks that changed, or says they
+// landAll takes in how a change of several rows went. Their marks follow at once, and the views
+// that list the favorites list them again. One toast counts the tracks that changed, or says they
 // could not.
 //
 // Parameters:

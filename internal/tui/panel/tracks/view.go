@@ -27,8 +27,8 @@ const title = "Tracks"
 
 // Tracks table columns, from the 120x36 design board.
 const (
-	// shares is the room between the title and the length, in shares: the 85 cells the title, the
-	// artist, and the album take on the 120x36 board, each with the gap after it.
+	// shares is the room between the title and the length, in shares. Those are the 85 cells the
+	// title, the artist, and the album take on the 120x36 board, each with the gap after it.
 	shares = 85
 	// titleShares is the title's part of the 85 shares.
 	titleShares = 32
@@ -112,8 +112,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	s.pickers.Draw(cv, area, menus, pal)
 }
 
-// panelOf describes the Tracks panel borders: the count of the listing, the pickers, and the
-// visible range.
+// panelOf describes the Tracks panel borders, which have the count of the listing, the pickers, and
+// the visible range.
 //
 // Parameters:
 //   - state: the Tracks view.

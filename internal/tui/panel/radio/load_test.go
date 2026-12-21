@@ -236,8 +236,8 @@ func TestRadioNoteFailures(t *testing.T) {
 	assert.Empty(t, s.failedStreams(), "a station heard is no longer marked")
 }
 
-// TestDrawRadioFailedStation covers a listed station that would not play: the failed mark in the
-// error color, and the rest of its row dimmed.
+// TestDrawRadioFailedStation covers a listed station that would not play. It has the failed mark in
+// the error color, and the rest of its row is dimmed.
 func TestDrawRadioFailedStation(t *testing.T) {
 	t.Parallel()
 

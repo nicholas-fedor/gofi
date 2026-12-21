@@ -62,7 +62,7 @@ type Source struct {
 // rowLook is how a row of the sidebar shows.
 type rowLook int
 
-// item is one row of the sidebar as it is drawn: its texts and their styles.
+// item is one row of the sidebar as it is drawn, with its texts and their styles.
 type item struct {
 	// icon is the glyph before the name, such as a view's icon or a source's status mark.
 	icon string
@@ -104,7 +104,8 @@ const (
 	sidebarEndInset = 1
 )
 
-// item returns how the view's row shows: its icon, its title and note, and its number at the right.
+// item returns how the view's row shows, with its icon, its title and note, and its number at the
+// right.
 //
 // The Sources view shows as the SOURCES header with its number.
 //
@@ -129,7 +130,7 @@ func (v *View) item(pal *style.Palette) *item {
 	}
 }
 
-// item returns how the list's row shows: its icon and its title, with no key at the right.
+// item returns how the list's row shows, with its icon and its title and no key at the right.
 //
 // Parameters:
 //   - pal: the styles on the sidebar's surface.
@@ -143,7 +144,8 @@ func (l *List) item(pal *style.Palette) *item {
 	}
 }
 
-// item returns how the source's row shows: its status mark, its name, and its label at the right.
+// item returns how the source's row shows, with its status mark, its name, and its label at the
+// right.
 //
 // Parameters:
 //   - pal: the styles on the sidebar's surface.
@@ -158,8 +160,8 @@ func (s *Source) item(pal *style.Palette) *item {
 	}
 }
 
-// drawRow draws one row of the sidebar as it looks: the icon, the name and its note, and the label
-// at the right.
+// drawRow draws one row of the sidebar as it looks, with the icon, the name and its note, and the
+// label at the right.
 //
 // A selected row and the row under the cursor take the selection colors across the inside of the
 // sidebar, with every text in them and the name in bold, and a selected row the accent marker at

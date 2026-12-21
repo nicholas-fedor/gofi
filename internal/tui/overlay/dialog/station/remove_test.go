@@ -57,7 +57,7 @@ func TestRemoveKey(t *testing.T) {
 	d.Release()
 }
 
-// TestRemoveDraw covers the dialog drawn as the Sources view's remove dialog is: the station's
+// TestRemoveDraw covers the dialog drawn as the Sources view's remove dialog is, with the station's
 // name in its title, its stream URL, and Cancel beside Remove. Clicks on the buttons go to the
 // dialog as clicks on a flow dialog's controls do.
 func TestRemoveDraw(t *testing.T) {

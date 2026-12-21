@@ -207,7 +207,8 @@ func (d *importDialog) toggleAll() {
 //   - err: the failure.
 //
 // Returns:
-//   - form.Status: the status line: a missing file in the dialog's words, or the error's text.
+//   - form.Status: the status line, which gives a missing file in the dialog's words, or the
+//     error's text.
 func importStatus(err error) form.Status {
 	if errors.Is(err, fs.ErrNotExist) {
 		return form.Status{Text: fileMissingCopy, Tone: form.ToneFailed}

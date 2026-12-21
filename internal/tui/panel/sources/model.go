@@ -42,7 +42,7 @@ type Accounts interface {
 
 // Backend reads where credentials are kept, with its calls run outside the update loop.
 type Backend interface {
-	// Backend reads the secrets.backend setting: keyring or file.
+	// Backend reads the secrets.backend setting, which is keyring or file.
 	Backend(ctx context.Context) (string, error)
 }
 
@@ -53,8 +53,9 @@ type Folders interface {
 	Folders(ctx context.Context) ([]string, error)
 }
 
-// Lineup is the part of the lineup the Sources view counts from and changes: what the listings of a
-// source have counted, and the sources a removal, a change of search, and a test change.
+// Lineup is the part of the lineup the Sources view counts from and changes. It has what the
+// listings of a source have counted, and the sources a removal, a change of search, and a test
+// change.
 type Lineup interface {
 	// Albums returns how many albums the source with key lists, once a listing has counted them.
 	Albums(key string) (int, bool)
@@ -99,8 +100,7 @@ type Deps struct {
 	Kinds []AddKind
 }
 
-// State is the state of the Sources view: the card under the cursor, the calls in flight, the
-// source the remove dialog is open for, and the add source menu.
+// State is the state of the Sources view.
 //
 // It holds no lock, so only the update loop may use it. Its calls run outside the loop and hand
 // their outcome back as messages for Update.

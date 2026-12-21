@@ -81,7 +81,7 @@ func TrackRows(tracks []catalog.Track) []Row {
 	return rows
 }
 
-// ItemRow returns the row of a queue item: a station's, or a track's.
+// ItemRow returns the row of a queue item, which is a station's or a track's.
 //
 // Parameters:
 //   - item: the item.
@@ -154,8 +154,7 @@ func (r *Row) CopyEntry() (menu.ContextItem, bool) {
 	return CopyAddressEntry(address), address != ""
 }
 
-// Song returns the track a track's row holds: its track, or its queue item as a track of the item's
-// source.
+// Song returns a track row's track, or its queue item as a track of the item's source.
 //
 // Returns:
 //   - catalog.Track: the track.
@@ -191,8 +190,8 @@ func (r *Row) Subject() favorites.Subject {
 	}
 }
 
-// Title returns what the row names: a track's or an album's title, an artist's name, a station's
-// name, or a queue item's, a favorite's, or a play's title.
+// Title returns what the row names. That is a track's or an album's title, an artist's name, a
+// station's name, or a queue item's, a favorite's, or a play's title.
 //
 // Returns:
 //   - string: the title, or "" for a row that holds nothing.

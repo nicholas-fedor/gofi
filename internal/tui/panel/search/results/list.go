@@ -29,7 +29,7 @@ type Group struct {
 	status groupStatus
 }
 
-// List is the results of one search: each source's group in scope, the cursor, and how far the
+// List is the results of one search, with each source's group in scope, the cursor, and how far the
 // results scroll.
 //
 // It holds no lock, so only the update loop may use it.

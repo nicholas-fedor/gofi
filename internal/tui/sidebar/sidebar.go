@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Values is what the full layout's sidebar lists: the views, gofi's built-in lists, the sources,
-// and Settings, and which of them are selected or under the cursor.
+// Values is the views, gofi's built-in lists, the sources, and Settings that the full layout's
+// sidebar lists, and which of them are selected or under the cursor.
 type Values struct {
 	// OpenList is the Ref of the built-in list whose detail shows, which selects its row in place
 	// of the Playlists view's, or "".
@@ -52,8 +52,8 @@ type SourceZone struct {
 	Index int
 }
 
-// AddSourceZone asks to add a source: the sidebar's Add source row and the Sources view's
-// button.
+// AddSourceZone asks to add a source. The sidebar's Add source row and the Sources view's button
+// have it.
 type AddSourceZone struct{}
 
 // SettingsZone opens and closes the Settings view, from the sidebar's last row.
@@ -67,14 +67,14 @@ const (
 	glyphSettings = "⚙"
 	// sourcesGap is the blank rows between the views and the SOURCES header.
 	sourcesGap = 1
-	// sidebarEnds is how many rows the sidebar's cursor stops on after the sources: the add source
-	// row and Settings.
+	// sidebarEnds is how many rows the sidebar's cursor stops on after the sources. The rows are
+	// the add source row and Settings.
 	sidebarEnds = 2
 )
 
-// Targets returns the rows of the sidebar its cursor stops on, from the top: the views, the
-// built-in lists, the SOURCES header, the sources, the add source row as far as the window's height
-// leaves room above Settings, and Settings.
+// Targets returns the rows of the sidebar its cursor stops on, from the top. Those are the views,
+// the built-in lists, the SOURCES header, the sources, the add source row as far as the window's
+// height leaves room above Settings, and Settings.
 //
 // Parameters:
 //   - height: the window height.
@@ -124,9 +124,9 @@ func (s *Values) cursorTag(height int) any {
 	return targets[min(s.Cursor, len(targets)-1)]
 }
 
-// look returns how a row of the sidebar shows: selected for the view that shows, the selected
-// source, and Settings while its view shows, under the cursor for the row the cursor is on, and
-// plain otherwise.
+// look returns how a row of the sidebar shows. The view that shows, the selected source, and
+// Settings while its view shows are selected. The row the cursor is on is under the cursor, and any
+// other is plain.
 //
 // Parameters:
 //   - zone: the row's zone.
@@ -160,9 +160,9 @@ func (s *Values) look(zone, cursor any) rowLook {
 	}
 }
 
-// room returns how many rows of the sidebar the sources and the add source row may take: its rows
-// inside the border less the views, the built-in lists, the gap above the SOURCES header, and
-// Settings.
+// room returns how many rows of the sidebar the sources and the add source row may take. That is
+// its rows inside the border less the views, the built-in lists, the gap above the SOURCES header,
+// and Settings.
 //
 // Parameters:
 //   - inside: the sidebar's height inside its border.

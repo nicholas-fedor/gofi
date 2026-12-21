@@ -21,8 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// look is what the Playlists listing draws with beside the playback state and its own state: the
-// source and sort pickers in the top border and the covers of the grid's cards.
+// look is what the Playlists listing draws with beside the playback state and its own state.
 type look struct {
 	// cover returns the cover of a grid's card, or nil while the placeholder shows.
 	cover func(playlist *catalog.Playlist) *artwork.Tile
@@ -217,8 +216,8 @@ func drawGrid(
 	return spec
 }
 
-// head returns what the Playlists panel's top border shows beside its count: Playlists and the
-// pickers the caller built.
+// head returns the title and the pickers that the Playlists panel's top border shows beside its
+// count.
 //
 // Parameters:
 //   - look: the pickers.
@@ -285,7 +284,8 @@ func columnsOf(area *layout.Rect, count string) []table.Column {
 }
 
 // playlistRow returns the table row of a loaded playlist, with its cells in the order of the
-// playlists table's columns: the playlist, its owner, the track or video count, and the length.
+// playlists table's columns. Those are the playlist, its owner, the track or video count, and the
+// length.
 //
 // An unknown count or length shows nothing. A playlist the user cannot change tags its title with
 // its mark, such as read-only.
@@ -309,8 +309,8 @@ func playlistRow(playlist *catalog.Playlist, playing *queue.Item) table.Row {
 	}
 }
 
-// cardRow returns the row of a playlist's card in the grid: its title, its owner, and its count
-// with its noun.
+// cardRow returns the row of a playlist's card in the grid, with its title, its owner, and its
+// count with its noun.
 //
 // The count reads as in 412 videos or 42 tracks, on the line an album's year takes. A playlist the
 // user cannot change shows its mark there in place of the count, such as read-only.

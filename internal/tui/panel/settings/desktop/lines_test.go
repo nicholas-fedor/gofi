@@ -23,8 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// boardSection returns the Desktop section the Desktop board shows on a system with every feature:
-// the desktop check done as the board reports it, and the board's terminals read.
+// boardSection returns the Desktop section the Desktop board shows on a system with every feature.
+// The desktop check is done as the board reports it, and the board's terminals are read.
 //
 // It has no probe, and runs its calls at once under the test's context.
 func boardSection(t *testing.T) (*State, *settingstest.Host) {

@@ -29,8 +29,8 @@ func subsonic(t *testing.T) (Set, kind.Kind) {
 	return set, k
 }
 
-// TestNew covers the fields as a dialog opens: empty, with a secret masked unless it shows as it
-// is typed, and with no input for a field the kind has not.
+// TestNew covers the fields as a dialog opens. They are empty, with a secret masked unless it shows
+// as it is typed. A field the kind has not has no input.
 func TestNew(t *testing.T) {
 	t.Parallel()
 
@@ -66,8 +66,8 @@ func TestFill(t *testing.T) {
 	assert.True(t, set.Input(signin.FieldPassword).Empty())
 }
 
-// TestFilled covers what the fields shown give a sign-in: the text and the secrets apart, or the
-// first empty field the dialog needs.
+// TestFilled covers what the fields shown give a sign-in. That is the text and the secrets apart,
+// or the first empty field the dialog needs.
 //
 // An empty field it does not need gives an empty value.
 func TestFilled(t *testing.T) {
@@ -94,8 +94,8 @@ func TestFilled(t *testing.T) {
 	assert.Equal(t, "secret", in.Secrets[signin.FieldPassword].Reveal())
 }
 
-// TestGiven covers what a method that waits on a code gives: its fields as text, or the first one
-// left empty.
+// TestGiven covers what a method that waits on a code gives, which is its fields as text, or the
+// first one left empty.
 func TestGiven(t *testing.T) {
 	t.Parallel()
 
@@ -116,8 +116,8 @@ func TestGiven(t *testing.T) {
 	assert.Nil(t, in.Secrets)
 }
 
-// TestWipe covers wiping the secrets: every one as a call takes them, or those a switch to another
-// method leaves out, while the plain fields stay.
+// TestWipe covers wiping the secrets. A call takes every one, and a switch to another method wipes
+// those the method leaves out. The plain fields stay.
 func TestWipe(t *testing.T) {
 	t.Parallel()
 

@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestDrawPickerMenu covers the menu on a short pane: below the picker when there is no room
-// above it, and scrolled to the cursor when the pane is too short for every entry.
+// TestDrawPickerMenu covers the menu on a short pane. It shows below the picker when there is no
+// room above it, and scrolled to the cursor when the pane is too short for every entry.
 func TestDrawPickerMenu(t *testing.T) {
 	t.Parallel()
 

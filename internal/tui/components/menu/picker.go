@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Picker is the open menu of a picker field, such as the browser picker of Add YouTube: its
+// Picker is the open menu of a picker field, such as the browser picker of Add YouTube, with its
 // entries, the cursor, and the zones its clicks hit.
 type Picker struct {
 	// BoxTag is the zone a click on the menu's box hits, between and around its entries.

@@ -193,8 +193,8 @@ func newFakeLineup(list []sourcecard.Source) *fakeLineup {
 	return lineup
 }
 
-// admin is what the tests' Sources views change and read through: the accounts, where credentials
-// are kept and the music folders.
+// admin is the accounts, where credentials are kept, and the music folders, which the tests'
+// Sources views change and read through.
 type admin interface {
 	Accounts
 	Backend
@@ -250,9 +250,9 @@ func testState(t *testing.T, list []sourcecard.Source) *State {
 	return newViewOf(t, newFakeLineup(list), accountstest.NewSourceAdmin(), &log)
 }
 
-// boardList returns the sources that the Sources board lists: the local files, Jellyfin, and
-// Navidrome connected and in search, and Plex out of search with its credentials missing. Jellyfin
-// and Navidrome answer their tests through server.
+// boardList returns the sources that the Sources board lists. The local files, Jellyfin, and
+// Navidrome are connected and in search, and Plex is out of search with its credentials missing.
+// Jellyfin and Navidrome answer their tests through server.
 func boardList(server *accountstest.TestedServer) []sourcecard.Source {
 	return []sourcecard.Source{
 		{

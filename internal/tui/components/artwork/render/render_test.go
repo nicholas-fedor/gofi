@@ -141,8 +141,8 @@ func TestRenderTransparency(t *testing.T) {
 	assert.Equal(t, opaque(128, 128, 128), grid[0][0].Bottom)
 }
 
-// TestRenderProfiles covers the colors each profile draws: 24-bit colors in truecolor and for a
-// profile that is not set, and palette indexes in 256 colors.
+// TestRenderProfiles covers the colors each profile draws. Truecolor and a profile that is not set
+// draw 24-bit colors. The palette profile draws indexes into the 256 colors.
 func TestRenderProfiles(t *testing.T) {
 	t.Parallel()
 

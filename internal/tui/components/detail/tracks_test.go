@@ -47,8 +47,8 @@ func TestTrackRow(t *testing.T) {
 	assert.False(t, TrackRow("6", &track, false).Playing)
 }
 
-// TestTrackStyles covers the styles of a row away from the cursor: the playing title, a row that
-// cannot play dim throughout, and a row the user picked in the accent throughout.
+// TestTrackStyles covers the styles of a row away from the cursor. They show the playing title, a
+// row that cannot play dim throughout, and a row the user picked in the accent throughout.
 func TestTrackStyles(t *testing.T) {
 	t.Parallel()
 

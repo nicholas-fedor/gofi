@@ -57,9 +57,9 @@ func TestRadioListing(t *testing.T) {
 	assert.Equal(t, map[string]bool{s.stations[0].URL: true, s.stations[4].URL: true}, s.favoriteStreams())
 }
 
-// TestRadioFocused covers the row the shared keys act on: the station under the list's cursor as
-// the user keeps it, then while Browse shows, the station under its cursor that the directory
-// lists.
+// TestRadioFocused covers the row the shared keys act on. That is the station under the list's
+// cursor as the user keeps it, then while Browse shows, the station under its cursor that the
+// directory lists.
 //
 // A list with no station and a Browse with none loaded give no row.
 func TestRadioFocused(t *testing.T) {

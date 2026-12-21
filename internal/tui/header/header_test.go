@@ -78,8 +78,8 @@ func TestDrawHeader(t *testing.T) {
 	}
 }
 
-// TestDrawHeaderZones covers the zones of the header: the search box 20 cells in from each side in
-// the compact layout and 44 cells wide in the middle of the full one, and the help hint near the
+// TestDrawHeaderZones covers the zones of the header. The search box is 20 cells in from each side
+// in the compact layout and 44 cells wide in the middle of the full one. The help hint is near the
 // right edge.
 func TestDrawHeaderZones(t *testing.T) {
 	t.Parallel()
@@ -118,9 +118,9 @@ func TestDrawCrumbZones(t *testing.T) {
 	}
 }
 
-// TestDrawNote covers the note left of the help hint: its first text that leaves a blank cell
-// after the search box, ending 3 cells before the hint, and none where no text fits. The compact
-// layout's box leaves less room than the full layout's.
+// TestDrawNote covers the note left of the help hint. It shows its first text that leaves a blank
+// cell after the search box, ending 3 cells before the hint, and none where no text fits. The
+// compact layout's box leaves less room than the full layout's.
 func TestDrawNote(t *testing.T) {
 	t.Parallel()
 

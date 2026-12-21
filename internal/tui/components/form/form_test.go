@@ -32,9 +32,9 @@ func TestFormHeight(t *testing.T) {
 	assert.Equal(t, 14, Height(2))
 }
 
-// TestFormGaps covers the blank rows of a form, in the order a short area leaves them out: the two
-// between the status line and the buttons, the one below the top border, and the one below the
-// buttons.
+// TestFormGaps covers the blank rows of a form, in the order a short area leaves them out. First
+// are the two between the status line and the buttons, then the one below the top border, and then
+// the one below the buttons.
 func TestFormGaps(t *testing.T) {
 	t.Parallel()
 
@@ -83,7 +83,7 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, fieldTag{index: 1}, fill.Tag, "a click on the fill focuses the field")
 }
 
-// TestDrawBlankRoom covers a field without an input, which leaves its room blank: the status line
+// TestDrawBlankRoom covers a field without an input, which leaves its room blank. The status line
 // and the buttons stay where a box sized for that many fields puts them.
 func TestDrawBlankRoom(t *testing.T) {
 	t.Parallel()

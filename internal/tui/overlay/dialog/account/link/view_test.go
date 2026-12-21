@@ -16,8 +16,8 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// TestDrawLinked covers the step that shows the account a link linked: 7 rows with the line that
-// shows it and Done.
+// TestDrawLinked covers the step that shows the account a link linked. It takes 7 rows with the
+// line that shows the account and Done.
 func TestDrawLinked(t *testing.T) {
 	t.Parallel()
 

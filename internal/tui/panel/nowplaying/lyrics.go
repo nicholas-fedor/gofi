@@ -16,8 +16,8 @@ import (
 // lyricsZone is the lyrics page's text, which the wheel scrolls while the lyrics are not synced.
 type lyricsZone struct{}
 
-// lyricRow is one row of lyrics as the page draws it: a line, or a part of a line too long for the
-// page.
+// lyricRow is one row of lyrics as the page draws it, which is a line, or a part of a line too long
+// for the page.
 type lyricRow struct {
 	// text is the row's words, or "" for a break between verses.
 	text string
@@ -41,11 +41,12 @@ const (
 	lyricsFailed = " lyrics did not load"
 )
 
-// drawLyrics draws the lyrics page below the current track's title, artist, and album: the lyrics,
-// or a note while they load, when they did not load, and for a track without them. The
-// line sung of synced lyrics is bold in the accent, with the lines sung before it dim, and the
-// page keeps 3 rows above it while it moves down the track. Lyrics that are not synced scroll as
-// the keys and the wheel move them.
+// drawLyrics draws the lyrics page below the current track's title, artist, and album.
+//
+// A note shows in place of the lyrics while they load, when they did not load, and for a track
+// without them. The line sung of synced lyrics is bold in the accent, with the lines sung before it
+// dim, and the page keeps 3 rows above it while it moves down the track. Lyrics that are not synced
+// scroll as the keys and the wheel move them.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -110,8 +111,8 @@ func drawLyricRows(
 	cv.Mark(page.Col, page.Row, page.Width, page.Height, lyricsZone{})
 }
 
-// lyricsPage returns where the lyrics go: from the info column to the end of the text, and from
-// the row of the first line down to the row above the bottom border's row.
+// lyricsPage returns where the lyrics go. That is from the info column to the end of the text, and
+// from the row of the first line down to the row above the bottom border's row.
 //
 // Parameters:
 //   - inside: the inside of the panel.

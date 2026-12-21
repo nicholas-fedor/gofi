@@ -12,8 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// State is the wait of a method whose sign-in waits for the browser to come back: the page the
-// browser opens, and the field the address it ended on is pasted in.
+// State is the wait of a method whose sign-in waits for the browser to come back.
 //
 // A State holds no lock, so only the update loop may use it.
 type State struct {

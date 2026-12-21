@@ -30,8 +30,8 @@ const (
 	// SettingsLabel names the Settings view, in its panel's border, the breadcrumb, and the
 	// sidebar's last row.
 	SettingsLabel = "Settings"
-	// AddSourceLabel is the label of the controls that add a source: the sidebar's row, the add
-	// source menu's title, and the source dialogs' button.
+	// AddSourceLabel is the label of the sidebar's row, the add source menu's title, and the source
+	// dialogs' button that add a source.
 	AddSourceLabel = "Add source"
 	// FoldersLabel heads the music folders, in the first run and in the Settings view's Library
 	// section.

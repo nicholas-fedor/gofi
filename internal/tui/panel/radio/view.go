@@ -69,8 +69,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	drawList(cv, area, frame.Playback, s, pal)
 }
 
-// drawList draws the Radio panel: the station list, and below it the NOW STREAMING block while a
-// station is current, and changes nothing in state. The update loop keeps the scroll position, and
+// drawList draws the Radio panel, with the station list, and below it the NOW STREAMING block while
+// a station is current. It changes nothing in state. The update loop keeps the scroll position, and
 // drawing only makes sure the cursor row shows.
 //
 // Parameters:
@@ -324,8 +324,8 @@ func drawStation(cv *canvas.Canvas, row int, cols *columns, station *listedStati
 	}
 }
 
-// drawStream draws the NOW STREAMING block: the label, the stream title, and the station with its
-// codec, bitrate, and how long ago the title changed.
+// drawStream draws the NOW STREAMING block, with the label, the stream title, and the station with
+// its codec, bitrate, and how long ago the title changed.
 //
 // The codec and the bitrate are what the stream said about itself, or the station's stored details
 // while it has said neither.

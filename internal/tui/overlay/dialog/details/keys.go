@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// Key handles a key press: enter, esc, and q close the dialog, and every other key waits for it to
+// Key handles a key press. enter, esc, and q close the dialog, and every other key waits for it to
 // close.
 //
 // Parameters:

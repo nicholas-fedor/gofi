@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestTracksBrowser covers the Tracks board's listing: a full first page with Reckoner under the
-// board's cursor, the reported total, the offsets the browser records, and its failures.
+// TestTracksBrowser covers the Tracks board's listing, with a full first page with Reckoner under
+// the board's cursor, the reported total, the offsets the browser records, and its failures.
 func TestTracksBrowser(t *testing.T) {
 	t.Parallel()
 
@@ -50,8 +50,8 @@ func TestTracksBrowser(t *testing.T) {
 	assert.Equal(t, "track:3", TrackListing(source.LocalKey, 4)[3].Ref)
 }
 
-// TestTracksBrowserFavorites covers the browser as a source's favorite tracks: a page of the
-// listing as favorites, recorded as a query, and the failure of the listing.
+// TestTracksBrowserFavorites covers the browser as a source's favorite tracks. It gives a page of
+// the listing as favorites, recorded as a query, and the failure of the listing.
 func TestTracksBrowserFavorites(t *testing.T) {
 	t.Parallel()
 

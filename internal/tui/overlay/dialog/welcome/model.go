@@ -21,7 +21,7 @@ import (
 // control is a control of the Welcome dialog that takes focus.
 type control int
 
-// appearance is one choice of the appearance row: a ui.appearance value and how the row names
+// appearance is one choice of the appearance row, with a ui.appearance value and how the row names
 // it.
 type appearance struct {
 	// mode is the ui.appearance value, such as dark.
@@ -67,8 +67,7 @@ type Deps struct {
 	Folder string
 }
 
-// firstRun is the Welcome dialog of the first run: the music folders and how many audio files they
-// hold, the servers to add, and the theme.
+// firstRun is the Welcome dialog of the first run.
 //
 // A firstRun holds no lock, so only the update loop may use it. Its counts run outside the loop and
 // hand their outcome back as messages for Land.
@@ -158,8 +157,8 @@ func (d *firstRun) Release() {
 	d.stopCount()
 }
 
-// controls returns the controls in focus order: each folder and then add folder, the servers, the
-// theme picker and appearances, Skip, and Start.
+// controls returns the controls in focus order. Those are each folder and then add folder, the
+// servers, the theme picker and appearances, Skip, and Start.
 //
 // Returns:
 //   - []control: the controls.

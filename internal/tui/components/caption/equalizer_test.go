@@ -11,8 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/eq"
 )
 
-// TestCurveName covers naming a curve: the curve of a preset by the preset, and any other as
-// Custom.
+// TestCurveName covers naming a curve. The curve of a preset has its name, and any other is Custom.
 func TestCurveName(t *testing.T) {
 	t.Parallel()
 

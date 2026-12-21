@@ -59,7 +59,7 @@ type Request struct {
 	Code bool
 }
 
-// Open returns what the form starts as it opens: the check of yt-dlp and the search for the
+// Open returns what the form starts as it opens. That is the check of yt-dlp and the search for the
 // browsers on this computer, with the read of the client ID an edited source keeps.
 //
 // Returns:
@@ -77,7 +77,7 @@ func (f *Form) Open() tea.Cmd {
 	}), f.readClient())
 }
 
-// Land takes in what the form looked up as it opened: what the check of yt-dlp found, the
+// Land takes in what the form looked up as it opened. That is what the check of yt-dlp found, the
 // browsers found on this computer, and the client ID an edited source keeps.
 //
 // Parameters:
@@ -236,8 +236,7 @@ func (f *Form) client() (id, secret secrets.Secret, ok bool) {
 // signsIn reports whether saving an edit signs in to Google.
 //
 // It does while the Google account row is checked for a source that keeps no Google sign-in. It
-// also does when a new client is typed into the row: a client secret, or a client ID other than the
-// one kept.
+// also does when a client secret, or a client ID other than the one kept, is typed into the row.
 //
 // Returns:
 //   - bool: whether the save asks Google for a code first.

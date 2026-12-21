@@ -30,9 +30,9 @@ type Asker interface {
 	Ask(ctx context.Context, target search.Participant, query string, kind catalog.Kind, limit int) search.Answer
 }
 
-// Lineup is the part of the lineup a search asks and reports to: the sources a search can ask, the
-// generation of the lineup's requests, the status the outcome of a search gives a source, and each
-// source by key.
+// Lineup is the part of the lineup a search asks and reports to. It has the sources a search can
+// ask, the generation of the lineup's requests, the status the outcome of a search gives a source,
+// and each source by key.
 //
 // The view plays its albums and playlists.
 type Lineup interface {
@@ -51,7 +51,7 @@ type Deps struct {
 	// Asker asks each source, or is nil to ask each source's searcher within the default timeout.
 	Asker Asker
 	// LoadPlaylist turns a load of a playlist's tracks for a key into a command that runs outside
-	// the update loop: items loads them as queue items, and act hands them to the player.
+	// the update loop. items loads them as queue items, and act hands them to the player.
 	//
 	// The command reports how both went for the source with key in the lineup's generation gen, and
 	// names the playlist when its tracks do not load.
@@ -61,8 +61,7 @@ type Deps struct {
 	Kinds accounts.Declarer
 }
 
-// State is the state of the Search view: the query, its scope, each source's answer, the cursor,
-// and whether the view shows and its input has focus.
+// State is the state of the Search view.
 //
 // One query is a generation. Each change of the query or the scope starts a new generation and
 // cancels the last one, so the answers of an old query are dropped when they arrive.
@@ -247,8 +246,8 @@ func (s *State) gone(track *catalog.Track) bool {
 	return s.availability(track) != catalog.Available
 }
 
-// members returns the sources a search can ask, as the lineup holds them now: Local first, then the
-// rest by name.
+// members returns the sources a search can ask, as the lineup has them now, with Local first and
+// then the rest by name.
 //
 // Returns:
 //   - []search.Participant: the sources, in a new slice.

@@ -18,8 +18,8 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// TestDraw covers the wait for the browser on its own: 13 rows with the line that shows the page,
-// the status line, and the field the address is pasted in.
+// TestDraw covers the wait for the browser on its own. It takes 13 rows with the line that shows
+// the page, the status line, and the field the address is pasted in.
 //
 // Its blank rows leave out the ones above and below the buttons first.
 func TestDraw(t *testing.T) {
@@ -53,8 +53,8 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, []int{9, 1, 5, 11}, Gaps())
 }
 
-// TestDrawPage covers the wait for the user on a page: 9 rows with the line that shows the page,
-// the status line, and the buttons, and no field.
+// TestDrawPage covers the wait for the user on a page. It takes 9 rows with the line that shows the
+// page, the status line, and the buttons, and no field.
 func TestDrawPage(t *testing.T) {
 	t.Parallel()
 

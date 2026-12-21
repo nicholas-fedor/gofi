@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Input is a one-line text input of a flow dialog: its text, the cursor in it, and whether it masks
-// what it holds.
+// Input is a one-line text input of a flow dialog. It has its text, the cursor in it, and whether
+// it masks the text.
 //
 // It never logs or formats its text. It overwrites the text it drops, so a password typed into it
 // does not linger in memory it gave up.
@@ -63,8 +63,8 @@ func NewMaskedInput() Input {
 	return Input{runes: nil, cursor: 0, masked: true}
 }
 
-// CursorKey moves the cursor for one key press: left and right by a character, and home and end, or
-// ctrl+a and ctrl+e, to either end.
+// CursorKey moves the cursor for one key press. left and right move it by a character, and home and
+// end, or ctrl+a and ctrl+e, to either end.
 //
 // Parameters:
 //   - key: the key press.
@@ -212,8 +212,8 @@ func drawInput(cv *canvas.Canvas, place *layout.Rect, field *Input, pal *style.P
 	cv.Text(place.Col+TextInset, place.Row, canvas.FitTail(before+after, room), fill, room)
 }
 
-// DrawFocusedInput draws the text field in focus on the input fill: its text one cell in, the caret
-// where typing goes, and the line under it in the focus color on the row below.
+// DrawFocusedInput draws the text field in focus on the input fill. Its text starts one cell in,
+// with the caret where typing goes. The line under it is in the focus color on the row below.
 //
 // Text too long for the fill shows what ends at the caret.
 //

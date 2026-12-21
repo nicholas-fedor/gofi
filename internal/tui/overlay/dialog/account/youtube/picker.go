@@ -100,8 +100,8 @@ func (f *Form) landBrowsers(msg *browsersMsg) {
 	f.browser, f.profile = browsers.StartChoice(f.browsers), lastUsed
 }
 
-// menuEntries returns the entries of a picker's menu, with whether each is dimmed: the browsers,
-// the ones not found dimmed, or the chosen browser's profiles after Last used.
+// menuEntries returns the entries of a picker's menu, with whether each is dimmed. Those are the
+// browsers, the ones not found dimmed, or the chosen browser's profiles after Last used.
 //
 // Parameters:
 //   - control: the browser picker or the profile picker.

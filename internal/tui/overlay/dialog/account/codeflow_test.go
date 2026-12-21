@@ -199,7 +199,7 @@ func TestQuickConnect(t *testing.T) {
 	assert.Empty(t, d.pending.Code(), "a failure stops the wait")
 }
 
-// TestQuickConnectStops covers the wait for approval stopping: a changed address drops the code and
+// TestQuickConnectStops covers the wait for approval stopping. A changed address drops the code and
 // the outcome of its wait, and closing the dialog stops it.
 func TestQuickConnectStops(t *testing.T) {
 	t.Parallel()

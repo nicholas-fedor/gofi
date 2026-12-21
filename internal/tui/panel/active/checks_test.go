@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// TestCheck covers the check of the servers no call has told the status of: a server that answers
-// reads connected, one that fails reads offline with its failure logged, one that could not be
+// TestCheck covers the check of the servers no call has told the status of. A server that answers
+// reads connected, and one that fails reads offline with its failure logged. One that could not be
 // built reads its failure, and one without a test is left unchecked.
 //
 // Each is checked once, and a message that is no check's outcome is left alone.

@@ -222,8 +222,8 @@ func (m *Mouse) controlClick(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// openLink opens what a link of a player's info block names: the artist's albums of an artist row,
-// or the album's detail of an album row, with the cursor on the track that plays.
+// openLink opens what a link of a player's info block names. An artist row opens the artist's
+// albums, and an album row the album's detail with the cursor on the track that plays.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -269,7 +269,7 @@ func (m *Mouse) viewClick(tag any) (tea.Cmd, bool) {
 }
 
 // viewPick hands a click with ctrl or shift held to the view whose row it hit, among the views
-// whose rows the user picks several of: shift picks a range and ctrl one row. The click starts no
+// whose rows the user picks several of. shift picks a range and ctrl one row. The click starts no
 // double-click.
 //
 // Parameters:
@@ -308,8 +308,8 @@ func (m *Mouse) viewPick(tag any, mod tea.KeyMod) (tea.Cmd, bool) {
 }
 
 // toggles reports whether a click on a zone of the chrome turns something on or off, so that a
-// double-click on it acts once: Settings, play and pause, shuffle, the favorite star, the mute, the time
-// at the end of the progress, and the info block.
+// double-click on it acts once. Those zones are Settings, play and pause, shuffle, the favorite
+// star, the mute, the time at the end of the progress, and the info block.
 //
 // The info block shows and hides the Now playing view or opens its artist or album. The skip controls
 // and repeat, which steps through its modes, take every click.
@@ -332,7 +332,7 @@ func toggles(tag any) bool {
 }
 
 // zoneOpen does what the second click of a double-click on a zone of the chrome does, after the
-// first selected it: an entry of the mini player's up next list or of the Up next panel plays.
+// first selected it. An entry of the mini player's up next list or of the Up next panel plays.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit, or nil.
@@ -353,8 +353,8 @@ func (m *Mouse) zoneOpen(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// onPlayer reports whether a zone belongs to a player: its title, artist, album, progress bar, or a
-// control of its button row.
+// onPlayer reports whether a zone is the title, artist, album, progress bar, or a control of the
+// button row of a player.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil.

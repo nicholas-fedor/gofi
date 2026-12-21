@@ -63,7 +63,8 @@ type fakeLineup struct {
 	gen uint64
 }
 
-// loadedMsg is what the test's load delivers: how loading the items went, and the act's outcome.
+// loadedMsg is what the test's load delivers, which is how loading the items went and the act's
+// outcome.
 type loadedMsg struct {
 	// err is why the items could not be loaded, or nil.
 	err error
@@ -696,8 +697,8 @@ func TestSourceMenu(t *testing.T) {
 	assert.False(t, took, "the detail has no source picker")
 }
 
-// TestFocusedRow covers the row the shared keys act on: a favorite of Favorites with the favorite's
-// kind, and none while the listing shows.
+// TestFocusedRow covers the row the shared keys act on, which is a favorite of Favorites with the
+// favorite's kind, and none while the listing shows.
 func TestFocusedRow(t *testing.T) {
 	t.Parallel()
 

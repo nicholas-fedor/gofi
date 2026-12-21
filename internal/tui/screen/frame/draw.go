@@ -28,9 +28,9 @@ import (
 // Values is what one frame shows, with the main panel and the dialogs as functions [Draw] calls in
 // their place.
 type Values struct {
-	// Header is what the header shows: the breadcrumb, the search box, and the note.
+	// Header is the breadcrumb, the search box, and the note the header shows.
 	Header header.Values
-	// Main draws the main panel in its area: the open view, or the view that shows in its place.
+	// Main draws the open view in the main panel's area, or the view that shows in its place.
 	Main func(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 	// Dialogs draws the dialogs over the frame, or is nil while none shows.
 	Dialogs func(cv *canvas.Canvas, pal *style.Palette)
@@ -44,7 +44,8 @@ type Values struct {
 	Tabs []tabstrip.Tab
 	// Sidebar is what the full layout's sidebar lists.
 	Sidebar sidebar.Values
-	// UpNext is how the full layout's Up next panel shows: how far it is scrolled, and its cursor.
+	// UpNext is how the full layout's Up next panel shows, with how far it is scrolled and its
+	// cursor.
 	UpNext upnext.Look
 	// Open is the number of the tab the strip highlights, or 0 while none is.
 	Open int
@@ -107,8 +108,8 @@ func Draw(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 	}
 }
 
-// drawFull draws the full layout: the header, the sidebar, the main panel, the Up next panel on the
-// right of wide windows, and the Now playing panel across the bottom.
+// drawFull draws the full layout, with the header, the sidebar, the main panel, the Up next panel
+// on the right of wide windows, and the Now playing panel across the bottom.
 //
 // The window's background is the surface color, and the main panel keeps the darker background. The
 // panel with focus draws its border in the focus colors, and the main panel draws its own without
@@ -143,7 +144,8 @@ func drawFull(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 	full.Draw(cv, &vals.Playing, pal)
 }
 
-// drawCompact draws the compact layout: the header, the tab strip, the main panel, and the player.
+// drawCompact draws the compact layout, with the header, the tab strip, the main panel, and the
+// player.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.
@@ -159,8 +161,8 @@ func drawCompact(cv *canvas.Canvas, vals *Values, pal *style.Palette) {
 	compact.Draw(cv, &vals.Playing, pal)
 }
 
-// drawTooSmall draws the message shown below the minimum window size: gofi's name and then Window
-// too small and the size the window needs.
+// drawTooSmall draws the message shown below the minimum window size. It has gofi's name and then
+// Window too small and the size the window needs.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

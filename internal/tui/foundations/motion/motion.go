@@ -157,8 +157,8 @@ func (m *Motion) Reset() {
 	m.blurred = false
 }
 
-// Span returns how long an animation of a span runs: the span, or none while the TUI does not
-// animate.
+// Span returns how long an animation of a span runs, which is the span, or none while the TUI does
+// not animate.
 //
 // Parameters:
 //   - span: the animation's span.

@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestSpec covers the first run's ask: the Welcome dialog with the count of its folder, no dialog
-// while gofi has no setup of the folders, and any other message, which the spec leaves.
+// TestSpec covers the first run's ask. It opens the Welcome dialog with the count of its folder,
+// and no dialog while gofi has no setup of the folders. The spec leaves any other message.
 func TestSpec(t *testing.T) {
 	t.Parallel()
 

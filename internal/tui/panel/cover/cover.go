@@ -83,8 +83,8 @@ type Deps struct {
 	Key func(key string) tea.Cmd
 }
 
-// Cover holds what shows in the open tab's place: the Search, the Now playing, and the Settings
-// views, and the first run's empty panel.
+// Cover is what shows in the open tab's place. That is the Search, the Now playing, and the
+// Settings views, and the first run's empty panel.
 type Cover struct {
 	// search is the Search view. It keeps its query and results while an artist opened from them
 	// shows, so esc can go back to them.
@@ -162,8 +162,8 @@ func (c *Cover) CountKind() sourcelist.CountKind {
 	return c.tabs.CountKind()
 }
 
-// Draw draws the view that shows in place of the open tab: the empty Library panel the first run's
-// Welcome dialog shows over, or the Search, the Now playing, or the Settings view.
+// Draw draws the view that shows in place of the open tab. That is the empty Library panel the
+// first run's Welcome dialog shows over, or the Search, the Now playing, or the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -306,7 +306,7 @@ func (c *Cover) ToggleNowPlaying() {
 }
 
 // Views returns the views that show in the open tab's place, which the TUI runs after the tabs'
-// own: the Now playing and the Search views, and the Settings view while it is open.
+// own. Those are the Now playing and the Search views, and the Settings view while it is open.
 //
 // Returns:
 //   - []view.View: the views.

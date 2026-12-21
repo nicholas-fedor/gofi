@@ -31,7 +31,7 @@ type TerminalsMsg struct {
 	found []terminalOption
 }
 
-// terminalOption is a terminal the picker offers: its desktop entry ID and its name.
+// terminalOption is a terminal the picker offers, with its desktop entry ID and its name.
 type terminalOption struct {
 	// id is the entry ID desktop.terminal holds for it.
 	id string
@@ -55,7 +55,7 @@ const (
 	systemDefaultCopy = "System default"
 	// customCopy is the menu entry that edits a command.
 	customCopy = "Custom command…"
-	// menuExtras are the menu's entries besides the terminals: System default and Custom command.
+	// menuExtras counts the menu's System default and Custom command entries.
 	menuExtras = 2
 )
 
@@ -89,7 +89,7 @@ func (s *State) loadTerminals() tea.Cmd {
 	})
 }
 
-// pickerText returns what the closed picker shows: System default and the terminal the user
+// pickerText returns what the closed picker shows. That is System default and the terminal the user
 // prefers, the chosen terminal's name, or the command.
 //
 // Returns:
@@ -132,8 +132,9 @@ func (s *State) pickerValue() pane.Value {
 	return value
 }
 
-// terminalMenu returns the Terminal menu with the cursor on the entry desktop.terminal holds:
-// System default, the installed terminals, and Custom command set apart by a rule.
+// terminalMenu returns the Terminal menu with the cursor on the entry of the desktop.terminal
+// setting. Its entries are System default, the installed terminals, and Custom command set apart by
+// a rule.
 //
 // Returns:
 //   - *pane.PickerMenu: the menu.

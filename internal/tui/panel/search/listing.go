@@ -35,8 +35,8 @@ func (s *State) Holds() bool {
 	return len(s.list.Groups()) > 0
 }
 
-// Focused returns the row the shared keys act on: the artist, the album, or the track under the
-// cursor. A playlist found by a search is no such row.
+// Focused returns the row the shared keys act on, which is the artist, the album, or the track
+// under the cursor. A playlist found by a search is no such row.
 //
 // Returns:
 //   - view.Row: the row.

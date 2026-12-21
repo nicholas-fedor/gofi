@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// submit starts the dialog's action: an add, a sign-in again, or a save, unless one is in flight or
-// a field it needs is empty.
+// submit starts the dialog's action, which is an add, a sign-in again, or a save. It does nothing
+// while one is in flight or a field it needs is empty.
 //
 // A call in flight leaves the status line as it reads, since the call took the secrets from their
 // fields. An edit of a kind whose credentials belong to its user, given no secret, saves the
@@ -195,7 +195,7 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 //
 // Returns:
 //   - string: the name, without its surrounding space, or "" outside an edit.
-//   - bool: whether the dialog may go on: outside an edit, or with a name.
+//   - bool: whether the dialog may go on, which it may outside an edit or with a name.
 func (d *Dialog) editName() (string, bool) {
 	if d.mode != modeEdit {
 		return "", true

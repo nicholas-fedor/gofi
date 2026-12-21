@@ -153,9 +153,9 @@ func newEdit(deps Deps, sourceKind kind.Kind, src *ask.Source) *Dialog {
 	return dlg
 }
 
-// newSignIn returns the dialog that signs in to a source of kind again: on the method the source
-// signs in with, when the kind has it, with its address and user filled in, and the focus on its
-// first secret.
+// newSignIn returns the dialog that signs in to a source of kind again. It opens on the method the
+// source signs in with, when the kind has it. The source's address and user are filled in, and the
+// focus is on the first secret.
 //
 // Parameters:
 //   - deps: the accounts that sign in, and how their calls run.
@@ -286,8 +286,8 @@ func (d *Dialog) Release() {
 	}
 }
 
-// account returns what the dialog's calls act on: the source it signs in to again or edits, a new
-// source of its kind, or its target.
+// account returns what the dialog's calls act on, which is the source it signs in to again or
+// edits, a new source of its kind, or its target.
 //
 // Returns:
 //   - *call.Account: the account.
@@ -298,8 +298,8 @@ func (d *Dialog) account() *call.Account {
 	}
 }
 
-// callGen returns the number of the call the dialog waits for that an outcome would answer: the
-// paste's for a pasted address, and the dialog's own for any other.
+// callGen returns the number of the call the dialog waits for that an outcome would answer. That is
+// the paste's for a pasted address, and the dialog's own for any other.
 //
 // Parameters:
 //   - msg: the outcome.
@@ -344,8 +344,8 @@ func (d *Dialog) ownFailed() {
 	}
 }
 
-// ownShows reports whether the kind's own form shows: in an add or an edit of a kind that has
-// one, until the code it asked for shows alone.
+// ownShows reports whether the kind's own form shows. It does in an add or an edit of a kind that
+// has one, until the code it asked for shows alone.
 //
 // Returns:
 //   - bool: whether it shows.

@@ -200,8 +200,7 @@ func newEdit(deps editorDeps, from *theme.Theme, themes []*theme.Theme) *editor 
 	return newDialog(deps, from, taken, editThemeTitle, from.ID, from.Name)
 }
 
-// Changed reports whether anything changed since the editor opened: a color, the name, or the
-// appearance.
+// Changed reports whether a color, the name, or the appearance changed since the editor opened.
 //
 // Returns:
 //   - bool: whether the theme changed.

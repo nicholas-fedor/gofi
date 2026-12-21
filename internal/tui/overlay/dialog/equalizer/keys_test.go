@@ -35,8 +35,8 @@ func press(d *equalizerDialog, keys ...string) bool {
 	return closed
 }
 
-// TestSliderKeys covers the keys on the sliders: left and right move between them, within the
-// preamp and the last band, up and down move the one in focus a dB, and 0 sets it to 0 dB.
+// TestSliderKeys covers the keys on the sliders. left and right move between them, within the
+// preamp and the last band. up and down move the one in focus a dB, and 0 sets it to 0 dB.
 //
 // A move turns the equalizer on. The wheel moves it as up and down do.
 func TestSliderKeys(t *testing.T) {
@@ -67,7 +67,7 @@ func TestSliderKeys(t *testing.T) {
 	assert.Equal(t, sliders-2, d.slider, "the last band is the last slider")
 }
 
-// TestControlKeys covers the keys on the other controls: tab and shift+tab move the focus.
+// TestControlKeys covers the keys on the other controls. tab and shift+tab move the focus.
 //
 // On the preset, left and right pick the preset before and after, from a curve no preset has to the
 // first or the last, and turn the equalizer on. On the choice, left turns it on and right off, and
@@ -119,7 +119,7 @@ func TestControlKeys(t *testing.T) {
 	assert.Equal(t, kept, d.set, "other keys do nothing")
 }
 
-// TestClosingKeys covers closing the dialog: esc and Cancel store the setting it opened on again,
+// TestClosingKeys covers closing the dialog. esc and Cancel store the setting it opened on again,
 // and enter on any other control closes it with what it stored.
 func TestClosingKeys(t *testing.T) {
 	t.Parallel()

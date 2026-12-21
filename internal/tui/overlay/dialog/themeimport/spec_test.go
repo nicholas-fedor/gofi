@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// TestSpec covers the Import theme ask: the dialog, no dialog while gofi has nothing to import
-// themes with, and any other message, which the spec leaves.
+// TestSpec covers the Import theme ask. It opens the dialog, and none while gofi has nothing to
+// import themes with. The spec leaves any other message.
 func TestSpec(t *testing.T) {
 	t.Parallel()
 

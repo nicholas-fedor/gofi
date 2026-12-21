@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestEditEntries covers the help entries of a list the user edits in its own order: K and J move
+// TestEditEntries covers the help entries of a list the user edits in its own order. K and J move
 // the row, with their shifted names, and x removes it.
 func TestEditEntries(t *testing.T) {
 	t.Parallel()

@@ -71,7 +71,7 @@ func TestFailBrief(t *testing.T) {
 	})
 }
 
-// TestSignInTitle covers the titles of a sign in warning: a server of a kind that links is not
+// TestSignInTitle covers the titles of a sign in warning. A server of a kind that links is not
 // linked by its kind's label, and any other server needs sign in by its name.
 func TestSignInTitle(t *testing.T) {
 	t.Parallel()

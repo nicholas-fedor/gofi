@@ -85,8 +85,8 @@ func designState() playback.State {
 	}
 }
 
-// TestPlayingStar covers the star the player shows: filled while what plays carries the favorite
-// mark, and the outline otherwise.
+// TestPlayingStar covers the star the player shows. It is filled while what plays has the favorite
+// mark, and an outline otherwise.
 func TestPlayingStar(t *testing.T) {
 	t.Parallel()
 
@@ -158,8 +158,8 @@ func TestDrawBlock(t *testing.T) {
 	}
 }
 
-// TestDrawBlockIdle covers the block player with nothing current: the idle title and hint, the
-// controls with no volume, and the empty bar, which takes no seek zone.
+// TestDrawBlockIdle covers the block player with nothing current. It shows the idle title and hint,
+// the controls with no volume, and the empty bar, which takes no seek zone.
 func TestDrawBlockIdle(t *testing.T) {
 	t.Parallel()
 

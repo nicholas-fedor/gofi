@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestCellStyle covers the style read by column: two cells that show the same character in two
+// TestCellStyle covers the style read by column. Cells that show the same character in different
 // styles read apart, and the second cell of a wide character reads as its first.
 func TestCellStyle(t *testing.T) {
 	t.Parallel()
@@ -63,8 +63,8 @@ func TestCellText(t *testing.T) {
 	}
 }
 
-// TestStyles covers the escape sequences of a style: the one a run starts with, the one a canvas
-// emits for it, and the one in effect where a text starts on a rendered row.
+// TestStyles covers the escape sequences of a style. They are the one a run starts with, the one a
+// canvas emits for it, and the one in effect where a text starts on a rendered row.
 func TestStyles(t *testing.T) {
 	t.Parallel()
 

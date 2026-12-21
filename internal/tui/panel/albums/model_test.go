@@ -67,7 +67,8 @@ type noMarks struct{}
 // noCovers has loaded no cover.
 type noCovers struct{}
 
-// loadedMsg is what the test's load delivers: how loading the items went, and the act's outcome.
+// loadedMsg is what the test's load delivers, which is how loading the items went and the act's
+// outcome.
 type loadedMsg struct {
 	// err is why the items could not be loaded, or nil.
 	err error

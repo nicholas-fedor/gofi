@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// Draw draws a method whose fields sign in at once: the form of its fields, after an edit's Name,
+// Draw draws a method whose fields sign in at once. Its form has the fields, after an edit's Name,
 // with the buttons at the left and at the right.
 //
 // Each field takes a row of its own unless it shares the row of the field before it, and is as wide
@@ -49,9 +49,9 @@ func Rows(fields []kind.Field) int {
 	return form.Rows(formFields(nil, fields, nil, 0, -1))
 }
 
-// DrawNotes draws what reads under the fields away from the focus: unchanged under the empty fields
-// that keep the stored secret and then the warning under a plain http address outside a private
-// network.
+// DrawNotes draws what reads under the fields away from the focus. That is unchanged under the
+// empty fields that keep the stored secret, and then the warning under a plain http address outside
+// a private network.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -77,8 +77,8 @@ func (s *Set) DrawNotes(cv *canvas.Canvas, rect *layout.Rect, look *kind.Look, k
 	}
 }
 
-// shown returns the fields the form shows: an edit's Name and then the method's fields with their
-// inputs, each tagged with its place in the focus order.
+// shown returns the fields the form shows, which are an edit's Name and then the method's fields
+// with their inputs. Each is tagged with its place in the focus order.
 //
 // Parameters:
 //   - look: how the dialog shows.

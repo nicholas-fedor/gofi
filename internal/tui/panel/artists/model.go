@@ -42,8 +42,7 @@ type pick struct {
 	seq uint64
 }
 
-// State is the state of the Artists view: the artists of the active source, the albums of the
-// artist under the artist cursor, and the tracks of the album under the album cursor.
+// State is the state of the Artists view.
 //
 // The artists load page by page under the lineup's generation. The albums and the tracks follow the
 // cursors, each under a pick of its own. Moving a cursor replaces a pick, which cancels the
@@ -150,8 +149,8 @@ func Tab() view.Tab {
 	}
 }
 
-// Crumbs returns the breadcrumb after the app name: the view and then the artist under the artist
-// cursor once it has loaded.
+// Crumbs returns the breadcrumb after the app name. The view comes first, and then the artist under
+// the artist cursor once it has loaded.
 //
 // Returns:
 //   - []string: the parts of the breadcrumb, the last of which is the current place.
@@ -350,9 +349,9 @@ func (p *pick) renew(parent context.Context) {
 	p.ctx, p.cancel = context.WithCancel(parent)
 }
 
-// rowsIn returns how many list rows each column of the Artists view shows in a panel: those below
-// the border and the columns' header, without the last inside row, which the columns leave free as
-// the board does.
+// rowsIn returns how many list rows each column of the Artists view shows in a panel. Those are the
+// rows below the border and the columns' header, without the last inside row, which the columns
+// leave free as the board does.
 //
 // Parameters:
 //   - height: the height of the panel, border included.

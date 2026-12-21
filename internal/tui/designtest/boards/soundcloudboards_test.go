@@ -50,9 +50,9 @@ func boardSoundCloudSource() source.Connection {
 	}
 }
 
-// soundcloudPlaylistRows returns the six playlists the SoundCloud Playlists board lists: Likes,
-// Reposts, then the account's own playlists and the ones it saved, with the board's counts and
-// lengths.
+// soundcloudPlaylistRows returns the six playlists the SoundCloud Playlists board lists. Likes and
+// Reposts come first, then the account's own playlists and the ones it saved, with the board's
+// counts and lengths.
 //
 // Returns:
 //   - []catalog.Playlist: the playlists.
@@ -84,7 +84,7 @@ func soundcloudPlaylistRows() []catalog.Playlist {
 	return rows
 }
 
-// soundcloudBoardPlayback returns the history state played from Likes on SoundCloud: every entry
+// soundcloudBoardPlayback returns the history state played from Likes on SoundCloud. Every entry
 // comes from the boards' SoundCloud source and names Likes as where it was queued from.
 //
 // Returns:
@@ -100,8 +100,8 @@ func soundcloudBoardPlayback() playback.State {
 	return st
 }
 
-// soundcloudResults returns what SoundCloud finds for "teardrop" on the search board: ten tracks,
-// by their uploaders, and ten playlists, of which the board shows the first five.
+// soundcloudResults returns what SoundCloud finds for "teardrop" on the search board. It has ten
+// tracks, by their uploaders, and ten playlists, of which the board shows the first five.
 //
 // Returns:
 //   - catalog.Results: the matches.

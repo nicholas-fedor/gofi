@@ -20,7 +20,8 @@ import (
 // actedMsg is what the test entries' action delivers.
 type actedMsg struct{}
 
-// TestNewEntry covers a new entry: its copy, its text in the field, and the focus on the field.
+// TestNewEntry covers a new entry, with its copy, its text in the field, and the focus on the
+// field.
 func TestNewEntry(t *testing.T) {
 	t.Parallel()
 

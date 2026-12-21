@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestRowsLoadingBars covers the colors of the rows that load on their board: bars on surface-alt,
-// with the band of the border color across them where the board's clock puts it, at columns 6 to
-// 13.
+// TestRowsLoadingBars covers the colors of the rows that load on their board. The bars are on
+// surface-alt. The band of the border color crosses them where the board's clock puts it, at
+// columns 6 to 13.
 func TestRowsLoadingBars(t *testing.T) {
 	t.Parallel()
 

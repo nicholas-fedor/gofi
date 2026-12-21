@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Focused returns the row under the cursor, which the shared keys act on:
+// Focused returns the row under the cursor, which the shared keys act on.
 //
 // Returns:
 //   - view.Row: the row.
@@ -35,8 +35,7 @@ func (d *Detail) Picked() []view.Row {
 	return rows
 }
 
-// rowAt returns the row at a place in the list: a favorite of Favorites, a play of Recently
-// played, or a track.
+// rowAt returns the favorite, the play, or the track at a place in the list.
 //
 // Parameters:
 //   - at: the place.

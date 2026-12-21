@@ -17,8 +17,8 @@ import (
 // pixelStep is how far gofi has gone in having the terminal report the pointer in pixels.
 type pixelStep int
 
-// pointer is how the terminal reports the pointer: in whole cells, or in pixels once gofi has
-// turned SGR-Pixels reports (DEC mode 1016) on.
+// pointer is how the terminal reports the pointer, which is in whole cells, or in pixels once gofi
+// has turned SGR-Pixels reports (DEC mode 1016) on.
 type pointer struct {
 	// cell is the size of a cell in pixels, or zero until the terminal tells it.
 	cell uv.Size
@@ -90,9 +90,9 @@ func (m *Mouse) UsesCellSize() bool {
 // terminal reports.
 //
 // While the terminal reports pixels, each report's place becomes its cell. A motion report that
-// changes nothing the TUI shows is dropped: one that stays in its cell while no scrollbar is
-// dragged, or that leaves a dragged scrollbar's window as it is. One that moves a dragged
-// scrollbar's window becomes the window.
+// changes nothing the TUI shows is dropped. Such a report stays in its cell while no scrollbar is
+// dragged, or leaves a dragged scrollbar's window as it is. One that moves a dragged scrollbar's
+// window becomes the window.
 //
 // Parameters:
 //   - msg: the message.

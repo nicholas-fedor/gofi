@@ -13,7 +13,7 @@ import (
 // ControlZone is a control of a player, or the Queue view's repeat button, which does what its
 // playback key does.
 type ControlZone struct {
-	// Key is the playback key the control stands for: space, n, p, s, or r.
+	// Key is the playback key the control stands for, which is space, n, p, s, or r.
 	Key string
 }
 
@@ -54,7 +54,7 @@ func markTransport(cv *canvas.Canvas, tr Transport) {
 	cv.MarkHover(tr.ButtonStart(), tr.Row, tr.ButtonEnd()-tr.ButtonStart(), 1, ControlZone{Key: keymap.Space})
 }
 
-// padded marks a control on the controls' row: its glyphs and a cell either side.
+// padded marks a control on the controls' row, with its glyphs and a cell either side.
 //
 // Parameters:
 //   - cv: the canvas to mark.

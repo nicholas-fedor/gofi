@@ -69,7 +69,8 @@ type askMsg struct {
 type pickedMsg[F any] struct {
 	// Flow is the flow that waits for the store.
 	Flow F
-	// Choice is the control of the choice picked: the encrypted file, the retry, or the skip.
+	// Choice is the control of the choice picked, which is the encrypted file, the retry, or the
+	// skip.
 	Choice int
 }
 

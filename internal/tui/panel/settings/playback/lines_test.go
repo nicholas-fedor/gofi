@@ -96,8 +96,8 @@ func TestRateMenu(t *testing.T) {
 	assert.Equal(t, autoRateCopy, rateLabel("auto"))
 }
 
-// TestSigned covers the ends of a range: below zero with the minus sign, above it with a plus,
-// and zero bare.
+// TestSigned covers the ends of a range. Below zero, a number has the minus sign, and above it a
+// plus. Zero is bare.
 func TestSigned(t *testing.T) {
 	t.Parallel()
 

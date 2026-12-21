@@ -58,7 +58,7 @@ type gridSize struct {
 const (
 	// cardWidth is the width of a card's art and of its text lines.
 	cardWidth = 16
-	// cardArtRows is the height of a card's art: square cells of half-block pixels.
+	// cardArtRows is the height of a card's art, which is square with cells of half-block pixels.
 	cardArtRows = 8
 	// cardTextRows is the title, artist, and year lines below the art.
 	cardTextRows = 3
@@ -169,9 +169,9 @@ func (g *State) Rewind() {
 	g.top, g.free = 0, false
 }
 
-// Span returns which cards a panel shows: the first card of the first card row in view, and how
-// many cards fit. The card rows keep the cursor's row in view unless a scrollbar or the wheel moved
-// them. It changes nothing.
+// Span returns the first card of the first card row in view and how many cards fit the panel. The
+// card rows keep the cursor's row in view unless a scrollbar or the wheel moved them. It changes
+// nothing.
 //
 // Parameters:
 //   - width: the width of the panel, including its border.

@@ -35,8 +35,8 @@ const notchApart = 50 * time.Millisecond
 
 // mouseRig returns a rig that plays the design state in a window of a size.
 //
-// The rig lists two sources: the local files, which list the design albums and hold the album
-// detail's tracks, and a server of thirty albums. The rig is built inside a synctest bubble.
+// The rig lists two sources. The local files list the design albums and have the album detail's
+// tracks, and a server has thirty albums. The rig is built inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.
@@ -60,8 +60,8 @@ func mouseRig(t *testing.T, width, height int) *rig.Rig {
 	return r
 }
 
-// barGlyph reports whether a cell draws part of the progress bar: the played part, the knob, or the
-// part still to play.
+// barGlyph reports whether a cell draws the played part of the progress bar, the knob, or the part
+// still to play.
 //
 // Parameters:
 //   - cell: the cell's text.

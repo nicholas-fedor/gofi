@@ -66,8 +66,8 @@ const (
 // errUnreachable is a server that could not be reached.
 var errUnreachable = errors.New("connection refused")
 
-// TestCardSources covers the sources as the Sources view's cards know them: each source's details
-// and status, and the local files marked as local.
+// TestCardSources covers the sources as the Sources view's cards know them, with each source's
+// details and status, and the local files marked as local.
 func TestCardSources(t *testing.T) {
 	t.Parallel()
 
@@ -141,8 +141,8 @@ func TestSourcesSourceSet(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestSourcesTestStatus covers t setting the focused server's status from the outcome of its
-// test: connected, offline, or sign in for a server that refused its credentials or could not be
+// TestSourcesTestStatus covers t setting the focused server's status from the outcome of its test.
+// That is connected, offline, or sign in for a server that refused its credentials or could not be
 // built.
 //
 // The card shows the status, which a Plex server words as not linked.

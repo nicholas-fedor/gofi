@@ -122,8 +122,8 @@ func NewSourceAdmin() *SourceAdmin {
 	}
 }
 
-// BoardSourceAdmin returns a source admin that answers as the Sources board's details read: the
-// servers' addresses and users, the OS keyring, and the music folders ~/Music and
+// BoardSourceAdmin returns a source admin that answers as the Sources board's details read. It has
+// the servers' addresses and users, the OS keyring, and the music folders ~/Music and
 // /mnt/nas/music.
 //
 // Returns:
@@ -138,7 +138,7 @@ func BoardSourceAdmin() *SourceAdmin {
 	return admin
 }
 
-// SourcesAccounts returns the servers the Sources board lists: Jellyfin, Navidrome, and Plex, each
+// SourcesAccounts returns the Jellyfin, Navidrome, and Plex servers the Sources board lists, each
 // with its address and user.
 //
 // Returns:

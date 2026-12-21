@@ -35,8 +35,8 @@ type sorts struct {
 // The Playlists view's orders serve its pickers.
 var _ menu.Sorts = sorts{state: nil}
 
-// Art returns the art tiles the view shows in area: the cover of the playlist detail while it
-// shows, or else the covers of the grid's cards while the grid shows.
+// Art returns the art tiles the view shows in area. Those are the cover of the playlist detail
+// while it shows, or else the covers of the grid's cards while the grid shows.
 //
 // Parameters:
 //   - area: the main panel, border included.
@@ -55,7 +55,7 @@ func (s *State) Art(area layout.Rect) []artwork.Want {
 	return grid.Art(&s.grid, s.playlists, area, playlistCover)
 }
 
-// Crumbs returns the view's place: its title and then the playlist its detail shows.
+// Crumbs returns the view's title and then the playlist its detail shows.
 //
 // Returns:
 //   - []string: the place.
@@ -68,7 +68,7 @@ func (s *State) Crumbs() []string {
 }
 
 // Focused returns the row under the cursor of the playlist detail as the row the shared keys act
-// on: a favorite, a play, or a track. The listing has no row the keys act on.
+// on, which is a favorite, a play, or a track. The listing has no row the keys act on.
 //
 // Returns:
 //   - view.Row: the row.
@@ -205,7 +205,7 @@ func (o sorts) InUse() int {
 	return max(slices.Index(o.state.order.Menu(), o.state.order.InUse()), 0)
 }
 
-// Names returns the sort menu's entries: each order the listed source offers, by its name.
+// Names returns the sort menu's entries. Each is the name of an order the listed source offers.
 //
 // The order by count takes the count column's title, Tracks or Videos.
 //

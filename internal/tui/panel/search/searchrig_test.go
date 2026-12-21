@@ -133,8 +133,8 @@ func TestSearchFavoriteTyping(t *testing.T) {
 // The artist opens no menu, an album opens it with all its tracks, and a track with the track. The
 // menu takes the keys while it shows, and the results' cursor does not move.
 //
-// What each menu would add shows once enter adds it to the one playlist: the album's tracks, loaded
-// from its source, or the track.
+// What each menu would add shows once enter adds it to the one playlist. That is the album's
+// tracks, loaded from its source, or the track.
 func TestSearchAddTo(t *testing.T) {
 	t.Parallel()
 

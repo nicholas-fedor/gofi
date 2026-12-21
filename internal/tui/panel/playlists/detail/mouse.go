@@ -112,8 +112,8 @@ func (d *Detail) DoubleClick(tag any) (tea.Cmd, bool) {
 	return d.list.DoubleClick(tag, d.play)
 }
 
-// Pick acts on a click with ctrl or shift held on a row, to which the cursor moves: ctrl picks the
-// row, or drops it while it is picked, and shift picks the rows from the anchor to it.
+// Pick acts on a click with ctrl or shift held on a row, to which the cursor moves. ctrl picks the
+// row, or drops it while it is picked. shift picks the rows from the anchor to it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -222,8 +222,8 @@ func (d *Detail) contextEntries(row *view.Row) []menu.ContextItem {
 	return append(entries, menu.ContextItem{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove})
 }
 
-// pickedEntries returns the detail's own entries of the menu of the rows the user picked: Play,
-// Play next, and Add to queue, and Remove on a playlist whose entries the user can change.
+// pickedEntries returns the detail's own entries of the menu of the rows the user picked. Those are
+// Play, Play next, and Add to queue, and Remove on a playlist whose entries the user can change.
 //
 // Returns:
 //   - []menu.ContextItem: the entries.
@@ -236,8 +236,8 @@ func (d *Detail) pickedEntries() []menu.ContextItem {
 	return append(entries, menu.ContextItem{Ask: nil, Label: caption.RemoveLabel, Key: keymap.Remove})
 }
 
-// pickedTitle returns the title of the menu of the rows the user picked: how many favorites of
-// Favorites, or how many tracks of any other list.
+// pickedTitle returns the title of the menu of the rows the user picked. It counts favorites in
+// Favorites and tracks in any other list.
 //
 // Returns:
 //   - string: the title, such as 3 tracks.

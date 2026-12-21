@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/upnext"
 )
 
-// OpenMenu opens a context menu as the menu key asks: at the zone of the frame on screen that
-// target picks or the view's own menu at the main panel's top left where no zone is the target, and
-// does nothing in the mini layout.
+// OpenMenu opens a context menu as the menu key asks. It opens at the zone of the frame on screen
+// that target picks. Where no zone is the target, it opens the view's own menu at the main panel's
+// top left. It does nothing in the mini layout.
 //
 // Parameters:
 //   - target: reports whether a zone's tag is the target, or nil for none.
@@ -45,8 +45,9 @@ func (m *Mouse) OpenMenu(target func(tag any) bool) tea.Cmd {
 	return m.contextAt(main.Col+1, main.Row+1, view.BackgroundZone{})
 }
 
-// contextAt opens the context menu of a zone at a cell: an Up next entry's, a row's of the view the
-// main panel shows, or the view's own menu for a cell of the main panel that is in no zone.
+// contextAt opens the context menu of a zone at a cell. That is an Up next entry's, a row's of the
+// view the main panel shows, or the view's own menu for a cell of the main panel that is in no
+// zone.
 //
 // It closes the Add to playlist menu or a context menu already open first. While a view's menu, the
 // help overlay, or a dialog is open, it does nothing. It gives the focus to the panel the cell lies

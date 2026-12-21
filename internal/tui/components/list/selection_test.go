@@ -51,8 +51,8 @@ func TestSelectKeys(t *testing.T) {
 	assert.Equal(t, []int{2, 3}, l.Picked(), "the range starts at the row the cursor left")
 }
 
-// TestSelectClicks covers picking rows with a click: ctrl picks or drops one row and moves the
-// cursor to it, shift picks from the anchor, and a new listing drops what was picked.
+// TestSelectClicks covers picking rows with a click. ctrl picks or drops one row and moves the
+// cursor to it, and shift picks from the anchor. A new listing drops what was picked.
 func TestSelectClicks(t *testing.T) {
 	t.Parallel()
 

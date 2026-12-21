@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestClick covers the clicks: a pill chooses its filter, an entry takes the cursor, and any other
+// TestClick covers the clicks. A pill chooses its filter, an entry takes the cursor, and any other
 // zone is not the section's. The wheel leaves the cursor where it is.
 func TestClick(t *testing.T) {
 	t.Parallel()

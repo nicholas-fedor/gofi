@@ -215,8 +215,8 @@ func TestPickersKeys(t *testing.T) {
 	assert.False(t, pickers.Menu())
 }
 
-// TestPickersAlone covers a tab with the source picker alone: ctrl+o and the sort picker are the
-// tab's, the source menu's ctrl+o does nothing, and a choice past the sources returns nothing.
+// TestPickersAlone covers a tab with the source picker alone. ctrl+o and the sort picker are the
+// tab's, and the source menu's ctrl+o does nothing. A choice past the sources returns nothing.
 func TestPickersAlone(t *testing.T) {
 	t.Parallel()
 
@@ -236,7 +236,7 @@ func TestPickersAlone(t *testing.T) {
 }
 
 // TestPickersOpenSort covers opening the sort menu without its key, as a tab does once its entries
-// change: it opens on the entry in use, and a tab with no sort side opens nothing.
+// change. It opens on the entry in use, and a tab with no sort side opens nothing.
 func TestPickersOpenSort(t *testing.T) {
 	t.Parallel()
 

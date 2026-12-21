@@ -22,7 +22,7 @@ type Card struct {
 	Name string
 	// Kind names the kind of source after the name, such as files or Subsonic.
 	Kind string
-	// Details is the first row: the folders or the address and user, the albums, and whether
+	// Details is the first row, with the folders or the address and user, the albums, and whether
 	// the source is in search.
 	Details string
 	// Stored names where the source's credentials are kept, or "" while it is not known.
@@ -44,22 +44,21 @@ type Button struct {
 
 // Card layout, from the Sources board.
 const (
-	// Height is how many rows a card takes: its two borders and two rows of text.
+	// Height is how many rows a card takes, which are its two borders and two rows of text.
 	Height = 4
-	// Stride is how many rows each card takes in the panel: the card and the blank row before
-	// it.
+	// Stride is how many rows each card takes in the panel, with the blank row before it.
 	Stride = Height + 1
 	// Gap is how many blank columns the panel keeps right of the cards.
 	Gap = 1
-	// inset is how far a card's text starts from its left edge and its button ends from its
-	// right edge: the border and a space.
+	// inset is how far a card's text starts from its left edge and its button ends from its right
+	// edge. It covers the border and a space.
 	inset = 2
 	// cardDetailsRow is the row of a card's details, below its top border.
 	cardDetailsRow = 1
 	// cardCredentialsRow is the row of a card's credentials and button.
 	cardCredentialsRow = 2
-	// kindInset is how far the kind starts from the rule cell after the name: the rule cell
-	// and a space.
+	// kindInset is how far the kind starts from the end of the name. It covers the rule cell after
+	// the name and a space.
 	kindInset = 2
 	// cardTitleChrome is how many cells of the top border are outside the name, the kind, and the
 	// status:

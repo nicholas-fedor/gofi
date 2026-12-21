@@ -18,8 +18,8 @@ import (
 	youtubelogin "github.com/nicholas-fedor/gofi/internal/source/youtube/login"
 )
 
-// TestWaysOf covers the ways of each sign-in: none, the browser's cookies, the Google account, and
-// both.
+// TestWaysOf covers the ways of each sign-in, which are none, the browser's cookies, the Google
+// account, and both.
 func TestWaysOf(t *testing.T) {
 	t.Parallel()
 

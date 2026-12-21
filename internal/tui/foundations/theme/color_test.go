@@ -142,8 +142,8 @@ func TestBuiltinAccentFgOnAccent(t *testing.T) {
 	assert.InDelta(t, 4.56, lowest, 0.005)
 }
 
-// TestContrast covers Contrast against known WCAG ratios: black on white, its symmetry, equal
-// colors, and the classic AA gray.
+// TestContrast covers Contrast against known WCAG ratios. It checks black on white, its symmetry,
+// equal colors, and the classic AA gray.
 func TestContrast(t *testing.T) {
 	t.Parallel()
 

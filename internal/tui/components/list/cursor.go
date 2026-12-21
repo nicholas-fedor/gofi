@@ -98,8 +98,8 @@ func (l *List[T]) Wheel(key string) {
 	l.pos.Wheel(key, l.rows, l.scrollRows())
 }
 
-// Extent returns how many rows a scrollbar counts: the rows that have loaded and the rows that
-// follow the listing's last row once its end is known.
+// Extent returns how many rows a scrollbar counts. Those are the rows that have loaded and the rows
+// that follow the listing's last row once its end is known.
 //
 // Returns:
 //   - int: the rows.

@@ -274,7 +274,8 @@ func browseZone(t *testing.T, s *State, text, want string) any {
 }
 
 // TestRadioBackground covers a right click on the panel's background giving the Radio view's own
-// menu: Add station…, Import M3U/PLS…, and Refresh, with Browse where the view has the directory.
+// menu. Its entries are Add station…, Import M3U/PLS…, and Refresh, with Browse where the view has
+// the directory.
 func TestRadioBackground(t *testing.T) {
 	t.Parallel()
 
@@ -298,8 +299,8 @@ func TestRadioBackground(t *testing.T) {
 	assert.Contains(t, own.Entries, menu.ContextItem{Ask: nil, Label: caption.BrowseLabel, Key: keymap.Browse})
 }
 
-// TestRadioCursorZone covers the zone the menu key opens a menu at: the station under the list's
-// cursor, and the station under Browse's while Browse shows.
+// TestRadioCursorZone covers the zone the menu key opens a menu at. That is the station under the
+// list's cursor, and the station under Browse's while Browse shows.
 func TestRadioCursorZone(t *testing.T) {
 	t.Parallel()
 

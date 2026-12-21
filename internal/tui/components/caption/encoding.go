@@ -66,8 +66,8 @@ func StreamEncoding(stream *audio.Live) string {
 	return strings.Join(parts, format.Separator)
 }
 
-// formatParts returns the known parts of a format, in display order: the codec, the bit depth, the
-// sample rate, and the bitrate.
+// formatParts returns the known parts of a format in display order, which is the codec, the bit
+// depth, the sample rate, and the bitrate.
 //
 // Parameters:
 //   - encoding: the format, with unknown fields at their zero values.

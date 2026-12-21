@@ -83,8 +83,8 @@ func TestNowPlayingViewGain(t *testing.T) {
 	}
 }
 
-// TestNowPlayingViewGainColors covers the styles of the ReplayGain row: the label dim, the value
-// muted, and the limited note dim after it.
+// TestNowPlayingViewGainColors covers the styles of the ReplayGain row. The label is dim, the value
+// is muted, and the limited note is dim after it.
 func TestNowPlayingViewGainColors(t *testing.T) {
 	t.Parallel()
 
@@ -233,8 +233,8 @@ func TestNowPlayingViewScrobble(t *testing.T) {
 	}
 }
 
-// TestNowPlayingViewScrobbleColors covers the styles of the Scrobble row on the 120x36 board:
-// the label dim, each mark in its state's color, and the names muted.
+// TestNowPlayingViewScrobbleColors covers the styles of the Scrobble row on the 120x36 board. The
+// label is dim, each mark is in its state's color, and the names are muted.
 func TestNowPlayingViewScrobbleColors(t *testing.T) {
 	t.Parallel()
 

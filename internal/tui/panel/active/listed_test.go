@@ -126,8 +126,8 @@ func TestSidebarName(t *testing.T) {
 	})
 }
 
-// TestListedKey covers the source the sidebar marks: the Playlists view's source while that view is
-// open, and the active source in any other view.
+// TestListedKey covers the source the sidebar marks. That is the Playlists view's source while that
+// view is open, and the active source in any other view.
 func TestListedKey(t *testing.T) {
 	t.Parallel()
 

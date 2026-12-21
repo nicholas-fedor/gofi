@@ -33,23 +33,25 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Views are the views of the main panel: the tabs' views in strip order, the Search and Now playing
-// views that show in the open tab's place, and the Add to playlist menu.
+// Views are the views of the main panel. Those are the tabs' views in strip order, the Search and
+// Now playing views that show in the open tab's place, and the Add to playlist menu.
 type Views struct {
-	// Artists is the Artists view: its three columns, their cursors, and the column in focus.
+	// Artists is the Artists view, with its three columns, their cursors, and the column in focus.
 	Artists *artists.State
-	// Albums is the Albums view: its listing, its cover grid, its order, and its artist filter.
+	// Albums is the Albums view, with its listing, its cover grid, its order, and its artist
+	// filter.
 	Albums *albumsview.State
-	// Tracks is the Tracks view: the tracks of the active source, the cursor, and the scroll
+	// Tracks is the Tracks view, with the tracks of the active source, the cursor, and the scroll
 	// position.
 	Tracks *tracks.State
-	// Lists is the Playlists view: its source, its listing, and its playlist detail.
+	// Lists is the Playlists view, with its source, its listing, and its playlist detail.
 	Lists *playlistsview.State
 	// Queue is the cursor and scroll position of the Queue view.
 	Queue *queue.State
-	// Radio is the Radio view: its stations, cursor, and stream title age, and its Browse.
+	// Radio is the Radio view, with its stations, cursor, and stream title age, and its Browse.
 	Radio *radio.State
-	// Sources is the Sources view: its cards, cursor, details, remove dialog, and add source menu.
+	// Sources is the Sources view, with its cards, cursor, details, remove dialog, and add source
+	// menu.
 	Sources *sourcesview.State
 	// Search is the Search view.
 	Search *searchview.State
@@ -174,8 +176,8 @@ func ownLibrary(deps *Deps) ownPlaylists {
 	return deps.Playlists
 }
 
-// ownLists returns gofi's own lists: Favorites and Recently played while gofi keeps them, and the
-// user's playlists.
+// ownLists returns gofi's own lists, which are Favorites and Recently played while gofi keeps them,
+// and the user's playlists.
 //
 // Parameters:
 //   - deps: gofi's own playlists, or nil for none, and the favorites and the plays.
@@ -209,9 +211,9 @@ func addKinds(accts accounts.Declarer) []sourcesview.AddKind {
 	return kinds
 }
 
-// radioDeps returns what the Radio view lists from and changes: the stations, favorites, and
-// directory, and what decodes each station's stream, which follows its codec and whether ffmpeg is
-// installed.
+// radioDeps returns what the Radio view lists from and changes. That is the stations, favorites,
+// and directory, and what decodes each station's stream, which follows its codec and whether ffmpeg
+// is installed.
 //
 // Parameters:
 //   - deps: what the views are built over.

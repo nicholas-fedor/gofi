@@ -35,8 +35,8 @@ func (s *State) favoriteStreams() map[string]bool {
 	return streams
 }
 
-// Focused returns the row the shared keys act on: the station under the list's cursor, or while
-// Browse shows, the station under its cursor that the directory lists.
+// Focused returns the row the shared keys act on. That is the station under the list's cursor, or
+// while Browse shows, the station under its cursor that the directory lists.
 //
 // Returns:
 //   - view.Row: the row.
@@ -80,7 +80,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 	return nil
 }
 
-// Crumbs returns the view's place: its title and then Browse while it shows.
+// Crumbs returns the view's title and then Browse while it shows.
 //
 // Returns:
 //   - []string: the place.

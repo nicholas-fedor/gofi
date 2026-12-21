@@ -35,8 +35,8 @@ func (s *State) albumLines(first, visible int) (string, []column.Line) {
 	}, &column.ListGaps)
 }
 
-// artistLines returns the visible lines of the Artists column: a note when the source cannot list
-// its artists or has none, and otherwise the artists as far as they have loaded.
+// artistLines returns the visible lines of the Artists column. That is a note when the source
+// cannot list its artists or has none, and otherwise the artists as far as they have loaded.
 //
 // Parameters:
 //   - first: the first visible row.
@@ -76,8 +76,8 @@ func (s *State) noArtists() bool {
 }
 
 // emptyCount returns the count the Albums and Tracks headers show while nothing is picked in the
-// column left of them: 0 for a source without artists, where every header then shows the count of
-// its column, or nothing.
+// column left of them. It is 0 for a source without artists, where every header then shows the
+// count of its column, or nothing.
 //
 // Returns:
 //   - string: "0" or "".
@@ -150,8 +150,8 @@ func (s *State) favored(pane pane, at int, favs view.Marks) bool {
 	}
 }
 
-// markLines marks the lines of a column that are favorites: the artists, the albums, or the tracks
-// of the column, from its first visible row.
+// markLines marks the lines of a column that are favorites, from its first visible row. They are
+// the artists, the albums, or the tracks of the column.
 //
 // Parameters:
 //   - pane: the column.

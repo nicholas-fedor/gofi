@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// State is the state of the Queue view: its cursor over the queue's entries and the way to the
-// controller. It keeps no copy of the queue, so each draw and key press takes the latest snapshot.
+// State is the Queue view's cursor over the queue's entries and its way to the controller. It keeps
+// no copy of the queue, so each draw and key press takes the latest snapshot.
 type State struct {
 	// cursor is the cursor with its scroll position, and the keys that act on its entry.
 	cursor *table.QueueCursor
@@ -110,8 +110,8 @@ func (s *State) Help() keymap.Group {
 	)}
 }
 
-// Marked appends the keys of the queue's entries: a radio stream's under its address and a track's
-// as a track.
+// Marked appends the keys of the queue's entries. It keys a radio stream by its address and any
+// other entry as a track.
 //
 // Parameters:
 //   - keys: the keys so far.

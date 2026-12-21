@@ -22,9 +22,9 @@ import (
 // errSpec is the failure of a station call the spec tests make fail.
 var errSpec = errors.New("database locked")
 
-// TestSpecOpen covers the station asks: the Add station and Edit station dialogs and the question
-// before a station is removed, none of them while gofi keeps no stations here, and any other
-// message, which the spec leaves.
+// TestSpecOpen covers the station asks. They open the Add station and Edit station dialogs and the
+// question before a station is removed, and none of them while gofi keeps no stations here. The
+// spec leaves any other message.
 func TestSpecOpen(t *testing.T) {
 	t.Parallel()
 

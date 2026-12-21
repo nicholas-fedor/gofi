@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestEntryLength covers an entry's length in the up next lists: live for a live entry, or else its
-// length, or 0:00 when it is unknown.
+// TestEntryLength covers an entry's length in the up next lists. A live entry reads live, and any
+// other shows its length, or 0:00 when it is unknown.
 func TestEntryLength(t *testing.T) {
 	t.Parallel()
 

@@ -22,7 +22,7 @@ import (
 // imagePool hands out the IDs of the kitty graphics images gofi uploads, and gathers the ones the
 // terminal can delete. Only the update loop may use it.
 type imagePool struct {
-	// live holds the IDs in use: loading, or uploaded and kept by the memo.
+	// live has the IDs in use, which are loading or are uploaded and kept by the memo.
 	live map[graphics.ID]bool
 	// gone holds the uploaded images to delete from the terminal.
 	gone []graphics.ID
@@ -136,8 +136,8 @@ func (p *imagePool) step() {
 	}
 }
 
-// take hands out an ID no image in use has: an 8-bit one for a screen of 256 colors, which draws a
-// 24-bit color as its nearest palette color, and a 24-bit one for any other.
+// take hands out an ID no image in use has. A screen of 256 colors gets an 8-bit one, since it
+// draws a 24-bit color as its nearest palette color. Any other gets a 24-bit one.
 //
 // Parameters:
 //   - profile: the screen's color depth.
@@ -311,8 +311,8 @@ func paintCover(img image.Image, key *tileKey, id graphics.ID, term graphics.Ter
 	}
 }
 
-// inkOf returns the foreground color the placeholders of an image name it by: the ID as a 24-bit
-// color on a truecolor screen, or as a palette color on a screen of 256 colors.
+// inkOf returns the foreground color the placeholders of an image name it by. The color is the ID
+// as a 24-bit color on a truecolor screen, or as a palette color on a screen of 256 colors.
 //
 // Parameters:
 //   - id: the image's ID.

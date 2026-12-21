@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// Player is the playback controller as the views drive it: the Queue view's keys, and the calls
-// that start the queue and add to it.
+// Player is the playback controller as the views drive it, with the Queue view's keys, and the
+// calls that start the queue and add to it.
 type Player interface {
 	table.QueuePlayer
 
@@ -110,8 +110,8 @@ type UnfavorMsg struct {
 	Favorites []favorites.Favorite
 }
 
-// Lineup is the TUI's sources as a view lists from them: the generation of the requests made for
-// the active source, and the outcome of each call.
+// Lineup is the TUI's sources as a view lists from them, with the generation of the requests made
+// for the active source, and the outcome of each call.
 //
 // A source switch or a refresh, which only the update loop calls for, starts a new generation, and
 // an answer from an old one is stale.
@@ -135,8 +135,8 @@ type CountingLineup interface {
 	Tallied(key string, total int)
 }
 
-// Catalog is the lineup as a tab that lists the active source reads it: the active source, the
-// sources its source menu offers, and the generations, outcomes, and tallies of its calls.
+// Catalog is the lineup as a tab that lists the active source reads it. It has the active source,
+// the sources its source menu offers, and the generations, outcomes, and tallies of its calls.
 //
 // The TUI hands each such tab its own Catalog, which tallies what that tab lists.
 type Catalog interface {
@@ -204,7 +204,7 @@ func PlayNext(ctx context.Context, player Player, items []queue.Item) error {
 //
 // Parameters:
 //   - browser: the source's browser.
-//   - query: the listing: its filter and its order, whose offset and limit the pager sets.
+//   - query: the listing, with its filter and its order. The pager sets its offset and limit.
 //
 // Returns:
 //   - list.Pager[catalog.Album]: the pager.

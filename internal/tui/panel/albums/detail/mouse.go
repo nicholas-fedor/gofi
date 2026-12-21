@@ -64,10 +64,10 @@ func (d *Detail) Click(tag any) (tea.Cmd, bool) {
 
 // Context acts on a right click of a track's row.
 //
-// On a track the user picked it gives the menu of every track picked, titled with their count:
-// Play, Play next, and Add to queue. On any other track it drops the tracks picked, puts the cursor
-// on the track, and gives the entries of its context menu that are the detail's own: Play, Play
-// next, Add to queue, and Add album.
+// On a track the user picked, it gives the menu of every track picked, titled with their count. Its
+// entries are Play, Play next, and Add to queue. On any other track, it drops the tracks picked,
+// puts the cursor on the track, and gives the entries of its context menu that are the detail's
+// own. Those are Play, Play next, Add to queue, and Add album.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -122,9 +122,8 @@ func (d *Detail) DoubleClick(tag any) (tea.Cmd, bool) {
 	return d.list.DoubleClick(tag, d.play)
 }
 
-// Pick acts on a click with ctrl or shift held on a track's row, to which the cursor moves: ctrl
-// picks the track, or drops it while it is picked, and shift picks the tracks from the anchor to
-// it.
+// Pick acts on a click with ctrl or shift held on a track's row, to which the cursor moves. ctrl
+// picks the track, or drops it while it is picked. shift picks the tracks from the anchor to it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.

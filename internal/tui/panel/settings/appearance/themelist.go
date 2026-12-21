@@ -77,9 +77,8 @@ func drawThemeList(cv *canvas.Canvas, rows *layout.Rect, state *State, focus app
 	}
 }
 
-// themeCursorLook returns how the cursor row of the theme list is drawn: in the selection
-// colors while the list has focus, and on the alternate surface while the appearance choice has
-// it.
+// themeCursorLook returns how the cursor row of the theme list is drawn. It is in the selection
+// colors while the list has focus, and on the alternate surface while the appearance choice has it.
 //
 // Parameters:
 //   - focus: the control that has focus.
@@ -115,7 +114,7 @@ func themePlainLook(pal *style.Palette) themeRowLook {
 	return themeRowLook{marker: "", fill: pal.Base, mark: pal.Accent, name: pal.Text, mode: pal.Dim}
 }
 
-// drawThemeRow draws one theme row: the marker, the name, the appearance, and the theme's
+// drawThemeRow draws one theme row, with the marker, the name, the appearance, and the theme's
 // swatches at the right.
 //
 // Parameters:

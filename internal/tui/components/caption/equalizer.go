@@ -13,8 +13,8 @@ const (
 	customCurveLabel = "Custom"
 )
 
-// CurveName returns how the Settings view and the Equalizer dialog name a curve: the name of the
-// preset it is, or Custom.
+// CurveName returns how the Settings view and the Equalizer dialog name a curve, which is by its
+// preset or as Custom.
 //
 // Parameters:
 //   - curve: the curve.

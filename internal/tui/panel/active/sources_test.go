@@ -209,9 +209,9 @@ func TestLineupRefresh(t *testing.T) {
 	})
 }
 
-// TestLineupReport covers the outcome of a call setting the status of its source, and the outcomes
-// that say nothing about the source being dropped: those of an old generation, of a canceled call,
-// and of an unlisted source.
+// TestLineupReport covers the outcome of a call setting the status of its source. It also covers
+// the outcomes that say nothing about the source being dropped, which are those of an old
+// generation, of a canceled call, and of an unlisted source.
 func TestLineupReport(t *testing.T) {
 	t.Parallel()
 

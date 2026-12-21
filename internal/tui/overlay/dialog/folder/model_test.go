@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestNew covers the dialog as it opens: an empty path in focus and no status line.
+// TestNew covers the dialog as it opens, with an empty path in focus and no status line.
 func TestNew(t *testing.T) {
 	t.Parallel()
 

@@ -294,8 +294,8 @@ func keepPlays(t *testing.T, cfg *rig.Config) {
 	time.Sleep(time.Until(playlists.RecentNow()))
 }
 
-// keepOwnLists keeps what the boards that list gofi's own lists count: the Favorites board's
-// favorites, the playing track among them, and the Recently played board's plays.
+// keepOwnLists keeps what the boards that list gofi's own lists count. Those are the Favorites
+// board's favorites, the playing track among them, and the Recently played board's plays.
 //
 // Parameters:
 //   - t: the test.

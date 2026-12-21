@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// TestKeyPress covers each kind of key name reading back as itself: the keys that type text, the
-// named keys, space, and the keys pressed with ctrl or shift.
+// TestKeyPress covers each kind of key name reading back as itself. The names are of keys that type
+// text, named keys, space, and keys pressed with ctrl or shift.
 //
 // A name of more than one character that belongs to no key, alone or after a modifier, gives no
 // press.
@@ -174,7 +174,7 @@ func TestPressed(t *testing.T) {
 	})
 }
 
-// TestPress covers keys driving the TUI: the help key opens the help overlay over the frame and
+// TestPress covers keys driving the TUI. The help key opens the help overlay over the frame and
 // closes it again, and the space key calls the controller to play or pause.
 func TestPress(t *testing.T) {
 	t.Parallel()

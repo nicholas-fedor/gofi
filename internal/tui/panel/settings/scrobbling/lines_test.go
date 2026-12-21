@@ -89,8 +89,8 @@ func TestScrobbleLines(t *testing.T) {
 	assert.Equal(t, settings.ListenBrainzKey, lines[5].Act.Key)
 }
 
-// TestLinkValue covers how a service's row shows its link: linked as its account with the plays
-// that wait for it, linked to an account not read yet, and not linked.
+// TestLinkValue covers how a service's row shows its link. It is linked as its account with the
+// plays that wait for it, linked to an account not read yet, or not linked.
 //
 // The scrobbler's report counts the plays while it has one, and the links say whether the service
 // is linked.
@@ -122,8 +122,8 @@ func TestLinkValue(t *testing.T) {
 	assert.Equal(t, sourcecard.NotLinkedCopy, state.linkValue(scrobble.Lastfm).Text)
 }
 
-// TestLoadLinks covers reading the links: nothing to read with, a read that succeeds, and a
-// failed read.
+// TestLoadLinks covers reading the links with nothing to read with, with a read that succeeds, and
+// with a failed read.
 func TestLoadLinks(t *testing.T) {
 	t.Parallel()
 

@@ -108,8 +108,8 @@ func TestLocalActivity(t *testing.T) {
 	assert.Equal(t, "/mnt/nas/music", s.Local().Folders[0].Root, "Watch keeps a copy")
 }
 
-// TestBadge covers the status the Settings view shows for a source: the scan for the local files,
-// and a server's last call or its running test.
+// TestBadge covers the status the Settings view shows for a source. The local files show their
+// scan, and a server shows its last call or its running test.
 func TestBadge(t *testing.T) {
 	t.Parallel()
 

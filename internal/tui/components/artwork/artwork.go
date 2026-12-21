@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// CoverLoader loads album covers: from its disk, or else from the album's source.
+// CoverLoader loads album covers from its disk, or else from the album's source.
 type CoverLoader interface {
 	// Load returns an album's cover for the picture it is drawn in.
 	//

@@ -33,8 +33,8 @@ func (p *Panel) LibraryChanged(kind changes.Kind) tea.Cmd {
 	return p.tabs.PartsAll(ask.ChangedMsg{Kind: kind})
 }
 
-// Lists takes the outcomes that come back to the views' lists: a load of tracks for play or add,
-// the favorites' answers for the marks, and the outcome of the favorite key.
+// Lists takes the outcomes that come back to the views' lists. Those are a load of tracks for play
+// or add, the favorites' answers for the marks, and the outcome of the favorite key.
 //
 // Parameters:
 //   - msg: the message.
@@ -90,9 +90,9 @@ func (p *Panel) FavoritePlaying(st *playback.State) tea.Cmd {
 	return p.favor([]view.Row{row})
 }
 
-// actionRows returns the rows of the view the main panel shows that the shared keys act on: the
-// rows the user picked, or else the row under the cursor, which in the Now playing view is the
-// current item.
+// actionRows returns the rows of the view the main panel shows that the shared keys act on. Those
+// are the rows the user picked, or else the row under the cursor, which in the Now playing view is
+// the current item.
 //
 // Returns:
 //   - []view.Row: the rows, or none while the cursor is on no row the keys act on.

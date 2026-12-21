@@ -874,8 +874,8 @@ func TestThemeEditorZones(t *testing.T) {
 	})
 }
 
-// TestEditorHeldWithoutEdits covers the flows a theme editor lets open: one asked while the editor
-// shows in the full layout, and one asked while a smaller window hides an editor without edits.
+// TestEditorHeldWithoutEdits covers the flows a theme editor lets open. One is asked while the
+// editor shows in the full layout, and one while a smaller window hides an editor without edits.
 //
 // Neither raises a toast. The flow dialog replaces the editor, which does not show again in the
 // full layout.

@@ -14,7 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// boardGrid is the size of the grid on the 120x36 board: five cards across and two rows down.
+// boardGrid is the size of the grid on the 120x36 board, which is five cards across and two rows
+// down.
 var boardGrid = gridSize{cols: 5, rows: 2}
 
 // newBoardGrid returns a grid shaped like the board's.

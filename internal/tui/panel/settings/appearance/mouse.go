@@ -69,8 +69,9 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	}
 }
 
-// Context handles a right click on a theme row: it moves the cursor to the theme and gives the
-// theme's name and the entries of its context menu: Use theme, New from this…, Edit…, and Export….
+// Context handles a right click on a theme row. It moves the cursor to the theme and gives the
+// theme's name and the entries of its context menu, which are Use theme, New from this…, Edit…, and
+// Export….
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.

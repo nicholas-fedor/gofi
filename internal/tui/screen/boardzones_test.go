@@ -25,7 +25,7 @@ import (
 // gesture is what a board test does with the mouse over a zone.
 type gesture int
 
-// boardZone is one zone of the mouse zones board as a test uses it: the text it shows, what
+// boardZone is one zone of the mouse zones board as a test uses it. It has the text it shows, what
 // the mouse does there, and what that must change.
 type boardZone struct {
 	// expect sets up the controller calls the gesture makes, or is nil.

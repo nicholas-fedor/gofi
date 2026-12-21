@@ -23,24 +23,25 @@ type Zone struct {
 const (
 	// toastWidth is the width of a toast, including its border.
 	toastWidth = 50
-	// toastHeight is the height of a toast: its top border, its body, and its bottom border.
+	// toastHeight is the height of a toast, which is its top border, its body, and its bottom
+	// border.
 	toastHeight = 3
-	// toastInset is how far the stack sits from the right and bottom edges of its panel: the
-	// panel border and one blank cell.
+	// toastInset is how far the stack sits from the right and bottom edges of its panel. It covers
+	// the panel border and one blank cell.
 	toastInset = 2
-	// toastMarkInset is how far the mark sits from a toast's left edge: the corner, one rule cell,
-	// and a space.
+	// toastMarkInset is how far the mark sits from a toast's left edge. It covers the corner, one
+	// rule cell, and a space.
 	toastMarkInset = 3
-	// toastTitleInset is how far the title sits from a toast's left edge: the mark and the space
-	// after it follow the mark inset.
+	// toastTitleInset is how far the title sits from a toast's left edge. It covers the mark inset,
+	// the mark, and the space after it.
 	toastTitleInset = toastMarkInset + 2
-	// toastTitleChrome is how many cells of the top border hold no title: the title inset, the
-	// space after the title, at least one rule cell, and the corner.
+	// toastTitleChrome is how many cells of the top border have no title. Those are the title
+	// inset, the space after the title, at least one rule cell, and the corner.
 	toastTitleChrome = toastTitleInset + 3
-	// toastBodyInset is how far the body sits from a toast's left edge: the border and a space.
+	// toastBodyInset is how far the body sits from a toast's left edge. It covers the border and a
+	// space.
 	toastBodyInset = 2
-	// toastBodyChrome is how many cells of the body row are not the body: the border and a space
-	// on either side.
+	// toastBodyChrome is how many cells of the body row the border and a space on either side take.
 	toastBodyChrome = 2 * toastBodyInset
 	// toastGutter is the blank cell kept on either side of a toast, so the text under it never
 	// touches its border.
@@ -110,8 +111,8 @@ func (s *Stack) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	}
 }
 
-// away returns how far a toast is from its place as it slides in or out: 0 in its place, and 1 once
-// it is out of sight. It eases in as it slides out and eases out as it slides in.
+// away returns how far a toast is from its place as it slides in or out. It is 0 in its place, and
+// 1 once it is out of sight. The toast eases in as it slides out and eases out as it slides in.
 //
 // Parameters:
 //   - shown: the toast.

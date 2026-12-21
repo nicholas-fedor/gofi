@@ -36,8 +36,8 @@ type favoriteTracks struct {
 // The favorite tracks list as a source lists its own.
 var _ source.TrackBrowser = favoriteTracks{lister: nil, articles: nil, key: ""}
 
-// Update handles the messages of the Tracks view: the pages of tracks, Play next, and the active
-// source's listing changing behind the view.
+// Update handles the messages of the Tracks view, which are the pages of tracks, Play next, and the
+// active source's listing changing behind the view.
 //
 // The pages arrive whether the view shows or not. Play next has the track under the cursor play
 // right after what plays. A changed listing is listed again in place.

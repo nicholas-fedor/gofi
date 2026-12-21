@@ -43,7 +43,7 @@ type PageMsg[T any] struct {
 	Run uint64
 }
 
-// List is a paged listing of one source under one generation: the rows that have loaded, the
+// List is a paged listing of one source under one generation, with the rows that have loaded, the
 // cursor, and the first visible row.
 //
 // Its pages load outside the update loop and come back as the message its view wraps each [PageMsg]
@@ -78,8 +78,8 @@ type List[T any] struct {
 	key string
 	// pos is the cursor and the first visible row.
 	pos paging.Position
-	// paging is how the listed source's listings load: the rows of a page and whether the source
-	// returns a page from this computer.
+	// paging is how the listed source's listings load, with the rows of a page and whether the
+	// source returns a page from this computer.
 	paging catalog.Paging
 	// run counts the listings the list has asked pages for before this one, which each page asked
 	// for carries.
@@ -328,7 +328,7 @@ func (l *List[T]) Near() iter.Seq[T] {
 	}
 }
 
-// Reset starts a new listing of a source under a generation: it empties the rows, drops the rows
+// Reset starts a new listing of a source under a generation. It empties the rows, drops the rows
 // the user picked, and puts the cursor on the first one.
 //
 // Parameters:
@@ -369,8 +369,9 @@ func (l *List[T]) page(pages catalog.Paging) {
 	}
 }
 
-// trim drops the loaded pages far from what shows: those more than 5,000 rows from a row, but for
-// the cursor's page with the one before and after it, and the pages of the rows the user picked.
+// trim drops the loaded pages more than 5,000 rows from a row, since they are far from what shows.
+// It keeps the cursor's page with the one before and after it, and the pages of the rows the user
+// picked.
 //
 // It does nothing while the list has no more pages loaded than those around the row.
 //

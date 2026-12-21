@@ -33,8 +33,8 @@ type equalizerDialog struct {
 	set equalizer.Setting
 	// focus is the control in focus.
 	focus form.Focus
-	// slider is the slider in focus among the sliders: 0 for the preamp, and the band's place after
-	// it for a band.
+	// slider is the slider in focus among the sliders. It is 0 for the preamp, and the band's place
+	// after it for a band.
 	slider int
 }
 
@@ -71,7 +71,7 @@ const (
 
 // Sliders of the Equalizer dialog, from its board.
 const (
-	// sliders is how many sliders the dialog shows: the preamp and each band.
+	// sliders is how many sliders the dialog shows, which are the preamp and each band.
 	sliders = eq.Bands + 1
 	// gainStep is how far one press of up or down moves a slider, in dB.
 	gainStep = 1

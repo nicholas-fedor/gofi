@@ -43,7 +43,7 @@ func TestDrawShort(t *testing.T) {
 	assert.Equal(t, "  2:07   ⇄   ▏◀  ▐ ▌  ▶▕  ↻    6:05  ", strings.Split(low.Plain(), "\n")[3])
 }
 
-// TestDrawLine covers the one-line player below the divider: the info line, the boxed controls
+// TestDrawLine covers the one-line player below the divider, with the info line, the boxed controls
 // with the volume at the right, and the progress row on the last row.
 func TestDrawLine(t *testing.T) {
 	t.Parallel()

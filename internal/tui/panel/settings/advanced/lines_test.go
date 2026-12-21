@@ -17,9 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/ask"
 )
 
-// TestAdvancedLines covers the Advanced section: the mouse, how covers draw, whether the TUI animates, the welcome's
-// button, where credentials are kept, the directories from the home directory, and the log level. The welcome's button
-// turns the first run back on and asks for it again.
+// TestAdvancedLines covers the Advanced section:
+//   - the mouse, how covers draw, and whether the TUI animates.
+//   - the welcome's button, which turns the first run back on and asks for it again.
+//   - where credentials are kept.
+//   - the directories from the home directory.
+//   - the log level.
 func TestAdvancedLines(t *testing.T) {
 	t.Parallel()
 

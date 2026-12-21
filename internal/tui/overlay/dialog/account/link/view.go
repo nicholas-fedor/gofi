@@ -21,8 +21,8 @@ const (
 	linkedButtonRow = 4
 )
 
-// DrawLinked draws the step that shows the account a link linked: the status line with the account
-// and then Done at the right.
+// DrawLinked draws the step that shows the account a link linked, with the account in the status
+// line and then Done at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

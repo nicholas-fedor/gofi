@@ -350,9 +350,9 @@ func (a *State) failAdd(err error) tea.Cmd {
 	return a.endAdd(err)
 }
 
-// endedToast returns the toast of an add that stopped before its last album joined the queue: where
-// a stop by the user left it, or the failure that ended it, with where it got to once an album
-// joined.
+// endedToast returns the toast of an add that stopped before its last album joined the queue. It
+// says where a stop by the user left it, or the failure that ended it, with where it got to once an
+// album joined.
 //
 // The toast of a failure says what went wrong, and the TUI logs the failure.
 //

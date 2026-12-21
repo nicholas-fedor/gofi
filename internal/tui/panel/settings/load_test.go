@@ -21,9 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/settings/scrobbling"
 )
 
-// TestUpdate covers the outcomes of the view's calls landing: the settings read, a change written,
-// and the links read. A failed read of the links keeps the links shown. The view takes in the
-// desktop check, and a message of something else is left alone.
+// TestUpdate covers the outcomes of the view's calls landing, which are the settings read, a change
+// written, and the links read. A failed read of the links keeps the links shown. The view takes in
+// the desktop check, and a message of something else is left alone.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 

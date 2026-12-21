@@ -17,8 +17,8 @@ import (
 // errBoard is the failure a test sets on a board's browser.
 var errBoard = errors.New("refused")
 
-// TestArtistsBoard covers the Artists board's listing: its artists padded to the board's count,
-// Massive Attack's albums, Mezzanine's tracks, and the queries the browser records.
+// TestArtistsBoard covers the Artists board's listing, with its artists padded to the board's
+// count, Massive Attack's albums, Mezzanine's tracks, and the queries the browser records.
 func TestArtistsBoard(t *testing.T) {
 	t.Parallel()
 

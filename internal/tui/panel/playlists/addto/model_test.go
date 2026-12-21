@@ -26,8 +26,8 @@ import (
 // errRefused is the failure the tests give a library.
 var errRefused = errors.New("refused")
 
-// addToLibrary returns gofi's own playlists as the Add to playlist menu lists them: Late Night and
-// Road Trip 2026.
+// addToLibrary returns gofi's own playlists as the Add to playlist menu lists them, which are Late
+// Night and Road Trip 2026.
 func addToLibrary() *playliststest.PlaylistLibrary {
 	return &playliststest.PlaylistLibrary{Listed: []playlists.Playlist{{Name: "Late Night"}, {Name: "Road Trip 2026"}}}
 }

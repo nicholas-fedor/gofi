@@ -117,8 +117,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	draw(cv, area, st, s, &look, pal)
 }
 
-// lookOf returns what the view draws beside the snapshot: the current track's cover, the name of
-// its source, and the scrobbler's report.
+// lookOf returns the current track's cover, the name of its source, and the scrobbler's report,
+// which the view draws beside the snapshot.
 //
 // Parameters:
 //   - st: the playback state to show.
@@ -212,8 +212,8 @@ func pageButtons(shown page, pal *style.Palette) []style.Segment {
 	return []style.Segment{{Style: details, Text: detailsButton}, {Style: lyrics, Text: lyricsButton}}
 }
 
-// tile returns the size of the cover in the Now playing view: the board's 32 by 16 cells, or the
-// largest square cover that fits a smaller panel.
+// tile returns the size of the cover in the Now playing view. That is the board's 32 by 16 cells,
+// or the largest square cover that fits a smaller panel.
 //
 // Parameters:
 //   - area: where the panel goes, including its border.
@@ -369,7 +369,8 @@ func textAt(cv *canvas.Canvas, inside *layout.Rect, col, row int, text string, p
 }
 
 // gainText describes the ReplayGain applied to the current track, such as album −7.1 dB (peak
-// 0.98): the gain's source, the gain in dB to one decimal place, and the peak once it is known.
+// 0.98). It gives the gain's source, the gain in dB to one decimal place, and the peak once it is
+// known.
 //
 // A gain the clip limit lowered gets a note, · limited. The view draws it dimmer than the rest.
 //

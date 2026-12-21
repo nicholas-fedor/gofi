@@ -124,8 +124,8 @@ func (d *firstRun) press() (tea.Cmd, bool) {
 	return nil, false
 }
 
-// serverAsk returns the ask for the dialog a server button of the first run opens over it: Add
-// Jellyfin, Add Navidrome / Subsonic, Link Plex, or Add station.
+// serverAsk returns the ask that opens Add Jellyfin, Add Navidrome / Subsonic, Link Plex, or Add
+// station over the first run.
 //
 // Parameters:
 //   - control: the control.

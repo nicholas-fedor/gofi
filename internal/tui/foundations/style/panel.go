@@ -60,8 +60,8 @@ const (
 	EdgeVertical = "│"
 	// BorderCells is how many cells the border takes across or down a panel.
 	BorderCells = 2
-	// menuInset is how far the menus end from the right edge: the corner, one rule cell, and a
-	// space.
+	// menuInset is how far the menus end from the right edge. It covers the corner, one rule cell,
+	// and a space.
 	menuInset = 3
 )
 
@@ -210,8 +210,8 @@ func TitleEnd(area *layout.Rect, spec *Panel) int {
 	return area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1 + spec.countWidth()
 }
 
-// toolbarCol returns the column where the toolbar of a panel starts: past the title, the count, the
-// space after them, and the rule that follows.
+// toolbarCol returns the column where the toolbar of a panel starts. The title, the count, the
+// space after them, and the rule that follows come before it.
 //
 // Parameters:
 //   - area: the panel area.
@@ -270,8 +270,8 @@ func MenusCol(area *layout.Rect, menus []Segment) int {
 	return area.Col + area.Width - menuInset - MenusWidth(menus)
 }
 
-// MenusFit reports whether a panel's menus fit its top border: after its title, its count, its
-// toolbar, and at least one cell of the rule, and before the 3 cells at its right edge.
+// MenusFit reports whether a panel's menus fit its top border. They come after its title, its
+// count, its toolbar, and at least one cell of the rule, and before the 3 cells at its right edge.
 //
 // Parameters:
 //   - area: the panel area.

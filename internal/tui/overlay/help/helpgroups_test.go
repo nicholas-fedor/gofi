@@ -209,8 +209,8 @@ func groupEntries(t *testing.T, rows []string, title string) []string {
 	return nil
 }
 
-// boundGroups returns the global table with the keys the TUI binds: a key for each view, v for
-// the grid, and the seek distances of the arrow keys and of shift with an arrow.
+// boundGroups returns the global table with the keys the TUI binds. Those are a key for each view,
+// v for the grid, and the seek distances of the arrow keys and of shift with an arrow.
 func boundGroups() []keymap.Group {
 	tabs := panelview.AllTabs()
 	views := make([]string, 0, len(tabs))

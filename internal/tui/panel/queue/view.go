@@ -24,8 +24,8 @@ const (
 	title = "Queue"
 	// helpTitle heads the view's keys in the help overlay.
 	helpTitle = "QUEUE"
-	// toolbarInset is how far the toolbar ends from the right edge: the corner, five rule cells,
-	// and a space.
+	// toolbarInset is how far the toolbar ends from the right edge. It covers the corner, five rule
+	// cells, and a space.
 	toolbarInset = 7
 	// toolbarDashes is the shortest rule kept between the title and the toolbar.
 	toolbarDashes = 2
@@ -69,8 +69,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	drawList(cv, &inside, st, s, frame.Marks.Queued, pal)
 }
 
-// toolbarSegments returns the buttons of the Queue toolbar: shuffle, the repeat mode, and clear,
-// joined by rule cells.
+// toolbarSegments returns the buttons of the Queue toolbar, which are shuffle, the repeat mode, and
+// clear, joined by rule cells.
 //
 // Parameters:
 //   - st: the playback state, whose repeat mode the repeat button shows.

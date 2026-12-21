@@ -240,7 +240,7 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 	return nil, false
 }
 
-// pressButton presses a button by its place after the fields: Cancel and Done close the dialog, and
+// pressButton presses a button by its place after the fields. Cancel and Done close the dialog, and
 // the action and the button at the left do what their names say.
 //
 // Parameters:

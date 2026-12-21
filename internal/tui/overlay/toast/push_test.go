@@ -179,7 +179,7 @@ func TestToastRepushRestartsTimer(t *testing.T) {
 	})
 }
 
-// TestToastSlides covers a toast on the clock of the animations: it slides in, slides out once its
+// TestToastSlides covers a toast on the clock of the animations. It slides in, slides out once its
 // time is up, and leaves once it is out. A toast pushed again while in its place stays there.
 func TestToastSlides(t *testing.T) {
 	t.Parallel()

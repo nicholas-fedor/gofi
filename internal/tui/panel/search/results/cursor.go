@@ -67,8 +67,8 @@ func (l *List) FocusedTrack() (catalog.Track, bool) {
 	return focusedOf(l, kindTrack, func(found *catalog.Results) []catalog.Track { return found.Tracks })
 }
 
-// Move moves the cursor across the rows for a movement key: up, down, home, end, page up, and page
-// down.
+// Move moves the cursor across the rows for a movement key, which is up, down, home, end, page up,
+// or page down.
 //
 // The cursor skips headers, labels, and blank lines.
 //

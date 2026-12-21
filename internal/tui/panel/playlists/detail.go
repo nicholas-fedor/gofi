@@ -162,8 +162,8 @@ func (s *State) askDetail(ask func(*detail.Detail, context.Context, uint64, *det
 	return ask(open, ctx, gen, s.rows(&src))
 }
 
-// rows returns where a source keeps the rows of its playlist details: gofi's built-in lists and its
-// own playlists for gofi's own lists, and the source's playlists.
+// rows returns where a source keeps the rows of its playlist details. For gofi's own lists, that is
+// gofi's built-in lists and its own playlists, and for any other source, its playlists.
 //
 // Parameters:
 //   - src: the source.

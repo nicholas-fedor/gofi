@@ -86,7 +86,7 @@ func (e *Entry) Click(at int) (tea.Cmd, bool) {
 	return e.press()
 }
 
-// Draw draws the entry in the middle of area: the field, the status line, and Cancel and the
+// Draw draws the entry in the middle of area, with the field, the status line, and Cancel and the
 // action at the right.
 //
 // Parameters:

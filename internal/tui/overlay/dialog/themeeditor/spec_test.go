@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog"
 )
 
-// TestSpec covers the theme editor's ask: the editor of a copy, the editor of a theme the user
-// saved in place, no editor while gofi has nothing to keep themes with, and any other message,
-// which the spec leaves.
+// TestSpec covers the theme editor's ask. It opens the editor of a copy, and the editor of a theme
+// the user saved in place. While gofi has nothing to keep themes with, it opens none. The spec
+// leaves any other message.
 func TestSpec(t *testing.T) {
 	t.Parallel()
 

@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// rowStyles are the styles of one station row: the table's, with the country and decoder columns of
-// the Radio list.
+// rowStyles are the styles of one station row, which are the table's with the country and decoder
+// columns of the Radio list.
 type rowStyles struct { // betteralign:ignore // The lint rule for embedded fields puts the table's styles first.
 	table.Styles
 

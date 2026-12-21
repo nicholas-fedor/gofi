@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// beside is what the view reads beside the current track in the tests: the scrobbler's report
-// and the audio output.
+// beside is the scrobbler's report and the audio output, which the view reads beside the current
+// track in the tests.
 type beside struct {
 	// report is the scrobbler's latest report.
 	report *scrobble.Report
@@ -73,8 +73,8 @@ func boardSource(key string) string {
 	}
 }
 
-// nowViewFrom returns what the view reads beside the current track: the audio output and the
-// scrobbler's report. A nil report reads as a report of nothing linked.
+// nowViewFrom returns the audio output and the scrobbler's report, which the view reads beside the
+// current track. A nil report reads as a report of nothing linked.
 func nowViewFrom(device output.Device, report *scrobble.Report) *beside {
 	if report == nil {
 		report = &scrobble.Report{Stream: "", Services: nil, Entry: 0}
@@ -126,8 +126,8 @@ func nowViewRows(t *testing.T, width, height int, st *playback.State) []string {
 	return strings.Split(nowViewCanvas(t, width, height, st).Plain(), "\n")
 }
 
-// nowViewBoard returns the main panel of the now playing board: its rows below the header and above
-// the Now playing panel, from the column right of the sidebar.
+// nowViewBoard returns the main panel of the now playing board. Those are its rows below the header
+// and above the Now playing panel, from the column right of the sidebar.
 func nowViewBoard(t *testing.T) []string {
 	t.Helper()
 
@@ -365,8 +365,9 @@ func TestNowPlayingViewArt(t *testing.T) {
 	assert.Equal(t, " ", string([]rune(nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st)[9])[18]), "no note")
 }
 
-// TestNowPlayingViewFits covers the view in the other main panels it may fill: the full layout at
-// 120x28, the full layout at 200x50 beside the Up next panel, and the compact layout at 80x24.
+// TestNowPlayingViewFits covers the view in the other main panels it may fill, which are the full
+// layout at 120x28, the full layout at 200x50 beside the Up next panel, and the compact layout at
+// 80x24.
 //
 // The art and the up next list stop short of the bottom border. The text stops short of the right
 // border, and no row inside loses its border.

@@ -37,8 +37,8 @@ type CellPlace struct {
 	AlignRight bool
 }
 
-// Line is one line of a column: a loaded row, a row still loading, or a note in place of the rows
-// that did not load.
+// Line is one line of a column, which is a loaded row, a row still loading, or a note in place of
+// the rows that did not load.
 type Line struct {
 	// Cells are the row's values, in the order of the column's cells.
 	Cells []string
@@ -146,8 +146,8 @@ var ListGaps = list.Gaps[Line]{
 	Last:    nil,
 }
 
-// DrawColumn draws one column of the Artists view: its header with the count at the right, the rule
-// below it, its lines, and its scrollbar.
+// DrawColumn draws one column of the Artists view, with its header and the count at its right, the
+// rule below it, its lines, and its scrollbar.
 //
 // The header and the rule of the column in focus take the accent color. The rule and the cursor row
 // stop short of the last column, where the scrollbar runs while the listing has more rows than
@@ -195,9 +195,9 @@ func GapLine(gap gapKind) Line {
 	return Line{Cells: nil, Gap: gap, Playing: false, Pending: false, Favorite: false}
 }
 
-// TrackLine returns the line of a track: the number the album detail gives it, its title, and its
-// length, which is left out when unknown. The track plays when the current item is the track
-// itself, on its source.
+// TrackLine returns the line of a track. It has the number the album detail gives it, its title,
+// and its length, which is left out when unknown. The track plays when the current item is the
+// track itself, on its source.
 //
 // Parameters:
 //   - number: the track's number, such as 6 or 2-3 on an album of several discs.

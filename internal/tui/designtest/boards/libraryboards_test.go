@@ -134,9 +134,9 @@ func tracksPlayerMenuBoard(t *testing.T, board string, width, height int) *rig.R
 	return r
 }
 
-// tracksSleepMenuBoard builds the Tracks board with a sleep timer set, which the header shows, and
-// the timer's choices open from the menu of what plays: a right click on the player's title, then a
-// click on Sleep timer….
+// tracksSleepMenuBoard builds the Tracks board with a sleep timer set, which the header shows. The
+// timer's choices are open from the menu of what plays, by a right click on the player's title and
+// then a click on Sleep timer….
 //
 // Parameters:
 //   - t: the test of the bubble.
@@ -219,11 +219,17 @@ func keepGirlPlays(t *testing.T, cfg *rig.Config) {
 // boardPlays is how many times gofi heard Dissolved Girl on the details board.
 const boardPlays = 12
 
-// Where the context menu boards' right clicks land: on Dissolved Girl's title in the Tracks view, on
-// Moon Safari's in the Albums view, on Massive Attack's name in the Artists view, on Late Night's in
-// the Playlists view, on Roads' in Late Night's detail, on Teardrop's in the Queue view, on FIP's in
-// the Radio view, on Ellinikos 93.2's in Browse, on Navidrome's card in the Sources view, on gofi
-// Dark in the Appearance section, below the queue, and on the full player's title.
+// The context menu boards right-click these places:
+//   - Dissolved Girl's title in the Tracks view.
+//   - Moon Safari's title in the Albums view.
+//   - Massive Attack's name in the Artists view.
+//   - Late Night's title in the Playlists view, and Roads' in Late Night's detail.
+//   - Teardrop's title in the Queue view.
+//   - FIP's name in the Radio view, and Ellinikos 93.2's in Browse.
+//   - Navidrome's card in the Sources view.
+//   - gofi Dark in the Appearance section.
+//   - the space below the queue.
+//   - the full player's title.
 const (
 	// contextCol is the column of the right click.
 	contextCol = 30

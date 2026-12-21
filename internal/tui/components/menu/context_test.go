@@ -80,8 +80,8 @@ func TestContextOpen(t *testing.T) {
 	assert.Zero(t, actions.rule, "no rule without places")
 }
 
-// TestContextKey covers the keys of an open menu: the list keys move the cursor, enter chooses the
-// entry under it and closes the menu, esc closes it, and every other key is taken.
+// TestContextKey covers the keys of an open menu. The list keys move the cursor, enter chooses the
+// entry under it and closes the menu, and esc closes it. Every other key is taken.
 func TestContextKey(t *testing.T) {
 	t.Parallel()
 
@@ -128,7 +128,7 @@ func TestContextClick(t *testing.T) {
 	assert.False(t, menu.Showing())
 }
 
-// TestContextSub covers an entry that opens a sub menu: choosing it shows the sub menu's title and
+// TestContextSub covers an entry that opens a sub menu. Choosing it shows the sub menu's title and
 // entries at the same pointer, with the cursor on the first and no rule, and chooses nothing.
 //
 // An entry of the sub menu is then chosen as any entry is.
@@ -212,8 +212,8 @@ func trimmed(rows []string) []string {
 	return out
 }
 
-// TestContextHover covers the pointer over the open menu: the entry under it takes the cursor, and
-// a zone that is no entry of the menu, or a closed menu, leaves the cursor where it is.
+// TestContextHover covers the pointer over the open menu. The entry under it takes the cursor. A
+// zone that is no entry of the menu, or a closed menu, leaves the cursor where it is.
 func TestContextHover(t *testing.T) {
 	t.Parallel()
 

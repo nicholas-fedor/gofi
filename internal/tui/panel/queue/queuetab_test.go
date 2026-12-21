@@ -40,8 +40,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// kept is what the Queue view's tests keep in a database of their own: gofi's own playlists, the
-// favorites, and the stations.
+// kept is gofi's own playlists, the favorites, and the stations, which the Queue view's tests keep
+// in a database of their own.
 type kept struct {
 	// own keeps gofi's own playlists.
 	own *playlists.Library

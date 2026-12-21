@@ -209,7 +209,8 @@ func rowStyles(where role, pal *style.Palette) cellStyles {
 }
 
 // goneStyles returns the styles of a row away from the cursor whose entry its source found cannot
-// play: dim throughout but for the playing marker and the favorite's mark, in their usual colors.
+// play. The row is dim throughout but for the playing marker and the favorite's mark, in their
+// usual colors.
 //
 // Parameters:
 //   - pal: the styles to draw with.
@@ -333,7 +334,7 @@ func footerText(count, playing int) string {
 	return "played " + format.Thousands(played) + style.Separator + "up next " + format.Thousands(upNext)
 }
 
-// lengthText formats an entry's length for the Queue view: live for a live entry, or else its
+// lengthText formats an entry's length for the Queue view. It is live for a live entry, or else its
 // length, or nothing when the length is unknown.
 //
 // Parameters:

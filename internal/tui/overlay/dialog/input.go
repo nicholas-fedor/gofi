@@ -271,8 +271,8 @@ func (h *Host) Draw(cv *canvas.Canvas, pal *style.Palette) {
 	box.DrawFitted(cv, &area, h.dialog, pal)
 }
 
-// shows reports whether the dialog open over the screen shows in a window: in the compact and full
-// layouts, or only in the full layout for a [FullOnly] dialog.
+// shows reports whether the dialog open over the screen shows in a window. A dialog shows in the
+// compact and full layouts, and a [FullOnly] one only in the full layout.
 //
 // Parameters:
 //   - width: the window width.

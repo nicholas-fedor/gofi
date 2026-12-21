@@ -14,9 +14,7 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// Kind declares the dialogs of one kind of source as its boards draw them: the add dialog's
-// title and width, the sign-in methods it offers, the first one open as the dialog opens, and
-// what its edit offers.
+// Kind declares the dialogs of one kind of source as its boards draw them.
 type Kind struct {
 	// Header is the lines the add dialog's form shows above its fields, or nil for none.
 	Header *Header
@@ -26,8 +24,8 @@ type Kind struct {
 	// NewForm builds the kind's own form, which its add and edit show in place of the fields of its
 	// methods. It is nil for a kind whose dialogs show its fields.
 	NewForm func(host *youtube.Host) *youtube.Form
-	// Decl is what the kind declares of itself to the frontends: its sign-in methods with their
-	// pages, redirects, and edit rules, and the rules its add and edit follow.
+	// Decl is what the kind declares of itself to the frontends. That is its sign-in methods with
+	// their pages, redirects, and edit rules, and the rules its add and edit follow.
 	//
 	// A dialog takes it from the accounts as it opens. It is nil for a kind that is no source,
 	// which only adds.
@@ -155,9 +153,7 @@ type Field struct {
 	Beside bool
 }
 
-// Look is how an account dialog of a kind shows as one of its steps draws it: its title and the
-// method it shows, with the fields before the method's, the buttons, the status line, and the
-// control in focus.
+// Look is how an account dialog of a kind shows as one of its steps draws it.
 type Look struct {
 	// Method is the method the dialog shows.
 	Method *Method
@@ -191,7 +187,7 @@ type Look struct {
 // that adds a source.
 //
 // Returns:
-//   - []Kind: the declarations: Jellyfin, Navidrome / Subsonic, Plex, SoundCloud, and YouTube.
+//   - []Kind: the declarations of Jellyfin, Navidrome / Subsonic, Plex, SoundCloud, and YouTube.
 func served() []Kind {
 	return []Kind{jellyfin(), subsonic(), plex(), soundCloud(), youTube()}
 }
@@ -314,9 +310,9 @@ func (k *Kind) Fields() []Field {
 	return all
 }
 
-// adopt gives the kind what it declares of itself: the declaration, its label where the dialog
-// has no copy of its own, the page each of its codes shows alone on, and the redirect address its
-// header names.
+// adopt gives the kind what it declares of itself. That is the declaration, its label where the
+// dialog has no copy of its own, the page each of its codes shows alone on, and the redirect
+// address its header names.
 //
 // Parameters:
 //   - decl: the kind's declaration.

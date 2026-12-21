@@ -65,8 +65,8 @@ func TestSettingsMatchesBoard(t *testing.T) {
 	assert.Equal(t, settingsBoardPanel(t), got)
 }
 
-// TestSettingsStyles covers the colors the plain-text board cannot show: the focused border, the
-// buttons, the kept theme, the mark, the cursor row, and the appearance choice.
+// TestSettingsStyles covers the colors the plain-text board cannot show, which are those of the
+// focused border, the buttons, the kept theme, the mark, the cursor row, and the appearance choice.
 func TestSettingsStyles(t *testing.T) {
 	t.Parallel()
 
@@ -174,9 +174,9 @@ func TestDrawSections(t *testing.T) {
 	}
 }
 
-// TestSettingsListFocusLook covers what the pane shows while the section list has focus: the
-// section under the list's cursor with no cursor of its own, and the Appearance section with its
-// theme cursor on the alternate surface and its appearance choice unselected.
+// TestSettingsListFocusLook covers what the pane shows while the section list has focus. The
+// section under the list's cursor shows with no cursor of its own. The Appearance section shows
+// with its theme cursor on the alternate surface and its appearance choice unselected.
 func TestSettingsListFocusLook(t *testing.T) {
 	t.Parallel()
 

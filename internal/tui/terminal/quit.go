@@ -13,7 +13,7 @@ import (
 // stops, without stopping anything else.
 type DetachMsg struct{}
 
-// Quit holds the quit rules of a TUI: the last key press, which tells a quit from a close.
+// Quit has the quit rules of a TUI and the last key press, which tells a quit from a close.
 //
 // An attached TUI stops gofi serve as it quits on Q or ctrl+c, or on q while ui.q says q quits
 // gofi, and never on any other way out.

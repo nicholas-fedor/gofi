@@ -31,8 +31,8 @@ const (
 	GoogleCodeLife = 30 * time.Minute
 )
 
-// BoardToolchain returns what the boards' check of yt-dlp finds: yt-dlp 2026.08.19 and Deno
-// 2.9.7.
+// BoardToolchain returns what the boards' check of yt-dlp finds, which is yt-dlp 2026.08.19 and
+// Deno 2.9.7.
 //
 // Returns:
 //   - toolchain.Toolchain: the toolchain.

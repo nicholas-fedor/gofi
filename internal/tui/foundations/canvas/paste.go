@@ -105,8 +105,8 @@ func (c *Canvas) landCaret(src *Canvas, left, right int, landing map[int]int) {
 	}
 }
 
-// landed returns where the copied rows of a zone are placed: the row of the first of them and how
-// many there are. They are placed one below another, since the rows are copied top down.
+// landed returns the row of the first of the copied rows of a zone and how many there are. They are
+// placed one below another, since the rows are copied top down.
 //
 // Parameters:
 //   - cells: the zone's rectangle in the source canvas.

@@ -260,9 +260,9 @@ func TestArtistAddSteps(t *testing.T) {
 	assert.NoError(t, lineupOf(a).reports[source.LocalKey])
 }
 
-// TestArtistAddStops covers an add stopping partway and keeping what it added: a source switch,
-// which ends its requests, an add of another artist, and a source switch before any album joined,
-// which sends no end.
+// TestArtistAddStops covers an add stopping partway and keeping what it added. The causes are a
+// source switch, which ends its requests, an add of another artist, and a source switch before any
+// album joined, which sends no end.
 func TestArtistAddStops(t *testing.T) {
 	t.Parallel()
 
@@ -323,9 +323,8 @@ func TestArtistAddStops(t *testing.T) {
 	})
 }
 
-// TestArtistAddFailures covers an add that cannot go on: albums that cannot be listed or loaded and
-// the controller refusing an album, of which the first two set the source's status, while the last
-// does not.
+// TestArtistAddFailures covers an add that cannot go on. Albums that cannot be listed or loaded set
+// the source's status. The controller refusing an album does not.
 func TestArtistAddFailures(t *testing.T) {
 	t.Parallel()
 
@@ -381,8 +380,8 @@ func TestArtistAddFailures(t *testing.T) {
 }
 
 // TestArtistAddProgressFits covers the progress the border has room for beside the title and the
-// source picker: the whole text, then the count alone, then the glyph alone, and then none. An
-// artist with one album reads album.
+// source picker. The whole text comes first, then the count alone, then the glyph alone, and then
+// none. An artist with one album reads album.
 func TestArtistAddProgressFits(t *testing.T) {
 	t.Parallel()
 

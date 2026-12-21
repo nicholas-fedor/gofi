@@ -49,8 +49,8 @@ func (l *List[T]) SelectAt(index int) {
 	}
 }
 
-// SelectKey acts on a key that picks rows: t picks the one under the cursor or drops it, shift
-// and up or down pick a range from the anchor, and esc drops every one picked.
+// SelectKey acts on a key that picks rows. t picks the one under the cursor or drops it, shift and
+// up or down pick a range from the anchor, and esc drops every one picked.
 //
 // Parameters:
 //   - key: the key press.

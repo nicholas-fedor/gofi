@@ -45,7 +45,7 @@ type toggleZone struct {
 // A row or a card selects its playlist, a button shows the list or the grid, and a column's title
 // lists in its order, or runs the order in use the other way.
 //
-// While the detail shows, a click on its zones acts on it: a row selects its track. Play and
+// While the detail shows, a click on its zones acts on it. A row selects its track. Play and
 // Shuffle play the playlist from its first track that can play, and Shuffle turns shuffle on first.
 // Add to queue adds the playlist, and the back hint closes the detail.
 //
@@ -100,9 +100,9 @@ func (s *State) Hover(tag any) {
 	s.pickers.Hover(tag)
 }
 
-// Context acts on a right click of a row or a card: it selects the playlist and gives its title and
-// the entries of its context menu: Open, Play, Shuffle, and Add to queue, and on one of gofi's own
-// playlists Rename… and Delete….
+// Context acts on a right click of a row or a card. It selects the playlist and gives its title and
+// the entries of its context menu. Those are Open, Play, Shuffle, and Add to queue, with Rename…
+// and Delete… on one of gofi's own playlists.
 //
 // The row that creates a playlist has no menu. While the detail shows, a right click of its row
 // gives the detail's menu of the row.
@@ -154,8 +154,8 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	return own, cmd, true
 }
 
-// CursorZone returns the tag of the zone under the cursor, whose menu the menu key opens: the
-// playlist's row or card, or the row under the detail's cursor while it shows.
+// CursorZone returns the tag of the zone under the cursor, whose menu the menu key opens. That is
+// the playlist's row or card, or the row under the detail's cursor while it shows.
 //
 // Returns:
 //   - any: the tag, or nil while the cursor is on no row.
@@ -284,7 +284,8 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 }
 
 // ScrollTo shows the window a press or a drag on a scrollbar scrolls to, with the cursor left on
-// its row: playlists on the list's or the grid's scrollbar, or tracks on the open detail's.
+// its row. The window is of playlists on the list's or the grid's scrollbar, or of tracks on the
+// open detail's.
 //
 // Parameters:
 //   - to: the window.
@@ -338,8 +339,8 @@ func (s *State) pointRow(index int) tea.Cmd {
 	return s.load()
 }
 
-// background returns the Playlists view's own menu, for a right click where no row or card lies:
-// Show as grid or Show as list, Sort…, then Source…, Find…, and Refresh.
+// background returns the Playlists view's own menu, for a right click where no row or card lies.
+// Its entries are Show as grid or Show as list, Sort…, then Source…, Find…, and Refresh.
 //
 // gofi's own lists take New playlist… in place of Find…, which finds only in a source's playlists.
 //

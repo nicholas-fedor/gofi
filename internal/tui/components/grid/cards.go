@@ -106,8 +106,8 @@ func DrawCards[T any](cv *canvas.Canvas, area, inside *layout.Rect, cards *Cards
 	}, pal)
 }
 
-// gapIn returns the blank columns between two cards across the inside of a panel: one while the
-// cards, their gaps, and the scrollbar's column fit, and none otherwise.
+// gapIn returns the blank columns between two cards across the inside of a panel. It is one while
+// the cards, their gaps, and the scrollbar's column fit, and none otherwise.
 //
 // Parameters:
 //   - width: the width of the inside of the panel.
@@ -177,7 +177,7 @@ func Art[T any](
 	return wanted
 }
 
-// drawCard draws one album card: the album's cover over the art placeholder and then the title, the
+// drawCard draws one album card. The album's cover is over the art placeholder, with the title, the
 // artist, and the year below it. The playing album's title follows the playing marker. A card whose
 // album is still loading shows bars in place of its lines.
 //
@@ -257,8 +257,8 @@ func drawCardNote(cv *canvas.Canvas, box *layout.Rect, end int, note []style.Seg
 	}
 }
 
-// cardStyles returns the styles of a card's lines away from the cursor: the title in the primary
-// style, the artist in the secondary one, and the year in the other one.
+// cardStyles returns the styles of a card's lines away from the cursor. The title has the primary
+// style, the artist the secondary one, and the year the other one.
 //
 // Parameters:
 //   - data: the album's table row, whose playing flag brightens the title and whose pending flag

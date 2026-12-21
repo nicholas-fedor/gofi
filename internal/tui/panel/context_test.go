@@ -25,8 +25,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// Cells of the 120x36 board where nothing is drawn: below the queue in the main panel, and in the
-// sidebar beside it.
+// Cells of the 120x36 board where nothing is drawn, which are below the queue in the main panel and
+// in the sidebar beside it.
 const (
 	// blankCol is a column of the main panel.
 	blankCol = 60

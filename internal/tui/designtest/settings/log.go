@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/logging"
 )
 
-// BoardLog is what the Log board shows of this run: gofi starting, a rescan that could not read a file, and
-// two YouTube videos that would not play.
+// BoardLog is what the Log board shows of this run, which is gofi starting, a rescan that could not
+// read a file, and two YouTube videos that would not play.
 type BoardLog struct{}
 
 // Entries returns the board's entries, oldest first.

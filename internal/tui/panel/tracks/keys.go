@@ -32,8 +32,8 @@ type favoritesToggle struct {
 	state *State
 }
 
-// playLimit is the most tracks enter queues: the track under the cursor and the loaded tracks after
-// it, as many as a page holds.
+// playLimit is the most tracks enter queues. Those are the track under the cursor and the loaded
+// tracks after it, as many as a page has.
 const playLimit = catalog.DefaultPageSize
 
 // The Tracks view's orders serve its pickers.
@@ -248,8 +248,8 @@ func (s *State) from(first, limit int) []queue.Item {
 	return items
 }
 
-// toggleFavorites turns Favorites only on or off: the source's favorite tracks alone, in the order
-// in use, or every track again, from the top.
+// toggleFavorites turns Favorites only on or off. On, the view lists the source's favorite tracks
+// alone, in the order in use. Off, it lists every track again, from the top.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages, or nil while gofi keeps no favorites.
@@ -330,8 +330,8 @@ func (s *State) play() tea.Cmd {
 	})
 }
 
-// binds reports whether the Tracks view acts on a key with its listing: enter, the add keys, the
-// select keys, esc while the user picked tracks, and the list keys.
+// binds reports whether the Tracks view acts on a key with its listing. The keys are enter, the add
+// keys, the select keys, esc while the user picked tracks, and the list keys.
 //
 // Parameters:
 //   - key: the key press.

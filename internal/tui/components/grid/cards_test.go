@@ -41,7 +41,7 @@ func TestCardCell(t *testing.T) {
 	assert.Empty(t, cardCell(&short, CellArtist))
 }
 
-// TestCardTile covers the size of a card's cover: its art's width and height in cells.
+// TestCardTile covers the width and height in cells of a card's cover.
 func TestCardTile(t *testing.T) {
 	t.Parallel()
 
@@ -175,8 +175,9 @@ func TestDrawCards(t *testing.T) {
 	assert.Equal(t, "▐", string([]rune(lines[inside.Row])[inside.Col+inside.Width-1]), "the bar takes the last column")
 }
 
-// TestGapIn covers the gap between cards: a column while the cards, their gaps, and the scrollbar's
-// column fit across the panel, and none when the cards alone fill it, such as on the 120x36 board.
+// TestGapIn covers the gap between cards. It is a column while the cards, their gaps, and the
+// scrollbar's column fit across the panel, and none when the cards alone fill it, such as on the
+// 120x36 board.
 func TestGapIn(t *testing.T) {
 	t.Parallel()
 

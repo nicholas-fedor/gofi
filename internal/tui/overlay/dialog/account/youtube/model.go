@@ -302,8 +302,8 @@ func (f *Form) clear() {
 	*f.status = form.Status{Text: "", Tone: form.ToneNone}
 }
 
-// controls returns the controls that take focus, in order: an edit's Name, each row, the fields of
-// a checked row after it, then Cancel and Add source.
+// controls returns the controls that take focus, in order. Those are an edit's Name, each row, the
+// fields of a checked row after it, then Cancel and Add source.
 //
 // Returns:
 //   - []int: the controls.

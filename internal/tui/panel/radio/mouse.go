@@ -246,8 +246,8 @@ func (s *State) favoriteEntry(stream string) []menu.ContextItem {
 	return []menu.ContextItem{{Ask: nil, Label: label, Key: keymap.Favorite}}
 }
 
-// background returns the Radio view's own menu, for a right click where no station lies: Add
-// station…, Import M3U/PLS…, Browse where the view has the directory, and Refresh.
+// background returns the Radio view's own menu, for a right click where no station lies. Its
+// entries are Add station…, Import M3U/PLS…, Browse where the view has the directory, and Refresh.
 //
 // Returns:
 //   - view.ContextMenu: the menu.

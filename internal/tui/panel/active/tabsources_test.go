@@ -134,7 +134,7 @@ func TestLineupParticipants(t *testing.T) {
 	assert.Empty(t, NewSources(t.Context(), sourcelist.NewFollower(nil)).ForTab(sourcelist.CountAlbums, nil, "").Participants())
 }
 
-// TestTabPlaylists covers the tab's sources as the Playlists view reports to them: their
+// TestTabPlaylists covers the tab's sources as the Playlists view reports to them, with their
 // generation, the status a call reports, and the count of playlists they tally.
 func TestTabPlaylists(t *testing.T) {
 	t.Parallel()
@@ -159,9 +159,8 @@ func TestTabPlaylists(t *testing.T) {
 	assert.Equal(t, 11, count)
 }
 
-// TestAlbumsSourceSet covers the lineup as the Albums view lists under it: its generation, the
-// one the lineup starts after it, the status an outcome gives a source, and a source's album
-// count.
+// TestAlbumsSourceSet covers the lineup as the Albums view lists under it, with its generation, the
+// one the lineup starts after it, the status an outcome gives a source, and a source's album count.
 //
 // The local files list three albums.
 func TestAlbumsSourceSet(t *testing.T) {
@@ -193,11 +192,11 @@ func TestAlbumsSourceSet(t *testing.T) {
 	assert.Equal(t, 3, count)
 }
 
-// TestSearchSourceSet covers the lineup as the Search view sees it: its participants, its
+// TestSearchSourceSet covers the lineup as the Search view sees it, with its participants, its
 // generation, and a report that sets a source's status.
 //
-// The sources are those of the search boards, in display order: Local, Jellyfin, and Navidrome in
-// search, and Plex out of it. Each lists 30 albums in every order a server offers, and finds
+// The sources are those of the search boards, in display order. Local, Jellyfin, and Navidrome are
+// in search, and Plex is out of it. Each lists 30 albums in every order a server offers, and finds
 // nothing.
 func TestSearchSourceSet(t *testing.T) {
 	t.Parallel()

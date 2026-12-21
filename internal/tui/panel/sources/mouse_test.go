@@ -306,8 +306,8 @@ func TestSourcesCursorZone(t *testing.T) {
 	assert.Equal(t, cardZone{Index: 2}, s.CursorZone())
 }
 
-// TestSourcesHover covers the pointer over the open add source menu: the kind under it takes the
-// cursor, and any other zone, or a closed menu, leaves the cursor where it is.
+// TestSourcesHover covers the pointer over the open add source menu. The kind under it takes the
+// cursor. Any other zone, or a closed menu, leaves the cursor where it is.
 func TestSourcesHover(t *testing.T) {
 	t.Parallel()
 

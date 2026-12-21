@@ -29,8 +29,12 @@ type Start struct {
 	Quits bool
 }
 
-// ReadStart reads what the TUI starts with: the "ui" settings, the themes the user imported, what q
-// does, the sources with the music folders' place in search, and whether the first run shows.
+// ReadStart reads what the TUI starts with:
+//   - the "ui" settings.
+//   - the themes the user imported.
+//   - what q does.
+//   - the sources with the music folders' place in search.
+//   - whether the first run shows.
 //
 // An imported theme that does not load, a ui.q, and a search.local that cannot be read are logged.
 //

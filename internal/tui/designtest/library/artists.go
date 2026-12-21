@@ -134,8 +134,8 @@ func (b *ArtistsBrowser) Artists(ctx context.Context, query catalog.ArtistQuery)
 		filler, "list artists")
 }
 
-// ArtistsBoard returns the local files as the Artists board lists them: 24 named artists padded
-// to the board's count, Massive Attack's five albums, and the eleven tracks of Mezzanine.
+// ArtistsBoard returns the local files as the Artists board lists them, with 24 named artists
+// padded to the board's count, Massive Attack's five albums, and the eleven tracks of Mezzanine.
 //
 // Returns:
 //   - *ArtistsBrowser: the browser.

@@ -161,8 +161,8 @@ func TestYouTubeEditAlone(t *testing.T) {
 // TestYouTubeGoogleFails covers the failures of a Google account's add.
 //
 // Each goes back to the form with its fields kept and the focus on Add source. One is a client
-// Google refuses at the start. The others come during the wait: a sign-in the user denied, an API
-// the project has not enabled, and a project over its quota.
+// Google refuses at the start. The others come during the wait, which are a sign-in the user
+// denied, an API the project has not enabled, and a project over its quota.
 func TestYouTubeGoogleFails(t *testing.T) {
 	t.Parallel()
 
@@ -358,8 +358,9 @@ func TestYouTubeCodeKeys(t *testing.T) {
 	assert.True(t, closed)
 }
 
-// TestYouTubeStaleOutcomes covers outcomes the dialog stopped waiting for: another dialog's check
-// of yt-dlp, an add of an earlier call, and the end of a wait the dialog stopped itself.
+// TestYouTubeStaleOutcomes covers outcomes the dialog stopped waiting for. Those are another
+// dialog's check of yt-dlp, an add of an earlier call, and the end of a wait the dialog stopped
+// itself.
 func TestYouTubeStaleOutcomes(t *testing.T) {
 	t.Parallel()
 

@@ -83,8 +83,7 @@ type Deps struct {
 	Adder browse.Adder
 }
 
-// State is the state of the Radio view: the stations, the cursor, when the title of the playing
-// station last changed, and Browse, which shows in the list's place while it is open.
+// State is the state of the Radio view.
 //
 // It holds no lock, so only the update loop may use it.
 type State struct {
@@ -132,8 +131,8 @@ type streamKey struct {
 
 // Radio view layout.
 const (
-	// streamRows is the height of the NOW STREAMING block: the label, the title, and the station
-	// line.
+	// streamRows is the height of the NOW STREAMING block, which is the label, the title, and the
+	// station line.
 	streamRows = 3
 	// streamGap is the blank space between the list and the NOW STREAMING block.
 	streamGap = 2

@@ -38,7 +38,7 @@ type Deps struct {
 	Sources Sources
 }
 
-// countedMsg brings a track's play counts: gofi's own, and its server's where it keeps them.
+// countedMsg brings gofi's own play count of a track, and its server's where it keeps one.
 type countedMsg struct {
 	// ref is the counted track's Ref, by which a dialog for another track drops the counts.
 	ref string
@@ -60,8 +60,8 @@ const (
 	onSource = " on "
 )
 
-// count returns the command that counts a track's plays outside the update loop: in gofi's
-// history, and on its server where the source counts them.
+// count returns the command that counts a track's plays outside the update loop. It counts in
+// gofi's history, and on the track's server where the source counts them.
 //
 // Parameters:
 //   - run: runs the work outside the update loop, under the TUI's context.
@@ -131,9 +131,9 @@ func tally(
 	return counted
 }
 
-// playRows returns the row that tells of a track's plays: how often, gofi's count first and then
-// the server's on its source, each where it is above 0, and when it last played, the later of the
-// two where either knows, such as 12 · 48 on Navidrome · last played yesterday.
+// playRows returns the row that tells of a track's plays, such as 12 · 48 on Navidrome · last
+// played yesterday. It gives gofi's count first and then the server's on its source, each where it
+// is above 0. The last play is the later of the two where either knows one.
 //
 // A track never played has no row.
 //

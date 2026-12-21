@@ -22,8 +22,9 @@ func TestSlug(t *testing.T) {
 	assert.Equal(t, FallbackID, Slug("!!"))
 }
 
-// TestTaken covers the IDs and the names that a new theme must not take: a theme's ID and its
-// name in any case, a family's ID and name, and the Terminal theme's ID. A free ID and name pass.
+// TestTaken covers the IDs and the names that a new theme must not take. Those are a theme's ID and
+// its name in any case, a family's ID and name, and the Terminal theme's ID. A free ID and name
+// pass.
 func TestTaken(t *testing.T) {
 	t.Parallel()
 
@@ -65,8 +66,8 @@ func TestIsBuiltin(t *testing.T) {
 	assert.False(t, IsBuiltin("gofi"))
 }
 
-// TestValue covers a token's color as a theme file gives it: a fixed color, an ANSI color, and the
-// terminal's default.
+// TestValue covers a token's color as a theme file gives it, which is a fixed color, an ANSI color,
+// or the terminal's default.
 func TestValue(t *testing.T) {
 	t.Parallel()
 

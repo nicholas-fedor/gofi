@@ -247,8 +247,8 @@ func TestDrawRadioStreamReport(t *testing.T) {
 	assert.Contains(t, rows[16], "│ SomaFM · Groove Salad · Vorbis ~1,411 kbps · title updated 0:42 ago ")
 }
 
-// TestDrawRadioZones covers the zones the panel marks: each button with its key, under the button's
-// text, and each station row with its place in the list.
+// TestDrawRadioZones covers the zones the panel marks. Each button has its key, under the button's
+// text, and each station row has its place in the list.
 func TestDrawRadioZones(t *testing.T) {
 	t.Parallel()
 

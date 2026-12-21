@@ -67,8 +67,8 @@ func TestAlbumsBrowser(t *testing.T) {
 	assert.Equal(t, []error{nil, context.Canceled, nil}, files.TrackCtxErrs)
 }
 
-// TestAlbumsBrowserFavorites covers the browser as a source's favorite albums: a page of the
-// listing, each album with its added time, and the failure of the listing.
+// TestAlbumsBrowserFavorites covers the browser as a source's favorite albums. It gives a page of
+// the listing, each album with its added time, and the failure of the listing.
 //
 // A counted browser gives an album of the listing its own tracks, and none for an album that is not
 // in its listing.

@@ -52,9 +52,9 @@ func TestShow(t *testing.T) {
 	assert.Equal(t, uint64(1), wait.Gen(), "a paste in flight is dropped")
 }
 
-// TestResting covers the wait's own status line: Connecting… while the sign-in starts and then
-// Waiting for approval, or why gofi cannot listen for the browser, naming the redirect's host and
-// port.
+// TestResting covers the wait's own status line. It reads Connecting… while the sign-in starts and
+// then Waiting for approval. When gofi cannot listen for the browser, it says why and names the
+// redirect's host and port.
 //
 // A redirect that does not parse is named as it is.
 func TestResting(t *testing.T) {

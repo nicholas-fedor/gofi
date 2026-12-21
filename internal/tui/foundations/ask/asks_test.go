@@ -73,8 +73,8 @@ func TestCalling(t *testing.T) {
 	assert.Nil(t, call(func(context.Context) error { return nil })(), "a call that succeeds delivers nothing")
 }
 
-// TestSleepMsgTimer covers the timer each choice of the sleep timer sets: a wait counting from
-// now, the end of the track, and off.
+// TestSleepMsgTimer covers the timer each choice of the sleep timer sets, which is a wait counting
+// from now, the end of the track, or off.
 func TestSleepMsgTimer(t *testing.T) {
 	t.Parallel()
 

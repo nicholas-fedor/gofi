@@ -42,8 +42,8 @@ const (
 	removeControl = "remove"
 )
 
-// actionButtons is the most buttons the dialog shows below its fields: Test, the switch, and Copy
-// code at the left, Cancel, and the action.
+// actionButtons is the most buttons the dialog shows below its fields. Those are Test, the switch,
+// and Copy code at the left, Cancel, and the action.
 const actionButtons = 5
 
 // control returns the place in the focus order of a field or a button.
@@ -170,7 +170,7 @@ func (d *Dialog) renames() bool {
 	return d.mode == modeEdit && d.kind.Decl.Renames
 }
 
-// controls returns how many controls take focus: the fields and then the buttons.
+// controls returns how many controls take focus, which are the fields and then the buttons.
 //
 // Returns:
 //   - int: the count.
@@ -178,9 +178,9 @@ func (d *Dialog) controls() int {
 	return d.fields() + len(d.buttons())
 }
 
-// fields returns how many fields the dialog shows: the form's, after the name in an edit, or the
-// address field of the wait for the browser. The wait for the user on a page and the account a link
-// linked show none.
+// fields returns how many fields the dialog shows. Those are the form's, after the name in an edit,
+// or the address field of the wait for the browser. The wait for the user on a page and the account
+// a link linked show none.
 //
 // Returns:
 //   - int: the count.
@@ -282,8 +282,8 @@ func (d *Dialog) shown() *kind.Method {
 	return &d.kind.Methods[d.method]
 }
 
-// offset returns how many fields come before the method's: the name, in an edit, unless its code
-// shows alone.
+// offset returns how many fields come before the method's. That is the name, in an edit, unless its
+// code shows alone.
 //
 // Returns:
 //   - int: 1 in an edit with its name shown, or 0 otherwise.

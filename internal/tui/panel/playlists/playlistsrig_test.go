@@ -245,9 +245,9 @@ func TestPlaylistSources(t *testing.T) {
 // ownModel builds the playlists tests' rig with gofi's own playlists and opens the Playlists view
 // on them.
 //
-// One of the playlists, named Late Night, holds the entries of the tests' gofi playlist: a local
-// track, one whose server is gone, one whose file is missing, and another local track. It is called
-// inside a synctest bubble.
+// One of the playlists, named Late Night, has the entries of the tests' gofi playlist. Those are a
+// local track, one whose server is gone, one whose file is missing, and another local track. It is
+// called inside a synctest bubble.
 //
 // Parameters:
 //   - t: the test.

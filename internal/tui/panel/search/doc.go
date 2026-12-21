@@ -1,9 +1,9 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package search is the Search view: the query typed into the header's search box, its scope, and
-// the matches every source in scope found. The matches are grouped by source with each group's
-// status.
+// Package search is the Search view. It has the query typed into the header's search box, its
+// scope, and the matches every source in scope found. The matches are grouped by source with each
+// group's status.
 //
 // A query asks each source on its own once typing pauses, through the asker its caller gives or
 // each source's searcher, so a slow source never holds up the others. Each answer sets its source's

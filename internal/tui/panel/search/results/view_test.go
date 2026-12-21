@@ -70,8 +70,8 @@ const (
 │ Plex ───────────────────────────────────────────────────────── not in search │
 ╰──────────────────────────────────────────────────────────────────────────────╯`
 
-	// singlePanel is the Search panel at 80x17 with the search scoped to Navidrome, following
-	// the single-source board at 120x36: no see all, blank lines between kinds, and the visible
+	// singlePanel is the Search panel at 80x17 with the search scoped to Navidrome, following the
+	// single-source board at 120x36. It has no see all, blank lines between kinds, and the visible
 	// rows in the bottom border.
 	singlePanel = `╭─ Search 16 results · 1 of 1 source ──────────────────────────────────────────╮
 │ Navidrome 16 ───────────────────────────────────────────────────────── 41 ms▐│
@@ -131,9 +131,11 @@ func drawPanel(t *testing.T, cv *canvas.Canvas, l *List, area *layout.Rect, look
 }
 
 // TestDrawSearchMatchesBoard covers the Search panel reproducing the 80x24 board below its tab
-// strip: the title and counts, the Local group cut to fit with its kinds sharing the rows, the
-// selection bar across both columns, and the headers of the failed, searching, and out of search
-// groups, each in its token's color.
+// strip:
+//   - the title and counts.
+//   - the Local group cut to fit with its kinds sharing the rows.
+//   - the selection bar across both columns.
+//   - the headers of the failed, searching, and out of search groups, each in its token's color.
 func TestDrawSearchMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -209,7 +211,7 @@ func TestDrawSearchSingleSource(t *testing.T) {
 	assert.Equal(t, "╰───────────────────────────────────────────────────────────────── 4–16 of 16 ─╯", plain[16])
 }
 
-// TestDrawSearchEmpty covers the panel before a query: the title alone and no rows.
+// TestDrawSearchEmpty covers the panel before a query, which has the title alone and no rows.
 func TestDrawSearchEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -318,8 +320,8 @@ func TestStatusSegments(t *testing.T) {
 	}
 }
 
-// TestFavorite covers the marks of the results: an album or a track the marks call a favorite, no
-// mark without marks, and never an artist or a playlist.
+// TestFavorite covers the marks of the results. An album or a track the marks call a favorite has
+// one. Without marks, nothing has one, and an artist or a playlist never does.
 func TestFavorite(t *testing.T) {
 	t.Parallel()
 

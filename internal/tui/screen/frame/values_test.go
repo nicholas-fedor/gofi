@@ -35,7 +35,7 @@ import (
 )
 
 // TestValuesArt covers each frame drawing through the screen's covers, as the full and compact
-// boards show them: the players get the covers' control icons, and the open view gets the covers.
+// boards show them. The players get the covers' control icons, and the open view gets the covers.
 func TestValuesArt(t *testing.T) {
 	t.Parallel()
 
@@ -172,9 +172,9 @@ func drawMain(vals *Values, pal *style.Palette) {
 	vals.Main(canvas.New(120, 36, pal.Base), &area, pal)
 }
 
-// TestSleepNote covers the header's note of the sleep timer: the time left, the last seconds as a
-// minute, the end of the track, each with the moon alone to fall back on, and none while the timer
-// is off.
+// TestSleepNote covers the header's note of the sleep timer. It gives the time left, the last
+// seconds as a minute, or the end of the track, each with the moon alone to fall back on. A timer
+// that is off gives none.
 func TestSleepNote(t *testing.T) {
 	t.Parallel()
 

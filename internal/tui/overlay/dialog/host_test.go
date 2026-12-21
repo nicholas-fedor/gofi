@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestArea covers where the dialogs show: inside the main panel in the compact layout, and
-// over every row above the player in the full layout and below it.
+// TestArea covers where the dialogs show. In the compact layout, they show inside the main panel.
+// In the full layout and below it, they show over every row above the player.
 func TestArea(t *testing.T) {
 	t.Parallel()
 

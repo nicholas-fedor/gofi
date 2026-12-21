@@ -338,7 +338,7 @@ func buttonEntries(buttons []string, key string) []menu.ContextItem {
 	return entries
 }
 
-// inMenu reports whether a zone belongs to the add source menu: its box or an entry.
+// inMenu reports whether a zone is the add source menu's box or an entry of it.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil.

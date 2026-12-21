@@ -177,8 +177,8 @@ func TimedOut(ctx context.Context) search.Answer {
 	return search.Ask(ctx, hung, "timed out", catalog.KindAll, 1, time.Nanosecond)
 }
 
-// SearchMembers returns the sources the search boards show, out of order: Local, Jellyfin, and
-// Navidrome in search, and Plex out of it.
+// SearchMembers returns the sources the search boards show, out of order. Local, Jellyfin, and
+// Navidrome are in search, and Plex is out of it.
 //
 // Parameters:
 //   - local: the local files' searcher.

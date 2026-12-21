@@ -73,9 +73,9 @@ func (s *State) Hover(tag any) {
 
 // Context selects a row on a right click of it, and gives the entries of its context menu, each of
 // which does what its key does in the row's column:
-//   - an artist: Open and Add to queue.
-//   - an album: Play and Add to queue.
-//   - a track: Play, Add to queue, and Add album.
+//   - an artist, which takes Open and Add to queue.
+//   - an album, which takes Play and Add to queue.
+//   - a track, which takes Play, Add to queue, and Add album.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -269,8 +269,8 @@ func (s *State) point(pane pane, index int) tea.Cmd {
 	}
 }
 
-// background returns the Artists view's own menu, for a right click where no row lies: Sort…,
-// Source…, Find…, and Refresh.
+// background returns the Artists view's own menu, for a right click where no row lies. Its entries
+// are Sort…, Source…, Find…, and Refresh.
 //
 // Returns:
 //   - view.ContextMenu: the menu.

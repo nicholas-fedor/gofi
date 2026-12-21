@@ -65,7 +65,7 @@ func TestContext(t *testing.T) {
 	assert.Zero(t, own)
 }
 
-// TestPick covers a click with ctrl or shift held: ctrl picks the track and shift the tracks from
+// TestPick covers a click with ctrl or shift held. ctrl picks the track and shift the tracks from
 // the anchor, moving the cursor. A plain click then drops them, and a zone that is not a row is
 // left to the caller.
 func TestPick(t *testing.T) {
@@ -202,8 +202,8 @@ func runCommands(cmd tea.Cmd) []tea.Msg {
 	return msgs
 }
 
-// TestBackground covers a right click on the panel's background giving the Tracks view's own menu:
-// Sort…, Source…, Find…, and Refresh.
+// TestBackground covers a right click on the panel's background giving the Tracks view's own menu,
+// with Sort…, Source…, Find…, and Refresh.
 func TestBackground(t *testing.T) {
 	t.Parallel()
 

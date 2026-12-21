@@ -182,8 +182,8 @@ func TestVisibleTrail(t *testing.T) {
 	assert.Equal(t, 11, l.Visible(10).Offset, "the trail row shows")
 }
 
-// TestExtent covers the rows a scrollbar counts: the rows that loaded while more may follow, and
-// the trail row once the listing's end is known.
+// TestExtent covers the rows a scrollbar counts. It counts the rows that loaded while more may
+// follow, and the trail row too once the listing's end is known.
 func TestExtent(t *testing.T) {
 	t.Parallel()
 

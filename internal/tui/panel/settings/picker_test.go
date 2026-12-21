@@ -117,7 +117,7 @@ func TestFieldEdit(t *testing.T) {
 	assert.Equal(t, []string{settings.TerminalKey + "=kOnsole -e"}, rig.store.Writes())
 }
 
-// TestFieldEditUnchanged covers the ways out of the command field that write nothing: esc puts it
+// TestFieldEditUnchanged covers the ways out of the command field that write nothing. esc puts it
 // back, and enter on blank text keeps the setting.
 func TestFieldEditUnchanged(t *testing.T) {
 	t.Parallel()

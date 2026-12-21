@@ -52,7 +52,7 @@ type Deps struct {
 	Area func() layout.Rect
 	// Name is the ui.theme setting the TUI starts with.
 	Name string
-	// Mode is the ui.appearance setting the TUI starts with: auto, dark, or light.
+	// Mode is the ui.appearance setting the TUI starts with, which is auto, dark, or light.
 	Mode string
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme

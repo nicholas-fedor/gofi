@@ -51,7 +51,7 @@ type shown struct {
 	title string
 }
 
-// titled returns the form as its dialog shows it: titled Add YouTube, or Edit YouTube for an edit.
+// titled returns the form as its dialog shows it, titled Add YouTube, or Edit YouTube for an edit.
 func titled(f *Form) *shown {
 	if f.editing != "" {
 		return &shown{Form: f, title: "Edit YouTube"}
@@ -139,8 +139,8 @@ func TestYouTubeFormStatus(t *testing.T) {
 	assert.Equal(t, "× The Google account denied access", line(), "a failure the dialog writes shows in its place")
 }
 
-// TestYouTubeFormZones covers the zones of the form: each row, label, and field, and the buttons,
-// which the clicks reach by their place in the focus order.
+// TestYouTubeFormZones covers the zones of the form. They are each row, label, and field, and the
+// buttons, which the clicks find by their place in the focus order.
 func TestYouTubeFormZones(t *testing.T) {
 	t.Parallel()
 

@@ -19,8 +19,8 @@ const (
 	themeTitleRow = 2
 	// themeListTop is the row of the first theme, below the section title.
 	themeListTop = 6
-	// appearanceRows is how many rows the section takes besides the theme list: six above it,
-	// five below it, and a blank row at the bottom of the panel.
+	// appearanceRows is how many rows the section takes besides the theme list. Those are six above
+	// it, five below it, and a blank row at the bottom of the panel.
 	appearanceRows = 12
 	// themeListRows is the most theme rows the list shows.
 	themeListRows = 9

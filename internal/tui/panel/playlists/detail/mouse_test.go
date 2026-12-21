@@ -133,8 +133,8 @@ func TestPickRows(t *testing.T) {
 	assert.NotEqual(t, "2 favorites", own.Title)
 }
 
-// TestContextZones covers right clicks the detail gives no menu for: the Play button, and a row
-// past the loaded ones.
+// TestContextZones covers right clicks on the Play button and on a row past the loaded ones, for
+// which the detail has no menu.
 func TestContextZones(t *testing.T) {
 	t.Parallel()
 

@@ -53,8 +53,8 @@ func (o *Order[S]) Choose(chosen S) bool {
 	return o.InUse() != before || o.Reversed() != backward
 }
 
-// InUse returns the order the listing runs in: the order chosen, where the source offers it, or
-// the first order the menu offers.
+// InUse returns the order the listing runs in. That is the order chosen, where the source offers
+// it, or the first order the menu offers.
 //
 // Returns:
 //   - S: the order.
@@ -68,7 +68,8 @@ func (o *Order[S]) InUse() S {
 	return o.Menu()[0]
 }
 
-// Menu returns the orders the sort menu offers: those the source offers, or the zero order alone.
+// Menu returns the orders the sort menu offers, which are those the source offers or the zero order
+// alone.
 //
 // Returns:
 //   - []S: the orders, in menu order, which the caller must not change.

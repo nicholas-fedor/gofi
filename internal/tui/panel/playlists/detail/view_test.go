@@ -178,9 +178,9 @@ func TestDrawDetail(t *testing.T) {
 	assert.Contains(t, detailRows(t, s, marked)[13], style.GlyphFavorite, "a favorite video is marked")
 }
 
-// TestDrawBuiltinDetails covers the details of gofi's own lists drawn: Favorites with its meta row
-// and its key line, Recently played with its Played column, and Favorites with nothing in it, which
-// says so.
+// TestDrawBuiltinDetails covers the details of gofi's own lists drawn. Those are Favorites with its
+// meta row and its key line, Recently played with its Played column, and Favorites with nothing in
+// it, which says so.
 func TestDrawBuiltinDetails(t *testing.T) {
 	t.Parallel()
 
@@ -202,8 +202,8 @@ func TestDrawBuiltinDetails(t *testing.T) {
 // TestDetailRows covers the rows that name why they do not play.
 //
 // An entry of one of gofi's own playlists whose source is gone is dim and names why in its Source
-// column. A SoundCloud track that does not play in full is dim, with why in place of its artist:
-// preview only or unavailable.
+// column. A SoundCloud track that does not play in full is dim, and reads preview only or
+// unavailable in place of its artist.
 func TestDetailRows(t *testing.T) {
 	t.Parallel()
 
@@ -241,8 +241,8 @@ func TestDetailRows(t *testing.T) {
 	assert.Equal(t, "unavailable", blocked.Cells[2])
 }
 
-// TestAvailabilityOf covers how much of a track its source lets gofi play: the whole track without
-// a check, and what the check says otherwise.
+// TestAvailabilityOf covers how much of a track its source lets gofi play. That is the whole track
+// without a check, or else what the check says.
 func TestAvailabilityOf(t *testing.T) {
 	t.Parallel()
 
@@ -326,8 +326,7 @@ func TestPlayOrigins(t *testing.T) {
 	assert.Equal(t, []string{"YouTube", "source removed", "Internet radio"}, playOrigins(&plays, sourceName))
 }
 
-// TestPlayIcon covers the icon of a play: a station's for a station's play, and a track's for any
-// other.
+// TestPlayIcon covers the icon of a station's play and of any other.
 func TestPlayIcon(t *testing.T) {
 	t.Parallel()
 

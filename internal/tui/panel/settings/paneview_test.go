@@ -112,8 +112,9 @@ func TestSettingsSectionStyles(t *testing.T) {
 	}
 }
 
-// TestSettingsSectionZones covers the zones of a section's pane: each line the cursor stops on,
-// each pill of a choice, each arrow of a stepper, each button, and each section of the list.
+// TestSettingsSectionZones covers the zones of a section's pane, which are each line the cursor
+// stops on, each pill of a choice, each arrow of a stepper, each button, and each section of the
+// list.
 func TestSettingsSectionZones(t *testing.T) {
 	t.Parallel()
 

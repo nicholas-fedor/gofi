@@ -33,8 +33,8 @@ const (
 	startCopy = "Start ▸"
 	// boxWidth is the dialog's width, borders included.
 	boxWidth = 76
-	// chrome is the dialog's height without its folders: the borders, the intro, and the steps with
-	// their blank rows, and the buttons with the blank rows around them.
+	// chrome is the dialog's height without its folders. That is the borders, the intro, and the
+	// steps with their blank rows, and the buttons with the blank rows around them.
 	chrome = 17
 	// indent is how far the steps' contents start from the left border.
 	indent = 7
@@ -42,7 +42,7 @@ const (
 	buttonsInset = 7
 	// folderWidth is the width of a folder field.
 	folderWidth = 44
-	// folderStride is the rows each folder takes: its field and the row below.
+	// folderStride is the rows each folder takes, which are its field and the row below.
 	folderStride = 2
 	// addFolderGap is the space between the last folder and add folder.
 	addFolderGap = 2
@@ -54,8 +54,8 @@ const (
 	introRow = 2
 	// foldersRow is the row of the music folders step.
 	foldersRow = 4
-	// stepGap is how far each step heading sits below the end of the step before it: the blank
-	// row between them and one more.
+	// stepGap is how far each step heading sits below the end of the step before it. One row
+	// between them is blank.
 	stepGap = 2
 	// stepServers is the number of the servers step.
 	stepServers = 2
@@ -189,8 +189,8 @@ func (d *firstRun) drawFolders(cv *canvas.Canvas, col, row int, pal *style.Palet
 	}
 }
 
-// drawTheme draws the theme row: the picked theme's name with the menu arrow, then Auto, Dark, and
-// Light. The picked appearance shows in the accent fill.
+// drawTheme draws the theme row, with the picked theme's name and the menu arrow, then Auto, Dark,
+// and Light. The picked appearance shows in the accent fill.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -231,7 +231,7 @@ func (d *firstRun) drawTheme(cv *canvas.Canvas, col, row int, focus control, pal
 	form.DrawButtons(cv, col, row, buttonGap, segments, pal)
 }
 
-// drawStep draws a step heading: its number in the accent fill and then its title in bold.
+// drawStep draws a step heading, with its number in the accent fill and then its title in bold.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

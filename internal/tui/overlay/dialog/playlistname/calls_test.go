@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// TestKeep covers the save: an empty name is refused with the field it needs, and a name starts the
+// TestKeep covers the save. An empty name is refused with the field it needs, and a name starts the
 // save with the busy status line.
 func TestKeep(t *testing.T) {
 	t.Parallel()
@@ -33,8 +33,8 @@ func TestKeep(t *testing.T) {
 	assert.Equal(t, []string{"Trip Hop"}, *saved)
 }
 
-// TestNameStatus covers the status lines of a name gofi did not keep: one another playlist has,
-// one gofi does not keep, and any other failure.
+// TestNameStatus covers the status lines of a name gofi did not keep. Another playlist has the
+// name, gofi does not keep such a name, or the save failed some other way.
 func TestNameStatus(t *testing.T) {
 	t.Parallel()
 

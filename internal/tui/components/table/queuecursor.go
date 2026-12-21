@@ -141,8 +141,8 @@ func (c *QueueCursor) Point(st *playback.State, at int) {
 	c.keep(st, func(pos *paging.Position) { pos.Show(c.rows, len(st.Queue)) })
 }
 
-// Position returns where the cursor is in the queue: at its entry while the entry is queued, or
-// else at the position it last had, kept within the queue.
+// Position returns where the cursor is in the queue. That is at its entry while the entry is
+// queued, or else at the position it last had, kept within the queue.
 //
 // Parameters:
 //   - st: the playback state whose queue shows.
@@ -170,8 +170,9 @@ func (c *QueueCursor) ScrollTo(first, visible int) {
 	c.keep(st, func(pos *paging.Position) { pos.ScrollTo(first, visible, len(st.Queue)) })
 }
 
-// Top returns the first entry the list shows: the one that keeps the cursor in view, with no blank
-// rows below the last entry, unless a scrollbar or the wheel moved the window away from the cursor.
+// Top returns the first entry the list shows. That is the one that keeps the cursor in view, with
+// no blank rows below the last entry, unless a scrollbar or the wheel moved the window away from
+// the cursor.
 //
 // Parameters:
 //   - st: the playback state whose queue shows.

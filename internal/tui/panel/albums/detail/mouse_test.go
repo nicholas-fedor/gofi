@@ -241,8 +241,8 @@ func TestDetailPlayZonePlay(t *testing.T) {
 	assert.Nil(t, widget.Play(widget.PlayZone{Shuffle: true}, testCall(t), ctrl, []queue.Item(nil)), "nothing plays without items")
 }
 
-// TestDetailCursorZone covers the zone the menu key opens a menu at: the row of the track under the
-// cursor, and none before the tracks load.
+// TestDetailCursorZone covers the zone the menu key opens a menu at. That is the row of the track
+// under the cursor, and none before the tracks load.
 func TestDetailCursorZone(t *testing.T) {
 	t.Parallel()
 

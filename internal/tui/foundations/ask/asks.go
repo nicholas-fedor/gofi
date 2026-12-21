@@ -80,8 +80,8 @@ type DetailsMsg struct {
 // StopMsg asks the TUI to stop playback. The queue stays, with the current entry at its start.
 type StopMsg struct{}
 
-// SleepMsg asks the TUI to set the sleep timer: to a wait, to the end of the track, or off when
-// both fields are zero.
+// SleepMsg asks the TUI to set the sleep timer to a wait, to the end of the track, or off when both
+// fields are zero.
 type SleepMsg struct {
 	// Wait is how long until playback pauses, or 0.
 	Wait time.Duration
@@ -188,7 +188,7 @@ type WatchMsg struct {
 // ChangedMsg tells every view that one of gofi's own libraries changed, through the TUI or through
 // a command outside it, so a view that lists the library lists it again.
 type ChangedMsg struct {
-	// Kind is the library that changed: [changes.KindFavorites], [changes.KindHistory],
+	// Kind is the library that changed, which is [changes.KindFavorites], [changes.KindHistory],
 	// [changes.KindPlaylists], or [changes.KindStations].
 	Kind changes.Kind
 }
@@ -203,7 +203,7 @@ type NewPlaylistMsg struct {
 	Then func(name string) tea.Cmd
 }
 
-// RenamePlaylistMsg asks for the Rename playlist dialog of a playlist: one of gofi's own, or one
+// RenamePlaylistMsg asks for the Rename playlist dialog of one of gofi's own playlists, or of one
 // its source lets the user change.
 type RenamePlaylistMsg struct {
 	// Rename gives the playlist a new name on its source, or is nil for one of gofi's own
@@ -213,8 +213,8 @@ type RenamePlaylistMsg struct {
 	Name string
 }
 
-// DeletePlaylistMsg asks before a playlist is deleted: one of gofi's own, or one its source lets
-// the user delete.
+// DeletePlaylistMsg asks before one of gofi's own playlists is deleted, or one its source lets the
+// user delete.
 type DeletePlaylistMsg struct {
 	// Delete deletes the playlist.
 	Delete func() tea.Cmd

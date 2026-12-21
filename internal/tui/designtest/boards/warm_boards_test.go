@@ -16,7 +16,7 @@ import (
 
 // TestSearchHeldBackRows covers the SoundCloud search board's tracks that do not play in full.
 //
-// The preview and the blocked track are dim throughout: title, uploader, label, and length. Their
+// The title, uploader, label, and length of the preview and the blocked track are all dim. Their
 // labels, preview only and unavailable, end at column 111, a space left of the length's column, and
 // the tracks around them keep their colors.
 func TestSearchHeldBackRows(t *testing.T) {

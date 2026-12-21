@@ -26,7 +26,8 @@ import (
 type noKeyring[F any] struct {
 	// flow is the flow that opens once credentials have somewhere to go.
 	flow F
-	// status is the first line: why the dialog shows, or why the secrets file did not open.
+	// status is the first line, which says why the dialog shows, or why the secrets file did not
+	// open.
 	status form.Status
 	// words are the OS's words for its keyring.
 	words osWords

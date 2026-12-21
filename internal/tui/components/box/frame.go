@@ -15,8 +15,8 @@ type Zone struct{}
 
 // Dialog layout, from the flow boards.
 const (
-	// Inset is how far the text and the buttons stay from the left and right borders: the border
-	// and two spaces.
+	// Inset is how far the text and the buttons stay from the left and right edges. It covers the
+	// border and two spaces.
 	Inset = 3
 	// Insets is how many columns of a dialog have no text. That is the inset on its left and on
 	// its right.
@@ -26,8 +26,8 @@ const (
 	ButtonsUp = 2
 	// TextRow is the row of the first line of text, below the top border and a blank row.
 	TextRow = 2
-	// Chrome is how many rows of a dialog have no line of text: the two borders, the blank rows
-	// above and below the text, the buttons, and the blank row below them.
+	// Chrome is how many rows of a dialog have no line of text. Those are the two borders, the
+	// blank rows above and below the text, the buttons, and the blank row below them.
 	Chrome = 6
 	// ButtonGap is the space between the buttons.
 	ButtonGap = 2
@@ -49,9 +49,9 @@ const (
 	ContinueCopy = "Continue"
 )
 
-// DrawBox draws the box of a dialog in the middle of area, cut to it: the border in the focus color
-// on the surface, with the title in the top border. The box keeps the clicks on it from what is
-// under it.
+// DrawBox draws the box of a dialog in the middle of area, cut to it. The border is in the focus
+// color on the surface, with the title in the top border. The box keeps the clicks on it from what
+// is under it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -6,8 +6,8 @@ package graphics
 // Protocol is how the terminal draws cover art.
 type Protocol int
 
-// Mode is the ui.cover_art setting: the protocol to pick, or auto to pick one from the terminal's
-// answers.
+// Mode is the ui.cover_art setting, which is the protocol to pick, or auto to pick one from the
+// terminal's answers.
 type Mode int
 
 // Protocols.
@@ -66,7 +66,7 @@ func ParseMode(text string) Mode {
 	}
 }
 
-// String returns the protocol's name: kitty, sixel, or blocks.
+// String returns the protocol's name, which is kitty, sixel, or blocks.
 //
 // Returns:
 //   - string: the name.

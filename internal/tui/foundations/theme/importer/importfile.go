@@ -15,14 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Imported is a theme file read for import: the theme as the file gives it, the copy that meets
-// the contrast policy, and what changed.
+// Imported is a theme file read for import, with the theme as the file gives it, the copy that
+// meets the contrast policy, and what changed.
 type Imported struct {
 	// Original is the theme as the file gives it.
 	Original *theme.Theme
 	// Adjusted is the copy whose colors meet the contrast policy, as far as they can.
 	Adjusted *theme.Theme
-	// Format is the file's format: gofi, Ghostty, base16, or base24.
+	// Format is the file's format, which is gofi, Ghostty, base16, or base24.
 	Format string
 	// Adjustments are the colors [theme.Adjust] changed.
 	Adjustments []theme.Adjustment
@@ -49,8 +49,8 @@ var errUnknownFormat = errors.New("not a gofi, Ghostty, base16 or base24 theme")
 
 // importData reads a theme file in gofi TOML, Ghostty, base16, or base24.
 //
-// It tells them apart by what the file contains: TOML with a colors table, then a scheme's base00
-// slot, then Ghostty's background or palette.
+// It tells them apart by what the file contains. It looks for TOML with a colors table, then a
+// scheme's base00 slot, then Ghostty's background or palette.
 //
 // The theme takes the name the file gives. Without one it takes the file's name title-cased, which
 // keeps its accents.
@@ -186,8 +186,8 @@ func parseAny(data []byte) (*theme.Theme, string, error) {
 	}
 }
 
-// freeID returns an ID and a name that no theme and no family has: id and name as they are when
-// both are free, or else both with the first number from two that frees them.
+// freeID returns an ID and a name that no theme and no family has. Those are id and name as they
+// are when both are free, or else both with the first number from two that frees them.
 //
 // Parameters:
 //   - taken: the themes there are.

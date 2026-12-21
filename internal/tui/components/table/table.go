@@ -53,8 +53,8 @@ type CursorZone struct{}
 const (
 	// HeaderRows is the header and the rule below it.
 	HeaderRows = 2
-	// MutedFrom is where most tables start their muted columns: after the primary column and one
-	// secondary column, as the Albums board shows the album and the artist.
+	// MutedFrom is where most tables start their muted columns. That is after the primary column
+	// and one secondary column, as the Albums board shows the album and the artist.
 	MutedFrom = 2
 )
 
@@ -181,7 +181,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, tbl *Table, pal *style.Palette) 
 }
 
 // Gutter returns the cells beside a table's rows that its rule and its rows leave free for a
-// scrollbar: the last column of the area, from the first row down.
+// scrollbar. That is the last column of the area, from the first row down.
 //
 // Parameters:
 //   - area: the area the table takes, its header and rule included.
@@ -215,9 +215,9 @@ func MarkRows(cv *canvas.Canvas, area *layout.Rect, tbl *Table, first int, tag f
 	}
 }
 
-// Arrowed returns a table's columns with an arrow on the title of the column a list is ordered by:
-// up while its lowest value comes first, down while its highest does. The arrow follows a title
-// aligned left and comes before one aligned right.
+// Arrowed returns a table's columns with an arrow on the title of the column a list is ordered by.
+// It points up while the column's lowest value comes first and down while its highest does. The
+// arrow follows a title aligned left and comes before one aligned right.
 //
 // Parameters:
 //   - columns: the table's columns, in the order of a row's cells.

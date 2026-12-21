@@ -62,23 +62,23 @@ var (
 	errMoreDocuments = errors.New("more than one YAML document")
 )
 
-// parseBase16 reads a base16 or base24 scheme, decoded strictly: a key the scheme format does not
-// have, a key twice, a value of the wrong type, or a second document is an error.
+// parseBase16 reads a base16 or base24 scheme, decoded strictly. A key the scheme format does not
+// have, a key twice, a value of the wrong type, and a second document are errors.
 //
 // The tokens take the slots the scheme format gives each use, which base24 shares with base16:
 //
-//   - base00, the default background: "bg", accent-fg.
-//   - base01, the lighter background: surface, art-placeholder.
-//   - base02, the selection background: surface-alt, selection-bg, progress-track.
-//   - base03, comments: border, text-dim.
-//   - base04, the dark foreground: text-muted.
-//   - base05, the default foreground: text.
-//   - base06, the light foreground: selection-fg.
-//   - base08, red: error.
-//   - base0A, yellow: warning.
-//   - base0B, green: success.
-//   - base0D, blue: accent, border-focus, progress-fill.
-//   - base0E, magenta: accent-alt, playing.
+//   - base00, the default background, gives "bg" and accent-fg.
+//   - base01, the lighter background, gives surface and art-placeholder.
+//   - base02, the selection background, gives surface-alt, selection-bg, and progress-track.
+//   - base03, the color of comments, gives border and text-dim.
+//   - base04, the dark foreground, gives text-muted.
+//   - base05, the default foreground, gives text.
+//   - base06, the light foreground, gives selection-fg.
+//   - base08, red, gives error.
+//   - base0A, yellow, gives warning.
+//   - base0B, green, gives success.
+//   - base0D, blue, gives accent, border-focus, and progress-fill.
+//   - base0E, magenta, gives accent-alt and playing.
 //
 // base07, base09, base0C, and base0F, and base24's base10 to base17, have no token. A scheme that
 // says its variant takes it, and otherwise a background darker than the foreground makes it dark.
@@ -146,8 +146,8 @@ func looksBase16(data []byte) bool {
 	return bytes.Contains(data, []byte("base00"))
 }
 
-// base16Appearance returns a scheme's appearance: its variant when it says one, or else dark for a
-// background darker than its foreground.
+// base16Appearance returns a scheme's appearance. That is its variant when it says one, or else
+// dark for a background darker than its foreground.
 //
 // Parameters:
 //   - variant: the scheme's variant, or "".

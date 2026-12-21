@@ -132,8 +132,8 @@ func (h *overlay) DrawOver(cv *canvas.Canvas, _, shown *layout.Rect, pal *style.
 }
 
 // Gaps returns the overlay's blank rows, counted from its top border, in the order a short area
-// leaves them out: the one above the footer, the one below the top border, and the one below the
-// group headings.
+// leaves them out. First is the one above the footer, then the one below the top border, and then
+// the one below the group headings.
 //
 // Returns:
 //   - []int: the rows, of the layout last drawn.
@@ -143,8 +143,8 @@ func (h *overlay) Gaps() []int {
 	return []int{footerTop - 1, topRows, topRows + headRows}
 }
 
-// drawColumn draws the groups of one column, cut to the column's area: each heading, then its
-// keys and what they do.
+// drawColumn draws the groups of one column, cut to the column's area. Each heading comes before
+// its keys and what they do.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -132,9 +132,9 @@ func Resolve(themes []*Theme, name string, appearance Appearance) (*Theme, error
 // Because a light terminal draws the ANSI colors as dark text on a light background and a dark one
 // the other way round, each token maps to a color that reads in both:
 //
-//   - "bg", surface, and surface-alt: the default background. Text in the default foreground reads
-//     only on the default background. The window, the panels, the input fields, and the buttons are
-//     drawn on it for that reason.
+//   - "bg": the default background, and so for surface and surface-alt. Text in the default
+//     foreground reads only on the default background. The window, the panels, the input fields,
+//     and the buttons are drawn on it for that reason.
 //   - border: bright black, a gray that reads on light and dark terminals.
 //   - border-focus: cyan, the accent.
 //   - text: the default foreground.
@@ -160,8 +160,8 @@ func Resolve(themes []*Theme, name string, appearance Appearance) (*Theme, error
 //
 // The theme is exempt from the contrast policy the other themes meet, because the terminal sets the
 // values of these colors. Because its background and text are the terminal's defaults, the theme
-// picker shows it by a sample of the terminal's palette instead: black, red, green, blue, and
-// white. The Settings › Appearance board shows it the same way.
+// picker shows it by black, red, green, blue, and white from the terminal's palette instead. The
+// Settings › Appearance board shows it the same way.
 //
 // Returns:
 //   - *Theme: the Terminal theme, with appearance [Auto].

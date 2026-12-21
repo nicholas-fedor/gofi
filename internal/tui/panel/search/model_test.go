@@ -140,7 +140,7 @@ func resumeAt(s *State, rows int) {
 	s.Resume()
 }
 
-// boardState returns the search the 80x24 board shows for "boards": Local answered in 18 ms,
+// boardState returns the search the 80x24 board shows for "boards". Local answered in 18 ms,
 // Jellyfin failed with HTTP 500, Navidrome is still searching, and Plex is out of search. The panel
 // is rows lines tall inside, or has no limit for 0.
 func boardState(t *testing.T, rows int) *State {
@@ -269,8 +269,8 @@ func selected(s *State) results.RowKey {
 	return row
 }
 
-// selectedKind returns the kind of the match under the cursor: artist, album, track, or playlist,
-// or "" when the cursor is on no match.
+// selectedKind returns the kind of the match under the cursor, which is artist, album, track, or
+// playlist, or "" when the cursor is on no match.
 //
 // Parameters:
 //   - s: the view.
@@ -490,8 +490,8 @@ func TestWarms(t *testing.T) {
 	assert.Equal(t, warm.Shown{}, s.Warms(), "a closed search warms nothing")
 }
 
-// TestGone covers the check of the tracks that do not play in full: none without a check, and what
-// the check says otherwise.
+// TestGone covers the check of the tracks that do not play in full. Without a check, every track
+// plays in full.
 func TestGone(t *testing.T) {
 	t.Parallel()
 

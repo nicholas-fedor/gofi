@@ -178,8 +178,8 @@ func TestWheelNotch(t *testing.T) {
 	})
 }
 
-// TestAsked covers the asks of the menu of what plays that no key does: Stop asks the controller to
-// stop, and a choice of the sleep timer sets it, while any other message is no such ask.
+// TestAsked covers the asks of the menu of what plays that no key does. Stop asks the controller to
+// stop, and a choice of the sleep timer sets it. Any other message is no such ask.
 func TestAsked(t *testing.T) {
 	t.Parallel()
 

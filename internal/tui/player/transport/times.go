@@ -76,8 +76,8 @@ func DrawTimes(
 	}
 }
 
-// EndText returns the time at the end of a player's progress: the length, or the time left after a
-// minus sign. An entry of no known length shows 0:00 as its length either way.
+// EndText returns the time at the end of a player's progress, which is the length, or the time left
+// after a minus sign. An entry of no known length shows 0:00 as its length either way.
 //
 // Parameters:
 //   - st: the playback state.

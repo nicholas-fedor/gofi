@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// Playing is what the players show beside the playback state: the marks and pictures the TUI keeps,
-// and how the current item's source is named.
+// Playing is the marks and pictures the TUI keeps, and how the current item's source is named,
+// which the players show beside the playback state.
 type Playing struct {
 	// State is the playback state to show.
 	State *playback.State
@@ -40,8 +40,8 @@ type Playing struct {
 	End transport.EndTime
 }
 
-// SourceName is how the Now playing panel names the current item's source: its name, and its status
-// mark in the status color.
+// SourceName is how the Now playing panel names the current item's source, with its name and its
+// status mark in the status color.
 type SourceName struct {
 	// Name is the source's name, such as Navidrome.
 	Name string
@@ -59,8 +59,8 @@ const (
 	nextLabel = " Next "
 )
 
-// Star returns the favorite icon the player's star shows: the filled star while what plays is a
-// favorite and the outline otherwise.
+// Star returns the favorite icon the player's star shows. The star is filled while what plays is a
+// favorite, and an outline otherwise.
 //
 // Returns:
 //   - icon.Shape: [icon.Star] or [icon.StarOutline].
@@ -82,7 +82,7 @@ func (p *Playing) Star() icon.Shape {
 //   - area: the info area. The block starts at its left column on its first row, and the progress
 //     row spans its width on the row below the block.
 //   - tr: where the controls go, on the block's middle row.
-//   - playing: what the player shows: the state, the mark that follows the title, the control
+//   - playing: what the player shows, with the state, the mark that follows the title, the control
 //     icons, and what the time at the end of the progress shows.
 //   - pal: the styles to draw with.
 //

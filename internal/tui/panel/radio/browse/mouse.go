@@ -81,7 +81,7 @@ func (s *Browser) Click(tag any) (tea.Cmd, bool) {
 }
 
 // Context selects a station on a right click of its row, and gives its name and Browse's entries of
-// its context menu: Play and Add to stations.
+// its context menu, which are Play and Add to stations.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.

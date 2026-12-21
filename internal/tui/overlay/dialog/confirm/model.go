@@ -14,8 +14,8 @@ import (
 )
 
 // Dialog is a confirm dialog, such as the one that asks before a music folder is removed. It looks
-// as the Sources view's remove dialog does: its lines of text and then Cancel and its action at its
-// bottom right.
+// as the Sources view's remove dialog does, with its lines of text and then Cancel and its action
+// at its bottom right.
 //
 // A Dialog holds no lock, so only the update loop may use it.
 type Dialog struct {
@@ -27,7 +27,7 @@ type Dialog struct {
 	action string
 	// lines are the rows of text.
 	lines []Line
-	// focus is the button in focus: Cancel and then the action.
+	// focus is the button in focus, of Cancel and then the action.
 	focus form.Focus
 }
 

@@ -133,8 +133,8 @@ func TestWantedMarks(t *testing.T) {
 	})
 }
 
-// TestPlaylistDetailMarkKeys covers the keys the marks look up for the Playlists view: the
-// tracks of its detail while it shows, and none of its videos before it opens.
+// TestPlaylistDetailMarkKeys covers the keys the marks look up for the Playlists view. Those are
+// the tracks of its detail while it shows, and none of its videos before it opens.
 //
 // A favorite stored after the Playlists view's listing was looked up shows its mark once the detail
 // opens. It would not show had the listing looked it up first.
@@ -225,7 +225,7 @@ func TestToggleFavorite(t *testing.T) {
 	})
 }
 
-// TestPickedSharedKeys covers the shared keys on the tracks the user picked in the Tracks view: *
+// TestPickedSharedKeys covers the shared keys on the tracks the user picked in the Tracks view. *
 // marks them all with one toast that counts them, a second * unmarks them all, and P adds them to
 // the playlist chosen in their order.
 func TestPickedSharedKeys(t *testing.T) {
@@ -280,9 +280,9 @@ func TestPickedSharedKeys(t *testing.T) {
 	})
 }
 
-// TestDetailPicked covers picking tracks in the album detail through the whole TUI: ctrl and a
-// click pick, the title counts them, esc drops them and leaves the detail open, and * marks them
-// all.
+// TestDetailPicked covers picking tracks in the album detail through the whole TUI. ctrl and a
+// click pick, and the title counts them. esc drops them and leaves the detail open, and * marks
+// them all.
 func TestDetailPicked(t *testing.T) {
 	t.Parallel()
 

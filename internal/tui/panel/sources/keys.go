@@ -40,8 +40,8 @@ type AddKind struct {
 // helpTitle heads the view's keys in the help overlay.
 const helpTitle = "SOURCES"
 
-// Key handles a key press: the keys of the add source menu while it shows, moving between the
-// cards, the keys of the focused card, and the keys of the remove dialog while it is open.
+// Key handles the keys that move between the cards and the keys of the focused card. While they
+// show, it handles the keys of the add source menu and of the remove dialog.
 //
 // n opens the add source menu, and the dialog takes every key but ctrl+c.
 //
@@ -190,7 +190,7 @@ func (s *State) remove() tea.Cmd {
 	})
 }
 
-// removeKey handles a key press while the remove dialog is open: y or enter removes the source, and
+// removeKey handles a key press while the remove dialog is open. y or enter removes the source, and
 // n or esc closes the dialog. Every other key but ctrl+c waits for the dialog.
 //
 // Parameters:
@@ -239,8 +239,8 @@ func keyEntries() []keymap.Entry {
 	}
 }
 
-// holds reports whether a zone belongs to the remove dialog: its box or its buttons. While the
-// dialog is open, it keeps every click from the zones outside it.
+// holds reports whether a zone is the remove dialog's box or one of its buttons. While the dialog
+// is open, it keeps every click from the zones outside it.
 //
 // Parameters:
 //   - tag: the tag of the zone, or nil.

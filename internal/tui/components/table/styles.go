@@ -94,8 +94,8 @@ func CursorStyles(pal *style.Palette) Styles {
 	}
 }
 
-// FailedStyles returns the styles of a row whose item would not play: every column in text-dim, and
-// the failed mark in error.
+// FailedStyles returns the styles of a row whose item would not play, with every column in text-dim
+// and the failed mark in error.
 //
 // Parameters:
 //   - pal: the styles to draw with.

@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// adder adds the stations the Add station dialog asks for: the first run's setup or the Radio
+// adder adds the stations the Add station dialog asks for. It is the first run's setup or the Radio
 // view's editor, with its calls run outside the update loop.
 type adder interface {
 	// AddStation adds a station with the details known of it.
@@ -144,7 +144,7 @@ func newEdit(deps keepers, station *listedStation) *stationDialog {
 		declared(editStationCopy, box.SaveCopy, status.SavingCopy, station))
 }
 
-// dialogDeps returns what a station dialog calls: its target, and how its calls run.
+// dialogDeps returns the target a station dialog calls and how its calls run.
 //
 // Parameters:
 //   - run: turns work into a command that runs outside the update loop.
@@ -159,9 +159,9 @@ func dialogDeps(run func(fn func(ctx context.Context) tea.Msg) tea.Cmd, target *
 	}
 }
 
-// declared returns the declaration of a station dialog: the station's name and stream URL across
-// the box, then its genre and its country side by side, and then its logo. The dialog's action does
-// without the last three.
+// declared returns the declaration of a station dialog. The station's name and stream URL go across
+// the box. Its genre and its country follow side by side, and then its logo. The dialog's action
+// does without the last three.
 //
 // Parameters:
 //   - title: the dialog's title.

@@ -43,8 +43,8 @@ const (
 	TextInset = 1
 	// Top is the row of a form's first label, below the top border and a blank row.
 	Top = 2
-	// Stride is the rows each field of a form takes: its label, its fill, and the row
-	// below that holds its line while it has focus.
+	// Stride is the rows each field of a form takes. Those are its label, its fill, and the row
+	// below that has its line while it has focus.
 	Stride = 3
 	// StatusToButtons is how far a form's buttons sit below its status line.
 	StatusToButtons = 3
@@ -76,8 +76,8 @@ const (
 
 // Gaps returns the blank rows of a form dialog with fields rows of fields.
 //
-// They come in the order a short area leaves them out: the two between the status line and the
-// buttons, the one below the top border, and the one below the buttons.
+// They come in the order a short area leaves them out. First are the two between the status line
+// and the buttons, then the one below the top border, and then the one below the buttons.
 //
 // Parameters:
 //   - fields: the number of rows of fields.
@@ -91,9 +91,9 @@ func Gaps(fields int) []int {
 	return []int{buttons - 1, 1, status + 1, buttons + 1}
 }
 
-// Height returns the height of a form dialog with fields rows of fields: the top border and a blank
-// row, the fields, the status line and two blank rows, the buttons, a blank row, and the bottom
-// border.
+// Height returns the height of a form dialog with fields rows of fields. The rows are the top
+// border and a blank one, the fields, the status line and two blank rows, the buttons, a blank row,
+// and the bottom border.
 //
 // Parameters:
 //   - fields: the number of rows of fields.
@@ -104,8 +104,8 @@ func Height(fields int) int {
 	return Top + fields*Stride + StatusToButtons + ButtonsToBottom + 1
 }
 
-// Draw draws the inside of a form dialog: each field below its label, at the place Places gives it
-// and then the status line.
+// Draw draws the inside of a form dialog. Each field is below its label, at the place Places gives
+// it, and the status line comes after them.
 //
 // The buttons are on the row below. The left ones start at the left inset and the right ones end at
 // the right inset. A field without an input leaves its room blank, so a box sized for more fields
@@ -234,8 +234,8 @@ func DrawLabeledField(cv *canvas.Canvas, place *layout.Rect, field *Field, pal *
 	}
 }
 
-// Move handles the keys that move the focus: tab and down to the next control, and shift+tab and up
-// to the one before.
+// Move handles the keys that move the focus. tab and down move it to the next control, and
+// shift+tab and up to the one before.
 //
 // Parameters:
 //   - key: the key press.

@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// detail is one row of the Now playing view's details: a label, its value, and a note
-// after the value.
+// detail is one row of the Now playing view's details, with a label, its value, and a note after
+// the value.
 type detail struct {
 	// zone is what a click on the row opens, or nil.
 	zone any
@@ -31,8 +31,8 @@ type detail struct {
 	note string
 }
 
-// scrobbleMark is one service on the Scrobble row: its name, and how the current play stands with
-// it.
+// scrobbleMark is one service on the Scrobble row, with its name and how the current play stands
+// with it.
 type scrobbleMark struct {
 	// name names the service, such as Last.fm.
 	name string
@@ -127,8 +127,8 @@ func drawDetails(cv *canvas.Canvas, inside *layout.Rect, details []detail, pal *
 	}
 }
 
-// scrobbleMarks returns the services the Scrobble row shows in the board's order: Last.fm and then
-// ListenBrainz.
+// scrobbleMarks returns the services the Scrobble row shows in the board's order, which is Last.fm
+// and then ListenBrainz.
 //
 // Each shows while the scrobbler reports it linked and on. It shows how the current play stands
 // with it when the report is of the play on now, the same queue entry and, on a live stream, the

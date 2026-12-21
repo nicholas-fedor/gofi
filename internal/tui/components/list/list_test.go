@@ -159,9 +159,9 @@ func TestLoadFreeWindow(t *testing.T) {
 	assert.Zero(t, l.Cursor(), "the cursor stays on its row")
 }
 
-// TestNear covers the rows a view looks up: the loaded rows within one window and 50 rows of the
-// cursor, or of the window once a scrollbar moved it away, in listing order. Rows loaded further
-// away are left out.
+// TestNear covers the rows a view looks up. Those are the loaded rows within one window and 50 rows
+// of the cursor, or of the window once a scrollbar moved it away, in listing order. Rows loaded
+// further away are left out.
 func TestNear(t *testing.T) {
 	t.Parallel()
 
@@ -353,7 +353,7 @@ func TestFollow(t *testing.T) {
 	require.ErrorIs(t, l.Err(), errPage)
 }
 
-// TestTrim covers a listing scrolled from end to end: the list keeps the rows within 5,000 of what
+// TestTrim covers a listing scrolled from end to end. The list keeps the rows within 5,000 of what
 // shows, along with the cursor's rows and the rows the user picked, and drops the rest.
 //
 // A dropped row loads again once the list shows it, and the listing keeps its length.

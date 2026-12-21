@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/library"
 )
 
-// describe writes lines compactly: H and the group for a header, L and the kind's letter for a
-// label, the kind's letter and the index for a row, and - for a blank line.
+// describe writes lines compactly. A header is H and the group, a label is L and the kind's letter,
+// a row is the kind's letter and the index, and a blank line is -.
 //
 // The letters are a for artists, b for albums, t for tracks, and p for playlists.
 func describe(lines []resultLine) string {

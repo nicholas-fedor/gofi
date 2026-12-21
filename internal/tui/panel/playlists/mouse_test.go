@@ -328,8 +328,8 @@ func second[T any](_ T, handled bool) bool {
 }
 
 // TestBackground covers a right click on the panel's background giving the Playlists view's own
-// menu: Show as grid, Sort…, Source…, Find…, and Refresh on a source's playlists, and none while a
-// detail shows.
+// menu. On a source's playlists, its entries are Show as grid, Sort…, Source…, Find…, and Refresh.
+// While a detail shows, the click opens nothing.
 func TestBackground(t *testing.T) {
 	t.Parallel()
 

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TrackRow returns the table row of a track: its number, its title, and its length.
+// TrackRow returns the table row of a track, with its number, its title, and its length.
 //
 // Parameters:
 //   - number: the number the track shows, such as 6 or 2-6.
@@ -34,8 +34,8 @@ func TrackRow(number string, track *catalog.Track, playing bool) table.Row {
 	}
 }
 
-// trackStyles returns the styles of a track row away from the cursor: a dim number, the title in
-// the body text or the playing color, and a muted length.
+// trackStyles returns the styles of a track row away from the cursor. The number is dim, the title
+// is in the body text or the playing color, and the length is muted.
 //
 // A row the user picked draws every column in the accent, with its title in bold while it plays. A
 // row that cannot play, such as a gofi playlist's entry whose source is gone, is dim throughout.
@@ -82,8 +82,8 @@ func trackStyles(data *table.Row, pal *style.Palette) table.Styles {
 	}
 }
 
-// TrackTable lays out the track columns: the playing marker at the left edge, the track number
-// right-aligned after it, the title, and the length ending one cell before the border.
+// TrackTable lays out the track columns. The playing marker is at the left edge, with the track
+// number right-aligned after it. The title follows, and the length ends one cell before the border.
 //
 // The number column widens for numbers longer than 3 cells, such as 1-01 on an album of several
 // discs. It then starts a cell further right, so a cell always parts the marker from the number.
@@ -192,8 +192,8 @@ func drawTracks(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Pal
 	}, pal)
 }
 
-// noteOf returns the one row a detail shows in place of its tracks: that they failed to load, that
-// they are loading, or that the list is empty when the page has a row for that.
+// noteOf returns the one row a detail shows in place of its tracks. It says that they failed to
+// load, that they are loading, or that the list is empty when the page has a row for that.
 //
 // Parameters:
 //   - page: what the panel shows.

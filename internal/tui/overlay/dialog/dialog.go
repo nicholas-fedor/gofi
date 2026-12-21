@@ -156,8 +156,8 @@ type EditorZone struct {
 	Item int
 }
 
-// shows reports whether a dialog shows in a layout: in the compact and full layouts, or only in
-// the full layout for a [FullOnly] dialog.
+// shows reports whether a dialog shows in a layout. A dialog shows in the compact and full layouts,
+// and a [FullOnly] one only in the full layout.
 //
 // Parameters:
 //   - open: the dialog.

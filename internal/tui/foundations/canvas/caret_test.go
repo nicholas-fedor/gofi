@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestPlaceCaret covers where a canvas has its caret: on the cell last placed, and none outside the
-// canvas.
+// TestPlaceCaret covers where a canvas has its caret, which is on the cell last placed. It has none
+// outside the canvas.
 //
 // Drawing over the cell, restyling the whole canvas, a reset, or a drop takes it away. Drawing
 // beside the cell, or restyling an area such as the row under the pointer, keeps it.

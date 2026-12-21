@@ -10,8 +10,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// The xterm 256-color palette past the 16 colors a terminal theme redefines: a 6x6x6 color cube and
-// then a ramp of 24 grays.
+// The xterm 256-color palette has the 16 colors a terminal theme redefines, then a 6x6x6 color
+// cube, and then a ramp of 24 grays.
 const (
 	// cubeFirst is the index of the cube's first color, black.
 	cubeFirst = 16
@@ -90,8 +90,8 @@ func paletteColor(index int) color.RGBA {
 	}
 }
 
-// cubeLevel returns the channel value of one of the color cube's six levels: 0, 95, 135, 175, 215,
-// or 255.
+// cubeLevel returns the channel value of one of the color cube's six levels, which are 0, 95, 135,
+// 175, 215, and 255.
 //
 // Parameters:
 //   - step: the level, from 0 to 5.

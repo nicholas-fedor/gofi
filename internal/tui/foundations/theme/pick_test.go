@@ -50,8 +50,9 @@ func TestWith(t *testing.T) {
 	assert.Equal(t, []*Theme{themes[0], themes[1], added}, With(themes, added))
 }
 
-// TestResolverResolve covers a pick resolving as the TUI's repaint does: a family to its variant
-// for the effective appearance, a theme ID to that theme, and an unknown name to the gofi family.
+// TestResolverResolve covers a pick resolving as the TUI's repaint does. A family resolves to its
+// variant for the effective appearance, a theme ID to that theme, and an unknown name to the gofi
+// family.
 func TestResolverResolve(t *testing.T) {
 	t.Parallel()
 

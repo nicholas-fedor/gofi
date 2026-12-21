@@ -15,7 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/style"
 )
 
-// controlIcon is a control that a picture covers: the picture, its color, and its first column.
+// controlIcon is a control that a picture covers, with the picture, its color, and its first
+// column.
 type controlIcon struct {
 	// ink is the color of the picture.
 	ink color.Color
@@ -59,8 +60,8 @@ func (tr Transport) starStart() int {
 	return tr.repeatStart() + artwork.ControlIconWidth + skipGap
 }
 
-// controlIcons returns the controls that pictures cover: shuffle, repeat in its mode, and the
-// favorite star where it shows.
+// controlIcons returns the controls that pictures cover, which are shuffle, repeat in its mode, and
+// the favorite star where it shows.
 //
 // Parameters:
 //   - st: the playback state, for the repeat mode and what follows the controls.

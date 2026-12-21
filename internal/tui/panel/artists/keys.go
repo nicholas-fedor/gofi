@@ -211,8 +211,8 @@ func (s *State) trackAction(key string) tea.Cmd {
 	}
 }
 
-// playNext has what the cursor of the column in focus is on play right after what plays: the album
-// under the album cursor, or the track under the track cursor.
+// playNext has what the cursor of the column in focus is on play right after what plays. That is
+// the album under the album cursor, or the track under the track cursor.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on nothing loaded or on an artist.

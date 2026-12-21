@@ -17,7 +17,7 @@ import (
 //
 // It holds no lock, so only the update loop may use it.
 type Marks struct {
-	// known holds the answered keys: true for a favorite, or false for a row that is not one.
+	// known has the answered keys, each with whether the row is a favorite.
 	known map[favorites.Key]bool
 	// asked holds the keys asked about in the current generation, answered or not.
 	asked map[favorites.Key]bool

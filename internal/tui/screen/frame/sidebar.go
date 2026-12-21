@@ -14,9 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/sidebar"
 )
 
-// SidebarValues returns what the sidebar lists: the Library views with their icons, the length of
-// the queue for the Queue view, gofi's built-in lists, and the Sources view as the SOURCES header
-// and then the sources with their status and their count of what the open view counts.
+// SidebarValues returns what the sidebar lists:
+//   - the Library views with their icons, and the length of the queue for the Queue view.
+//   - gofi's built-in lists.
+//   - the Sources view as the SOURCES header.
+//   - the sources with their status and their count of what the open view counts.
 //
 // The open view and the source it lists are selected. While the Playlists view shows the detail of a built-in
 // list, that list's row is selected in the view's place.

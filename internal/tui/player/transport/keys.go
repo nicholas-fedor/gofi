@@ -101,8 +101,8 @@ func (k *Keys) Asked(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// Key handles the transport keys: play/pause, next, previous, shuffle, repeat, the seek keys, the
-// volume keys, and mute.
+// Key handles the transport keys, which are play/pause, next, previous, shuffle, repeat, the seek
+// keys, the volume keys, and mute.
 //
 // Parameters:
 //   - key: the key press.
@@ -195,8 +195,8 @@ func (k *Keys) Wheel(key string, st *playback.State) tea.Cmd {
 	return k.volume(playback.WheelStep, st)
 }
 
-// WheelSeek seeks 5 seconds for a notch of the wheel over the progress bar: back for a step down,
-// and on for any other step. Steps within 15 ms of the one that sought belong to its notch, and
+// WheelSeek seeks 5 seconds for a notch of the wheel over the progress bar. A step down seeks back,
+// and any other step seeks on. Steps within 15 ms of the one that sought belong to its notch, and
 // seek nothing.
 //
 // Parameters:

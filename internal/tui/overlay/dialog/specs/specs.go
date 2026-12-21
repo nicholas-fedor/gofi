@@ -35,8 +35,7 @@ import (
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/welcome"
 )
 
-// Deps is what the dialogs open over: the libraries and stores they change, the accounts they sign
-// in to, the themes, and what the first run previews and keeps with.
+// Deps is what the dialogs open over.
 type Deps struct {
 	// Stations keeps the stations the station dialogs add, edit, and import, or is nil.
 	Stations interface {
@@ -93,10 +92,11 @@ type Deps struct {
 	Detected theme.Appearance
 }
 
-// List returns the spec of every dialog, each opened over the dialogs' runtime: the secrets gate
-// and the confirmation, then the dialogs of the themes, the sources, the scrobbling services, the
-// music folders, the playlists, the stations, and the equalizer, and the first run's Welcome
-// dialog.
+// List returns the spec of every dialog, each opened over the dialogs' runtime:
+//   - the secrets gate and the confirmation.
+//   - the dialogs of the themes, the sources, the scrobbling services, the music folders, the
+//     playlists, the stations, and the equalizer.
+//   - the first run's Welcome dialog.
 //
 // Parameters:
 //   - deps: what the dialogs open over.

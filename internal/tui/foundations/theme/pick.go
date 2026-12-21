@@ -8,9 +8,9 @@ import "slices"
 // Pick is a value of the ui.theme and ui.appearance settings, which together name the theme gofi
 // paints with.
 type Pick struct {
-	// Name is the ui.theme value: a theme family, such as gofi, or the ID of one theme.
+	// Name is the ui.theme value, which is a theme family, such as gofi, or the ID of one theme.
 	Name string
-	// Mode is the ui.appearance value: [ModeAuto], [ModeDark], or [ModeLight].
+	// Mode is the ui.appearance value, which is [ModeAuto], [ModeDark], or [ModeLight].
 	Mode string
 }
 

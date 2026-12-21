@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Want is one art tile the frame shows: an album, the tile's size, and the panel behind it.
+// Want is one art tile the frame shows, with its album, its size, and the panel behind it.
 type Want struct {
 	// Source is the key of the album's source.
 	Source string

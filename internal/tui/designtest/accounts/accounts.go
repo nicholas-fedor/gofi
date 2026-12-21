@@ -211,8 +211,8 @@ func (a *Accounts) Kept(ctx context.Context, key, field string) (secrets.Secret,
 	return a.YouTube.Kept(ctx, key, field)
 }
 
-// Rename hands the rename to the fake of the source with key: Plex's or SoundCloud's, the kinds the
-// dialogs rename.
+// Rename hands the rename to the fake of the source with key. The dialogs rename Plex and
+// SoundCloud sources, so it is one of those two.
 //
 // Parameters:
 //   - ctx: bounds the rename.

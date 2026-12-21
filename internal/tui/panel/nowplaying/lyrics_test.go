@@ -44,8 +44,8 @@ func plainLyrics(n int) catalog.Lyrics {
 }
 
 // TestLyricsBoard covers the lyrics page against the main panel of the 120x36 lyrics board, cell
-// for cell: the page buttons with Lyrics in use, the info lines, then the lyrics from three rows
-// above the line sung at 2:07.
+// for cell. It has the page buttons with Lyrics in use, the info lines, then the lyrics from three
+// rows above the line sung at 2:07.
 func TestLyricsBoard(t *testing.T) {
 	t.Parallel()
 
@@ -132,9 +132,11 @@ func TestRowsOf(t *testing.T) {
 	}, rowsOf(&lyrics, 10))
 }
 
-// TestLyricsTop covers the first row shown: three rows above the line sung, the top before the
-// first line, and for a line near the top, the end of the lyrics kept at the page's bottom, and
-// lyrics that are not synced where they scroll to.
+// TestLyricsTop covers the first row shown:
+//   - three rows above the line sung.
+//   - the top, before the first line and for a line near it.
+//   - the row that keeps the end of the lyrics at the page's bottom.
+//   - the row that lyrics that are not synced scroll to.
 func TestLyricsTop(t *testing.T) {
 	t.Parallel()
 

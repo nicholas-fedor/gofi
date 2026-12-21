@@ -268,8 +268,8 @@ func (a *Artwork) drawIconShape(shape icon.Shape, cell graphics.Size, icons *Con
 	return uploads.String()
 }
 
-// paintControlIcon draws one control icon picture: a kitty graphics image uploaded under an ID of its
-// own, or a sixel image a whole number of sixel bands tall.
+// paintControlIcon draws one control icon picture. It is a kitty graphics image uploaded under an
+// ID of its own, or a sixel image a whole number of sixel bands tall.
 //
 // Parameters:
 //   - key: the icon and its colors.

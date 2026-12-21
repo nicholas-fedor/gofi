@@ -232,8 +232,8 @@ func TestSidebarCursor(t *testing.T) {
 		designtest.StyleAt(t, rows[1], "╭"))
 }
 
-// TestSidebarTargets covers the rows the sidebar's cursor stops on: every view and built-in list,
-// the sources the window's height leaves room for, the add source row, and Settings.
+// TestSidebarTargets covers the rows the sidebar's cursor stops on, which are every view and
+// built-in list, the sources the window's height leaves room for, the add source row, and Settings.
 func TestSidebarTargets(t *testing.T) {
 	t.Parallel()
 

@@ -93,7 +93,7 @@ func HMS(h, m, s int) time.Duration {
 }
 
 // YouTubePlaylistRows returns the 14 playlists the YouTube Playlists board lists, in the account's
-// order: Liked Music first, and then the account's other playlists and the ones it saved.
+// order. Liked Music comes first, and then the account's other playlists and the ones it saved.
 //
 // Returns:
 //   - []catalog.Playlist: the playlists.
@@ -121,8 +121,8 @@ func YouTubePlaylistRows() []catalog.Playlist {
 	return playlistRows(accounts.YouTubeKey, "PLboard%02d", LikedRef, listed)
 }
 
-// LikedTracks returns Liked Music's 412 videos: the 15 the playlist board shows, by their channels,
-// and then more of the same.
+// LikedTracks returns Liked Music's 412 videos. The first 15 are the ones the playlist board shows,
+// by their channels, and then more of the same follow.
 //
 // Returns:
 //   - []catalog.Track: the videos, in playlist order.
@@ -223,8 +223,8 @@ func PlexPlaylistRows(key string) []catalog.Playlist {
 	return rows
 }
 
-// RoadTripTracks returns the tracks of Road Trip 2026 on Navidrome: the first 88 of Liked Music's
-// videos, as the server's tracks.
+// RoadTripTracks returns the tracks of Road Trip 2026 on Navidrome, which are the first 88 of Liked
+// Music's videos as the server's tracks.
 //
 // Returns:
 //   - []catalog.Track: the tracks, in playlist order.
@@ -232,8 +232,8 @@ func RoadTripTracks() []catalog.Track {
 	return serverTracks(RoadTripCount)
 }
 
-// TripHopTracks returns the tracks of Trip Hop Essentials on Navidrome: the first 42 of Liked
-// Music's videos, as the server's tracks.
+// TripHopTracks returns the tracks of Trip Hop Essentials on Navidrome, which are the first 42 of
+// Liked Music's videos as the server's tracks.
 //
 // Returns:
 //   - []catalog.Track: the tracks, in playlist order.
@@ -241,8 +241,8 @@ func TripHopTracks() []catalog.Track {
 	return serverTracks(TripHopCount)
 }
 
-// ServerPlaylistTracks returns the tracks of each Navidrome playlist the boards open, by its Ref:
-// Road Trip 2026's and Trip Hop Essentials'.
+// ServerPlaylistTracks returns the tracks of the Navidrome playlists the boards open by Ref. The
+// playlists are Road Trip 2026 and Trip Hop Essentials.
 //
 // Returns:
 //   - map[string][]catalog.Track: the tracks.

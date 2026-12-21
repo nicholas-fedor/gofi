@@ -22,8 +22,8 @@ const (
 	queueMinHeight = 8
 	// titleBarMinHeight is the lowest window that shows the title bar.
 	titleBarMinHeight = 14
-	// lineRows is the height of the one-line player below the queue: the divider, a blank row, the
-	// info line, a blank row, the controls, and the progress row.
+	// lineRows is the height of the one-line player below the queue. Its rows are the divider, a
+	// blank row, the info line, a blank row, the controls, and the progress row.
 	lineRows = 6
 	// boxRows is the height the bordered box adds to the one-line player, one above the controls
 	// and one below.
@@ -31,8 +31,8 @@ const (
 	// boxMinHeight is the lowest window whose one-line player has the bordered box, which keeps one
 	// queue row above the taller player.
 	boxMinHeight = queueMinHeight + boxRows
-	// blockPlayerRows is the height of the block player below the queue: the divider, the info
-	// block, the progress row, and a blank row.
+	// blockPlayerRows is the height of the block player below the queue. Its rows are the divider,
+	// the info block, the progress row, and a blank row.
 	blockPlayerRows = 1 + layout.BlockRows + 1 + 1
 )
 

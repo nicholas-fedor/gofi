@@ -70,8 +70,8 @@ func TestScrollForgets(t *testing.T) {
 	})
 }
 
-// TestSchedule covers one frame pending at a time: a later wish waits for the frame pending, an
-// earlier one comes first, and a frame that comes before the scheduled one returns no other.
+// TestSchedule covers one frame pending at a time. A later wish waits for the frame pending, and an
+// earlier one comes first. A frame that comes before the scheduled one returns no other.
 //
 // A pending frame whose time passed without it coming is lost, and a new wish comes.
 func TestSchedule(t *testing.T) {

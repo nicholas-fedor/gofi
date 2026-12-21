@@ -151,8 +151,8 @@ func TestRelistLocalElsewhere(t *testing.T) {
 	})
 }
 
-// TestLandLibrary covers the Local card showing the scans and the watch of the music folders:
-// a scan's percentage while it runs, its end, and the watch's status.
+// TestLandLibrary covers the Local card showing the scans and the watch of the music folders. It
+// shows a scan's percentage while it runs, its end, and the watch's status.
 func TestLandLibrary(t *testing.T) {
 	t.Parallel()
 

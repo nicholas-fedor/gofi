@@ -148,7 +148,7 @@ func TestFavoritesKeys(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestFavoritesPicked covers the keys on the favorites the user picked: t picks them, x asks to
+// TestFavoritesPicked covers the keys on the favorites the user picked. t picks them, x asks to
 // unmark them all, and esc drops them before the caller goes back.
 func TestFavoritesPicked(t *testing.T) {
 	t.Parallel()
@@ -237,7 +237,7 @@ func TestRecentKeys(t *testing.T) {
 	assert.False(t, ok, "a play is no favorite to unmark")
 }
 
-// TestDetailKeyRouting covers the detail keys left to the detail's own: another source's playlist
+// TestDetailKeyRouting covers the detail keys left to the detail's own. Another source's playlist
 // edits nothing, and neither does one of gofi's while it keeps no playlists.
 func TestDetailKeyRouting(t *testing.T) {
 	t.Parallel()

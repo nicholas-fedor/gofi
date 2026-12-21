@@ -42,8 +42,8 @@ func gofiPalette(t *testing.T) *style.Palette {
 	return &p
 }
 
-// boardToasts returns the stack the notifications board shows: the audio device error, the Plex
-// warning, and the scrobble info, oldest first.
+// boardToasts returns the stack the notifications board shows. It has the audio device error, the
+// Plex warning, and the scrobble info, oldest first.
 //
 // Returns:
 //   - Stack: the stack.

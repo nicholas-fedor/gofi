@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBoardLyrics covers the board's lyrics: synced, in time order, and sung at the boards'
-// position of 2:07 on the line the board highlights.
+// TestBoardLyrics covers the board's lyrics. They are synced and in time order. At the boards'
+// position of 2:07, the line the board highlights is sung.
 func TestBoardLyrics(t *testing.T) {
 	t.Parallel()
 

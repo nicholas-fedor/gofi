@@ -11,7 +11,7 @@ import (
 
 // Click acts on a click.
 //
-// While a menu shows, it takes every click: one on an entry chooses it, one on the menu's box does
+// While a menu shows, it takes every click. One on an entry chooses it, one on the menu's box does
 // nothing, and one anywhere else closes the menu. Otherwise a click on a picker opens its menu and
 // a click on the favorites toggle turns Favorites only on or off.
 //
@@ -55,7 +55,7 @@ func (p *Pickers) Hover(tag any) {
 	p.bar.point(zone.Index)
 }
 
-// Scroll acts on a step of the wheel while a menu shows: over the menu it moves the menu's cursor
+// Scroll acts on a step of the wheel while a menu shows. Over the menu it moves the menu's cursor,
 // and elsewhere it does nothing.
 //
 // Parameters:

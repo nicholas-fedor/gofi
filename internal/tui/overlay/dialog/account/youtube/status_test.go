@@ -14,9 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/designtest/accounts"
 )
 
-// TestProbeStatus covers the status line of each thing the check of yt-dlp can find: yt-dlp and the
-// runtime it uses, QuickJS without a version, a runtime too new, none or none supported, and yt-dlp
-// missing.
+// TestProbeStatus covers the status line of each thing the check of yt-dlp can find:
+//   - yt-dlp and the runtime it uses.
+//   - QuickJS without a version.
+//   - a runtime too new, and none or none supported.
+//   - yt-dlp missing.
 //
 // A missing yt-dlp reads in the dialog's kind's words or as not running.
 func TestProbeStatus(t *testing.T) {

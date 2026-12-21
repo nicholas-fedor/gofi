@@ -169,8 +169,8 @@ func (d *importTheme) drawDetails(cv *canvas.Canvas, inside *layout.Rect, pal *s
 }
 
 // swatchColors returns the colors the dialog shows a theme by, from left to right as its board
-// shows them: the background, the surface, surface-alt, the accent, the second accent, success,
-// warning, and the text. A color the terminal sets shows as the terminal's.
+// shows them. They are the background, the surface, surface-alt, the accent, the second accent,
+// success, warning, and the text. A color the terminal sets shows as the terminal's.
 //
 // Parameters:
 //   - th: the theme.

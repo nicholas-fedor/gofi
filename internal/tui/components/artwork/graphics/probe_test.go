@@ -14,8 +14,8 @@ import (
 // kittyQuery is the kitty graphics query the probe sends.
 var kittyQuery = "\x1b_Gi=" + strconv.Itoa(ProbeID) + ",s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\"
 
-// TestProbe covers the probe outside tmux: the kitty graphics query, XTVERSION, and the cell size.
-// The primary device attributes come last, and their answer ends the probe.
+// TestProbe covers the probe outside tmux. It sends the kitty graphics query, XTVERSION, and the
+// cell size. The primary device attributes come last, and their answer ends the probe.
 func TestProbe(t *testing.T) {
 	t.Parallel()
 

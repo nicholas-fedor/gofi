@@ -207,8 +207,8 @@ func themesAway(t *testing.T) string {
 	return designtest.StyleCode(t, designtest.Palette(t).Style(theme.Text, theme.SurfaceAlt, true))
 }
 
-// TestSettingsRows covers the view's rows as the shared keys see them: no row they act on, and no
-// favorite's mark.
+// TestSettingsRows covers the shared keys finding no row to act on in the view, and no favorite's
+// mark.
 func TestSettingsRows(t *testing.T) {
 	t.Parallel()
 
@@ -356,8 +356,11 @@ func TestSettingsLinesKeepTheCursor(t *testing.T) {
 	assert.Nil(t, rig.state.lines())
 }
 
-// TestListing covers what the caller reads of the view: the breadcrumb's section, the theme under
-// the cursor and none in an empty list, the music folders, and how a service is linked.
+// TestListing covers what the caller reads of the view:
+//   - the breadcrumb's section.
+//   - the theme under the cursor, and none in an empty list.
+//   - the music folders.
+//   - how a service is linked.
 func TestListing(t *testing.T) {
 	t.Parallel()
 

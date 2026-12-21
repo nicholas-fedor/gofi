@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/playlists/detail"
 )
 
-// askDelete asks before a playlist is deleted: one of gofi's own, or one its source lets the user
+// askDelete asks before one of gofi's own playlists is deleted, or one its source lets the user
 // delete.
 //
 // The question shows the playlist's track count, 0 tracks for an empty one, and its length.
@@ -35,7 +35,7 @@ func (s *State) askDelete(playlist catalog.Playlist) tea.Cmd {
 	})
 }
 
-// delete deletes a playlist: through its source's editor, or from gofi's own playlists.
+// delete deletes a playlist through its source's editor, or from gofi's own playlists.
 //
 // gofi's library refuses a playlist whose count changed after the dialog showed it.
 //
@@ -114,8 +114,8 @@ func (s *State) editableRow() (catalog.Playlist, bool) {
 	return playlist, editable
 }
 
-// editsList reports whether the view lists playlists it changes with no detail open: gofi's own
-// lists while gofi keeps them, or a source's playlists through its editor.
+// editsList reports whether the view lists playlists it changes with no detail open. Those are
+// gofi's own lists while gofi keeps them, or a source's playlists through its editor.
 //
 // Then its keys edit them.
 //
@@ -129,8 +129,8 @@ func (s *State) editsList() bool {
 	return (s.key == source.PlaylistsKey && s.deps.Library != nil) || s.editor != nil
 }
 
-// listKey handles the keys that edit the playlists on the view's list: gofi's own lists, or a
-// source's playlists through its editor.
+// listKey handles the keys that edit the playlists on the view's list. Those are gofi's own lists,
+// or a source's playlists through its editor.
 //
 // n asks for the New playlist dialog. e asks for the Rename playlist dialog of the playlist under
 // the cursor, and x for the dialog that asks before it is deleted. Favorites, Recently played, and
@@ -165,8 +165,8 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// newAsk asks for the New playlist dialog of the listed source: one of gofi's own playlists, or one
-// the source's editor creates.
+// newAsk asks for the New playlist dialog of the listed source, for one of gofi's own playlists, or
+// one the source's editor creates.
 //
 // Returns:
 //   - tea.Cmd: the ask.

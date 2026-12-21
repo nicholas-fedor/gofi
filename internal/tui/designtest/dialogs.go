@@ -39,8 +39,8 @@ func DialogArea() layout.Rect {
 	return layout.Rect{Col: 0, Row: 0, Width: boardWidth, Height: boardDialogRows}
 }
 
-// Run returns how a dialog's calls run in the tests: as a command that calls the work at once,
-// under the test's context.
+// Run returns how a dialog's calls run in the tests, which is as a command that calls the work at
+// once, under the test's context.
 //
 // Parameters:
 //   - t: the test.

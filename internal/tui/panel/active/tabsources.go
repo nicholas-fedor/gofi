@@ -83,8 +83,8 @@ func (t *TabSources) Albums(key string) (int, bool) {
 	return t.sources.follower.Total(key)
 }
 
-// Choices returns the sources a source menu offers: every source that lists albums, artists, and
-// tracks, each with how many albums it holds as far as gofi has counted. The sources that keep
+// Choices returns the sources a source menu offers. Those are every source that lists albums,
+// artists, and tracks, each with its album count as far as gofi has counted. The sources that keep
 // playlists alone are left out, by their [source.Connection.PlaylistsOnly] flag.
 //
 // Returns:

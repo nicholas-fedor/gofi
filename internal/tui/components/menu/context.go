@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// ContextItem is one entry of a context menu: its label, the key that does the same, and what
+// ContextItem is one entry of a context menu, with its label, the key that does the same, and what
 // choosing it asks the TUI for.
 type ContextItem struct {
 	// Ask is the message the TUI gets when the entry is chosen, or nil when choosing it presses the
@@ -53,7 +53,7 @@ type contextBoxZone struct{}
 type Context struct {
 	// title names what the menu acts on.
 	title string
-	// items are the entries: the actions and then the places.
+	// items are the entries, with the actions before the places.
 	items []ContextItem
 	// rule is the first place's entry, or 0 for no rule that the rule shows above.
 	rule int
@@ -67,9 +67,9 @@ type Context struct {
 	open bool
 }
 
-// contextTitleChrome is how many cells of a context menu's top border are no part of its title: the
-// corners, a rule cell after the left corner, a space each side of the title, and at least one rule
-// cell before the right corner.
+// contextTitleChrome is how many cells of a context menu's top border are no part of its title.
+// Those are the corners, a rule cell after the left corner, a space each side of the title, and at
+// least one rule cell before the right corner.
 const contextTitleChrome = 6
 
 // Click acts on a click on the open menu, which chooses an entry.
@@ -145,7 +145,7 @@ func (c *Context) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 	cv.Text(box.Col+layout.Margin, box.Row, " "+title+" ", pal.Style(theme.Accent, theme.Surface, true), -1)
 }
 
-// Holds reports whether a zone is the open menu's: an entry or the box around them.
+// Holds reports whether a zone is an entry of the open menu or the box around them.
 //
 // Parameters:
 //   - tag: the zone's tag.
@@ -255,9 +255,9 @@ func (c *Context) choose(at int) (ContextItem, bool) {
 	return c.items[at], true
 }
 
-// content returns how many cells the menu's entries need inside its border and its side spaces: the
-// widest label and, when any entry has a key, two spaces and the widest key. The keys are then
-// aligned at the right.
+// content returns how many cells the menu's entries need inside its border and its side spaces.
+// That is the widest label and, when any entry has a key, two spaces and the widest key. The keys
+// are then aligned at the right.
 //
 // Returns:
 //   - int: the width.
@@ -276,8 +276,8 @@ func (c *Context) content() int {
 	return labels + LabelGap + keys
 }
 
-// layout returns the menu's entries as its box draws them: each label in text, the first in bold,
-// and its key in text-dim at the right.
+// layout returns the menu's entries as its box draws them. Each label is in text, the first in
+// bold, and its key is in text-dim at the right.
 //
 // Parameters:
 //   - pal: the styles to draw with.

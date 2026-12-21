@@ -76,8 +76,8 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 	detail.DrawPage(cv, area, &page, pal)
 }
 
-// detailFooter returns the bottom border text of the album detail: the track count and the album
-// length, such as "11 tracks · 63:23".
+// detailFooter returns the bottom border text of the album detail, which is the track count and the
+// album length, such as "11 tracks · 63:23".
 //
 // Parameters:
 //   - album: the album.
@@ -96,8 +96,8 @@ func detailFooter(album *catalog.Album, list *detail.List) string {
 	return format.Join(trackCount(count), total)
 }
 
-// detailMeta returns the meta row of the album detail: the year, the genre, the track count, and
-// the length in minutes, each left out when unknown.
+// detailMeta returns the meta row of the album detail. It has the year, the genre, the track count,
+// and the length in minutes, each left out when unknown.
 //
 // Parameters:
 //   - album: the album.

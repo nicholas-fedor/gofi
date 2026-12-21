@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// liveStream returns what to show about the current entry's live stream: what the stream said about
-// itself, with the codec and bitrate of its queue item while the stream has said neither.
+// liveStream returns what the current entry's live stream said about itself. While the stream has
+// said neither its codec nor its bitrate, those of its queue item take their place.
 //
 // Parameters:
 //   - st: the playback state.

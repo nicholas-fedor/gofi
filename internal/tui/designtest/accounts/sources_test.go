@@ -53,8 +53,8 @@ func TestSourceAdmin(t *testing.T) {
 	require.ErrorIs(t, admin.Remove(t.Context(), PlexKey), errTest)
 }
 
-// TestSourceAccounts covers the YouTube and SoundCloud accounts of the card boards: their keys,
-// the YouTube account's sign-in with and without the Google account, and the Google account's
+// TestSourceAccounts covers the YouTube and SoundCloud accounts of the card boards. It checks their
+// keys, the YouTube account's sign-in with and without the Google account, and the Google account's
 // client and token it keeps or not.
 func TestSourceAccounts(t *testing.T) {
 	t.Parallel()

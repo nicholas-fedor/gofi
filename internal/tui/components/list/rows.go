@@ -32,8 +32,8 @@ type Gaps[R any] struct {
 	Failed R
 	// Pending is the line of a row still loading.
 	Pending R
-	// Empty are the lines of an empty listing: one note, or none for a listing that then shows
-	// nothing at all.
+	// Empty are the lines of an empty listing, which are one note, or none for a listing that then
+	// shows nothing at all.
 	Empty []R
 	// Last are the lines after the listing's last row, or none. They show once its end is in view
 	// and stand in place of Empty.
@@ -116,8 +116,8 @@ func Lines[T, R any](listing *List[T], first, visible int, line func(item *T) R,
 	return lines
 }
 
-// end returns the lines where a listing that has loaded ends: gaps.Last right after its last row,
-// and otherwise gaps.Empty for a listing that holds nothing.
+// end returns the lines where a listing that has loaded ends. That is gaps.Last right after its
+// last row, or gaps.Empty for a listing with nothing in it.
 //
 // Parameters:
 //   - last: whether the line is the one right after the listing's last row.

@@ -31,8 +31,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/player/transport"
 )
 
-// Controls is the part of the playback controller the TUI drives: the player's transport keys,
-// and the plays and queue edits of the views.
+// Controls is the part of the playback controller the TUI drives, which is the player's transport
+// keys and the plays and queue edits of the views.
 type Controls interface {
 	panelview.Player
 	transport.Controls
@@ -74,8 +74,8 @@ type ThemeStorer interface {
 type SourceLister interface {
 	// All returns the sources, the local files first and then the others by name.
 	All() []source.Connection
-	// Subscribe follows the sources: the channel receives what the registry lists now, then
-	// after each change, until ctx ends.
+	// Subscribe follows the sources. The channel receives what the registry lists now, then after
+	// each change, until ctx ends.
 	Subscribe(ctx context.Context) <-chan source.Listing
 }
 

@@ -22,8 +22,8 @@ import (
 
 // radioRig is the whole TUI at 120x36 with the mouse on, showing the Radio view's board stations.
 //
-// Its fakes record what they are asked: the station editor, the directory, and what notes the
-// stations played from Browse.
+// Its fakes record what they are asked. They are the station editor, the directory, and what notes
+// the stations played from Browse.
 type radioRig struct {
 	*rig.Rig
 

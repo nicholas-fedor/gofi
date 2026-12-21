@@ -100,8 +100,8 @@ func (p *Position) Wheel(key string, visible, count int) {
 	p.ScrollTo(p.Shown(visible, count)+WheelStep(key), visible, count)
 }
 
-// WheelStep returns how many rows a step of the wheel scrolls a list: 3 down for a step down and 3
-// up for a step up.
+// WheelStep returns how many rows a step of the wheel scrolls a list, which is 3 down for a step
+// down and 3 up for a step up.
 //
 // Parameters:
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.

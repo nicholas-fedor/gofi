@@ -35,7 +35,7 @@ type Plex struct {
 	Hold bool
 }
 
-// plexFlow is a sign-in of the fake: the code, the servers offered, then the one chosen.
+// plexFlow is a sign-in of the fake, with the code, the servers offered, and then the one chosen.
 type plexFlow struct {
 	// fake holds the wait while held, and offers its Choices.
 	fake *Plex

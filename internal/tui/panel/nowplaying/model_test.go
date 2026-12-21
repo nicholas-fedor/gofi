@@ -128,8 +128,8 @@ func TestPart(t *testing.T) {
 	assert.Equal(t, output.Device{}, New(s.rt, Deps{}).Output)
 }
 
-// TestHelp covers the view's keys in the help overlay: v, which switches between the details and
-// the lyrics, and the keys that scroll lyrics that are not synced.
+// TestHelp covers the view's keys in the help overlay. Those are v, which switches between the
+// details and the lyrics, and the keys that scroll lyrics that are not synced.
 func TestHelp(t *testing.T) {
 	t.Parallel()
 
@@ -171,8 +171,8 @@ func TestPartPointer(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestPartLook covers what the view draws beside the snapshot: the source's name and the
-// scrobbler's report for what plays, and neither while nothing does.
+// TestPartLook covers the source's name and the scrobbler's report the view draws for what plays,
+// and neither while nothing does.
 func TestPartLook(t *testing.T) {
 	t.Parallel()
 

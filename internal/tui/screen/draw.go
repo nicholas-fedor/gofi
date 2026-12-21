@@ -49,8 +49,8 @@ func (m *Model) Frame() *canvas.Canvas {
 	return m.canvas
 }
 
-// View draws the current frame: the one the last update drew, or else a new one, and changes
-// nothing, since the update loop keeps the frame's zones.
+// View returns the frame the last update drew, or else draws a new one. It changes nothing, since
+// the update loop keeps the frame's zones.
 //
 // Returns:
 //   - tea.View: the frame in the alternate screen, with the window title, the reports of the
@@ -114,9 +114,11 @@ func (m *Model) keepFrame() tea.Cmd {
 	return m.motion.Drawn()
 }
 
-// frameLoads returns what the frame on screen asks for: the covers it shows, the player's control
-// icons, which of its rows are favorites, the sixel pictures a resize paints again, and the covers
-// to keep warm.
+// frameLoads returns what the frame on screen asks for:
+//   - the covers it shows, and the covers to keep warm.
+//   - the player's control icons.
+//   - which of its rows are favorites.
+//   - the sixel pictures a resize paints again.
 //
 // While a drag moves a scrollbar's thumb, the covers wait for the thumb to rest, since each is read
 // from a file or a server.

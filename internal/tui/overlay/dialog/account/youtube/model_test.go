@@ -146,9 +146,11 @@ func browserMenuBoard(t *testing.T) *Form {
 	return f
 }
 
-// TestNewYouTubeForm covers the form as an add opens it: both rows unchecked, the focus on the
-// Browser cookies row, Firefox in the picker, the check of yt-dlp running, and the client secret
-// masked.
+// TestNewYouTubeForm covers the form as an add opens it:
+//   - both rows are unchecked, with the focus on the Browser cookies row.
+//   - Firefox is in the picker.
+//   - the check of yt-dlp runs.
+//   - the client secret is masked.
 func TestNewYouTubeForm(t *testing.T) {
 	t.Parallel()
 
@@ -191,8 +193,8 @@ func TestNewYouTubeEdit(t *testing.T) {
 	assert.Equal(t, accounts.Ways{}, checkedMode(unread), "an edit with no logins to read reaches no account")
 }
 
-// TestYouTubeControls covers the controls that take focus on the form: each row, the fields of a
-// checked row alone, then Cancel and Add source, and the field each focus edits.
+// TestYouTubeControls covers the controls that take focus on the form and the field each focus
+// edits. Those are each row, the fields of a checked row alone, then Cancel and Add source.
 func TestYouTubeControls(t *testing.T) {
 	t.Parallel()
 

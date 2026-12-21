@@ -123,8 +123,8 @@ func Failure(err error, title string) (head, body string, ok bool) {
 	}
 }
 
-// FailureBody returns the body of a failure's toast: what went wrong and how to show the failure's
-// entry in the log. A failure of no kind gofi reads gets the hint alone.
+// FailureBody returns the body of a failure's toast, which says what went wrong and how to show the
+// failure's entry in the log. A failure of no kind gofi reads gets the hint alone.
 //
 // Parameters:
 //   - err: the failure.

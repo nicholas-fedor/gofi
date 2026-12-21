@@ -112,9 +112,9 @@ func TestReplaceDir(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestLoadAll covers the themes to choose from: the built-in set first and then the ones the themes
-// directory keeps. A file that is no theme is left out with its failure returned. A directory that
-// is not there is read as an empty one.
+// TestLoadAll covers the themes to choose from. The built-in set comes first and then the ones the
+// themes directory keeps. A file that is no theme is left out with its failure returned. A
+// directory that is not there is read as an empty one.
 func TestLoadAll(t *testing.T) {
 	t.Parallel()
 

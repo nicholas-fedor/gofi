@@ -150,8 +150,8 @@ func TestSourcesRemoveDialog(t *testing.T) {
 	assert.False(t, none.removeOpen(), "a view not built yet shows no dialog")
 }
 
-// TestHolds covers the zones the remove dialog keeps the clicks for: its box and its buttons, and
-// no other.
+// TestHolds covers the zones the remove dialog keeps the clicks for, which are its box and its
+// buttons, and no other.
 func TestHolds(t *testing.T) {
 	t.Parallel()
 

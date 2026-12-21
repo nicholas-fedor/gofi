@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
-// TestEncoding covers the format line: the codec as the boards case it, the bit depth, the sample
-// rate in kHz, and the bitrate with a thousands separator, each left out when unknown.
+// TestEncoding covers the format line. It has the codec as the boards case it, the bit depth, the
+// sample rate in kHz, and the bitrate with a thousands separator, each left out when unknown.
 func TestEncoding(t *testing.T) {
 	t.Parallel()
 
@@ -47,8 +47,8 @@ func TestEncoding(t *testing.T) {
 	}
 }
 
-// TestOutput covers the output line: the backend, the rate, and the format. The backend is left out
-// when the output cannot determine it, and the line of the zero device is empty.
+// TestOutput covers the output line with the backend, the rate, and the format. The backend is left
+// out when the output cannot determine it, and the line of the zero device is empty.
 func TestOutput(t *testing.T) {
 	t.Parallel()
 

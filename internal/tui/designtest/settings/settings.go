@@ -53,8 +53,8 @@ type ScrobbleLinks struct {
 	Unlinked []string
 }
 
-// BoardTerminals finds the terminals the Desktop section's boards show: Konsole as the system
-// default, and Alacritty, Ghostty, kitty, Konsole, and WezTerm installed.
+// BoardTerminals finds the terminals the Desktop section's boards show. Konsole is the system
+// default, and Alacritty, Ghostty, kitty, Konsole, and WezTerm are installed.
 type BoardTerminals struct{}
 
 // Sample data of the settings section boards.
@@ -153,8 +153,8 @@ func Panel() layout.Rect {
 	return layout.Rect{Col: settingsCol, Row: settingsTop, Width: settingsWidth, Height: settingsHeight}
 }
 
-// BoardLinks returns how the Scrobbling board's services are linked: ListenBrainz as [BoardUser],
-// and Last.fm not at all.
+// BoardLinks returns how the Scrobbling board's services are linked. ListenBrainz is linked as
+// [BoardUser], and Last.fm not at all.
 //
 // Returns:
 //   - []scrobble.Status: the links.

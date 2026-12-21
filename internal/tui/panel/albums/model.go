@@ -28,8 +28,7 @@ type listedArtist struct {
 	Name string
 }
 
-// State is the state of the Albums view: the albums of the active source that have loaded, the
-// cursor and the scroll position, the cover grid, the order of the listing, and the artist filter.
+// State is the state of the Albums view.
 //
 // The pages load under the lineup's generation, so a source switch, a refresh, or a new order
 // cancels the requests made before it.
@@ -62,7 +61,7 @@ type State struct {
 
 // order is the order of the Albums view's listing and the orders the active source offers.
 //
-// The orders chosen stay for the session: one for every album of a source, and one for an artist's
+// The orders chosen stay for the session, one for every album of a source and one for an artist's
 // albums. Favorites only lists the source's favorite albums alone, while gofi keeps favorites.
 type order struct {
 	// all is the order of every album of a source, with the orders the source offers.
@@ -76,8 +75,8 @@ type order struct {
 // The Albums view is a tab's view.
 var _ view.View = (*State)(nil)
 
-// New returns the Albums view with nothing listed, in the session's default orders: recently added
-// for every album, and year for an artist's albums.
+// New returns the Albums view with nothing listed, in the session's default orders. Those are
+// recently added for every album, and year for an artist's albums.
 //
 // Parameters:
 //   - rt: the lineup, the player that "a", "A", and the detail drive, the favorites that Favorites
@@ -125,7 +124,7 @@ func (s *State) Help() keymap.Group {
 	return keymap.Group{Title: "", Entries: nil}
 }
 
-// Resize takes the panel the view draws in: the list's rows, the grid's size, and the album
+// Resize takes the panel the view draws in, for the list's rows, the grid's size, and the album
 // detail's height. It keeps the cursor in view and asks for the albums the larger list may now
 // show, and closes the menus for an empty panel.
 //
@@ -217,9 +216,9 @@ func (o *order) favoritesOnly(filter listedArtist, liked bool) bool {
 	return o.favorites && liked && filter.Ref == ""
 }
 
-// inUse returns the order a listing uses: the order chosen for it when the active source offers
-// that order, and recently added otherwise. The choice is kept, so it comes back once a source that
-// offers it is active.
+// inUse returns the order a listing uses. That is the order chosen for it when the active source
+// offers that order, and recently added otherwise. The choice is kept, so it comes back once a
+// source that offers it is active.
 //
 // Parameters:
 //   - filter: the listing's artist filter, which picks the order of one artist's albums while it is
@@ -231,8 +230,8 @@ func (o *order) inUse(filter listedArtist) catalog.AlbumSort {
 	return o.of(filter).InUse()
 }
 
-// of returns the order of a listing: of one artist's albums while the artist filter is set, or of
-// every album.
+// of returns the order of a listing of one artist's albums while the artist filter is set, or else
+// of every album.
 //
 // Parameters:
 //   - filter: the listing's artist filter.

@@ -51,9 +51,9 @@ func (*fakeLibrary) Rename(_ context.Context, _, newName string) (playlists.Play
 	return playlists.Playlist{Name: newName}, nil
 }
 
-// TestSpec covers the playlist asks: the New and Rename playlist dialogs, the question before a
-// playlist is deleted with its details, no dialog while gofi keeps no playlists, and any other
-// message, which the spec leaves.
+// TestSpec covers the playlist asks. They open the New and Rename playlist dialogs, and the
+// question before a playlist is deleted with its details. While gofi keeps no playlists, they open
+// no dialog. The spec leaves any other message.
 func TestSpec(t *testing.T) {
 	t.Parallel()
 
@@ -88,9 +88,9 @@ func TestSpec(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestSpecSourceChanges covers the dialogs of a playlist its source changes: a rename and the question
-// before a delete, both of which open even while gofi keeps no playlists. The save of the rename goes
-// to the rename the ask gives.
+// TestSpecSourceChanges covers the dialogs of a playlist its source changes. Those are a rename and
+// the question before a delete, both of which open even while gofi keeps no playlists. The save of
+// the rename goes to the rename the ask gives.
 func TestSpecSourceChanges(t *testing.T) {
 	t.Parallel()
 

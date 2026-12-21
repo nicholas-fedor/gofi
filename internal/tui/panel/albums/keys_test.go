@@ -320,8 +320,9 @@ func TestToggleFavorites(t *testing.T) {
 	assert.False(t, s.listsFavorites(), "every album lists again")
 }
 
-// TestSortsSide covers the sort side of the Albums view's pickers: the orders the source offers,
-// the entry in use, and the listing each entry chooses, and the Favorites only toggle beside it.
+// TestSortsSide covers the sort side of the Albums view's pickers. It has the orders the source
+// offers, the entry in use, and the listing each entry chooses, with the Favorites only toggle
+// beside it.
 //
 // While the album detail shows, the sort menu has nothing to offer and the toggle shows no more.
 func TestSortsSide(t *testing.T) {

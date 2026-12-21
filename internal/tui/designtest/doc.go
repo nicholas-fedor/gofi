@@ -15,6 +15,6 @@
 //     and the warning under a field, and check that the rows a dialog names as blank are.
 //   - The favorites the marks of a board's current item ask.
 //
-// The fakes of each screen's boards live in its subpackages: accounts, library, playlists, radio,
-// and settings.
+// The fakes of each screen's boards live in the accounts, library, playlists, radio, and settings
+// subpackages.
 package designtest

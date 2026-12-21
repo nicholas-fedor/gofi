@@ -82,8 +82,8 @@ func TestRepeatGlyph(t *testing.T) {
 	assert.False(t, repeatOn(queue.Repeat(9)))
 }
 
-// TestVolumeLabel covers the volume as the players show it: the note and the percentage in
-// text-muted, or, while muted, the muted glyph and the level the output returns to in text-dim.
+// TestVolumeLabel covers the volume as the players show it. It has the note and the percentage in
+// text-muted. While muted, it has the muted glyph and the level the output returns to in text-dim.
 func TestVolumeLabel(t *testing.T) {
 	t.Parallel()
 

@@ -201,8 +201,8 @@ func fullModel(t *testing.T) *rig.Rig {
 	return r
 }
 
-// searchModel builds the TUI at 80x24 over the sources of the search boards, in display order:
-// Local, Jellyfin, and Navidrome in search, and Plex out of it.
+// searchModel builds the TUI at 80x24 over the sources of the search boards, in display order.
+// Local, Jellyfin, and Navidrome are in search, and Plex is out of it.
 //
 // Each source lists 30 albums in every order a server offers, and finds nothing. The mouse is off.
 // It is called inside a synctest bubble.

@@ -23,8 +23,8 @@ import (
 // not take.
 var errRefusedURL = refusal.New("stream URL must start with http:// or https://")
 
-// TestImportStatus covers the status line of a playlist that could not be read: a file that is not
-// there in the dialog's words, and the reason of any other failure.
+// TestImportStatus covers the status line of a playlist that could not be read. A file that is not
+// there reads in the dialog's words, and any other failure gives its reason.
 func TestImportStatus(t *testing.T) {
 	t.Parallel()
 

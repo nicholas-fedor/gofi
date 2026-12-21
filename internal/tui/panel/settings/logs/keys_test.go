@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestKey covers the section's keys: the list keys move the cursor, left and right step the filter
+// TestKey covers the section's keys. The list keys move the cursor, left and right step the filter
 // within its ends, and other keys are left to the view.
 func TestKey(t *testing.T) {
 	t.Parallel()

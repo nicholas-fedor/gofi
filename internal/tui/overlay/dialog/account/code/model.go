@@ -14,8 +14,8 @@ import (
 	signindialog "github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/signin"
 )
 
-// Wait is a sign-in that waits for the user to approve it: the sign-in, the code it shows, how long
-// the code is valid, and the wait for its approval, which runs under a context of its own.
+// Wait is a sign-in that waits for the user to approve it. It has the sign-in, the code it shows,
+// how long the code is valid, and the wait for its approval, which runs under a context of its own.
 //
 // A Wait holds no lock, so only the update loop may use it.
 type Wait struct {

@@ -28,7 +28,7 @@ type sorts struct {
 var _ menu.Sorts = sorts{state: nil}
 
 // Focused returns the row under the cursor of the column in focus as the row the shared keys act
-// on: an artist, an album, or a track.
+// on, which is an artist, an album, or a track.
 //
 // Returns:
 //   - view.Row: the row.
@@ -75,8 +75,8 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 	return nil
 }
 
-// Marked appends the keys of the view's rows: the loaded artists and albums near the ones their
-// columns show, and the picked album's tracks.
+// Marked appends the keys of the view's rows. Those are the loaded artists and albums near the ones
+// their columns show, and the picked album's tracks.
 //
 // Parameters:
 //   - keys: the keys so far.

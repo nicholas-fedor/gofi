@@ -50,8 +50,8 @@ type Deps struct {
 	Adder Adder
 }
 
-// Streams says which stream addresses Browse marks on its rows: those of the stations the user
-// marks as favorites, and those of the stations that would not play since gofi started.
+// Streams says which stream addresses Browse marks on its rows. Those are the ones of the stations
+// the user marks as favorites, and of the stations that would not play since gofi started.
 type Streams struct {
 	// Favorites holds the favorites' stream addresses.
 	Favorites map[string]bool
@@ -59,8 +59,7 @@ type Streams struct {
 	Failed map[string]bool
 }
 
-// Browser is the state of Browse: the search, the filters, the stations found, the cursor, the open
-// picker, and whether Browse shows.
+// Browser is the state of Browse.
 //
 // It holds no lock, so only the update loop may use it. Its requests run outside the loop and hand
 // their answers back as messages for Update.

@@ -181,8 +181,8 @@ func TestAppearance(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidTheme)
 }
 
-// TestSwatches covers the colors the theme picker shows a theme by: a theme's background, surface,
-// accent, second accent, and text colors.
+// TestSwatches covers the background, surface, accent, second accent, and text colors the theme
+// picker shows a theme by.
 //
 // The Terminal theme's background is the terminal's default, so it shows black, red, green, blue,
 // and white from the terminal's palette instead. The Settings › Appearance board shows them that

@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// drawLine draws one line of a column: its note, or its values with the cursor highlight on the
-// cursor row and the playing marker before a playing track.
+// drawLine draws one line of a column. That is its note, or its values with the cursor highlight on
+// the cursor row and the playing marker before a playing track.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -80,8 +80,8 @@ func primaryCol(col *Column) int {
 	return col.Area.Col + Inset
 }
 
-// markStyle returns the style of a favorite's mark: the accent on the line's background, or the
-// selection's text on the cursor row of the column in focus.
+// markStyle returns the style of a favorite's mark, which is the accent on the line's background,
+// or the selection's text on the cursor row of the column in focus.
 //
 // Parameters:
 //   - mark: how the line stands out.
@@ -203,8 +203,8 @@ func cellStyle(kind cellKind, line *Line, mark highlight, pal *style.Palette) ca
 	return pal.Style(text, background, primary && (mark == MarkTrail || line.Playing))
 }
 
-// drawRowless renders a line that shows no row: the note in place of rows that did not load or the
-// bars of a row still loading.
+// drawRowless renders a line that shows no row, which is the note in place of rows that did not
+// load or the bars of a row still loading.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

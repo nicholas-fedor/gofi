@@ -38,34 +38,34 @@ const (
 // these letters reads the same on every file system, which an accented letter does not. macOS hands
 // back file names with é split into e and a combining accent.
 var latinFolds = [foldEnd - foldStart]string{
-	// From U+00A0: symbols and signs, with the feminine ordinal ª at U+00AA.
+	// Symbols and signs from U+00A0, with the feminine ordinal ª at U+00AA.
 	"", "", "", "", "", "", "", "", "", "", "a", "", "", "", "", "",
-	// From U+00B0: symbols and signs, with the micro sign µ at U+00B5 and the masculine ordinal º
-	// at U+00BA.
+	// Symbols and signs from U+00B0, with the micro sign µ at U+00B5 and the masculine ordinal º at
+	// U+00BA.
 	"", "", "", "", "", "u", "", "", "", "", "o", "", "", "", "", "",
-	// From U+00C0: "À Á Â Ã Ä Å Æ Ç È É Ê Ë Ì Í Î Ï".
+	// "À Á Â Ã Ä Å Æ Ç È É Ê Ë Ì Í Î Ï" from U+00C0.
 	"a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",
-	// From U+00D0: "Ð Ñ Ò Ó Ô Õ Ö × Ø Ù Ú Û Ü Ý Þ ß".
+	// "Ð Ñ Ò Ó Ô Õ Ö × Ø Ù Ú Û Ü Ý Þ ß" from U+00D0.
 	"d", "n", "o", "o", "o", "o", "o", "", "o", "u", "u", "u", "u", "y", "th", "ss",
-	// From U+00E0: "à á â ã ä å æ ç è é ê ë ì í î ï".
+	// "à á â ã ä å æ ç è é ê ë ì í î ï" from U+00E0.
 	"a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",
-	// From U+00F0: "ð ñ ò ó ô õ ö ÷ ø ù ú û ü ý þ ÿ".
+	// "ð ñ ò ó ô õ ö ÷ ø ù ú û ü ý þ ÿ" from U+00F0.
 	"d", "n", "o", "o", "o", "o", "o", "", "o", "u", "u", "u", "u", "y", "th", "y",
-	// From U+0100: "Ā ā Ă ă Ą ą Ć ć Ĉ ĉ Ċ ċ Č č Ď ď".
+	// "Ā ā Ă ă Ą ą Ć ć Ĉ ĉ Ċ ċ Č č Ď ď" from U+0100.
 	"a", "a", "a", "a", "a", "a", "c", "c", "c", "c", "c", "c", "c", "c", "d", "d",
-	// From U+0110: "Đ đ Ē ē Ĕ ĕ Ė ė Ę ę Ě ě Ĝ ĝ Ğ ğ".
+	// "Đ đ Ē ē Ĕ ĕ Ė ė Ę ę Ě ě Ĝ ĝ Ğ ğ" from U+0110.
 	"d", "d", "e", "e", "e", "e", "e", "e", "e", "e", "e", "e", "g", "g", "g", "g",
-	// From U+0120: "Ġ ġ Ģ ģ Ĥ ĥ Ħ ħ Ĩ ĩ Ī ī Ĭ ĭ Į į".
+	// "Ġ ġ Ģ ģ Ĥ ĥ Ħ ħ Ĩ ĩ Ī ī Ĭ ĭ Į į" from U+0120.
 	"g", "g", "g", "g", "h", "h", "h", "h", "i", "i", "i", "i", "i", "i", "i", "i",
-	// From U+0130: "İ ı Ĳ ĳ Ĵ ĵ Ķ ķ ĸ Ĺ ĺ Ļ ļ Ľ ľ Ŀ".
+	// "İ ı Ĳ ĳ Ĵ ĵ Ķ ķ ĸ Ĺ ĺ Ļ ļ Ľ ľ Ŀ" from U+0130.
 	"i", "i", "ij", "ij", "j", "j", "k", "k", "k", "l", "l", "l", "l", "l", "l", "l",
-	// From U+0140: "ŀ Ł ł Ń ń Ņ ņ Ň ň ŉ Ŋ ŋ Ō ō Ŏ ŏ".
+	// "ŀ Ł ł Ń ń Ņ ņ Ň ň ŉ Ŋ ŋ Ō ō Ŏ ŏ" from U+0140.
 	"l", "l", "l", "n", "n", "n", "n", "n", "n", "n", "ng", "ng", "o", "o", "o", "o",
-	// From U+0150: "Ő ő Œ œ Ŕ ŕ Ŗ ŗ Ř ř Ś ś Ŝ ŝ Ş ş".
+	// "Ő ő Œ œ Ŕ ŕ Ŗ ŗ Ř ř Ś ś Ŝ ŝ Ş ş" from U+0150.
 	"o", "o", "oe", "oe", "r", "r", "r", "r", "r", "r", "s", "s", "s", "s", "s", "s",
-	// From U+0160: "Š š Ţ ţ Ť ť Ŧ ŧ Ũ ũ Ū ū Ŭ ŭ Ů ů".
+	// "Š š Ţ ţ Ť ť Ŧ ŧ Ũ ũ Ū ū Ŭ ŭ Ů ů" from U+0160.
 	"s", "s", "t", "t", "t", "t", "t", "t", "u", "u", "u", "u", "u", "u", "u", "u",
-	// From U+0170: "Ű ű Ų ų Ŵ ŵ Ŷ ŷ Ÿ Ź ź Ż ż Ž ž ſ".
+	// "Ű ű Ų ų Ŵ ŵ Ŷ ŷ Ÿ Ź ź Ż ż Ž ž ſ" from U+0170.
 	"u", "u", "u", "u", "w", "w", "y", "y", "y", "z", "z", "z", "z", "z", "z", "s",
 }
 

@@ -54,7 +54,8 @@ func (d *Detail) Help() keymap.Group {
 
 // Key handles a key press of the playlist detail.
 //
-// First come the keys that pick rows: t, shift and up or down, and esc while rows are picked.
+// First come the keys that pick rows, which are t, shift and up or down, and esc while rows are
+// picked.
 //
 // Then come the keys that edit gofi's own lists and a playlist the user can change.
 //

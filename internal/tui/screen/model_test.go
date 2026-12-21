@@ -48,7 +48,7 @@ var (
 //
 // Parameters:
 //   - t: the test.
-//   - appearance: the appearance setting: auto, dark, or light.
+//   - appearance: the appearance setting, which is auto, dark, or light.
 //
 // Returns:
 //   - *rig.Rig: the rig, whose Ctrl takes the expectations.
@@ -229,8 +229,9 @@ func TestViewDrawsTheFrame(t *testing.T) {
 	})
 }
 
-// TestViewShowsTheCursor covers the terminal's cursor: hidden while no input has focus, and a
-// blinking bar in the accent at the caret of the search input, which moves on as text is typed.
+// TestViewShowsTheCursor covers the terminal's cursor. It is hidden while no input has focus. In
+// the search input, it is a blinking bar in the accent at the caret, which moves on as text is
+// typed.
 func TestViewShowsTheCursor(t *testing.T) {
 	t.Parallel()
 

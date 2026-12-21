@@ -40,8 +40,8 @@ func TestFavoriteChecker(t *testing.T) {
 	assert.Equal(t, []availability.Availability{availability.Available, availability.SourceGone, availability.Missing}, found)
 }
 
-// TestRefChecker covers the entries told apart by their refs alone: a ref that starts with gone, one
-// that starts with missing, and any other.
+// TestRefChecker covers the entries told apart by their refs alone. One ref starts with gone, one
+// starts with missing, and one with neither.
 func TestRefChecker(t *testing.T) {
 	t.Parallel()
 

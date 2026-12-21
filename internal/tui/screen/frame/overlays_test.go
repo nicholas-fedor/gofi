@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/canvas"
 )
 
-// TestDrawTooSmall covers the notice below the minimum window size: gofi's name and then the
+// TestDrawTooSmall covers the notice below the minimum window size, with gofi's name and then the
 // message and the size the window needs.
 func TestDrawTooSmall(t *testing.T) {
 	t.Parallel()

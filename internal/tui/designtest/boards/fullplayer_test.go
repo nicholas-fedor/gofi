@@ -96,9 +96,9 @@ func TestNowPlaying(t *testing.T) {
 	}
 }
 
-// TestNowPlayingColors covers the panel's styles from the 120x36 board: the border and labels on
-// the surface, the cover art placeholder, the next track's title in bold, and the source's status
-// dot before its dim name. Idle, the title is muted and bold.
+// TestNowPlayingColors covers the panel's styles from the 120x36 board. It checks the border and
+// labels on the surface, the cover art placeholder, the next track's title in bold, and the
+// source's status dot before its dim name. Idle, the title is muted and bold.
 func TestNowPlayingColors(t *testing.T) {
 	t.Parallel()
 

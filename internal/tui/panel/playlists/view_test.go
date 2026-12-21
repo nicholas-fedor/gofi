@@ -29,8 +29,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// boardLook returns what the Playlists boards draw the listing with: no covers, and the pickers of
-// a source in its own order, with their labels.
+// boardLook returns what the Playlists boards draw the listing with. It has the pickers of a source
+// in its own order, with their labels, and no covers.
 func boardLook(pal *style.Palette, source string) *look {
 	picker, label := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.TextDim, theme.Background, false)
 
@@ -73,7 +73,7 @@ func zoneTags(cv *canvas.Canvas) map[any]bool {
 	return found
 }
 
-// rowText returns the text of a table row: its first cell and then its note.
+// rowText returns the first cell of a table row and then its note.
 func rowText(row *table.Row) string {
 	var text strings.Builder
 
@@ -89,8 +89,12 @@ func rowText(row *table.Row) string {
 }
 
 // TestDrawMatchesBoard covers the list drawing the Playlists panel of the 120x36 YouTube board cell
-// for cell: its title and count, the toolbar where the Albums title keeps it, the pickers, the
-// columns, the playing marker on Liked Music, and the range of the rows in view.
+// for cell:
+//   - its title and count.
+//   - the toolbar where the Albums title keeps it, and the pickers.
+//   - the columns.
+//   - the playing marker on Liked Music.
+//   - the range of the rows in view.
 func TestDrawMatchesBoard(t *testing.T) {
 	t.Parallel()
 
@@ -114,8 +118,8 @@ func TestDrawMatchesBoard(t *testing.T) {
 	assert.Equal(t, cellOf(albumsTop), cellOf(top), "the toolbar keeps its place")
 }
 
-// TestDrawZones covers the zones of the panel: a row per playlist in view and the List and Grid
-// buttons, a card per playlist in view in the grid, and the detail, which draws in place of the
+// TestDrawZones covers the zones of the panel. The list has a row per playlist in view and the List
+// and Grid buttons, and the grid has a card per playlist in view. The detail draws in place of the
 // listing.
 func TestDrawZones(t *testing.T) {
 	t.Parallel()
@@ -148,9 +152,9 @@ func TestDrawZones(t *testing.T) {
 	assert.Contains(t, open.Plain(), widget.BackHint)
 }
 
-// TestEnds covers the rows of the listing that show no playlist: the loading row with the source's
-// name, the row of a listing that has none, and the row that creates a playlist after the last of
-// gofi's own.
+// TestEnds covers the rows of the listing that show no playlist. Those are the loading row with the
+// source's name, the row of a listing that has none, and the row that creates a playlist after the
+// last of gofi's own.
 func TestEnds(t *testing.T) {
 	t.Parallel()
 
@@ -183,8 +187,8 @@ func TestEnds(t *testing.T) {
 	assert.Equal(t, newPlaylistRow(), *ends(r.s).Last)
 }
 
-// TestHead covers the top border of the Playlists panel: its title, the room its count keeps, the
-// pickers, and the button that shows.
+// TestHead covers the top border of the Playlists panel, with its title, the room its count keeps,
+// the pickers, and the button that shows.
 func TestHead(t *testing.T) {
 	t.Parallel()
 
@@ -291,8 +295,8 @@ func TestPlaylistRows(t *testing.T) {
 	assert.Equal(t, "smart", playlistRow(&server, &playing).Tag)
 }
 
-// TestCountsAndLengths covers the counts missing from the boards: an unknown count, and the count
-// column's title for each kind of source.
+// TestCountsAndLengths covers an unknown count and the count column's title for each kind of
+// source, which the boards do not show.
 func TestCountsAndLengths(t *testing.T) {
 	t.Parallel()
 

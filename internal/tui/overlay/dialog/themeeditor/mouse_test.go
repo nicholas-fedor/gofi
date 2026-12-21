@@ -65,7 +65,7 @@ func TestThemeEditorPress(t *testing.T) {
 	assert.False(t, closed)
 }
 
-// TestThemeEditorClick covers a click on a button of Discard changes: Cancel goes back to the
+// TestThemeEditorClick covers a click on a button of Discard changes. Cancel goes back to the
 // editor, and Discard closes it. A click with no confirm showing does nothing.
 func TestThemeEditorClick(t *testing.T) {
 	t.Parallel()

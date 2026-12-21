@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestDrawTabs covers the tab strip: each tab as its number and title with no cells between
-// them, the open tab in the selection colors, and a zone per tab that opens its view.
+// TestDrawTabs covers the tab strip. Each tab is its number and title with no cells between them.
+// The open tab is in the selection colors, and each tab has a zone that opens its view.
 func TestDrawTabs(t *testing.T) {
 	t.Parallel()
 

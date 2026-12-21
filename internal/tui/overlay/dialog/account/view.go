@@ -136,9 +136,13 @@ func (d *Dialog) aloneGaps() []int {
 	return code.Gaps(shown.StatusRow, shown.LabelRow+1+signindialog.CodeRows)
 }
 
-// drawInPlace draws what shows in place of the fields, when anything does: the account a link
-// linked, the kind's own form, the options the approval offers, a code that shows alone, the wait
-// for the browser or for the user on a page, or a form under a header or an intro line.
+// drawInPlace draws what shows in place of the fields, when anything does:
+//   - the account a link linked.
+//   - the kind's own form.
+//   - the options the approval offers.
+//   - a code that shows alone.
+//   - the wait for the browser or for the user on a page.
+//   - a form under a header or an intro line.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -233,8 +237,8 @@ func (d *Dialog) leftButtons() []form.Button {
 	return left
 }
 
-// rightButtons returns the buttons at the right: Cancel, and the action when the dialog shows it,
-// or Done once the dialog shows the account a link linked.
+// rightButtons returns the buttons at the right. Those are Cancel, and the action when the dialog
+// shows it, or Done once the dialog shows the account a link linked.
 //
 // Returns:
 //   - []form.Button: the buttons.
@@ -251,8 +255,8 @@ func (d *Dialog) rightButtons() []form.Button {
 	return right
 }
 
-// rows returns how many rows of fields the dialog's box is sized for: the kind's, or the shown
-// method's when it says none, after an edit's Name.
+// rows returns how many rows of fields the dialog's box is sized for. Those are the kind's, or the
+// shown method's when it says none, after an edit's Name.
 //
 // Returns:
 //   - int: the count.
@@ -300,8 +304,8 @@ func (d *Dialog) look() kind.Look {
 }
 
 // keeping returns the sign-in names of the shown fields that keep the stored secret while they are
-// empty: the kept fields of an edit on the method the source signs in with, or of an edit that does
-// not know that method.
+// empty. Those are the kept fields of an edit on the method the source signs in with, or of an edit
+// that does not know that method.
 //
 // Returns:
 //   - []string: the names, or nil.
@@ -321,8 +325,8 @@ func (d *Dialog) keeping() []string {
 	return names
 }
 
-// loginStatus returns the status line of a test: the service's summary and its album count after
-// Connected, such as "Connected · Navidrome 0.58 · 2,104 albums", or why the login failed.
+// loginStatus returns the status line of a test. It has the service's summary and its album count
+// after Connected, such as "Connected · Navidrome 0.58 · 2,104 albums", or why the login failed.
 //
 // Parameters:
 //   - err: the test's failure, or nil.

@@ -214,7 +214,7 @@ func TestFavoritesToggleAll(t *testing.T) {
 }
 
 // TestFavoritesRemoveSeveral covers unmarking several favorites at once, as x does on the rows of
-// Favorites the user picked: their marks drop with one toast that counts them, and an empty set
+// Favorites the user picked. Their marks drop with one toast that counts them, and an empty set
 // changes nothing.
 func TestFavoritesRemoveSeveral(t *testing.T) {
 	t.Parallel()
@@ -302,9 +302,9 @@ func TestFavoritesFails(t *testing.T) {
 	assert.Nil(t, kept.Remove([]favorites.Favorite{{}}))
 }
 
-// TestFavoriteOf covers the favorite each kind of subject resolves to: a play of a track, a play
-// of a station by its ID, a station gone since, a listed station, an artist, and a subject of no
-// kind.
+// TestFavoriteOf covers the favorite each kind of subject resolves to. The subjects are a play of a
+// track, a play of a station by its ID, a station gone since, a listed station, an artist, and one
+// of no kind.
 func TestFavoriteOf(t *testing.T) {
 	t.Parallel()
 

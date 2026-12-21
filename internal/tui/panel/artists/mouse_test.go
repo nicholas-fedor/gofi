@@ -49,8 +49,8 @@ func TestClick(t *testing.T) {
 }
 
 // TestContext covers a right click on a row selecting it and giving its title and its column's
-// entries: the track entries on a track, the play entries on an album, and Open and Add to queue on
-// an artist.
+// entries. Those are the track entries on a track, the play entries on an album, and Open and Add
+// to queue on an artist.
 //
 // A zone that is not the view's has no menu.
 func TestContext(t *testing.T) {
@@ -242,8 +242,8 @@ func TestArtistsSourceMenu(t *testing.T) {
 	assert.False(t, s.Menu())
 }
 
-// TestBackground covers a right click on the panel's background giving the Artists view's own menu:
-// Sort…, Source…, Find…, and Refresh.
+// TestBackground covers a right click on the panel's background giving the Artists view's own menu,
+// with Sort…, Source…, Find…, and Refresh.
 func TestBackground(t *testing.T) {
 	t.Parallel()
 

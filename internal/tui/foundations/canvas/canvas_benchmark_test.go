@@ -10,8 +10,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// BenchmarkFrame measures one frame of a 200x50 canvas drawn again: a reset, a row of text on each
-// line in a style of its own, and the render to ANSI text, as the TUI draws every frame.
+// BenchmarkFrame measures one frame of a 200x50 canvas drawn again, as the TUI draws every frame.
+// It is a reset, a row of text on each line in a style of its own, and the render to ANSI text.
 func BenchmarkFrame(b *testing.B) {
 	base := Style{FG: ansi.BasicColor(7), BG: nil}
 	styles := make([]Style, 8)

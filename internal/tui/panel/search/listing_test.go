@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// TestResultsListed covers the albums and tracks the results hold, group by group: every album
-// first, then every track.
+// TestResultsListed covers the albums and tracks the results have, group by group, with every album
+// first and then every track.
 func TestResultsListed(t *testing.T) {
 	t.Parallel()
 
@@ -36,8 +36,7 @@ func TestResultsListed(t *testing.T) {
 	assert.Empty(t, newState(t, nil).Marked(nil))
 }
 
-// TestMarked covers the keys of the results: those of the albums and the tracks, and none for an
-// artist.
+// TestMarked covers the keys of the albums and the tracks in the results, and none for an artist.
 func TestMarked(t *testing.T) {
 	t.Parallel()
 
@@ -50,7 +49,7 @@ func TestMarked(t *testing.T) {
 	assert.NotContains(t, keys, favorites.ArtistKey(&found.Artists[0]))
 }
 
-// TestPlace covers the view's art and breadcrumb: no cover, and its title.
+// TestPlace covers the view's breadcrumb, which is its title, and its art, which is empty.
 func TestPlace(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +82,8 @@ func TestBox(t *testing.T) {
 	assert.False(t, s.Box().Typing)
 }
 
-// TestFocused covers the match under the cursor, by kind: the artist the cursor starts on and then
-// an album and a track, and none of another kind.
+// TestFocused covers the match under the cursor, by kind. That is the artist the cursor starts on
+// and then an album and a track, and none of another kind.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +119,8 @@ func TestFocused(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestFocusedRow covers the row the shared keys act on: the artist, the album, or the track under
-// the cursor, of its own kind, and none on a playlist or with no results.
+// TestFocusedRow covers the row the shared keys act on. That is the artist, the album, or the track
+// under the cursor, of its own kind, and none on a playlist or with no results.
 func TestFocusedRow(t *testing.T) {
 	t.Parallel()
 

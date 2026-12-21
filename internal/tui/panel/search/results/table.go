@@ -90,7 +90,7 @@ func (l *List) nothingFound() bool {
 	return answered
 }
 
-// drawItem draws one match: its name or title.
+// drawItem draws one match, by its name or title.
 //
 // Its details follow, and a track's length too. A playlist's details are its owner and its track or
 // video count.
@@ -158,8 +158,8 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, list *List, line *resul
 	cv.Text(cols.end-canvas.Width(length), row, length, styles.dim, -1)
 }
 
-// heldBackText returns what a search's track row shows at its right: its length, and for a track
-// that does not play in full, why.
+// heldBackText returns the length a search's track row shows at its right, and for a track that
+// does not play in full, why.
 //
 // A video its source found cannot play reads unavailable in place of its length. Another source's
 // track keeps its length beside why.
@@ -201,7 +201,7 @@ func resultCount(results *catalog.Results) int {
 	return len(results.Artists) + len(results.Albums) + len(results.Tracks) + len(results.Playlists)
 }
 
-// trackDetail returns the details a track's row shows after its title: its album, or the user who
+// trackDetail returns what a track's row shows after its title. That is its album, or the user who
 // posted it.
 //
 // The user shows for a source whose kind declares its users post its tracks, such as a YouTube

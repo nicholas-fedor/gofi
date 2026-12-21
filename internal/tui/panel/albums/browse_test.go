@@ -111,9 +111,9 @@ func TestShelfAnyAndArtist(t *testing.T) {
 	assert.False(t, s.shelf.filtered(), "an artist's albums replace the genre's")
 }
 
-// TestShelfLanding covers the genres or decades as they land: a failure sets the source's status
-// and opens no menu, an answer of an old generation is dropped, and a menu that closes lists the
-// orders again.
+// TestShelfLanding covers the genres or decades as they land. A failure sets the source's status
+// and opens no menu. An answer of an old generation is dropped. A menu that closes lists the orders
+// again.
 func TestShelfLanding(t *testing.T) {
 	t.Parallel()
 

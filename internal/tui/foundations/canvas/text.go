@@ -163,8 +163,8 @@ func printableASCII(s string) bool {
 	return true
 }
 
-// isPrintableASCII reports whether b is a printable ASCII character: neither a control character
-// nor a byte of a longer UTF-8 sequence.
+// isPrintableASCII reports whether b is a printable ASCII character, which is neither a control
+// character nor a byte of a longer UTF-8 sequence.
 //
 // Parameters:
 //   - b: the byte.

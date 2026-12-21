@@ -28,9 +28,9 @@ func TestColumn(t *testing.T) {
 	assert.Equal(t, layout.Rect{Col: 33, Row: 2, Width: 1, Height: 12}, Column(&area))
 }
 
-// TestDraw covers a list that has more rows than show: the track runs the whole column in
-// surface-alt, the thumb covers its share in the accent while the panel has the focus and dim
-// otherwise, and the bar is marked as a zone that has the list's window.
+// TestDraw covers a list that has more rows than show. The track runs the whole column in
+// surface-alt. The thumb covers its share in the accent while the panel has the focus and dim
+// otherwise. The bar is marked as a zone that has the list's window.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 
@@ -60,7 +60,8 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, pal.Dim, blurred.StyleAt(2, 5), "the thumb of a panel without the focus")
 }
 
-// TestDrawFits covers the lists that draw no bar: one whose rows all show, and a bar with no cells.
+// TestDrawFits covers the lists that draw no bar, which are one whose rows all show and one whose
+// bar has no cells.
 func TestDrawFits(t *testing.T) {
 	t.Parallel()
 
@@ -77,8 +78,8 @@ func TestDrawFits(t *testing.T) {
 	}
 }
 
-// TestThumb covers the thumb's size and place: its share of the track, at least 2 cells and at
-// most the whole track, at the top for the first window and at the bottom for the last, and in
+// TestThumb covers the thumb's size and place. Its share of the track is at least 2 cells and at
+// most the whole track. It is at the top for the first window, at the bottom for the last, and in
 // whole cells between them.
 func TestThumb(t *testing.T) {
 	t.Parallel()
@@ -112,8 +113,8 @@ func TestThumb(t *testing.T) {
 	}
 }
 
-// TestFirstAt covers the window a thumb's place gives: the first window at the top, the last at the
-// bottom, and every place between them back to the first row that puts the thumb there.
+// TestFirstAt covers the window a thumb's place gives. The top gives the first window and the
+// bottom the last. Every place between them gives back the first row that puts the thumb there.
 //
 // A place in pixels, 20 to a row, gives the same windows at whole rows and others between them.
 func TestFirstAt(t *testing.T) {

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Source is one source the Sources view shows a card for, and the Settings view a row: the local
-// files, one server, or one YouTube or SoundCloud account.
+// Source is one source the Sources view shows a card for, and the Settings view a row. It is the
+// local files, one server, or one YouTube or SoundCloud account.
 type Source struct {
 	// Test checks the source and says what it read of the account. It is nil for a source with
 	// nothing to check, such as one that could not be connected.
@@ -42,7 +42,7 @@ type Source struct {
 	Local bool
 }
 
-// Badge is how a source's status shows: a mark and a word in a tone. It shows at the right of a
+// Badge is how a source's status shows, as a mark and a word in a tone. It shows at the right of a
 // Sources card's top border and in the Settings view's Sources section.
 type Badge struct {
 	// Mark is the glyph before the word.
@@ -53,8 +53,8 @@ type Badge struct {
 	Tone theme.Token
 }
 
-// LocalActivity is what the local files are doing: a scan, and watching the folders for changes or
-// checking them on a timer.
+// LocalActivity is what the local files are doing. gofi scans them, watches the folders for
+// changes, or checks the folders on a timer.
 type LocalActivity struct {
 	// Folders holds how each music folder is kept current.
 	Folders []source.WatchedFolder
@@ -93,11 +93,11 @@ const (
 	SignInCopy = "sign in"
 	// OfflineCopy says a server could not be reached, on its card and in the sidebar.
 	OfflineCopy = "offline"
-	// NotLinkedCopy says an account is not linked: a Plex server that needs linking again, or a
-	// scrobbling service on the Settings view.
+	// NotLinkedCopy says an account is not linked. It is for a Plex server that needs linking
+	// again, or a scrobbling service on the Settings view.
 	NotLinkedCopy = "not linked"
-	// CheckingCopy says a check runs: a server being tested, or the Settings view's check of the
-	// desktop.
+	// CheckingCopy says a check runs. It is for a server being tested, or the Settings view's check
+	// of the desktop.
 	CheckingCopy = "checking"
 	// keyringCopy says the credentials are in the OS keyring.
 	keyringCopy = "OS keyring"

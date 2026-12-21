@@ -20,8 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// look is what the Albums panel draws with beside its own state: which albums are favorites, the
-// source and sort pickers in the top border, and the covers of the grid's cards.
+// look is what the Albums panel draws with beside its own state.
 type look struct {
 	// favorites reports which albums are favorites.
 	favorites view.Marks
@@ -41,8 +40,8 @@ const (
 	countCells = 6
 )
 
-// Draw draws the Albums panel: the album detail while it shows, or else the list of albums, or the
-// grid of their covers while it is on.
+// Draw draws the Albums panel. The album detail shows in it while it is open, or else the list of
+// albums, or the grid of their covers while it is on.
 //
 // The top border has the List and Grid buttons and the source and sort pickers, and the open menu
 // hangs over the panel under its picker. It changes nothing in state, and drawing only makes sure
@@ -88,8 +87,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	s.pickers.Draw(cv, area, spec.Menus, pal)
 }
 
-// ends returns the rows the Albums view's listing shows where it has no album: the loading row with
-// the source's name and the row of an empty listing.
+// ends returns the loading row with the source's name and the row of an empty listing. The Albums
+// view's listing shows them where it has no album.
 //
 // Returns:
 //   - *Ends: the rows.

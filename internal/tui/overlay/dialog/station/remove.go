@@ -18,7 +18,7 @@ import (
 )
 
 // removeDialog asks before a station is removed. It is drawn as the Sources view's remove dialog
-// is: the station's name in its title, its stream URL, and Cancel beside Remove.
+// is, with the station's name in its title, its stream URL, and Cancel beside Remove.
 //
 // A removeDialog holds no lock, so only the update loop may use it.
 type removeDialog struct {
@@ -48,7 +48,7 @@ func newRemove(deps keepers, station *listedStation) *removeDialog {
 	return &removeDialog{deps: deps, station: *station}
 }
 
-// Draw draws the dialog in the middle of the area: the station's name in its title, its stream
+// Draw draws the dialog in the middle of the area, with the station's name in its title, its stream
 // URL, and Cancel beside Remove. Clicks on the buttons go to the dialog as clicks on an open
 // dialog's controls do.
 //
@@ -66,7 +66,7 @@ func (d *removeDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Pal
 	}, pal)
 }
 
-// Key handles a key press as the Sources view's remove dialog does: y or enter removes the station,
+// Key handles a key press as the Sources view's remove dialog does. y or enter removes the station,
 // and n or esc closes the dialog. Every other key waits for the dialog.
 //
 // Parameters:

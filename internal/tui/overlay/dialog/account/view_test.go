@@ -119,8 +119,9 @@ func TestDrawAPIKey(t *testing.T) {
 	}
 }
 
-// TestLoginStatus covers the status line of a login: the server's summary with the album count
-// in the singular and plural, none when the server does not count, and the failure.
+// TestLoginStatus covers the status line of a login. It has the server's summary with the album
+// count in the singular and plural, and no count when the server does not count. It also covers the
+// failure.
 func TestLoginStatus(t *testing.T) {
 	t.Parallel()
 
@@ -170,8 +171,8 @@ func TestPlainWarning(t *testing.T) {
 	}
 }
 
-// TestEditDraw covers what the dialog draws besides its board: a password typed in shows masked in
-// place of unchanged, and a plain http address outside a private network gets its warning under the
+// TestEditDraw covers what the dialog draws besides its board. A password typed in shows masked in
+// place of unchanged. A plain http address outside a private network gets its warning under the
 // Server URL once the field loses focus.
 func TestEditDraw(t *testing.T) {
 	t.Parallel()

@@ -111,8 +111,8 @@ func (s *State) builtins(src *listedSource) detail.Builtins {
 	return s.deps.Builtins
 }
 
-// gridKey hands a key press to the grid: the view toggle key, and while the grid shows, the keys
-// that move between its cards.
+// gridKey hands the grid the view toggle key, and while the grid shows, the keys that move between
+// its cards.
 //
 // The playlist detail, while it shows, takes the keys instead.
 //
@@ -134,8 +134,8 @@ func (s *State) gridKey(key string) (tea.Cmd, bool) {
 	return s.load(), true
 }
 
-// listingKey acts on the keys of the listing: enter opens the playlist under the cursor, or asks to
-// create one on the create row, a and A add the playlist to the queue, and the list keys move the
+// listingKey acts on the keys of the listing. enter opens the playlist under the cursor, or asks to
+// create one on the create row. a and A add the playlist to the queue, and the list keys move the
 // cursor.
 //
 // Parameters:
@@ -169,7 +169,7 @@ func (s *State) listingKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// openKey acts on the keys of the playlist detail: the detail takes its own, esc among them while
+// openKey acts on the keys of the playlist detail. The detail takes its own, esc among them while
 // rows are picked, and any other esc closes it.
 //
 // Parameters:
@@ -209,8 +209,8 @@ func (s *State) own(src *listedSource) detail.Library {
 	return s.deps.Library
 }
 
-// viewKey hands a key press of the listing to the view before the global keys: first the keys
-// that edit gofi's own lists, then the grid's.
+// viewKey hands a key press of the listing to the view before the global keys. The keys that edit
+// gofi's own lists come first, and then the grid's.
 //
 // Parameters:
 //   - key: the key press.

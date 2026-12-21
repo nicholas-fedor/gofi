@@ -206,9 +206,9 @@ func TestStopStrayStart(t *testing.T) {
 	assert.False(t, call.Stray(tea.QuitMsg{}, d))
 }
 
-// TestPasteRefused covers the pastes the wait refuses in place: an empty field, an address that is
-// not the redirect address, and one of another sign-in, each with the reason while the wait goes
-// on.
+// TestPasteRefused covers the pastes the wait refuses in place. Those are an empty field, an
+// address that is not the redirect address, and one of another sign-in. Each shows the reason while
+// the wait goes on.
 func TestPasteRefused(t *testing.T) {
 	t.Parallel()
 

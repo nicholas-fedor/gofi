@@ -179,7 +179,7 @@ func artistsStyleAtCol(t *testing.T, row string, col int) string {
 }
 
 // TestDrawArtistsMatchesBoard covers the Artists panel reproducing the main panel of the Artists
-// board cell for cell: Massive Attack under the artist cursor, its albums with Mezzanine in
+// board cell for cell. It has Massive Attack under the artist cursor, its albums with Mezzanine in
 // focus, and the tracks of Mezzanine with Dissolved Girl playing.
 func TestDrawArtistsMatchesBoard(t *testing.T) {
 	t.Parallel()
@@ -238,7 +238,8 @@ func TestDrawArtistsStyles(t *testing.T) {
 		assert.Equal(t, designtest.StyleCode(t, tt.style), designtest.StyleAt(t, rows[tt.row], tt.text), tt.name)
 	}
 
-	// cells lists cells the text search cannot find: the rules, the dividers, and the fills.
+	// cells lists cells the text search cannot find, which are the rules, the dividers, and the
+	// fills.
 	cells := []struct {
 		name     string
 		style    canvas.Style
@@ -301,8 +302,8 @@ func TestDrawArtistsScrolls(t *testing.T) {
 	assert.Contains(t, rows[3], "Blue Lines")
 }
 
-// TestPanelOf covers the panel borders: the title with the artist count, no footer, and the
-// source picker the caller gives.
+// TestPanelOf covers the panel borders. They have the title with the artist count, no footer, and
+// the source picker the caller gives.
 func TestPanelOf(t *testing.T) {
 	t.Parallel()
 

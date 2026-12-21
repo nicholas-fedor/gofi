@@ -146,7 +146,7 @@ func parseColor(value string) (color.Color, error) {
 // formatColor formats a theme color in the form a theme file gives it.
 //
 // Parameters:
-//   - value: the color: a [color.RGBA], an [ansi.BasicColor], or nil for the terminal's
+//   - value: the color, which is a [color.RGBA], an [ansi.BasicColor], or nil for the terminal's
 //     default.
 //
 // Returns:

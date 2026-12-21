@@ -17,8 +17,8 @@ type Profile int
 // Cell is one terminal cell of a picture, two pixels stacked, drawn as [HalfBlock] with the upper
 // pixel as its foreground and the lower pixel as its background.
 type Cell struct {
-	// Top is the upper pixel's color: a [color.RGBA] in [TrueColor], or an [ansi.IndexedColor] in
-	// [ANSI256].
+	// Top is the upper pixel's color, which is a [color.RGBA] in [TrueColor] or an
+	// [ansi.IndexedColor] in [ANSI256].
 	Top color.Color
 	// Bottom is the lower pixel's color, of the same kind as Top.
 	Bottom color.Color

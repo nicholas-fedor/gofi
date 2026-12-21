@@ -58,8 +58,8 @@ func TestServerState(t *testing.T) {
 	}
 }
 
-// TestQueueState covers the Queue board's state: eighteen entries whose IDs differ from their
-// positions, Dissolved Girl playing, and the favorites among the entries.
+// TestQueueState covers the Queue board's state. It has eighteen entries whose IDs differ from
+// their positions, with Dissolved Girl playing and the favorites among them.
 func TestQueueState(t *testing.T) {
 	t.Parallel()
 
@@ -80,8 +80,8 @@ func TestQueueState(t *testing.T) {
 	assert.Subset(t, titles, QueueFavorites)
 }
 
-// TestNowPlayingState covers the Now playing board's track: its format, its place on the album, and
-// the album gain it plays at.
+// TestNowPlayingState covers the Now playing board's track, with its format, its place on the
+// album, and the album gain it plays at.
 func TestNowPlayingState(t *testing.T) {
 	t.Parallel()
 

@@ -107,9 +107,9 @@ func NewHost(
 // Run runs the TUI in a bubbletea program until the user quits or ctx is canceled. A cancellation
 // quits the program as a [terminal.DetachMsg] does.
 //
-// The program hears what reaches the TUI from outside it: the playback snapshots, the settings'
-// changes, and the source registry's listings, along with the changes made outside the TUI and the
-// scrobbler's reports.
+// The program hears what comes to the TUI from outside it. That is the playback snapshots, the
+// settings' changes, and the source registry's listings, along with the changes made outside the
+// TUI and the scrobbler's reports.
 //
 // It runs on gofi's own terminal or on the terminal of a gofi that attached to gofi serve, and
 // hears the attached terminal's resizes.

@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// Cells of the Albums list's scrollbar at 120x36: the gutter column and its first and last rows.
+// The gutter column of the Albums list's scrollbar at 120x36, and its first and last rows.
 const (
 	// barCol is the column of the scrollbar.
 	barCol = 118

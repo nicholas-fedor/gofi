@@ -52,8 +52,8 @@ type Deps struct {
 	On bool
 }
 
-// Mouse is the state of the mouse: the zones of the frame on screen, the last click, and the drag
-// of the progress bar. It maps each mouse message to what the zone under the pointer does.
+// Mouse is the state of the mouse, with the zones of the frame on screen, the last click, and the
+// drag of the progress bar. It maps each mouse message to what the zone under the pointer does.
 type Mouse struct {
 	// at is when the last click came.
 	at time.Time
@@ -278,8 +278,8 @@ func (m *Mouse) clickTag(tag any, mod tea.KeyMod) tea.Cmd {
 	return cmd
 }
 
-// doubleClick opens what a double-click hit, when the zone is one a double-click opens: an entry of
-// the chrome's up next lists, or a zone that a view handles itself.
+// doubleClick opens what a double-click hit, when the zone is one a double-click opens. That is an
+// entry of the chrome's up next lists, or a zone that a view handles itself.
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.

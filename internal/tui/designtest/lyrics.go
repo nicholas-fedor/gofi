@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/catalog"
 )
 
-// boardLyric is one line of the lyrics board's lyrics: when it is sung and its words.
+// boardLyric is one line of the lyrics board's lyrics, with when it is sung and its words.
 type boardLyric struct {
 	// text is the line's words, or "" for a break between verses.
 	text string

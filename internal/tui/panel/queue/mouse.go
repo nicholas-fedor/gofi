@@ -63,9 +63,9 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 // On an entry the user picked it gives the menu of every entry picked, titled with their count,
 // where its own entry is Remove.
 //
-// On any other entry it drops the entries picked, puts the cursor on the entry and gives its title
-// and the queue's entries of its context menu: Play, Move up, and Move down, each left out where
-// the entry cannot move that way, and Remove.
+// On any other entry, it drops the entries picked, puts the cursor on the entry, and gives its
+// title and the queue's entries of its context menu. Those are Play, Move up, Move down, and
+// Remove. Move up and Move down are each left out where the entry cannot move that way.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -142,8 +142,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return cmd, true
 }
 
-// Pick acts on a click with ctrl or shift held on a row, to which the cursor moves: ctrl picks the
-// entry, or drops it while it is picked, and shift picks the entries from the anchor to it.
+// Pick acts on a click with ctrl or shift held on a row, to which the cursor moves. ctrl picks the
+// entry, or drops it while it is picked. shift picks the entries from the anchor to it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -177,7 +177,7 @@ func (s *State) Pick(tag any, pick view.Pick) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// Scroll acts on a step of the wheel over one of the Queue view's zones: over a row it scrolls the
+// Scroll acts on a step of the wheel over one of the Queue view's zones. Over a row, it scrolls the
 // list 3 entries and leaves the cursor on its entry.
 //
 // Parameters:
@@ -216,8 +216,8 @@ func (s *State) ScrollTo(to scrollbar.To) (tea.Cmd, bool) {
 	return nil, true
 }
 
-// background returns the Queue view's own menu, for a right click where no entry lies: Shuffle,
-// Repeat with the mode r switches to, and Clear.
+// background returns the Queue view's own menu, for a right click where no entry lies. Its entries
+// are Shuffle, Repeat with the mode r switches to, and Clear.
 //
 // Returns:
 //   - view.ContextMenu: the menu.

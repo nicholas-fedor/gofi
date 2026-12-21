@@ -121,8 +121,8 @@ func (d *Detail) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, p
 	detail.DrawPage(cv, area, &page, pal)
 }
 
-// meta returns the meta row of a playlist's detail: its track or video count and its length in
-// hours and minutes, or what Favorites or Recently played holds.
+// meta returns the meta row of a playlist's detail. That is its track or video count and its length
+// in hours and minutes, or the count of Favorites or Recently played.
 //
 // Parameters:
 //   - open: the detail's state.
@@ -214,14 +214,14 @@ func trackTable(area *layout.Rect, numbers []string, open *Detail) table.Table {
 // dimmed, and its source names why.
 //
 // Another playlist's track that does not play in full is dimmed, with why in place of its channel
-// or artist: unavailable for one its source found cannot play or blocks, and preview only for a
-// SoundCloud track served as a preview alone.
+// or artist. It reads unavailable for one its source found cannot play or blocks, and preview only
+// for a SoundCloud track served as a preview alone.
 //
 // A playlist's track shows the playing marker only while the current item was queued from the
 // playlist.
 //
-// Favorites and Recently played show their own rows: the icon, the title, the artist, the source,
-// and the length or when the track played.
+// Favorites and Recently played show their own rows, with the icon, the title, the artist, the
+// source, and the length or when the track played.
 //
 // Parameters:
 //   - open: the detail's state.
@@ -307,8 +307,8 @@ func loadingText(open *Detail) string {
 	return table.LoadingTracks
 }
 
-// playOrigins names the source of each play as the Recently played detail shows it: the source's
-// name as the sidebar lists it, or why the play cannot play.
+// playOrigins names the source of each play as the Recently played detail shows it. That is the
+// source's name as the sidebar lists it, or why the play cannot play.
 //
 // Parameters:
 //   - plays: the plays.
@@ -331,8 +331,7 @@ func playOrigins(plays *library.Plays, name func(key string) string) []string {
 	return origins
 }
 
-// playIcon returns the icon of a play: a station's for a station's play and a track's for any
-// other.
+// playIcon returns the icon of a station for a station's play, and of a track for any other.
 //
 // Parameters:
 //   - key: the key of the play's source.

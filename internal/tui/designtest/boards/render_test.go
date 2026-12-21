@@ -280,9 +280,9 @@ func TestFullLayout(t *testing.T) {
 	}
 }
 
-// TestFullColors covers the backgrounds of the full layout from the 120x36 board: the surface
-// behind the header, the sidebar, and the Now playing panel, and the darker background inside the
-// main panel.
+// TestFullColors covers the backgrounds of the full layout from the 120x36 board. The surface is
+// behind the header, the sidebar, and the Now playing panel, and the darker background is inside
+// the main panel.
 func TestFullColors(t *testing.T) {
 	t.Parallel()
 

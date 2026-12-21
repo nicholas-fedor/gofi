@@ -154,7 +154,7 @@ func TestUpdatePaste(t *testing.T) {
 }
 
 // TestRestartOrder covers the groups following the design's order, Local first and the servers by
-// name, whatever order the sources come in. Every source gets its slot at once: searching when in
+// name, whatever order the sources come in. Every source gets its slot at once, searching when in
 // search and not in search otherwise.
 func TestRestartOrder(t *testing.T) {
 	t.Parallel()

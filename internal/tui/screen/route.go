@@ -172,8 +172,8 @@ func (m *Model) parts() []part {
 	}
 }
 
-// reported takes the reports of calls the TUI made for itself: the scrobbling services' status and
-// the outcome of keeping a theme, whose failure is logged, and a failure to keep a theme is logged.
+// reported takes the reports of calls the TUI made for itself. Those are the scrobbling services'
+// status and the outcome of keeping a theme, whose failure is logged.
 //
 // Parameters:
 //   - msg: the message.

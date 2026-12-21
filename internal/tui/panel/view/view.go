@@ -39,8 +39,9 @@ type Pointer interface {
 	CursorZone() any
 }
 
-// Shown is a view as the TUI reads it while the main panel shows it: the row under its cursor, the
-// rows that show a favorite's mark, the covers it shows, and its place in the breadcrumb.
+// Shown is a view as the TUI reads it while the main panel shows it. It has the row under its
+// cursor, the rows that show a favorite's mark, the covers it shows, and its place in the
+// breadcrumb.
 //
 // The shared keys act on the row under the cursor.
 type Shown interface {
@@ -101,8 +102,8 @@ type View interface {
 	Help() keymap.Group
 }
 
-// Frame is what the TUI hands each view's draw beside the view's own state: what plays, which rows
-// are favorites, the zones of the controls the TUI acts on, and the album covers.
+// Frame is what the TUI hands each view's draw beside the view's own state. It has what plays,
+// which rows are favorites, the zones of the controls the TUI acts on, and the album covers.
 type Frame struct {
 	// Playback is the latest playback snapshot.
 	Playback *playback.State

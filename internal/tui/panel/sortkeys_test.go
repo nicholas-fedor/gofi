@@ -103,7 +103,7 @@ func sortModel(t *testing.T) (*rig.Rig, *ctxBrowser, *sampleBrowser) {
 	return r, files, server
 }
 
-// TestSortMenuTakesNewOrders covers the registry listing the active source with other orders: the
+// TestSortMenuTakesNewOrders covers the registry listing the active source with other orders. The
 // server is listed again in place, with its cursor kept, and its sort menu offers the new orders. A
 // listing that changes nothing of the active source's orders asks nothing.
 func TestSortMenuTakesNewOrders(t *testing.T) {
@@ -472,8 +472,8 @@ func TestSortKeepsOtherTabs(t *testing.T) {
 	})
 }
 
-// TestSortMenuHover covers the pointer over a view's open sort menu: the order under it takes the
-// menu's cursor, so enter chooses it, in the Albums view and in the Tracks view.
+// TestSortMenuHover covers the pointer over a view's open sort menu, in the Albums view and in the
+// Tracks view. The order under it takes the menu's cursor, so enter chooses it.
 func TestSortMenuHover(t *testing.T) {
 	t.Parallel()
 

@@ -76,10 +76,10 @@ func (s *State) Hover(tag any) {
 
 // Context acts on a right click of a row.
 //
-// On a track the user picked it returns the menu of every track picked, titled with their count:
-// Play, Play next, and Add to queue. On any other track it drops the tracks picked, puts the cursor
-// on the track, and returns the entries of its context menu that are the view's own: Play, Play
-// next, Add to queue, and Add album.
+// On a track the user picked, it returns the menu of every track picked, titled with their count.
+// Its entries are Play, Play next, and Add to queue. On any other track, it drops the tracks
+// picked, puts the cursor on the track, and returns the entries of its context menu that are the
+// view's own. Those are Play, Play next, Add to queue, and Add album.
 //
 // Parameters:
 //   - tag: the tag of the zone the right click hit.
@@ -146,8 +146,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	return tea.Batch(load, play), true
 }
 
-// Pick acts on a click with ctrl or shift held on a row, to which the cursor moves: ctrl picks the
-// track, or drops it while it is picked, and shift picks the tracks from the anchor to it.
+// Pick acts on a click with ctrl or shift held on a row, to which the cursor moves. ctrl picks the
+// track, or drops it while it is picked. shift picks the tracks from the anchor to it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -233,8 +233,8 @@ func (s *State) point(index int) tea.Cmd {
 	return s.load()
 }
 
-// background returns the Tracks view's own menu, for a right click where no row lies: Sort…,
-// Source…, Find…, and Refresh.
+// background returns the Tracks view's own menu, for a right click where no row lies. Its entries
+// are Sort…, Source…, Find…, and Refresh.
 //
 // Returns:
 //   - view.ContextMenu: the menu.

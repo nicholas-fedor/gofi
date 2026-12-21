@@ -91,8 +91,8 @@ func (s *State) links(src *sourcecard.Source) bool {
 	return decl.Links()
 }
 
-// localBadge returns how the local files' card shows their status: the scan while it runs, and
-// ready otherwise.
+// localBadge returns how the local files' card shows their status, which is the scan while it runs
+// and ready otherwise.
 //
 // Returns:
 //   - Badge: the mark, the word, and their color.
@@ -149,7 +149,7 @@ func (s *State) localCard(src *sourcecard.Source) card.Card {
 	}
 }
 
-// serverCard returns the card of a server: its address and user, its albums once a listing has
+// serverCard returns the card of a server, with its address and user, its albums once a listing has
 // counted them, and whether it is in search.
 //
 // A server of a kind that signs in by linking, such as Plex, says it needs linking again in place
@@ -185,8 +185,8 @@ func (s *State) serverCard(src *sourcecard.Source) card.Card {
 	}
 }
 
-// statusOf returns how a server's card shows its status: checking while a test runs, and otherwise
-// the status of its last call.
+// statusOf returns how a server's card shows its status, which is checking while a test runs and
+// otherwise the status of its last call.
 //
 // Parameters:
 //   - src: the server.

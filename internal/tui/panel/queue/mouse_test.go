@@ -217,8 +217,8 @@ func TestMarkToolbar(t *testing.T) {
 	assert.Empty(t, narrow.Zones())
 }
 
-// TestBackground covers a right click on the panel's background giving the Queue view's own menu:
-// Shuffle, Repeat with the mode r switches to, and Clear.
+// TestBackground covers a right click on the panel's background giving the Queue view's own menu,
+// with Shuffle, Repeat with the mode r switches to, and Clear.
 func TestBackground(t *testing.T) {
 	t.Parallel()
 

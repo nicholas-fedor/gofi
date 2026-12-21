@@ -94,8 +94,8 @@ func TestPaneToggle(t *testing.T) {
 	assert.Equal(t, ActChoice, lines[2].Act.Kind)
 }
 
-// TestPaneValues covers the values a line shows: a status with its button, read-only text, a
-// stepper's value, and a button on the cursor's row alone.
+// TestPaneValues covers the values a line shows, which are a status with its button, read-only
+// text, a stepper's value, and a button on the cursor's row alone.
 func TestPaneValues(t *testing.T) {
 	t.Parallel()
 

@@ -48,8 +48,8 @@ func ServerConn(key, name, kind string) source.Connection {
 	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultRows)
 }
 
-// Served returns the source the accounts manager lists for a music server account: server, or a
-// server that could not be built for err.
+// Served returns the source the accounts manager lists for a music server account. That is server,
+// or a server that could not be built for err.
 //
 // Parameters:
 //   - t: the test.

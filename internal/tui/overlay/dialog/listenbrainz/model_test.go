@@ -49,7 +49,7 @@ func drawn(t *testing.T, d *listenBrainzDialog) []string {
 	return strings.Split(designtest.CaretPlain(cv), "\n")
 }
 
-// TestNew covers the dialog as it opens: an empty, masked token in focus and no status line.
+// TestNew covers the dialog as it opens, with an empty, masked token in focus and no status line.
 func TestNew(t *testing.T) {
 	t.Parallel()
 

@@ -34,8 +34,8 @@ import (
 type Config struct {
 	// States are the playback snapshots a program that [Rig.Attach] runs hears, or nil for none.
 	States playback.Subscriber
-	// Settings are stored by name before the TUI is built, over the rig's own: ui.appearance dark,
-	// ui.first_run false, and ui.motion false.
+	// Settings are stored by name before the TUI is built, over the rig's own, which are
+	// ui.appearance dark, ui.first_run false, and ui.motion false.
 	//
 	// With the rig's own, the TUI draws in gofi dark, shows no first run, and shows each change at
 	// once. A test stores another value here to change any of them.

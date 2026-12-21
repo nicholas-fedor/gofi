@@ -275,8 +275,8 @@ func (t *Tabs) Spec(tab view.TabNumber) Entry {
 	return Entry{View: nil, Tab: view.Tab{}}
 }
 
-// parts returns the views the TUI runs: each tab's view and then the views that show in the open
-// tab's place.
+// parts returns the views the TUI runs, which are each tab's view and then the views that show in
+// the open tab's place.
 //
 // Returns:
 //   - []view.View: the views.

@@ -44,8 +44,8 @@ func drawnBoard(t *testing.T, focused bool) (*canvas.Canvas, *State) {
 	return cv, s
 }
 
-// TestDraw covers the section cell for cell as the Log board draws it: the title and the pills, the
-// entries with the cursor's in the selection colors, the rule, and the details.
+// TestDraw covers the section cell for cell as the Log board draws it, with the title and the
+// pills, the entries with the cursor's in the selection colors, the rule, and the details.
 func TestDraw(t *testing.T) {
 	t.Parallel()
 

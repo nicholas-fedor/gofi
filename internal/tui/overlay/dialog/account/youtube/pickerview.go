@@ -60,8 +60,8 @@ func (f *Form) drawCookies(cv *canvas.Canvas, rect *layout.Rect, pal *style.Pale
 }
 
 // DrawOver draws the open picker menu over the dialog's box as it shows, in the add source menu's
-// style: 4 cells wider than its widest entry, its names at the column of the picker's text, and the
-// chosen entry under the cursor.
+// style. It is 4 cells wider than its widest entry, with its names at the column of the picker's
+// text and the chosen entry under the cursor.
 //
 // It hangs below the picker, or above it when the dialog area has no room below, and keeps to the
 // area when it has room on neither side. The browsers not found on this computer are dimmed, and a
@@ -113,8 +113,8 @@ func menuItem(index int) any {
 	return dialog.ControlZone{Index: menuItems + index}
 }
 
-// drawPicker draws one picker: its fill, its chosen entry, and the menu arrow, and the focus line
-// under it while it has focus and no menu hangs from it.
+// drawPicker draws one picker, with its fill, its chosen entry, and the menu arrow. The focus line
+// is under it while it has focus and no menu hangs from it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

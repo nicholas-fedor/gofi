@@ -11,8 +11,8 @@ import (
 	"slices"
 )
 
-// Rule is one pair of the design's contrast policy: a token drawn on another token, and the least
-// contrast ratio between their colors.
+// Rule is one pair of the design's contrast policy, which is a token drawn on another token and the
+// least contrast ratio between their colors.
 type Rule struct {
 	// FG is the token drawn.
 	FG Token
@@ -66,8 +66,8 @@ const (
 //   - the cursor row's fill set apart from the background.
 //
 // Returns:
-//   - []Rule: the pairs, with each fill's before the text drawn on it: accent's before accent-fg's,
-//     and selection-bg's before selection-fg's.
+//   - []Rule: the pairs, with each fill's before the text drawn on it. The accent's comes before
+//     accent-fg's, and selection-bg's before selection-fg's.
 func policy() []Rule {
 	tiers := []Rule{
 		{FG: Text, BG: "", Min: textMin},

@@ -195,7 +195,7 @@ func drawCursor(cv *canvas.Canvas, inside *layout.Rect, row int, cols *columns, 
 	drawMark(cv, row, cols, list, line, look, selected)
 }
 
-// markLine marks a line of the results that takes clicks: a result, or a group's header.
+// markLine marks a line of the results that takes clicks, which is a result or a group's header.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -242,8 +242,8 @@ func columnsFor(inside *layout.Rect) columns {
 	}
 }
 
-// drawHeader draws a group's header: the source's name and count, a rule, and the status at the
-// right.
+// drawHeader draws a group's header, with the source's name and count, a rule, and the status at
+// the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -358,7 +358,7 @@ func statusSegments(group *Group, lead string, room int, pal *style.Palette) []s
 	}
 }
 
-// favorite reports whether a match is a favorite the view marks: an album or a track.
+// favorite reports whether a match is a favorite the view marks, which is an album or a track.
 //
 // Parameters:
 //   - list: the results the match belongs to.

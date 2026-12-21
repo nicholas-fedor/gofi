@@ -37,8 +37,8 @@ type Hosted interface {
 
 // Program settings.
 const (
-	// optionCount is the most options a program takes: its context and filter, and an attached
-	// terminal's input, output, environment, size, and signal handling.
+	// optionCount is the most options a program takes. Those are its context and filter, and an
+	// attached terminal's input, output, environment, size, and signal handling.
 	optionCount = 7
 	// detachGrace is how long a program has to quit on its model's detach message before it is
 	// killed.
@@ -121,9 +121,9 @@ func runProgram(ctx context.Context, model Hosted, term *tty.Terminal, route *ro
 	return runError(err)
 }
 
-// programOptions returns the options of the program that runs the model: its context, the model's
-// filter, and, on an attached terminal, that terminal with its environment and size. The program
-// reads a terminal through an input that makes every mouse report readable.
+// programOptions returns the options of the program that runs the model. Those are its context, the
+// model's filter, and, on an attached terminal, that terminal with its environment and size. The
+// program reads a terminal through an input that makes every mouse report readable.
 //
 // Parameters:
 //   - running: the program's context.

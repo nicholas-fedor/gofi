@@ -48,10 +48,10 @@ type arrangement struct {
 
 // Help overlay geometry, from the help overlay board.
 const (
-	// insetLeft is how far the content starts from the box's left edge: the border and two
-	// spaces.
+	// insetLeft is how far the content starts from the box's left edge. It covers the border and
+	// two spaces.
 	insetLeft = 3
-	// insetRight is how far the content ends from the box's right edge: a space and the
+	// insetRight is how far the content ends from the box's right edge. It covers a space and the
 	// border.
 	insetRight = 2
 	// topRows is the blank row between the top border and the group headings.
@@ -60,7 +60,7 @@ const (
 	headRows = 2
 	// groupGap is the blank row between groups stacked in one column.
 	groupGap = 1
-	// footerRows is the least the footer takes, including the blank row above it: the board keeps
+	// footerRows is the least the footer takes, including the blank row above it. The board keeps
 	// one blank row above the mouse line.
 	footerRows = 2
 	// roomyKeys is how far the descriptions start from the keys on the board.
@@ -238,8 +238,8 @@ func columnsWidth(columns []keyColumn, gap int) int {
 	return width
 }
 
-// columnsHeight returns how many rows the tallest column takes: a heading, a blank row, and the
-// keys of each group, with a blank row between groups.
+// columnsHeight returns how many rows the tallest column takes. A column has a heading, a blank
+// row, and the keys of each group, with a blank row between groups.
 //
 // Parameters:
 //   - columns: the columns.

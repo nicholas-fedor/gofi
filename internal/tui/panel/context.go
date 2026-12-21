@@ -91,7 +91,8 @@ func (p *Panel) ContextClick(tag any, col, row int) tea.Cmd {
 //
 // Parameters:
 //   - own: the title and the entries of the menu's owner, such as a view.
-//   - rows: the rows the shared entries act on: one row, the rows the user picked, or none.
+//   - rows: the rows the shared entries act on, which are one row, the rows the user picked, or
+//     none.
 //   - col: the pointer's column.
 //   - row: the pointer's row.
 func (p *Panel) OpenContext(own view.ContextMenu, rows []view.Row, col, row int) {
@@ -175,9 +176,9 @@ func (p *Panel) choose(item *menu.ContextItem) tea.Cmd {
 	}
 }
 
-// places returns the entries of a context menu that go somewhere from its row on the row's source:
-// a track's album and artist, or an album's artist. Each shows where the row has its ref and the
-// TUI lists the source.
+// places returns the entries of a context menu that go somewhere from its row on the row's source.
+// Those are a track's album and artist, or an album's artist. Each shows where the row has its ref
+// and the TUI lists the source.
 //
 // Parameters:
 //   - row: the row.
@@ -346,7 +347,7 @@ func trackAlbum(row *view.Row) (view.OpenAlbumMsg, bool) {
 //   - row: the row.
 //
 // Returns:
-//   - catalog.Album: the album: a track's names its source, its ref, its title, and its artist.
+//   - catalog.Album: the album. A track's names its source, its ref, its title, and its artist.
 //   - bool: whether the row is a track or an album with a ref, or an album of Favorites.
 func rowAlbum(row *view.Row) (catalog.Album, bool) {
 	switch {

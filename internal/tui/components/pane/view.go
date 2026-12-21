@@ -113,7 +113,7 @@ func drawPaneLine(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot
 	}
 }
 
-// drawPaneRow draws a row or the title: its value at the right, and its label at the left, cut
+// drawPaneRow draws a row or the title with its value at the right and its label at the left, cut
 // short of the value. The title's label is bold, and so is the cursor's.
 //
 // Parameters:
@@ -138,8 +138,8 @@ func drawPaneRow(cv *canvas.Canvas, line *layout.Rect, pl *Line, spot *paneSpot,
 	cv.Text(line.Col, line.Row, canvas.Fit(pl.Label, max(start-line.Col-1, 0)), label, -1)
 }
 
-// drawPaneItem draws a row of a list: its first column in from the pane's edge, its other
-// columns at their places, and its value at the right.
+// drawPaneItem draws a row of a list. Its first column is in from the pane's edge, its other
+// columns are at their places, and its value is at the right.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -207,8 +207,8 @@ func drawPaneValue(cv *canvas.Canvas, line *layout.Rect, value *Value, spot *pan
 	}
 }
 
-// drawButtonsValue draws a value of buttons at the right of a row: the buttons, a status and its
-// button, or one button on the cursor's row alone.
+// drawButtonsValue draws a value of buttons at the right of a row, which is the buttons, a status
+// and its button, or one button on the cursor's row alone.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -319,8 +319,8 @@ func drawPills(cv *canvas.Canvas, end, row int, value *Value, stop int, pal *sty
 	return cols[0]
 }
 
-// drawStatusText draws a status ending before a column: its mark in its color and then its text. On
-// the cursor's line both take the selection colors.
+// drawStatusText draws a status ending before a column, with its mark in its color and then its
+// text. On the cursor's line both take the selection colors.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -351,8 +351,8 @@ func drawStatusText(cv *canvas.Canvas, end, row int, value *Value, spot *paneSpo
 	return start
 }
 
-// drawStepper draws a stepper ending before a column: its value between the arrows that change it,
-// on the alternate surface, each of which takes clicks.
+// drawStepper draws a stepper ending before a column. Its value is between the arrows that change
+// it, on the alternate surface, and each arrow takes clicks.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

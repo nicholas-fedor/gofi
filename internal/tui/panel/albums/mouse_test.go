@@ -253,9 +253,9 @@ func TestColumnOrder(t *testing.T) {
 	assert.False(t, ok, "past the last column")
 }
 
-// TestArrowed covers the arrow on the title of the column the listing is ordered by: down on Added
-// while the newest come first, up on Year while the oldest do, and each the other way when the
-// order runs the other way.
+// TestArrowed covers the arrow on the title of the column the listing is ordered by. It is down on
+// Added while the newest come first, up on Year while the oldest do, and each the other way when
+// the order runs the other way.
 //
 // A title aligned right takes the arrow before it. An order that is not a column's leaves every
 // title without an arrow.
@@ -290,8 +290,8 @@ func TestArrowed(t *testing.T) {
 	assert.Equal(t, "Year", columns[grid.CellYear].Title, "the columns given stay as they are")
 }
 
-// TestBackground covers a right click on the panel's background giving the Albums view's own menu:
-// Show as grid while the list shows, Sort…, Source…, Find…, and Refresh.
+// TestBackground covers a right click on the panel's background giving the Albums view's own menu.
+// Its entries are Show as grid while the list shows, Sort…, Source…, Find…, and Refresh.
 func TestBackground(t *testing.T) {
 	t.Parallel()
 
@@ -307,8 +307,8 @@ func TestBackground(t *testing.T) {
 	}, own)
 }
 
-// TestCursorZone covers the zone the menu key opens a menu at: the row under the cursor, the card in
-// the grid, and the detail's track row while the detail shows.
+// TestCursorZone covers the zone the menu key opens a menu at. That is the row under the cursor,
+// the card in the grid, and the detail's track row while the detail shows.
 func TestCursorZone(t *testing.T) {
 	t.Parallel()
 

@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/screen/live"
 )
 
-// TestFrame covers what the parts' draws take beside their own state: the playback state, the
-// marks, and player controls whose zones do what their keys do.
+// TestFrame covers the playback state, the marks, and the player controls that the parts' draws
+// take beside their own state. The zones of the controls do what their keys do.
 //
 // The player shows the current item, and marks it once it is a favorite. Its next control calls the
 // controller for the next item.

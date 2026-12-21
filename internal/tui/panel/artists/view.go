@@ -177,8 +177,8 @@ func (s *State) Draw(cv *canvas.Canvas, area *layout.Rect, frame *view.Frame, pa
 	s.pickers.Draw(cv, area, spec.Menus, pal)
 }
 
-// artistsTitle returns the Artists column's title, with an arrow while the artists list by name: up
-// while they run from A to Z, down while they run from Z to A.
+// artistsTitle returns the Artists column's title, with an arrow while the artists list by name.
+// The arrow is up while they run from A to Z, and down while they run from Z to A.
 //
 // Returns:
 //   - string: the title.
@@ -193,8 +193,8 @@ func (s *State) artistsTitle() string {
 	}
 }
 
-// panelOf describes the Artists panel borders: the title with the artist count, and the source
-// picker. The panel has no toolbar and no position counter.
+// panelOf describes the Artists panel borders, which have the title with the artist count, and the
+// source picker. The panel has no toolbar and no position counter.
 //
 // Parameters:
 //   - state: the Artists view.

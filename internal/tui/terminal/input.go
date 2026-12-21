@@ -126,7 +126,8 @@ func (i *input) Write(data []byte) (int, error) {
 //   - char: the byte.
 //
 // Returns:
-//   - byte: the byte to hand on: char, or 0 in place of the minus sign of a report's number.
+//   - byte: the byte to hand on, which is char, or 0 in place of the minus sign of a report's
+//     number.
 //   - bool: false for a digit of a negative number, which is dropped.
 func (s *reportState) take(char byte) (byte, bool) {
 	if *s == inNegative {

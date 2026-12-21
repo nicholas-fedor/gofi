@@ -80,7 +80,7 @@ func (d *importTheme) edited() tea.Cmd {
 // keep keeps a theme of the file read, unless one is being kept.
 //
 // Parameters:
-//   - th: the theme to keep: the file's colors, or the adjusted ones.
+//   - th: the theme to keep, with the file's colors or the adjusted ones.
 //
 // Returns:
 //   - tea.Cmd: the call, which delivers an [ask.ThemeKeptMsg], or nil.

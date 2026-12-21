@@ -21,9 +21,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/layout"
 )
 
-// TestListingAccessors covers what the caller reads of the listing and the detail: the source,
-// the cursor, whether the detail shows and has loaded, the playlist it shows and its tracks, and
-// closing it.
+// TestListingAccessors covers what the caller reads of the listing and the detail:
+//   - the source and the cursor.
+//   - whether the detail shows and has loaded.
+//   - the playlist it shows and its tracks.
+//   - closing it.
 func TestListingAccessors(t *testing.T) {
 	t.Parallel()
 
@@ -72,9 +74,10 @@ func TestMarked(t *testing.T) {
 	assert.Equal(t, favorites.TrackKey(first.Source, first.Ref), keys[0])
 }
 
-// TestPlace covers the view's art and breadcrumb: none and the title alone on the listing, the
-// cards' covers while the grid shows, then the detail's cover and the playlist's name after the
-// title while it shows.
+// TestPlace covers the view's art and breadcrumb:
+//   - the title alone on the listing.
+//   - while the grid shows, the cards' covers.
+//   - while the detail shows, its cover and the playlist's name after the title.
 func TestPlace(t *testing.T) {
 	t.Parallel()
 

@@ -109,8 +109,8 @@ func TestBrowseNarrow(t *testing.T) {
 	assert.NotContains(t, zoneTags(cv), backZone{})
 }
 
-// TestBrowseMenus covers the open picker's menu under it: the tag picker's in the accent, with each
-// tag's count, and the sort picker's under the top border.
+// TestBrowseMenus covers the open picker's menu under it. The tag picker's is in the accent, with
+// each tag's count, and the sort picker's is under the top border.
 func TestBrowseMenus(t *testing.T) {
 	t.Parallel()
 
@@ -137,8 +137,8 @@ func TestBrowseMenus(t *testing.T) {
 	assert.Contains(t, rows[4], form.NameCopy)
 }
 
-// TestBrowseZones covers the zones Browse marks: the search field, the pickers, the back hint, and
-// the stations.
+// TestBrowseZones covers the zones Browse marks, which are the search field, the pickers, the back
+// hint, and the stations.
 func TestBrowseZones(t *testing.T) {
 	t.Parallel()
 

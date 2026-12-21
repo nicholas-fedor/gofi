@@ -35,8 +35,8 @@ func (*stepFlow) Close() error {
 	return nil
 }
 
-// TestWait covers the wait for an approval: the options it offers, a step that offers none, and a
-// wait that runs out, which fails as an expired code.
+// TestWait covers the wait for an approval. It gives the options the approval offers, or none for a
+// step that offers none. A wait that runs out fails as an expired code.
 //
 // Each has the dialog that asked and the call's number.
 func TestWait(t *testing.T) {

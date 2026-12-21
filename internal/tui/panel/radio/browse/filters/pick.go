@@ -27,8 +27,8 @@ type Lister interface {
 	Languages(ctx context.Context) ([]directory.Count, error)
 }
 
-// State is what Browse's filter row and its menu hold: the filters, the lists the pickers offer,
-// and the picker whose menu is open.
+// State is the filters of Browse's filter row, the lists its pickers offer, and the picker whose
+// menu is open.
 //
 // It holds no lock, so only the update loop may use it. Its requests run outside the loop and hand
 // their answers back as a [ListMsg] for [State.Land].
@@ -240,8 +240,8 @@ func (s *State) Point(index int) {
 	s.picker.Cursor = index
 }
 
-// listChoices returns the entries of a tag, country, or language picker's menu: any and the list's
-// choices, or a row that says the list is loading or failed while it has not loaded.
+// listChoices returns the entries of a tag, country, or language picker's menu. Those are any and
+// the list's choices, or a row that says the list is loading or failed while it has not loaded.
 //
 // Parameters:
 //   - kind: the picker.

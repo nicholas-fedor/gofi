@@ -68,8 +68,8 @@ func TestArtistsColumnNotes(t *testing.T) {
 }
 
 // TestArtistsStyle covers the style of each kind of value on each kind of line, and of a favorite's
-// mark: in the accent on the line's background, or in the selection's text on the cursor row of the
-// column in focus.
+// mark. The mark is in the accent on the line's background, or in the selection's text on the
+// cursor row of the column in focus.
 func TestArtistsStyle(t *testing.T) {
 	t.Parallel()
 

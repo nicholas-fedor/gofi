@@ -69,8 +69,8 @@ func (d *Dialog) startWith(method string, in *signin.Inputs) tea.Cmd {
 	return d.account().Start(d.gen, method, in)
 }
 
-// startStatus puts in the status line what a start reads: the wait for the browser's own line, or
-// Connecting… for a code. A form that waits for the browser keeps its line.
+// startStatus puts in the status line what a start reads, which is the wait for the browser's own
+// line, or Connecting… for a code. A form that waits for the browser keeps its line.
 func (d *Dialog) startStatus() {
 	switch {
 	case d.paste.Shown():

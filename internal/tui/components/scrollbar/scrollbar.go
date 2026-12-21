@@ -10,7 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Bar is the scrollbar of a list: the window of the list's rows that shows, and where the bar runs.
+// Bar is the scrollbar of a list, with the window of the list's rows that shows and where the bar
+// runs.
 type Bar struct {
 	// ID names the list the bar scrolls, which its owner tells apart in [To].
 	ID any

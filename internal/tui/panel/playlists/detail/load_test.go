@@ -149,7 +149,8 @@ func TestBuiltinDetails(t *testing.T) {
 // TestLoadEntries covers loading every entry of one of gofi's own playlists for its detail, one
 // track per entry.
 //
-// It covers the failures: a Ref that is no playlist's, and a playlist that is not in the library.
+// It covers the failures, which are a Ref that is no playlist's and a playlist that is not in the
+// library.
 func TestLoadEntries(t *testing.T) {
 	t.Parallel()
 

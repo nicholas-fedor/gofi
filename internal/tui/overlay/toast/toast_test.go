@@ -49,8 +49,8 @@ func stackOf(state *Stack) []pushed {
 	return out
 }
 
-// TestToastKey covers esc clearing every toast, and the keys left for the rest of the TUI: esc over
-// an empty stack and any other key over toasts.
+// TestToastKey covers esc clearing every toast. It leaves esc over an empty stack and any other key
+// over toasts for the rest of the TUI.
 func TestToastKey(t *testing.T) {
 	t.Parallel()
 
@@ -164,8 +164,8 @@ func titlesOf(state *Stack) []string {
 	return out
 }
 
-// TestStackFailures covers the failures the toasts report: a toast keeps the failure it was pushed
-// with, the newest one is taken off the stack first, and a toast without one reports none.
+// TestStackFailures covers the failures the toasts report. A toast keeps the failure it was pushed
+// with, and the newest one is taken off the stack first. A toast without one reports none.
 func TestStackFailures(t *testing.T) {
 	t.Parallel()
 

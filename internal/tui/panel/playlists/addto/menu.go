@@ -41,8 +41,8 @@ const (
 	toastNoStationBody = "Playlists keep no stations"
 )
 
-// Open opens the menu for rows once the playlists it offers have listed: gofi's own, and those of
-// the rows' server when every row comes from one server that changes its playlists.
+// Open opens the menu for rows once the playlists it offers have listed. Those are gofi's own, and
+// those of the rows' server when every row comes from one server that changes its playlists.
 //
 // A track opens it, an album with all its tracks, and several rows, such as the tracks the user
 // picked, with their tracks in their order. A station goes in no playlist, which a toast says. An
@@ -164,8 +164,8 @@ func (m *Menu) Click(tag any) (tea.Cmd, bool) {
 	return m.Key(keymap.Enter), true
 }
 
-// request returns what the menu adds for a row: its track, or its album with all its tracks, loaded
-// from the album's source.
+// request returns what the menu adds for a row. A track adds itself, and an album adds all its
+// tracks, loaded from the album's source.
 //
 // Parameters:
 //   - row: the row under the cursor.
@@ -192,9 +192,9 @@ func (m *Menu) request(row *view.Row) (addRequest, bool) {
 	}
 }
 
-// rowsRequest returns what the menu adds for rows: the row's request for one, or the tracks of each
-// row, in row order, for several. A station and a station Browse found add nothing among several
-// rows.
+// rowsRequest returns what the menu adds for rows. That is the row's request for one, or the tracks
+// of each row, in row order, for several. A station and a station Browse found add nothing among
+// several rows.
 //
 // Parameters:
 //   - rows: the rows.

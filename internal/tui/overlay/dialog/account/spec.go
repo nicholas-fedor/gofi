@@ -93,10 +93,10 @@ type reopensMsg struct {
 //
 // The dialog adds a source of a kind, signs in to one again, or edits one.
 //
-// A dialog whose credentials need the secrets store opens once the store is open: every sign-in
-// again, and the adds and edits whose kind says so. A dialog that hands over to the store opens
-// again once the store opens, with what was in its form, unless gofi stopped listing its source
-// meanwhile. A kind gofi has nothing to sign in to opens nothing.
+// A dialog whose credentials need the secrets store opens once the store is open. Every sign-in
+// again needs it, and so do the adds and edits whose kind says so. A dialog that hands over to the
+// store opens again once the store opens, with what was in its form, unless gofi stopped listing
+// its source meanwhile. A kind gofi has nothing to sign in to opens nothing.
 //
 // The sign-in of a start that ended after its dialog closed is closed.
 //
@@ -159,8 +159,8 @@ func reopened(deps Deps, msg *secretsMsg, src *ask.Source) *Dialog {
 	return dlg
 }
 
-// asked answers an ask for an account dialog of a kind: at once, or once the secrets store is open
-// for a dialog whose credentials need it.
+// asked answers an ask for an account dialog of a kind. It opens at once, or once the secrets store
+// is open for a dialog whose credentials need it.
 //
 // Parameters:
 //   - name: the kind's name.

@@ -24,8 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// likedRig returns the view open on Liked Music's detail, as the playlist board shows it: its 412
-// videos loaded, with the cursor on the first.
+// likedRig returns the view open on Liked Music's detail, as the playlist board shows it, with its
+// 412 videos loaded and the cursor on the first.
 func likedRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -36,8 +36,8 @@ func likedRig(t *testing.T) *rig {
 	return r
 }
 
-// builtinRig returns the view open on the detail of one of gofi's own lists: Favorites at row 0,
-// Recently played at row 1, or Late Night at playliststest.OwnCursor.
+// builtinRig returns the view open on the detail of one of gofi's own lists. That is Favorites at
+// row 0, Recently played at row 1, or Late Night at playliststest.OwnCursor.
 func builtinRig(t *testing.T, row int) *rig {
 	t.Helper()
 
@@ -162,8 +162,8 @@ func TestDetailFails(t *testing.T) {
 	require.ErrorIs(t, r.lineup.reports[len(r.lineup.reports)-1].err, errRefused)
 }
 
-// TestReloadDetail covers loading the open detail's tracks again: nothing while no detail shows
-// or once the view's source is gone, and the rows dropped until the answer arrives.
+// TestReloadDetail covers loading the open detail's tracks again. A load needs an open detail and a
+// listed source. It drops the rows until the answer arrives.
 func TestReloadDetail(t *testing.T) {
 	t.Parallel()
 
@@ -229,8 +229,8 @@ func TestDeletedPlaylist(t *testing.T) {
 	assert.Len(t, r.lineup.reports, reports)
 }
 
-// TestRows covers where a source keeps the rows of its playlist details: gofi's built-in lists and
-// its own playlists for gofi's own lists, and the source's playlists alone for another.
+// TestRows covers where a source keeps the rows of its playlist details. For gofi's own lists, that
+// is gofi's built-in lists and its own playlists, and for another source, its playlists alone.
 func TestRows(t *testing.T) {
 	t.Parallel()
 

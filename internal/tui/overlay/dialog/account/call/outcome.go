@@ -33,8 +33,8 @@ type StartedMsg struct {
 	// Name is the name the new source takes, or "" for one named after its sign-in, or a source
 	// signed in to again.
 	Name string
-	// Prompt is the sign-in's first step: the code the user approves and how long it is valid, or
-	// the page the browser opens and the paste that approves it too.
+	// Prompt is the sign-in's first step. It has the code the user approves and how long it is
+	// valid, or the page the browser opens and the paste that approves it too.
 	Prompt signin.Prompt
 	// Gen is the call's number.
 	Gen uint64

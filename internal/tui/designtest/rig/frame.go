@@ -22,7 +22,8 @@ type Toast struct {
 	Body string
 }
 
-// toastRows is how many rows a toast takes: its top border, its body, and its bottom border.
+// toastRows is how many rows a toast takes, which are its top border, its body, and its bottom
+// border.
 const toastRows = 3
 
 // Cell returns where text first shows on the frame and fails the test when it does not show.

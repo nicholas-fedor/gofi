@@ -290,8 +290,8 @@ func youtubeCodeBoard(t *testing.T) *Dialog {
 	return d
 }
 
-// TestNewYouTubeDialogs covers the YouTube dialogs as they open: an add titled Add YouTube and an
-// edit titled Edit and the source's name.
+// TestNewYouTubeDialogs covers the YouTube dialogs as they open. An add is titled Add YouTube, and
+// an edit is titled Edit and the source's name.
 //
 // Each shows the form, with no code alone.
 func TestNewYouTubeDialogs(t *testing.T) {

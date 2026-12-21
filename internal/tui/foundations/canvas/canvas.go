@@ -108,7 +108,7 @@ func (c *Canvas) Fill(x, y, w, h int, style Style) {
 	for row := top; row < bottom; row++ {
 		line := c.cells[row*c.width : (row+1)*c.width]
 
-		// Only the edges can split a wide grapheme: a continuation at the left edge loses its
+		// Only the edges can split a wide grapheme. A continuation at the left edge loses its
 		// start, and one past the right edge is orphaned.
 		if left > 0 && line[left].text == "" {
 			line[left-1].text = " "

@@ -55,8 +55,8 @@ type Accounts interface {
 	Kept(ctx context.Context, key, field string) (secrets.Secret, error)
 }
 
-// Account is what an account dialog's calls reach: the source with a key, a new source of a kind,
-// or the target of a kind that is no source.
+// Account is what an account dialog's calls act on. That is the source with a key, a new source of
+// a kind, or the target of a kind that is no source.
 //
 // Every call delivers an outcome with the dialog and the call's number.
 type Account struct {
@@ -182,8 +182,8 @@ func (a *Account) Edit(gen uint64, name, method string, in *signin.Inputs) tea.C
 //   - gen: the call's number.
 //   - flow: the sign-in, past its first step.
 //   - method: the sign-in method the dialog shows, which a target's finish is told.
-//   - name: the name the source takes: an edit's new name, or the name the accounts manager gave a
-//     new source as its sign-in started, or "" for one named after its sign-in.
+//   - name: the name the source takes. That is an edit's new name, or the name the accounts manager
+//     gave a new source as its sign-in started. It is "" for one named after its sign-in.
 //
 // Returns:
 //   - tea.Cmd: the wait and then the add or the sign-in again, which deliver an

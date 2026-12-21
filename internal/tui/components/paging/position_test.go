@@ -230,7 +230,8 @@ func TestPositionFree(t *testing.T) {
 	assert.Equal(t, 21, fixed.Shown(10, 100), "a window not moved away shows the cursor")
 }
 
-// TestWheelStep covers the rows a step of the wheel scrolls: 3 down, 3 up, and none for another key.
+// TestWheelStep covers the rows a step of the wheel scrolls, which are 3 down, 3 up, and none for
+// another key.
 func TestWheelStep(t *testing.T) {
 	t.Parallel()
 

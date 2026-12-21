@@ -62,8 +62,8 @@ func TestArtistsAsk(t *testing.T) {
 }
 
 // TestArtistsAlbumOrder covers the Albums column asking for an artist's albums in the order the
-// sort menu keeps for one artist's albums when the artist is picked: year by default, and an order
-// chosen in its place for the next pick.
+// sort menu keeps for one artist's albums when the artist is picked. That is year by default, and
+// an order chosen in its place for the next pick.
 func TestArtistsAlbumOrder(t *testing.T) {
 	t.Parallel()
 
@@ -186,7 +186,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 }
 
 // TestArtistsBackAndForth covers moving from an artist to the next and back before the first
-// artist's albums land: the canceled answer of the first pick of that artist is dropped rather than
+// artist's albums land. The canceled answer of the first pick of that artist is dropped rather than
 // failing the column, and the albums of the pick made last load.
 func TestArtistsBackAndForth(t *testing.T) {
 	t.Parallel()
@@ -310,7 +310,7 @@ func TestArtistsRenewTakesNewOrders(t *testing.T) {
 
 // TestArtistsRenew covers the source's listing changing behind the view.
 //
-// The view lists it again in place: the artist cursor follows its artist to the row the artist
+// The view lists it again in place. The artist cursor follows its artist to the row the artist
 // moved to, the album cursor stays on its album, and the album's tracks are asked for once more. An
 // artist that is gone leaves the cursor on its row, which picks the artist now there.
 func TestArtistsRenew(t *testing.T) {

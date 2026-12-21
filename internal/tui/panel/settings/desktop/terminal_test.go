@@ -27,9 +27,12 @@ func (noTerminals) Default() (terminal.Entry, error) { return terminal.Entry{}, 
 // Terminals lists none.
 func (noTerminals) Terminals() []terminal.Entry { return nil }
 
-// TestPickerText covers what the closed picker reads: System default and the preferred terminal,
-// System default alone before the terminals are read, the chosen terminal's name, an ID no
-// installed terminal has, and a command.
+// TestPickerText covers what the closed picker reads:
+//   - System default and the preferred terminal.
+//   - System default alone before the terminals are read.
+//   - the chosen terminal's name.
+//   - an ID no installed terminal has.
+//   - a command.
 func TestPickerText(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +122,8 @@ func TestCustomCommand(t *testing.T) {
 	assert.Empty(t, host.Edit.Input.Text(), "a terminal held is no command")
 }
 
-// TestLoadTerminals covers reading the terminals: once, none without a finder, and System
-// default alone when no terminal is found.
+// TestLoadTerminals covers reading the terminals. They are read once, and not at all without a
+// finder. The menu has System default alone when no terminal is found.
 func TestLoadTerminals(t *testing.T) {
 	t.Parallel()
 

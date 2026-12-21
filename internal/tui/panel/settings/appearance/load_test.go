@@ -16,8 +16,8 @@ import (
 )
 
 // TestExport covers Export… writing the theme under the cursor and naming it and its file, and a
-// failure coming back in the message. It also covers the exports that write nothing: with nothing
-// to write themes with, and with an empty theme list.
+// failure coming back in the message. It also covers an export with nothing to write themes with
+// and one with an empty theme list, which write nothing.
 func TestExport(t *testing.T) {
 	t.Parallel()
 

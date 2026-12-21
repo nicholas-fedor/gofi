@@ -147,8 +147,8 @@ func (s *Stack) show(toast *item, timeout time.Duration) tea.Cmd {
 	return tea.Batch(slide, tick(timeout))
 }
 
-// evictee returns the toast an overfull stack drops: the oldest timed toast before the newest one,
-// or the oldest toast when every toast before the newest is an error without a timer.
+// evictee returns the toast an overfull stack drops. That is the oldest timed toast before the
+// newest one, or the oldest toast when every toast before the newest is an error without a timer.
 //
 // Returns:
 //   - int: the index of the toast to drop.

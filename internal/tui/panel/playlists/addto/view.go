@@ -23,20 +23,20 @@ const (
 	NewPlaylistCopy = "+ New playlist"
 	// addToTitle is the menu's title.
 	addToTitle = "Add to playlist"
-	// addToInset is how far the menu's rows start from its left border: the border and a space, so
-	// they start at the title of the row the menu hangs under.
+	// addToInset is how far the menu's rows start from its left edge. It covers the border and a
+	// space, which puts them at the title of the row the menu hangs under.
 	addToInset = 2
-	// addToTitleChrome is how many cells of the top border hold no title: the corners, the dash,
-	// and the space on either side of it.
+	// addToTitleChrome is how many cells of the top border the corners, the dash, and the space on
+	// either side of the title take.
 	addToTitleChrome = 6
-	// addToRowChrome is how many cells of a row are not for the name: the borders and a space on
-	// either side of the name.
+	// addToRowChrome is how many cells of a row the borders and a space on either side of the name
+	// take.
 	addToRowChrome = 4
-	// addToChromeRows is how many rows the menu takes beside its entries and its server's heading:
-	// the borders and the rule above the rows that create a playlist.
+	// addToChromeRows is how many rows the borders and the rule above the rows that create a
+	// playlist take.
 	addToChromeRows = 3
-	// headingChrome is how many cells of the server's heading are not its name: a dash and a space
-	// on either side of it.
+	// headingChrome is how many cells of the server's heading the dash and the space on either side
+	// of its name take.
 	headingChrome = 4
 	// headingLine marks the server's heading among the menu's lines, where an entry's place would
 	// be.
@@ -117,9 +117,9 @@ func (m *Menu) Draw(cv *canvas.Canvas, panel *layout.Rect, pal *style.Palette) {
 	}
 }
 
-// lines returns the places of the menu's entries in the order its lines show them: the entries that
-// add to a playlist, with the server's heading before the first of the server's, and apart from
-// them the rows that create a playlist.
+// lines returns the places of the menu's entries in the order its lines show them. First are the
+// entries that add to a playlist, with the server's heading before the first of the server's. Apart
+// from them are the rows that create a playlist.
 //
 // Returns:
 //   - listed: the places of the entries that add to a playlist, with headingLine where the server's
@@ -166,8 +166,8 @@ func (m *Menu) drawHeading(cv *canvas.Canvas, box *layout.Rect, line int, pal *s
 	cv.Text(box.Col+layout.Margin+1+canvas.Width(name), line, " ", rule, 1)
 }
 
-// drawAddToRow draws one entry of the Add to playlist menu: a playlist's name, or a row that
-// creates one in text-dim.
+// drawAddToRow draws one entry of the Add to playlist menu, which is a playlist's name, or a row
+// that creates one in text-dim.
 //
 // The entry under the cursor is in the selection colors.
 //
@@ -198,8 +198,8 @@ func drawAddToRow(cv *canvas.Canvas, box *layout.Rect, line, index int, addTo *M
 	cv.Mark(box.Col+1, line, box.Width-style.BorderCells, 1, menuItemZone{index: index})
 }
 
-// cursorLine returns the line of the menu's lines that shows its cursor: the cursor's entry, or the
-// last line while the cursor is on a row that creates a playlist.
+// cursorLine returns the line of the menu's lines that shows its cursor. That is the cursor's
+// entry, or the last line while the cursor is on a row that creates a playlist.
 //
 // Parameters:
 //   - listed: the places of the entries the lines show.

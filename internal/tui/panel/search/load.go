@@ -47,8 +47,8 @@ func (s *State) Find(scope string, kind catalog.Kind) {
 	s.restart(scope)
 }
 
-// Update handles the messages of the Search view: the debounce ticks, the answers, text pasted
-// while its input has the focus, and Play next.
+// Update handles the messages of the Search view, which are the debounce ticks, the answers, text
+// pasted while its input has the focus, and Play next.
 //
 // The first two arrive whether the view shows or not. Play next has the result under the cursor
 // play right after what plays.

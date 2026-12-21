@@ -126,7 +126,7 @@ func TestResize(t *testing.T) {
 	assert.Equal(t, 25, state.cursor.Position(&st))
 }
 
-// TestFocused covers the row under the cursor, which the shared keys act on:
+// TestFocused covers the row under the cursor, which the shared keys act on.
 func TestFocused(t *testing.T) {
 	t.Parallel()
 
@@ -173,8 +173,8 @@ func TestWarms(t *testing.T) {
 	}, state.Warms())
 }
 
-// TestMarked covers the keys of the queue's entries: a track's as a track, and a radio stream's
-// under its address.
+// TestMarked covers the keys of the queue's entries. A radio stream is keyed by its address and any
+// other entry as a track.
 func TestMarked(t *testing.T) {
 	t.Parallel()
 

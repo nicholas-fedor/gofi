@@ -80,9 +80,9 @@ func (l *Listed) ListSources() {
 	l.active = slices.IndexFunc(l.listed, func(entry sourcelist.Choice) bool { return entry.Key == key })
 }
 
-// ListedKey returns the key of the source the open view lists: the Playlists view's source while
-// that view is open, or else the active source. The sidebar marks it and the source menu opens on
-// it.
+// ListedKey returns the key of the source the open view lists. That is the Playlists view's source
+// while that view is open, or else the active source. The sidebar marks it and the source menu
+// opens on it.
 //
 // Returns:
 //   - string: the key, or "" while there is none.

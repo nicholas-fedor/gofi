@@ -52,8 +52,8 @@ func (d *nameDialog) keep() tea.Cmd {
 	})
 }
 
-// nameStatus returns the status line of a name gofi did not keep: one another playlist has, one
-// it does not keep, or the failure.
+// nameStatus returns the status line of a name gofi did not keep. Another playlist has the name,
+// gofi does not keep such a name, or the save failed.
 //
 // Parameters:
 //   - err: why the name was not kept.

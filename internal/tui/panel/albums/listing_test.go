@@ -18,8 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/keymap"
 )
 
-// TestListing covers what the caller reads of the view: its albums, the album under the cursor, the
-// listing's length, the source's name and orders, and the orders in use.
+// TestListing covers what the caller reads of the view:
+//   - its albums, and the album under the cursor.
+//   - the listing's length.
+//   - the source's name and orders.
+//   - the orders in use.
 func TestListing(t *testing.T) {
 	t.Parallel()
 
@@ -85,9 +88,11 @@ func TestMarked(t *testing.T) {
 	assert.Len(t, s.Marked(nil), listed, "a closed detail asks about the albums alone")
 }
 
-// TestPlace covers the view's art and breadcrumb: the detail's cover and the album after the title
-// while the detail shows, the cards' covers while the grid shows, none while the list shows, and an
-// artist's name while the view lists one artist's albums.
+// TestPlace covers the view's art and breadcrumb:
+//   - while the detail shows, the detail's cover and the album after the title.
+//   - while the grid shows, the cards' covers.
+//   - an empty set of covers while the list shows.
+//   - while the view lists one artist's albums, the artist's name.
 func TestPlace(t *testing.T) {
 	t.Parallel()
 

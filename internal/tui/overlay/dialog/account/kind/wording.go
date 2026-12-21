@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/status"
 )
 
-// Header is the lines a kind's add form shows above its fields, from its board: a note at the top
-// and then a value the user needs, such as an address to register, after its label.
+// Header is the lines a kind's add form shows above its fields, from its board. A note is at the
+// top. A value the user needs, such as an address to register, follows it after its label.
 type Header struct {
 	// Note is the line at the top, in text-dim.
 	Note string
@@ -34,8 +34,8 @@ type Intro struct {
 }
 
 // Paste is how a method whose sign-in waits for the browser to come back shows its wait, from its
-// board: the page the user approves the sign-in on and then the field the address the browser ended
-// on is pasted in.
+// board. It shows the page the user approves the sign-in on and then the field the address the
+// browser ended on is pasted in.
 //
 // That field approves it too.
 type Paste struct {
@@ -48,7 +48,7 @@ type Paste struct {
 }
 
 // Page is how a method whose sign-in waits for the user to allow gofi on a page shows its wait,
-// from its board: the page and then the status line, with Copy link and Cancel.
+// from its board. It shows the page and then the status line, with Copy link and Cancel.
 type Page struct {
 	// Page is the page where the user allows gofi.
 	Page string

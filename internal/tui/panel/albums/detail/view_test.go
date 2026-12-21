@@ -28,11 +28,11 @@ import (
 )
 
 // narrowestInside is the narrowest inside of a panel a detail draws in, from the album detail
-// board: the number, one title cell, and the length.
+// board. It has room for the number, one title cell, and the length.
 const narrowestInside = 16
 
-// detailBoard returns the album detail as the board shows it: the album's tracks loaded and the
-// cursor on Man Next Door.
+// detailBoard returns the album detail as the board shows it, with the album's tracks loaded and
+// the cursor on Man Next Door.
 func detailBoard(t *testing.T) *Detail {
 	t.Helper()
 

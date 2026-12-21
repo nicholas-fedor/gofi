@@ -29,7 +29,7 @@ type Filters struct {
 // sortOrder is an order of the stations Browse finds.
 type sortOrder int
 
-// Picker is one of the pickers of Browse: a filter or the sort.
+// Picker is one of the pickers of Browse, either a filter or the sort.
 type Picker int
 
 // PickerMenu is the picker whose menu is open, and the cursor in its menu.

@@ -159,9 +159,9 @@ func (r *Regions) SetFocus(to Focus) {
 	r.focus = to
 }
 
-// Values returns what one frame shows: the breadcrumb, the search box, the tabs, the sidebar, the
-// players and the Up next panel, the toasts, and the help overlay, with the main panel and the
-// dialogs as the functions that draw them.
+// Values returns what one frame shows. It has the breadcrumb, the search box, the tabs, the
+// sidebar, the players and the Up next panel, the toasts, and the help overlay. The main panel and
+// the dialogs come as the functions that draw them.
 //
 // The tab strip highlights no tab while the Search, Now playing, or Settings view shows in the open
 // tab's place.
@@ -204,8 +204,8 @@ func (r *Regions) Values(st *playback.State, pal *style.Palette) *Values {
 	return vals
 }
 
-// helpGroups returns the groups of keys the help overlay lists: the global table, with the tab
-// keys, the grid key, and the seek step the screen binds, and the group of the open view.
+// helpGroups returns the groups of keys the help overlay lists. Those are the global table, with
+// the tab keys, the grid key, and the seek step the screen binds, and the group of the open view.
 //
 // Returns:
 //   - []keymap.Group: the groups, from the left of the overlay.
@@ -224,9 +224,9 @@ func (r *Regions) helpGroups() []keymap.Group {
 	return append(groups, r.panel.Cover().Help()...)
 }
 
-// playing returns what the players show beside the playback state: the favorite mark after the
-// current item's title, the control icons, the current track's cover, the up next cursor, and how the
-// current item's source is named.
+// playing returns what the players show beside the playback state. That is the favorite mark after
+// the current item's title, the control icons, the current track's cover, the up next cursor, and
+// how the current item's source is named.
 //
 // A source the sidebar does not list is named by its kind, with the connected mark for internet
 // radio and the unchecked mark for any other source.
@@ -304,9 +304,9 @@ func wantedArt(width, height int, st *playback.State, shown func(area layout.Rec
 	return append(wanted, shown(layout.MainPanel(width, height))...)
 }
 
-// sleepNote returns the header's note of the sleep timer, widest first: the moon with the time
-// left, such as ☾ 24 min, or with end of track, then the moon alone. It is nil while the timer is
-// off.
+// sleepNote returns the header's note of the sleep timer, widest first. The moon comes with the
+// time left, such as ☾ 24 min, or with end of track, and then alone. The note is nil while the
+// timer is off.
 //
 // Parameters:
 //   - timer: the sleep timer.

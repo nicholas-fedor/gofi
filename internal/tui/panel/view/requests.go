@@ -38,7 +38,7 @@ type FocusSourceMsg struct {
 }
 
 // CloseArtistMsg asks the TUI to leave the artist whose albums the Albums view lists, as esc does
-// there: the view lists every album again, or the search the artist was found by shows again.
+// there. The view lists every album again, or the search the artist was found by shows again.
 type CloseArtistMsg struct{}
 
 // ActivateSourceMsg asks the TUI to make another source the active one, which every tab that lists
@@ -72,7 +72,7 @@ type SettingsSection int
 // was signed in to again.
 type RefreshMsg struct{}
 
-// SourcesChangedMsg tells the TUI that the Sources view changed the source list: a source joined or
+// SourcesChangedMsg tells the TUI that the Sources view changed the source list. A source joined or
 // left search, or was removed. From its next query, the search uses the new list.
 type SourcesChangedMsg struct {
 	// Switched reports whether the active source changed, because the removed source was active.

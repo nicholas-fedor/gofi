@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/overlay/dialog/account/kind"
 )
 
-// TestDraw covers the options of Link Plex: its heading, each server with the chosen one marked,
-// Cancel, and Add source.
+// TestDraw covers the options of Link Plex, with its heading, each server with the chosen one
+// marked, Cancel, and Add source.
 //
 // The status line stays on the code's row while the options fit above it, and moves below them once
 // they reach it.

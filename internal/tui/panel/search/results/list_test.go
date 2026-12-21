@@ -42,7 +42,7 @@ func restarted(t *testing.T, rows int, scope string, members []search.Participan
 	return l
 }
 
-// boardList returns the results the 80x24 board shows for "boards": Local answered in 18 ms,
+// boardList returns the results the 80x24 board shows for "boards". Local answered in 18 ms,
 // Jellyfin failed with HTTP 500, Navidrome is still searching, and Plex is out of search. The panel
 // is rows lines tall inside, or has no limit for 0.
 func boardList(t *testing.T, rows int) *List {

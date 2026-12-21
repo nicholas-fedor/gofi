@@ -4,5 +4,5 @@
 // Command gen writes the built-in theme files from the design tokens, and the colors of the gofi
 // themes into the docs site's style sheet.
 //
-// Usage: gen TOKENS_JSON OUT_DIR [CSS_FILE].
+// Run it as "gen TOKENS_JSON OUT_DIR [CSS_FILE]".
 package main

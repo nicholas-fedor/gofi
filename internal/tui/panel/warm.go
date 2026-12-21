@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// FollowWarm updates the warms to what the frame shows, after every message: the item under the
-// cursor of the view that shows, and the playlist whose detail the Playlists view shows with its
-// first entry.
+// FollowWarm updates the warms to what the frame shows, after every message. That is the item under
+// the cursor of the view that shows, and the playlist whose detail the Playlists view shows with
+// its first entry.
 //
 // Parameters:
 //   - covered: whether a dialog or the first run covers the main panel, which then shows no item.
@@ -48,8 +48,8 @@ func (p *Panel) LandWarm(msg tea.Msg) (tea.Cmd, bool) {
 	return warmCmd(p.warm.Land(landed, p.now())), true
 }
 
-// warmShown returns the item under the cursor of the view that shows: a track of the search, a row
-// of the Playlists view's detail, or an entry of the Queue view.
+// warmShown returns the item under the cursor of the view that shows. The item is a track of the
+// search, a row of the Playlists view's detail, or an entry of the Queue view.
 //
 // A dialog, the first run, the Settings view, and the Now playing view show none.
 //

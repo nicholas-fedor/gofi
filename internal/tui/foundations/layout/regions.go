@@ -11,7 +11,8 @@ const (
 	// compactTop is the compact layout's first row of the main panel, below the header and the tab
 	// strip.
 	compactTop = 2
-	// CompactPlayerRows is the compact player: the divider, the info block, and the progress row.
+	// CompactPlayerRows is the rows of the compact player, which are the divider, the info block,
+	// and the progress row.
 	CompactPlayerRows = 1 + BlockRows + 1
 	// FullTop is the full layout's first row of the sidebar and the panels beside it, below the
 	// header.

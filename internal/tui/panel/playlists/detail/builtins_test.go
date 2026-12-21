@@ -216,8 +216,8 @@ func TestEntryOrigins(t *testing.T) {
 	assert.Empty(t, originName(availability.Availability(9), source.LocalKey, nil))
 }
 
-// TestFavoriteLength covers the length a favorite's row shows: a track's, an album's in total
-// minutes, and nothing for an artist or a station.
+// TestFavoriteLength covers the length a favorite's row shows. A track shows its own and an album
+// its total minutes. An artist or a station shows nothing.
 func TestFavoriteLength(t *testing.T) {
 	t.Parallel()
 
@@ -230,8 +230,9 @@ func TestFavoriteLength(t *testing.T) {
 	assert.Empty(t, favoriteLength(&artist))
 }
 
-// TestFavoritePlays covers which favorites the current item plays: a track by its source and Ref, a
-// station by its name, and never an album, an artist, or a kind gofi does not know.
+// TestFavoritePlays covers which favorites the current item plays. It plays a track by its source
+// and Ref and a station by its name. It never plays an album, an artist, or a kind gofi does not
+// know.
 func TestFavoritePlays(t *testing.T) {
 	t.Parallel()
 
@@ -256,8 +257,8 @@ func TestKindIcon(t *testing.T) {
 	})
 }
 
-// TestFavoriteOrigins covers the source each favorite names: its source's name, Internet radio
-// for a station, or why it cannot play.
+// TestFavoriteOrigins covers the source each favorite names, which is its source's name, Internet
+// radio for a station, or why it cannot play.
 func TestFavoriteOrigins(t *testing.T) {
 	t.Parallel()
 

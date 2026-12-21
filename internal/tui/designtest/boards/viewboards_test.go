@@ -101,7 +101,7 @@ func queueContextBoard(t *testing.T, board string, width, height int) *rig.Rig {
 	return r
 }
 
-// queueSelectionBoard builds the Queue board with 9 Mezzanine to 11 (Exchange) picked: t picks
+// queueSelectionBoard builds the Queue board with 9 Mezzanine to 11 (Exchange) picked. t picks
 // Mezzanine, shift and down pick the two after it, and the cursor goes back up to Black Milk.
 //
 // Parameters:

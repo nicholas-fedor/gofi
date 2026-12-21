@@ -23,12 +23,12 @@ const (
 	artCol = 2
 	// artWidth is the width of the cover art in cells.
 	artWidth = 8
-	// artRows is the height of the cover art: the info block and the progress row.
+	// artRows is the height of the cover art, as tall as the info block and the progress row.
 	artRows = layout.BlockRows + 1
 	// nowPlayingInfoCol is the first column of the info block and the progress row, past the art.
 	nowPlayingInfoCol = 12
-	// nowPlayingEndInset is how far the next track and the progress row end from the right edge
-	// of the window: the border and two blank cells.
+	// nowPlayingEndInset is how far the next track and the progress row end from the right edge of
+	// the window. It covers the border and two blank cells.
 	nowPlayingEndInset = 3
 	// sourceMarkGap is the space between the source's status mark and its name.
 	sourceMarkGap = 1
@@ -36,8 +36,8 @@ const (
 	formatGap = 2
 )
 
-// PlayerTile returns the size of the cover art the Now playing panel shows: 8 cells wide and 4 rows
-// high, at which the covers load.
+// PlayerTile returns the size of the cover art the Now playing panel shows, at which the covers
+// load. It is 8 cells wide and 4 rows high.
 //
 // Returns:
 //   - artwork.TileSize: the size.
@@ -97,7 +97,7 @@ func Draw(cv *canvas.Canvas, playing *player.Playing, pal *style.Palette) {
 	drawSourceLine(cv, free[layout.BlockRows-1], end, row+layout.BlockRows, playing, &surface)
 }
 
-// drawSourceLine draws the current track's source right-aligned to end: its status mark in the
+// drawSourceLine draws the current track's source right-aligned to end, with its status mark in the
 // status color and its name.
 //
 // The track's format follows it where the window and the row have room for the format. The line
@@ -129,8 +129,8 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, playing *player.Play
 	cv.Text(col-sourceMarkGap-1, row, playing.Source.Mark, pal.Style(playing.Source.Tone, theme.Surface, false), 1)
 }
 
-// drawFormat draws the current track's format right-aligned to end and dim: its codec, bit depth,
-// and sample rate, without the bitrate.
+// drawFormat draws the current track's format right-aligned to end and dim. It gives the codec, bit
+// depth, and sample rate, without the bitrate.
 //
 // A live stream has none. It draws in a window wide enough for the Up next panel, and only when the
 // source's line still fits whole left of it, so on a short row it is left out before the source's
@@ -160,8 +160,8 @@ func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal 
 	return col - formatGap
 }
 
-// trackFormat returns the format the Now playing panel names after the current track's source: its
-// codec, bit depth, and sample rate, without the bitrate.
+// trackFormat returns the format the Now playing panel names after the current track's source. It
+// gives the codec, bit depth, and sample rate, without the bitrate.
 //
 // A radio station or another live stream gets none, because the live player shows the stream's
 // format itself.

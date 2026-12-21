@@ -261,7 +261,7 @@ func TestIdleHintReadsWhole(t *testing.T) {
 }
 
 // TestQueueAreaRightEdge covers the title bar, the up next header, and the queue lengths ending
-// where the player ends: two cells from the edge below 80 columns and three from it.
+// where the player ends. That is two cells from the edge below 80 columns and three from it.
 func TestQueueAreaRightEdge(t *testing.T) {
 	t.Parallel()
 

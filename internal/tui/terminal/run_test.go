@@ -27,7 +27,7 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestRunError covers the program's exit errors: a clean quit and a kill are the normal end, and a
+// TestRunError covers the program's exit errors. A clean quit and a kill are the normal end, and a
 // kill after a panic or any other error fails the run.
 func TestRunError(t *testing.T) {
 	t.Parallel()

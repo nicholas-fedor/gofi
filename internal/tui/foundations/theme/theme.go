@@ -24,7 +24,7 @@ type Appearance int
 
 // Theme assigns a color to every token.
 type Theme struct {
-	// colors holds the color of every token: a [color.RGBA] for a fixed color, an
+	// colors has the color of every token. It is a [color.RGBA] for a fixed color, an
 	// [ansi.BasicColor] for a color of the terminal's palette, or nil for the terminal's default.
 	colors map[Token]color.Color
 	// ID is the name used in the ui.theme setting.
@@ -37,7 +37,8 @@ type Theme struct {
 
 // file is the TOML form of a theme.
 type file struct {
-	// Colors maps each token name to its color: "#RRGGBB", an ANSI color name, or "default".
+	// Colors maps each token name to its color, which is "#RRGGBB", an ANSI color name, or
+	// "default".
 	Colors map[string]string `toml:"colors"`
 	// Name is the display name.
 	Name string `toml:"name"`
@@ -294,8 +295,8 @@ func (t *Theme) RGB(tok Token) (color.RGBA, bool) {
 	return rgb, ok
 }
 
-// Swatches returns the colors the theme picker shows the theme by, from left to right: its
-// background, surface, accent, second accent, and text colors.
+// Swatches returns the background, surface, accent, second accent, and text colors the theme picker
+// shows the theme by, from left to right.
 //
 // A theme drawn on the terminal's default background, such as the Terminal theme, has colors a
 // swatch cannot show, so it shows a sample of the terminal's palette instead.

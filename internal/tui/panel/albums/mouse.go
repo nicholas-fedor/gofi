@@ -102,8 +102,8 @@ func (s *State) Hover(tag any) {
 	s.pickers.Hover(tag)
 }
 
-// Context acts on a right click of a row or a card: it selects the album and gives the entries of
-// its context menu: Open, Play, Shuffle, and Add to queue.
+// Context acts on a right click of a row or a card. It selects the album and gives the entries of
+// its context menu, which are Open, Play, Shuffle, and Add to queue.
 //
 // While the album detail shows, it takes the right click, and a track's row gives the track's
 // entries.
@@ -137,8 +137,8 @@ func (s *State) Context(tag any) (view.ContextMenu, tea.Cmd, bool) {
 	}
 }
 
-// CursorZone returns the tag of the zone under the cursor, whose menu the menu key opens: the
-// album's row or card, or the track's row while the detail shows.
+// CursorZone returns the tag of the zone under the cursor, whose menu the menu key opens. That is
+// the album's row or card, or the track's row while the detail shows.
 //
 // Returns:
 //   - any: the tag, or nil while the cursor is on no row.
@@ -264,7 +264,7 @@ func (s *State) ScrollSideways(tag any, key string) (tea.Cmd, bool) {
 }
 
 // ScrollTo shows the window a press or a drag on a scrollbar chose, with the cursor kept on its
-// row: albums on the list's or the grid's, or tracks on the open detail's.
+// row. The window is of albums on the list's or the grid's, or of tracks on the open detail's.
 //
 // Parameters:
 //   - to: the window.
@@ -305,8 +305,8 @@ func (s *State) pointRow(index int) tea.Cmd {
 	return s.load()
 }
 
-// background returns the Albums view's own menu, for a right click where no row or card lies: Show
-// as grid or Show as list, Sort…, Source…, Find…, and Refresh.
+// background returns the Albums view's own menu, for a right click where no row or card lies. Its
+// entries are Show as grid or Show as list, Sort…, Source…, Find…, and Refresh.
 //
 // Returns:
 //   - view.ContextMenu: the menu.
@@ -322,8 +322,8 @@ func (s *State) background() view.ContextMenu {
 }
 
 // markColumns marks the titles of the Albums table's columns that name an order the active source
-// offers: the album name, the artist, the year, the length, the track count, the genre, and the
-// time added.
+// offers. Those are the album name, the artist, the year, the length, the track count, the genre,
+// and the time added.
 //
 // Parameters:
 //   - cv: the canvas to mark.

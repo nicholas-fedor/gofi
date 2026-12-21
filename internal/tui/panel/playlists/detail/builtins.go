@@ -26,8 +26,8 @@ import (
 const (
 	// favoritesHint names the keys of the Favorites detail.
 	favoritesHint = "x remove" + style.Separator + detail.BackHint
-	// editHint names the keys of the detail of a playlist whose entries the user can change: one of
-	// gofi's own, or one its source lets the user change.
+	// editHint names the keys of the detail of a playlist whose entries the user can change. The
+	// playlist is one of gofi's own, or one its source lets the user change.
 	editHint = "e rename" + style.Separator + "x remove" + style.Separator + "J/K move" + style.Separator +
 		"X delete" + style.Separator + detail.BackHint
 	// renameHint names the keys of the detail of a smart playlist, which its source lets the user
@@ -55,9 +55,9 @@ func (d *Detail) builtin() string {
 	return ""
 }
 
-// edits reports whether the detail's keys change the entries of the playlist it shows: one of the
-// user's own playlists, while gofi keeps them, or one whose source lets the user change its
-// entries.
+// edits reports whether the detail's keys change the entries of the playlist it shows. They do for
+// one of the user's own playlists, while gofi keeps them, and for one whose source lets the user
+// change its entries.
 //
 // Returns:
 //   - bool: whether they do.
@@ -106,8 +106,9 @@ func (d *Detail) numbers() []string {
 	}
 }
 
-// renames reports whether the detail's keys rename and delete the playlist it shows: one whose
-// entries they change, or a smart playlist whose source lets the user rename and delete it.
+// renames reports whether the detail's keys rename and delete the playlist it shows. They do for
+// one whose entries they change, and for a smart playlist whose source lets the user rename and
+// delete it.
 //
 // Returns:
 //   - bool: whether they do.
@@ -133,8 +134,8 @@ func (d *Detail) sourced() bool {
 	return d.entries != nil || d.builtin() != ""
 }
 
-// builtinRow returns the row of Favorites or Recently played at a place: its icon, title, artist,
-// source, and length or when it played.
+// builtinRow returns the row of Favorites or Recently played at a place, with its icon, title,
+// artist, source, and length or when it played.
 //
 // The row is dimmed throughout when it can no longer play.
 //
@@ -176,8 +177,8 @@ func builtinRow(open *Detail, at int, number string, raw *queue.Item) table.Row 
 	return row
 }
 
-// builtinMeta returns the meta row of Favorites or Recently played: the favorites of each kind, as
-// in 128 tracks · 12 albums, or the plays, as in 1,204 plays.
+// builtinMeta returns the meta row of Favorites or Recently played. That is the favorites of each
+// kind, as in 128 tracks · 12 albums, or the plays, as in 1,204 plays.
 //
 // Parameters:
 //   - open: the detail's state.
@@ -227,8 +228,8 @@ func builtinEmptyCopy(open *Detail) string {
 	return noFavoritesCopy
 }
 
-// detailHint returns the keys the title row of a detail names at its right edge: the keys of
-// Favorites, of a playlist the user can change, of a smart playlist, or the way back alone.
+// detailHint returns the keys the title row of a detail names at its right edge. Those are the keys
+// of Favorites, of a playlist the user can change, or of a smart playlist, or the way back alone.
 //
 // Parameters:
 //   - open: the detail's state.
@@ -251,7 +252,7 @@ func detailHint(open *Detail) string {
 // entryOrigins names the source of each entry of a gofi playlist as its detail shows it.
 //
 // That is the source's name as the sidebar lists it, or its kind, such as Podcast, for a source the
-// sidebar does not list. An entry that cannot play names why: source removed or missing.
+// sidebar does not list. An entry that cannot play reads source removed or missing.
 //
 // Parameters:
 //   - entries: the playlist's entries.
@@ -271,7 +272,7 @@ func entryOrigins(entries []playlists.Entry, name func(key string) string) []str
 
 // originName names where a row of gofi's own lists plays from, by its source's name.
 //
-// A row that cannot play names why: source removed or missing.
+// A row that cannot play reads source removed or missing.
 //
 // Parameters:
 //   - found: whether the row can still play.
@@ -312,7 +313,7 @@ func favoriteLength(fav *favorites.Favorite) string {
 	}
 }
 
-// favoriteOrigins names the source of each favorite as the Favorites detail shows it: the
+// favoriteOrigins names the source of each favorite as the Favorites detail shows it. That is the
 // source's name as the sidebar lists it, Internet radio for a station, or why it cannot play.
 //
 // Parameters:

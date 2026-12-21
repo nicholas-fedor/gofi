@@ -11,9 +11,9 @@ import (
 	panelview "github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// flowMsg hands a message to the flows: the outcomes of their calls, and every key press but ctrl+c
-// and every paste while one of their dialogs shows in the compact or full layout. The open flow
-// dialog takes them before the Welcome dialog under it.
+// flowMsg hands a message to the flows. They take the outcomes of their calls. While one of their
+// dialogs shows in the compact or full layout, they also take every key press but ctrl+c and every
+// paste. The open flow dialog takes them before the Welcome dialog under it.
 //
 // Parameters:
 //   - msg: the message.
@@ -40,9 +40,9 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// flowOutcome takes in the outcomes that change the model whether their dialog still shows or
-// not: the sources' changes, the scan the first run started, and the outcomes the dialogs' specs
-// and the theme dialogs land.
+// flowOutcome takes in the outcomes that change the model whether their dialog still shows or not.
+// Those are the sources' changes, the scan the first run started, and the outcomes the dialogs'
+// specs and the theme dialogs land.
 //
 // Parameters:
 //   - msg: the message.
@@ -68,8 +68,8 @@ func (m *Model) flowOutcome(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // sourceOutcome hands the Sources view the outcomes of the account dialog that change the sources,
-// whether the dialog still shows or not: a source added or signed in to again, and a source edited
-// or renamed.
+// whether the dialog still shows or not. Those are a source added or signed in to again, and a
+// source edited or renamed.
 //
 // A sign-in whose start arrives after its account dialog closed is closed.
 //
@@ -88,8 +88,8 @@ func (m *Model) sourceOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	}
 }
 
-// flowReply takes in the outcomes of the flows' calls: the ones that change the model whatever
-// dialog shows, and the replies the open dialog and the Welcome dialog wait for.
+// flowReply takes in the outcomes of the flows' calls. Those are the ones that change the model
+// whatever dialog shows, and the replies the open dialog and the Welcome dialog wait for.
 //
 // Parameters:
 //   - msg: the message.

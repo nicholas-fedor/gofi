@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// Page is a detail panel as it draws: the cover and the text of its head, and the table of its
+// Page is a detail panel as it draws, with the cover and the text of its head and the table of its
 // tracks. The album detail draws its album as one, and the playlist detail its playlist.
 type Page struct {
 	// Cover is the cover, or nil while the placeholder shows.
@@ -143,8 +143,8 @@ func DrawPage(cv *canvas.Canvas, area *layout.Rect, page *Page, pal *style.Palet
 	drawTracks(cv, &tracks, page, pal)
 }
 
-// drawHead draws the text right of the cover art: the title with the hint at the right edge, the
-// artist, the meta row, the format row, and the buttons.
+// drawHead draws the text right of the cover art. It has the title with the hint at the right edge,
+// the artist, the meta row, the format row, and the buttons.
 //
 // A click on the back hint goes back, and one on the artist hits the page's ArtistLink. Play and
 // Shuffle play from the first track, once shuffle is on for Shuffle, and Add to queue adds every

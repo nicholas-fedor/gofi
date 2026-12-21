@@ -50,8 +50,8 @@ func newCoverGraphics() coverGraphics {
 	}
 }
 
-// probe handles the messages that find how the terminal draws covers: the program's environment,
-// which starts the probe, the terminal's answers, and the end of the wait for them.
+// probe handles the messages that find how the terminal draws covers. Those are the program's
+// environment, which starts the probe, the terminal's answers, and the end of the wait for them.
 //
 // Parameters:
 //   - msg: the message.

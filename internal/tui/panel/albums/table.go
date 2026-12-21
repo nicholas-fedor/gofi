@@ -64,9 +64,9 @@ const (
 //     cells or more adds the genre after the artist and the added time after the length. The genre
 //     takes the width the other columns leave.
 //
-// The columns are in the order of a row's cells: the album, the artist, the year, the length, the
-// track count, the genre, and the added time. A row's later cells show only once their column is
-// added.
+// The columns are in the order of a row's cells, which is the album, the artist, the year, the
+// length, the track count, the genre, and the added time. A row's later cells show only once their
+// column is added.
 //
 // Parameters:
 //   - area: the inside of the panel.
@@ -149,8 +149,8 @@ func genreColumns(area *layout.Rect, right int) ([]table.Column, bool) {
 }
 
 // albumRow returns the table row of a loaded album, with its cells in the order of the Albums
-// table's columns: the album, the artist, the year, the length, the track count, the genre, and the
-// added time.
+// table's columns. Those are the album, the artist, the year, the length, the track count, the
+// genre, and the added time.
 //
 // Parameters:
 //   - album: the album.

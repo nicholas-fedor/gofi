@@ -184,9 +184,12 @@ func settled(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	return msgs
 }
 
-// testDeps returns what the tests' details edit, play, and name: gofi's own playlists in lib, the
-// stations in kept, the sources' names, the kinds of source the drivers declare, an ask before a
-// delete that delivers a deleteAskedMsg, and an edit that runs at once and delivers its EditedMsg.
+// testDeps returns what the tests' details edit, play, and name:
+//   - gofi's own playlists in lib.
+//   - the stations in kept.
+//   - the sources' names, and the kinds of source the drivers declare.
+//   - an ask before a delete that delivers a deleteAskedMsg.
+//   - an edit that runs at once and delivers its EditedMsg.
 func testDeps(t *testing.T, lib Library, kept StationFinder) *Deps {
 	t.Helper()
 
@@ -220,8 +223,8 @@ func newRig(t *testing.T, playlist *catalog.Playlist, rows *Rows, deps *Deps) *r
 	return r
 }
 
-// likedRig returns Liked Music's detail, as the playlist board shows it: its 412 videos loaded,
-// with the cursor on the first.
+// likedRig returns Liked Music's detail, as the playlist board shows it, with its 412 videos loaded
+// and the cursor on the first.
 func likedRig(t *testing.T) *rig {
 	t.Helper()
 
@@ -230,8 +233,8 @@ func likedRig(t *testing.T) *rig {
 	return newRig(t, &liked, &Rows{Builtins: nil, Own: nil, Lists: youtubeLister()}, testDeps(t, nil, nil))
 }
 
-// builtinRig returns the detail of one of gofi's own lists: Favorites at row 0, Recently played at
-// row 1, or Late Night at playliststest.OwnCursor.
+// builtinRig returns the detail of one of gofi's own lists. That is Favorites at row 0, Recently
+// played at row 1, or Late Night at playliststest.OwnCursor.
 //
 // gofi's own playlists are those ownLibrary returns, and it keeps no stations.
 func builtinRig(t *testing.T, row int) *rig {

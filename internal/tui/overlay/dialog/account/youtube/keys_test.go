@@ -140,7 +140,8 @@ func TestYouTubeFieldKeys(t *testing.T) {
 	assert.Equal(t, "10", f.clientID.Text())
 }
 
-// TestYouTubeCloseKeys covers closing the dialog on the form: esc anywhere, and enter on Cancel.
+// TestYouTubeCloseKeys covers closing the dialog on the form with esc anywhere and with enter on
+// Cancel.
 func TestYouTubeCloseKeys(t *testing.T) {
 	t.Parallel()
 

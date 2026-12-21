@@ -160,8 +160,8 @@ type Deps struct {
 	Open view.TabNumber
 }
 
-// Panel is the main panel of the compact and full layouts: the tabs, what covers them, and the
-// routing of the keys, clicks, and asks that reach the views.
+// Panel is the main panel of the compact and full layouts. It has the tabs, what covers them, and
+// the routing of the keys, clicks, and asks that reach the views.
 //
 // It also holds the marks of the favorites the views show, and follows what the cursor rests on to
 // warm it.

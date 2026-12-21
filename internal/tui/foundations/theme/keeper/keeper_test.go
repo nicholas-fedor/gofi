@@ -42,8 +42,8 @@ func userTheme(t *testing.T, changes map[theme.Token]string) *theme.Theme {
 	return th
 }
 
-// TestKeeper covers keeping a theme in the themes directory and reading the directory back: none
-// before the directory is there, the theme after it is kept, and a second keep refused.
+// TestKeeper covers keeping a theme in the themes directory and reading the directory back. It has
+// none before the directory is there and the theme after it is kept. A second keep is refused.
 func TestKeeper(t *testing.T) {
 	t.Parallel()
 
@@ -63,8 +63,8 @@ func TestKeeper(t *testing.T) {
 	assert.Equal(t, "dusk", kept[0].ID, "the kept theme reads back under its ID")
 }
 
-// TestKeeperSave covers the theme editor's saves: a new theme kept in a new file named by its
-// ID, a second new theme of that ID refused, and a change written over the file.
+// TestKeeperSave covers the theme editor's saves. A new theme is kept in a new file named by its
+// ID, and a second new theme of that ID is refused. A change is written over the file.
 func TestKeeperSave(t *testing.T) {
 	t.Parallel()
 

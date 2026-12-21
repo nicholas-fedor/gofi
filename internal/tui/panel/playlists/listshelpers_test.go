@@ -204,8 +204,8 @@ func ownLibrary(t *testing.T) *playlists.Library {
 	return lib
 }
 
-// ownEntries returns the entries of the gofi playlist of the tests: a local track, one whose
-// server is gone, one whose file is missing, and another local track.
+// ownEntries returns the entries of the gofi playlist of the tests, which are a local track, one
+// whose server is gone, one whose file is missing, and another local track.
 //
 // Returns:
 //   - []queue.Item: the entries' items.

@@ -164,8 +164,8 @@ func TestPaintCover(t *testing.T) {
 	assert.True(t, strings.HasPrefix(tile.sixel, "\x1bP0;1q\"1;1;80;72"), "8x4 cells of 10x19, %.30q", tile.sixel)
 }
 
-// TestInkOf covers the placeholders' ink: the ID's own color in truecolor, and a palette color on a
-// screen of 256 colors.
+// TestInkOf covers the placeholders' ink, which is the ID's own color in truecolor and a palette
+// color on a screen of 256 colors.
 func TestInkOf(t *testing.T) {
 	t.Parallel()
 

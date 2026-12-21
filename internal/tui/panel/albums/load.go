@@ -27,12 +27,12 @@ type playMsg struct {
 	shuffle bool
 }
 
-// Update handles the messages of the Albums view: the pages of albums and the album detail's
-// tracks.
+// Update handles the messages of the Albums view, which are the pages of albums and the album
+// detail's tracks.
 //
-// These arrive whether the view shows or not. It also takes what the TUI hands the views: a new
-// listing of the active source, a tab's key, and an artist or an album to open. Play next has the
-// album detail's track under the cursor play right after what plays.
+// These arrive whether the view shows or not. It also takes a new listing of the active source, a
+// tab's key, and an artist or an album to open, as the TUI hands them to the views. Play next has
+// the album detail's track under the cursor play right after what plays.
 //
 // Parameters:
 //   - msg: the message.
@@ -86,7 +86,7 @@ func (s *State) load() tea.Cmd {
 }
 
 // follow takes what the TUI hands the views, which the Albums view follows whether it shows or not:
-//   - a new listing of the active source: another source drops the artist filter and the album
+//   - a new listing of the active source. Another source drops the artist filter and the album
 //     detail, a refresh lists from the top, a scan keeps the cursor on its album, and a dropped
 //     filter lists every album again.
 //   - a tab's key, which closes the album detail.

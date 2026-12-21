@@ -57,8 +57,8 @@ type Model struct {
 	kinds accounts.Declarer
 	// sources holds which source is active, and the generation of its requests.
 	sources *active.Sources
-	// panel is the main panel: the tabs with their views, what shows in the open tab's place, and
-	// the marks of the favorites the views show.
+	// panel is the main panel, with the tabs and their views, what shows in the open tab's place,
+	// and the marks of the favorites the views show.
 	panel *panel.Panel
 	// keys are the player's transport keys, which keep the volume a mute restores.
 	keys *transport.Keys
@@ -75,8 +75,8 @@ type Model struct {
 	// quit holds the last key press and what q does, which tell whether gofi serve stops as the TUI
 	// quits.
 	quit *terminal.Quit
-	// mouse is the state of the mouse: the zones of the frame on screen, the last click, and the
-	// drag of the progress bar.
+	// mouse is the state of the mouse, with the zones of the frame on screen, the last click, and
+	// the drag of the progress bar.
 	mouse *mouse.Mouse
 	// regions builds what each region of the screen shows, and records which panel has focus.
 	regions *frame.Regions
@@ -104,8 +104,8 @@ type Model struct {
 	end transport.EndTime
 }
 
-// Deps is what a [Model] holds: the owners the TUI root builds, and the state the screen shares
-// with them.
+// Deps is what a [Model] is built from, which is the owners the TUI root builds and the state the
+// screen shares with them.
 type Deps struct {
 	// Log receives errors.
 	Log *zerolog.Logger
@@ -139,18 +139,18 @@ type Deps struct {
 	// Stop stops gofi serve, which the quit keys of an attached TUI call. It is nil when the TUI is
 	// gofi itself.
 	Stop func()
-	// CoverArt is the ui.cover_art setting: auto, kitty, sixel, or blocks.
+	// CoverArt is the ui.cover_art setting, which is auto, kitty, sixel, or blocks.
 	CoverArt string
 	// Quits is the ui.q setting as the TUI starts, which says whether q quits gofi serve rather
 	// than closing the TUI.
 	Quits bool
-	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears move by move.
-	// Off, the terminal keeps the mouse for its own selection.
+	// Mouse is the ui.mouse setting, which says whether gofi takes the mouse. gofi then hears it
+	// move by move. Off, the terminal keeps the mouse for its own selection.
 	Mouse bool
 }
 
-// Controls is the part of the playback controller the screen drives: the player's transport keys,
-// and the jumps and queue edits of the Up next panel.
+// Controls is the part of the playback controller the screen drives, which is the player's
+// transport keys and the jumps and queue edits of the Up next panel.
 type Controls interface {
 	transport.Controls
 	table.QueuePlayer
@@ -163,8 +163,8 @@ const (
 
 // New returns the root model, which lists the sources as the sidebar shows them.
 //
-// It builds what it holds of its own: the player's transport keys, the Up next panel, the album
-// covers, the quit rules, the mouse, and the regions.
+// It builds the player's transport keys, the Up next panel, the album covers, the quit rules, the
+// mouse, and the regions itself.
 //
 // Parameters:
 //   - ctx: the context the covers load under.

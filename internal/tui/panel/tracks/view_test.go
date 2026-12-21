@@ -27,7 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/panel/view"
 )
 
-// Board geometry: the main panels of the full layout and of the compact layout.
+// Board geometry of the main panels of the full layout and of the compact layout.
 const (
 	// sidebarWidth is the width of the full layout's sidebar, left of the main panel.
 	sidebarWidth = 24
@@ -178,9 +178,9 @@ func TestTracksColors(t *testing.T) {
 	}
 }
 
-// TestTracksPickedColors covers the 120x36 selection board's styles: the picked count in the
-// accent after a muted dot, the picked rows and their marks in the accent, and the cursor row's
-// mark in the selection colors.
+// TestTracksPickedColors covers the 120x36 selection board's styles. The picked count is in the
+// accent after a muted dot, the picked rows and their marks are in the accent, and the cursor row's
+// mark is in the selection colors.
 func TestTracksPickedColors(t *testing.T) {
 	t.Parallel()
 
@@ -284,8 +284,8 @@ func TestTrackColumns(t *testing.T) {
 	}
 }
 
-// TestPanelOf covers the panel borders: the count of the listing, the pickers, and the visible
-// range.
+// TestPanelOf covers the panel borders, which have the count of the listing, the pickers, and the
+// visible range.
 func TestPanelOf(t *testing.T) {
 	t.Parallel()
 

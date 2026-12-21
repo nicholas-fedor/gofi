@@ -105,8 +105,8 @@ func (s *State) Resize(area layout.Rect) tea.Cmd {
 	return s.load()
 }
 
-// Update handles the messages of the Playlists view: the pages of playlists, the tracks of the open
-// detail, and how a change to gofi's own playlists went.
+// Update handles the messages of the Playlists view, which are the pages of playlists, the tracks
+// of the open detail, and how a change to gofi's own playlists went.
 //
 // These arrive whether the view shows or not. A change that failed sends the TUI a request for a
 // toast that says what went wrong, and either way the view lists gofi's own playlists again. A tab's

@@ -251,7 +251,7 @@ func (s *State) Art(layout.Rect) []artwork.Want {
 	return nil
 }
 
-// Crumbs returns the view's place: its title and then the section under its list's cursor.
+// Crumbs returns the view's title and then the section under its list's cursor.
 //
 // Returns:
 //   - []string: the place.

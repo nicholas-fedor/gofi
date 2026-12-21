@@ -233,7 +233,7 @@ func (d *editor) drawNameRow(cv *canvas.Canvas, inside *layout.Rect, pal *style.
 	cv.Text(cols[0]-editorModeGap-canvas.Width(caption.AppearanceCopy), row, caption.AppearanceCopy, label, -1)
 }
 
-// drawToken draws one token row: its swatch, its name, and its color.
+// drawToken draws one token row with its swatch, its name, and its color.
 //
 // A token drawn in a pair below the contrast policy gets a mark in the error color. The cursor row
 // takes the selection colors while the list has focus, or else the alternate surface with its name
@@ -300,9 +300,9 @@ func (d *editor) tokenLook(at int, pal *style.Palette) tokenLook {
 	}
 }
 
-// drawDetail draws the token under the cursor: its name, the hex field of its color, and the R, G,
-// and B steppers of its channels. A color the terminal sets has no channels, and its steppers show
-// no value.
+// drawDetail draws the token under the cursor, with its name, the hex field of its color, and the
+// R, G, and B steppers of its channels. A color the terminal sets has no channels, and its steppers
+// show no value.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

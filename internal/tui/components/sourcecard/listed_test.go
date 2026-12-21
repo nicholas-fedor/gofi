@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tui/foundations/theme"
 )
 
-// TestListed covers the mark, label, and label color of each status, beside a source's name: the
-// count once known, or the status word of a server that needs attention in place of the count.
+// TestListed covers the mark, label, and label color of each status, beside a source's name. The
+// label is the count once known, or the status word of a server that needs attention.
 func TestListed(t *testing.T) {
 	t.Parallel()
 
@@ -79,8 +79,8 @@ func TestListed(t *testing.T) {
 	}
 }
 
-// TestMenuEntry covers a source as a source menu lists it: its key and name, and its mark and
-// label, each with its color.
+// TestMenuEntry covers a source as a source menu lists it, with its key and name and with its mark
+// and label, each in its color.
 func TestMenuEntry(t *testing.T) {
 	t.Parallel()
 
