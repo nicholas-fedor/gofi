@@ -155,13 +155,21 @@ func (c *Controller) syncNext(ctx context.Context) {
 
 // collect closes the tracks the engine finished with on a worker.
 //
+// It logs each track that played damaged.
+//
 // It records the failures of streams that failed while they played, which show in the state at
-// once. It shows again once playback moves on from the entry, as the reason the entry stopped
-// short.
+// once. A failure shows again once playback moves on from the entry, as the reason the entry
+// stopped short.
 func (c *Controller) collect() {
 	for _, done := range c.engine.TakeFinished() {
+		entry, _ := c.queue.Entry(c.tracks.ID(done.Track))
+
+		if silent := done.Track.Decoded().DamagedTime(); silent > 0 {
+			c.log.Warn().Str("title", entry.Item.Title).Dur("silent", silent).
+				Msg("the track is damaged, so silence played in place of the damaged audio")
+		}
+
 		if done.Err != nil {
-			entry, _ := c.queue.Entry(c.tracks.ID(done.Track))
 			err := &queue.PlayError{Err: done.Err, Op: "play", Title: entry.Item.Title, ID: entry.ID}
 
 			c.ended = append(c.ended, err)

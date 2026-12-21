@@ -8,6 +8,7 @@ import (
 	"errors"
 	"math/rand/v2"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,7 +24,9 @@ import (
 
 // fakeOpener opens synthetic tracks by ref and counts opens and closes.
 type fakeOpener struct {
-	frames map[string]int
+	// damaged counts the silent frames each damaged ref played.
+	damaged map[string]*atomic.Int64
+	frames  map[string]int
 	// lengthless names refs whose decoded stream reports no length.
 	lengthless map[string]bool
 	// remote names refs that stream from a server, so they cannot seek in place.
@@ -186,6 +189,7 @@ func (f *fakeOpener) Open(ctx context.Context, item *queue.Item) (*decode.Decode
 		Frames:   length,
 		Seekable: length > 0 && !f.remote[item.Ref],
 		Live:     f.feeds[item.Ref],
+		Damaged:  f.damaged[item.Ref],
 	}, nil
 }
 

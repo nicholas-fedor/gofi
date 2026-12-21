@@ -78,7 +78,7 @@ func NewBuffered(ctx context.Context, feed Feed) (*Decoded, error) {
 
 	return &Decoded{
 		Stream: buffered, Live: feed.Decoded.Live, Format: feed.Decoded.Format, Frames: feed.Decoded.Frames,
-		Seekable: false,
+		Seekable: false, Damaged: feed.Decoded.Damaged,
 	}, nil
 }
 

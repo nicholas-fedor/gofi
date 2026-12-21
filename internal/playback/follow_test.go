@@ -4,12 +4,15 @@
 package playback
 
 import (
+	"bytes"
 	"context"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/gopxl/beep/v2"
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -322,4 +325,33 @@ func TestSleepAtTrackEnd(t *testing.T) {
 	assert.Equal(t, StatusStopped, st.Status, "the queue ended")
 	assert.Empty(t, current(&st))
 	assert.False(t, st.Sleep.On())
+}
+
+// TestDamagedTrackLogged covers a track that played silence in place of damaged audio. Once it ends,
+// the log names it and says how long the silence was. A track that played whole logs nothing.
+func TestDamagedTrackLogged(t *testing.T) {
+	t.Parallel()
+
+	silent := &atomic.Int64{}
+	silent.Store(testRate / 2)
+
+	var out bytes.Buffer
+
+	log := zerolog.New(&out)
+	h := newHarness(t, map[string]int{"damaged": 100, "whole": 100})
+	h.opener.damaged = map[string]*atomic.Int64{"damaged": silent, "whole": {}}
+
+	require.NoError(t, h.c.do(t.Context(), func(context.Context) error {
+		h.c.log = &log
+
+		return nil
+	}))
+	require.NoError(t, h.c.Play(t.Context(), items("damaged", "whole"), 0))
+
+	st := h.play(t, 300)
+	require.NoError(t, st.Err, "damage is no failure")
+	h.stop()
+
+	assert.Equal(t, 1, bytes.Count(out.Bytes(), []byte("\n")))
+	assert.Contains(t, out.String(), `"level":"warn","title":"damaged","silent":500`)
 }

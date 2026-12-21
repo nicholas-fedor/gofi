@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/rs/zerolog"
+
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
@@ -39,6 +41,8 @@ type Options struct {
 	// Resumer says where items resume when playback starts them without an offset of its own, such
 	// as podcast episodes. Nil means every item starts from its start.
 	Resumer queue.Resumer
+	// Log receives a warning for each track that played damaged. Nil logs nothing.
+	Log *zerolog.Logger
 	// Rand shuffles the queue. Nil means a randomly seeded source.
 	Rand *rand.Rand
 	// Gain configures ReplayGain until [Controller.SetReplayGain] changes it. The zero value
@@ -83,6 +87,8 @@ type Controller struct {
 	// ended holds the failures of streams that failed while they played, since the current entry
 	// changed last.
 	ended []error
+	// log receives a warning for each track that played damaged.
+	log *zerolog.Logger
 	// subs hands each snapshot to the subscribers.
 	subs  *subscribers
 	state State
@@ -137,6 +143,11 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		tick = defaultTick
 	}
 
+	log := opts.Log
+	if log == nil {
+		log = new(zerolog.Nop())
+	}
+
 	workers, done := &sync.WaitGroup{}, make(chan struct{})
 
 	return &Controller{
@@ -148,6 +159,7 @@ func New(sink output.DeviceSink, eng *engine.Engine, opener Opener, opts Options
 		done:     done,
 		failures: make(map[uint64]error),
 		ended:    nil,
+		log:      log,
 		subs:     newSubscribers(done),
 		streams:  open.NewStreams(),
 		tracks:   open.NewTracks(workers),

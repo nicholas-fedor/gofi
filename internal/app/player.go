@@ -262,7 +262,7 @@ func openDevices(ctx context.Context, sess *session.Session) (playerDevices, err
 //   - sess: the session with the settings.
 //   - srcs: the registered sources and the podcasts.
 //   - devices: the opened devices.
-//   - log: receives the station details that fail to fill.
+//   - log: receives the station details that fail to fill and the tracks that played damaged.
 //
 // Returns:
 //   - *playback.Controller: the controller, not yet running.
@@ -280,6 +280,6 @@ func newController(
 	opener := open.New(srcs.registry, devices.ffmpeg, recorder)
 
 	return playback.New(devices.sink, devices.engine, opener, playback.Options{
-		Rand: nil, Tick: 0, Gain: gain, Resumer: srcs.pods,
+		Rand: nil, Tick: 0, Gain: gain, Resumer: srcs.pods, Log: log,
 	}), nil
 }

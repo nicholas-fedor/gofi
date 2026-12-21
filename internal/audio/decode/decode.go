@@ -8,10 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sync/atomic"
 	"time"
 
 	"github.com/gopxl/beep/v2"
-	"github.com/gopxl/beep/v2/flac"
 	"github.com/gopxl/beep/v2/vorbis"
 	"github.com/gopxl/beep/v2/wav"
 
@@ -26,6 +26,9 @@ type Decoded struct {
 	// Live carries what a live stream says about itself and has on air, for the player to show, or
 	// nil when it says nothing.
 	Live *audio.LiveFeed
+	// Damaged counts the silent frames played so far in place of damaged ones, or is nil for a decoder
+	// that does not count them.
+	Damaged *atomic.Int64
 	// Format is the stream's native format.
 	Format beep.Format
 	// Frames is the stream length in frames at Format.SampleRate, or 0 when unknown.
@@ -46,6 +49,20 @@ var ErrNeedsFFmpeg = errors.New("this format needs ffmpeg (install it, then run 
 // errInvalidSampleRate is returned by [Decode] when a stream declares no sample rate, or one past
 // the highest any audio uses.
 var errInvalidSampleRate = errors.New("invalid sample rate")
+
+// DamagedTime returns how much silence has played so far in place of damaged audio.
+//
+// Returns:
+//   - [time.Duration]: the silence, or 0 for a decoder that does not count it.
+func (d *Decoded) DamagedTime() time.Duration {
+	if d.Damaged == nil {
+		return 0
+	}
+
+	silent, _ := audio.FrameTime(d.Damaged.Load(), int(d.Format.SampleRate))
+
+	return silent
+}
 
 // Duration returns the track length, or 0 when unknown.
 func (d *Decoded) Duration() time.Duration {
@@ -101,7 +118,11 @@ func Decode(ctx context.Context, src io.ReadCloser, codec audio.Codec) (*Decoded
 		Stream:   stream,
 		Format:   format,
 		Frames:   max(stream.Len(), 0),
-		Seekable: false, Live: nil,
+		Seekable: false, Live: nil, Damaged: nil,
+	}
+
+	if lossless, ok := stream.(*flacStream); ok {
+		dec.Damaged = lossless.damaged
 	}
 
 	_, isSeeker := src.(io.Seeker)
@@ -125,7 +146,7 @@ func decodeWith(ctx context.Context, src io.ReadCloser, codec audio.Codec) (beep
 	case audio.CodecMP3, audio.CodecMP2:
 		stream, format, err = decodeMP3(ctx, src)
 	case audio.CodecFLAC:
-		stream, format, err = flac.Decode(src)
+		stream, format, err = decodeFLAC(src)
 	case audio.CodecOgg, audio.CodecVorbis:
 		stream, format, err = vorbis.Decode(src)
 	case audio.CodecWAV:
