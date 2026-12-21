@@ -23,11 +23,11 @@ The first time, while gofi has no music folders and no servers, it opens **Welco
 - **Start ▸** saves the folders as your music folders and scans them, keeps the theme, and opens the library.
 - **Skip**, or `esc`, puts back the theme you started with and goes straight to the library.
 
-Either way, the Welcome screen does not show again. To see it once more, remove your folders and servers and run `gofi config set ui.first_run true`. Everything it sets can also be changed later: [music folders](../../sources/local/#choosing-the-folders), [servers](../../sources/), [stations](../../sources/radio/) and the [theme](../../themes/).
+Either way, the Welcome screen does not show again. To see it once more, remove your folders and servers and run `gofi config set ui.first_run true`. Everything it sets can also be changed later: [music folders](../../sources/local/#choosing-the-folders), [servers](../../sources/), [stations](../../sources/radio/) and the [theme](../../usage/themes/).
 
 ## Your First Track
 
-gofi opens in the [Albums view](../../tui/library/#albums), browsing your music folders.
+gofi opens in the [Albums view](../../usage/tui/library/#albums), browsing your music folders.
 
 | Key        | Does                                              |
 |------------|---------------------------------------------------|
@@ -42,7 +42,7 @@ gofi opens in the [Albums view](../../tui/library/#albums), browsing your music 
 | `?`        | The main keys                                     |
 | `q`        | Quit, or close the TUI of the background service  |
 
-When you quit, gofi keeps the queue and where you were. The next start has the same track ready at the same place, and `space` carries on. [The TUI](../../tui/) has the rest.
+When you quit, gofi keeps the queue and where you were. The next start has the same track ready at the same place, and `space` carries on. [The TUI](../../usage/tui/) has the rest.
 
 ## Adding Sources From the Shell
 
@@ -55,6 +55,6 @@ gofi source add plex den
 gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
 ```
 
-`gofi radio add` also works while gofi runs, and [`gofi radio search`](../../sources/radio/#finding-stations-on-radio-browserinfo) finds stations to add on radio-browser.info. In the TUI, `n` in the [Sources view](../../sources/#the-sources-view) opens the add source menu at any time, for a Jellyfin, Navidrome or other Subsonic, or Plex server, or for YouTube or SoundCloud, and the [Radio view](../../tui/radio/) adds, imports and browses for stations.
+`gofi radio add` also works while gofi runs, and [`gofi radio search`](../../sources/radio/#finding-stations-on-radio-browserinfo) finds stations to add on radio-browser.info. In the TUI, `n` in the [Sources view](../../sources/#the-sources-view) opens the add source menu at any time, for a Jellyfin, Navidrome or other Subsonic, or Plex server, or for YouTube or SoundCloud, and the [Radio view](../../usage/tui/radio/) adds, imports and browses for stations.
 
 To follow a podcast, run [`gofi podcast add`](../../sources/podcasts/) with its feed's address, whether gofi runs or not.

@@ -5,5 +5,5 @@
 // command. The pages go into the CLI reference section of the site under docs. They come from the
 // same cobra command tree the binary runs. docgen executes none of the commands.
 //
-//	go run ./tools/docgen -out ./docs/content/cli-reference
+//	go run ./tools/docgen -out ./docs/content/reference/cli-reference
 package main

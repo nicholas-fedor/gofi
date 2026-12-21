@@ -1,7 +1,7 @@
 ---
 title: Sources
 description: Your music folders, Navidrome and Subsonic, Jellyfin, Plex, YouTube, SoundCloud, internet radio and podcasts, and the Sources view that manages them
-weight: 3
+weight: 2
 ---
 
 gofi plays from these sources:
@@ -24,13 +24,13 @@ gofi's database keeps the index of your music folders, the podcasts you follow a
 | Source              | In the TUI                                                         | From the shell, with gofi closed                                                                                                                                                                                                   |
 |---------------------|--------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Music folders       | The first run's Welcome screen                                     | [`gofi config set local.paths`](local/#choosing-the-folders), also while gofi runs                                                                                                                                      |
-| Navidrome, Subsonic | The add source menu, or the first run                              | [`gofi source add subsonic`](../cli-reference/source/add/subsonic/)                                                                                                                                                                  |
-| Jellyfin            | The add source menu, or the first run                              | [`gofi source add jellyfin`](../cli-reference/source/add/jellyfin/)                                                                                                                                                                  |
-| Plex                | The add source menu, or the first run                              | [`gofi source add plex`](../cli-reference/source/add/plex/)                                                                                                                                                                          |
-| YouTube             | The add source menu                                                | [`gofi source add youtube`](../cli-reference/source/add/youtube/), with `--cookies-from-browser` or `--google` for your playlists                                                                                                    |
-| SoundCloud          | The add source menu                                                | [`gofi source add soundcloud`](../cli-reference/source/add/soundcloud/), with [your own app](soundcloud/#registering-an-app)                                                                                                |
-| Radio stations      | The [Radio view](../tui/radio/)'s `n`, `i` and `b`, or the first run | [`gofi radio add`](../cli-reference/radio/add/), also for a station [radio-browser.info lists](radio/#finding-stations-on-radio-browserinfo), and [`gofi radio import`](../cli-reference/radio/import/), also while gofi runs |
-| Podcasts            | None                                                               | [`gofi podcast add`](../cli-reference/podcast/add/) and [`gofi podcast import`](../cli-reference/podcast/import/), also while gofi runs                                                                                                |
+| Navidrome, Subsonic | The add source menu, or the first run                              | [`gofi source add subsonic`](../reference/cli-reference/source/add/subsonic/)                                                                                                                                                                  |
+| Jellyfin            | The add source menu, or the first run                              | [`gofi source add jellyfin`](../reference/cli-reference/source/add/jellyfin/)                                                                                                                                                                  |
+| Plex                | The add source menu, or the first run                              | [`gofi source add plex`](../reference/cli-reference/source/add/plex/)                                                                                                                                                                          |
+| YouTube             | The add source menu                                                | [`gofi source add youtube`](../reference/cli-reference/source/add/youtube/), with `--cookies-from-browser` or `--google` for your playlists                                                                                                    |
+| SoundCloud          | The add source menu                                                | [`gofi source add soundcloud`](../reference/cli-reference/source/add/soundcloud/), with [your own app](soundcloud/#registering-an-app)                                                                                                |
+| Radio stations      | The [Radio view](../usage/tui/radio/)'s `n`, `i` and `b`, or the first run | [`gofi radio add`](../reference/cli-reference/radio/add/), also for a station [radio-browser.info lists](radio/#finding-stations-on-radio-browserinfo), and [`gofi radio import`](../reference/cli-reference/radio/import/), also while gofi runs |
+| Podcasts            | None                                                               | [`gofi podcast add`](../reference/cli-reference/podcast/add/) and [`gofi podcast import`](../reference/cli-reference/podcast/import/), also while gofi runs                                                                                                |
 
 `n` in the Sources view, or a click on **+ Add source** in the sidebar or the Sources panel's border, opens the add source menu:
 
@@ -44,19 +44,19 @@ gofi's database keeps the index of your music folders, the podcasts you follow a
 ╰──────────────────────╯
 ```
 
-`↑` `↓` or `j` `k` move, and `enter` or a click opens the dialog that adds a [Jellyfin](jellyfin/#adding-the-server), [Navidrome or Subsonic](subsonic/#adding-the-server) or [Plex](plex/#linking) server, [SoundCloud](soundcloud/#in-the-tui) or [YouTube](youtube/#in-the-tui). `esc` or `n` closes the menu. The servers' dialogs are the ones the first run's Welcome screen opens. Before one of them or Add SoundCloud opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](../security/#without-a-keyring) explains. Add YouTube opens at once, since only its Google account keeps credentials, and checks for them as you add that one.
+`↑` `↓` or `j` `k` move, and `enter` or a click opens the dialog that adds a [Jellyfin](jellyfin/#adding-the-server), [Navidrome or Subsonic](subsonic/#adding-the-server) or [Plex](plex/#linking) server, [SoundCloud](soundcloud/#in-the-tui) or [YouTube](youtube/#in-the-tui). `esc` or `n` closes the menu. The servers' dialogs are the ones the first run's Welcome screen opens. Before one of them or Add SoundCloud opens, gofi checks that it has somewhere to keep the credentials, as [Without a keyring](../reference/security/#without-a-keyring) explains. Add YouTube opens at once, since only its Google account keeps credentials, and checks for them as you add that one.
 
 `gofi source add` saves credentials, which never cross gofi's socket, so it needs gofi to be closed. While gofi runs it prints `gofi: already running: add sources from its Sources view, or quit it first`.
 
-Each source gets a name. In the TUI it starts as the source's kind, such as `Navidrome`, `Jellyfin`, `Plex`, `SoundCloud` or `YouTube`, with `-2`, `-3` for a second and third, and its [Edit dialog](#editing-sources) renames it. From the shell you choose it as you add it. A name is letters, digits, dots, dashes and `_`, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](../playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
+Each source gets a name. In the TUI it starts as the source's kind, such as `Navidrome`, `Jellyfin`, `Plex`, `SoundCloud` or `YouTube`, with `-2`, `-3` for a second and third, and its [Edit dialog](#editing-sources) renames it. From the shell you choose it as you add it. A name is letters, digits, dots, dashes and `_`, starting with a letter or digit, up to 64 characters. `local` is kept for your music folders, and `gofi` for your [playlists](../usage/playback/playlists/). Names match in any case: a name that differs from a source's only in case is taken, and `gofi source test youtube` finds a source called `YouTube`.
 
 ## Playlists
 
-The [Playlists view](../tui/library/#playlists), on `4`, lists the playlists of one source at a time:
+The [Playlists view](../usage/tui/library/#playlists), on `4`, lists the playlists of one source at a time:
 
 | Source              | Playlists                                                                                         |
 |---------------------|---------------------------------------------------------------------------------------------------|
-| gofi                | Your own [playlists](../playback/playlists/), which mix tracks and episodes from every source       |
+| gofi                | Your own [playlists](../usage/playback/playlists/), which mix tracks and episodes from every source       |
 | Navidrome, Subsonic | Your playlists and the public ones of other users, in the server's order                          |
 | Jellyfin            | The playlists you may play, by name                                                               |
 | Plex                | Your account's audio playlists                                                                    |
@@ -127,7 +127,7 @@ It prints `Removed home.` If the secrets store cannot be opened, nothing is remo
 
 ### Editing Sources
 
-`e` or **Edit** on a card opens its Edit dialog, titled `Edit` and the source's name, such as **Edit Navidrome**. It is the add dialog of the source's kind, with a **Name** field first, then **Cancel** and **Save**. Each kind's page covers its dialog: [Navidrome and Subsonic](subsonic/#editing-the-server), [Jellyfin](jellyfin/#editing-the-server), [Plex](plex/#editing-the-server) and [YouTube](youtube/#editing-the-source). SoundCloud's dialog [renames the source](soundcloud/#in-the-sources-view). `e` or **Edit** on the Local card opens Settings › Library, where your [music folders](../tui/settings/#library) live.
+`e` or **Edit** on a card opens its Edit dialog, titled `Edit` and the source's name, such as **Edit Navidrome**. It is the add dialog of the source's kind, with a **Name** field first, then **Cancel** and **Save**. Each kind's page covers its dialog: [Navidrome and Subsonic](subsonic/#editing-the-server), [Jellyfin](jellyfin/#editing-the-server), [Plex](plex/#editing-the-server) and [YouTube](youtube/#editing-the-source). SoundCloud's dialog [renames the source](soundcloud/#in-the-sources-view). `e` or **Edit** on the Local card opens Settings › Library, where your [music folders](../usage/tui/settings/#library) live.
 
 Saving keeps the source's place in the queue and in playlists, and gofi uses the new details at once: the card tests the source and shows its new status. A renamed source moves to its place by name in the sidebar and the Sources view.
 

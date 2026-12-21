@@ -76,7 +76,7 @@ Pass `BETTERALIGN=/path/to/betteralign` to `task check`, `task fmt` or `task lin
 | `task build`            | Builds `./bin/gofi` without cgo, with the version stamped in                               |
 | `task run -- ARGS`      | Builds and runs gofi                                                                       |
 | `task install`          | Installs gofi to `$GOBIN`                                                                  |
-| `task docs:gen`         | Regenerates the Hugo CLI reference in `docs/content/cli-reference/`                        |
+| `task docs:gen`         | Regenerates the Hugo CLI reference in `docs/content/reference/cli-reference/`                        |
 | `task docs`             | Serves the documentation site at `http://localhost:1313/` with live reload                 |
 | `task docs:check`       | Assembles the published site with this checkout as `nightly` and checks its links          |
 | `task mocks`            | Regenerates the mockery mocks                                                              |
@@ -147,7 +147,7 @@ A change to the layout, copy, keys or colours goes in this order:
 2. Re-export `design/`.
 3. Change the code to match, and run `task generate` if the tokens changed.
 
-`task generate` builds the built-in themes from `tokens.json`, and writes the gofi Light and gofi Dark colours into the docs site's `docs/assets/css/custom.css` and `docs/root/site.css`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/latest/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
+`task generate` builds the built-in themes from `tokens.json`, and writes the gofi Light and gofi Dark colours into the docs site's `docs/assets/css/custom.css` and `docs/root/site.css`. Where an upstream palette misses the [contrast policy](https://gofi.nickfedor.com/latest/usage/themes/#contrast-policy), its colours are adjusted, and `tokens.json` records each change under the theme's `adjustments`.
 
 Code follows the design, never the other way round. [design/README.md](design/README.md) describes the cell grid, the breakpoints and the tokens.
 

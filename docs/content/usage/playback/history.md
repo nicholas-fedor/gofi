@@ -24,7 +24,7 @@ A station counts like a track, once each time it starts. A change of its stream'
 
 ## Listing the History
 
-[`gofi history`](../../cli-reference/history/) lists the newest 50 plays, newest first, with when each started. `--limit N` lists up to N, and `--limit 0` every play.
+[`gofi history`](../../../reference/cli-reference/history/) lists the newest 50 plays, newest first, with when each started. `--limit N` lists up to N, and `--limit 0` every play.
 
 ```text
 2026-10-13 09:01  Groove Salad  Air - Alone in Kyoto             -
@@ -35,11 +35,11 @@ gofi keeps the newest 10000 plays, and the oldest go as new ones arrive. Each it
 
 ## Clearing the History
 
-[`gofi history clear`](../../cli-reference/history/clear/) asks `Clear the history of 135 plays? [y/N]` on the terminal, and only `y` or `yes` clears it. `--yes` clears without asking. In a script, with no terminal to answer, `clear` refuses unless you pass `--yes`.
+[`gofi history clear`](../../../reference/cli-reference/history/clear/) asks `Clear the history of 135 plays? [y/N]` on the terminal, and only `y` or `yes` clears it. `--yes` clears without asking. In a script, with no terminal to answer, `clear` refuses unless you pass `--yes`.
 
 ## What a Play Keeps
 
-Each play keeps the source it played from, the reference that source knows it by, the title, artist, album and length gofi showed, when it started and how long it had been heard when it counted. The reference is not an address and contains no credential: a station's play keeps its number among your stations, never its stream's address, and a station you did not add keeps no reference at all. A [private podcast](../../sources/podcasts/)'s episodes keep no part of the feed's address.
+Each play keeps the source it played from, the reference that source knows it by, the title, artist, album and length gofi showed, when it started and how long it had been heard when it counted. The reference is not an address and contains no credential: a station's play keeps its number among your stations, never its stream's address, and a station you did not add keeps no reference at all. A [private podcast](../../../sources/podcasts/)'s episodes keep no part of the feed's address.
 
 ## While gofi Runs
 

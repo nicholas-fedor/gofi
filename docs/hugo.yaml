@@ -33,23 +33,29 @@ markup:
 # https://gohugo.io/configuration/menus/
 menus:
   main:
-    - name: Documentation
+    - name: Getting Started
       pageRef: /getting-started
       weight: 1
-    - name: CLI Reference
-      pageRef: /cli-reference
+    - name: Sources
+      pageRef: /sources
       weight: 2
-    - name: Search
+    - name: Usage
+      pageRef: /usage
       weight: 3
+    - name: Reference
+      pageRef: /reference
+      weight: 4
+    - name: Search
+      weight: 5
       params:
         type: search
     - name: GitHub
-      weight: 4
+      weight: 6
       url: &repository "https://github.com/nicholas-fedor/gofi"
       params:
         icon: github
     - name: Theme Toggle
-      weight: 5
+      weight: 7
       params:
         type: theme-toggle
         label: true

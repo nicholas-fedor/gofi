@@ -4,7 +4,7 @@ description: Playing, adding, moving and removing tracks, shuffle and repeat, fa
 weight: 1
 ---
 
-Everything gofi plays goes through the queue: local tracks, server songs, radio stations and podcast episodes alike. The TUI's [Queue view](../../tui/queue/) (`5`) shows it, and [`gofi queue`](../../cli-reference/queue/) lists and edits it from the shell.
+Everything gofi plays goes through the queue: local tracks, server songs, radio stations and podcast episodes alike. The TUI's [Queue view](../../tui/queue/) (`5`) shows it, and [`gofi queue`](../../../reference/cli-reference/queue/) lists and edits it from the shell.
 
 ## Playing Something
 
@@ -24,7 +24,7 @@ With shuffle off, the queue keeps its order and the entries before the chosen tr
 
 A track that takes a moment to open, such as a YouTube video or a song on a slow server, shows `◐ loading` in place of the elapsed time until it plays. The keys keep working meanwhile, and skipping or playing something else drops the open.
 
-From the shell, `gofi play` replaces the queue with files and folders, or with [YouTube links](../../sources/youtube/#what-plays):
+From the shell, `gofi play` replaces the queue with files and folders, or with [YouTube links](../../../sources/youtube/#what-plays):
 
 ```bash
 gofi play ~/Music/Massive\ Attack/Mezzanine
@@ -33,9 +33,9 @@ gofi play https://youtu.be/dQw4w9WgXcQ
 gofi play
 ```
 
-A folder becomes every audio file under it, in name order, counting subfolders. A file you name is always taken. Files in your [music folders](../../sources/local/) play with their tags and ReplayGain data, and any other file plays under its file name. Links and files cannot be mixed in one command. With no paths or links, `gofi play` resumes, as `gofi resume` does.
+A folder becomes every audio file under it, in name order, counting subfolders. A file you name is always taken. Files in your [music folders](../../../sources/local/) play with their tags and ReplayGain data, and any other file plays under its file name. Links and files cannot be mixed in one command. With no paths or links, `gofi play` resumes, as `gofi resume` does.
 
-[`gofi radio play`](../../cli-reference/radio/play/) replaces the queue with a station, and [`gofi podcast play`](../../sources/podcasts/#playing-an-episode) with one podcast episode, which starts where it stopped.
+[`gofi radio play`](../../../reference/cli-reference/radio/play/) replaces the queue with a station, and [`gofi podcast play`](../../../sources/podcasts/#playing-an-episode) with one podcast episode, which starts where it stopped.
 
 ## Adding to the Queue
 
@@ -53,11 +53,11 @@ In the [Queue view](../../tui/queue/), in the Up next panel once it has the [foc
 
 | Key      | Command                                                   | Does                                                                                                                               |
 |----------|-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `enter`  | [`gofi queue jump ID`](../../cli-reference/queue/jump/)        | Plays the entry, even while paused. The queue does not change                                                                      |
-| `x`      | [`gofi queue remove ID`](../../cli-reference/queue/remove/)    | Removes the entry. Removing the current one plays the next, or stops at the end                                                    |
-| `J`, `K` | [`gofi queue move ID OFFSET`](../../cli-reference/queue/move/) | Moves the entry down or up one place. The command moves it by OFFSET places, stopping at either end |
-| `c`      | [`gofi queue clear`](../../cli-reference/queue/clear/)         | Removes every entry except the current one                                                                                         |
-| `S`      | [`gofi queue reshuffle`](../../cli-reference/queue/reshuffle/) | Shuffles the entries after the current one once, with shuffle on or off                                                            |
+| `enter`  | [`gofi queue jump ID`](../../../reference/cli-reference/queue/jump/)        | Plays the entry, even while paused. The queue does not change                                                                      |
+| `x`      | [`gofi queue remove ID`](../../../reference/cli-reference/queue/remove/)    | Removes the entry. Removing the current one plays the next, or stops at the end                                                    |
+| `J`, `K` | [`gofi queue move ID OFFSET`](../../../reference/cli-reference/queue/move/) | Moves the entry down or up one place. The command moves it by OFFSET places, stopping at either end |
+| `c`      | [`gofi queue clear`](../../../reference/cli-reference/queue/clear/)         | Removes every entry except the current one                                                                                         |
+| `S`      | [`gofi queue reshuffle`](../../../reference/cli-reference/queue/reshuffle/) | Shuffles the entries after the current one once, with shuffle on or off                                                            |
 
 `gofi queue` lists the entries in play order, one per line, with a `▶` beside the current one, its ID, its title, artist and album, and its length, or `live` for a station, as in:
 

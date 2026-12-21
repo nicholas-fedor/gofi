@@ -1,6 +1,6 @@
 # docgen
 
-docgen writes gofi's CLI reference as Hugo content, one page with frontmatter per command, into `docs/content/cli-reference/`, the CLI reference section of the documentation site under `docs/`.
+docgen writes gofi's CLI reference as Hugo content, one page with frontmatter per command, into `docs/content/reference/cli-reference/`, the CLI reference section of the documentation site under `docs/`.
 
 ## How It Works
 
@@ -38,19 +38,19 @@ task docs:gen
 or directly:
 
 ```bash
-go run ./tools/docgen -out ./docs/content/cli-reference
+go run ./tools/docgen -out ./docs/content/reference/cli-reference
 ```
 
 | Flag   | Default                        | Description                          |
 |--------|--------------------------------|--------------------------------------|
-| `-out` | `./docs/content/cli-reference` | Directory to write the Hugo pages to |
+| `-out` | `./docs/content/reference/cli-reference` | Directory to write the Hugo pages to |
 
 ## Output
 
 Each command's page is the `_index.md` of a directory named after the command, nested below its parent command's directory. The site lists subcommands below their parent:
 
 ```text
-docs/content/cli-reference/
+docs/content/reference/cli-reference/
     _index.md                      Index: every command and the global flags
     auth/_index.md
     auth/init/_index.md

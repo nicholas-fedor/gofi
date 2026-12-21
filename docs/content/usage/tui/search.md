@@ -58,4 +58,4 @@ An artist you open with `enter` shows their albums in the [Albums view](../libra
 
 `f` in the Albums, Artists, Tracks or Playlists view opens Search as a find: a search of the source you browse, for albums, artists, tracks or playlists alone, as the view lists them. The kind shows after the scope in the search box, such as `Local · albums ▾`, and `[` and `]` keep it as they change the scope. Closing Search ends the find. See [Finding in a list](../library/#finding-in-a-list).
 
-[Search across sources](../../sources/search/) explains which sources a search asks, how to leave one out, and how local files match.
+[Search across sources](../../../sources/search/) explains which sources a search asks, how to leave one out, and how local files match.

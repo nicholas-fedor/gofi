@@ -1,7 +1,7 @@
 ---
 title: Troubleshooting
 description: gofi doctor, the log, debug logging, and fixes for common problems
-weight: 12
+weight: 3
 ---
 
 ## gofi doctor
@@ -31,11 +31,11 @@ ok    js runtime    deno 2.9.7, also node 24.21.0, bun 1.4.2 (newer than 1.3.14)
 
 While gofi runs, with the TUI or as the background service, `gofi doctor` opens no second audio device. It asks the running gofi instead, and the audio output and ffmpeg lines show what that gofi plays with. The audio output line then ends in `in the running gofi`. Its ffmpeg can differ from the one your shell finds, since the background service has a PATH of its own.
 
-A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without, as it runs without [YouTube](../sources/youtube/#what-gofi-doctor-reports), whose checks are never more than a warning. With `secrets.backend` set to `file`, the keyring line reads `ok` and `not used, credentials are in the encrypted file`, and doctor does not ask the keyring. The keyring check reads only an item gofi never writes, so it reads no credential and writes nothing. On Linux, a locked keyring may ask you to unlock it when doctor checks it.
+A `FAIL` makes `gofi doctor` exit with status 1 and `gofi: some checks failed`. A `warn` is something gofi can run without, as it runs without [YouTube](../../sources/youtube/#what-gofi-doctor-reports), whose checks are never more than a warning. With `secrets.backend` set to `file`, the keyring line reads `ok` and `not used, credentials are in the encrypted file`, and doctor does not ask the keyring. The keyring check reads only an item gofi never writes, so it reads no credential and writes nothing. On Linux, a locked keyring may ask you to unlock it when doctor checks it.
 
 ## The Log
 
-The TUI never writes to the terminal while it runs, so problems go to its log, `~/.local/state/gofi/gofi.log` on Linux. [Files and paths](../files/#logs) lists the other systems. [Settings › Log](../tui/settings/#log) shows this run's entries inside gofi. An error toast says what went wrong, and `L` or a click on it opens its entry there.
+The TUI never writes to the terminal while it runs, so problems go to its log, `~/.local/state/gofi/gofi.log` on Linux. [Files and paths](../files/#logs) lists the other systems. [Settings › Log](../../usage/tui/settings/#log) shows this run's entries inside gofi. An error toast says what went wrong, and `L` or a click on it opens its entry there.
 
 To see more, start gofi with debug logging, then follow the log from another terminal:
 
@@ -62,13 +62,13 @@ A loudness normalizer on your system, such as Autogain in EasyEffects, turns eve
 
 ### A Format or Station Does Not Play
 
-The **ffmpeg not installed** toast, `× needs ffmpeg` in the Radio view, or `gofi doctor` warning about ffmpeg mean the track needs [ffmpeg](../playback/output/#formats-that-need-ffmpeg). Install it, make sure `ffmpeg` is on your `PATH`, and restart gofi, which looks for it when it starts. Run `gofi local scan` afterwards, since the scan skips the files that need ffmpeg while it is missing.
+The **ffmpeg not installed** toast, `× needs ffmpeg` in the Radio view, or `gofi doctor` warning about ffmpeg mean the track needs [ffmpeg](../../usage/playback/output/#formats-that-need-ffmpeg). Install it, make sure `ffmpeg` is on your `PATH`, and restart gofi, which looks for it when it starts. Run `gofi local scan` afterwards, since the scan skips the files that need ffmpeg while it is missing.
 
-An [HLS station](../sources/radio/#hls-stations) that encrypts its segments or sends fragmented MP4 does not play, and one that sends AAC or MPEG-TS needs ffmpeg. A stream URL that is a plain M3U or PLS playlist link does not play either. Download the playlist and add it with `gofi radio import`, or Import M3U/PLS in the Radio view.
+An [HLS station](../../sources/radio/#hls-stations) that encrypts its segments or sends fragmented MP4 does not play, and one that sends AAC or MPEG-TS needs ffmpeg. A stream URL that is a plain M3U or PLS playlist link does not play either. Download the playlist and add it with `gofi radio import`, or Import M3U/PLS in the Radio view.
 
 ### A Podcast Episode Starts From the Beginning
 
-An episode starts where it stopped only when it can open partway through: an MP3, a FLAC with a seek table, a WAV, a WebM or a fragmented MP4, from a host that answers byte range requests. Any other episode plays from its start. An episode you finished starts from its beginning too, and so does one you restart with `p` more than 3 seconds in. gofi saves the position every 10 seconds while an episode plays, and at once when you pause or leave it, so after a crash an episode can start up to 10 seconds before where you last heard it. See [How far you played](../sources/podcasts/#how-far-you-played).
+An episode starts where it stopped only when it can open partway through: an MP3, a FLAC with a seek table, a WAV, a WebM or a fragmented MP4, from a host that answers byte range requests. Any other episode plays from its start. An episode you finished starts from its beginning too, and so does one you restart with `p` more than 3 seconds in. gofi saves the position every 10 seconds while an episode plays, and at once when you pause or leave it, so after a crash an episode can start up to 10 seconds before where you last heard it. See [How far you played](../../sources/podcasts/#how-far-you-played).
 
 ### The Keyring Cannot Be Reached
 
@@ -99,14 +99,14 @@ The servers you added before the switch need signing in again. See [Security and
 
 ### A Server Needs a Sign-In
 
-`▲ sign in`, `▲ not linked`, or a **needs sign in** toast mean the server refused gofi's stored credentials, or gofi could not read them. Sign in again from the [Sources view](../sources/#signing-in-again). If every server needs a sign-in at once, the keyring is probably unreachable: see [above](#the-keyring-cannot-be-reached).
+`▲ sign in`, `▲ not linked`, or a **needs sign in** toast mean the server refused gofi's stored credentials, or gofi could not read them. Sign in again from the [Sources view](../../sources/#signing-in-again). If every server needs a sign-in at once, the keyring is probably unreachable: see [above](#the-keyring-cannot-be-reached).
 
 ### A Music Folder Shows No Tracks
 
 - Check the folders gofi scans: `gofi config get local.paths`.
 - Run `gofi local scan`, which prints how many tracks it found and the folders it could not find.
 - Files in formats that need ffmpeg are skipped while ffmpeg is missing, and hidden files and folders are always skipped.
-- A network share that is not mounted keeps its tracks, and the Local card reads `folder missing · tracks kept`. See [Shares that are not mounted](../sources/local/#shares-that-are-not-mounted).
+- A network share that is not mounted keeps its tracks, and the Local card reads `folder missing · tracks kept`. See [Shares that are not mounted](../../sources/local/#shares-that-are-not-mounted).
 
 ### Changes to the Music Folders Do Not Show
 
@@ -136,15 +136,15 @@ Set `gofi config set ui.cover_art blocks` and report the terminal and its versio
 
 ### Media Keys or Notifications Do Nothing
 
-They need Linux and a D-Bus session bus. `gofi doctor` shows whether gofi finds one, and `playerctl -l` should list `gofi` while it runs. See [Desktop integration](../desktop/).
+They need Linux and a D-Bus session bus. `gofi doctor` shows whether gofi finds one, and `playerctl -l` should list `gofi` while it runs. See [Desktop integration](../../usage/desktop/).
 
 ### gofi Says It Is Already Running
 
-Only one gofi runs per data directory. A second `gofi` opens the TUI of the [background service](../desktop/#opening-the-tui) when that is what runs. Next to a gofi that runs its own TUI, it prints `gofi: start player: already running (data directory ...)`. Use the [remote control commands](../remote-control/) to control the one that runs, or switch to its terminal. If no gofi runs and it still says so, check for a gofi in another terminal, a tmux session or another login, and for the [background service](../desktop/#background-service) with `systemctl --user status gofi`.
+Only one gofi runs per data directory. A second `gofi` opens the TUI of the [background service](../../usage/desktop/#opening-the-tui) when that is what runs. Next to a gofi that runs its own TUI, it prints `gofi: start player: already running (data directory ...)`. Use the [remote control commands](../../usage/remote-control/) to control the one that runs, or switch to its terminal. If no gofi runs and it still says so, check for a gofi in another terminal, a tmux session or another login, and for the [background service](../../usage/desktop/#background-service) with `systemctl --user status gofi`.
 
 ### Commands Say gofi Is Not Running
 
-The playback commands need gofi to be running, with the TUI or as the [background service](../desktop/#background-service), and print `gofi: gofi is not running` otherwise. Each data directory has its own socket, so pass the commands the same `--data-dir` as the gofi you started. `gofi: socket path too long` means the socket's path is too long for a Unix socket. On Linux and macOS, gofi then puts the socket in `$TMPDIR/gofi-<uid>`, as [The socket](../remote-control/#the-socket) explains, so this shows only when that path is too long as well. On other systems, the folder the socket is in has too long a path.
+The playback commands need gofi to be running, with the TUI or as the [background service](../../usage/desktop/#background-service), and print `gofi: gofi is not running` otherwise. Each data directory has its own socket, so pass the commands the same `--data-dir` as the gofi you started. `gofi: socket path too long` means the socket's path is too long for a Unix socket. On Linux and macOS, gofi then puts the socket in `$TMPDIR/gofi-<uid>`, as [The socket](../../usage/remote-control/#the-socket) explains, so this shows only when that path is too long as well. On other systems, the folder the socket is in has too long a path.
 
 ### The Database Was Created by a Newer gofi
 

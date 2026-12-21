@@ -178,7 +178,7 @@ Then press:
 - `enter` to play, and `space` to pause.
 - `?` for the main keys.
 
-[Keys](https://gofi.nickfedor.com/latest/tui/keys/) lists every key, and [Mouse](https://gofi.nickfedor.com/latest/tui/mouse/) what each click does.
+[Keys](https://gofi.nickfedor.com/latest/usage/tui/keys/) lists every key, and [Mouse](https://gofi.nickfedor.com/latest/usage/tui/mouse/) what each click does.
 
 ### Adding Sources
 
@@ -216,7 +216,7 @@ While gofi runs, these commands control it from another terminal:
 | `gofi queue`                                          | Lists the queue, with `add`, `remove`, `jump`, `move`, `clear` and `reshuffle` |
 | `gofi sleep 30m`                                      | Pauses playback in 30 minutes                                                  |
 
-On Linux, gofi is also an MPRIS player named `gofi`, so desktop media controls and `playerctl -p gofi` work. [Remote Control](https://gofi.nickfedor.com/latest/remote-control/) lists every command, and which ones need gofi closed.
+On Linux, gofi is also an MPRIS player named `gofi`, so desktop media controls and `playerctl -p gofi` work. [Remote Control](https://gofi.nickfedor.com/latest/usage/remote-control/) lists every command, and which ones need gofi closed.
 
 ### Settings
 
@@ -229,19 +229,19 @@ gofi config reset audio.replaygain
 gofi config export settings.toml
 ```
 
-[Settings](https://gofi.nickfedor.com/latest/settings/) lists every setting with its default. [Files and Paths](https://gofi.nickfedor.com/latest/files/) shows where gofi keeps its database, cache and log.
+[Settings](https://gofi.nickfedor.com/latest/usage/settings/) lists every setting with its default. [Files and Paths](https://gofi.nickfedor.com/latest/reference/files/) shows where gofi keeps its database, cache and log.
 
 ## Documentation
 
 The full user guide is at **[gofi.nickfedor.com](https://gofi.nickfedor.com/)**:
 
 - [Getting Started](https://gofi.nickfedor.com/latest/getting-started/): installing, the requirements and the first run.
-- [The TUI](https://gofi.nickfedor.com/latest/tui/): the layouts, the views, every key and the mouse.
+- [The TUI](https://gofi.nickfedor.com/latest/usage/tui/): the layouts, the views, every key and the mouse.
 - [Sources](https://gofi.nickfedor.com/latest/sources/): each source, and search.
-- [Playback](https://gofi.nickfedor.com/latest/playback/): the queue, playlists, favorites, history, seeking, ReplayGain and the sleep timer.
-- [Desktop Integration](https://gofi.nickfedor.com/latest/desktop/): the background service, the tray icon, the Plasma widget, media controls and notifications.
-- [Scrobbling](https://gofi.nickfedor.com/latest/scrobbling/), [Themes](https://gofi.nickfedor.com/latest/themes/) and [Troubleshooting](https://gofi.nickfedor.com/latest/troubleshooting/).
-- [CLI Reference](https://gofi.nickfedor.com/latest/cli-reference/): every command and flag, generated from gofi itself. Its source is in [`docs/content/cli-reference/`](docs/content/cli-reference/_index.md), part of the Hugo site in `docs/`, which you can preview with `task docs`.
+- [Playback](https://gofi.nickfedor.com/latest/usage/playback/): the queue, playlists, favorites, history, seeking, ReplayGain and the sleep timer.
+- [Desktop Integration](https://gofi.nickfedor.com/latest/usage/desktop/): the background service, the tray icon, the Plasma widget, media controls and notifications.
+- [Scrobbling](https://gofi.nickfedor.com/latest/usage/scrobbling/), [Themes](https://gofi.nickfedor.com/latest/usage/themes/) and [Troubleshooting](https://gofi.nickfedor.com/latest/reference/troubleshooting/).
+- [CLI Reference](https://gofi.nickfedor.com/latest/reference/cli-reference/): every command and flag, generated from gofi itself. Its source is in [`docs/content/reference/cli-reference/`](docs/content/reference/cli-reference/_index.md), part of the Hugo site in `docs/`, which you can preview with `task docs`.
 
 In this repository:
 

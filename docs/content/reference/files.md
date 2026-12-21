@@ -1,10 +1,10 @@
 ---
 title: Files and Paths
 description: Where gofi keeps its database, themes, cover art, log and socket, and how to move the data directory
-weight: 11
+weight: 1
 ---
 
-gofi keeps its files in the XDG base directories, each in a `gofi` folder of its own. It has no configuration file: [settings](../settings/) live in the database.
+gofi keeps its files in the XDG base directories, each in a `gofi` folder of its own. It has no configuration file: [settings](../../usage/settings/) live in the database.
 
 ## Linux
 

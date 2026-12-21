@@ -40,7 +40,7 @@ gofi asks for the password on the terminal, without echoing it. In the TUI's dia
 
 ## What gofi Stores
 
-The access token, in the [secrets store](../../security/). The database keeps the server's address, your user name and the device ID gofi signed in as. Adding a server uses a new device ID, and signing in to it again keeps that one. Removing the server from gofi does not sign that device out of Jellyfin.
+The access token, in the [secrets store](../../reference/security/). The database keeps the server's address, your user name and the device ID gofi signed in as. Adding a server uses a new device ID, and signing in to it again keeps that one. Removing the server from gofi does not sign that device out of Jellyfin.
 
 The token goes in a request header, so use an `https://` address for a server you reach over a network you do not trust. gofi warns about a plain `http://` address outside your private network, as it does [for Subsonic](../subsonic/#what-gofi-stores).
 
@@ -48,11 +48,11 @@ The token goes in a request header, so use an `https://` address for a server yo
 
 - **Albums** come in pages, in the orders Recently added, Name, Artist, Year, Most played and Random. Once gofi has copied the server's lists, they also come by Genre, Tracks and Length.
 - **Artists** list the album artists, by name or recently added, and by album count once gofi has copied the server's lists. **Tracks** list every track, in every sort order: Artist, Title, Album, Recently added and Length.
-- **Songs** in FLAC, MP3, WAV and Ogg Vorbis stream as they are. While ffmpeg is installed, so do Ogg of any codec, ALAC, AAC, AIFF, Monkey's Audio and WavPack. The server transcodes other formats to MP3 at 320 kbps. [Seeking](../../playback/seeking/#server-songs) uses byte ranges, or the server's transcoding from the seek position.
+- **Songs** in FLAC, MP3, WAV and Ogg Vorbis stream as they are. While ffmpeg is installed, so do Ogg of any codec, ALAC, AAC, AIFF, Monkey's Audio and WavPack. The server transcodes other formats to MP3 at 320 kbps. [Seeking](../../usage/playback/seeking/#server-songs) uses byte ranges, or the server's transcoding from the seek position.
 - **Covers** come from the server.
 - **ReplayGain** comes from the server's normalization gain for the track and the album.
-- **Plays** are reported to the server, which marks them played. See [Scrobbling](../../scrobbling/#your-music-servers).
-- **Lyrics** come from the server, synced where Jellyfin has them. See [Lyrics](../../tui/now-playing/#lyrics).
+- **Plays** are reported to the server, which marks them played. See [Scrobbling](../../usage/scrobbling/#your-music-servers).
+- **Lyrics** come from the server, synced where Jellyfin has them. See [Lyrics](../../usage/tui/now-playing/#lyrics).
 
 ## Signing In Again
 

@@ -1,7 +1,7 @@
 ---
 title: The TUI
 description: gofi's terminal interface, its layouts for every terminal size, and its views
-weight: 2
+weight: 1
 ---
 
 `gofi` with no arguments opens the terminal interface. It fits itself to the terminal's size, from a full layout with a sidebar down to a mini player of a few lines, and redraws as you resize.
@@ -22,7 +22,7 @@ A terminal at least 120 columns wide but under 28 rows uses the compact layout, 
 
 The header shows `gofi`, where you are, such as `gofi › Albums › Mezzanine`, the search box and `? help`, with the [sleep timer](../playback/sleep-timer/)'s time left before `? help` while one is set. Below it:
 
-- **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Playlists `4`, Queue `5` with the number of entries, and Radio `6`. Below them, **☆ Favorites** and **↺ Recently played** open those lists of gofi's own, as [Favorites](library/#favorites) and [Recently played](library/#recently-played) say. Under **SOURCES** (`7`) are your sources, each with a [status mark](library/#choosing-the-source) and a [count that follows the open view](#sidebar-counts), then **+ Add source**, which opens the [add source menu](../sources/#adding-sources), and **⚙ Settings** at the bottom. The source the open view browses is marked. gofi's own playlists are no source here. The sidebar marks none while the Playlists view shows them.
+- **The sidebar**, titled Library, lists the views with their keys: Artists `1`, Albums `2`, Tracks `3`, Playlists `4`, Queue `5` with the number of entries, and Radio `6`. Below them, **☆ Favorites** and **↺ Recently played** open those lists of gofi's own, as [Favorites](library/#favorites) and [Recently played](library/#recently-played) say. Under **SOURCES** (`7`) are your sources, each with a [status mark](library/#choosing-the-source) and a [count that follows the open view](#sidebar-counts), then **+ Add source**, which opens the [add source menu](../../sources/#adding-sources), and **⚙ Settings** at the bottom. The source the open view browses is marked. gofi's own playlists are no source here. The sidebar marks none while the Playlists view shows them.
 - **The main panel** shows the open view.
 - **The Up next panel**, from 180 columns, lists the whole queue, with the played entries dimmed, the current one marked `▶`, and each length at the right.
 - **The Now playing panel** along the bottom has the cover, the title, artist, album and year, the shuffle, previous, play or pause, next and repeat controls, with the [shuffle and repeat icons](#shuffle-repeat-and-favorite) beside the skips, the [favorite star](#shuffle-repeat-and-favorite) after repeat, the volume as `♪ 72%`, the next track at the right, the source of the current track, and the progress bar with the elapsed and total time.
@@ -92,7 +92,7 @@ gofi draws covers at the terminal's own resolution when the terminal can show pi
 | `4` | [Playlists](library/#playlists)           | The playlists of gofi, a server, YouTube or SoundCloud |
 | `5` | [Queue](queue/)                           | What plays and what is up next                         |
 | `6` | [Radio](radio/)                           | Your stations, and Browse for more                     |
-| `7` | [Sources](../sources/#the-sources-view)          | Your music folders and servers                         |
+| `7` | [Sources](../../sources/#the-sources-view)          | Your music folders and servers                         |
 | `/` | [Search](search/)                         | Every source at once, or one                           |
 | `f` | [Find](library/#finding-in-a-list)        | One kind of match, in the source you browse            |
 | `o` | [Now playing](now-playing/)               | The current track in detail                            |

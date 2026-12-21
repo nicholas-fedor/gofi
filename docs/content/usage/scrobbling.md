@@ -1,7 +1,7 @@
 ---
 title: Scrobbling
 description: Send your plays to ListenBrainz, Last.fm with your own API key, and your music servers, with an offline queue
-weight: 6
+weight: 5
 ---
 
 gofi reports what you play to [ListenBrainz](https://listenbrainz.org), to [Last.fm](https://www.last.fm) and to the music servers your songs come from. Plays that cannot go out wait in a queue and are sent later.
@@ -10,7 +10,7 @@ gofi reports what you play to [ListenBrainz](https://listenbrainz.org), to [Last
 
 A play counts once it has played for 30 seconds, and for half the track or 4 minutes, whichever comes first. Paused time and the parts you seek past do not count. Tracks shorter than 30 seconds never count, and a track of unknown length counts after 4 minutes. Seeking back to the first 5 seconds after a play has counted starts a new play.
 
-A [podcast](../sources/podcasts/) episode is not a music play, so no service hears of it, your music servers included.
+A [podcast](../../sources/podcasts/) episode is not a music play, so no service hears of it, your music servers included.
 
 When a track starts, gofi also tells each service what is playing now. That report is never queued.
 
@@ -22,7 +22,7 @@ Copy your user token from [listenbrainz.org/settings](https://listenbrainz.org/s
 gofi scrobble listenbrainz login
 ```
 
-gofi asks for the token on the terminal without echoing it, checks it with ListenBrainz, and prints `Linked ListenBrainz as <user>.` The token goes to your [secrets store](../security/), never the database.
+gofi asks for the token on the terminal without echoing it, checks it with ListenBrainz, and prints `Linked ListenBrainz as <user>.` The token goes to your [secrets store](../../reference/security/), never the database.
 
 ListenBrainz also takes plays from internet radio: each song a station names in its stream, in the form `Artist - Title`, counts once it has played for 30 seconds before the next one, or after 4 minutes.
 

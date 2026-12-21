@@ -1,7 +1,7 @@
 ---
 title: Playback
 description: The queue, shuffle and repeat, seeking, ReplayGain, the equalizer, gapless playback, audio output, playlists, favorites, history and the sleep timer
-weight: 4
+weight: 2
 ---
 
 gofi keeps one queue and one player. The TUI, the [remote control commands](../remote-control/), the desktop media controls and the scrobblers all work on the same playback state, so a track you queue from the shell shows in the TUI at once.

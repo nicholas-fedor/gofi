@@ -98,7 +98,7 @@ func TestDocument(t *testing.T) {
 
 // TestReferenceIsCurrent fails when the CLI reference in the docs site is stale. The pages
 // gofi's command tree generates now must match the committed pages under
-// docs/content/cli-reference file for file. No page may be missing and none left over. Run task
+// docs/content/reference/cli-reference file for file. No page may be missing and none left over. Run task
 // docs to bring the pages up to date. The bootstrap flags' environment variables are set to
 // prove they never reach the pages, so the test does not run in parallel.
 func TestReferenceIsCurrent(t *testing.T) {
@@ -109,7 +109,7 @@ func TestReferenceIsCurrent(t *testing.T) {
 	require.NoError(t, document(out))
 
 	want := readTree(t, out)
-	got := readTree(t, filepath.Join("..", "..", "docs", "content", "cli-reference"))
+	got := readTree(t, filepath.Join("..", "..", "docs", "content", "reference", "cli-reference"))
 
 	require.NotEmpty(t, want)
 

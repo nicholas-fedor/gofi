@@ -46,9 +46,9 @@ The navbar logo and the favicons are gofi's logo in `.github/assets/`, which `hu
 ## Writing Pages
 
 - A page has no top-level heading. The theme renders the `title`.
-- Write links between pages relative to the page, such as `../../files/#logs` on `tui/keys.md`. Each version has its own directory, so a link that starts with `/` would leave the version. The build fails on such a link, on a link to a missing page, and on an anchor the page does not have.
+- Write links between pages relative to the page, such as `../../../reference/files/#logs` on `usage/tui/keys.md`. Each version has its own directory, so a link that starts with `/` would leave the version. The build fails on such a link, on a link to a missing page, and on an anchor the page does not have.
 - Use the theme's shortcodes for callouts, tabs and cards.
-- `task docs:gen` writes the CLI reference in `content/cli-reference/` from gofi's command tree. Never edit those pages by hand.
+- `task docs:gen` writes the CLI reference in `content/reference/cli-reference/` from gofi's command tree. Never edit those pages by hand.
 - `task generate` writes the gofi Light and gofi Dark colors into `assets/css/custom.css` and `root/site.css` from `design/tokens.json`.
 
 ## Versions

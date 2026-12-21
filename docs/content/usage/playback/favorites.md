@@ -14,17 +14,17 @@ gofi keeps your favorites in its database: tracks and podcast episodes, albums a
 
 ## Marking Favorites
 
-[`gofi favorite`](../../cli-reference/favorite/) marks and lists them from the shell:
+[`gofi favorite`](../../../reference/cli-reference/favorite/) marks and lists them from the shell:
 
 | Command                                                                         | Does                                                               |
 |---------------------------------------------------------------------------------|--------------------------------------------------------------------|
-| [`gofi favorite add --current`](../../cli-reference/favorite/add/)                   | Marks the track playing                                            |
-| [`gofi favorite add --current --album`](../../cli-reference/favorite/add/)           | Marks the album of the track playing                               |
-| [`gofi favorite add --current --artist`](../../cli-reference/favorite/add/)          | Marks the artist of the track playing                              |
-| [`gofi favorite add --station NAME`](../../cli-reference/favorite/add/)              | Marks one of your [radio stations](../../sources/radio/) by its name    |
-| [`gofi favorite remove ...`](../../cli-reference/favorite/remove/)                   | Unmarks what the same flags name                                   |
-| [`gofi favorite list`](../../cli-reference/favorite/list/)                           | Lists the favorites, newest first, with their kind                 |
-| [`gofi favorite list --kind KIND`](../../cli-reference/favorite/list/)               | Lists only the tracks, albums, artists or stations                 |
+| [`gofi favorite add --current`](../../../reference/cli-reference/favorite/add/)                   | Marks the track playing                                            |
+| [`gofi favorite add --current --album`](../../../reference/cli-reference/favorite/add/)           | Marks the album of the track playing                               |
+| [`gofi favorite add --current --artist`](../../../reference/cli-reference/favorite/add/)          | Marks the artist of the track playing                              |
+| [`gofi favorite add --station NAME`](../../../reference/cli-reference/favorite/add/)              | Marks one of your [radio stations](../../../sources/radio/) by its name    |
+| [`gofi favorite remove ...`](../../../reference/cli-reference/favorite/remove/)                   | Unmarks what the same flags name                                   |
+| [`gofi favorite list`](../../../reference/cli-reference/favorite/list/)                           | Lists the favorites, newest first, with their kind                 |
+| [`gofi favorite list --kind KIND`](../../../reference/cli-reference/favorite/list/)               | Lists only the tracks, albums, artists or stations                 |
 
 ```bash
 gofi favorite add --current
@@ -33,7 +33,7 @@ gofi favorite add --station "Groove Salad"
 gofi favorite list --kind album
 ```
 
-`--current` takes the track playing, or the one a stopped queue is on. While gofi is closed, it is the one in the queue gofi resumes on its next start. While a radio station plays, `--current` marks the station, as long as it is one of your stations. A station you played from Browse without adding it cannot be a favorite until you add it, with `*` in Browse or with [`gofi radio add`](../../cli-reference/radio/add/).
+`--current` takes the track playing, or the one a stopped queue is on. While gofi is closed, it is the one in the queue gofi resumes on its next start. While a radio station plays, `--current` marks the station, as long as it is one of your stations. A station you played from Browse without adding it cannot be a favorite until you add it, with `*` in Browse or with [`gofi radio add`](../../../reference/cli-reference/radio/add/).
 
 Marking a favorite twice keeps the first, and says so: `The track Angel by Massive Attack is already a favorite.` Unmarking one that is not a favorite says that too. Neither is an error.
 

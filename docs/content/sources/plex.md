@@ -39,18 +39,18 @@ gofi never sends your Plex token over plain `http` to a public address or to a h
 
 ## What gofi Stores
 
-Your plex.tv account token and the server's access token, in the [secrets store](../../security/). The database keeps the address gofi chose and the IDs plex.tv gave gofi. Removing the server from gofi does not remove gofi from your Plex account's authorized devices.
+Your plex.tv account token and the server's access token, in the [secrets store](../../reference/security/). The database keeps the address gofi chose and the IDs plex.tv gave gofi. Removing the server from gofi does not remove gofi from your Plex account's authorized devices.
 
 ## Browsing and Playing
 
 - **Albums** come in pages, in the orders Recently added, Name, Artist, Year, Most played and Random. Once gofi has copied the server's lists, they also come by Genre, Tracks and Length.
-- **Genre…** and **Decade…** in the sort menu of the Albums view list the genres and decades of the albums of every music library, and then that genre's or decade's albums in the order chosen. See [Browsing by genre or decade](../../tui/library/#browsing-by-genre-or-decade).
+- **Genre…** and **Decade…** in the sort menu of the Albums view list the genres and decades of the albums of every music library, and then that genre's or decade's albums in the order chosen. See [Browsing by genre or decade](../../usage/tui/library/#browsing-by-genre-or-decade).
 - **Artists** and **Tracks** list the server's music libraries. Artists come by name or recently added, and by album count once gofi has copied the server's lists. Tracks come in every sort order: Artist, Title, Album, Recently added and Length.
-- **Songs** stream as the original file, without transcoding. [Seeking](../../playback/seeking/#server-songs) uses byte ranges, so it works for WAV, MP3, MP2 and FLAC with a seek table. WebM and fragmented MP4 files seek to the nearest point their index names. Other formats cannot seek.
+- **Songs** stream as the original file, without transcoding. [Seeking](../../usage/playback/seeking/#server-songs) uses byte ranges, so it works for WAV, MP3, MP2 and FLAC with a seek table. WebM and fragmented MP4 files seek to the nearest point their index names. Other formats cannot seek.
 - **Covers** come from the server.
 - **ReplayGain** comes from the server's loudness analysis of the track and the album.
-- **Plays** are reported to the server's timeline and scrobbled. See [Scrobbling](../../scrobbling/#your-music-servers).
-- **Lyrics** come from the lyrics Plex keeps for a track, such as an `.lrc` or `.txt` file beside it. See [Lyrics](../../tui/now-playing/#lyrics).
+- **Plays** are reported to the server's timeline and scrobbled. See [Scrobbling](../../usage/scrobbling/#your-music-servers).
+- **Lyrics** come from the lyrics Plex keeps for a track, such as an `.lrc` or `.txt` file beside it. See [Lyrics](../../usage/tui/now-playing/#lyrics).
 
 ## Linking Again
 

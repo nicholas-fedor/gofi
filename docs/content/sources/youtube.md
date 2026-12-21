@@ -77,7 +77,7 @@ The dialog has two checkboxes, **Browser cookies** and **Google account**, which
 
 The dialog calls the source `YouTube`, or `YouTube-2` when a source has that name in any case. It joins the Sources view, and gofi tests it at once.
 
-A Google account keeps its client and sign-in in the secrets store. When no keyring answers, the [No keyring available](../../security/#without-a-keyring) dialog opens in the dialog's place as you add the source, and once credentials have somewhere to go, Add YouTube opens again with **Google account** checked and the rest as you left it: **Browser cookies** checked or not, with its browser and profile, and the client ID. The client secret never leaves the dialog you typed it in, so its field is empty, has the focus and reads `Enter the client secret`. No account and browser cookies alone never open the secrets store.
+A Google account keeps its client and sign-in in the secrets store. When no keyring answers, the [No keyring available](../../reference/security/#without-a-keyring) dialog opens in the dialog's place as you add the source, and once credentials have somewhere to go, Add YouTube opens again with **Google account** checked and the rest as you left it: **Browser cookies** checked or not, with its browser and profile, and the client ID. The client secret never leaves the dialog you typed it in, so its field is empty, has the focus and reads `Enter the client secret`. No account and browser cookies alone never open the secrets store.
 
 #### Choosing the Browser and Profile
 
@@ -124,7 +124,7 @@ With no flag, gofi reads YouTube as an anonymous viewer: search, links and publi
 |-------------------------------------------------------|------------------------------------------------------------------------------|----------------------------------------|---------------------------------------------------------------------------|
 | None                                                  | None                                                                         | Anonymous                              | Nothing                                                                   |
 | `--cookies-from-browser BROWSER[:PROFILE]`            | Through yt-dlp, from your browser                                            | As you, through your browser's session | The browser and profile names, in the database                            |
-| `--google`                                            | Through the YouTube Data API                                                 | Anonymous                              | Your OAuth client and a refresh token, in the [secrets store](../../security/) |
+| `--google`                                            | Through the YouTube Data API                                                 | Anonymous                              | Your OAuth client and a refresh token, in the [secrets store](../../reference/security/) |
 | `--cookies-from-browser BROWSER[:PROFILE] --google`   | Through the Data API, with Watch later and History through your browser      | As you, through your browser's session | Both                                                                      |
 
 ## What Plays
@@ -154,7 +154,7 @@ A playlist can list a video YouTube no longer plays: removed, made private, or b
 
 ## What Each Way Lists
 
-A YouTube source lists your account's playlists in the [Playlists view](../../tui/library/#playlists), and what each way lists depends on what reaches it:
+A YouTube source lists your account's playlists in the [Playlists view](../../usage/tui/library/#playlists), and what each way lists depends on what reaches it:
 
 | Way             | The Playlists view lists                                                             | Albums, Artists and Tracks |
 |-----------------|--------------------------------------------------------------------------------------|----------------------------|
@@ -269,7 +269,7 @@ Added YouTube (Google account · nick), which plays YouTube through yt-dlp 2026.
 
 gofi asks for the client ID and secret on the terminal without showing them, and never takes them from a flag or the environment. Open [google.com/device](https://www.google.com/device) on any device, enter the code as shown, choose your account, and allow gofi to view your YouTube account. gofi waits until the code expires, after 30 minutes. If it expires first, gofi prints `the sign-in was not approved in time, run the command again`. A client ID or secret Google does not accept, or a client of the wrong type, ends with `the OAuth client was refused: check the client ID and secret, and that the client's type is TVs and Limited Input devices`.
 
-The client ID, the client secret and the refresh token go to the [secrets store](../../security/), one item each, and the database keeps your channel's name. The access token is kept in memory and is renewed from the refresh token. `gofi source test YouTube` signs in with them, changes none, and prints `YouTube works (yt-dlp 2026.08.19, Google account · nick, 14 playlists).`
+The client ID, the client secret and the refresh token go to the [secrets store](../../reference/security/), one item each, and the database keeps your channel's name. The access token is kept in memory and is renewed from the refresh token. `gofi source test YouTube` signs in with them, changes none, and prints `YouTube works (yt-dlp 2026.08.19, Google account · nick, 14 playlists).`
 
 ### Your Playlists
 

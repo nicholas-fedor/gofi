@@ -68,7 +68,7 @@ The panels' borders have more controls:
 - **Now playing**: **Details** and **Lyrics** show the view's [details or lyrics](../now-playing/#lyrics). Over lyrics that are not synced, the wheel scrolls them.
 - **Queue**: **⇄ Shuffle** reshuffles what is up next, **↻ Repeat** cycles the repeat mode, and **Clear** clears the queue but the current entry.
 - **Radio**: **+ Add station**, **Import M3U/PLS** and **Browse ›** do what `n`, `i` and `b` do. In [Browse](../radio/#browse), a click on the search field focuses it, a click on a filter or the sort picker opens its menu, and a click on `esc back` goes back to the list.
-- **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud** and **YouTube**. Each card has its **Sign in** or **Test** button, or both on a SoundCloud card or a YouTube card whose Google account is on, then **Edit** and **Remove**, as [The Sources view](../../sources/#the-sources-view) lists. The Local card has **Edit** alone.
+- **Sources**: **+ Add source** opens the add source menu of **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud** and **YouTube**. Each card has its **Sign in** or **Test** button, or both on a SoundCloud card or a YouTube card whose Google account is on, then **Edit** and **Remove**, as [The Sources view](../../../sources/#the-sources-view) lists. The Local card has **Edit** alone.
 - **Search**: a click on a source's header shows that source's results alone, or every source again.
 - **Settings**: a click on a choice chooses it, on a stepper's `‹` or `›` steps it, and on a button presses it. In Appearance, **Import…** opens the Import theme dialog, **Export…** saves the theme under the cursor, and **Auto**, **Dark** and **Light** preview that appearance.
 
@@ -234,7 +234,7 @@ A right click on an entry in the Queue view or the Up next panel opens its menu 
 ╰─────────────────────────╯
 ```
 
-A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Stop stops playback and keeps the queue, as [`gofi stop`](../../cli-reference/stop/) does, and `space` then plays the track again from its start. Sleep timer… shows the [sleep timer](../../playback/sleep-timer/)'s choices in the menu's place: 15, 30 or 45 minutes, an hour, two hours, End of track, and Off while a timer is set. Add to playlist…, Favorite, Copy, Details… and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
+A right click on a player's title, artist or album, or on the title, artist, album or source line of the Now playing view, opens the menu of what plays. Pause, or Play while it is paused, Next and Previous do what `space`, `n` and `p` do. Stop stops playback and keeps the queue, as [`gofi stop`](../../../reference/cli-reference/stop/) does, and `space` then plays the track again from its start. Sleep timer… shows the [sleep timer](../../playback/sleep-timer/)'s choices in the menu's place: 15, 30 or 45 minutes, an hour, two hours, End of track, and Off while a timer is set. Add to playlist…, Favorite, Copy, Details… and the places act on the current item. Open Now playing shows while that view is closed, and Open Queue opens the Queue view. With nothing playing there is no menu.
 
 ```text
 ╭─ Dissolved Girl ────────╮

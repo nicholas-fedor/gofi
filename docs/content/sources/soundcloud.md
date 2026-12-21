@@ -4,7 +4,7 @@ description: Play your SoundCloud likes, reposts and playlists, and search Sound
 weight: 7
 ---
 
-gofi plays [SoundCloud](https://soundcloud.com) through SoundCloud's official API, with an app you register yourself. It is off until you add it, and it needs [ffmpeg](../../playback/output/#formats-that-need-ffmpeg), which decodes SoundCloud's AAC streams.
+gofi plays [SoundCloud](https://soundcloud.com) through SoundCloud's official API, with an app you register yourself. It is off until you add it, and it needs [ffmpeg](../../usage/playback/output/#formats-that-need-ffmpeg), which decodes SoundCloud's AAC streams.
 
 ## Registering an App
 
@@ -21,7 +21,7 @@ SoundCloud matches the redirect URI a sign-in sends against the one registered w
 
 ### In the TUI
 
-`n` in the [Sources view](../#the-sources-view), or a click on **+ Add source**, opens the add source menu, and its **SoundCloud** opens the Add SoundCloud dialog once gofi has somewhere to keep the credentials, as [Without a keyring](../../security/#without-a-keyring) explains:
+`n` in the [Sources view](../#the-sources-view), or a click on **+ Add source**, opens the add source menu, and its **SoundCloud** opens the Add SoundCloud dialog once gofi has somewhere to keep the credentials, as [Without a keyring](../../reference/security/#without-a-keyring) explains:
 
 ```text
 ╭─ Add SoundCloud ─────────────────────────────────────────────╮
@@ -113,13 +113,13 @@ If another program holds port 8765, gofi says so and takes the pasted address al
 
 ### What gofi Keeps
 
-The client ID, the client secret and the account's refresh token go to the [secrets store](../../security/), one item each. The access token is kept in memory alone. SoundCloud's refresh tokens work once: every renewal spends the one gofi has and gives a new one, which gofi stores at once, before it uses the new access token. If the store cannot take it, such as a locked keyring, gofi keeps it in memory and plays on, writes it again on every later call, and `gofi source test` reports the failure until the store takes it.
+The client ID, the client secret and the account's refresh token go to the [secrets store](../../reference/security/), one item each. The access token is kept in memory alone. SoundCloud's refresh tokens work once: every renewal spends the one gofi has and gives a new one, which gofi stores at once, before it uses the new access token. If the store cannot take it, such as a locked keyring, gofi keeps it in memory and plays on, writes it again on every later call, and `gofi source test` reports the failure until the store takes it.
 
 A crash in the moment between SoundCloud's answer and the write leaves the store with a spent token. SoundCloud then refuses the sign-in, and [signing in again](#signing-in-again) keeps the source, its name and its songs in the queue, with the app gofi still holds.
 
 ## What Plays
 
-The [Playlists view](../../tui/library/#playlists) lists **Likes**, **Reposts**, then your playlists, each read live in pages. Search finds tracks and playlists, and a search narrowed to tracks or playlists asks SoundCloud for that kind alone. Each track's artist is its uploader, and its cover is its artwork, or its uploader's picture when it has none.
+The [Playlists view](../../usage/tui/library/#playlists) lists **Likes**, **Reposts**, then your playlists, each read live in pages. Search finds tracks and playlists, and a search narrowed to tracks or playlists asks SoundCloud for that kind alone. Each track's artist is its uploader, and its cover is its artwork, or its uploader's picture when it has none.
 
 | Track | Plays |
 |-------|-------|

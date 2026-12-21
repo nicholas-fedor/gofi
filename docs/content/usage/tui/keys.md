@@ -160,7 +160,7 @@ The search field takes every key but `ctrl+c`, and `enter`, `esc`, `tab` or `↓
 | Key     | Does                                                                                                                |
 |---------|---------------------------------------------------------------------------------------------------------------------|
 | `n`     | Open the add source menu: **Jellyfin**, **Navidrome / Subsonic**, **Plex**, **SoundCloud**, **YouTube**             |
-| `e`     | Open the [Edit dialog](../../sources/#editing-sources), or Settings › Library on Local                                   |
+| `e`     | Open the [Edit dialog](../../../sources/#editing-sources), or Settings › Library on Local                                   |
 | `enter` | Sign in again, or test the server. On a SoundCloud card or a YouTube card whose Google account is on, sign in again |
 | `t`     | Test the server, or the YouTube or SoundCloud source                                                                |
 | `i`     | Put the source in searches of every source, or leave it out                                                         |
@@ -214,4 +214,4 @@ In the theme editor, `↑` `↓` move between the tokens, `←` `→` switch col
 
 In the source, sort, add source and Add to playlist menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q`, `Q` and `ctrl+c` close or quit from a menu as they do elsewhere. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste. A dialog that asks before it removes, deletes or unlinks something takes `y` to go ahead and `n` or `esc` to cancel.
 
-In Add YouTube and Edit YouTube, `space` or `enter` checks or unchecks the **Browser cookies** or **Google account** row in focus, and the **Browser** and **Profile** pickers take `←` `→` or `space` to step through their choices, and `enter` to open a menu of them all. In that menu, `↑` `↓` or `k` `j` move, `enter` or `space` chooses, and `esc` closes it without choosing. [Choosing the browser and profile](../../sources/youtube/#choosing-the-browser-and-profile) has the details.
+In Add YouTube and Edit YouTube, `space` or `enter` checks or unchecks the **Browser cookies** or **Google account** row in focus, and the **Browser** and **Profile** pickers take `←` `→` or `space` to step through their choices, and `enter` to open a menu of them all. In that menu, `↑` `↓` or `k` `j` move, `enter` or `space` chooses, and `esc` closes it without choosing. [Choosing the browser and profile](../../../sources/youtube/#choosing-the-browser-and-profile) has the details.

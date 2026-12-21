@@ -30,4 +30,4 @@ In the full layout from 180 columns, the Up next panel takes the same keys once 
 
 The panel's top border has three buttons for the mouse: **⇄ Shuffle** does what `S` does, **↻ Repeat** cycles the repeat mode as `r` does, and **Clear** does what `c` does. They hide when the panel is too narrow.
 
-[The queue](../../playback/queue/) explains how playing, adding, shuffle and repeat change the queue, and [`gofi queue`](../../cli-reference/queue/) edits it from the shell.
+[The queue](../../playback/queue/) explains how playing, adding, shuffle and repeat change the queue, and [`gofi queue`](../../../reference/cli-reference/queue/) edits it from the shell.

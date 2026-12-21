@@ -1,10 +1,10 @@
 ---
 title: Settings
 description: Every setting, its default, when a change takes effect, and how to change it from the shell or the TUI
-weight: 8
+weight: 3
 ---
 
-gofi keeps its settings in its database, so there is no configuration file to edit. Change them with [`gofi config`](../cli-reference/config/), whether gofi runs or not, or in the TUI's Settings.
+gofi keeps its settings in its database, so there is no configuration file to edit. Change them with [`gofi config`](../../reference/cli-reference/config/), whether gofi runs or not, or in the TUI's Settings.
 
 ## Every Setting
 
@@ -18,29 +18,29 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`audio.equalizer`](../playback/equalizer/)                             | `false`   | Whether the equalizer is on                                                                                                                                          | At once           |
 | [`audio.equalizer_preamp`](../playback/equalizer/#the-bands)            | `0`       | The equalizer's gain in dB of the whole sound, from -12 to 12                                                                                                        | At once           |
 | [`audio.equalizer_<band>`](../playback/equalizer/#the-bands)            | `0`       | Each band's gain in dB, from -12 to 12. The bands are `31`, `63`, `125`, `250`, `500`, `1k`, `2k`, `4k`, `8k` and `16k`                                              | At once           |
-| [`local.paths`](../sources/local/#choosing-the-folders)                 | none      | The folders scanned for music                                                                                                                                        | At once           |
-| [`local.watch`](../sources/local/#turning-the-watcher-off)              | `true`    | Whether the running gofi watches the music folders for changes                                                                                                       | At once           |
-| [`local.poll_minutes`](../sources/local/#updating-the-library)          | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                                                                             | At once           |
-| [`search.local`](../sources/search/#which-sources-take-part)            | `true`    | Whether a search of every source includes the music folders                                                                                                          | At once           |
+| [`local.paths`](../../sources/local/#choosing-the-folders)                 | none      | The folders scanned for music                                                                                                                                        | At once           |
+| [`local.watch`](../../sources/local/#turning-the-watcher-off)              | `true`    | Whether the running gofi watches the music folders for changes                                                                                                       | At once           |
+| [`local.poll_minutes`](../../sources/local/#updating-the-library)          | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                                                                             | At once           |
+| [`search.local`](../../sources/search/#which-sources-take-part)            | `true`    | Whether a search of every source includes the music folders                                                                                                          | At once           |
 | [`library.articles`](../tui/library/#sorting)                           | `The El La Los Las Le Les Os As O A` | Leading words names without a sort tag sort without, apart by spaces, or empty for none                                       | At once           |
 | [`ui.theme`](../themes/)                                                | `gofi`    | A theme family, such as `gofi` or `catppuccin`, or one theme                                                                                                       | At once           |
 | [`ui.appearance`](../themes/#choosing-a-theme)                          | `auto`    | `auto` to follow the terminal, `dark` or `light`                                                                                                                     | At once           |
 | [`ui.mouse`](../tui/mouse/#turning-the-mouse-off)                       | `true`    | Whether gofi takes the mouse, or leaves it to the terminal's own selection                                                                                           | After a restart   |
 | [`ui.cover_art`](../tui/#cover-art)                                     | `auto`    | How covers draw: `auto`, `kitty`, `sixel` or `blocks`                                                                                                                | At once           |
 | [`ui.motion`](../tui/help-and-toasts/#toasts)                            | `true`    | Whether the TUI animates, such as toasts sliding in. Off shows every change at once                                                                                   | At once           |
-| [`ui.first_run`](../getting-started/first-run/)                         | `true`    | Whether the Welcome screen shows while gofi has no music folders and no servers                                                                                      | At the next start |
+| [`ui.first_run`](../../getting-started/first-run/)                         | `true`    | Whether the Welcome screen shows while gofi has no music folders and no servers                                                                                      | At the next start |
 | [`notifications.enabled`](../desktop/#notifications)                    | `true`    | Whether a desktop notification shows when the track changes                                                                                                          | At once           |
 | [`desktop.tray`](../desktop/#tray-icon)                                 | `true`    | Whether gofi shows an icon with the player's controls in the system tray                                                                                             | At once           |
 | [`desktop.autostart`](../desktop/#background-service)                   | `false`   | Whether gofi starts in the background when you log in, as its systemd user service                                                                                   | At once           |
 | [`ui.q`](../tui/keys/)                                                  | `close`   | What `q` does: `close` closes the TUI and gofi keeps playing, `quit` quits gofi                                                                                      | At once           |
 | [`ui.resume`](../desktop/#opening-the-tui)                              | `true`    | Whether the TUI of the background service opens as you left it, rather than afresh                                                                                   | At once           |
 | [`desktop.terminal`](../desktop/#opening-the-tui)                       | none      | The terminal the tray icon and the widget open gofi in: none for your default, a terminal's desktop entry such as `kitty.desktop`, or a command such as `konsole -e` | At once           |
-| [`secrets.backend`](../security/#using-the-encrypted-file)              | `keyring` | `keyring` or `file`: where credentials live. Set it with `gofi auth init`                                                                                            | After a restart   |
+| [`secrets.backend`](../../reference/security/#using-the-encrypted-file)              | `keyring` | `keyring` or `file`: where credentials live. Set it with `gofi auth init`                                                                                            | After a restart   |
 | [`scrobble.listenbrainz`](../scrobbling/#turning-services-off)          | `true`    | Whether plays go to ListenBrainz once it is linked                                                                                                                   | At once           |
 | [`scrobble.lastfm`](../scrobbling/#turning-services-off)                | `true`    | Whether plays go to Last.fm once it is linked                                                                                                                        | At once           |
 | [`scrobble.servers`](../scrobbling/#your-music-servers)                 | `true`    | Whether music servers hear of the plays of their own tracks                                                                                                          | At once           |
-| [`radio.report_clicks`](../sources/radio/#what-radio-browserinfo-sees)  | `true`    | Whether playing a station from radio-browser.info tells radio-browser.info it started                                                                                | At once           |
-| [`podcasts.refresh_hours`](../sources/podcasts/#refreshing)             | `6`       | Hours between refreshes of the podcasts' feeds while gofi runs, from 1 to 168                                                                                        | At once           |
+| [`radio.report_clicks`](../../sources/radio/#what-radio-browserinfo-sees)  | `true`    | Whether playing a station from radio-browser.info tells radio-browser.info it started                                                                                | At once           |
+| [`podcasts.refresh_hours`](../../sources/podcasts/#refreshing)             | `6`       | Hours between refreshes of the podcasts' feeds while gofi runs, from 1 to 168                                                                                        | At once           |
 
 "At once" means a running gofi applies the change as soon as you make it, from `gofi config` in another terminal too.
 
@@ -208,6 +208,6 @@ The options below are not settings, because gofi needs them before it opens the 
 
 | Flag          | Environment      | Does                                                                   |
 |---------------|------------------|------------------------------------------------------------------------|
-| `--data-dir`  | `GOFI_DATA_DIR`  | Uses another [data directory](../files/#another-data-directory)          |
-| `--log-level` | `GOFI_LOG_LEVEL` | Sets the [log](../files/#logs) level: `debug`, `info`, `warn` or `error` |
+| `--data-dir`  | `GOFI_DATA_DIR`  | Uses another [data directory](../../reference/files/#another-data-directory)          |
+| `--log-level` | `GOFI_LOG_LEVEL` | Sets the [log](../../reference/files/#logs) level: `debug`, `info`, `warn` or `error` |
 | `--debug`     |                  | Logs at the debug level, as `--log-level debug` does                   |
