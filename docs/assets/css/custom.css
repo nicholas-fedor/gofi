@@ -406,3 +406,71 @@ html {
   font-size: 0.75rem;
   opacity: 0.7;
 }
+
+/*
+ * The home page, from layouts/hextra-home.html: the hero with the logo, the demo recording, and
+ * sections of cards, each centered in one column.
+ */
+.gofi-home {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.gofi-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2.5rem 1rem 2rem;
+  text-align: center;
+}
+
+.gofi-hero img {
+  width: min(200px, 50vw);
+  height: auto;
+}
+
+.gofi-hero p {
+  max-width: 40rem;
+  margin: 0;
+}
+
+.gofi-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* The second button, Install, is drawn in outline beside the filled Get started. */
+.gofi-hero-actions > a:last-child {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.gofi-section {
+  margin: 0 auto 3.5rem;
+  padding-inline: 0.25rem;
+}
+
+.gofi-section > h2 {
+  margin-bottom: 1.25rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The demo recording, framed like a terminal window. */
+.gofi-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--gofi-border);
+  border-radius: 0.75rem;
+  background-color: var(--gofi-bg);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
+}

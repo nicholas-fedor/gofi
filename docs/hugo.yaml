@@ -9,9 +9,6 @@ title: gofi
 # Pages show the date of their last commit.
 enableGitInfo: true
 
-# https://gohugo.io/getting-started/configuration/#ignorelogs
-ignoreLogs: ["warning-goldmark-raw-html"]
-
 # The site has no tags or categories, so the empty listing pages are not built.
 # https://gohugo.io/configuration/all/#disablekinds
 disableKinds: ["taxonomy", "term"]
@@ -27,6 +24,10 @@ markup:
       # into a dash.
       typographer:
         disable: true
+    renderer:
+      # The home page lays out its sections in HTML, and Hextra's shortcodes emit HTML into the
+      # Markdown they wrap. Goldmark drops that HTML unless unsafe rendering is on.
+      unsafe: true
   highlight:
     noClasses: false
 
@@ -94,7 +95,7 @@ module:
 
 # https://gohugo.io/configuration/params/
 params:
-  description: "A terminal music player for local files, music servers, internet radio, podcasts, YouTube and SoundCloud"
+  description: "A terminal music player for all your music, wherever it lives"
 
   displayUpdatedDate: true
   dateFormat: "January 2, 2006"
@@ -134,6 +135,8 @@ params:
     displayLogo: true
     logo:
       path: images/logo.svg
+      width: 28
+      height: 28
 
   page:
     contextMenu:
