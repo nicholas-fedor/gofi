@@ -40,7 +40,7 @@ func NewCommands(rootFlags *root.Flags) []*cobra.Command {
 		sleepCommand(rootFlags),
 		statusCommand(rootFlags),
 		queueCommand(rootFlags),
-		transportCommand(rootFlags, "quit", "Stop gofi serve, the background service", Player.Quit),
+		transportCommand(rootFlags, "quit", "Stop the background service", Player.Quit),
 	}
 }
 
@@ -54,9 +54,9 @@ func NewCommands(rootFlags *root.Flags) []*cobra.Command {
 func playCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "play [PATH...|LINK...]",
-		Short: "Play files, folders or YouTube links in place of the queue, or resume",
-		Long: "Play files, folders or YouTube links in place of the queue. Without any, resume playback. A " +
-			"folder stands for the audio files a scan of the music folders would index in it, in name order.",
+		Short: "Play files, folders, or YouTube links",
+		Long: "Play files, folders, or YouTube links in place of the queue. The command resumes playback when you " +
+			"give none.",
 		Example: "  gofi play ~/Music/Mezzanine\n  gofi play https://youtu.be/dQw4w9WgXcQ",
 		RunE:    withArgs(rootFlags, play),
 	}
@@ -72,7 +72,7 @@ func playCommand(rootFlags *root.Flags) *cobra.Command {
 func seekCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "seek POSITION",
-		Short: "Seek to a position such as 1:30, or by an offset such as +10s",
+		Short: "Seek to a position or by an offset",
 		Example: "  gofi seek 1:30\n  gofi seek +10s\n" +
 			"  gofi seek -- -15s    # -- keeps a negative offset from reading as a flag",
 		Args: cobra.ExactArgs(1),
@@ -90,7 +90,7 @@ func seekCommand(rootFlags *root.Flags) *cobra.Command {
 func volumeCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "volume LEVEL",
-		Short: "Set the volume in percent, or change it by an offset such as +5",
+		Short: "Set the volume or change it by an offset",
 		Example: "  gofi volume 70\n  gofi volume +5\n" +
 			"  gofi volume -- -10    # -- keeps -10 from reading as a flag",
 		Args: cobra.ExactArgs(1),
@@ -125,7 +125,7 @@ func repeatCommand(rootFlags *root.Flags) *cobra.Command {
 func shuffleCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:       "shuffle [on|off]",
-		Short:     "Turn shuffle on or off, or flip it",
+		Short:     "Turn shuffle on or off",
 		Args:      cobra.MaximumNArgs(1),
 		ValidArgs: []string{"on", "off"},
 		RunE:      withArgs(rootFlags, setShuffle),
@@ -142,10 +142,9 @@ func shuffleCommand(rootFlags *root.Flags) *cobra.Command {
 func sleepCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "sleep [DURATION|MINUTES|end|off]",
-		Short: "Pause playback after a while or at the end of the track, or show when",
-		Long: "Pause playback after a while or at the end of the track, or show when. A duration such as 30m or " +
-			"a number of minutes pauses once that time has passed. end stops at the end of the track that " +
-			"plays, with the queue kept at the next entry. off turns the timer off.",
+		Short: "Set or show the sleep timer",
+		Long: "Pause playback after a while or at the end of the track. The command shows the timer when you give " +
+			"no argument.",
 		Example:   "  gofi sleep 30m\n  gofi sleep 45\n  gofi sleep end\n  gofi sleep off",
 		Args:      cobra.MaximumNArgs(1),
 		ValidArgs: []string{sleepEnd, sleepOff},
@@ -236,10 +235,9 @@ func queueAddCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "add PATH...",
 		Short: "Add files and folders to the end of the queue",
-		Long: "Add files and folders to the end of the queue. A folder stands for the audio files a scan of " +
-			"the music folders would index in it, in name order.",
-		Args: cobra.MinimumNArgs(1),
-		RunE: withArgs(rootFlags, addToQueue),
+		Long:  "Add files and folders to the end of the queue.",
+		Args:  cobra.MinimumNArgs(1),
+		RunE:  withArgs(rootFlags, addToQueue),
 	}
 }
 
@@ -285,7 +283,7 @@ func queueJumpCommand(rootFlags *root.Flags) *cobra.Command {
 func queueMoveCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "move ID OFFSET",
-		Short: "Move a queue entry down by OFFSET places, or up when OFFSET is negative",
+		Short: "Move a queue entry by OFFSET places",
 		Example: "  gofi queue move 12 2\n" +
 			"  gofi queue move 12 -- -1    # -- keeps -1 from reading as a flag",
 		Args: cobra.ExactArgs(moveArgs),

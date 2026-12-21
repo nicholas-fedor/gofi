@@ -50,9 +50,9 @@ const (
 //   - flags: the flag set of playlist add.
 func (af *AddFlags) Bind(flags *pflag.FlagSet) {
 	// --current, -c: Add the item being heard.
-	flags.BoolVarP(&af.Current, CurrentFlag, "c", false, "Add the track playing, or the one the queue stopped on")
+	flags.BoolVarP(&af.Current, CurrentFlag, "c", false, "Add the current track")
 	// --queue, -q: Add every queued item.
-	flags.BoolVarP(&af.Queue, QueueFlag, "q", false, "Add every track in the queue, in play order")
+	flags.BoolVarP(&af.Queue, QueueFlag, "q", false, "Add every track in the queue in play order")
 }
 
 // Bind attaches the playlist delete flags to the provided flag set.

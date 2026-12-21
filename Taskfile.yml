@@ -155,9 +155,9 @@ tasks:
       - ./bin/gofi{{exeExt}} {{.CLI_ARGS}}
 
   docs:gen:
-    desc: "Regenerate the Hugo CLI reference under ./docs/content/reference/cli-reference"
+    desc: "Regenerate the Hugo CLI reference under ./docs/content/usage/cli-reference"
     cmds:
-      - go run ./tools/docgen -out ./docs/content/reference/cli-reference
+      - go run ./tools/docgen -out ./docs/content/usage/cli-reference
 
   # The recording runs the gofi of task build on your own library, in Ghostty, and plays on your
   # speakers. See docs/demo/record.sh.

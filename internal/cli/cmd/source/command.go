@@ -26,7 +26,7 @@ const searchArgs = 2
 func NewCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "source",
-		Short: "Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks",
+		Short: "Manage music servers, YouTube, and SoundCloud",
 		Args:  cobra.NoArgs,
 	}
 
@@ -51,22 +51,10 @@ func editCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "edit NAME",
-		Short: "Rename a source, or change its address or how it signs in",
-		Long: "Rename a source, or change its address or how it signs in. The source keeps its songs in the " +
-			"queue and in playlists. Nothing is stored unless the server accepts the new details.\n\n" +
-			"A Subsonic server takes --url, --user and --password, which asks for the password on the terminal " +
-			"and keeps only a new salted token. Without --password, its stored token signs in at the new address. " +
-			"A Jellyfin server keeps its token for a new --url, and signs in again with --password or " +
-			"--quick-connect, which a new --user needs. A Plex server takes --name alone, and signs in again " +
-			"from gofi's Sources view.\n\n" +
-			"A YouTube source reads a browser's cookies, a Google account, or both. --cookies-from-browser and " +
-			"--google turn a way on, --no-cookies and --no-google turn it off, and a way no flag names stays " +
-			"as it is. --no-account turns both off. A Google account turned off keeps its client and refresh " +
-			"token in the secrets store, and --google turns it on again with them, without signing in. " +
-			"--google on a source that keeps no Google sign-in signs in, and --sign-in signs in to Google again " +
-			"with the client it keeps. --forget-google turns it off and deletes its client and refresh token.\n\n" +
-			"A SoundCloud source signs in again with --sign-in, with the app it keeps, as gofi source add " +
-			"soundcloud signs in.",
+		Short: "Rename a source or change its address or sign-in",
+		Long: "Rename a source or change its address or sign-in. Its songs stay in the queue and in playlists. " +
+			"gofi saves nothing unless the server accepts the change.\n\n" +
+			"Quit gofi first. A Plex server takes --name alone.",
 		Example: "  gofi source edit home --name den\n" +
 			"  gofi source edit den --url https://music.example.com --password\n" +
 			"  gofi source edit YouTube --cookies-from-browser zen\n" +
@@ -138,9 +126,8 @@ func testCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	return &cobra.Command{
 		Use:   "test NAME",
 		Short: "Sign in to a source with its stored credentials",
-		Long: "Sign in to a source with its stored credentials. It runs beside a running gofi, apart from a " +
-			"SoundCloud source, whose test renews its sign-in and so needs gofi to be quit first.",
-		Args: cobra.ExactArgs(1),
+		Long:  "Sign in to a source with its stored credentials. Quit gofi before you test SoundCloud.",
+		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return testSource(cmd, rootFlags, args[0], func(sess *session.Session) *options {
 				return newOptions(cmd, sess, deps)
@@ -160,7 +147,7 @@ func testCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 func removeCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
-		Short: "Remove a source, its credentials and its songs in the queue",
+		Short: "Remove a source, its credentials, and its songs in the queue",
 		Args:  cobra.ExactArgs(1),
 		RunE: owner.Locking(rootFlags, errRemoveWhileRunning,
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
@@ -180,7 +167,7 @@ func removeCommand(rootFlags *root.Flags, deps Deps) *cobra.Command {
 func searchCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:     "search NAME on|off",
-		Short:   "Put a source, or local for the music folders, in search or leave it out",
+		Short:   "Include or exclude a source from search",
 		Example: "  gofi source search plex off\n  gofi source search local on",
 		Args:    cobra.ExactArgs(searchArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -24,5 +24,5 @@ func (sf *Flags) Bind(flags *pflag.FlagSet) {
 	sf.Flags.Bind(flags, "Print the state as JSON")
 	// --follow, -f: Keep printing the state as it changes.
 	flags.BoolVarP(&sf.Follow, "follow", "f", false,
-		"Keep printing the state as it changes, waiting for gofi when it is not running")
+		"Keep printing the state as it changes")
 }

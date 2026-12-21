@@ -6,16 +6,16 @@ To change the design, change Penpot first, log it on the **99 Changelog** page, 
 
 ## Cell Grid
 
-One terminal cell is 12×24 px (JetBrains Mono 20 px, 0.6 em advance, 24 px line height). Every board is a whole number of cells, so a board of `W×H` px is a terminal of `W/12 × H/24` cells. Box-drawing and block glyphs are drawn as vectors in Penpot. In the terminal they are plain Unicode characters. Cover art fills the same cells at the terminal's own pixel resolution, with kitty graphics in kitty and Ghostty and with sixel in Konsole, WezTerm and VS Code. Other terminals draw it as half-block `▀` pixels (two pixels per cell), as the boards show it.
+One terminal cell is 12×24 px (JetBrains Mono 20 px, 0.6 em advance, 24 px line height). Every board is a whole number of cells, so a board of `W×H` px is a terminal of `W/12 × H/24` cells. Box-drawing and block glyphs are drawn as vectors in Penpot. In the terminal they are plain Unicode characters. Cover art fills the same cells at the terminal's own pixel resolution, with kitty graphics in kitty and Ghostty and with sixel in Konsole, WezTerm, and VS Code. Other terminals draw it as half-block `▀` pixels (two pixels per cell), as the boards show it.
 
 A text input in focus shows the terminal's own cursor at its caret, a blinking bar in `accent` (in the terminal's own cursor colour under the Terminal theme). The boards draw it as a thin `cursor / accent` bar on the cell where typing goes, and the text frames read that cell as what lies under the cursor.
 
-Only solid colours from tokens are used. The design uses no opacity, gradient or shadow, and no emoji or Nerd Font glyphs (see `pages/00-foundations/glyph-inventory.png`).
+Only solid colours from tokens are used. The design uses no opacity, gradient, or shadow, and no emoji or Nerd Font glyphs (see `pages/00-foundations/glyph-inventory.png`).
 
 ## Layout Rules
 
 - Feishin-style bordered panels:
-  - The panel title and count sit in the top border, along with toolbars such as List/Grid, source and sort.
+  - The panel title and count sit in the top border, along with toolbars such as List/Grid, source, and sort.
   - Position counters (`1-25 of 1,284`) sit in the bottom border.
   - The focused panel has a `border-focus` border.
 - The sidebar shows Library entries with icons and per-source status. It has no key-hint row. `?` opens help.
@@ -84,7 +84,7 @@ Each theme is checked against the backgrounds each token is drawn on:
 
 | Pair                                                                    | Minimum |
 |-------------------------------------------------------------------------|---------|
-| `text` on `bg`, `surface` and `surface-alt`                             | 7:1     |
+| `text` on `bg`, `surface`, and `surface-alt`                            | 7:1     |
 | `text-muted` on the same                                                | 6:1     |
 | `text-dim` on the same                                                  | 4.5:1   |
 | `accent`, `accent-alt`, `playing`, `success`, `warning`, `error` on `bg` | 4.5:1   |
@@ -101,21 +101,21 @@ Files are `pages/<page>/<board>.png`. The folder is the page's number and name, 
 |--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 00 Foundations     | Glyph inventory, layout spec                                                                                                                                                                                                               |
 | 01 Tokens & Themes | Semantic token reference, theme gallery, adjustments                                                                                                                                                                                       |
-| 02 Components      | Player bar states (playing, paused, live radio, idle, 80×24, muted, time left), the modes legend, controls with the hover, marquee and unfold legends                                                                                                                                 |
-| 10 Albums          | List at 200×50, 120×36 and 80×24 (playing, a row under the pointer, a long title scrolling in the player, favorites, sidebar focus, source menu, sort menu, context menu, find, artist, loading and failure states), the cover grid, album detail (add to playlist, favorites, a two-disc album), selected tracks in a detail, browsing by genre or decade |
+| 02 Components      | Player bar states (playing, paused, live radio, idle, 80×24, muted, time left), the modes legend, controls with the hover, marquee, and unfold legends                                                                                                                                |
+| 10 Albums          | List at 200×50, 120×36, and 80×24 (playing, a row under the pointer, a long title scrolling in the player, favorites, sidebar focus, source menu, sort menu, context menu, find, artist, loading, and failure states), the cover grid, album detail (add to playlist, favorites, a two-disc album), selected tracks in a detail, genre filter, decade filter |
 | 11 Artists         | Artists, the sort menu, adding an artist, favorites, context menu                                                                                                                                                                          |
 | 12 Tracks          | Tracks, favorites, the sort menu, the context menu of a track and of what plays, a track's details, selected tracks and their menu, a cut album unfolded under the pointer                                                                                                         |
 | 13 Playlists       | Playlists at 120×36 (SoundCloud, Navidrome with read-only playlists, Plex with smart playlists, gofi with a new playlist, source and sort menus, context menu, a playlist loading) and 80×24 with its sort menu, playlist detail (favorites, recently played, rename and delete, context menu, a read-only playlist, a Navidrome playlist with its edit keys and the Add to playlist menu with its playlists) |
 | 14 Search          | All sources, one source, with YouTube and SoundCloud, and 80×24                                                                                                                                                                            |
 | 15 Queue           | Queue, an entry's context menu, the panel's own menu, selected entries                                                                                                                                                                     |
 | 16 Now playing     | Now playing, its lyrics page, the scrobble states legend                                                                                                                                                                                   |
-| 17 Radio           | Radio (favorites, add, edit, import, context menu, browse with loading, error and context menu)                                                                                                                                            |
+| 17 Radio           | Radio (favorites, add, edit, import, context menu, browse with loading, error, and context menu)                                                                                                                                           |
 | 18 Sources         | Sources (the add menu, a card's context menu, YouTube and SoundCloud cards), the add and edit dialogs of each kind: Navidrome with an API key, SoundCloud, YouTube with its browser menu and Google code, Plex, Jellyfin Quick Connect     |
 | 19 Settings        | Each section: playback with its sample rate menu and the Equalizer dialog, library with its Sort without menu and field, appearance with the theme dialogs and a theme's context menu, sources, scrobbling with its link dialogs and a refused sign-in, desktop per platform, advanced with its Motion toggle, the log, and theme import |
 | 20 Mini player     | The mini player at each size, with the 37×5 player loading                                                                                                                                                                                 |
-| 21 Overlays        | Help, notifications with a toast sliding in, first run, keyring unavailable, too small, and the favorites, artist add, theme and failure toast legends                                                                                     |
+| 21 Overlays        | Help, notifications with a toast sliding in, first run, keyring unavailable, too small, and the favorites, artist add, theme, and failure toast legends                                                                                    |
 | 07 Keymap & Mouse  | Keymap reference, mouse zones                                                                                                                                                                                                              |
 | 09 Desktop         | Tray icon, tray menu and tooltip, the Plasma widget at each size                                                                                                                                                                           |
 | 99 Changelog       | Changelog                                                                                                                                                                                                                                  |
 
-The TUI golden tests run at 80×24, 120×36 and 200×50 and are compared against these boards.
+The TUI golden tests run at 80×24, 120×36, and 200×50 and are compared against these boards.

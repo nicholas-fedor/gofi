@@ -24,7 +24,7 @@ const (
 )
 
 // errBadPosition is returned for a seek position that does not parse.
-var errBadPosition = errors.New("position must look like 1:30, 90, 1m30s, +10s or -0:15")
+var errBadPosition = errors.New("position must look like 1:30, 90, 1m30s, +10s, or -0:15")
 
 // seek moves the position.
 //

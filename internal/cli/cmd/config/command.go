@@ -55,7 +55,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		})),
 		&cobra.Command{
 			Use:   "reset [KEY]",
-			Short: "Restore a setting, or every setting, to its default",
+			Short: "Restore one setting or all settings to their defaults",
 			Args:  cobra.MaximumNArgs(1),
 			RunE: writing(func(cmd *cobra.Command, args []string, cfg settings.Service) error {
 				return resetSettings(cmd.Context(), cmd.OutOrStdout(), cfg, firstOr(args, ""))
@@ -63,8 +63,8 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 		},
 		&cobra.Command{
 			Use:   "export [FILE]",
-			Short: "Write the settings as TOML to FILE, or to standard output",
-			Long:  "Write every setting as TOML to FILE. Without FILE, or with -, the TOML goes to standard output.",
+			Short: "Export the settings as TOML",
+			Long:  "Write every setting as TOML to FILE or to standard output.",
 			Args:  cobra.MaximumNArgs(1),
 			RunE: reading(func(cmd *cobra.Command, args []string, cfg settings.Lister) error {
 				return exportSettings(cmd.Context(), cmd.OutOrStdout(), cfg, firstOr(args, ""))
@@ -94,8 +94,7 @@ func setCommand(run func(cmd *cobra.Command, args []string) error) *cobra.Comman
 	return &cobra.Command{
 		Use:   "set KEY VALUE...",
 		Short: "Change a setting",
-		Long: "Change a setting. A list, such as local.paths, takes one value per argument. A negative number " +
-			"needs -- before it.",
+		Long:  "Change a setting. A list takes one value per argument. A negative number needs -- before it.",
 		Example: "  gofi config set audio.replaygain album\n" +
 			"  gofi config set local.paths ~/Music /mnt/music\n" +
 			"  gofi config set audio.replaygain_preamp -- -3",

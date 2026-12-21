@@ -1,14 +1,36 @@
 {{- /*
   Embeds a muted, looping demo recording with WebM and MP4 sources, and a still of it as the
-  poster for browsers that cannot play either. The native controls let visitors pause the loop.
+  poster for browsers that cannot play either. A click or the button pauses it. A visitor
+  whose system asks for reduced motion sees the still until they press play.
   task docs:demo records the files into static/images.
 
   Usage: {{< video name="demo" alt="..." >}}
 */ -}}
 {{- $name := .Get "name" -}}
-{{- $poster := printf "images/%s.png" $name | relURL -}}
-<video class="gofi-video" autoplay loop muted playsinline controls poster="{{ $poster }}" aria-label="{{ .Get "alt" }}">
-  <source src="{{ printf "images/%s.webm" $name | relURL }}" type="video/webm">
-  <source src="{{ printf "images/%s.mp4" $name | relURL }}" type="video/mp4">
-  <img src="{{ $poster }}" alt="{{ .Get "alt" }}">
-</video>
+{{- $poster := printf "images/%s.webp" $name | relURL -}}
+<figure class="gofi-demo">
+  <video loop muted playsinline preload="metadata" width="1588" height="860" poster="{{ $poster }}" aria-label="{{ .Get "alt" }}">
+    <source src="{{ printf "images/%s.webm" $name | relURL }}" type="video/webm">
+    <source src="{{ printf "images/%s.mp4" $name | relURL }}" type="video/mp4">
+    <img src="{{ $poster }}" alt="{{ .Get "alt" }}">
+  </video>
+  <button type="button">Play</button>
+  <script>
+    (() => {
+      const figure = document.currentScript.parentElement;
+      const video = figure.querySelector("video");
+      const button = figure.querySelector("button");
+      const label = () => { button.textContent = video.paused ? "Play" : "Pause"; };
+      const toggle = () => { video.paused ? video.play() : video.pause(); };
+
+      video.addEventListener("play", label);
+      video.addEventListener("pause", label);
+      video.addEventListener("click", toggle);
+      button.addEventListener("click", toggle);
+
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        video.play().catch(() => {});
+      }
+    })();
+  </script>
+</figure>

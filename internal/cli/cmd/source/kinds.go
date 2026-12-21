@@ -129,7 +129,7 @@ var additions = []addition{
 	},
 	{
 		kind: accounts.KindJellyfin, use: "jellyfin NAME URL",
-		short: "Add a Jellyfin server, with a password or a Quick Connect code", long: nil,
+		short: "Add a Jellyfin server with a password or a Quick Connect code", long: nil,
 		example: "  gofi source add jellyfin den https://jellyfin.example.com --user nick\n" +
 			"  gofi source add jellyfin den https://jellyfin.example.com --quick-connect",
 		args: []string{signin.FieldURL}, running: errAddWhileRunning,
@@ -142,7 +142,7 @@ var additions = []addition{
 		prepare: nil, note: nil, failure: "log in to %s", again: "log in", added: addedSummary,
 	},
 	{
-		kind: accounts.KindPlex, use: "plex NAME", short: "Add a Plex Media Server, approving gofi on plex.tv",
+		kind: accounts.KindPlex, use: "plex NAME", short: "Add a Plex Media Server",
 		long:    nil,
 		example: "  gofi source add plex den\n  gofi source add plex den --server \"Living Room\"",
 		args:    nil, running: errAddWhileRunning, bind: (*sourceflags.AddFlags).BindPlex,
@@ -155,7 +155,7 @@ var additions = []addition{
 	},
 	{
 		kind: accounts.KindYouTube, use: "youtube [NAME]",
-		short: "Turn on YouTube and YouTube Music, played through the yt-dlp you install",
+		short: "Add YouTube and YouTube Music",
 		long:  youTubeHelp,
 		example: "  gofi source add youtube\n  gofi source add youtube --cookies-from-browser firefox\n" +
 			"  gofi source add youtube --google\n  gofi source add youtube --cookies-from-browser brave --google",
@@ -172,7 +172,7 @@ var additions = []addition{
 	},
 	{
 		kind: accounts.KindSoundCloud, use: "soundcloud [NAME]",
-		short:   "Add your SoundCloud account, through your own SoundCloud app",
+		short:   "Add your SoundCloud account",
 		long:    soundCloudHelp,
 		example: "  gofi source add soundcloud\n  gofi source add soundcloud work",
 		args:    nil, running: errAddWhileRunning, bind: nil,

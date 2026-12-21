@@ -40,7 +40,7 @@ const (
 // Parameters:
 //   - flags: the command's flag set.
 func (af *AddFlags) BindJellyfin(flags *pflag.FlagSet) {
-	flags.StringVarP(&af.User, "user", "u", "", "Account name on the server, for a password login")
+	flags.StringVarP(&af.User, "user", "u", "", "Account name on the server when signing in with a password")
 	flags.BoolVarP(&af.QuickConnect, "quick-connect", "", false,
 		"Sign in with a code you approve in Jellyfin's Quick Connect instead of a password")
 }
@@ -69,10 +69,7 @@ func (af *AddFlags) BindSubsonic(flags *pflag.FlagSet) {
 //   - flags: the command's flag set.
 func (af *AddFlags) BindYouTube(flags *pflag.FlagSet) {
 	flags.StringVarP(&af.Cookies, CookiesFlag, "", "",
-		"Have yt-dlp read your YouTube session from a browser, as BROWSER[:PROFILE], such as firefox or "+
-			"chrome:\"Profile 1\"")
+		"Use your YouTube session from BROWSER[:PROFILE] like firefox or chrome:\"Profile 1\"")
 	flags.BoolVarP(&af.Google, GoogleFlag, "", false,
-		"List your playlists through a Google account, with your own OAuth client of the TVs and Limited Input "+
-			"devices type, whose ID and secret are asked for. With --cookies-from-browser, Watch later, History, "+
-			"search and playback read the browser's session")
+		"List your playlists through a Google account and your own Google Cloud OAuth client")
 }

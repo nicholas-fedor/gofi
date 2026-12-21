@@ -27,12 +27,12 @@ type AddFlags struct {
 //   - flags: the flag set of radio add.
 func (af *AddFlags) Bind(flags *pflag.FlagSet) {
 	// --genre: The station's genre.
-	flags.StringVarP(&af.Genre, "genre", "", "", "Genre of the station, such as \"Ambient / downtempo\"")
+	flags.StringVarP(&af.Genre, "genre", "", "", "Genre of the station")
 	// --country: The station's two-letter country code.
-	flags.StringVarP(&af.Country, "country", "", "", "Two-letter country code of the station, such as US")
+	flags.StringVarP(&af.Country, "country", "", "", "Two-letter country code of the station")
 	// --logo: The link to the station's logo.
-	flags.StringVarP(&af.Logo, "logo", "", "", "Link to the station's logo, shown while its stream names no art")
+	flags.StringVarP(&af.Logo, "logo", "", "", "Link to the station's logo")
 	// --from-browser: The radio-browser.info station to add.
 	flags.StringVarP(&af.FromBrowser, "from-browser", "", "",
-		"Add the radio-browser.info station with this ID, as gofi radio search shows it, in place of a URL")
+		"Add the radio-browser.info station with this ID from gofi radio search")
 }

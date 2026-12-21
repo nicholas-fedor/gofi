@@ -1,6 +1,6 @@
 # docgen
 
-docgen writes gofi's CLI reference as Hugo content, one page with frontmatter per command, into `docs/content/reference/cli-reference/`, the CLI reference section of the documentation site under `docs/`.
+docgen writes gofi's CLI reference as Hugo content, one page with frontmatter per command, into `docs/content/usage/cli-reference/`, the CLI reference section of the documentation site under `docs/`.
 
 ## How It Works
 
@@ -27,7 +27,7 @@ tools/docgen/
 
 Every command that `gofi --help` lists except `help`, and their subcommands. Hidden commands, such as `gofi debug`, and deprecated commands get no page.
 
-Each page starts with Hugo frontmatter: the command path as the `title`, the command's own name as the `linkTitle` the site's navigation shows, its one-line description as the `description`, and `type: docs`. The values are double-quoted, so a colon or a quote in a description cannot change the frontmatter. The page then has the command's description, usage lines, examples, subcommands, its own flags and the global flags it inherits. Links between pages are relative to the page, such as `set/` on the page of `gofi config`, so they stay inside the version of the site the page is published in. Defaults that are their type's zero value are left blank, as `--help` leaves them out. Help text keeps its wording. Its tab-indented command lines, as in cobra's completion help, become code blocks, and its headings become bold lines. Every page keeps one heading outline.
+Each page starts with Hugo frontmatter: the command path as the `title`, the command's own name as the `linkTitle` the site's navigation shows, its one-line description as the `description`, and `type: docs`. The values are double-quoted, so a colon or a quote in a description cannot change the frontmatter. The page then has the command's description, usage lines, examples, subcommands, and its own flags. The index lists the global flags. Links between pages are relative to the page, such as `set/` on the page of `gofi config`, so they stay inside the version of the site the page is published in. Defaults that are their type's zero value are left blank, as `--help` leaves them out. Help text keeps its wording. Its tab-indented command lines, as in cobra's completion help, become code blocks, and its headings become bold lines. Every page keeps one heading outline.
 
 ## Usage
 
@@ -38,19 +38,19 @@ task docs:gen
 or directly:
 
 ```bash
-go run ./tools/docgen -out ./docs/content/reference/cli-reference
+go run ./tools/docgen -out ./docs/content/usage/cli-reference
 ```
 
 | Flag   | Default                        | Description                          |
 |--------|--------------------------------|--------------------------------------|
-| `-out` | `./docs/content/reference/cli-reference` | Directory to write the Hugo pages to |
+| `-out` | `./docs/content/usage/cli-reference` | Directory to write the Hugo pages to |
 
 ## Output
 
 Each command's page is the `_index.md` of a directory named after the command, nested below its parent command's directory. The site lists subcommands below their parent:
 
 ```text
-docs/content/reference/cli-reference/
+docs/content/usage/cli-reference/
     _index.md                      Index: every command and the global flags
     auth/_index.md
     auth/init/_index.md
@@ -70,4 +70,4 @@ A run removes the `_index.md` of every directory whose command the tree no longe
 
 - docgen is part of the main module. It has no `go.mod` of its own. The site's `docs/go.mod` only pins the Hugo theme module.
 - The templates are embedded, so docgen runs from any working directory.
-- Run `task docs:gen` after any change to a command's descriptions, arguments, examples or flags, and commit the regenerated pages.
+- Run `task docs:gen` after any change to a command's descriptions, arguments, examples, or flags, and commit the regenerated pages.

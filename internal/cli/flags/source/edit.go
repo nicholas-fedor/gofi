@@ -71,25 +71,24 @@ const (
 //   - flags: the command's flag set.
 func (ef *EditFlags) Bind(flags *pflag.FlagSet) {
 	flags.StringVarP(&ef.Name, nameFlag, "", "", "New name for the source")
-	flags.StringVarP(&ef.URL, urlFlag, "", "", "New server address, for Subsonic and Jellyfin servers")
-	flags.StringVarP(&ef.User, userFlag, "u", "", "New account name on the server, for Subsonic and Jellyfin servers")
+	flags.StringVarP(&ef.URL, urlFlag, "", "", "New address for a Subsonic or Jellyfin server")
+	flags.StringVarP(&ef.User, userFlag, "u", "", "New account name for a Subsonic or Jellyfin server")
 	flags.BoolVarP(&ef.Password, PasswordFlag, "", false,
-		"Ask for a new password on the terminal, for Subsonic and Jellyfin servers")
+		"Ask for a new password for a Subsonic or Jellyfin server")
 	flags.BoolVarP(&ef.QuickConnect, QuickConnectFlag, "", false,
-		"Sign in to a Jellyfin server again with a code you approve in its Quick Connect")
+		"Sign in to a Jellyfin server again with Quick Connect")
 	flags.StringVarP(&ef.Cookies, CookiesFlag, "", "",
-		"Have a YouTube source read your YouTube session from a browser, as BROWSER[:PROFILE]")
+		"Use your YouTube session from BROWSER[:PROFILE]")
 	flags.BoolVarP(&ef.NoCookies, NoCookiesFlag, "", false,
-		"Have a YouTube source stop reading a browser's cookies, keeping its Google account")
+		"Stop using a browser's YouTube session")
 	flags.BoolVarP(&ef.Google, GoogleFlag, "", false,
-		"Have a YouTube source list your playlists through a Google account, keeping its cookies, "+
-			"with the sign-in it kept or a new one when it keeps none")
+		"List your YouTube playlists through a Google account")
 	flags.BoolVarP(&ef.NoGoogle, NoGoogleFlag, "", false,
-		"Have a YouTube source stop using its Google account, keeping its client and refresh token for --google")
+		"Stop using the Google account for YouTube but keep its sign-in")
 	flags.BoolVarP(&ef.ForgetGoogle, ForgetGoogleFlag, "", false,
-		"Have a YouTube source leave its Google account, deleting its client and refresh token")
+		"Stop using the Google account for YouTube and delete its sign-in")
 	flags.BoolVarP(&ef.NoAccount, NoAccountFlag, "", false,
-		"Have a YouTube source read YouTube as an anonymous viewer, keeping a Google sign-in unless --forget-google")
+		"Use YouTube without an account")
 	flags.BoolVarP(&ef.SignIn, signInFlag, "", false,
-		"Sign a YouTube source in to Google again, or a SoundCloud source in again, with the client or app it keeps")
+		"Sign in to Google or SoundCloud again")
 }

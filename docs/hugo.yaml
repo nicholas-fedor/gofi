@@ -37,26 +37,23 @@ menus:
     - name: Getting Started
       pageRef: /getting-started
       weight: 1
-    - name: Sources
-      pageRef: /sources
-      weight: 2
     - name: Usage
       pageRef: /usage
+      weight: 2
+    - name: Troubleshooting
+      pageRef: /troubleshooting
       weight: 3
-    - name: Reference
-      pageRef: /reference
-      weight: 4
     - name: Search
-      weight: 5
+      weight: 4
       params:
         type: search
     - name: GitHub
-      weight: 6
+      weight: 5
       url: &repository "https://github.com/nicholas-fedor/gofi"
       params:
         icon: github
     - name: Theme Toggle
-      weight: 7
+      weight: 6
       params:
         type: theme-toggle
         label: true
@@ -74,6 +71,10 @@ module:
         # theme's hook callable as a partial, so the site's hook can end with it.
         - source: layouts/_markup/render-link.html
           target: layouts/_partials/hextra/render-link.html
+        # The site's navbar link opens a section on its landing page, then
+        # ends with the theme's partial.
+        - source: layouts/_partials/navbar-link.html
+          target: layouts/_partials/hextra/navbar-link.html
         - source: assets
           target: assets
         - source: i18n
@@ -95,7 +96,7 @@ module:
 
 # https://gohugo.io/configuration/params/
 params:
-  description: "A terminal music player for all your music, wherever it lives"
+  description: "Terminal music player for local files, Navidrome, Jellyfin, Plex, YouTube, SoundCloud, internet radio and podcasts"
 
   displayUpdatedDate: true
   dateFormat: "January 2, 2006"

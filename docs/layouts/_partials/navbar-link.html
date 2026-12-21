@@ -1,0 +1,12 @@
+{{- /*
+  Links a section in the navbar to the page its landing param names, when it has one. The theme's
+  partial, mounted in hugo.yaml, draws the link.
+*/ -}}
+{{- $link := .link -}}
+{{- with .item.Page -}}
+  {{- $section := . -}}
+  {{- with .Params.landing -}}
+    {{- $link = ($section.GetPage .).RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+{{- partial "hextra/navbar-link.html" (merge . (dict "link" $link)) -}}

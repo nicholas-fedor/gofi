@@ -25,7 +25,7 @@ const (
 )
 
 // errBadList is returned for a list radio-browser.info does not keep.
-var errBadList = errors.New("lists are tags, countries or languages")
+var errBadList = errors.New("lists are tags, countries, or languages")
 
 // browseList writes one of radio-browser.info's lists with how many working stations each entry
 // has, most first: the tags, the countries with their codes, or the languages.

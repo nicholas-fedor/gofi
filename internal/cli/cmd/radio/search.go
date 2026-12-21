@@ -33,7 +33,7 @@ const (
 
 var (
 	// errBadOrder is returned for a sort that is not votes, clicks or name.
-	errBadOrder = errors.New("stations sort by votes, clicks or name")
+	errBadOrder = errors.New("stations sort by votes, clicks, or name")
 	// errBadLimit is returned for a limit out of range.
 	errBadLimit = errors.New("limits must be from 1 to 1000")
 )

@@ -12,7 +12,7 @@
 ## {{ .Title }}
 
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
-{{- range .Pages }}
+{{- range where .Pages "Params.sidebar.separator" "!=" true }}
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
 {{- end }}
 {{ end }}

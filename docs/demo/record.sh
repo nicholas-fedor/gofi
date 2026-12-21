@@ -87,8 +87,8 @@ main() {
     window="$(DISPLAY="$DISPLAY_NUMBER" xdotool search --onlyvisible --class ghostty | head -n 1)"
     [ -n "$window" ] || die "Ghostty did not open"
 
-    # The recording starts on the albums.
-    keys 1 2
+    # The recording starts on the albums as a grid of covers.
+    keys 3 2 v
 
     mkdir -p bin
     ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate 30 -video_size "$AREA_SIZE" \
@@ -97,8 +97,6 @@ main() {
     local recorder="$!"
     sleep 2
 
-    # The albums as a grid of covers.
-    keys 3 v
     keys 1.5 Right Right
     # One search asks every source at once. Its first answer, the track in the music folders,
     # plays.
@@ -118,8 +116,8 @@ main() {
     ffmpeg -loglevel error -y -i "$RAW" -c:v libvpx-vp9 -crf 34 -b:v 0 -row-mt 1 -an "$OUT/demo.webm"
     ffmpeg -loglevel error -y -i "$RAW" -c:v libx264 -crf 24 -preset slow -pix_fmt yuv420p \
         -movflags +faststart -an "$OUT/demo.mp4"
-    # The poster shows the Now playing view, before the video plays or where it cannot.
-    ffmpeg -loglevel error -y -ss 24 -i "$RAW" -frames:v 1 -update 1 "$OUT/demo.png"
+    # The poster shows the covers, before the video plays or where it cannot.
+    ffmpeg -loglevel error -y -ss 1 -i "$RAW" -frames:v 1 -c:v libwebp -quality 85 "$OUT/demo.webp"
     rm -f "$RAW"
 }
 

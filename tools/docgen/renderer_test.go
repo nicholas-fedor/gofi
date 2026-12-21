@@ -53,14 +53,28 @@ func TestRenderCommand(t *testing.T) {
 		"## Examples\n\n```bash\napp group leaf one\napp group leaf two    # a comment\n```\n",
 		"| `--count` | int | | how many \\| pipes |\n",
 		"| `-f`, `--force` | bool | | do it anyway |\n",
-		"## Global Flags\n",
-		"| `--level` | string | `info` | how much to log |\n",
 	} {
 		assert.Contains(t, page, want)
 	}
 
 	assert.NotContains(t, page, "## Commands")
 	assert.NotContains(t, page, "secret")
+	assert.NotContains(t, page, "--level", "the global flags show on the index alone")
+}
+
+// TestRenderCommandWithLong covers a page whose command has a long description. It takes the place
+// of the short one, as in the command's help.
+func TestRenderCommandWithLong(t *testing.T) {
+	t.Parallel()
+
+	pages, err := newRenderer()
+	require.NoError(t, err)
+
+	doc := &commandDoc{Path: "app leaf", Name: "leaf", Short: "A leaf", Long: "A leaf with more to say."}
+	page := renderPage(t, func(path string) error { return pages.renderCommand(doc, path) })
+
+	assert.Contains(t, page, "---\n\nA leaf with more to say.\n")
+	assert.NotContains(t, page, "\nA leaf\n")
 }
 
 // TestRenderCommandGroup covers a command group's page, which lists its subcommands by their
@@ -79,7 +93,7 @@ func TestRenderCommandGroup(t *testing.T) {
 	assert.NotContains(t, page, "\n## Flags")
 }
 
-// TestRenderIndex covers the index page: its frontmatter, the root's description and usage,
+// TestRenderIndex covers the index page: its frontmatter, the root's usage,
 // every command by its address on the site, and the global flags.
 func TestRenderIndex(t *testing.T) {
 	t.Parallel()
@@ -94,7 +108,6 @@ func TestRenderIndex(t *testing.T) {
 	assert.True(t, strings.HasPrefix(page, "---\ntitle: \"CLI Reference\"\n"), "the page starts with its frontmatter")
 
 	for _, want := range []string{
-		"---\n\nApp is a tool.\n",
 		"`app COMMAND --help`",
 		"```text\napp [flags]\napp [command]\n```\n",
 		"| [app group](group/) | A group |\n| [app group leaf](group/leaf/) | A leaf |\n",
@@ -104,22 +117,18 @@ func TestRenderIndex(t *testing.T) {
 	}
 }
 
-// TestRenderIndexWithoutLong covers an index whose root has no long description, which shows
-// the short one instead.
-func TestRenderIndexWithoutLong(t *testing.T) {
+// TestRenderIndexWithoutCommands covers an index whose root has no subcommands, which has no
+// command table.
+func TestRenderIndexWithoutCommands(t *testing.T) {
 	t.Parallel()
 
 	pages, err := newRenderer()
 	require.NoError(t, err)
 
-	tree := newTestTree()
-	tree.Long = ""
-
 	page := renderPage(t, func(path string) error {
-		return pages.renderIndex(&indexDoc{Root: extract(tree), Commands: nil}, path)
+		return pages.renderIndex(&indexDoc{Root: extract(newTestTree()), Commands: nil}, path)
 	})
 
-	assert.Contains(t, page, "---\n\nTool\n")
 	assert.NotContains(t, page, "## Commands")
 }
 

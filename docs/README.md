@@ -4,8 +4,8 @@ This directory is the source of gofi's documentation site at <https://gofi.nickf
 
 ## Prerequisites
 
-- [Hugo](https://gohugo.io/installation/), the version the docs workflow pins or later
-- [Go](https://go.dev/), which Hugo Modules need
+- [Hugo](https://gohugo.io/installation/) at the version the docs workflow pins or later
+- [Go](https://go.dev/) for Hugo Modules
 - [Task](https://taskfile.dev/)
 - [lychee](https://lychee.cli.rs/guides/getting-started/) and Python 3 for the preview and its link check
 
@@ -26,7 +26,7 @@ task docs:preview:build
 task docs:preview:serve
 ```
 
-The preview runs at <http://localhost:1314/>. `task docs:check` assembles the preview and checks its links, as the docs workflow does.
+The preview runs at <http://localhost:1314/>. `task docs:check` assembles the preview and checks its links. The docs workflow runs the same check.
 
 ## Layout
 
@@ -36,32 +36,46 @@ The preview runs at <http://localhost:1314/>. `task docs:check` assembles the pr
 | `layouts/`    | The site's overrides of the theme's templates and partials |
 | `assets/`     | The site's styles and the version selector's script        |
 | `static/`     | The web fonts                                              |
-| `root/`       | The pages at the site's root, outside every version        |
+| `root/`       | The pages at the site's root        |
 | `hugo.yaml`   | The site's configuration                                   |
-| `go.mod`      | The theme's version, as a Hugo Module                      |
+| `go.mod`      | The theme's version                      |
 | `lychee.toml` | The settings of the link check                             |
 
-The navbar logo and the favicons are gofi's logo in `.github/assets/`, which `hugo.yaml` mounts.
+The navbar logo and the favicons are gofi's logo in `.github/assets/`. `hugo.yaml` mounts them.
 
 ## The Demo
 
-The home page shows a recording of gofi in `static/images/demo.webm` and `demo.mp4`, with a still of it in `demo.png`. `task docs:demo` records them again with `demo/record.sh`. The script runs the gofi of `task build` as `gofi serve` on your own library, in Ghostty in a nested Xwayland window, and types the demo's keys there with xdotool while ffmpeg records. Playback is real, so you hear it, and the queue ends up holding the track the demo plays. It needs Xwayland, Ghostty, xdotool and ffmpeg, and gofi must not be running.
+The home page shows a recording of gofi from `static/images/`. To record it again:
+
+1. Install Xwayland, Ghostty, xdotool, and ffmpeg.
+2. Run `task build`.
+3. Quit gofi.
+4. Run `task docs:demo`.
+
+The recording plays a track from your own library out loud and replaces your queue.
 
 ## Writing Pages
 
+- Say each thing once on the page where a reader looks for it. Link to it from elsewhere.
+- Describe tasks. Do not describe every message and dialog.
+- Use steps, tables, and lists. Limit a paragraph to two short sentences.
+- Use a colon only before a list.
+- Put a comma before the last "and" or "or" in a list of three or more items.
+- Use a comma only in a list or after an opening phrase. Do not attach a second thought to a sentence with one.
+- The `group-*.md` files in `usage/` are the headings of its sidebar. A page belongs to the group whose `weight` comes before its own. Add a new page to the tables in `usage/_index.md` too.
 - A page has no top-level heading. The theme renders the `title`.
-- Write links between pages relative to the page, such as `../../../reference/files/#logs` on `usage/tui/keys.md`. Each version has its own directory, so a link that starts with `/` would leave the version. The build fails on such a link, on a link to a missing page, and on an anchor the page does not have.
-- Use the theme's shortcodes for callouts, tabs and cards.
-- `task docs:gen` writes the CLI reference in `content/reference/cli-reference/` from gofi's command tree. Never edit those pages by hand.
+- Write links between pages relative to the page. A link from `usage/sources/local.md` to the log is `../../files/#log`. The build fails on broken links and on links that start with `/`.
+- Use the theme's shortcodes for callouts, tabs, and cards.
+- `task docs:gen` writes the CLI reference in `content/usage/cli-reference/` from gofi's command tree. Never edit those pages by hand.
 - `task generate` writes the gofi Light and gofi Dark colors into `assets/css/custom.css` and `root/site.css` from `design/tokens.json`.
 
 ## Versions
 
-The published site keeps one directory for each version, such as `nightly/` or `v0.1.0/`, beside a `versions.json` that lists them. The `cf-pages` branch holds that tree, and Cloudflare Pages deploys the branch unchanged.
+The published site keeps one directory for each version like `nightly/` or `v0.1.0/`. `versions.json` lists them. Cloudflare Pages deploys this tree from the `cf-pages` branch.
 
-The Publish Documentation workflow builds the site and pushes it to `cf-pages`. A push to `main` rebuilds `nightly`. A release publishes its own version, and the newest release is also published as `latest`. Each version is built once, from its own checkout.
+The Publish Documentation workflow builds the site and pushes it to `cf-pages`. A push to `main` rebuilds `nightly`. A release publishes its own version. The newest release is also published as `latest`. Each version is built once from its own checkout.
 
-The root pages send a visitor to `latest`, or to `nightly` before the first release. The root 404 page answers every missing path. Inside a version it offers that version's home page. Elsewhere it looks for the same page in `latest`.
+The root pages send a visitor to `latest`. Before the first release, they send a visitor to `nightly`. The root 404 page answers every missing path. Inside a version it offers that version's home page. Elsewhere it looks for the same page in `latest`.
 
 The workflow builds on the existing `cf-pages` branch. Before the first publish, create it as an empty branch:
 

@@ -21,5 +21,5 @@ type ImportFlags struct {
 func (f *ImportFlags) Bind(flags *pflag.FlagSet) {
 	// --keep-original: Keep the file's colors as they are.
 	flags.BoolVarP(&f.KeepOriginal, "keep-original", "", false,
-		"Keep the file's colours as they are, without the changes for contrast") //nolint:misspell // gofi's copy.
+		"Keep the file's colours without the changes for contrast") //nolint:misspell // gofi's copy.
 }

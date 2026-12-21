@@ -15,7 +15,7 @@ import (
 const percent = 100
 
 // errBadVolume is returned for a volume that does not parse.
-var errBadVolume = errors.New("volume must be a percentage such as 70, +5 or -10")
+var errBadVolume = errors.New("volume must be a percentage such as 70, +5, or -10")
 
 // setVolume sets the volume.
 //

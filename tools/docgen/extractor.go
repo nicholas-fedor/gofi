@@ -30,10 +30,8 @@ type commandDoc struct {
 	Dir string
 	// Usage lists the usage lines, as the command's help prints them.
 	Usage []string
-	// Flags lists the command's own flags.
+	// Flags lists the command's own flags. The index page lists the global ones.
 	Flags []flagDoc
-	// Inherited lists the flags the command inherits from its parents.
-	Inherited []flagDoc
 	// Subcommands lists the pages of the available subcommands, in help order.
 	Subcommands []*commandDoc
 }
@@ -81,9 +79,9 @@ var zeroDefaults = []string{"", "false", "0", "0s", "[]"}
 // Returns:
 //   - *commandDoc: the command's page, with its subcommands' pages.
 func extract(cmd *cobra.Command) *commandDoc {
-	// Reading the inherited flags first merges them into the command's flag set, as running the
+	// Reading the inherited flags merges them into the command's flag set, as running the
 	// command does. The usage line then matches the binary's help.
-	inherited := flagDocs(cmd.InheritedFlags())
+	_ = cmd.InheritedFlags()
 
 	doc := &commandDoc{
 		Path:        cmd.CommandPath(),
@@ -94,7 +92,6 @@ func extract(cmd *cobra.Command) *commandDoc {
 		Dir:         pageDir(cmd),
 		Usage:       usageLines(cmd),
 		Flags:       flagDocs(cmd.LocalFlags()),
-		Inherited:   inherited,
 		Subcommands: nil,
 	}
 

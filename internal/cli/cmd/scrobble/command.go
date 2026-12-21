@@ -25,7 +25,7 @@ import (
 func NewCommand(rootFlags *root.Flags, services scrobble.Services) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "scrobble",
-		Short: "Link ListenBrainz and Last.fm, and see what plays wait for them",
+		Short: "Manage scrobbling to ListenBrainz and Last.fm",
 		Args:  cobra.NoArgs,
 	}
 

@@ -43,19 +43,19 @@ const (
 //   - flags: the flag set of radio search.
 func (sf *SearchFlags) Bind(flags *pflag.FlagSet) {
 	// --tag: A tag the station has.
-	flags.StringVarP(&sf.Tag, "tag", "", "", "Only stations with this tag, such as jazz")
+	flags.StringVarP(&sf.Tag, "tag", "", "", "Only stations with this tag")
 	// --country: The station's country.
 	flags.StringVarP(&sf.Country, "country", "", "",
-		"Only stations from this country: a two-letter code, such as FR, or part of its name")
+		"Only stations from this country by name or two-letter code")
 	// --language: A language the station speaks.
-	flags.StringVarP(&sf.Language, "language", "", "", "Only stations in this language, such as french")
+	flags.StringVarP(&sf.Language, "language", "", "", "Only stations in this language")
 	// --codec: The stream's codec.
-	flags.StringVarP(&sf.Codec, "codec", "", "", "Only stations streaming this codec, such as MP3 or FLAC")
+	flags.StringVarP(&sf.Codec, "codec", "", "", "Only stations streaming this codec")
 	// --order: How the stations sort.
 	flags.StringVarP(&sf.Order, "order", "", defaultOrder,
-		"Sort by votes or clicks, most first, or by name")
+		"Sort by votes, clicks, or name")
 	// --limit: How many stations to show.
-	flags.IntVarP(&sf.Limit, "limit", "", defaultSearchLimit, "Most stations to list, from 1 to 1000")
+	flags.IntVarP(&sf.Limit, "limit", "", defaultSearchLimit, "Most stations to list (1 to 1000)")
 }
 
 // Bind attaches the radio browse flags to the provided flag set.
@@ -64,5 +64,5 @@ func (sf *SearchFlags) Bind(flags *pflag.FlagSet) {
 //   - flags: the flag set of radio browse.
 func (bf *BrowseFlags) Bind(flags *pflag.FlagSet) {
 	// --limit: How many entries to show.
-	flags.IntVarP(&bf.Limit, "limit", "", 0, "Most entries to list, or 0 for every entry")
+	flags.IntVarP(&bf.Limit, "limit", "", 0, "Most entries to list (0 lists all)")
 }

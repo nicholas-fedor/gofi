@@ -32,7 +32,7 @@ const addArgs = 2
 func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "radio",
-		Short: "Add, find, list, import, play and remove internet radio stations",
+		Short: "Add, find, list, import, play, and remove internet radio stations",
 		Args:  cobra.NoArgs,
 	}
 
@@ -61,12 +61,9 @@ func addCommand(rootFlags *root.Flags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "add NAME URL | --from-browser ID [NAME]",
-		Short: "Add a station by its stream URL, or one radio-browser.info lists",
-		Long: "Add a station by its name and stream URL. Or pick one radio-browser.info lists with " +
-			"--from-browser and either the ID gofi radio search shows or the station's full ID. A station " +
-			"picked from radio-browser keeps its genre, country, codec, bitrate, homepage and logo. It keeps " +
-			"its name too, unless NAME gives another. Each play of it tells radio-browser the station was started. " +
-			"The logo shows in the cover's place while the station's stream names no art.",
+		Short: "Add a station by its stream URL or from radio-browser.info",
+		Long: "Add a station by its name and stream URL. --from-browser adds one from radio-browser.info instead. " +
+			"It takes the ID gofi radio search shows.",
 		Example: `  gofi radio add "Groove Salad" https://ice.somafm.com/groovesalad-128-mp3
   gofi radio add FIP https://icecast.radiofrance.fr/fip-midfi.mp3 --genre "Jazz / eclectic" --country FR
   gofi radio search groove salad
@@ -116,10 +113,8 @@ func searchCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "search [QUERY...]",
 		Short: "Find stations in radio-browser.info",
-		Long: "Find working stations in radio-browser.info, the community station directory, by a part of " +
-			"their name and the filters given. The table shows each station's name, codec, bitrate, country, " +
-			"first tags and an ID that gofi radio add --from-browser takes. With no query and no filter, it " +
-			"lists the stations with the most votes. With --order clicks it lists those started most in the last day.",
+		Long: "Search the radio-browser.info directory by name and by filters. The default lists the stations " +
+			"with the most votes. gofi radio add --from-browser takes the ID each station shows.",
 		Example: `  gofi radio search groove salad
   gofi radio search --tag jazz --country FR --order clicks
   gofi radio search --codec FLAC --limit 50
@@ -152,10 +147,9 @@ func browseCommand(rootFlags *root.Flags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "browse tags|countries|languages",
-		Short: "List the tags, countries or languages of radio-browser.info's stations",
-		Long: "List the tags, the countries or the languages of radio-browser.info's working stations. " +
-			"Each shows how many stations have it, most first. Pass one to gofi radio search with --tag, " +
-			"--country or --language.",
+		Short: "List the tags, countries, or languages of radio-browser.info's stations",
+		Long: "List the tags, countries, or languages of radio-browser.info's stations. gofi radio search filters " +
+			"by them with --tag, --country, and --language.",
 		Example: `  gofi radio browse tags --limit 30
   gofi radio browse countries`,
 		ValidArgs: []string{listTags, listCountries, listLanguages},

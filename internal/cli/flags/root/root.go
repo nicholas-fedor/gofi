@@ -58,7 +58,7 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 		&rf.LogLevel,
 		logLevelName,
 		defaultLogLevel,
-		"Log level: debug, info, warn or error (env "+logLevelEnv+")",
+		"Log level: debug, info, warn, or error (env "+logLevelEnv+")",
 	)
 
 	// --debug: Shorthand for --log-level debug
@@ -66,7 +66,7 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 		&rf.Debug,
 		debugLogLevel,
 		false,
-		"Log at the debug level, as --log-level debug does (--log-level wins when both are given)",
+		"Log at the debug level (--log-level takes priority)",
 	)
 
 	rf.dataDirFlag, rf.logLevelFlag = flags.Lookup(dataDirName), flags.Lookup(logLevelName)

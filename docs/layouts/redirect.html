@@ -1,0 +1,19 @@
+{{- /*
+  Sends a section's address to the page its landing param names, such as breadcrumbs that lead to
+  the section. The address is relative, so it stays inside the version. The color scheme keeps the
+  blank page dark for a visitor whose system is.
+*/ -}}
+{{- $target := .GetPage .Params.landing -}}
+{{- if not $target }}{{ errorf "%s: the landing page %q does not exist" .Path .Params.landing }}{{ end -}}
+<!DOCTYPE html>
+<html lang="{{ .Site.Language.Lang }}">
+  <head>
+    <meta charset="utf-8">
+    <title>{{ .Title }}</title>
+    <meta name="color-scheme" content="light dark">
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="{{ $target.Permalink }}">
+    <meta http-equiv="refresh" content="0; url={{ $target.RelPermalink }}">
+  </head>
+  <body><a href="{{ $target.RelPermalink }}">{{ $target.Title }}</a></body>
+</html>

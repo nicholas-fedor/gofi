@@ -1,17 +1,47 @@
 ---
 title: Usage
-description: Everything gofi does once it plays
-weight: 3
+description: Sources, playback, settings, and desktop integration
+weight: 2
+toc: false
 ---
 
-Everything gofi does once it plays, from the terminal interface to the shell commands that control it.
+## Interface
 
-{{< cards cols="2" >}}
-  {{< card link="tui/" title="The TUI" icon="desktop-computer" subtitle="How the terminal interface looks and how to drive it." >}}
-  {{< card link="playback/" title="Playback" icon="play" subtitle="How gofi plays your music, from the queue to the sound." >}}
-  {{< card link="settings/" title="Settings" icon="adjustments" subtitle="Every setting and how to change it." >}}
-  {{< card link="themes/" title="Themes" icon="color-swatch" subtitle="The built-in themes and how to make your own." >}}
-  {{< card link="scrobbling/" title="Scrobbling" icon="chart-bar" subtitle="Send your plays to ListenBrainz or Last.fm." >}}
-  {{< card link="desktop/" title="Desktop Integration" icon="bell" subtitle="Run gofi in the background and control it from your desktop." >}}
-  {{< card link="remote-control/" title="Remote Control" icon="terminal" subtitle="Control the running gofi from the shell and follow its state as JSON." >}}
-{{< /cards >}}
+| Page            | Covers                                  |
+|-----------------|-----------------------------------------|
+| [The TUI](tui/) | Views, layouts, the mouse, and cover art |
+| [Keys](keys/)   | Playback, navigation, and list keys      |
+
+## Music
+
+| Page                                  | Covers                                                         |
+|---------------------------------------|----------------------------------------------------------------|
+| [Sources](sources/)                   | Music folders, servers, streaming services, radio, and podcasts |
+| [Library and Search](library/)        | Searching, sorting, and filtering                               |
+| [Queue and Playback](queue/)          | The queue, shuffle, repeat, seeking, and the sleep timer        |
+| [Playlists and Favorites](playlists/) | Playlists, favorites, and history                               |
+
+## Configuration
+
+| Page                        | Covers                                         |
+|-----------------------------|------------------------------------------------|
+| [Settings](settings/)       | Each setting and its default                   |
+| [Audio](audio/)             | Output, formats, ReplayGain, and the equalizer  |
+| [Themes](themes/)           | Built-in themes, imports, and your own themes  |
+| [Credentials](credentials/) | Where gofi stores your sign-ins                |
+| [Files and Paths](files/)   | The database, the log, and the data directory   |
+
+## Integrations
+
+| Page                            | Covers                                                         |
+|---------------------------------|----------------------------------------------------------------|
+| [Background Service](service/)  | Playing without an open terminal                               |
+| [Desktop Integration](desktop/) | Media keys, notifications, the tray icon, and the Plasma widget |
+| [Scrobbling](scrobbling/)       | ListenBrainz, Last.fm, and music servers                        |
+
+## Command Line
+
+| Page                              | Covers                            |
+|-----------------------------------|-----------------------------------|
+| [Remote Control](remote-control/) | Playback commands and JSON status |
+| [CLI Reference](cli-reference/)   | Commands and their flags          |

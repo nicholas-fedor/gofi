@@ -54,5 +54,5 @@ func TestParseSort(t *testing.T) {
 func TestSortNames(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "added, name, changed or tracks", SortNames())
+	assert.Equal(t, "added, name, changed, or tracks", SortNames())
 }

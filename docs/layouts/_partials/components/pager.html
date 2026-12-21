@@ -1,0 +1,32 @@
+{{- /*
+  Links to the previous and next page of the section in the sidebar's order. It replaces the
+  theme's pager, which would link to the sidebar's headings.
+*/ -}}
+{{- $class := "hx:flex hx:max-w-[50%] hx:items-center hx:gap-1 hx:py-4 hx:text-base hx:font-medium hx:text-gray-600 hx:transition-colors [word-break:break-word] hx:hover:text-primary-600 hx:dark:text-gray-300 hx:md:text-lg" -}}
+{{- with .CurrentSection -}}
+  {{- $pages := (where (union .RegularPages .Sections) "Params.sidebar.separator" "!=" true).ByWeight -}}
+  {{- $prev := false -}}
+  {{- $next := false -}}
+  {{- range $i, $page := $pages -}}
+    {{- if eq $page $ -}}
+      {{- if gt $i 0 }}{{ $prev = index $pages (sub $i 1) }}{{ end -}}
+      {{- if lt $i (sub (len $pages) 1) }}{{ $next = index $pages (add $i 1) }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if or $prev $next -}}
+    <nav class="hx:mb-8 hx:flex hx:items-center hx:border-t hx:pt-8 hx:border-gray-200 hx:dark:border-neutral-800 hx:print:hidden" aria-label="Pages">
+      {{- with $prev -}}
+        <a href="{{ .RelPermalink }}" class="{{ $class }} hx:ltr:pr-4">
+          {{- partial "utils/icon.html" (dict "name" "chevron-right" "attributes" `class="hx:inline hx:h-5 hx:shrink-0 hx:ltr:rotate-180"`) -}}
+          {{- partial "utils/title" . -}}
+        </a>
+      {{- end -}}
+      {{- with $next -}}
+        <a href="{{ .RelPermalink }}" class="{{ $class }} hx:ltr:ml-auto hx:ltr:pl-4 hx:ltr:text-right">
+          {{- partial "utils/title" . -}}
+          {{- partial "utils/icon.html" (dict "name" "chevron-right" "attributes" `class="hx:inline hx:h-5 hx:shrink-0"`) -}}
+        </a>
+      {{- end -}}
+    </nav>
+  {{- end -}}
+{{- end -}}

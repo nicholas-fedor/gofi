@@ -19,9 +19,8 @@ func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "version",
 		Short: "Print gofi's version",
-		Long: "Print gofi's name and version on one line. --verbose prints them with the commit, the build " +
-			"time, the Go version, the OS and the architecture, one per line. --json prints the same as JSON.",
-		Args: cobra.NoArgs,
+		Long:  "Print gofi's version. --verbose adds the build details. --json prints them as JSON.",
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return handleVersionOutput(cmd, vflags)
 		},

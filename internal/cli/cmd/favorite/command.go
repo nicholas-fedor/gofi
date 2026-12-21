@@ -28,17 +28,15 @@ import (
 func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "favorite",
-		Short: "Mark tracks, albums, artists and stations as favorites",
-		Long: "Keep favorites of your own in gofi: tracks and podcast episodes, albums and artists from any " +
-			"source, and your radio stations. A favorite stays when its source is gone, such as a removed " +
-			"server or a moved file, and shows as unavailable.",
-		Args: cobra.NoArgs,
+		Short: "Mark tracks, albums, artists, and stations as favorites",
+		Long:  "Manage your favorite tracks, albums, artists, and radio stations.",
+		Args:  cobra.NoArgs,
 	}
 
 	cmd.AddCommand(
 		changeCommand(rootFlags, "add",
-			"Mark the track playing, its album or artist, or a station as a favorite", addFavorite),
-		changeCommand(rootFlags, "remove", "Unmark the track playing, its album or artist, or a station",
+			"Add a favorite", addFavorite),
+		changeCommand(rootFlags, "remove", "Remove a favorite",
 			removeFavorite),
 		listCommand(rootFlags),
 	)
@@ -65,10 +63,8 @@ func changeCommand(
 	cmd := &cobra.Command{
 		Use:   name + " --current [--album | --artist] | --station NAME",
 		Short: short,
-		Long: short + ". --current takes the track playing, or the one a stopped queue is on. While a radio " +
-			"station plays, it takes the station. While gofi is closed, it is the one in the queue gofi resumes. " +
-			"--album and --artist take that track's album or artist instead. --station takes one of your " +
-			"radio stations by its name.",
+		Long: short + ". --current takes the current track or station. --album and --artist take its album or " +
+			"artist instead. --station takes one of your radio stations.",
 		Example: "  gofi favorite " + name + " --current\n  gofi favorite " + name + " --current --album\n" +
 			"  gofi favorite " + name + " --station \"Groove Salad\"",
 		Args: cobra.NoArgs,
@@ -105,10 +101,9 @@ func listCommand(rootFlags *root.Flags) *cobra.Command {
 	var flags favorite.ListFlags
 
 	cmd := &cobra.Command{
-		Use:   "list",
-		Short: "List the favorites, newest first",
-		Long: "List the favorites with their kind, newest first. --kind lists only those of one kind. A " +
-			"favorite that cannot play says why, as source removed or missing.",
+		Use:     "list",
+		Short:   "List your favorites",
+		Long:    "List your favorites. The newest comes first. --kind lists one kind only.",
 		Example: "  gofi favorite list\n  gofi favorite list --kind album",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

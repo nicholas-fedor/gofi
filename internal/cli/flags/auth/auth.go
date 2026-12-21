@@ -17,5 +17,5 @@ type InitFlags struct {
 func (af *InitFlags) Bind(flags *pflag.FlagSet) {
 	// --backend: Where credentials are stored.
 	flags.StringVarP(&af.Backend, "backend", "", "keyring",
-		"Where credentials are stored: keyring, or file for an encrypted file in the data directory")
+		"Where to store credentials: keyring or file")
 }

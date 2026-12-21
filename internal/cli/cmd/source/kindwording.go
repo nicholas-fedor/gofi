@@ -164,18 +164,11 @@ func addedYouTube(out io.Writer, added *addedSource) error {
 // Returns:
 //   - string: the help.
 func youTubeHelp(decl *accounts.Declaration) string {
-	return "Turn on YouTube and YouTube Music, played through the yt-dlp you install, which needs a " +
-		"JavaScript runtime such as Deno. gofi doctor checks both. The source is called " + decl.DefaultName +
-		" unless you name it, and shows in gofi from its next start. gofi source remove " + decl.DefaultName +
-		" turns it off.\n\n" +
-		"With no flag, gofi reads YouTube as an anonymous viewer and keeps no credentials. " +
-		"--cookies-from-browser has yt-dlp read your YouTube session from a browser for your playlists, " +
-		"searches and playback, and gofi keeps only the browser and profile names. --google lists your " +
-		"playlists through the YouTube Data API with your own Google Cloud OAuth client of the TVs and " +
-		"Limited Input devices type. gofi asks for its client ID and secret on the terminal and shows a code " +
-		"to enter at google.com/device. It keeps the client and the refresh token in the secrets store. " +
-		"Search and playback stay anonymous with a Google account alone. With both, your playlists list " +
-		"through the API. Watch later, History, search and playback then read the browser's session."
+	return "Add YouTube and YouTube Music. They need yt-dlp and a JavaScript runtime like Deno. gofi doctor " +
+		"checks both. The source is called " + decl.DefaultName +
+		" unless you name it.\n\n" +
+		"Without a flag, gofi searches and plays without an account. Use one flag or both to list your " +
+		"playlists. Quit gofi first."
 }
 
 // soundCloudHelp returns the full help of "source add soundcloud".
@@ -194,12 +187,9 @@ func soundCloudHelp(decl *accounts.Declaration) string {
 		redirect = app.Redirect
 	}
 
-	return "Add your SoundCloud account through SoundCloud's API with your own app. You register the app at " +
-		"soundcloud.com/you/apps, and SoundCloud reviews it. Register " + redirect + " as its " +
-		"redirect URI. gofi asks for the app's client ID and secret on the terminal, never as flags. It " +
-		"prints a link to sign in, then keeps the client and the account's refresh token in the secrets " +
-		"store. When the " +
-		"browser runs on this machine, gofi finishes the sign-in once it reaches " + redirect +
-		". When it runs on another machine, such as over SSH, paste the address it ended on. The source is " +
-		"called " + decl.DefaultName + " unless you name it, and shows in gofi from its next start."
+	return "Add your SoundCloud account through an app you register at soundcloud.com/you/apps. Set the app's " +
+		"redirect URI to " + redirect + ". The source is called " + decl.DefaultName +
+		" unless you name it.\n\n" +
+		"gofi asks for the app's client ID and secret. It then prints a link to sign in. When your browser " +
+		"runs on another machine, paste the address it ends on. Quit gofi first."
 }

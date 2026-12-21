@@ -27,7 +27,7 @@ const (
 )
 
 // errBadSleep is returned for a sleep argument that is no duration, end or off.
-var errBadSleep = errors.New("sleep takes a duration such as 30m or 1h30m, minutes such as 45, end or off")
+var errBadSleep = errors.New("sleep takes a duration such as 30m or 1h30m, minutes such as 45, end, or off")
 
 // setSleep sets the sleep timer from its one argument, or prints it with none.
 //

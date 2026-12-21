@@ -352,7 +352,34 @@ html {
   border-color: var(--gofi-border-focus);
 }
 
+/*
+ * On a page shorter than the screen, the footer sits at the bottom of the screen. The theme makes
+ * the article and the sidebar fill the screen by themselves, which would push the footer below it.
+ */
+body {
+  min-height: 100svh;
+}
+
+article:has(> #content) {
+  min-height: 0;
+}
+
+@media (min-width: 48rem) {
+  .hextra-sidebar-container > .hextra-scrollbar {
+    height: auto;
+    max-height: calc(100vh - var(--hextra-navbar-height));
+  }
+}
+
+/* The phone menu has no headings, and would show each one as a link to nowhere. */
+.hextra-sidebar-children li:has(> .hextra-sidebar-item > a[href=""]),
+.hextra-sidebar-children li:has(> a[href=""]) {
+  display: none;
+}
+
 .hextra-footer {
+  position: sticky;
+  top: 100svh;
   background-color: var(--gofi-surface);
   color: var(--gofi-text-muted);
 }
@@ -408,69 +435,125 @@ html {
 }
 
 /*
- * The home page, from layouts/hextra-home.html: the hero with the logo, the demo recording, and
- * sections of cards, each centered in one column.
+ * The home page, from layouts/hextra-home.html: the title, the demo as one window with the gopher
+ * on top of it, and two buttons. The window's width follows the screen's height, so
+ * the page fits a desktop screen without scrolling.
  */
 .gofi-home {
-  width: 100%;
-  max-width: 72rem;
-  margin-inline: auto;
-}
-
-.gofi-hero {
+  --gofi-window: min(100%, calc((100svh - 24.25rem) * 1588 / 860), 72rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  padding: 2.5rem 1rem 2rem;
+  padding-top: 1rem;
   text-align: center;
 }
 
-.gofi-hero img {
-  width: min(200px, 50vw);
+/* The title is centered over the window, and the gopher stands on the window's top edge. */
+.gofi-home header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: var(--gofi-window);
+  min-width: min(100%, 40rem);
+  height: 8rem;
+}
+
+.gofi-home h1 {
+  margin: 0;
+  color: var(--gofi-text);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.gofi-home header p {
+  margin: 0.375rem 0 0;
+  color: var(--gofi-text-muted);
+  font-size: 1.125rem;
+}
+
+.gofi-home header img {
+  position: absolute;
+  right: 6%;
+  bottom: -0.55rem;
+  width: 8rem;
   height: auto;
 }
 
-.gofi-hero p {
-  max-width: 40rem;
-  margin: 0;
+.gofi-demo {
+  position: relative;
+  width: var(--gofi-window);
+  min-width: min(100%, 40rem);
+  margin: 0 0 2rem;
 }
 
-.gofi-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-}
-
-/* The second button, Install, is drawn in outline beside the filled Get started. */
-.gofi-hero-actions > a:last-child {
-  background: transparent;
-  color: inherit;
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-
-.gofi-section {
-  margin: 0 auto 3.5rem;
-  padding-inline: 0.25rem;
-}
-
-.gofi-section > h2 {
-  margin-bottom: 1.25rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-/* The demo recording, framed like a terminal window. */
-.gofi-video {
+.gofi-demo video {
   display: block;
   width: 100%;
   height: auto;
-  margin: 0 auto;
   border: 1px solid var(--gofi-border);
-  border-radius: 0.75rem;
-  background-color: var(--gofi-bg);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
+  border-radius: 0.625rem;
+  box-shadow: 0 1.5rem 3.5rem -1rem rgb(0 0 0 / 45%);
+  cursor: pointer;
+}
+
+/* The pause button shows over the window while the pointer or the focus is on it. */
+.gofi-demo button {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--gofi-border);
+  border-radius: 0.375rem;
+  background-color: var(--gofi-surface);
+  color: var(--gofi-text);
+  font-size: 0.8125rem;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.gofi-demo:hover button,
+.gofi-demo button:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .gofi-demo button {
+    opacity: 1;
+  }
+}
+
+.gofi-home nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.gofi-home nav a {
+  min-width: 9rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--gofi-border);
+  border-radius: 0.375rem;
+  color: var(--gofi-text);
+}
+
+.gofi-home nav a:first-child {
+  border-color: var(--gofi-accent);
+}
+
+.gofi-home nav a:hover {
+  border-color: var(--gofi-accent);
+  background-color: var(--gofi-surface);
+}
+
+/* A narrow screen has no room for the gopher beside a centered title. */
+@media (max-width: 640px) {
+  .gofi-home header {
+    text-align: start;
+  }
+
+  .gofi-home header img {
+    right: 0;
+  }
 }

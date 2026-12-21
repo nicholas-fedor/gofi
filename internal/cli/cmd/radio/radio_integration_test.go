@@ -109,7 +109,7 @@ func TestRadioBrowserRefusals(t *testing.T) {
 		// refusal is what a refusal with no sentinel says, or "".
 		refusal string
 	}{
-		"bad order":       {args: []string{"search", "jazz", "--order", "random"}, want: nil, refusal: "stations sort by votes, clicks or name"},
+		"bad order":       {args: []string{"search", "jazz", "--order", "random"}, want: nil, refusal: "stations sort by votes, clicks, or name"},
 		"no limit":        {args: []string{"search", "--limit", "0"}, want: nil, refusal: badLimit},
 		"bad browse":      {args: []string{"browse", "genres"}, want: nil},
 		"browse two":      {args: []string{"browse", "tags", "countries"}, want: nil},

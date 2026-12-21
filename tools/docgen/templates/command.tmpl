@@ -5,11 +5,7 @@ description: {{ quote .Short }}
 type: docs
 ---
 
-{{ .Short }}
-{{- if .Long }}
-
-{{ .Long }}
-{{- end }}
+{{ with .Long }}{{ . }}{{ else }}{{ .Short }}{{ end }}
 {{- if .Usage }}
 
 ## Usage
@@ -43,16 +39,6 @@ type: docs
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 {{- range .Flags }}
-| {{ flagRef . }} | {{ .Type }} |{{ with .Default }} `{{ . }}`{{ end }} | {{ cell .Usage }} |
-{{- end }}
-{{- end }}
-{{- if .Inherited }}
-
-## Global Flags
-
-| Flag | Type | Default | Description |
-| --- | --- | --- | --- |
-{{- range .Inherited }}
 | {{ flagRef . }} | {{ .Type }} |{{ with .Default }} `{{ . }}`{{ end }} | {{ cell .Usage }} |
 {{- end }}
 {{- end }}

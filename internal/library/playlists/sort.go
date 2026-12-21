@@ -54,7 +54,7 @@ func ParseSort(name string) (catalog.PlaylistSort, error) {
 }
 
 // SortNames returns the names of the orders gofi lists its own playlists in, in menu order, as the
-// CLI's help writes them, such as added, name, changed or tracks.
+// CLI's help writes them, such as added, name, changed, or tracks.
 //
 // Returns:
 //   - string: the names, the last joined by or.
@@ -66,7 +66,7 @@ func SortNames() string {
 
 	last := len(names) - 1
 
-	return strings.Join(names[:last], ", ") + " or " + names[last]
+	return strings.Join(names[:last], ", ") + ", or " + names[last]
 }
 
 // orderBy returns the ORDER BY terms of a playlists query that lists the playlists in an order.

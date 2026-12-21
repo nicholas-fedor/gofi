@@ -1,13 +1,11 @@
 ---
 title: "CLI Reference"
-description: "Every gofi command and flag, generated from gofi itself"
+description: "Every gofi command and flag"
 weight: 50
 type: docs
 ---
 
-{{ with .Root.Long }}{{ . }}{{ else }}{{ .Root.Short }}{{ end }}
-
-These pages are generated from gofi's command tree by `task docs:gen`. `{{ .Root.Path }} COMMAND --help` prints the same text in the terminal.
+`{{ .Root.Path }} COMMAND --help` prints the same help in the terminal.
 {{- if .Root.Usage }}
 
 ## Usage

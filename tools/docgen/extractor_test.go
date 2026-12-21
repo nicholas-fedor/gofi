@@ -68,7 +68,7 @@ func flagNames(flags []flagDoc) []string {
 }
 
 // TestExtract covers the pages of a tree: paths, names, directories, usage lines,
-// local and inherited flags, and the commands that are left out.
+// local flags, and the commands that are left out.
 func TestExtract(t *testing.T) {
 	t.Parallel()
 
@@ -80,7 +80,6 @@ func TestExtract(t *testing.T) {
 	assert.Equal(t, "App is a tool.", root.Long)
 	assert.Equal(t, []string{"app [flags]", "app [command]"}, root.Usage)
 	assert.Equal(t, []string{"data", "level"}, flagNames(root.Flags))
-	assert.Empty(t, root.Inherited)
 	require.Len(t, root.Subcommands, 1, "the hidden and deprecated commands are left out")
 
 	group := root.Subcommands[0]
@@ -98,7 +97,6 @@ func TestExtract(t *testing.T) {
 	assert.Empty(t, leaf.Long, "a long description that repeats the short one is dropped")
 	assert.Equal(t, "app group leaf one\napp group leaf two    # a comment", leaf.Example)
 	assert.Equal(t, []string{"count", "force"}, flagNames(leaf.Flags), "the hidden flag is left out")
-	assert.Equal(t, []string{"data", "level"}, flagNames(leaf.Inherited))
 }
 
 // TestFlatten covers the order of the pages below the root: each command, then its subcommands.

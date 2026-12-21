@@ -45,7 +45,7 @@ func importCommand(rootFlags *root.Flags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "import PATH",
-		Short: "Import a gofi, Ghostty, base16 or base24 theme",
+		Short: "Import a gofi, Ghostty, base16, or base24 theme",
 		Example: `  gofi theme import ~/.config/ghostty/themes/rose-pine-moon
   gofi theme import tomorrow-night.yaml --keep-original`,
 		Args: cobra.ExactArgs(1),
@@ -74,7 +74,7 @@ func importCommand(rootFlags *root.Flags) *cobra.Command {
 func exportCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "export NAME [PATH]",
-		Short: "Write a theme as gofi TOML, to PATH or to standard output",
+		Short: "Export a theme as TOML",
 		Example: `  gofi theme export catppuccin-mocha
   gofi theme export rose-pine-moon-2 ~/rose.toml`,
 		Args: cobra.RangeArgs(1, exportArgs),
