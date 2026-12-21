@@ -285,7 +285,7 @@ tasks:
         fi
 
   test:
-    desc: "Run tests with race detection and a coverage gate, or every test again with FRESH=true"
+    desc: "Run tests with race detection and a coverage minimum, or every test again with FRESH=true"
     vars:
       COVERAGE_MIN: "80"
     cmds:
@@ -302,10 +302,10 @@ tasks:
         go tool cover -func=coverage.out \
           | awk -v min={{.COVERAGE_MIN}} '/^total:/ { gsub(/%/, "", $3);
               if ($3 + 0 < min + 0) {
-                printf "coverage %.1f%% is below the %s%% gate\n", $3, min
+                printf "coverage %.1f%% is below the %s%% minimum\n", $3, min
                 exit 1
               }
-              printf "coverage %.1f%% meets the %s%% gate\n", $3, min }'
+              printf "coverage %.1f%% meets the %s%% minimum\n", $3, min }'
 
   lint:
     desc: "Check go.mod is tidy, then run golangci-lint and betteralign"
@@ -410,10 +410,10 @@ tasks:
           exit 1
         fi
       - |
-        # The TUI root holds doc.go and tui.go. Its tests and everything else live in subdirectories.
-        extra=$(find internal/tui -mindepth 1 -maxdepth 1 ! -type d ! -name doc.go ! -name tui.go)
+        # The TUI root holds doc.go, tui.go and AGENTS.md. Its tests and everything else live in subdirectories.
+        extra=$(find internal/tui -mindepth 1 -maxdepth 1 ! -type d ! -name doc.go ! -name tui.go ! -name AGENTS.md)
         if [ -n "$extra" ]; then
-          echo "policy-check: the internal/tui root holds doc.go and tui.go alone. Move these to their owners:" >&2
+          echo "policy-check: the internal/tui root holds doc.go, tui.go and AGENTS.md alone. Move these to their owners:" >&2
           echo "$extra" >&2
           exit 1
         fi
