@@ -9,9 +9,9 @@ import org.kde.plasma.workspace.dbus as DBus
 
 // Owns the D-Bus connection to gofi and turns what it says into what the views show. Every view
 // binds to this object only. gofi's player is its MPRIS object, which the widget reads through
-// gofi's own name, beside gofi's extension, which adds what MPRIS lacks: what plays next and where
-// the position stands. It talks to gofi only while gofi owns its name, so the widget never starts
-// gofi on its own: only Start gofi does.
+// gofi's own name, beside gofi's extension, which adds what MPRIS lacks. That is what plays next and
+// where the position stands. It talks to gofi only while gofi owns its name, so only Start gofi
+// starts gofi.
 QtObject {
     id: gofi
 
@@ -63,7 +63,7 @@ QtObject {
         }
     }
     readonly property bool shuffle: playerProps.Shuffle === true
-    // The repeat mode, as the TUI names it: off, all or one.
+    // The repeat mode as the TUI names it, which is off, all, or one.
     readonly property string repeat: {
         switch (playerProps.LoopStatus) {
         case "Playlist":

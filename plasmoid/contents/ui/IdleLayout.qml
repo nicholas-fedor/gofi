@@ -8,8 +8,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
-// Nothing playing, or gofi not running: gofi's tile, what is the matter, and Open gofi or Start
-// gofi. They sit side by side when the widget is wide, and stacked and centred when it is not. A
+// The layout while nothing plays or gofi does not run. It shows gofi's tile, what is the matter,
+// and Open gofi or Start gofi. They sit side by side when the widget is wide, and stacked and centred when it is not. A
 // tiny widget shows the tile alone, and its right-click menu holds Open gofi and Start gofi.
 Item {
     id: idle
@@ -46,7 +46,7 @@ Item {
         onClicked: idle.act()
     }
 
-    // Tiny: the tile alone.
+    // Tiny shows the tile alone.
     Cover {
         visible: idle.tiny
         anchors.centerIn: parent
@@ -54,7 +54,7 @@ Item {
         height: width
     }
 
-    // Stacked: the tile, the state and the button, centred as one group.
+    // Stacked centres the tile, the state, and the button as one group.
     ColumnLayout {
         visible: idle.stacked && !idle.tiny
         anchors.centerIn: parent
@@ -75,8 +75,8 @@ Item {
         }
     }
 
-    // Side by side: the tile at the full height, the state at the top and the button at the foot,
-    // or both in one row in a bar.
+    // Side by side has the tile at the full height, with the state at the top and the button at the
+    // foot, or both in one row in a bar.
     RowLayout {
         visible: !idle.stacked && !idle.tiny
         anchors.fill: parent

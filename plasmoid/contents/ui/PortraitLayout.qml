@@ -8,8 +8,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
-// Portrait: the cover centred on top, the title and artist centred under it, Up next where it
-// fits, then the seek and transport rows.
+// Portrait has the cover centred on top and the title and artist centred under it. Up next follows
+// where it fits, then the seek and transport rows.
 Item {
     id: tall
 
@@ -18,7 +18,7 @@ Item {
     property color softColor: Kirigami.Theme.disabledTextColor
 
     readonly property real padding: Kirigami.Units.largeSpacing * 2
-    // What the rows under the cover take: the title and artist, the seek row and the transport.
+    // The height of the title and artist, the seek row, and the transport under the cover.
     readonly property real below: Kirigami.Units.gridUnit * 2.6 + (player.timed ? Kirigami.Units.gridUnit * 1.5 : 0)
         + Kirigami.Units.gridUnit * 2.4
     // An Up next row takes about two lines, and its heading one.

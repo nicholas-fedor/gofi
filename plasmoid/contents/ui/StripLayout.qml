@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
-// Strip: the cover at the full height less the padding, the title over the artist, the controls
+// Strip has the cover at the full height less the padding, the title over the artist, the controls
 // centred under them, and a thin progress line along the bottom edge when the track has a length.
 Item {
     id: strip

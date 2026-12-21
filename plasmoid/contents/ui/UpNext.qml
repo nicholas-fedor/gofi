@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
-// Up next: the heading and as many of the following tracks as rows allows.
+// Up next shows the heading and as many of the following tracks as rows allows.
 ColumnLayout {
     id: list
 

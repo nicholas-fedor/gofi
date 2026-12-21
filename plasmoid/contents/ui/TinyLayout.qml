@@ -7,7 +7,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
-// Tiny: the cover as a square in the middle of the widget, with play or pause over it while the
+// Tiny shows the cover as a square in the middle of the widget, with play or pause over it while the
 // pointer is on it.
 Item {
     id: tiny
