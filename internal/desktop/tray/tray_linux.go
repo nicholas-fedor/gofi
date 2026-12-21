@@ -320,7 +320,7 @@ func (t *tray) update(st *playback.State) {
 	}
 }
 
-// exportObject puts one object on the bus: its properties, the methods of its value, and its
+// exportObject puts one object on the bus, with its properties, the methods of its value, and its
 // description.
 //
 // Parameters:

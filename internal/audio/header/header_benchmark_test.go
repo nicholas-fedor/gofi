@@ -14,7 +14,7 @@ import (
 // BenchmarkProbe measures probing an open file of each container, which is what the library scanner
 // adds to reading each new or changed file.
 //
-// The file stays in the page cache, so this is the probe's own cost: a few small reads and the
+// The file stays in the page cache, so this is the probe's own cost of a few small reads and the
 // parsing. The MP4 files keep their movie box at the end, after the audio.
 func BenchmarkProbe(b *testing.B) {
 	for _, name := range []string{

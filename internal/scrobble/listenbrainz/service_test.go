@@ -63,8 +63,11 @@ func TestSubmitDropsListensPastBounds(t *testing.T) {
 	assert.Len(t, fake.Submissions(), 1, "a batch with nothing within the bounds sends nothing")
 }
 
-// TestListenBrainzService covers what ListenBrainz declares: its names, its setting, its one
-// credential, the most plays one submission takes, and the plays it takes.
+// TestListenBrainzService covers what ListenBrainz declares:
+//   - its names and its setting.
+//   - its one credential.
+//   - the most plays one submission takes.
+//   - the plays it takes.
 //
 // The scrobbler knows it by those names, and the plays are any with an artist and a title, even a
 // stream title's.

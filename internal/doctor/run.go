@@ -127,8 +127,8 @@ func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 	return current, err
 }
 
-// devices checks the audio output and ffmpeg: the running gofi's, or else this system's, with the
-// audio device opened at rate.
+// devices checks the running gofi's audio output and ffmpeg. When none runs, it checks this
+// system's and opens the audio device at rate.
 //
 // Parameters:
 //   - ctx: bounds the checks.

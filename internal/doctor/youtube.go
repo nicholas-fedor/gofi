@@ -21,9 +21,11 @@ const (
 	noRuntimeWarn = "none of deno, node, quickjs (qjs) or bun is installed, and yt-dlp needs one to play YouTube"
 )
 
-// checkYouTube reports what YouTube needs of the system: yt-dlp and its version, the yt-dlp-ejs
-// scripts it loads, and the JavaScript runtime it solves YouTube's challenges with. Each is a
-// warning when missing and never a failure, since gofi runs without YouTube.
+// checkYouTube reports what YouTube needs of the system.
+//
+// That is yt-dlp and its version, the yt-dlp-ejs scripts it loads, and the JavaScript runtime it
+// solves YouTube's challenges with. Each is a warning when missing and never a failure, since gofi
+// runs without YouTube.
 //
 // Parameters:
 //   - tools: what [ytdlp.Probe] found.

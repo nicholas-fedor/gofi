@@ -20,7 +20,7 @@
 //
 // A [Report] is what the scrobbler says of the services:
 //   - whether each scrobbling service is linked and on, and whether it refused the sign-in.
-//   - how the current play stands with each: playing, counted, sent, queued after a failure, or
-//     refused.
+//   - whether the current play is playing, counted, sent, queued after a failure, or refused with
+//     each.
 //   - how many plays wait for each.
 package scrobble

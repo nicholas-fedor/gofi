@@ -33,8 +33,8 @@ func TestLimitedWriter(t *testing.T) {
 	assert.Equal(t, "abcd", buf.String())
 }
 
-// TestInputReader covers the reader that feeds ffmpeg: it passes the input through, keeps the first
-// failure other than the input's end, and a nil reader has none.
+// TestInputReader covers the reader that feeds ffmpeg. It passes the input through and keeps the
+// first failure other than the input's end. A nil reader has none.
 func TestInputReader(t *testing.T) {
 	t.Parallel()
 

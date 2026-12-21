@@ -44,7 +44,7 @@ type Client struct {
 	mu sync.Mutex
 }
 
-// options configures a client: how it sends requests and finds the servers.
+// options says how a client sends requests and finds the servers.
 type options struct {
 	// HTTP sends the requests, or is nil for [httpx.NewClient].
 	HTTP *http.Client
@@ -126,7 +126,7 @@ func newFromOptions(opts options) *Client {
 	return client
 }
 
-// NewDefault returns the client gofi uses: the shared HTTP client and the system's resolver.
+// NewDefault returns the client gofi uses, with the shared HTTP client and the system's resolver.
 //
 // Parameters:
 //   - server: the base URL of a server to use in place of the ones DNS names, such as the

@@ -13,7 +13,7 @@ import (
 )
 
 // artistDiscography returns an artist's albums as a server might send them whole, in an order of
-// its own: by ID. Their dates, years, names, and play counts each give a different order, and two
+// its own by ID. Their dates, years, names, and play counts each give a different order, and two
 // albums tie on everything but their ID.
 //
 // Returns:
@@ -372,8 +372,8 @@ func TestSortPlaylists(t *testing.T) {
 	}
 }
 
-// TestSortPlaylistsReversed covers each order gofi applies run the other way: the oldest first,
-// names Z to A, the least recently changed first, and the fewest tracks first. Ties still fall to
+// TestSortPlaylistsReversed covers each order gofi applies run the other way. The oldest, the names
+// nearest Z, the least recently changed, and the fewest tracks then come first. Ties still fall to
 // the names and refs as before, and an undated playlist comes last either way.
 func TestSortPlaylistsReversed(t *testing.T) {
 	t.Parallel()
@@ -411,7 +411,8 @@ func TestSortPlaylistsUnknownSort(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnsupportedSort)
 }
 
-// TestSortGenres covers a genre menu's order: names ignoring case and then exactly once.
+// TestSortGenres covers a genre menu's order, which sorts names ignoring case and then exactly and
+// lists each once.
 func TestSortGenres(t *testing.T) {
 	t.Parallel()
 

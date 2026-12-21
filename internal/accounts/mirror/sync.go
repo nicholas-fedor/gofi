@@ -178,8 +178,8 @@ func (s *Store) copyTracks(
 	}
 }
 
-// syncAlbums copies a server's albums again unless the copy the mirror holds is current: made at
-// what the server says of its library now, and less than a day ago.
+// syncAlbums copies a server's albums again unless the copy the mirror has is current. A current
+// copy is less than a day old and was made at what the server says of its library now.
 //
 // Parameters:
 //   - ctx: bounds the requests and the writes.

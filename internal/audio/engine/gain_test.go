@@ -89,8 +89,8 @@ func TestLevelApply(t *testing.T) {
 	})
 }
 
-// TestLevelRampTo covers starting ramps: a ramp to the target already set changes nothing, a new
-// target during a ramp ramps on from where the gain is, and a call to set ends any ramp at once.
+// TestLevelRampTo covers starting ramps. A ramp to the target already set changes nothing, and a
+// new target during a ramp ramps on from where the gain is. A call to set ends any ramp at once.
 func TestLevelRampTo(t *testing.T) {
 	t.Parallel()
 
@@ -150,8 +150,8 @@ func TestEngineGain(t *testing.T) {
 	}
 }
 
-// TestEngineCurve covers the equalizer after the gain stage: the next chunk after SetCurve plays
-// through the curve, on top of the track's gain, and a nil curve plays the frames as they are.
+// TestEngineCurve covers the equalizer after the gain stage. The next chunk after SetCurve plays
+// through the curve, on top of the track's gain. A nil curve plays the frames as they are.
 func TestEngineCurve(t *testing.T) {
 	t.Parallel()
 

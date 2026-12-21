@@ -30,9 +30,8 @@ func jsRuntime(name, version string) toolchain.Runtime {
 	return toolchain.Runtime{Err: nil, Name: name, Path: "/usr/bin/" + name, Version: version, Min: limits[0], Max: limits[1]}
 }
 
-// TestCheckYouTube covers the YouTube checks: yt-dlp with its version and yt-dlp-ejs, and the
-// runtime yt-dlp uses with the others found. Each shortfall is a warning that does not fail the
-// report.
+// TestCheckYouTube covers the checks of yt-dlp with its version, of yt-dlp-ejs, and of the runtime
+// yt-dlp uses with the others found. Each shortfall is a warning that does not fail the report.
 func TestCheckYouTube(t *testing.T) {
 	t.Parallel()
 

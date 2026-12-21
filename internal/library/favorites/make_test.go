@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue/queuetest"
 )
 
-// TestFromItem covers the favorites of a queue item: the track with its snapshot, its album by
-// its album ref, its artist by name, and the items that have none of a kind or are no favorite
-// of it.
+// TestFromItem covers the favorites of a queue item. Those are the track with its snapshot, its
+// album by its album ref, and its artist by name. It also covers the items that have none of a kind
+// or are no favorite of it.
 func TestFromItem(t *testing.T) {
 	t.Parallel()
 

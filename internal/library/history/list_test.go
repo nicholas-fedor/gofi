@@ -52,7 +52,7 @@ func TestRecordList(t *testing.T) {
 	assert.Equal(t, 3, past.Total)
 }
 
-// TestLength covers adding up how long the plays are: nothing with no plays, and the plays'
+// TestLength covers adding up how long the plays are. That is nothing with no plays, and the plays'
 // lengths together once some are kept.
 func TestLength(t *testing.T) {
 	t.Parallel()

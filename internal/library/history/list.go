@@ -77,7 +77,7 @@ func (l *Log) Length(ctx context.Context) (time.Duration, error) {
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - key: the item: a station by its ID and never by an address.
+//   - key: the item. A station's has its ID and never an address.
 //
 // Returns:
 //   - catalog.PlayCount: the count, or the zero count for an item with no play kept.

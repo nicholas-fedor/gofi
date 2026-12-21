@@ -184,9 +184,9 @@ func (p properties) Set(iface, name string, value dbus.Variant) *dbus.Error {
 	return p.s.set(p.s.ctx, iface, name, value)
 }
 
-// interfaces returns the player object's interfaces, each described from what it serves: the
-// methods from the values that serve them, and the properties from the maps that serve reads. A
-// property is read-write when the setter takes it, and Position is marked as never in
+// interfaces returns the player object's interfaces, each described from what it serves. The
+// methods come from the values that serve them, and the properties from the maps that serve reads.
+// A property is read-write when the setter takes it, and Position is marked as never in
 // PropertiesChanged.
 //
 // Returns:

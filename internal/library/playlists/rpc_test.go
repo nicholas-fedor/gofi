@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// rpcRig is a running gofi's playlist methods over a real socket: the library they keep, the
+// rpcRig is a running gofi's playlist methods over a real socket. It has the library they keep, the
 // queue an add takes from, and the controller and the player a play drives.
 type rpcRig struct {
 	// lib is the running gofi's playlists.
@@ -140,7 +140,7 @@ func (r *rpcRig) setQueue(current int, names ...string) {
 	r.queue = queue.Saved{Items: songs(names...), Order: order, Current: current}
 }
 
-// shown returns what the socket gives back of a playlist: its name, count, and length.
+// shown returns the name, count, and length of a playlist, which is what the socket gives back.
 //
 // Parameters:
 //   - playlist: the playlist.

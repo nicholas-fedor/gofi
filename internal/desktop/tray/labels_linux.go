@@ -102,9 +102,9 @@ const (
 	separatorCopy = " · "
 )
 
-// menuOf returns the tray menu for a snapshot: a header of what plays, the playback controls,
-// shuffle, the repeat submenu, Open gofi, and Quit gofi. With nothing queued, the header says so
-// and the playback controls are off.
+// menuOf returns the tray menu for a snapshot. It has a header of what plays, the playback
+// controls, shuffle, the repeat submenu, Open gofi, and Quit gofi. With nothing queued, the header
+// says so and the playback controls are off.
 //
 // Parameters:
 //   - st: the snapshot.

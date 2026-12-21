@@ -41,9 +41,9 @@ func (heldChecker) Availability(ref string) catalog.Availability {
 	return catalog.Available
 }
 
-// TestAvailability covers what the follower says of a track: unavailable when its source found it
-// cannot play, what the source's listings say otherwise, and available for a source that knows
-// nothing or is not listed. Only a source that warms is a warmer.
+// TestAvailability covers what the follower says of a track. It is unavailable when its source
+// found it cannot play, and otherwise what the source's listings say. A track is available on a
+// source that knows nothing or is not listed. Only a source that warms is a warmer.
 func TestAvailability(t *testing.T) {
 	t.Parallel()
 

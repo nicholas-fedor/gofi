@@ -99,6 +99,6 @@ func (t *Table) Row(cells ...string) {
 //   - flags: the command's flag set.
 //   - usage: the flag's help, which says what the command prints as JSON.
 func (f *Flags) Bind(flags *pflag.FlagSet, usage string) {
-	// --json: Print the result as JSON.
+	// --json prints the result as JSON.
 	flags.BoolVarP(&f.JSON, "json", "", false, usage)
 }

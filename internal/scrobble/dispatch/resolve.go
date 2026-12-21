@@ -103,8 +103,8 @@ func (r *resolver) credentials(ctx context.Context, service string, items ...str
 	return values, nil
 }
 
-// sender returns the sender of a service: a linked service by its name, or a music server by its
-// source key.
+// sender returns the sender of a linked service by its name, or of a music server by its source
+// key.
 //
 // Parameters:
 //   - ctx: bounds the reads.

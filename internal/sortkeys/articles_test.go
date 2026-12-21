@@ -79,9 +79,9 @@ func newSettings(t *testing.T) *settings.Settings {
 	return settings.New(st, settings.Builtin())
 }
 
-// TestRun covers following the setting: the default list until the run reads it and then each value
-// the setting takes, with every store keyed again under it. A store that fails is logged and the
-// others are still keyed.
+// TestRun covers following the setting. The default list applies until the run reads it, and then
+// each value the setting takes. Every store is keyed again under each one. A store that fails is
+// logged and the others are still keyed.
 func TestRun(t *testing.T) {
 	t.Parallel()
 

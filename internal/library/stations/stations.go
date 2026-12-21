@@ -323,8 +323,8 @@ func scanStation(rows *sql.Rows) (Station, error) {
 	return station, nil
 }
 
-// validName reports whether a station name can be kept: 1 to 100 characters of UTF-8, none of them
-// a control character or a bidirectional control.
+// validName reports whether a station name can be kept. It must be 1 to 100 characters of UTF-8,
+// none of them a control character or a bidirectional control.
 //
 // Parameters:
 //   - name: the name, trimmed.

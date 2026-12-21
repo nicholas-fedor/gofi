@@ -168,8 +168,8 @@ func remove(ctx context.Context, db *store.Store, id int64) error {
 	return nil
 }
 
-// pick finds what a command names among items: the one whose text is name, ignoring case, or else
-// the only one whose text holds name, ignoring case.
+// pick finds what a command names among items. That is the one whose text is name, or else the only
+// one whose text contains name, ignoring case.
 //
 // Parameters:
 //   - items: the candidates.

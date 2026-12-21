@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
-// expectOpened has the mock controller answer what each play asks to wait for its open: a
-// subscription, and after a play the controller took, a state whose open has ended.
+// expectOpened has the mock controller answer what each play asks to wait for its open. That is a
+// subscription and, after a play the controller took, a state whose open has ended.
 //
 // Parameters:
 //   - ctrl: the mock controller.
@@ -146,8 +146,8 @@ func TestAwaitOpenEnds(t *testing.T) {
 }
 
 // TestClientPlayLinks covers links being read on the server, which plays what they name from the
-// track the first one starts at. It also covers the refusals: no links, links that name nothing, a
-// start past the end, and a resolver that fails.
+// track the first one starts at. It refuses no links, links that name nothing, a start past the
+// end, and a resolver that fails.
 func TestClientPlayLinks(t *testing.T) {
 	t.Parallel()
 

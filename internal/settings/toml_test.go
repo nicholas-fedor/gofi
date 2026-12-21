@@ -139,8 +139,8 @@ func TestWriteTOML(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidValue)
 }
 
-// TestParseFloat covers parsing a decimal setting: the canonical text, the bounds with their
-// ends included, and the text it refuses.
+// TestParseFloat covers parsing a decimal setting. It gives the canonical text, takes both bounds,
+// and refuses text that is no such number.
 func TestParseFloat(t *testing.T) {
 	t.Parallel()
 
@@ -226,7 +226,7 @@ func TestParseInt(t *testing.T) {
 	require.EqualError(t, err, "invalid value: local.poll_minutes must be from 1 to 1440")
 }
 
-// TestFormatFloat covers the canonical text of numbers: the shortest decimal, and zero without a
+// TestFormatFloat covers the canonical text of a number, which is the shortest decimal. Zero has no
 // sign.
 func TestFormatFloat(t *testing.T) {
 	t.Parallel()

@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBind covers the episodes flags: 20 episodes by default, and the limit taken in either form.
+// TestBind covers the episodes flags. They list 20 episodes by default and take the limit in either
+// form.
 func TestBind(t *testing.T) {
 	t.Parallel()
 
@@ -28,8 +29,8 @@ func TestBind(t *testing.T) {
 	assert.Equal(t, 5, flags.Limit)
 }
 
-// TestBindAddExportPlay covers the add, export, and play flags: off and empty by default, and set
-// when given, with the episode in either form.
+// TestBindAddExportPlay covers the add, export, and play flags. They are off and empty by default,
+// and set when given, with the episode in either form.
 func TestBindAddExportPlay(t *testing.T) {
 	t.Parallel()
 

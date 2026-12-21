@@ -240,8 +240,8 @@ func (p *Playlist) Origin() Origin {
 	return Origin{Source: p.Source, Ref: p.Ref}
 }
 
-// OfferedPlaylistSorts returns the playlist orders a source offers: those it declares, its
-// default first, or its own order alone for a source that declares none.
+// OfferedPlaylistSorts returns the playlist orders a source offers. Those are the ones it declares,
+// its default first. A source that declares none offers its own order alone.
 //
 // Parameters:
 //   - declared: the orders the source declares, in menu order.

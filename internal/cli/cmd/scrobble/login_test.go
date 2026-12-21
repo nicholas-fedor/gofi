@@ -92,9 +92,9 @@ func TestLoginListenBrainzRefused(t *testing.T) {
 	assert.Empty(t, out.String())
 }
 
-// TestLoginLastfm covers linking Last.fm: the API key and the shared secret are asked for, the
-// authorization page is printed, and the session key is stored once the user allows gofi. The
-// secret and the session key are never printed.
+// TestLoginLastfm covers linking Last.fm. It asks for the API key and the shared secret, prints the
+// authorization page, and stores the session key once the user allows gofi. The secret and the
+// session key are never printed.
 func TestLoginLastfm(t *testing.T) {
 	t.Parallel()
 

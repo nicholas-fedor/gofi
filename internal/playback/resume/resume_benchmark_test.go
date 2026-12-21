@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// benchQueues are the queue lengths the benchmarks use: an album, a long playlist, and a whole
+// benchQueues are the queue lengths the benchmarks use, for an album, a long playlist, and a whole
 // library queued.
 var benchQueues = []int{10, 1_000, 20_000}
 

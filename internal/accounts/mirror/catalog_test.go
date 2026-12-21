@@ -69,8 +69,8 @@ func TestAlbums(t *testing.T) {
 	require.ErrorIs(t, err, catalog.ErrUnsupportedSort)
 }
 
-// TestAlbumsAddedOrder covers the order by when an album was added: it is the order the server
-// listed its newest albums in, whatever times the server gave, and it runs the other way too.
+// TestAlbumsAddedOrder covers the order by when an album was added. It is the order the server
+// listed its newest albums in, whatever times the server gave. It runs the other way too.
 func TestAlbumsAddedOrder(t *testing.T) {
 	t.Parallel()
 

@@ -93,8 +93,9 @@ func TestMark(t *testing.T) {
 	require.ErrorIs(t, err, stations.ErrNoStation)
 }
 
-// TestResolve covers the favorite each kind of subject is: a favorite itself, a queue item, a
-// played track, a played station where gofi keeps no stations, a listed album, and a listed track.
+// TestResolve covers the favorite each kind of subject is. The subjects are a favorite itself, a
+// queue item, a played track, a played station where gofi keeps no stations, a listed album, and a
+// listed track.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 

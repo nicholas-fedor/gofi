@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// Service clears the plays as gofi history clear asks: the local [Log] of a command that runs
+// Service clears the plays as gofi history clear asks. It is the local [Log] of a command that runs
 // without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it would
 // import this package back.
 //

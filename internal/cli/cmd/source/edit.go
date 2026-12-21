@@ -52,8 +52,8 @@ type edit struct {
 	SignIn bool
 }
 
-// editFlag is one flag of source edit beside --name: whether it is set, and the names of the kind's
-// edit fields it changes, at least one of which the kind must declare.
+// editFlag is one flag of source edit beside --name. It says whether the flag is set and names the
+// kind's edit fields it changes, at least one of which the kind must declare.
 type editFlag struct {
 	// name is the flag's name.
 	name string
@@ -204,8 +204,8 @@ func checkEdit(
 	return changes, accounts.CheckRename(ctx, sess.Store, acct, change.Name)
 }
 
-// checkFlags refuses a flag that does not apply to the source's kind: one none of whose edit
-// fields the kind's declaration names.
+// checkFlags refuses a flag that does not apply to the source's kind, since the kind's declaration
+// names none of the flag's edit fields.
 //
 // Parameters:
 //   - acct: the source.

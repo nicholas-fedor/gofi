@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Service changes gofi's own playlists as the commands ask: the local [Library] of a command that
-// runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it would
-// import this package back.
+// Service changes gofi's own playlists as the commands ask. It is the local [Library] of a command
+// that runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it
+// would import this package back.
 //
 //mockery:generate: false
 type Service interface {

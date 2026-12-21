@@ -158,8 +158,8 @@ func TestDefaultLists(t *testing.T) {
 	assert.Equal(t, []string{"b.desktop", "c.desktop", "d.desktop", "kitty-open.desktop"}, ids(w.finder().Terminals()))
 }
 
-// TestEntries covers where entries come from: the user's data before the system's for the same ID,
-// and the ID of an entry in a subfolder.
+// TestEntries covers where entries come from. The user's data comes before the system's for the
+// same ID, and an entry in a subfolder has the subfolder in its ID.
 func TestEntries(t *testing.T) {
 	t.Parallel()
 
@@ -218,7 +218,7 @@ func TestCommand(t *testing.T) {
 	require.ErrorIs(t, err, errNotFound)
 }
 
-// TestWhich covers finding a program: by its own path, on the search path, and not at all.
+// TestWhich covers finding a program by its own path and on the search path, and not finding one.
 func TestWhich(t *testing.T) {
 	t.Parallel()
 

@@ -18,7 +18,7 @@ import (
 type PlayError struct {
 	// Err is the failure.
 	Err error
-	// Op is what failed: open or play.
+	// Op is what failed, which is open or play.
 	Op string
 	// Title is the entry's display title.
 	Title string
@@ -30,7 +30,7 @@ type PlayError struct {
 // mistake.
 var ErrNothingPlaying = refusal.New("nothing is playing")
 
-// Error describes the failure, such as open "Angel": permission denied.
+// Error describes the failure, such as `open "Angel": permission denied`.
 //
 // Returns:
 //   - string: the description.

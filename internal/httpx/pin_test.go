@@ -81,8 +81,8 @@ func TestPinnedDefaultTransport(t *testing.T) {
 	assert.Equal(t, http.DefaultTransport, transport.next)
 }
 
-// TestInDomains covers a host in a domain: the domain itself and its subdomains, in any case. A
-// host that only ends with the domain's name is not in it.
+// TestInDomains covers a host in a domain, which is the domain itself or one of its subdomains, in
+// any case. A host that only ends with the domain's name is not in it.
 func TestInDomains(t *testing.T) {
 	t.Parallel()
 

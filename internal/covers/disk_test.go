@@ -112,8 +112,8 @@ func TestTrimEvictsLeastRecentlyUsed(t *testing.T) {
 	})
 }
 
-// TestTrimRemovesLeftovers covers the files eviction removes whatever the budget: temporary files
-// older than an hour and stale markers. Fresh ones, files that are not the cache's own, and folders
+// TestTrimRemovesLeftovers covers the temporary files older than an hour and the stale markers that
+// eviction removes whatever the budget. Fresh ones, files that are not the cache's own, and folders
 // stay.
 func TestTrimRemovesLeftovers(t *testing.T) {
 	t.Parallel()

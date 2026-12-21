@@ -97,8 +97,8 @@ func TestFollowSignals(t *testing.T) {
 	assert.Equal(t, []any{int64(240_000_000)}, sig.Body)
 }
 
-// TestFollowStoredCover covers a cover the art cache stores after the entry started, while the
-// entry is paused, so no snapshot comes: clients hear of the cover at once.
+// TestFollowStoredCover covers a cover the art cache stores after the entry started. The entry is
+// paused, so no snapshot comes, and clients still hear of the cover at once.
 func TestFollowStoredCover(t *testing.T) {
 	t.Parallel()
 
@@ -221,8 +221,8 @@ func TestServeLostBus(t *testing.T) {
 	}
 }
 
-// TestServeFailures covers a player that cannot start or has nothing to follow: a subscription that
-// closed at once, and a closed connection.
+// TestServeFailures covers a player that cannot start or has nothing to follow, on a subscription
+// that closed at once and on a closed connection.
 func TestServeFailures(t *testing.T) {
 	t.Parallel()
 

@@ -107,9 +107,9 @@ func followText(ctx context.Context, dataDir string, retry time.Duration, out io
 		func() error { return output.Line(out, "%v\n", ipc.ErrNotRunning) })
 }
 
-// writeStatus writes the playback state as two lines: what is playing and then the position,
-// volume, repeat, and shuffle, and the sleep timer while it is set. While the current entry opens,
-// the status reads loading.
+// writeStatus writes the playback state as two lines. The first says what is playing. The second
+// gives the position, volume, repeat, and shuffle, and the sleep timer while it is set. While the
+// current entry opens, the status reads loading.
 //
 // Parameters:
 //   - out: where the text goes.

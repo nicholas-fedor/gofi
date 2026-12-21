@@ -71,8 +71,8 @@ func ReadImage(resp *http.Response, limit int64) (Image, error) {
 	}
 }
 
-// pictureType reports whether a Content-Type is one a picture may have: an image type,
-// application/octet-stream, or none at all.
+// pictureType reports whether a Content-Type is one a picture may have. Those are the image types
+// and application/octet-stream, and a picture may also come with none at all.
 //
 // Parameters:
 //   - contentType: the Content-Type header, with or without parameters.

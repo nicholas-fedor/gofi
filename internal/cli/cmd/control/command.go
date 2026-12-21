@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 )
 
-// moveArgs is how many arguments queue move takes: the entry ID and the offset.
+// moveArgs is how many arguments queue move takes, which are the entry ID and the offset.
 const moveArgs = 2
 
 // NewCommands returns the commands that control the running gofi.

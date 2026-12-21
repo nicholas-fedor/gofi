@@ -173,7 +173,7 @@ func pending(ch <-chan struct{}) bool {
 }
 
 // TestChanges covers:
-//   - every watcher hearing each kind of change: Set, Reset, and Import.
+//   - every watcher hearing of each Set, Reset, and Import.
 //   - several changes before a read leaving one value to read.
 //   - a failed Set telling nobody.
 //   - a watcher's channel closing once its context ends while the others still hear changes.

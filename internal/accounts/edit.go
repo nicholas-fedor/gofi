@@ -37,9 +37,9 @@ var (
 	ErrNewUserSignsIn = errors.New("a new user signs in again")
 )
 
-// checkURL checks a server address as the server clients do when a source is added: http or https,
-// with a host. It refuses an address that includes credentials or a query, which would be stored
-// with it.
+// checkURL checks a server address as the server clients do when a source is added. The address
+// must be http or https and have a host. It refuses an address that includes credentials or a
+// query, which would be stored with it.
 //
 // Parameters:
 //   - rawURL: the address, such as https://music.example.com.
@@ -62,9 +62,10 @@ func checkURL(rawURL string) (string, error) {
 	return rawURL, nil
 }
 
-// CheckRename refuses a new name for a source before anything else changes: a name outside the
-// allowed form, a reserved name, or one another source has in any case. The source's own name in
-// another case passes.
+// CheckRename refuses a new name for a source before anything else changes.
+//
+// It refuses a name outside the allowed form, a reserved name, and one another source has in any
+// case. The source's own name in another case passes.
 //
 // Parameters:
 //   - ctx: bounds the query.

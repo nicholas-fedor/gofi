@@ -20,9 +20,9 @@ type Flags struct {
 
 // Bind attaches version-specific flags to the provided flag set.
 func (vf *Flags) Bind(flags *pflag.FlagSet) {
-	// --json: Print the version details as JSON.
+	// --json prints the version details as JSON.
 	vf.Flags.Bind(flags, "Print the version details as JSON")
-	// --verbose, -v: Print the version details one per line.
+	// --verbose (-v) prints the version details one per line.
 	flags.BoolVarP(
 		&vf.Verbose,
 		"verbose",

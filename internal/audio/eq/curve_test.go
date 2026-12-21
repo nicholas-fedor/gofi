@@ -23,8 +23,8 @@ func TestFrequencies(t *testing.T) {
 	}
 }
 
-// TestPresets covers the presets: Flat first, every name once, and every gain within the range a
-// band takes.
+// TestPresets covers the presets. Flat comes first, every name appears once, and every gain is
+// within the range a band takes.
 func TestPresets(t *testing.T) {
 	t.Parallel()
 

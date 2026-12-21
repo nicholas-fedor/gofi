@@ -218,9 +218,9 @@ func TestFeed(t *testing.T) {
 			}{
 				{0, false, 0},
 				{200 * time.Millisecond, false, 200 * time.Millisecond}, // Held back.
-				{900 * time.Millisecond, false, 700 * time.Millisecond}, // Held back: sent a second on.
-				{1100 * time.Millisecond, true, 200 * time.Millisecond}, // Paused: sent at once.
-				{5 * time.Second, true, 100 * time.Millisecond},         // A seek while paused: sent a second on.
+				{900 * time.Millisecond, false, 700 * time.Millisecond}, // Held back and sent a second on.
+				{1100 * time.Millisecond, true, 200 * time.Millisecond}, // Paused, which is sent at once.
+				{5 * time.Second, true, 100 * time.Millisecond},         // A seek while paused, which is sent a second on.
 			} {
 				time.Sleep(step.wait)
 

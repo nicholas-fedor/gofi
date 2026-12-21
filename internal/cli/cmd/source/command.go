@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// searchArgs is how many arguments source search takes: the name, and on or off.
+// searchArgs is how many arguments source search takes, which are the name and on or off.
 const searchArgs = 2
 
 // NewCommand returns the source command.

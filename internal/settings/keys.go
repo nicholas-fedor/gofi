@@ -25,7 +25,7 @@ type Interface struct {
 	Motion bool
 }
 
-// The settings of the local files: the music folders and how gofi updates their index.
+// The settings of the music folders and of how gofi updates their index.
 const (
 	// LocalPathsKey is the folders scanned for music.
 	LocalPathsKey = "local.paths"
@@ -51,7 +51,8 @@ const (
 	MotionKey = "ui.motion"
 	// FirstRunKey is whether the first run shows while gofi has no music folders and no servers.
 	FirstRunKey = "ui.first_run"
-	// QActionKey is what q does in the TUI: close it and keep gofi playing, or quit gofi.
+	// QActionKey is what q does in the TUI. It closes the TUI and keeps gofi playing, or it quits
+	// gofi.
 	QActionKey = "ui.q"
 	// ResumeKey is whether the TUI of gofi serve opens as it was left, rather than afresh.
 	ResumeKey = "ui.resume"
@@ -59,9 +60,9 @@ const (
 
 // The playback settings.
 const (
-	// SampleRateKey is the output sample rate: auto, or a rate in Hz.
+	// SampleRateKey is the output sample rate, which is auto or a rate in Hz.
 	SampleRateKey = "audio.sample_rate"
-	// ReplayGainKey is the ReplayGain mode: off, track, album, or auto.
+	// ReplayGainKey is the ReplayGain mode, which is off, track, album, or auto.
 	ReplayGainKey = "audio.replaygain"
 	// ReplayGainPreampKey is the gain added to ReplayGain's, in dB.
 	ReplayGainPreampKey = "audio.replaygain_preamp"
@@ -92,14 +93,14 @@ const (
 	TrayKey = "desktop.tray"
 	// AutostartKey is whether gofi starts in the background at login, as its systemd user service.
 	AutostartKey = "desktop.autostart"
-	// TerminalKey is the terminal the tray icon and the widget open gofi in: empty, a terminal's
-	// desktop entry, or a command.
+	// TerminalKey is the terminal the tray icon and the widget open gofi in. It is empty, a
+	// terminal's desktop entry, or a command.
 	TerminalKey = "desktop.terminal"
 )
 
 // The sources' settings.
 const (
-	// SecretsBackendKey is where gofi keeps credentials: the keyring or an encrypted file.
+	// SecretsBackendKey is where gofi keeps credentials, which is the keyring or an encrypted file.
 	SecretsBackendKey = "secrets.backend"
 	// SearchLocalKey is the setting that keeps the music folders in a search of every source.
 	SearchLocalKey = "search.local"
@@ -185,8 +186,8 @@ func audioDefs() []Def {
 	}
 }
 
-// equalizerDefs returns the settings of the equalizer: whether it is on, its preamp, and the gain
-// of each of its ten bands, lowest first.
+// equalizerDefs returns the settings of the equalizer. They say whether it is on and give its
+// preamp and the gain of each of its ten bands, lowest first.
 //
 // It is off by default, and every gain is 0 dB. Turning it on changes nothing until the user moves
 // a band.

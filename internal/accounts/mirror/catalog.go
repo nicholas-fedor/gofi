@@ -28,10 +28,9 @@ type albumListing struct {
 // Its artists are the album artists of its albums. It keeps the order of each listing last asked
 // for. That makes a page cost the same at any depth.
 //
-// Every listing fails with [ErrNoCopy] while the mirror has no whole copy to list from. A listing
-// the copies cannot answer does the same: the albums of a genre or a decade and the albums of an
-// artist no album of the copy is filed under. The server narrows genres and decades by its own
-// rules.
+// Every listing fails with [ErrNoCopy] while the mirror has no whole copy to list from. The albums
+// of a genre or a decade fail the same way, since the server narrows them by its own rules. The
+// albums of an artist fail too when no album of the copy is filed under them.
 //
 // It is safe for concurrent use.
 type Catalog struct {

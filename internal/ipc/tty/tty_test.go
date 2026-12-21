@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestTerminalEnv covers the variables that cross the socket: those that tell what the terminal
-// draws, and none else.
+// TestTerminalEnv covers the variables that cross the socket. Only the ones that tell what the
+// terminal draws do.
 func TestTerminalEnv(t *testing.T) {
 	t.Parallel()
 

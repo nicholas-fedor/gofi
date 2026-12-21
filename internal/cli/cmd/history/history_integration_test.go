@@ -129,8 +129,8 @@ func TestHistoryCommands(t *testing.T) {
 	require.Error(t, err, "history takes no argument")
 }
 
-// TestHistoryCommandsRunning covers the history commands while gofi runs: history reads the
-// database alongside it, and clear goes through it.
+// TestHistoryCommandsRunning covers the history commands while gofi runs. The history command reads
+// the database alongside it, and history clear goes through it.
 func TestHistoryCommandsRunning(t *testing.T) {
 	t.Parallel()
 

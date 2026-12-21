@@ -61,7 +61,8 @@ var _ deviceStream = (*pulseStream)(nil)
 //
 // Parameters:
 //   - ctx: the lifetime of the output, which closes the device as it ends.
-//   - opts: output configuration: the first rate, the server's buffer, and the ring's.
+//   - opts: output configuration, with the first rate and the sizes of the server's buffer and of
+//     the ring.
 //   - src: the frame source, called from the output's pump.
 //
 // Returns:
@@ -175,8 +176,8 @@ func serverName(client *pulse.Client) string {
 // A start that is still waiting then is left on its own goroutine. The library gives no way to end
 // it, so it waits as long as the process runs.
 //
-// The output then fails rather than trying again, so it happens no more than twice: at a new rate,
-// and again at the old one.
+// The output then fails rather than trying again. It happens no more than twice, at a new rate and
+// again at the old one.
 //
 // Parameters:
 //   - start: the call that waits.

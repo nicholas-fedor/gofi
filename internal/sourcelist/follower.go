@@ -74,8 +74,8 @@ func (f *Follower) All() []source.Connection {
 	return slices.Clone(f.list)
 }
 
-// ArtFetcher returns what fetches the covers of the source with a key: a listed source's, or the
-// one [Follower.KeepArt] keeps for a source the lists leave out.
+// ArtFetcher returns what fetches the covers of the source with a key. For a source the lists leave
+// out, that is the fetcher [Follower.KeepArt] keeps.
 //
 // Parameters:
 //   - key: the source's key.
@@ -94,9 +94,9 @@ func (f *Follower) ArtFetcher(key string) source.ArtFetcher {
 	return src.Art
 }
 
-// Availability reports how much of a track its source lets gofi play: unavailable for a track the
-// source found cannot play, and what a source that keeps such tracks in its listings says of it
-// otherwise. It asks the source, which sends no request.
+// Availability reports how much of a track its source lets gofi play. A track the source found
+// cannot play is unavailable. A source that keeps such tracks in its listings says how much of each
+// one plays. The answer comes from the source, which sends no request.
 //
 // Parameters:
 //   - key: the track's source.
@@ -312,8 +312,8 @@ func (f *Follower) Warmer(key string) (source.Warmer, bool) {
 	return src.Warm, true
 }
 
-// keep carries what the follower knows of a source over to its new listing: the status its calls
-// told while the registry has not built it again, and the music folders' place in search.
+// keep carries what the follower knows of a source over to its new listing. That is the status its
+// calls told, while the registry has not built it again, and the music folders' place in search.
 //
 // A source the registry built again since the follower's last listing forgets its counts.
 //

@@ -30,7 +30,8 @@ const (
 	listedTracks = `(SELECT id, title, title_key, artist, artist_key, album, album_key, disc AS disc_no,
 		track_number AS track_no, duration_ms, added AS mtime, ref AS path FROM mirror_tracks
 		WHERE source = ? AND gen = ?) t`
-	// trackRow lists the columns of a track row: the snapshot the store scans and then the genre.
+	// trackRow lists the columns of a track row, which are the snapshot the store scans and then
+	// the genre.
 	trackRow = store.TrackColumns + ", genre"
 )
 

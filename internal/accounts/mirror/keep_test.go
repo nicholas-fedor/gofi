@@ -307,8 +307,8 @@ func (s *syncs) take() []string {
 	return keys
 }
 
-// TestKeeperFavorites covers the favorites of the servers that keep them, synced after each copy of
-// the server's listings: as the keeper starts and at every check.
+// TestKeeperFavorites covers the favorites of the servers that keep them. They sync as the keeper
+// starts and at every check, after each copy of the server's listings.
 //
 // A server that keeps no favorites is not synced, and a failed sync is tried again at the next
 // check.

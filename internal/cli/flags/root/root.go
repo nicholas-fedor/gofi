@@ -45,7 +45,7 @@ const (
 // Parameters:
 //   - flags: the root command's persistent flags.
 func (rf *Flags) Bind(flags *pflag.FlagSet) {
-	// --data-dir: Directory for the database and other data
+	// --data-dir is the directory for the database and other data.
 	flags.StringVar(
 		&rf.DataDir,
 		dataDirName,
@@ -53,7 +53,7 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 		"Directory for the database and other data (env "+dataDirEnv+")",
 	)
 
-	// --log-level: Lowest level written to the log file
+	// --log-level is the lowest level written to the log file.
 	flags.StringVar(
 		&rf.LogLevel,
 		logLevelName,
@@ -61,7 +61,7 @@ func (rf *Flags) Bind(flags *pflag.FlagSet) {
 		"Log level: debug, info, warn, or error (env "+logLevelEnv+")",
 	)
 
-	// --debug: Shorthand for --log-level debug
+	// --debug is a shorthand for --log-level debug.
 	flags.BoolVar(
 		&rf.Debug,
 		debugLogLevel,
@@ -89,8 +89,8 @@ func (rf *Flags) FromEnv(getenv func(key string) string) {
 	}
 }
 
-// Level returns the lowest level written to the log file: that of --log-level on the command line,
-// else debug for --debug, else that of GOFI_LOG_LEVEL, else info.
+// Level returns the lowest level written to the log file. That is the one of --log-level on the
+// command line, else debug for --debug, else the one of GOFI_LOG_LEVEL, else info.
 //
 // Returns:
 //   - string: the log level, such as debug or info.

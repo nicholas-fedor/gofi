@@ -126,8 +126,8 @@ func TestInputsHasSecret(t *testing.T) {
 	}
 }
 
-// TestApprovalWait covers how long a sign-in waits for approval: the prompt's own expiry, or five
-// minutes for a prompt that names none.
+// TestApprovalWait covers how long a sign-in waits for approval. It waits until the prompt expires,
+// or five minutes for a prompt that gives no expiry.
 func TestApprovalWait(t *testing.T) {
 	t.Parallel()
 

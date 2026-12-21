@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Streams keeps what each live stream the queue plays said about itself: its details as it opened,
-// and the latest it reported on air.
+// Streams keeps what each live stream the queue plays said about itself, which is its details as it
+// opened and the latest it reported on air.
 //
 // Both are keyed by the stream rather than the entry, because a stream opens while the entry before
 // it plays its last frames. Each stream keeps its own, so a stream opening does not hide those of

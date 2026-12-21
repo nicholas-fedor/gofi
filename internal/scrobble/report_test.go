@@ -17,9 +17,10 @@ func reportOf(queued int, failing, refused bool) *Report {
 	}}}
 }
 
-// TestNotices covers what the reports tell the user of: a failing service with plays waiting
-// once in each stretch it fails, nothing for one with none waiting, and a refused sign-in once
-// until the service is linked again.
+// TestNotices covers what the reports tell the user of:
+//   - a failing service with plays waiting, once in each stretch it fails.
+//   - nothing for one with none waiting.
+//   - a refused sign-in, once until the service is linked again.
 func TestNotices(t *testing.T) {
 	t.Parallel()
 

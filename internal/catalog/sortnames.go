@@ -24,8 +24,8 @@ type SortNames struct {
 // Articles are the leading words a name sorts without when it has no sort name, such as "The".
 type Articles []string
 
-// DefaultArticles returns the articles names sort without by default, the list Navidrome uses: The,
-// El, La, Los, Las, Le, Les, Os, As, O, and A.
+// DefaultArticles returns the articles names sort without by default. They are the ones Navidrome
+// uses, which are The, El, La, Los, Las, Le, Les, Os, As, O, and A.
 //
 // Returns:
 //   - Articles: the articles, in a new slice.
@@ -44,8 +44,8 @@ func ParseArticles(text string) Articles {
 	return strings.Fields(text)
 }
 
-// SortKey returns the text a name sorts under: its sort name when it has one, or else the name
-// without a leading article.
+// SortKey returns the text a name sorts under. That is its sort name when it has one, or else the
+// name without a leading article.
 //
 // An article counts in any case, and only when more of the name follows it after a space, so "The
 // Beatles" sorts as "Beatles" and "Them" stays as it is.

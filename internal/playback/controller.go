@@ -93,8 +93,8 @@ type Controller struct {
 	subs  *subscribers
 	state State
 	tick  time.Duration
-	// resumeAt is where Resume starts the current entry once stopped: the position a Restore gave,
-	// or -1 to start it where its item resumes.
+	// resumeAt is where Resume starts the current entry once stopped. It is the position a Restore
+	// gave, or -1 to start the entry where its item resumes.
 	resumeAt time.Duration
 }
 
@@ -213,8 +213,8 @@ func (c *Controller) Run(ctx context.Context) error {
 	}
 }
 
-// Saved returns the part of the current snapshot that is restored on the next start: the queue in
-// the order it was added, the play order, and the current entry.
+// Saved returns the part of the current snapshot that is restored on the next start, which is the
+// queue in the order it was added, the play order, and the current entry.
 //
 // Parameters:
 //   - ctx: bounds the wait for the snapshot.
@@ -278,8 +278,8 @@ func (c *Controller) execute(ctx context.Context, cmd *command) {
 	}
 }
 
-// interval returns how often the position is refreshed now: every tick while playing, and every 4
-// ticks otherwise.
+// interval returns how often the position is refreshed now, which is every tick while playing and
+// every 4 ticks otherwise.
 //
 // Returns:
 //   - [time.Duration]: the refresh interval.

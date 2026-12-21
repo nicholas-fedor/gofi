@@ -229,8 +229,7 @@ func ffmpegCheck(detail string) Check {
 	return Check{Err: nil, Name: "ffmpeg", Detail: detail, Warn: ""}
 }
 
-// ffmpegDetail describes an ffmpeg: where it is, and whether it converts rates with the SoX
-// resampler.
+// ffmpegDetail says where an ffmpeg is and whether it converts rates with the SoX resampler.
 //
 // Parameters:
 //   - ff: the ffmpeg, or nil when none was found.

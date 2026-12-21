@@ -29,7 +29,7 @@ const desktopEntrySuffix = ".desktop"
 // errNotFolder is returned for a path that names something other than a folder.
 var errNotFolder = errors.New("not a folder")
 
-// decode converts canonical text to a typed value: int, bool, string, or []string.
+// decode converts canonical text to a typed int, bool, string, or []string.
 func (d *Def) decode(text string) (any, error) {
 	switch d.Kind {
 	case kindInt:

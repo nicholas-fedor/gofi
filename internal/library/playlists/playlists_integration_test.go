@@ -51,8 +51,8 @@ const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 // episode:
 //   - the entry keeps the episode's ID as its ref.
 //   - a radio station and an address ref that includes the token are left out.
-//   - once the database is closed, the token is in none of the files in its directory: the
-//     database, its WAL, its shared memory, or a backup.
+//   - once the database is closed, the token is in none of the files in its directory. Those are
+//     the database, its WAL, its shared memory, and a backup.
 func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	t.Parallel()
 

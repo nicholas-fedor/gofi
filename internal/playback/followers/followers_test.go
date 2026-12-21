@@ -43,7 +43,7 @@ type subscriber struct {
 
 // follower runs as its script says, one result a run, and remembers when each run began.
 type follower struct {
-	// script is what each run does: how long it lasts and what it returns.
+	// script is how long each run lasts and what it returns.
 	script []step
 	// began is when each run began.
 	began []time.Time
@@ -245,8 +245,8 @@ func TestSupervise(t *testing.T) {
 	}
 }
 
-// TestSuperviseStops covers ending the supervision: a context canceled during a pause, and a
-// controller that stopped, so that nothing subscribes.
+// TestSuperviseStops covers ending the supervision. Either the context is canceled during a pause,
+// or the controller stopped and nothing subscribes.
 func TestSuperviseStops(t *testing.T) {
 	t.Parallel()
 

@@ -214,7 +214,7 @@ func (s *Server) answer(ctx context.Context, conn net.Conn, line []byte, notify 
 	return success(req.ID, result), connOpen
 }
 
-// finish ends a connection the way its last response says: it becomes a stream of state
+// finish ends a connection the way its last response says. The connection becomes a stream of state
 // notifications, goes to the takeover, or closes.
 //
 // Parameters:

@@ -231,8 +231,8 @@ func (p *play) restarted(snap *plays.Snapshot) bool {
 	return p.counted && snap.Position < restartWindow && snap.Position < p.position-seekTolerance
 }
 
-// shows reports whether a snapshot shows this play: the same entry, and on a live stream the same
-// title.
+// shows reports whether a snapshot shows this play, with the same entry and, on a live stream, the
+// same title.
 //
 // Parameters:
 //   - snap: the snapshot.

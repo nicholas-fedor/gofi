@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/build"
 )
 
-// Keyring keeps credentials in the OS keyring: Secret Service on Linux, the Keychain on macOS, and
-// Credential Manager on Windows.
+// Keyring keeps credentials in the OS keyring, which is the Secret Service on Linux, the Keychain
+// on macOS, and Credential Manager on Windows.
 type Keyring struct {
 	// os is the keyring the calls go to.
 	os keyringAPI

@@ -18,13 +18,13 @@ import (
 //   - one of gofi's own playlists, whose rows are its entries.
 //   - a playlist of a source, whose rows are its tracks.
 type OpenList struct {
-	// Origin is where the list's rows are queued from: the key of the playlist's source and its
-	// Ref.
+	// Origin is where the list's rows are queued from. It has the key of the playlist's source and
+	// its Ref.
 	Origin catalog.Origin
 	// Gone reports which tracks their source found cannot play, or is nil.
 	Gone func(key, ref string) catalog.Availability
-	// Ref names which of gofi's built-in lists the list is: [FavoritesRef], [RecentRef], or "" for
-	// any other playlist.
+	// Ref is [FavoritesRef] or [RecentRef] for one of gofi's built-in lists, or "" for any other
+	// playlist.
 	Ref string
 	// Tracks are the list's tracks, one per row, in list order.
 	Tracks []catalog.Track

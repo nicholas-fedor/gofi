@@ -31,9 +31,9 @@ func (n names) Name(key string) string {
 	return n[key]
 }
 
-// TestExtension covers the extension's properties: the current entry's source by name, the
-// version, the first three entries up next with their artists in the same order, and the anchor
-// as microseconds.
+// TestExtension covers the extension's properties. They are the current entry's source by name, the
+// version, the first three entries up next with their artists in the same order, and the anchor as
+// microseconds.
 func TestExtension(t *testing.T) {
 	t.Parallel()
 
@@ -67,9 +67,11 @@ func TestExtension(t *testing.T) {
 	assert.Empty(t, empty[propSource].Value(), "no names, no source")
 }
 
-// TestAnchored covers where the extension puts the position: the anchor stands while the
-// position is where it puts it, playing or paused, and moves on a new entry, a counted seek, a
-// change between advancing and standing still, or a drift past 1.5 seconds.
+// TestAnchored covers where the extension puts the position.
+//
+// The anchor stands while the position is where it puts it, playing or paused. It moves on a new
+// entry, a counted seek, a change between advancing and standing still, or a drift past 1.5
+// seconds.
 func TestAnchored(t *testing.T) {
 	t.Parallel()
 

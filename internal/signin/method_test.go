@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestMethodInputs covers the inputs a method takes: each declared text field's value, "" for one
-// left out, each declared secret given, and nothing the method does not declare.
+// TestMethodInputs covers the inputs a method takes. It takes each declared text field's value, ""
+// for one left out, and each declared secret given. It takes nothing the method does not declare.
 func TestMethodInputs(t *testing.T) {
 	t.Parallel()
 

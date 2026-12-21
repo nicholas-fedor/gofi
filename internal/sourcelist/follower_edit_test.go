@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestLineupDrop covers removing a source: the others stay in order and the removed one forgets
+// TestLineupDrop covers removing a source. The others stay in order, and the removed one forgets
 // its count. A key the follower does not hold changes nothing.
 func TestLineupDrop(t *testing.T) {
 	t.Parallel()

@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// listSources writes one line per source: name, kind, address, and user, then "not in search" for a
-// source a search of every source leaves out.
+// listSources writes one line per source with its name, kind, address, and user. A source that a
+// search of every source leaves out has "not in search" after them.
 //
 // Parameters:
 //   - ctx: bounds the query.

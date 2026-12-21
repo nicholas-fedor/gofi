@@ -53,7 +53,7 @@ var _ Watcher = (*Settings)(nil)
 
 // The typed keys.
 var (
-	// ReplayGain is the ReplayGain mode: off, track, album, or auto.
+	// ReplayGain is the ReplayGain mode, which is off, track, album, or auto.
 	ReplayGain = Key[string]{name: ReplayGainKey}
 	// ReplayGainPreamp is the gain added to ReplayGain's, in dB.
 	ReplayGainPreamp = Key[float64]{name: ReplayGainPreampKey}
@@ -65,8 +65,8 @@ var (
 	Equalizer = Key[bool]{name: EqualizerKey}
 	// EqualizerPreamp is the equalizer's gain of the whole sound, in dB.
 	EqualizerPreamp = Key[float64]{name: EqualizerPreampKey}
-	// EqualizerBands are the gains of the equalizer's bands in dB from the lowest first: the ISO
-	// octave bands from 31 Hz to 16 kHz. Each key ends with its band's name, as in
+	// EqualizerBands are the gains in dB of the equalizer's bands from the lowest first. The bands
+	// are the ISO octave bands from 31 Hz to 16 kHz. Each key ends with its band's name, as in
 	// audio.equalizer_1k.
 	EqualizerBands = equalizerBandKeys()
 	// Autostart is whether gofi starts in the background at login, as its systemd user service.
@@ -78,7 +78,8 @@ var (
 	// ReportClicks is whether playing a station from radio-browser.info tells it the station
 	// started.
 	ReportClicks = Key[bool]{name: ReportClicksKey}
-	// SampleRate is the output sample rate: auto, or a rate in Hz, which [ParseSampleRate] reads.
+	// SampleRate is the output sample rate, which is auto or a rate in Hz. [ParseSampleRate] reads
+	// it.
 	SampleRate = Key[string]{name: SampleRateKey}
 	// LocalPaths is the music folders, the folders scanned for music.
 	LocalPaths = Key[[]string]{name: LocalPathsKey}
@@ -102,14 +103,15 @@ var (
 	Motion = Key[bool]{name: MotionKey}
 	// FirstRun is whether the first run shows while gofi has no music folders and no servers.
 	FirstRun = Key[bool]{name: FirstRunKey}
-	// qAction is what q does in the TUI: close it and keep gofi playing, or quit gofi.
+	// qAction is what q does in the TUI. It closes the TUI and keeps gofi playing, or it quits
+	// gofi.
 	qAction = Key[string]{name: QActionKey}
 	// Resume is whether the TUI of gofi serve opens as it was left, rather than afresh.
 	Resume = Key[bool]{name: ResumeKey}
-	// Terminal is the terminal the tray icon and the widget open gofi in: empty, a terminal's
+	// Terminal is the terminal the tray icon and the widget open gofi in. It is empty, a terminal's
 	// desktop entry, or a command.
 	Terminal = Key[string]{name: TerminalKey}
-	// SecretsBackend is where gofi keeps credentials: the keyring or an encrypted file.
+	// SecretsBackend is where gofi keeps credentials, which is the keyring or an encrypted file.
 	SecretsBackend = Key[string]{name: SecretsBackendKey}
 	// PodcastRefresh is the hours between refreshes of the podcasts' feeds.
 	PodcastRefresh = Key[int]{name: podcastRefreshKey}
@@ -265,8 +267,8 @@ func LocalSearch(ctx context.Context, cfg Reader) (bool, error) {
 	return on, nil
 }
 
-// argsOf returns a typed value as the arguments [Settings.Set] parses: one per path for a list of
-// paths, and the value's text otherwise.
+// argsOf returns a typed value as the arguments [Settings.Set] parses. A list of paths gives one
+// for each path, and any other value gives its text.
 //
 // Parameters:
 //   - value: the value.

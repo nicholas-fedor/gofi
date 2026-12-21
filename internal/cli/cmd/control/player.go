@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// Player is the running gofi as the commands control it: its playback, its queue, and the state it
-// streams.
+// Player is the playback, the queue, and the state stream of the running gofi, which the commands
+// control.
 //
 //nolint:interfacebloat // The whole control surface every command takes, met by the running gofi.
 type Player interface {

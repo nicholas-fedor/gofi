@@ -28,7 +28,8 @@ type play struct {
 	length time.Duration
 	// heard is how long the entry has been heard.
 	heard time.Duration
-	// hearing reports whether the last snapshot was heard: playing, opened, and not redialing.
+	// hearing reports whether the last snapshot was heard. It was then playing, opened, and not
+	// redialing.
 	hearing bool
 	// counted reports whether the play counted.
 	counted bool
@@ -36,13 +37,13 @@ type play struct {
 
 // counter turns snapshots into the plays that count by the play rule:
 //
-//   - A play is one start of a queue entry: the entry becoming current, playing again after a stop,
-//     or starting over from its last seconds. Any other seek within the entry, back to its start
+//   - A play is one start of a queue entry. The entry becomes current, plays again after a stop, or
+//     starts over from its last seconds. Any other seek within the entry, back to its start
 //     included, is no new start.
-//   - Only time heard counts: the moves of the position between two snapshots while the first was
-//     heard. A heard snapshot played, had opened, and was not redialing a dropped stream. The time
-//     an entry spends loading does not count. A move further than the time between the snapshots is
-//     a seek, which adds nothing.
+//   - Only time heard counts, which is how far the position moved between two snapshots while the
+//     first was heard. A heard snapshot played, had opened, and was not redialing a dropped stream.
+//     The time an entry spends loading does not count. A move further than the time between the
+//     snapshots is a seek, which adds nothing.
 //   - A play counts once it was heard for 30 seconds. An entry shorter than that counts once it was
 //     heard to its end, within a second. An entry of unknown length, such as a station, needs 30
 //     seconds.
@@ -176,8 +177,8 @@ func (p *play) leave(since time.Duration) (Heard, bool) {
 	return p.count()
 }
 
-// restarted reports whether a snapshot shows the entry starting over: a jump back from its last
-// seconds to its first. For an entry under ten seconds, the window is half its length.
+// restarted reports whether a snapshot shows the entry starting over, with a jump back from its
+// last seconds to its first. For an entry under ten seconds, the window is half its length.
 //
 // Parameters:
 //   - snap: the snapshot.

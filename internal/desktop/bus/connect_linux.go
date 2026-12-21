@@ -17,8 +17,8 @@ import (
 
 // The session bus on Linux.
 const (
-	// Supported reports that Linux runs the session bus integrations: the media controls, the
-	// notifications, the tray icon, and the Plasma widget, with the systemd service and the
+	// Supported reports that Linux runs the session bus integrations. Those are the media controls,
+	// the notifications, the tray icon, and the Plasma widget, with the systemd service and the
 	// terminal that opens the TUI from the desktop.
 	Supported = true
 	// addressVar names the environment variable that holds the session bus address.
@@ -78,8 +78,8 @@ func dial(ctx context.Context, address string) (*dbus.Conn, error) {
 	return conn, nil
 }
 
-// locate finds the session bus: the address the environment names, or else the bus socket in the
-// runtime directory, where systemd and dbus-broker put it.
+// locate finds the session bus at the address the environment names. Without one, it takes the bus
+// socket in the runtime directory, where systemd and dbus-broker put it.
 //
 // Parameters:
 //   - env: the value of DBUS_SESSION_BUS_ADDRESS, or "".

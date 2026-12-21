@@ -51,9 +51,9 @@ const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 // A station the user added with a token in its stream address is a favorite by its ID and plays as
 // its ID. Its address is stored in its own station row only, and in no row of either table.
 //
-// Two more leave their tokens in no file of the database once it is closed: a private podcast's
-// episode, played and marked, and a station played from a directory and never added. Those files
-// are the database, its WAL, its shared memory, and a backup.
+// Two more keep their tokens out of the closed database, its WAL, its shared memory, and a backup.
+// One is a private podcast's episode, played and marked. The other is a station played from a
+// directory and never added.
 func TestNoAddressStored(t *testing.T) {
 	t.Parallel()
 

@@ -24,7 +24,7 @@ type Play struct {
 	Started time.Time
 	// Source is the key of the source it played from, such as local, subsonic:3, podcast, or radio.
 	Source string
-	// Ref identifies it within its source: its ref in the queue, a station's ID, or "" for a
+	// Ref identifies it within its source by its ref in the queue or a station's ID. It is "" for a
 	// station the user did not add and for a ref that was an address.
 	Ref string
 	// Title is the track's or episode's title, or the station's name.
@@ -65,7 +65,7 @@ type Heard struct {
 type Key struct {
 	// Source is the key of the source.
 	Source string
-	// Ref identifies the item within its source: a queue item's ref, or a station's ID.
+	// Ref identifies the item within its source by a queue item's ref or a station's ID.
 	Ref string
 }
 

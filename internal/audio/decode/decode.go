@@ -165,8 +165,8 @@ func decodeWith(ctx context.Context, src io.ReadCloser, codec audio.Codec) (beep
 	return stream, format, nil
 }
 
-// checkHeaders checks the headers that a decoder sizes its reads and tables by, before it reads
-// them: a WAV file's chunks and an Ogg stream's Vorbis setup headers.
+// checkHeaders checks the headers that a decoder sizes its reads and tables by, before the decoder
+// reads them. Those are a WAV file's chunks and an Ogg stream's Vorbis setup headers.
 //
 // Parameters:
 //   - src: the encoded audio.

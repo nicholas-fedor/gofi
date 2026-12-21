@@ -161,9 +161,9 @@ func TestProbeFile(t *testing.T) {
 	assert.Zero(t, offset, "the probe does not move the file's offset")
 }
 
-// TestProbeFailures covers the failures that are not about the header: a context canceled before
-// the probe and a read failure. Neither is [ErrUnrecognized], so a caller can tell a file it should
-// try again from one it has read.
+// TestProbeFailures covers the failures that are not about the header, which are a context canceled
+// before the probe and a read failure. Neither is [ErrUnrecognized], so a caller can tell a file it
+// should try again from one it has read.
 func TestProbeFailures(t *testing.T) {
 	t.Parallel()
 
@@ -234,7 +234,7 @@ func TestProbeEmpty(t *testing.T) {
 	}
 }
 
-// TestReadLimits covers the reads a probe refuses: before the start of the file and past its
+// TestReadLimits covers a probe refusing the reads before the start of the file and past its
 // budget. Both are [ErrUnrecognized], so a corrupt offset never becomes a read failure.
 func TestReadLimits(t *testing.T) {
 	t.Parallel()
@@ -255,8 +255,8 @@ func TestReadLimits(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnrecognized, "the budget is spent")
 }
 
-// TestPlausible covers rejecting formats no stream has: no codec, and sample rates, input rates,
-// and bit depths that are negative or too large.
+// TestPlausible covers rejecting formats no stream has. Those have no codec, or a sample rate,
+// input rate, or bit depth that is negative or too large.
 func TestPlausible(t *testing.T) {
 	t.Parallel()
 

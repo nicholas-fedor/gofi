@@ -23,8 +23,8 @@ import (
 // errDown is the failure of a connection that drops.
 var errDown = errors.New("connection reset")
 
-// mp3Fixtures holds the MP3 fixtures: a variable-bitrate stereo file and a constant-bitrate mono
-// one at 22.05 kHz.
+// mp3Fixtures lists the MP3 fixtures. The first is a variable-bitrate stereo file, and the second
+// is a constant-bitrate mono one at 22.05 kHz.
 var mp3Fixtures = []string{"vbr-art.mp3", "cbr-22k-mono.mp3"}
 
 // TestMP3File covers a file giving exactly the samples, length, and format of package mp3's

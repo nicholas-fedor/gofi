@@ -139,8 +139,8 @@ func TestLoadSizedNoArt(t *testing.T) {
 	assert.Equal(t, int32(2), src.calls.Load(), "the whole cover's answer serves another size")
 }
 
-// TestLoadFetchesFewAtOnce covers a screen of covers asked for at once: four are fetched from the
-// source at a time, the rest wait for a turn, and every one loads once the source answers.
+// TestLoadFetchesFewAtOnce covers a screen of covers asked for at once. The cache fetches four from
+// the source at a time while the rest wait for a turn. Every one loads once the source answers.
 func TestLoadFetchesFewAtOnce(t *testing.T) {
 	t.Parallel()
 

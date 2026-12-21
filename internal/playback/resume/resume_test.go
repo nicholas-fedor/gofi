@@ -204,8 +204,8 @@ func TestRestoreKeepsArrangedOrder(t *testing.T) {
 	assert.False(t, after.Shuffle)
 }
 
-// TestChanged covers which differences are saved at once: a new queue version, the current entry,
-// the transport, and the player settings, but not the position alone.
+// TestChanged covers which differences are saved at once. A new queue version, the current entry,
+// the transport, and the player settings are, but not the position alone.
 func TestChanged(t *testing.T) {
 	t.Parallel()
 

@@ -26,10 +26,11 @@ func plainLines(texts ...string) []LyricLine {
 	return lines
 }
 
-// TestParseLyricsSynced covers LRC text with time stamps: fractions of one to three digits or none,
-// a colon before the fraction, several stamps on a line, lines out of order, a stamp without words,
-// the offset tag either way, enhanced word stamps, and the tags, plain lines, carriage returns, and
-// byte order mark around them.
+// TestParseLyricsSynced covers LRC text with time stamps:
+//   - fractions of one to three digits or none, and a colon before the fraction.
+//   - several stamps on a line, lines out of order, and a stamp without words.
+//   - the offset tag either way, and enhanced word stamps.
+//   - the tags, plain lines, carriage returns, and byte order mark around them.
 func TestParseLyricsSynced(t *testing.T) {
 	t.Parallel()
 
@@ -92,9 +93,10 @@ func TestParseLyricsSynced(t *testing.T) {
 	}
 }
 
-// TestParseLyricsPlain covers text without time stamps: lines kept in order with their inner
-// blank lines, the blank lines at either end dropped, tags left out, and brackets that are no
-// tag or no stamp kept as words.
+// TestParseLyricsPlain covers text without time stamps:
+//   - lines keep their order and their inner blank lines.
+//   - the blank lines at either end are dropped, and tags are left out.
+//   - brackets that are no tag or no stamp stay as words.
 func TestParseLyricsPlain(t *testing.T) {
 	t.Parallel()
 

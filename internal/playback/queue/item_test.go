@@ -92,8 +92,8 @@ func TestItemOf(t *testing.T) {
 	}
 }
 
-// TestIsTrack covers an item being a track: the same ref from the same source, and never the track
-// of another source. The zero item is never a track.
+// TestIsTrack covers an item being a track. It is one with the same ref from the same source, and
+// never the track of another source. The zero item is never a track.
 func TestIsTrack(t *testing.T) {
 	t.Parallel()
 
@@ -220,7 +220,7 @@ func TestQueueOf(t *testing.T) {
 func TestQueueOfPlaces(t *testing.T) {
 	t.Parallel()
 
-	// place is where an item sits: its disc, number, and count.
+	// place is where an item sits, by its disc, number, and count.
 	type place struct {
 		disc, number, count int
 	}

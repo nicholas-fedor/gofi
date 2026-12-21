@@ -8,7 +8,7 @@ import (
 	"fmt"
 )
 
-// The WAV file header: a RIFF WAVE header and then chunks, one of which is the fmt chunk.
+// A WAV file starts with a RIFF WAVE header. Chunks follow it, one of which is the fmt chunk.
 const (
 	// riffMagic starts a RIFF file.
 	riffMagic = "RIFF"

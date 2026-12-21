@@ -155,9 +155,9 @@ func TestDwell(t *testing.T) {
 	})
 }
 
-// TestDwellNothing covers rows that warm nothing: one of a source that warms nothing, no row, and a
-// row its source found cannot play. It also covers a dwell whose warms' context ends, which lands
-// nothing at once.
+// TestDwellNothing covers rows that warm nothing. The first is of a source that warms nothing, the
+// second is no row, and the third is one its source found cannot play. It also covers a dwell whose
+// warms' context ends, which delivers nothing at once.
 func TestDwellNothing(t *testing.T) {
 	t.Parallel()
 

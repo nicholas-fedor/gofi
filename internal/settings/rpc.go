@@ -335,9 +335,9 @@ func (d Defaults) List(_ context.Context) ([]Value, error) {
 	return values, nil
 }
 
-// canonicalArgs validates the arguments for a setting and returns them as the setting stores them:
-// the paths of a path list made absolute and without repeats, and any other value in its canonical
-// text.
+// canonicalArgs validates the arguments for a setting and returns them as the setting stores them.
+// The paths of a path list come back absolute and without repeats, and any other value in its
+// canonical text.
 //
 // Parameters:
 //   - def: the setting.

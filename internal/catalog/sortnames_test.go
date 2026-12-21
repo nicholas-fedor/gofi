@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestSortKey covers the text a name sorts under: its sort name when it has one, or else the name
-// without a leading article. An article counts only as a whole word followed by more of the name,
-// in any case.
+// TestSortKey covers the text a name sorts under. That is its sort name when it has one, or else
+// the name without a leading article. An article counts only as a whole word followed by more of
+// the name, in any case.
 func TestSortKey(t *testing.T) {
 	t.Parallel()
 

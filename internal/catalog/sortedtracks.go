@@ -52,9 +52,9 @@ func SortedTracks(tracks []DatedTrack, query TrackQuery, articles Articles) Page
 	}
 }
 
-// trackKey returns what a track order sorts by: how it compares two tracks the way the order runs
-// first, what orders the tracks it finds equal whichever way it runs, and which tracks lack the
-// value it sorts by.
+// trackKey returns what a track order sorts by. It gives how the order compares two tracks the way
+// it runs first, what orders the tracks it finds equal whichever way it runs, and which tracks lack
+// the value it sorts by.
 //
 // Parameters:
 //   - sort: the order. A value that is no order sorts by artist.

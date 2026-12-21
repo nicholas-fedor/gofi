@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// TestRootProps covers the fixed root properties: a player without a window, a track list, or URIs
-// to open.
+// TestRootProps covers the fixed root properties of a player without a window, a track list, or
+// URIs to open.
 func TestRootProps(t *testing.T) {
 	t.Parallel()
 

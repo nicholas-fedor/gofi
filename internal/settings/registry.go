@@ -238,8 +238,12 @@ func desktopDefs() []Def {
 	})
 }
 
-// serviceDefs returns the settings of gofi serve: its tray icon, its start at login, what q
-// does in its TUI, whether its TUI opens as it was left, and the terminal its tray icon opens.
+// serviceDefs returns the settings of gofi serve:
+//   - its tray icon.
+//   - its start at login.
+//   - what q does in its TUI.
+//   - whether its TUI opens as it was left.
+//   - the terminal its tray icon opens.
 //
 // Returns:
 //   - []Def: the settings, in list order.

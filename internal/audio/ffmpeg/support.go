@@ -10,7 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
-// Support names what decodes a codec: gofi itself, ffmpeg, or nothing until ffmpeg is installed.
+// Support names what decodes a codec, which is gofi itself, ffmpeg, or nothing until ffmpeg is
+// installed.
 type Support int
 
 // What decodes a codec. SupportUnknown is the zero value.

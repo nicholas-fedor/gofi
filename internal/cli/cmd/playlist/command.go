@@ -19,11 +19,12 @@ import (
 
 // Argument counts.
 const (
-	// renameArgs is how many arguments playlist rename takes: the old name and the new one.
+	// renameArgs is how many arguments playlist rename takes, which are the old name and the new
+	// one.
 	renameArgs = 2
-	// removeArgsMin is the fewest arguments playlist remove takes: a name and a position.
+	// removeArgsMin is the fewest arguments playlist remove takes, which are a name and a position.
 	removeArgsMin = 2
-	// moveArgsMin is the fewest arguments playlist move takes: a name and two positions.
+	// moveArgsMin is the fewest arguments playlist move takes, which are a name and two positions.
 	moveArgsMin = 3
 )
 

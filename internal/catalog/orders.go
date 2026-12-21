@@ -193,7 +193,7 @@ func (s TrackSort) String() string {
 	}
 }
 
-// ArtistSorts returns every artist order, in menu order: name, albums, and recently added.
+// ArtistSorts returns every artist order in menu order, which is name, albums, and recently added.
 //
 // Returns:
 //   - []ArtistSort: the orders, in a new slice.
@@ -201,8 +201,8 @@ func ArtistSorts() []ArtistSort {
 	return []ArtistSort{ArtistName, ArtistAlbums, ArtistAdded}
 }
 
-// TrackSorts returns every track order, in menu order: artist, title, album, recently added, and
-// length.
+// TrackSorts returns every track order in menu order, which is artist, title, album, recently
+// added, and length.
 //
 // Returns:
 //   - []TrackSort: the orders, in a new slice.

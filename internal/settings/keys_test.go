@@ -147,8 +147,9 @@ func indexOf(keys []string, key string) int {
 	return -1
 }
 
-// TestBuiltinEqualizer covers the equalizer's settings: off by default, a preamp, and ten bands at
-// 0 dB, each from -12 to 12 and named for its frequency, and the key list a follower watches.
+// TestBuiltinEqualizer covers the equalizer's settings and the key list a follower watches. The
+// equalizer is off by default. It has a preamp and ten bands at 0 dB, each from -12 to 12 and named
+// for its frequency.
 func TestBuiltinEqualizer(t *testing.T) {
 	t.Parallel()
 

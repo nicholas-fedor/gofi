@@ -18,8 +18,8 @@ import (
 type Episode struct {
 	// Published is when the episode came out, or the zero time when the feed does not say.
 	Published time.Time
-	// GUID identifies the episode in its feed: the feed's own GUID, or the enclosure address when
-	// the feed gives none.
+	// GUID identifies the episode in its feed. It is the feed's own GUID, or the enclosure address
+	// when the feed gives none.
 	GUID string
 	// Title is the episode's title.
 	Title string
@@ -218,8 +218,8 @@ func SetPosition(ctx context.Context, db *store.Store, id int64, position time.D
 		max(position, 0).Milliseconds(), id)
 }
 
-// nextEpisode returns the episode to play when a command names none: the newest one the user
-// stopped partway through, else the newest one not finished, else the newest.
+// nextEpisode returns the episode to play when a command names none. That is the newest one the
+// user stopped partway through, else the newest one not finished, else the newest.
 //
 // Parameters:
 //   - all: the podcast's episodes, newest first, at least one of them.

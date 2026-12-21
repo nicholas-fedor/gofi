@@ -19,7 +19,7 @@ import (
 // Asker returns a prompter for one question, such as "Passphrase: ".
 type Asker func(label string) Prompter
 
-// AnswerInput is where a [TerminalAsker] reads its answers: a file, or a reader in front of one.
+// AnswerInput is the file a [TerminalAsker] reads its answers from, or a reader in front of one.
 type AnswerInput interface {
 	io.Reader
 	// Fd returns the descriptor of the file behind the input, which says whether it is a terminal.

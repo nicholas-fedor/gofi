@@ -46,9 +46,9 @@ func (s warmingSource) Unavailable(ref string) bool {
 	return s.gone[ref]
 }
 
-// TestOpenerUnavailable covers the registry telling the controller which items to pass over:
-// an item a warming source reports as unavailable, one it can play, an item of a source without
-// a warmer, and one of no source.
+// TestOpenerUnavailable covers the registry telling the controller which items to pass over. The
+// items are one a warming source reports as unavailable, one it can play, one of a source without a
+// warmer, and one of no source.
 func TestOpenerUnavailable(t *testing.T) {
 	t.Parallel()
 

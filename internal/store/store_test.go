@@ -73,7 +73,7 @@ func TestReadPoolRejectsWrites(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestHardened covers the settings on every connection: the readers and the writer trust no schema,
+// TestHardened covers the settings on every connection. The readers and the writer trust no schema,
 // and the writer refuses to write the schema itself even with writable_schema on.
 func TestHardened(t *testing.T) {
 	t.Parallel()

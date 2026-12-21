@@ -51,8 +51,8 @@ func TestNewToken(t *testing.T) {
 	}
 }
 
-// TestSeconds covers the seconds of an OAuth answer: a positive count is its time, and a count left
-// out, negative, or too long for a Duration gives the fallback.
+// TestSeconds covers the seconds of an OAuth answer. A positive count gives its time, and a count
+// left out, negative, or too long for a Duration gives the fallback.
 func TestSeconds(t *testing.T) {
 	t.Parallel()
 

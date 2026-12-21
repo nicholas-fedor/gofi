@@ -127,9 +127,9 @@ func TestOggUnrecognized(t *testing.T) {
 	}
 }
 
-// TestParseOggPage covers reading an Ogg page as far as the bytes hold it: a whole page, one cut
-// inside its body, and one cut inside its segment table. It also covers bytes that do not start
-// with a page header.
+// TestParseOggPage covers reading an Ogg page as far as its bytes go. The cases are a whole page,
+// one cut inside its body, one cut inside its segment table, and bytes that do not start with a
+// page header.
 func TestParseOggPage(t *testing.T) {
 	t.Parallel()
 
@@ -171,8 +171,8 @@ func TestParseOggPage(t *testing.T) {
 	assert.False(t, ok, "no magic")
 }
 
-// TestOggCodec covers naming the codec from a first packet: Vorbis, Opus, FLAC in Ogg, and a
-// codec gofi does not name.
+// TestOggCodec covers naming the codec from a first packet of Vorbis, Opus, FLAC in Ogg, or a codec
+// gofi does not name.
 func TestOggCodec(t *testing.T) {
 	t.Parallel()
 

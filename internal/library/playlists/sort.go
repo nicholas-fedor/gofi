@@ -21,8 +21,8 @@ const DefaultSort = catalog.PlaylistAdded
 // A refusal's message is a literal, so [ParseSort] names the orders beside it.
 var ErrBadSort = refusal.New("no such playlist order")
 
-// Sorts returns the orders of gofi's own playlists in menu order: the most recently created first,
-// which is the default, by name, the most recently changed first, and the most entries first.
+// Sorts returns the orders of gofi's own playlists in menu order. The default is the most recently
+// created first. By name, the most recently changed first, and the most entries first follow it.
 //
 // Returns:
 //   - []catalog.PlaylistSort: the orders, in a new slice.

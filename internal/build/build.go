@@ -85,7 +85,7 @@ func UserAgent() string {
 	return Name + "/" + Version()
 }
 
-// String returns the one-line description: the name, the version, and the commit when known.
+// String returns the one-line description with the name, the version, and the commit when known.
 //
 // Returns:
 //   - string: such as gofi v1.2.3 (abc123).

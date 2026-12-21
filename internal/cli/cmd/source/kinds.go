@@ -263,7 +263,7 @@ func (a *addition) fill(
 	return values, nil
 }
 
-// subsonicMethod picks a Subsonic server's sign-in: an API key, or a password for the user.
+// subsonicMethod picks an API key or a password for the user as a Subsonic server's sign-in.
 //
 // Parameters:
 //   - af: the flags.
@@ -278,7 +278,7 @@ func subsonicMethod(af *sourceflags.AddFlags) string {
 	return signin.MethodPassword
 }
 
-// jellyfinMethod picks a Jellyfin server's sign-in: Quick Connect, or a password for the user.
+// jellyfinMethod picks Quick Connect or a password for the user as a Jellyfin server's sign-in.
 //
 // Parameters:
 //   - af: the flags.
@@ -293,8 +293,8 @@ func jellyfinMethod(af *sourceflags.AddFlags) string {
 	return signin.MethodPassword
 }
 
-// youTubeMethod picks how a YouTube source accesses the account: a Google account, with or without
-// a browser's cookies, a browser's cookies alone, or no account.
+// youTubeMethod picks how a YouTube source accesses the account. That is through a Google account,
+// with or without a browser's cookies, through a browser's cookies alone, or through no account.
 //
 // Parameters:
 //   - af: the flags.

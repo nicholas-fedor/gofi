@@ -11,9 +11,9 @@ import (
 	"strings"
 )
 
-// origin is the server a URL names: its host, and its port when that is not the default of its
-// scheme. By this definition, http://music.example and https://music.example:443 are the same
-// server.
+// origin is the server a URL names. It has the URL's host, and its port when that is not the
+// default of its scheme. By this definition, http://music.example and https://music.example:443 are
+// the same server.
 type origin struct {
 	// host is the host name or IP address, in lower case.
 	host string

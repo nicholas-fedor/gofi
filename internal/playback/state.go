@@ -24,8 +24,8 @@ type Status int
 
 // State is an immutable snapshot of playback.
 type State struct {
-	// Err is what failed in playback since the current entry changed last: the entries that failed to
-	// open on the way to it, a stream that failed while it played, or why nothing opened.
+	// Err is what failed in playback since the current entry changed last. That is the entries that
+	// failed to open on the way to it, a stream that failed while it played, or why nothing opened.
 	//
 	// A [*queue.PlayError] names each entry that failed. Err clears whenever the current entry
 	// changes, unless the change itself skipped a failure.
@@ -37,8 +37,8 @@ type State struct {
 	// StreamArt is the http or https link to the art a live stream names with what is on air, such
 	// as the album's cover or the station's logo, or "".
 	StreamArt string
-	// Output is what the audio output plays through now: its sound system, its sample format, and
-	// its rate. The rate follows the track being heard when the output follows the tracks' rates.
+	// Output is the sound system the audio output plays through now, its sample format, and its
+	// rate. The rate follows the track being heard when the output follows the tracks' rates.
 	Output output.Device
 	// Queue lists the entries in play order. Snapshots share it until the queue changes, so callers
 	// must not change it.
@@ -54,9 +54,9 @@ type State struct {
 	// QueueVersion changes whenever the queue's entries or play order do, so that a subscriber can
 	// tell the queue is unchanged without comparing it.
 	QueueVersion uint64
-	// Seeks counts the times the position moved other than by playing: each seek or restart the
-	// listener asked for, and each entry that opened at another position than the state showed,
-	// such as an episode that resumes.
+	// Seeks counts the times the position moved other than by playing. Each seek or restart the
+	// listener asked for counts, and so does each entry that opened at another position than the
+	// state showed, such as an episode that resumes.
 	//
 	// A subscriber tells a seek from playing on by it, even across snapshots it missed.
 	Seeks uint64
@@ -74,8 +74,8 @@ type State struct {
 	// Volume is the volume level from 0 to 1, or, while Muted, the level the output returns to. The
 	// output plays at [State.OutputVolume].
 	Volume float64
-	// Status is the transport status. While the current entry opens, it is what the entry does
-	// once it opens: [StatusPlaying] or [StatusPaused].
+	// Status is the transport status. While the current entry opens, it is [StatusPlaying] or
+	// [StatusPaused], for what the entry does once it opens.
 	Status Status
 	// Repeat is the repeat mode.
 	Repeat queue.Repeat
@@ -141,8 +141,8 @@ func (s Status) String() string {
 	}
 }
 
-// Cover returns the cover the current entry shows: the art its live stream names with what is on
-// air, or its album's cover.
+// Cover returns the cover the current entry shows, which is the art its live stream names with what
+// is on air or else its album's cover.
 //
 // Returns:
 //   - key: the key of the source that fetches the cover, or "" while nothing is current.

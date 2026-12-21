@@ -84,8 +84,8 @@ func TestReversiblePlaylistSorts(t *testing.T) {
 	assert.Empty(t, ReversiblePlaylistSorts(OfferedPlaylistSorts(nil)), "a source's own order alone")
 }
 
-// TestOfferedPlaylistSorts covers the orders a source offers: those it declares, in their order and
-// in a new slice, or its own order alone for a source that declares none.
+// TestOfferedPlaylistSorts covers the orders a source offers. Those are the ones it declares, in
+// their order and in a new slice. A source that declares none offers its own order alone.
 func TestOfferedPlaylistSorts(t *testing.T) {
 	t.Parallel()
 
@@ -100,8 +100,8 @@ func TestOfferedPlaylistSorts(t *testing.T) {
 	assert.Equal(t, PlaylistAdded, declared[0])
 }
 
-// TestPlaylistEditable covers which edits a playlist's source takes: every edit of a plain
-// playlist, a new name or a delete of a smart one, and none of a read-only one.
+// TestPlaylistEditable covers which edits a playlist's source takes. A plain playlist takes every
+// edit, a smart one takes a new name or a delete, and a read-only one takes none.
 func TestPlaylistEditable(t *testing.T) {
 	t.Parallel()
 

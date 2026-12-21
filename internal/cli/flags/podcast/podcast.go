@@ -41,7 +41,7 @@ const defaultLimit = 20
 // Parameters:
 //   - flags: the flag set of podcast add.
 func (af *AddFlags) Bind(flags *pflag.FlagSet) {
-	// --private: Keep the URL in the secrets store.
+	// --private keeps the URL in the secrets store.
 	flags.BoolVar(&af.Private, "private", false,
 		"Mark a feed as private when its token is in the path (with -)")
 }
@@ -51,7 +51,7 @@ func (af *AddFlags) Bind(flags *pflag.FlagSet) {
 // Parameters:
 //   - flags: the flag set of podcast episodes.
 func (ef *EpisodesFlags) Bind(flags *pflag.FlagSet) {
-	// --limit: The most episodes listed.
+	// --limit (-n) is the most episodes listed.
 	flags.IntVarP(&ef.Limit, "limit", "n", defaultLimit, "Most episodes to list (0 lists all)")
 }
 
@@ -60,7 +60,7 @@ func (ef *EpisodesFlags) Bind(flags *pflag.FlagSet) {
 // Parameters:
 //   - flags: the flag set of podcast export.
 func (xf *ExportFlags) Bind(flags *pflag.FlagSet) {
-	// --with-credentials: Write the private feeds with their full URLs.
+	// --with-credentials writes the private feeds with their full URLs.
 	flags.BoolVar(&xf.WithCredentials, "with-credentials", false,
 		"Include private feeds with their access tokens")
 }
@@ -70,7 +70,7 @@ func (xf *ExportFlags) Bind(flags *pflag.FlagSet) {
 // Parameters:
 //   - flags: the flag set of podcast play.
 func (pf *PlayFlags) Bind(flags *pflag.FlagSet) {
-	// --episode: The episode to play.
+	// --episode (-e) is the episode to play.
 	flags.StringVarP(&pf.Episode, "episode", "e", "",
 		"Title of the episode or its number in podcast episodes (1 is the newest)")
 }

@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 )
 
-// Feed is one connection of a remote stream: its decoder, and what stops the decoder's reads.
+// Feed is one connection of a remote stream, with its decoder and what stops the decoder's reads.
 type Feed struct {
 	// Decoded decodes the connection's audio.
 	Decoded *Decoded

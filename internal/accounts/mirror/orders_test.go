@@ -15,8 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// subsonicOwn returns the orders a Subsonic server itself lists in: the album orders every server
-// lists in with the year either way, artists by name or album count, and no track order.
+// subsonicOwn returns the orders a Subsonic server itself lists in. It lists albums in the orders
+// every server does, with the year either way. It lists artists by name or album count and has no
+// track order.
 //
 // Returns:
 //   - source.Sorting: the orders.
@@ -119,9 +120,10 @@ func TestWithCopied(t *testing.T) {
 	}, withCopied([]catalog.AlbumSort{catalog.SortAdded}))
 }
 
-// TestKeeperOffers covers the orders the keeper tells the registry a server's source lists in: the
-// server's own while the mirror has no copy, every order a copy lists in once the first copy is
-// whole, and the server's own again for a source built anew, whose copies are deleted.
+// TestKeeperOffers covers the orders the keeper tells the registry a server's source lists in:
+//   - the server's own while the mirror has no copy.
+//   - every order a copy lists in once the first copy is whole.
+//   - the server's own again for a source built anew, whose copies are deleted.
 func TestKeeperOffers(t *testing.T) {
 	t.Parallel()
 

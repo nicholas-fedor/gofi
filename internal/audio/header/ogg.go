@@ -25,8 +25,8 @@ type OggPage struct {
 	Serial uint32
 	// Version is the stream structure version, which is 0.
 	Version byte
-	// Flags is the header type: whether the page continues a packet, begins a logical stream, or
-	// ends one.
+	// Flags is the header type, which says whether the page continues a packet, begins a logical
+	// stream, or ends one.
 	Flags byte
 }
 
@@ -34,8 +34,8 @@ type OggPage struct {
 const (
 	// OggMagic starts every Ogg page.
 	OggMagic = "OggS"
-	// OggHeadSize is enough of an Ogg stream's start to name its codec: the first page's header,
-	// the longest segment table, and the longest identification magic.
+	// OggHeadSize is enough of an Ogg stream's start to name its codec. It takes the first page's
+	// header, the longest segment table, and the longest identification magic.
 	OggHeadSize = oggPageHeaderSize + oggMaxSegments + oggMaxMagic
 	// oggPageHeaderSize is the size of a page header before its segment table.
 	oggPageHeaderSize = 27
@@ -64,7 +64,7 @@ const (
 const (
 	// oggFLACMagic starts the first packet of FLAC in Ogg.
 	oggFLACMagic = "\x7fFLAC"
-	// vorbisMagic starts a Vorbis identification header: the packet type and then "vorbis".
+	// vorbisMagic starts a Vorbis identification header, with the packet type and then "vorbis".
 	vorbisMagic = "\x01vorbis"
 	// vorbisSize is how much of the identification header the probe reads.
 	vorbisSize = 16
@@ -150,9 +150,9 @@ func (p *OggPage) BeginsStream() bool {
 	return p.Flags&oggBeginsStream != 0
 }
 
-// FirstPacket returns the packet the page's first segments hold: up to and including the first
-// segment shorter than 255 bytes, cut to the bytes read. On the first page of a logical stream, it
-// is the codec's identification header.
+// FirstPacket returns the packet in the page's first segments, up to and including the first
+// segment shorter than 255 bytes and cut to the bytes read. On the first page of a logical stream,
+// it is the codec's identification header.
 //
 // Returns:
 //   - []byte: the packet, or as much of it as was read.

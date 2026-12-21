@@ -81,7 +81,7 @@ type Format struct {
 // Live is what a live stream says about itself when it opens, such as an internet radio station's.
 // Each field is its zero value when the stream does not say.
 type Live struct {
-	// Name is the stream's own name, such as SomaFM: Groove Salad.
+	// Name is the stream's own name, such as "SomaFM: Groove Salad".
 	Name string
 	// Genre is the stream's genre, such as Ambient.
 	Genre string

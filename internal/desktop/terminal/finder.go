@@ -74,8 +74,8 @@ var knownExecArgs = map[string]string{
 	"org.wezfurlong.wezterm.desktop": "--",
 }
 
-// knownExcluded are the entries the reference implementation leaves out of the fallback: ones that
-// open no command, or are clients of a server that may not run.
+// knownExcluded are the entries the reference implementation leaves out of the fallback. They open
+// no command, or are clients of a server that may not run.
 var knownExcluded = []string{
 	"org.kde.yakuake.desktop", "kitty-open.desktop", "foot-server.desktop", "footclient.desktop",
 }
@@ -153,8 +153,8 @@ func (f *Finder) Terminals() []Entry {
 	return f.fallback(f.entries(), &prefs)
 }
 
-// Which returns the absolute path of a program: the name itself when it has a folder, or the first
-// runnable file of that name on the search path.
+// Which returns the absolute path of a program. That is the name itself when it has a folder, or
+// else the first runnable file of that name on the search path.
 //
 // Parameters:
 //   - name: the program, such as "konsole" or "/usr/bin/konsole".
@@ -206,7 +206,8 @@ func (f *Finder) entries() map[string]Entry {
 	return entries
 }
 
-// fallback returns the terminals the fallback may pick: installed and not excluded, by name.
+// fallback returns the terminals the fallback may pick, by name. Each is installed and not
+// excluded.
 //
 // Parameters:
 //   - entries: the entries by ID.
@@ -231,8 +232,8 @@ func (f *Finder) fallback(entries map[string]Entry, prefs *preferences) []Entry 
 	return terminals
 }
 
-// installed reports whether an entry's programs are installed: its TryExec program, when it has
-// one, and the program its Exec starts.
+// installed reports whether an entry's programs are installed. Those are its TryExec program, when
+// it has one, and the program its Exec starts.
 //
 // Parameters:
 //   - entry: the entry.
@@ -352,8 +353,7 @@ func runnable(path string) bool {
 	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&fs.FileMode(executableBits) != 0
 }
 
-// SystemDirs returns the folders of this session: the XDG folders, the desktops
-// XDG_CURRENT_DESKTOP names, and PATH.
+// SystemDirs returns this session's XDG folders, the desktops XDG_CURRENT_DESKTOP names, and PATH.
 //
 // Returns:
 //   - *Dirs: the folders.

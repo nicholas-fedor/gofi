@@ -70,8 +70,8 @@ func TestPlaylistSourceSet(t *testing.T) {
 	assert.Equal(t, []catalog.PlaylistQuery(nil), server.Pages, "nothing was listed")
 }
 
-// TestOwnSource covers the source of gofi's own lists: none without them, and with them a source
-// that lists playlists alone, connected, under gofi's key, in the orders the lists offer.
+// TestOwnSource covers the source of gofi's own lists. Without them, it has no source. With them, it is
+// a connected source under gofi's key that lists playlists alone, in the orders the lists offer.
 func TestOwnSource(t *testing.T) {
 	t.Parallel()
 

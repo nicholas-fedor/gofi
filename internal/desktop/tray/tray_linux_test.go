@@ -306,7 +306,7 @@ func (r *rig) waitSignal(t *testing.T, name string) {
 	}
 }
 
-// TestTrayItem covers the item a tray shows: its name, its icon and tooltip, and its menu.
+// TestTrayItem covers the item a tray shows, with its name, its icon and tooltip, and its menu.
 func TestTrayItem(t *testing.T) {
 	t.Parallel()
 

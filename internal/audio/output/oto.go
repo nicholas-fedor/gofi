@@ -78,9 +78,9 @@ func (s *Fixed) Buffered() int {
 	return s.player.BufferedSize() / bytesPerFrame
 }
 
-// Device returns what the output plays through: its sample rate and format. oto picks its backend
-// on its own, such as PulseAudio with ALSA as the fallback on Linux. Since it does not say which
-// one it opened, the backend is empty.
+// Device returns the sample rate and format the output plays at. oto picks its backend on its own,
+// such as PulseAudio with ALSA as the fallback on Linux. Since it does not say which one it opened,
+// the backend is empty.
 //
 // Returns:
 //   - Device: the device, with no backend.

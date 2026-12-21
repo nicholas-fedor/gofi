@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// trackPlay is one play: a track and when it started.
+// trackPlay is one play, with its track and when it started.
 type trackPlay struct {
 	// At is when the play started, which now playing leaves out.
 	At time.Time

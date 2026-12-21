@@ -13,9 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Declaration is what a kind of source tells the frontends of itself: its names, its sign-in
-// methods, and the rules its add and edit follow. Both frontends read it, so neither declares a
-// kind's rules of its own.
+// Declaration is what a kind of source tells the frontends of itself. It gives the kind's names,
+// its sign-in methods, and the rules its add and edit follow. Both frontends read it, so neither
+// declares a kind's rules of its own.
 type Declaration struct {
 	// Name is the kind, such as [KindSubsonic].
 	Name string
@@ -31,7 +31,7 @@ type Declaration struct {
 	// form offers them.
 	Methods []signin.Method
 	// EditFields names what an edit of a source changes beside its name, in the order the kind
-	// takes them: the fields it takes, such as "url", and the sign-in methods it signs in again
+	// takes them. Each is a field it takes, such as "url", or a sign-in method it signs in again
 	// with, such as "quick-connect".
 	//
 	// A kind with none takes a new name alone.
@@ -116,8 +116,8 @@ func DeclarationOf(key string, kinds Declarer) Declaration {
 	return decl
 }
 
-// SourceLabel returns the display name of a source by its key: Local, Internet radio, or the label
-// the kind its key starts with declares, such as Subsonic for subsonic:3.
+// SourceLabel returns the display name of a source by its key. That is Local, Internet radio, or
+// the label of the kind its key starts with, such as Subsonic for "subsonic:3".
 //
 // Parameters:
 //   - key: the source's key.
@@ -188,8 +188,8 @@ func (d *Declaration) Links() bool {
 	})
 }
 
-// StoreClosed reports whether a failure is the secrets store's, which opening the store fixes: a
-// keyring that does not answer, or a secrets file that is locked or not there yet.
+// StoreClosed reports whether a failure is the secrets store's and opening the store fixes it. The
+// keyring then does not answer, or the secrets file is locked or not there yet.
 //
 // Parameters:
 //   - err: the failure.

@@ -196,8 +196,8 @@ func Limit(scope string) int {
 	return limitAll
 }
 
-// Compare orders sources as their answers show, which is the order the sidebar lists them in, by
-// [source.CompareNamed]: Local first, then by name.
+// Compare orders sources as their answers show, with Local first and the rest by name. That is the
+// order the sidebar lists them in, by [source.CompareNamed].
 //
 // Parameters:
 //   - left: one source.

@@ -284,8 +284,8 @@ func TestDefaultValues(t *testing.T) {
 	assert.Zero(t, hi)
 }
 
-// TestSettingValuesOdd covers the values the getters cannot read: a number that is no number,
-// a folder list that is no list, and a setting that is not among the values.
+// TestSettingValuesOdd covers the values the getters cannot read. Those are a number that is no
+// number, a folder list that is no list, and a setting that is not among the values.
 func TestSettingValuesOdd(t *testing.T) {
 	t.Parallel()
 

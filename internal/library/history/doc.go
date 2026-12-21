@@ -6,7 +6,7 @@
 // It keeps one play for each time a queue entry was heard long enough to count, as [Follow] decides
 // from the controller's snapshots.
 //
-// Each play keeps a snapshot of what gofi showed of it. A play keeps no address or credential: a
+// Each play keeps a snapshot of what gofi showed of it. A play keeps no address or credential. A
 // station's play keeps the station's ID and name and the title its stream named, but never its
 // stream's address.
 //

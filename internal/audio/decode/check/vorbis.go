@@ -21,7 +21,7 @@ type setupBits struct {
 
 // Limits of a Vorbis setup header that the Vorbis decoder sizes its tables by.
 const (
-	// vorbisSetupMagic starts a Vorbis setup header: the packet type and then "vorbis".
+	// vorbisSetupMagic starts a Vorbis setup header, with the packet type and then "vorbis".
 	vorbisSetupMagic = "\x05vorbis"
 	// vorbisBookSync starts each codebook.
 	vorbisBookSync = 0x564342
@@ -32,8 +32,8 @@ const (
 	vorbisBookValues = 1 << 24
 	// vorbisBooksBudget is the most memory every codebook's tables may take together.
 	vorbisBooksBudget = 256 << 20
-	// vorbisCodeBytes is the memory the decoder's code table takes for each entry: two uint32
-	// nodes and a byte of length.
+	// vorbisCodeBytes is the memory the decoder's code table takes for each entry, which is two
+	// uint32 nodes and a byte of length.
 	vorbisCodeBytes = 9
 	// vorbisValueBytes is the memory of one lookup value or multiplicand.
 	vorbisValueBytes = 4
@@ -201,8 +201,8 @@ func (b *setupBits) bookLookup(lookup uint32, entries, dimensions uint64) (uint6
 	return (values + multiplicands) * vorbisValueBytes, nil
 }
 
-// lengths reads the code lengths of an unordered codebook: every entry's, or the used entries' of a
-// sparse one.
+// lengths reads the code lengths of an unordered codebook. It reads every entry's, or only the used
+// entries' for a sparse one.
 //
 // Parameters:
 //   - entries: the codebook's entries.

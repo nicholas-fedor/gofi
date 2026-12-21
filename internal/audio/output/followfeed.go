@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 )
 
-// feed is what the device streams of a [Following] read: the frames pulled and not yet played, the
-// volume, and whether the sink plays.
+// feed is what the device streams of a [Following] read. It has the frames pulled and not yet
+// played, the volume, and whether the sink plays.
 //
 // Each stream's callback reads it on the device's goroutine, and the pump fills its ring. The
 // callback wakes the pump as it takes frames.

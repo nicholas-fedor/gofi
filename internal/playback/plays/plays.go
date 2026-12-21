@@ -34,12 +34,12 @@ type Snapshot struct {
 	Entry uint64
 	// Position is the position in the current entry.
 	Position time.Duration
-	// Length is the current entry's length: the decoder's, or the item's while the decoder does not
-	// know it yet, or 0 when neither does.
+	// Length is the current entry's length by the decoder, or by the item while the decoder does
+	// not know it yet. It is 0 when neither does.
 	Length time.Duration
 	// Index is the current entry's index in the queue, or -1.
 	Index int
-	// Heard reports whether the entry was heard: playing and opened.
+	// Heard reports whether the entry was playing and opened.
 	Heard bool
 	// Reconnecting reports whether a live stream redials a dropped connection.
 	Reconnecting bool
@@ -87,8 +87,8 @@ func (o *Observer) Observe(st *playback.State, now time.Time) Step {
 	return step
 }
 
-// Audible reports whether the snapshot played the entry's own audio: heard, and not redialing a
-// dropped stream, which plays silence.
+// Audible reports whether the snapshot played the entry's own audio. It was then heard and was not
+// redialing a dropped stream, which plays silence.
 //
 // Returns:
 //   - bool: whether the entry's audio played.
@@ -118,7 +118,7 @@ func snapshotOf(st *playback.State) Snapshot {
 	return snap
 }
 
-// lengthOf returns the length of the current entry: the decoder's, or the item's when the decoder
+// lengthOf returns the length of the current entry by the decoder, or by the item when the decoder
 // does not know it yet.
 //
 // Parameters:

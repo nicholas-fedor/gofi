@@ -92,8 +92,8 @@ func startApp(t *testing.T, first *playback.State, app App) *fixture {
 	return f
 }
 
-// newFixture returns a fixture whose player is not yet served: a mock controller whose subscription
-// starts with first, and a client on the bus at address that hears the player's signals.
+// newFixture returns a fixture whose player the test has still to serve. The subscription of its
+// mock controller starts with first. Its client, on the bus at address, hears the player's signals.
 //
 // Parameters:
 //   - t: the test the fixture belongs to.

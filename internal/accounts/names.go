@@ -68,8 +68,9 @@ func (a *Account) DisplayName(label string) string {
 	return a.Name
 }
 
-// Key names the account's source in queue items and the interface, such as "subsonic:3": its kind,
-// a colon, and its ID. Since account IDs are never reused, a key never identifies another account.
+// Key names the account's source in queue items and the interface by its kind and its ID with a
+// colon between them, such as "subsonic:3". Since account IDs are never reused, a key never
+// identifies another account.
 //
 // Returns:
 //   - string: the key.

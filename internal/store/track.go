@@ -99,8 +99,8 @@ func (s *TrackScan) Dest() []any {
 	}
 }
 
-// Finish fills in the columns that need converting once the row is scanned: the ref, the duration,
-// and the ReplayGain data.
+// Finish fills in the ref, the duration, and the ReplayGain data once the row is scanned, since
+// those columns need converting.
 func (s *TrackScan) Finish() {
 	s.track.Ref = string(s.ref)
 	s.track.Duration = time.Duration(s.durationMS) * time.Millisecond

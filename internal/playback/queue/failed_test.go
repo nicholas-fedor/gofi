@@ -14,8 +14,8 @@ import (
 // errMissing is the failure of an entry whose file is gone.
 var errMissing = errors.New("missing")
 
-// TestFailed covers reading the failed entries out of a state's error: one failure, several
-// joined in order, a failure wrapped once more, and errors that name no entry.
+// TestFailed covers reading the failed entries out of a state's error. The errors are one failure,
+// several joined in order, a failure wrapped once more, and ones that name no entry.
 func TestFailed(t *testing.T) {
 	t.Parallel()
 

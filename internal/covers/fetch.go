@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// wanted names one cover a caller asks for: an album's whole cover, or its cover for a smaller
-// picture.
+// wanted names one cover a caller asks for, either an album's whole cover or its cover for a
+// smaller picture.
 type wanted struct {
 	// album is the album's Ref, which its source fetches the cover by.
 	album string

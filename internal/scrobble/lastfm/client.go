@@ -86,8 +86,8 @@ const (
 var (
 	// errBadURL is returned for a Last.fm address that is not http or https.
 	errBadURL = errors.New("the Last.fm address must start with http:// or https://")
-	// ErrSignIn is matched by the failures a new login fixes: a refused API key, shared secret, or
-	// session key.
+	// ErrSignIn is matched by the failures a new login fixes, which are a refused API key, shared
+	// secret, or session key.
 	ErrSignIn = errors.New("the Last.fm sign-in was refused (run gofi scrobble lastfm login)")
 	// ErrNotAllowed is matched when the user has not allowed gofi on Last.fm, or took too long.
 	ErrNotAllowed = errors.New("gofi was not allowed on Last.fm")
@@ -220,7 +220,8 @@ func (c *apiClient) sign(params url.Values) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// decode reads an answer: Last.fm's own error when it sent one, else the status, else result.
+// decode reads an answer. It returns Last.fm's own error when it sent one, else the status's, and
+// otherwise fills in result.
 //
 // Parameters:
 //   - method: the API method, for errors.

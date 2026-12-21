@@ -292,8 +292,8 @@ func TestKeys(t *testing.T) {
 		StreamKey("https://fip.example/s"))
 }
 
-// TestKeyStream covers which keys are a queued radio stream's: a stream's, but not a station's by
-// its ID nor a track's.
+// TestKeyStream covers which keys are a queued radio stream's. A stream's key is, and a station's
+// by its ID and a track's are not.
 func TestKeyStream(t *testing.T) {
 	t.Parallel()
 

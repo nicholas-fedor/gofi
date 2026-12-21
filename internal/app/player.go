@@ -76,8 +76,8 @@ type playerDevices struct {
 //   - error: the failure that stopped the frontend, or nil when the user quit.
 type frontend func(ctx context.Context, started *player) error
 
-// mode is how the player runs: with its own TUI in front or as gofi serve. gofi serve runs a TUI
-// on each terminal that attaches.
+// mode says whether the player runs with its own TUI in front or as gofi serve. gofi serve runs a
+// TUI on each terminal that attaches.
 type mode struct {
 	// events tell the TUI of the changes made outside it.
 	events *changes.Bus

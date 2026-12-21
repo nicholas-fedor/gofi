@@ -63,8 +63,8 @@ func TestTerminal(t *testing.T) {
 	assert.Empty(t, asked.String(), "nothing is asked without a terminal")
 }
 
-// TestAsk covers reading an answer: y and yes in any case, with spaces around them, are yes, and
-// anything else, or no answer at all, is no.
+// TestAsk covers reading an answer. y and yes in any case, with spaces around them, are yes.
+// Anything else, or no answer at all, is no.
 func TestAsk(t *testing.T) {
 	t.Parallel()
 
@@ -103,8 +103,8 @@ func TestFlagsBind(t *testing.T) {
 	assert.True(t, flags.Yes)
 }
 
-// TestFlagsFunc covers the confirmation --yes picks: yes to every question with it, and the
-// terminal's without it, which refuses where no terminal answers.
+// TestFlagsFunc covers the confirmation --yes picks. With it, every question gets yes. Without it,
+// the terminal answers, and the confirmation refuses where there is none.
 func TestFlagsFunc(t *testing.T) {
 	t.Parallel()
 

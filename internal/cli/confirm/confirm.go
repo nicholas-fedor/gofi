@@ -89,7 +89,7 @@ func ask(in io.Reader, out io.Writer, question string) (bool, error) {
 //   - flags: the command's flag set.
 //   - action: what the command does without asking, such as Delete, which starts the flag's help.
 func (f *Flags) Bind(flags *pflag.FlagSet, action string) {
-	// --yes, -y: Act without asking.
+	// --yes (-y) acts without asking.
 	flags.BoolVarP(&f.Yes, "yes", "y", false, action+" without asking")
 }
 

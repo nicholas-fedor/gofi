@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestEntryAt covers the entry at a position: a track's first copy, a later copy, and a track that
-// is in the playlist once.
+// TestEntryAt covers the entry at a position, for a track's first copy, a later copy, and a track
+// that is in the playlist once.
 func TestEntryAt(t *testing.T) {
 	t.Parallel()
 
@@ -27,8 +27,8 @@ func TestEntryAt(t *testing.T) {
 	}
 }
 
-// TestFindEntry covers an entry found by its track and copy, the first copy, and entries the
-// items do not hold: a track they lack and a copy past the last.
+// TestFindEntry covers an entry found by its track and copy, and the first copy. It also covers a
+// track the items lack and a copy past the last, neither of which is an entry.
 func TestFindEntry(t *testing.T) {
 	t.Parallel()
 

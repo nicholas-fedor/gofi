@@ -218,8 +218,9 @@ func TestVariableWithoutCodec(t *testing.T) {
 	assert.Empty(t, hls.Codec)
 }
 
-// TestDetailRefusals covers the details the database does not take: an overlong codec, a bitrate
-// out of range, a homepage or a logo that is not a web address, and an ID that is not a UUID.
+// TestDetailRefusals covers the details the database does not take. Those are an overlong codec, a
+// bitrate out of range, a homepage or a logo that is not a web address, and an ID that is not a
+// UUID.
 func TestDetailRefusals(t *testing.T) {
 	t.Parallel()
 

@@ -39,7 +39,7 @@ import (
 // the TUI takes the terminal.
 type playerSources struct {
 	// secrets holds the secrets store of the running gofi, which the sources, the keepers, and the
-	// scrobbler share: the one startup opened, or the one a flow opens later.
+	// scrobbler share. Startup opened it, or a flow opens it later.
 	secrets *secrets.Holder
 	// terminal opens the secrets store, asking on the terminal gofi started on.
 	terminal secrets.Opener

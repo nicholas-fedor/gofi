@@ -32,8 +32,8 @@ type Client struct {
 	hostsTerminals bool
 }
 
-// incoming is one message from the server, as the client reads it: the response to a request, or a
-// notification the server sends ahead of the response.
+// incoming is one message from the server, as the client reads it. It is the response to a request,
+// or a notification the server sends ahead of the response.
 type incoming struct {
 	// Error is set when the call failed.
 	Error *Error `json:"error"`

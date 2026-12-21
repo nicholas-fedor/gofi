@@ -14,8 +14,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRecent covers the entries kept: from info up, each with its time, level, message, failure,
-// and other values in the order they were logged, and a count that changes with each entry kept.
+// TestRecent covers the entries kept, which are the ones from info up.
+//
+// Each has its time, level, message, failure, and other values in the order they were logged. The
+// count changes with each entry kept.
 func TestRecent(t *testing.T) {
 	t.Parallel()
 

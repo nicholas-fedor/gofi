@@ -60,8 +60,9 @@ const (
 	MethodCode = "code"
 	// MethodLink signs in with a link the user opens to approve gofi.
 	MethodLink = "link"
-	// MethodApp signs in with the user's own app: its client ID and client secret under
-	// [FieldClientID] and [FieldClientSecret], or the app a source signed in to again keeps.
+	// MethodApp signs in with the user's own app. The app's client ID and client secret come under
+	// [FieldClientID] and [FieldClientSecret], or a source signed in to again uses the app it
+	// keeps.
 	MethodApp = "app"
 	// MethodNone reaches the service as an anonymous viewer.
 	MethodNone = "none"

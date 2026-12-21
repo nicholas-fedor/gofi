@@ -46,8 +46,8 @@ func TestReadOPML(t *testing.T) {
 	}, feeds)
 }
 
-// TestReadOPMLRefuses covers lists gofi cannot import: one without feeds and a document that is
-// not XML.
+// TestReadOPMLRefuses covers lists gofi cannot import, which are one without feeds and a document
+// that is not XML.
 func TestReadOPMLRefuses(t *testing.T) {
 	t.Parallel()
 

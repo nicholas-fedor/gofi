@@ -21,9 +21,11 @@ type KeyringProbe func(ctx context.Context) error
 // be showing an unlock prompt.
 const keyringTimeout = secrets.DefaultTimeout
 
-// checkKeyring reports whether the OS keyring answers: Secret Service on the session bus on Linux,
-// the Keychain on macOS, and Credential Manager on Windows. While the secrets.backend setting
-// selects the encrypted file, gofi stores nothing in the keyring and the probe does not run.
+// checkKeyring reports whether the OS keyring answers.
+//
+// The keyring is the Secret Service on the session bus on Linux, the Keychain on macOS, and
+// Credential Manager on Windows. While the secrets.backend setting selects the encrypted file, gofi
+// stores nothing in the keyring and the probe does not run.
 //
 // Parameters:
 //   - ctx: bounds the check.

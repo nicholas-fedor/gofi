@@ -58,9 +58,9 @@ func TestRemoveArgs(t *testing.T) {
 	}
 }
 
-// TestMoveArgs covers reading playlist move's command line: a name of several words, which may end
-// in a number, and then the two positions. It refuses a line with no name or a position that is not
-// a whole number from 1.
+// TestMoveArgs covers reading playlist move's command line. It has a name of several words, which
+// may end in a number, and then the two positions. It refuses a line with no name or a position
+// that is not a whole number from 1.
 func TestMoveArgs(t *testing.T) {
 	t.Parallel()
 

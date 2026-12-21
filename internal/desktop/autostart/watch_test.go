@@ -24,7 +24,7 @@ import (
 // errBus is the failure of the fake unit.
 var errBus = errors.New("bus gone")
 
-// fakeUnit plays gofi's systemd unit: installed or not, enabled or not, and failing as set.
+// fakeUnit plays gofi's systemd unit, which is installed or not, enabled or not, and fails as set.
 type fakeUnit struct {
 	// checkErr fails Installed and Enabled, or is nil.
 	checkErr error
@@ -129,7 +129,7 @@ func waitUnit(t *testing.T, unit *fakeUnit, what string, cond func(u *fakeUnit) 
 	}, 5*time.Second, 5*time.Millisecond, what)
 }
 
-// TestWatch covers the unit following the setting: on at startup enables a unit left disabled, and
+// TestWatch covers the unit following the setting. At startup, on enables a unit left disabled, and
 // off disables it. A failed disable is tried again on the next change of the setting.
 func TestWatch(t *testing.T) {
 	t.Parallel()

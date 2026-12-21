@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// TestNewOptions covers the options the scrobble commands run with: the services they are given,
-// an HTTP client, a prompt on the terminal, and the secrets store of the session.
+// TestNewOptions covers the options the scrobble commands run with. Those are the services they are
+// given, an HTTP client, a prompt on the terminal, and the secrets store of the session.
 func TestNewOptions(t *testing.T) {
 	t.Parallel()
 

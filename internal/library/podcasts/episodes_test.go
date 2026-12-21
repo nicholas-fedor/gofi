@@ -137,7 +137,7 @@ func TestPickEpisode(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoEpisode)
 }
 
-// TestProgressColumns covers recording how far an episode played: a position marks it not finished,
+// TestProgressColumns covers recording how far an episode played. A position marks it not finished,
 // and finishing it starts it over.
 func TestProgressColumns(t *testing.T) {
 	t.Parallel()

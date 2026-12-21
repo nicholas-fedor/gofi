@@ -73,8 +73,8 @@ func TestNowPlaying(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestCover covers the cover the current entry shows: the art its stream names, its album's cover
-// otherwise, and none while nothing is current.
+// TestCover covers the cover the current entry shows. That is the art its stream names, its album's
+// cover otherwise, and none while nothing is current.
 func TestCover(t *testing.T) {
 	t.Parallel()
 
@@ -159,8 +159,8 @@ func TestVolumeTarget(t *testing.T) {
 	assert.InDelta(t, 0, VolumeTarget(0.02, -0.05), 0, "the volume stops at silence")
 }
 
-// TestOutputVolume covers the gain the output plays at: the cube of the volume, which puts half
-// volume about 18 dB below full, or silence while muted.
+// TestOutputVolume covers the gain the output plays at. That is the cube of the volume, which puts
+// half volume about 18 dB below full, or silence while muted.
 func TestOutputVolume(t *testing.T) {
 	t.Parallel()
 

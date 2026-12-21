@@ -13,12 +13,12 @@ import (
 	"syscall"
 )
 
-// errForeignPeer is reported when another user is at the other end of the socket: a client that
-// connects to the server, or a server that a client connects to.
+// errForeignPeer is reported when another user is at the other end of the socket. That is a client
+// that connects to the server, or a server that a client connects to.
 var errForeignPeer = errors.New("connection from another user")
 
-// checkPeer refuses a socket connection with another user at its other end: a client the server
-// accepted, or the server a client dialed.
+// checkPeer refuses a socket connection with another user at its other end, whether the server
+// accepted the connection or a client dialed it.
 //
 // Connections that are not sockets, such as in-process pipes, are allowed.
 //

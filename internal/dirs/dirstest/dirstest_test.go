@@ -46,7 +46,7 @@ func TestRunIsolated(t *testing.T) {
 	assert.NoDirExists(t, home)
 }
 
-// TestRunIsolatedNoTempDir covers a temporary directory that cannot be made: the tests never run
+// TestRunIsolatedNoTempDir covers a temporary directory that cannot be made. The tests never run
 // and the exit code is 1. It sets process variables, so it does not run in parallel.
 func TestRunIsolatedNoTempDir(t *testing.T) {
 	keep(t)

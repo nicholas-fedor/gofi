@@ -125,9 +125,11 @@ const (
 	lengthReversed = "a.duration_ms = 0, a.duration_ms, " + artistOrder
 )
 
-// AlbumOrders returns the album orders [AlbumOrderBy] has terms for, in menu order: recently added,
-// name, artist, year, genre, tracks, and length, each of which runs both ways. A stored listing
-// keeps no play counts, so [catalog.SortPlays] is not among them, nor is [catalog.SortRandom].
+// AlbumOrders returns the album orders [AlbumOrderBy] has terms for, in menu order.
+//
+// They are recently added, name, artist, year, genre, tracks, and length, and each runs both ways.
+// A stored listing keeps no play counts, so [catalog.SortPlays] is not among them, nor is
+// [catalog.SortRandom].
 //
 // Returns:
 //   - []catalog.AlbumSort: the orders, in a new slice.

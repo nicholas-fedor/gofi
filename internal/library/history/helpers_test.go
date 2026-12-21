@@ -142,7 +142,7 @@ func entry(id uint64, title string, length time.Duration) queue.Entry {
 // with, if any.
 //
 // Returns:
-//   - []string: such as Angel, or Groove Salad: Air - Alone in Kyoto.
+//   - []string: such as "Angel" or "Groove Salad: Air - Alone in Kyoto".
 func (p *player) plays() []string {
 	p.rec.mu.Lock()
 	defer p.rec.mu.Unlock()

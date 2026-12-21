@@ -22,8 +22,8 @@ import (
 // Answers are copied in and out, so callers cannot change what the cache stores. A browser is safe
 // for concurrent use, and it never holds its lock while it waits on the browser behind it.
 //
-// A browser caches the [source.Browser] methods, and the listings of the connection [Wrap] puts it
-// in front of: its artists, its tracks, and its playlists.
+// A browser caches the [source.Browser] methods. It also caches the artists, the tracks, and the
+// playlists that the connection behind [Wrap] lists.
 type browser struct {
 	// next is the browser behind the cache, called for each request the cache has no fresh answer
 	// for.

@@ -112,8 +112,8 @@ func (c *Checker) Check(ctx context.Context, items []queue.Item) ([]Availability
 	return found, nil
 }
 
-// Sources returns the keys of the sources gofi has: the local files and the account of each server
-// or streaming service the database keeps.
+// Sources returns the keys of the sources gofi has. Those are the local files and the account of
+// each server or streaming service in the database.
 //
 // Parameters:
 //   - ctx: bounds the query.

@@ -69,8 +69,8 @@ func TestDecodeWaitsForRoom(t *testing.T) {
 	assert.True(t, cache.decodes.TryAcquire(decodePixels), "the decode gives its room back")
 }
 
-// TestRoom covers the room an image takes while it decodes: its pixels, at least one for bytes that
-// are no image, and the whole room for an image of more pixels than fit in the room.
+// TestRoom covers the room an image takes while it decodes. An image takes its pixels, and bytes
+// that are no image take at least one. An image of more pixels than fit takes the whole room.
 func TestRoom(t *testing.T) {
 	t.Parallel()
 
@@ -375,9 +375,10 @@ func TestLoadStoreFailure(t *testing.T) {
 	assert.Equal(t, int32(2), src.calls.Load())
 }
 
-// TestStored covers the news of a stored cover: every caller hears of it, covers stored before
-// the caller took the news are told of once, and the channel closes once the caller's context
-// ends.
+// TestStored covers the news of a stored cover:
+//   - every caller hears of it.
+//   - covers stored before the caller took the news are told of once.
+//   - the channel closes once the caller's context ends.
 func TestStored(t *testing.T) {
 	t.Parallel()
 

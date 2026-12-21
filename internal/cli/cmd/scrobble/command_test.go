@@ -90,8 +90,8 @@ func (term *terminal) asker() secrets.Asker {
 	}
 }
 
-// world is what a scrobble command works with: a session, a memory secrets store, the fakes, and
-// options that connect to both fakes through a fake terminal.
+// world is what a scrobble command works with. It has a session, a memory secrets store, the fakes,
+// and options that connect to both fakes through a fake terminal.
 type world struct {
 	// sess is the session.
 	sess *session.Session

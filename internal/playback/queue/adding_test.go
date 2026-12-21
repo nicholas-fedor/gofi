@@ -29,7 +29,7 @@ func TestQueueReplace(t *testing.T) {
 	assert.Zero(t, q.Replace(nil, 0))
 }
 
-// TestQueueAddAfter covers items added to play right after an entry: they keep the order given, in
+// TestQueueAddAfter covers items added to play right after an entry. They keep the order given, in
 // either shuffle mode, and the entries after that entry follow them. With no entry queued, such as
 // 0, they play first. Entry IDs keep counting up.
 func TestQueueAddAfter(t *testing.T) {

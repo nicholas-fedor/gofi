@@ -336,8 +336,8 @@ func clockLength(hours, minutes, seconds []byte) (time.Duration, error) {
 	return length, nil
 }
 
-// ffmpegEnv returns the variables of an environment that ffmpeg needs to start: where it finds
-// its libraries, and the system and temporary folders Windows programs read.
+// ffmpegEnv returns the variables of an environment that ffmpeg needs to start. They say where it
+// finds its libraries and give the system and temporary folders Windows programs read.
 //
 // Parameters:
 //   - env: the environment, as KEY=value.

@@ -76,8 +76,9 @@ func TestCaptureStd(t *testing.T) {
 	assert.Contains(t, buf.String(), `"line":"frame.Frame.parseHeader: sample rate 176400"`)
 }
 
-// TestQuietStd covers the standard logger in a command: silent below the debug level, and on stderr
-// at it. It changes the global standard logger, so it does not run in parallel.
+// TestQuietStd covers the standard logger in a command. It is silent below the debug level and
+// writes to stderr at it. The test changes the global standard logger, so it does not run in
+// parallel.
 func TestQuietStd(t *testing.T) {
 	out := log.Writer()
 	t.Cleanup(func() { log.SetOutput(out) })

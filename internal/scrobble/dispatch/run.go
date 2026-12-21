@@ -197,8 +197,8 @@ func (d *Deps) taking(track *scrobble.Track) []string {
 	return names
 }
 
-// targets returns the services that take a track's plays: the scrobbling services that take it, and
-// then the track's own music server.
+// targets returns the services that take a track's plays, which are the scrobbling services that
+// take it and then the track's own music server.
 //
 // Parameters:
 //   - track: the track.

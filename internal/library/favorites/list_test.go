@@ -140,8 +140,8 @@ func TestList(t *testing.T) {
 	require.ErrorIs(t, err, errBadKind)
 }
 
-// TestFavoriteStations covers telling which stations are favorites by their IDs: a favorite
-// station, one that is no favorite, and a library that cannot read.
+// TestFavoriteStations covers telling which stations are favorites by their IDs. The cases are a
+// favorite station, one that is no favorite, and a library that cannot read.
 func TestFavoriteStations(t *testing.T) {
 	t.Parallel()
 
@@ -168,8 +168,8 @@ func TestFavoriteStations(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestIs covers telling which rows of a page are favorites in one query: a ref of raw bytes that
-// is not UTF-8, the same ref of another kind, a ref of another source, and no rows at all.
+// TestIs covers telling which rows of a page are favorites in one query. The rows are a ref of raw
+// bytes that is not UTF-8, the same ref of another kind, a ref of another source, and none at all.
 func TestIs(t *testing.T) {
 	t.Parallel()
 

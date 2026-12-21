@@ -32,8 +32,8 @@ type Kept[Listing comparable, Row any] struct {
 	mu sync.Mutex
 }
 
-// keptListings is how many listings are kept at once: the one in view and the one before it, so
-// switching back to an order costs nothing.
+// keptListings is how many listings are kept at once. It keeps the one in view and the one before
+// it, so switching back to an order costs nothing.
 const keptListings = 2
 
 // Page returns a copy of the rows of one page of a listing, and how many rows the listing holds.

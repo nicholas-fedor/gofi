@@ -238,8 +238,8 @@ func (s *Settings) sanitized() Settings {
 	return out
 }
 
-// candidates returns a track's two gains in the order a mode weighs them: the album gain first for
-// [ModeAlbum], and the track gain first otherwise.
+// candidates returns a track's two gains in the order a mode weighs them. The album gain comes
+// first for [ModeAlbum], and the track gain first otherwise.
 //
 // Parameters:
 //   - gain: the track's gain data.

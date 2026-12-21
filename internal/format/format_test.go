@@ -78,8 +78,8 @@ func TestClock(t *testing.T) {
 	}
 }
 
-// TestMinutes covers a length to the nearest minute, in hours and minutes: over an hour, under an
-// hour, on the hour, under a minute, and unknown.
+// TestMinutes covers a length to the nearest minute, in hours and minutes. The lengths are over an
+// hour, under an hour, on the hour, under a minute, and unknown.
 func TestMinutes(t *testing.T) {
 	t.Parallel()
 

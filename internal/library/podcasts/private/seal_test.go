@@ -132,7 +132,7 @@ func TestSealSameGUID(t *testing.T) {
 
 // TestSealWriteFails covers a row write that fails once the secrets store took the addresses.
 //
-// The store gets back what it had before: an item that had a value has it again, and an item that
+// The store gets back what it had before. An item that had a value has it again, and an item that
 // had none is removed. The rows stay as they were, and secure_delete is off again.
 func TestSealWriteFails(t *testing.T) {
 	t.Parallel()

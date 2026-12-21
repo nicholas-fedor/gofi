@@ -30,7 +30,7 @@ type apiClient struct {
 	base *url.URL
 }
 
-// trackPlay is one listen: a track and when it started.
+// trackPlay is one listen, with its track and when it started.
 type trackPlay struct {
 	// At is when the listen started, which a playing now listen leaves out.
 	At time.Time

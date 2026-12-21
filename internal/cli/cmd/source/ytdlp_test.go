@@ -152,9 +152,9 @@ func TestAddYouTubeRefuses(t *testing.T) {
 	require.ErrorIs(t, addYouTube(ctx, &out, sess, "yt", noAccount(), ready), accounts.ErrExists)
 }
 
-// TestAddYouTubeDefaultName covers the name a YouTube source gets when the user names none: the
-// kind's own and then a free variant of it once a source has it, so turning YouTube on twice adds a
-// second source.
+// TestAddYouTubeDefaultName covers the name a YouTube source gets when the user names none. That is
+// the kind's own and then a free variant of it once a source has it, so turning YouTube on twice
+// adds a second source.
 func TestAddYouTubeDefaultName(t *testing.T) {
 	t.Parallel()
 

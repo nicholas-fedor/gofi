@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// rpcRig is a running gofi's favorite methods over a real socket: the library they keep and the
-// queue whose current item a target names.
+// rpcRig is a running gofi's favorite methods over a real socket, with the library they keep and
+// the queue whose current item a target names.
 type rpcRig struct {
 	// queueErr fails the read of the queue when set.
 	queueErr error
@@ -109,8 +109,8 @@ func (r *rpcRig) play(items ...queue.Item) {
 	r.queue = queue.Saved{Items: items, Order: order, Current: len(items) - 1}
 }
 
-// TestRPCMark covers marking and unmarking over the socket: the running gofi's current item and a
-// station by its name, each reporting whether it changed the favorites.
+// TestRPCMark covers marking and unmarking the running gofi's current item and a station by its
+// name over the socket. Each reports whether it changed the favorites.
 func TestRPCMark(t *testing.T) {
 	t.Parallel()
 
@@ -147,9 +147,11 @@ func TestRPCMark(t *testing.T) {
 	assert.True(t, removed)
 }
 
-// TestRPCErrors covers the failures of a favorite call over the socket: the caller's mistakes
-// with their own messages, a kind the server does not know, a queue that cannot be read, and a
-// closed connection.
+// TestRPCErrors covers the failures of a favorite call over the socket:
+//   - the caller's mistakes, with their own messages.
+//   - a kind the server does not know.
+//   - a queue that cannot be read.
+//   - a closed connection.
 func TestRPCErrors(t *testing.T) {
 	t.Parallel()
 

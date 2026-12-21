@@ -4,7 +4,7 @@
 // Package app is the composition root.
 //
 // Run sets up the signals, the root context, and the exit code, and runs the command tree. The rest
-// of the package only constructs: it calls each package's constructor in order and hands the
+// of the package only constructs. It calls each package's constructor in order and hands the
 // results to the packages that need them.
 //
 // The last is the TUI, which runs until the user quits. gofi serve runs the same player with

@@ -187,8 +187,8 @@ func TestMove(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
-// TestChangesAreTransactions covers an add that fails partway. The playlist is left as it was: its
-// entries where they were, nothing added, and its update time unchanged.
+// TestChangesAreTransactions covers an add that fails partway. The playlist is left as it was, with
+// its entries where they were, nothing added, and its update time unchanged.
 func TestChangesAreTransactions(t *testing.T) {
 	t.Parallel()
 
@@ -219,8 +219,8 @@ func TestOutside(t *testing.T) {
 	require.EqualError(t, outside(0, 4, 3), "no entry at that position: 5 of 3")
 }
 
-// TestKeeps covers which items a playlist keeps: what a source plays by an opaque ref, and not
-// radio stations, address refs, or items of no source or of the playlists themselves.
+// TestKeeps covers which items a playlist keeps. It keeps what a source plays by an opaque ref. It
+// keeps no radio stations, address refs, or items of no source or of the playlists themselves.
 func TestKeeps(t *testing.T) {
 	t.Parallel()
 

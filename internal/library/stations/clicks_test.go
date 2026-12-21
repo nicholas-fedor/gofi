@@ -56,8 +56,8 @@ func playing(current uint64, status playback.Status) playback.State {
 	}
 }
 
-// TestSendClicks covers a click for each start of a station added from the directory: a new entry
-// heard while playing, and the same entry played again after a stop. These send nothing:
+// TestSendClicks covers a click for each start of a station added from the directory. A start is a
+// new entry heard while playing, or the same entry played again after a stop. These send nothing:
 //   - pausing and resuming.
 //   - a paused or stopped entry.
 //   - a station that never opened.

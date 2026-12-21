@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// addArgs is how many arguments radio add takes: the name and the URL.
+// addArgs is how many arguments radio add takes, which are the name and the URL.
 const addArgs = 2
 
 // NewCommand returns the radio command.

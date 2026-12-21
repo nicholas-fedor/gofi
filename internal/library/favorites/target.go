@@ -13,19 +13,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/queue"
 )
 
-// Target is what a favorite command names: the current item as a track, its album, or its artist,
-// or a station the user added by its name.
+// Target is what a favorite command names. That is the current item as a track, its album, or its
+// artist, or a station the user added by its name.
 type Target struct {
 	// Station is the name of the station, or "" for the current item.
 	Station string
-	// Kind is what of the current item to mark: [KindTrack], [KindAlbum], or [KindArtist], or
-	// [KindStation] for a station's target.
+	// Kind is what of the current item to mark, which is [KindTrack], [KindAlbum], or [KindArtist].
+	// A station's target has [KindStation].
 	Kind Kind
 }
 
-// Service marks and unmarks what the favorite commands name: the local [Library] of a command that
-// runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it would
-// import this package back.
+// Service marks and unmarks what the favorite commands name. It is the local [Library] of a command
+// that runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it
+// would import this package back.
 //
 //mockery:generate: false
 type Service interface {
@@ -35,9 +35,8 @@ type Service interface {
 	Unmark(ctx context.Context, target Target) (Favorite, bool, error)
 }
 
-// Subject is what a favorite is made of: a row a view shows, such as a favorite of Favorites, a
-// play of Recently played, a queue entry, or what plays, or a track, an album, an artist, or a
-// station a listing shows.
+// Subject is what a favorite is made of. It is a row a view shows, such as a play of Recently
+// played or a queue entry, or a track, an album, an artist, or a station a listing shows.
 //
 // Kind says what it is, and exactly one of the other fields holds it.
 type Subject struct {
@@ -153,8 +152,8 @@ func (l *Library) Unmark(ctx context.Context, target Target) (Favorite, bool, er
 	return fav, removed, nil
 }
 
-// resolve returns the favorite a target names: a station by its name, or the current item of the
-// queue the library reads. It reads the queue only for a target with no station name.
+// resolve returns the favorite a target names. That is a station by its name, or the current item
+// of the queue the library reads. It reads the queue only for a target with no station name.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -223,8 +222,8 @@ func Resolve(ctx context.Context, lib Currenter, kept StationFinder, sub *Subjec
 	}
 }
 
-// listed returns the favorite of a subject a listing shows: a track, an album, an artist, or a
-// station of the Radio view.
+// listed returns the favorite of a subject a listing shows, which is a track, an album, an artist,
+// or a station of the Radio view.
 //
 // Parameters:
 //   - sub: the subject.

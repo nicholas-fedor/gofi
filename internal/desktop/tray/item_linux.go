@@ -28,7 +28,7 @@ type item struct {
 // D-Bus signature from the order of its fields, so their order is the signature's and must not
 // change. Each struct has betteralign's ignore marker, so betteralign never reorders its fields.
 
-// pixmap is an icon picture: its width and height, and its pixels as ARGB32 in network byte order,
+// pixmap is an icon picture. It has a width, a height, and pixels as ARGB32 in network byte order,
 // with the signature "(iiay)".
 type pixmap struct { // betteralign:ignore
 	// Width is the picture's width in pixels.
@@ -39,8 +39,8 @@ type pixmap struct { // betteralign:ignore
 	Data []byte
 }
 
-// toolTip is the item's tooltip: an icon, a title, and a description, with the signature
-// (sa(iiay)ss).
+// toolTip is the item's tooltip. It has an icon, a title, and a description, with the signature
+// "(sa(iiay)ss)".
 type toolTip struct { // betteralign:ignore
 	// IconName names the icon in the icon theme.
 	IconName string

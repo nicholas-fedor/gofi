@@ -19,8 +19,8 @@ func TestRangeHeader(t *testing.T) {
 	assert.Equal(t, "bytes=1000-", RangeHeader(1000, -1))
 }
 
-// TestPartial covers telling a response that has the bytes asked for from one that does not:
-// a whole file sent in place of a range, a range that starts elsewhere, and garbled headers.
+// TestPartial covers telling whether a response has the bytes asked for. A whole file sent in place
+// of a range does not, and neither does a range that starts elsewhere or one with garbled headers.
 func TestPartial(t *testing.T) {
 	t.Parallel()
 

@@ -78,9 +78,9 @@ func NewSession(refresher Refresher, keeper Keeper, token *Token) *Session {
 	}
 }
 
-// Access returns an access token that works: the session's current one, or a renewed one when that
-// is about to expire or is the one the API refused. A refresh token a store did not take yet is
-// written again first.
+// Access returns an access token that works. That is the session's current one, or a renewed one
+// when the current one is about to expire or is the one the API refused. A refresh token a store
+// did not take yet is written again first.
 //
 // Parameters:
 //   - ctx: bounds the wait for a renewal another call runs. A renewal this call starts goes on

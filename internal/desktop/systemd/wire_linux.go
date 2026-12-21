@@ -9,8 +9,8 @@ package systemd
 
 import "github.com/godbus/dbus/v5"
 
-// unitChange is one change systemd reports making to the unit files: its kind, the file, and the
-// file it points at, with the signature "(sss)".
+// unitChange is one change systemd reports making to the unit files. It has the kind, the file, and
+// the file it points at, with the signature "(sss)".
 type unitChange struct { // betteralign:ignore
 	// Kind is the change, such as symlink or unlink.
 	Kind string

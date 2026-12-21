@@ -111,7 +111,7 @@ func TestSafeName(t *testing.T) {
 	assert.Equal(t, Kept(address), safe, "the address the podcast's row keeps")
 }
 
-// TestHideURL covers hiding the address in a failure: a [*url.Error], wrapped or not, shows the
+// TestHideURL covers hiding the address in a failure. A [*url.Error], wrapped or not, shows the
 // address given in its place, and another error stays as it is.
 func TestHideURL(t *testing.T) {
 	t.Parallel()
@@ -126,7 +126,7 @@ func TestHideURL(t *testing.T) {
 	assert.NoError(t, Hide(nil, "x"))
 }
 
-// TestOriginOf covers what a failure shows of a private feed's audio: its scheme and host.
+// TestOriginOf covers what a failure shows of a private feed's audio, which is its scheme and host.
 func TestOriginOf(t *testing.T) {
 	t.Parallel()
 

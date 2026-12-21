@@ -28,8 +28,8 @@ import (
 // source that is no longer listed. After each server's copies, it brings the favorites of the
 // server's items in line with the server's own, for a server that keeps favorites.
 //
-// It also tells the registry which orders each server's source lists in: the server's own until a
-// first copy is whole, and every order a copy lists in from then on.
+// It also tells the registry which orders each server's source lists in. Those are the server's own
+// until a first copy is whole, and every order a copy lists in from then on.
 type Keeper struct {
 	// store holds the copies.
 	store *Store

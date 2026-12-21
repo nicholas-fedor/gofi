@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Lists presents gofi's own lists as a source's playlists: Favorites and Recently played first,
-// while gofi keeps them, and then the user's playlists.
+// Lists presents gofi's own lists as a source's playlists. Favorites and Recently played come
+// first, while gofi keeps them, and then the user's playlists.
 type Lists struct {
 	// own keeps the user's playlists. It tells which plays can still play, as it does for the
 	// playlists' entries.
@@ -83,8 +83,8 @@ func (l *Lists) Favorites(ctx context.Context) ([]favorites.Favorite, error) {
 }
 
 // PlaylistTracks returns the tracks that play one of gofi's own lists:
-//   - Favorites: the favorite tracks that can still play, newest first.
-//   - Recently played: the tracks of the plays that can still play, newest first.
+//   - Favorites, with the favorite tracks that can still play, newest first.
+//   - Recently played, with the tracks of the plays that can still play, newest first.
 //   - one of the user's playlists, with its entries that can still play.
 //
 // Parameters:

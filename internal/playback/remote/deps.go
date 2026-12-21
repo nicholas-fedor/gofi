@@ -68,8 +68,8 @@ type LinkResolver interface {
 	Links(ctx context.Context, links []string) ([]catalog.Track, int, error)
 }
 
-// Deps is what the methods serve: the controller they drive and what turns the files, folders,
-// stations, and links clients name into queue items.
+// Deps is what the methods serve. It has the controller they drive and what turns the files,
+// folders, stations, and links clients name into queue items.
 type Deps struct {
 	// Ctrl is the controller.
 	Ctrl Controller

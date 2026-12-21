@@ -24,7 +24,7 @@ type sender interface {
 	send(ctx context.Context, summary, body string) error
 }
 
-// track names what a notification shows: an entry, and the live stream title it had.
+// track is an entry and the live stream title it had, which a notification shows.
 type track struct {
 	// title is the live stream title, or "".
 	title string
@@ -200,8 +200,8 @@ func (w *watcher) watch(ctx context.Context, states <-chan playback.State, lost 
 	}
 }
 
-// message returns the notification for the current entry of st: the title and the artist as the
-// summary, and the album and the year as the body. A live stream's title is the title and the
+// message returns the notification for the current entry of st. The title and the artist are the
+// summary, and the album and the year are the body. A live stream's title is the title and the
 // station is the artist.
 //
 // Parameters:

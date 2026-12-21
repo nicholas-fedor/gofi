@@ -71,7 +71,7 @@ func Open(ctx context.Context, dataOverride string) (*Session, error) {
 	}, nil
 }
 
-// Backend reads where credentials are kept: the secrets.backend setting, which is
+// Backend reads where credentials are kept from the secrets.backend setting, which is
 // [secrets.BackendKeyring] or [secrets.BackendFile].
 //
 // Parameters:

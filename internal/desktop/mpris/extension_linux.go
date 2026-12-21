@@ -57,8 +57,8 @@ const (
 	anchorDrift = 1500 * time.Millisecond
 )
 
-// extension returns the extension's properties for st: the current entry's source by name, the
-// entries up next, and where the position stands and whether it moves on.
+// extension returns the extension's properties for st. They give the current entry's source by
+// name, the entries up next, and where the position stands and whether it moves on.
 //
 // Parameters:
 //   - st: the snapshot.

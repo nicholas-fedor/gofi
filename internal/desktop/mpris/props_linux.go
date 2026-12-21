@@ -358,8 +358,8 @@ func trackID(id uint64) dbus.ObjectPath {
 	return dbus.ObjectPath(trackPrefix + strconv.FormatUint(id, 10))
 }
 
-// volumeLevel returns the volume of st as MPRIS reads it: the level the listener sets, or 0 while
-// muted, since MPRIS has no mute.
+// volumeLevel returns the volume of st as MPRIS reads it. That is the level the listener sets, or 0
+// while muted, since MPRIS has no mute.
 //
 // Parameters:
 //   - st: the snapshot.

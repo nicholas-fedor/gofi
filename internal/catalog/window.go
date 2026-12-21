@@ -58,7 +58,7 @@ const (
 	inFlight = 2
 )
 
-// PageRows returns how many rows a page holds: Rows, or [DefaultPageSize] when Rows is 0.
+// PageRows returns how many rows a page has, which is Rows, or [DefaultPageSize] when Rows is 0.
 //
 // Returns:
 //   - int: the rows.

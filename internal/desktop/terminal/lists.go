@@ -122,7 +122,7 @@ func (p *preferences) take(line string, seen map[string]bool) {
 	}
 }
 
-// execArgOf returns an entry's execution argument: its own, else the lists', else -e.
+// execArgOf returns an entry's own execution argument, or else the lists', or else -e.
 //
 // Parameters:
 //   - entry: the entry.

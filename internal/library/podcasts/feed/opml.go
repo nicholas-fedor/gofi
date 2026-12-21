@@ -55,7 +55,7 @@ type opmlBody struct {
 	Outlines []opmlOutline `xml:"outline"`
 }
 
-// opmlOutline is one outline: a feed, or a folder of outlines.
+// opmlOutline is one outline, which is a feed or a folder of outlines.
 //
 //nolint:tagliatelle // The attribute names are OPML's.
 type opmlOutline struct {

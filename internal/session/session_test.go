@@ -97,7 +97,7 @@ func TestBackend(t *testing.T) {
 	require.ErrorIs(t, sess.SetBackend(ctx, "vault"), settings.ErrInvalidValue)
 }
 
-// TestLogStart covers the start's log lines: the data directory, and on systems with file
+// TestLogStart covers the start's log lines. They give the data directory and, on systems with file
 // modes, the database file that opening the session made readable by the owner only.
 func TestLogStart(t *testing.T) {
 	t.Parallel()

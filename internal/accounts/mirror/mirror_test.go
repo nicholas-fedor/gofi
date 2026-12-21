@@ -235,7 +235,7 @@ func TestCopyStaysUntilDone(t *testing.T) {
 	assert.Equal(t, State{Synced: now, Marker: "scan 2", Digest: "digest 2"}, state)
 }
 
-// TestSourcesStayApart covers two sources' copies: neither lists the other's rows, and dropping one
+// TestSourcesStayApart covers two sources' copies. Neither lists the other's rows, and dropping one
 // leaves the other whole.
 func TestSourcesStayApart(t *testing.T) {
 	t.Parallel()

@@ -13,8 +13,8 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Interface is one interface of an object: the value that serves its methods, and its description
-// for clients that introspect the object.
+// Interface is one interface of an object. It has the value that serves its methods and its
+// description for clients that introspect the object.
 type Interface struct {
 	// Value serves the interface's methods or is nil for an interface served apart from Export,
 	// such as the properties that prop.Export serves.
@@ -46,8 +46,8 @@ const (
 	logMethod = "method"
 )
 
-// Export puts an object on conn: the methods of each interface that has a value, under their names
-// on the bus, and an Introspectable that describes them all, after the standard introspection
+// Export puts an object on conn. It exports the methods of each interface that has a value, under
+// their names on the bus. An Introspectable describes them all, after the standard introspection
 // interface itself.
 //
 // Parameters:
@@ -56,7 +56,7 @@ const (
 //   - ifaces: the object's interfaces.
 //
 // Returns:
-//   - func(): takes the object off conn: every interface Export put there or was given, and its
+//   - func(): takes the object off conn, with every interface Export put there or was given and its
 //     introspection.
 //   - error: the export failure, after Export took back what it put on conn.
 func Export(conn *dbus.Conn, path dbus.ObjectPath, ifaces ...Interface) (func(), error) {

@@ -3,7 +3,7 @@
 
 package eq
 
-// Curve is the equalizer's setting: a gain for each band and a preamp, in dB.
+// Curve is the equalizer's setting, with a gain for each band and a preamp, in dB.
 type Curve struct {
 	// Gains are the bands' gains in dB, lowest band first, each from -12 to 12.
 	Gains [Bands]float64
@@ -33,8 +33,8 @@ func Frequencies() [Bands]float64 {
 	return [Bands]float64{31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000}
 }
 
-// Names returns the bands' names, lowest first: their frequencies in Hz below 1 kHz, and in kHz
-// with a k from there, as in 63 and 2k.
+// Names returns the bands' names, lowest first. Each is the band's frequency in Hz below 1 kHz, and
+// in kHz with a k from there, as in 63 and 2k.
 //
 // Returns:
 //   - [Bands]string: the names.
@@ -57,7 +57,7 @@ func Presets() []Preset {
 	}
 }
 
-// Flat reports whether the curve leaves the sound as it is: every band and the preamp at 0 dB.
+// Flat reports whether the curve leaves the sound as it is, with every band and the preamp at 0 dB.
 //
 // Returns:
 //   - bool: whether the curve is flat.

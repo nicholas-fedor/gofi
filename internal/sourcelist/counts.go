@@ -8,8 +8,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// CountKind is what a source's count counts: its albums, artists, tracks, or playlists, or nothing
-// for the zero value.
+// CountKind is whether a source's count counts its albums, artists, tracks, or playlists. The zero
+// value counts nothing.
 type CountKind int
 
 // sourceCount names one count of one source.

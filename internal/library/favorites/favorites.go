@@ -19,14 +19,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Favorite is one favorite: what it is, where it plays from, and the snapshot gofi shows of it.
+// Favorite is one favorite, with what it is, where it plays from, and the snapshot gofi shows of
+// it.
 type Favorite struct {
 	// Added is when the user marked it.
 	Added time.Time
 	// Source is the key of the source it plays from, such as local, subsonic:3, podcast, or radio.
 	Source string
-	// Ref identifies it within its source: a track's ref in the queue, an album's ref, an artist's
-	// ref or name, or a station's ID. It is opaque and never an address.
+	// Ref identifies it within its source. It is a track's ref in the queue, an album's ref, an
+	// artist's ref or name, or a station's ID. It is opaque and never an address.
 	Ref string
 	// Title is a track's or an album's title, an artist's name, or a station's name.
 	Title string

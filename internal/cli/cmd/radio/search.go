@@ -40,10 +40,10 @@ var (
 
 // searchStations finds the working stations radio-browser.info lists that match a search.
 //
-// It writes a table of them: the name, codec, bitrate, country code, first tags, and a short ID
-// that gofi radio add --from-browser takes. A search without criteria lists the stations with the
-// most votes, or those started most in the last day when sorted by clicks. The IDs are remembered
-// for the next add.
+// It writes a table with their name, codec, bitrate, country code, first tags, and a short ID that
+// gofi radio add --from-browser takes. A search without criteria lists the stations with the most
+// votes, or those started most in the last day when sorted by clicks. The IDs are remembered for
+// the next add.
 //
 // Parameters:
 //   - ctx: bounds the requests.

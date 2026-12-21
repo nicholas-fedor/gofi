@@ -42,17 +42,17 @@ var driverLabels = declared{
 	KindSoundCloud: {Name: KindSoundCloud, Label: "SoundCloud"},
 }
 
-// clipKinds are kinds no driver declares: one whose users post videos, one whose users post
-// tracks, and a library whose name is a driver's.
+// clipKinds are kinds no driver declares. The users of one post videos, the users of another post
+// tracks, and the third is a library with a driver's name.
 var clipKinds = declared{
 	"clips":     {Name: "clips", PlaysVideos: true, UserPosted: true},
 	"posts":     {Name: "posts", UserPosted: true},
 	KindYouTube: {Name: KindYouTube, Label: "YouTube"},
 }
 
-// TestPlaysVideos covers telling a source whose tracks are videos by its key: a source of a kind
-// that declares it in any account, and no other source. A kind's name decides nothing, so a kind
-// named "youtube" that does not declare videos plays none.
+// TestPlaysVideos covers telling by its key whether a source's tracks are videos. They are for
+// every account of a kind that declares it, and for no other source. A kind's name decides nothing,
+// so a kind named "youtube" that does not declare videos plays none.
 func TestPlaysVideos(t *testing.T) {
 	t.Parallel()
 
@@ -66,8 +66,8 @@ func TestPlaysVideos(t *testing.T) {
 	assert.False(t, DeclarationOf("clips:4", nil).PlaysVideos, "no declarations declare no videos")
 }
 
-// TestUserPosted covers telling a source whose users post its tracks by its key: a source of a kind
-// that declares it, and no library's.
+// TestUserPosted covers telling by its key whether users post a source's tracks. They do for a
+// source of a kind that declares it, and never for a library's.
 func TestUserPosted(t *testing.T) {
 	t.Parallel()
 
@@ -79,8 +79,8 @@ func TestUserPosted(t *testing.T) {
 	assert.False(t, DeclarationOf("posts:6", nil).UserPosted)
 }
 
-// TestDeclarationLinks covers telling a kind that signs in by linking: one that declares the link
-// method, whatever its name, and no other. A kind named plex that does not declare it does not.
+// TestDeclarationLinks covers telling whether a kind signs in by linking. It does when it declares
+// the link method, whatever its name. A kind named plex that does not declare it does not.
 func TestDeclarationLinks(t *testing.T) {
 	t.Parallel()
 
@@ -97,7 +97,8 @@ func TestDeclarationLinks(t *testing.T) {
 	assert.False(t, none.Links())
 }
 
-// TestKindOf covers the kind a key starts with: the part before the colon, or the whole key.
+// TestKindOf covers the kind a key starts with, which is the part before the colon or else the
+// whole key.
 func TestKindOf(t *testing.T) {
 	t.Parallel()
 
@@ -133,10 +134,10 @@ func TestNames(t *testing.T) {
 	assert.Equal(t, "SoundCloud", names.Name("soundcloud:6"), "an unlisted source shows its kind's label")
 }
 
-// TestDeclarationOpensStore covers when the secrets store opens before a kind's dialogs: before
-// every add and edit of a kind that keeps credentials, before an edit that renames only when it
-// also links again, and never first for a kind that uses the store only for a sign-in the user
-// chooses.
+// TestDeclarationOpensStore covers when the secrets store opens before a kind's dialogs:
+//   - before every add and edit of a kind that keeps credentials.
+//   - before an edit that renames only when it also links again.
+//   - never first for a kind that uses the store only for a sign-in the user chooses.
 func TestDeclarationOpensStore(t *testing.T) {
 	t.Parallel()
 

@@ -25,8 +25,8 @@ const lastModified = "Sat, 10 Oct 2026 08:00:00 GMT"
 // etag is the entity tag the fake sends.
 const etag = `"v1"`
 
-// rssFeed is an RSS feed with iTunes tags: two episodes with audio, newest first, and an item
-// without audio. Its %[1]s verbs become the address of the host that serves it.
+// rssFeed is an RSS feed with iTunes tags. It has two episodes with audio, newest first, and an
+// item without audio. Its %[1]s verbs become the address of the host that serves it.
 const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
 <channel>

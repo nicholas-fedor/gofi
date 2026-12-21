@@ -44,7 +44,8 @@ func printChanged(out io.Writer, values []settings.Value) error {
 	return nil
 }
 
-// shown returns a value as one line: path lists joined by commas, and an empty value as "(none)".
+// shown returns a value as one line. A path list is joined by commas, and an empty value is
+// "(none)".
 //
 // Parameters:
 //   - value: the value.

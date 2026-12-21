@@ -71,8 +71,8 @@ type Entry struct {
 	Year int `json:"year"`
 }
 
-// Sleep is the sleep timer on the wire: when it runs out, that it waits for the end of the track,
-// or the zero value for off.
+// Sleep is the sleep timer on the wire. It says when the timer runs out or that it waits for the
+// end of the track. The zero value is off.
 type Sleep struct {
 	// AtMs is when the timer runs out, in milliseconds since the Unix epoch, or 0.
 	AtMs int64 `json:"atMs,omitempty"`

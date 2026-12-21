@@ -200,7 +200,7 @@ func TestRefreshFails(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPodcast)
 }
 
-// TestLibraryRemove covers unsubscribing: the podcast and its episodes go.
+// TestLibraryRemove covers unsubscribing, which removes the podcast and its episodes.
 func TestLibraryRemove(t *testing.T) {
 	t.Parallel()
 

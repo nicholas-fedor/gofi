@@ -45,8 +45,8 @@ type feedServer struct {
 // lastModified is the Last-Modified time the fake sends.
 const lastModified = "Sat, 10 Oct 2026 08:00:00 GMT"
 
-// rssFeed is an RSS feed with iTunes tags: two episodes with audio, newest first, and an item
-// without audio.
+// rssFeed is an RSS feed with iTunes tags. It has two episodes with audio, newest first, and an
+// item without audio.
 const rssFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
 <channel>

@@ -56,8 +56,8 @@ func TestHolderOpen(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotOpen)
 }
 
-// TestHolderHeld covers reading the held store without opening one: none before the store opens,
-// and the open store after.
+// TestHolderHeld covers reading the held store without opening one. The holder has none before the
+// store opens, and the open store after.
 func TestHolderHeld(t *testing.T) {
 	t.Parallel()
 

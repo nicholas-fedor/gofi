@@ -10,8 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestTimer covers a timer set for a time, one for the end of a track, and the zero timer: whether
-// each is on, whether it is due before, at and after its time, and the time it has left.
+// TestTimer covers a timer set for a time, one for the end of a track, and the zero timer. It
+// checks whether each is on, whether it is due before, at, and after its time, and the time it has
+// left.
 func TestTimer(t *testing.T) {
 	t.Parallel()
 

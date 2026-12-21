@@ -195,8 +195,8 @@ func oggChecksum(page []byte) uint32 {
 	return crc
 }
 
-// vorbisStream returns the pages of a logical Vorbis stream's headers, with a setup header: an
-// identification header for 44.1 kHz stereo and an empty comment header.
+// vorbisStream returns the pages of a logical Vorbis stream's headers with a setup header. The
+// identification header is for 44.1 kHz stereo and the comment header is empty.
 //
 // Parameters:
 //   - serial: the logical stream.

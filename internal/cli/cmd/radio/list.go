@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// listStations writes one line per station: its name, genre, codec, bitrate, country code, and
+// listStations writes one line per station with its name, genre, codec, bitrate, country code, and
 // stream URL. The details nobody has given or reported are left blank.
 //
 // Parameters:

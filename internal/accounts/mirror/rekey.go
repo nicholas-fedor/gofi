@@ -49,8 +49,8 @@ func (s *Store) Rekey(ctx context.Context, articles catalog.Articles) (int, erro
 	return changed, nil
 }
 
-// rekeyAlbums keys the copied albums again: the artist each is filed under, and its title or the
-// title its server sorts it by.
+// rekeyAlbums keys the copied albums again by the artist each is filed under and by its title, or
+// by the title its server sorts it under.
 //
 // Parameters:
 //   - ctx: bounds the statements.
@@ -110,8 +110,8 @@ func rekeyAlbums(ctx context.Context, tx *sql.Tx, articles catalog.Articles) (in
 	return len(rekeyed), nil
 }
 
-// rekeyTracks keys the copied tracks again: each one's title or the title its server sorts it by,
-// its artist, and its album.
+// rekeyTracks keys the copied tracks again by title, artist, and album. A title the server sorts a
+// track under takes the place of its own.
 //
 // Parameters:
 //   - ctx: bounds the statements.

@@ -62,8 +62,8 @@ func (s *Store) Sorting(ctx context.Context, key string, own *source.Sorting) (s
 	return orders, nil
 }
 
-// reversible returns the album orders a copied server lists the other way too: those the server
-// itself does, and every order a copy lists in.
+// reversible returns the album orders a copied server lists the other way too. Those are the ones
+// the server itself reverses and every order a copy lists in.
 //
 // Parameters:
 //   - albums: the album orders the source offers, in menu order.
@@ -84,9 +84,8 @@ func reversible(albums, own []catalog.AlbumSort) []catalog.AlbumSort {
 	return both
 }
 
-// withCopied returns a server's album orders with the orders only a copy lists in among them: by
-// genre, by track count, and by length. They follow the server's other orders and come before its
-// random one.
+// withCopied returns a server's album orders with the ones by genre, by track count, and by length,
+// which only a copy lists in. They follow the server's other orders and come before its random one.
 //
 // Parameters:
 //   - own: the album orders of the server itself in menu order.

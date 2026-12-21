@@ -74,8 +74,8 @@ func TestThrough(t *testing.T) {
 	assert.False(t, on, "the running gofi made the change")
 }
 
-// TestRunning covers a command that needs the running gofi: refused with [ipc.ErrNotRunning]
-// when none runs, and run with it while one serves the data directory's socket.
+// TestRunning covers a command that needs the running gofi. It is refused with [ipc.ErrNotRunning]
+// when none runs, and runs with the one that serves the data directory's socket.
 func TestRunning(t *testing.T) {
 	t.Parallel()
 

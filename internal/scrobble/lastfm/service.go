@@ -157,7 +157,7 @@ func (s sender) Playing(ctx context.Context, play *scrobble.Play) error {
 	return nil
 }
 
-// Submit scrobbles plays in one batch. Last.fm answers for each play: a play it ignores for its
+// Submit scrobbles plays in one batch. Last.fm answers for each play. A play it ignores for its
 // artist, its track, or its time is dropped, and one over the daily limit waits.
 //
 // Parameters:

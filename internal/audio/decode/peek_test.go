@@ -36,8 +36,8 @@ const flacInOggHeader = 27
 // errOggDown is the failure of a stream that drops while its codec is read.
 var errOggDown = errors.New("connection reset")
 
-// TestOggCodecBodies covers naming the codec of an Ogg body and reading it from its start again: a
-// file seeks back, a stream gets the bytes it lost put back, and a failed read is an error.
+// TestOggCodecBodies covers naming the codec of an Ogg body and reading it from its start again. A
+// file seeks back, and a stream gets the bytes it lost put back. A failed read is an error.
 func TestOggCodecBodies(t *testing.T) {
 	t.Parallel()
 
@@ -71,9 +71,9 @@ func TestOggCodecBodies(t *testing.T) {
 	require.ErrorIs(t, err, errOggDown)
 }
 
-// TestOggCodecNames covers naming the codec in an Ogg body's first page: Opus and FLAC by their
-// magic. It also covers a start too short, cut inside its segment table, or not Ogg at all, which
-// is Vorbis for the Vorbis decoder to read or refuse.
+// TestOggCodecNames covers naming the codec in an Ogg body's first page, where Opus and FLAC have
+// their own magic. A start that is too short, cut inside its segment table, or not Ogg at all
+// counts as Vorbis, for the Vorbis decoder to read or refuse.
 func TestOggCodecNames(t *testing.T) {
 	t.Parallel()
 

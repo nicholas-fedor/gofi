@@ -208,8 +208,8 @@ func titles(albums []catalog.Album) []string {
 // TestServe covers a server's connection answered from the mirror:
 //   - until a copy is whole, every listing is the server's own.
 //   - then the albums, an album artist's albums, the artists, and the tracks come from the copies.
-//   - the server still answers what the copies cannot: a genre, a decade, an artist without an
-//     album filed under it, an order the copies do not keep, and the tracks of an album.
+//   - the server still answers what the copies cannot. That is a genre, a decade, an artist without
+//     an album filed under it, an order the copies do not keep, and the tracks of an album.
 //   - its pages load as a scrollbar moves, and its Refresh runs the connection's own and asks for
 //     a new copy.
 func TestServe(t *testing.T) {

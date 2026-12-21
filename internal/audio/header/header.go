@@ -15,8 +15,8 @@ import (
 // Info is how a stream header says a file is encoded. Each field is its zero value when the
 // header does not give it.
 type Info struct {
-	// Codec is the codec's name in upper case: "FLAC", "WAV", "MP1", "MP2", "MP3", "VORBIS",
-	// "OPUS", "ALAC", or "AAC".
+	// Codec is the codec's name in upper case, which is "FLAC", "WAV", "MP1", "MP2", "MP3",
+	// "VORBIS", "OPUS", "ALAC", or "AAC".
 	Codec string
 	// BitDepth is the number of bits per sample, such as 16 or 24, or 0 for a lossy codec.
 	BitDepth int

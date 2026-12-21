@@ -12,8 +12,8 @@ import (
 
 // OpenOptions configure [Open].
 type OpenOptions struct {
-	// Output opens the output in place of the device's, in both of its roles: the output that
-	// follows the tracks' rates in auto, and the one at one rate otherwise.
+	// Output opens the output in place of both of the device's. Those are the output that follows
+	// the tracks' rates in auto and the one at one rate otherwise.
 	//
 	// The end-to-end tests pass the null output, and other tests a fake sink, while nil plays
 	// through the device.
@@ -81,8 +81,8 @@ func (e *Engine) DecodeRate() int {
 	return e.rate
 }
 
-// deviceOutputs returns the outputs that play through the audio device: the sound server's output
-// that follows the tracks' rates, and oto's at one rate.
+// deviceOutputs returns the outputs that play through the audio device. The sound server's output
+// follows the tracks' rates, and oto's plays at one rate.
 //
 // Returns:
 //   - outputs: the outputs.

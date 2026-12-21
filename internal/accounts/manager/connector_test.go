@@ -209,9 +209,9 @@ func TestEnlist(t *testing.T) {
 	assert.Len(t, registry.All(), 1, "it still lists")
 }
 
-// TestConnectMirrored covers a connector that was given the keeper of the mirror's copies: a
-// music server it builds lists from the copies and loads its pages as a scrollbar moves. Without
-// the keeper, the server lists everything itself.
+// TestConnectMirrored covers a connector that was given the keeper of the mirror's copies. A music
+// server it builds lists from the copies and loads its pages as a scrollbar moves. Without the
+// keeper, the server lists everything itself.
 func TestConnectMirrored(t *testing.T) {
 	t.Parallel()
 

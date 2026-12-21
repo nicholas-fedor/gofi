@@ -31,7 +31,7 @@ func TestSocket(t *testing.T) {
 	assert.Equal(t, first.Socket(), again.Socket(), "the name is stable")
 	assert.NotEqual(t, first.Socket(), second.Socket())
 
-	// The name takes 22 bytes after the runtime directory: a slash, 16 hex digits, and .sock.
+	// The runtime directory is followed by a slash, 16 hex digits, and .sock, which take 22 bytes.
 	edge := first
 	edge.Runtime = "/" + strings.Repeat("r", MaxSocketPath-23)
 	assert.Len(t, edge.Socket(), MaxSocketPath)

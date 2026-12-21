@@ -59,9 +59,9 @@ func cleanText(value string, limit int) string {
 	return strings.TrimSpace(value)
 }
 
-// plainText turns a feed's HTML description into plain text: the text of its elements, with
-// entities decoded and tags dropped. The text is then cleaned as all feed text is: valid UTF-8
-// without control characters, blanks joined, and at most limit bytes.
+// plainText turns a feed's HTML description into plain text. It takes the text of the elements,
+// with entities decoded and tags dropped. It then cleans the text as all feed text, which leaves
+// valid UTF-8 without control characters, with blanks joined, and of at most limit bytes.
 //
 // Parameters:
 //   - markup: the description, as HTML or plain text.

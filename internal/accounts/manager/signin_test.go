@@ -485,8 +485,8 @@ func TestManagerBeginReady(t *testing.T) {
 	assert.NotEmpty(t, creds.Items())
 }
 
-// TestManagerAddNamed covers the name an add gives a source: the one the user typed, or a free one
-// built from what the sign-in found when the user named none.
+// TestManagerAddNamed covers the name an add gives a source. That is the one the user typed, or
+// else a free one built from what the sign-in found.
 func TestManagerAddNamed(t *testing.T) {
 	t.Parallel()
 

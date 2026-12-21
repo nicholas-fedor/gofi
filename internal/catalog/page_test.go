@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestCheckAlbumQuery covers the album pages every source refuses before it lists: a page that
-// starts before the first album or has none, a value that is no order, and a random order run the
-// other way.
+// TestCheckAlbumQuery covers the album pages every source refuses before it lists. Those are a page
+// that starts before the first album or has none, a value that is no order, and a random order run
+// the other way.
 //
 // Every order is accepted, from Recently added to Length, and any other order run the other way.
 func TestCheckAlbumQuery(t *testing.T) {
@@ -127,9 +127,9 @@ func TestConverters(t *testing.T) {
 	assert.Empty(t, Playable([]int(nil), odd))
 }
 
-// TestDatedTracks covers the tracks a server lists with when it added each: the ones it can play keep their order,
-// their times, and their sort titles, the rest are left out, and the tracks come back without their times in the
-// same order.
+// TestDatedTracks covers the tracks a server lists with when it added each. The ones it can play
+// keep their order, their times, and their sort titles, and the rest are left out. The tracks come
+// back without their times in the same order.
 func TestDatedTracks(t *testing.T) {
 	t.Parallel()
 

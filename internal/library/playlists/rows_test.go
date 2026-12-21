@@ -136,7 +136,7 @@ func TestEntriesPages(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
-// TestItemsSkipUnavailable covers playing a playlist with entries that cannot play: the entries
+// TestItemsSkipUnavailable covers playing a playlist with entries that cannot play. The entries
 // list each with its availability, and the items leave them out and count them.
 func TestItemsSkipUnavailable(t *testing.T) {
 	t.Parallel()

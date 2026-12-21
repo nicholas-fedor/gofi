@@ -113,8 +113,9 @@ func (j *openJob) resumeOffset(ctx context.Context) time.Duration {
 //
 // Returns:
 //   - *decode.Decoded: the decoder, or nil on failure.
-//   - [time.Duration]: where the decoder starts: the offset, where its stream starts when that lies
-//     too far from the offset to decode up to it, or 0 when the entry cannot start there.
+//   - [time.Duration]: where the decoder starts. That is the offset, or where its stream starts
+//     when that lies too far from the offset to decode up to it. It is 0 when the entry cannot
+//     start there.
 //   - error: the open failure as a [*queue.PlayError].
 //
 //nolint:nonamedreturns // The deferred recover sets them.

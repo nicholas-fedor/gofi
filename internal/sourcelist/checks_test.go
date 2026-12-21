@@ -11,9 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestTakeUnchecked covers the servers handed out to be checked: each server no call has told the
-// status of, once, and again once the registry built it again. A server whose status a call told
-// is not handed out.
+// TestTakeUnchecked covers the servers handed out to be checked. Each server no call has told the
+// status of is handed out once, and again once the registry built it again. A server whose status a
+// call told is not handed out.
 func TestTakeUnchecked(t *testing.T) {
 	t.Parallel()
 

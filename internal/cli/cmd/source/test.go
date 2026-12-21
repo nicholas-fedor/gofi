@@ -116,8 +116,8 @@ func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name
 	return tested(out, &acct, new(accounts.DeclarationOf(acct.Kind, accts)), &found, err)
 }
 
-// tested reports the check of a source: what it read of the account for a kind whose edit takes
-// --sign-in, or else the server's software.
+// tested reports the check of a source. For a kind whose edit takes --sign-in, it gives what it
+// read of the account, and otherwise the server's software.
 //
 // Parameters:
 //   - out: where the result is reported.

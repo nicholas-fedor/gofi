@@ -189,8 +189,7 @@ func failure(id int64, rpcErr *Error) *response {
 	return &response{Error: rpcErr, JSONRPC: jsonrpcVersion, Result: nil, ID: id}
 }
 
-// newNote frames a notification: one a stream method sends, or one either side of an attached
-// connection sends.
+// newNote frames a notification that a stream method or one side of an attached connection sends.
 //
 // Parameters:
 //   - method: the notification's name.

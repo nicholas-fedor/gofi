@@ -96,8 +96,8 @@ func run(ctx context.Context, sub playback.Subscriber, db *store.Store, interval
 			return fmt.Errorf("subscribe: %w", err)
 		}
 
-		// Canceled before subscribing: still save the current state once, while the controller runs
-		// to tell it.
+		// The run was canceled before it subscribed, so it still saves the current state once while
+		// the controller runs to tell it.
 		return saveCurrent(ctx, sub, db)
 	}
 
@@ -170,8 +170,8 @@ func (s *saver) follow(ctx context.Context, states <-chan playback.State) error 
 	return nil
 }
 
-// save writes state: the player state alone when the queue is the one the last whole save wrote, or
-// else everything.
+// save writes the player state alone when the queue is the one the last whole save wrote, and
+// everything otherwise.
 //
 // Parameters:
 //   - ctx: cancellation for the write.

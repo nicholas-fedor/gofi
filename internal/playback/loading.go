@@ -244,9 +244,9 @@ func (c *Controller) forgetFailures() {
 // moved updates the state for playback that moved by itself from entry from to entry to, or to 0
 // when the queue ran out.
 //
-// The failures of what playback skipped on the way replace the state's error: the stream of from
-// that failed while it played, and the entries after it that failed to open. Any other failure is
-// cleared, since playback has moved on from it.
+// The failures of what playback skipped on the way replace the state's error. Those are the stream
+// of from that failed while it played and the entries after it that failed to open. Any other
+// failure is cleared, since playback has moved on from it.
 //
 // Parameters:
 //   - from: the entry that was current.
@@ -295,8 +295,8 @@ func (c *Controller) setTransport(status Status) {
 	c.state.Status = status
 }
 
-// joined returns failures as one error: nil for none, the failure itself for one, and their join
-// for more, which [errors.As] reads in order.
+// joined returns failures as one error. It is nil for none, the failure itself for one, and their
+// join for more, which [errors.As] reads in order.
 //
 // Parameters:
 //   - failures: the failures, the earliest first.

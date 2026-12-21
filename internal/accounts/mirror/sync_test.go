@@ -280,8 +280,8 @@ func TestSync(t *testing.T) {
 	assert.Equal(t, [3]int{7, 6, 2}, lib.asked(), "a server that says nothing of its library has its albums copied each time")
 }
 
-// TestSyncPages covers a copy of listings longer than a page: 500 rows at a time, to the count a
-// listing gives or to an empty page when it gives none.
+// TestSyncPages covers a copy of listings longer than a page. It reads 500 rows at a time, up to
+// the count a listing gives or to an empty page when it gives none.
 //
 // An album the server lists twice, because its listing grew during the copy, is kept once.
 func TestSyncPages(t *testing.T) {

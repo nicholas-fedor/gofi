@@ -23,8 +23,9 @@ type startPoint struct {
 	// host is the origin's host. A request to it is always allowed, whatever address it resolves
 	// to.
 	host string
-	// local reports whether the origin is on the user's own network: a private address, a local
-	// name, or a name that resolved to a private address when the origin was reached.
+	// local reports whether the origin is on the user's own network. Its host is then a private
+	// address, a local name, or a name that resolved to a private address when the origin was
+	// reached.
 	local atomic.Bool
 }
 
@@ -41,9 +42,12 @@ var proxyEnv = []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"
 
 var (
 	// localNames are the host names that resolve on the user's own network by convention, along
-	// with the domains whose names do: localhost and its subdomains (RFC 6761), mDNS names (RFC
-	// 6762), the home network domain (RFC 8375), the private-use internal domain, and the "lan" and
-	// "localdomain" names home routers hand out.
+	// with the domains whose names do:
+	//   - localhost and its subdomains (RFC 6761).
+	//   - mDNS names (RFC 6762).
+	//   - the home network domain (RFC 8375).
+	//   - the private-use internal domain.
+	//   - the "lan" and "localdomain" names home routers hand out.
 	localNames = []string{"localhost", "local", "lan", "home.arpa", "internal", "localdomain"}
 	// sharedSpace is the shared address space of RFC 6598, 100.64.0.0/10, where Tailscale gives
 	// each device its IPv4 address.
@@ -51,8 +55,10 @@ var (
 )
 
 // WithOrigin returns a context whose requests may reach the user's own network only when the
-// address they start from is on it: an address on a private network or the loopback, a local name,
-// such as nas.local, or a host that resolves to such an address.
+// address they start from is on it.
+//
+// Such an address is on a private network or the loopback, is a local name such as nas.local, or
+// has a host that resolves to such an address.
 //
 // Requests to the starting address's own host are always allowed. A request that the starting
 // address leads to elsewhere is refused when it reaches such an address from a public origin. It
@@ -164,9 +170,9 @@ func (o *startPoint) control(toOrigin, toProxy bool) func(network, address strin
 	}
 }
 
-// publicAddr reports whether an address may be on the public internet: not on a private network,
-// the loopback, a link-local network, or the shared address space, and neither unspecified nor
-// multicast.
+// publicAddr reports whether an address may be on the public internet. It is false for private networks,
+// the loopback, link-local networks, the shared address space, and unspecified and multicast
+// addresses.
 //
 // Parameters:
 //   - addr: the address.

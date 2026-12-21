@@ -255,8 +255,8 @@ func (p primingSource) OpenAt(_ context.Context, _ string, offset time.Duration)
 	return &audio.Stream{Body: body, Codec: audio.CodecWAV, Start: offset}, nil
 }
 
-// TestOpenerOpenAtRefuses covers items that cannot open partway through: a source that is not a
-// seeker, and an unknown source.
+// TestOpenerOpenAtRefuses covers items that cannot open partway through, which come from a source
+// that is not a seeker or from an unknown one.
 func TestOpenerOpenAtRefuses(t *testing.T) {
 	t.Parallel()
 

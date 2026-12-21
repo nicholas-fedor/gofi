@@ -237,7 +237,7 @@ func list(value string) []string {
 	return items
 }
 
-// unescape expands a string value's escapes: \s, \n, \t, \r, and \\.
+// unescape expands the escapes \s, \n, \t, \r, and \\ in a string value.
 //
 // Parameters:
 //   - value: the raw value.

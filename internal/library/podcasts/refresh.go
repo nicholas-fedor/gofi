@@ -43,7 +43,7 @@ type refresher struct {
 
 // feedSource is where a podcast's feed is fetched from, and how a failure shows the address.
 type feedSource struct {
-	// client sends the request: a [httpx.Private] client for a private feed.
+	// client sends the request. For a private feed, it is a [httpx.Private] client.
 	client *http.Client
 	// redact hides the address in a failure. For a public feed it hides the query string and
 	// user info. For a private one it hides everything but the address a private podcast's row
@@ -278,8 +278,8 @@ func (l *Library) sourceOf(ctx context.Context, podcast *Podcast) (feedSource, e
 	return feedSource{client: l.private, redact: hiding(private.Shown(podcast.FeedURL)), address: full.Reveal()}, nil
 }
 
-// next returns when a podcast is due to refresh: an interval after its last refresh, or after
-// its last failed try when that came later.
+// next returns when a podcast is due to refresh. That is an interval after its last refresh, or
+// after its last failed try when that came later.
 //
 // Parameters:
 //   - podcast: the podcast.

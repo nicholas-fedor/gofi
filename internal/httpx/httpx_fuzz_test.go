@@ -99,8 +99,8 @@ func countOpened(t *testing.T, data []byte) int {
 // policies.
 //
 // Each fails only with its own sentinels or the loop error, and stops a chain of 10 requests. The
-// guarded policy's error never includes the credentials of an address: a query, a password, or a
-// fragment.
+// guarded policy's error never includes the query, the password, or the fragment of an address,
+// since each can be a credential.
 //
 // A redirect the guarded policy allows, the private policy allows too. The private policy refuses
 // exactly a step from https to another scheme. A redirect back to the first address is allowed

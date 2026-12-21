@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
-// withStations runs a command with the stations of a data directory: the running gofi's while it
-// runs, or else a session's of the command's own.
+// withStations runs a command with the stations of a data directory. They are the running gofi's
+// while it runs, or else those of a session of the command's own.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening, and the command.

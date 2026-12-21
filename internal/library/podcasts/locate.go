@@ -160,8 +160,8 @@ func (l *Library) Image(ctx context.Context, ref string) (string, Podcast, error
 //   - every item that is no episode.
 //   - an episode whose progress cannot be read.
 //
-// The controller asks on the goroutine that opens the item. The episode then resumes there in each
-// way it can start: from a command, from the queue, or by playing on into it.
+// The controller asks on the goroutine that opens the item. The episode then resumes there whether
+// it starts from a command, from the queue, or by playing on into it.
 //
 // Parameters:
 //   - ctx: bounds the query.

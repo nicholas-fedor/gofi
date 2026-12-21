@@ -48,9 +48,9 @@ var (
 	ErrPrivateFeed = refusal.New("already running: quit it first to add a private feed")
 )
 
-// Is reports whether a feed's address has credentials in it: user info, such as
-// https://user:pass@host/feed, or a query string, such as Patreon's ?auth=. A feed whose token is
-// in its path looks public. The user marks such a feed private when adding it.
+// Is reports whether a feed's address has credentials in it. They are in its user info, as in
+// "https://user:pass@host/feed", or in its query string, as in Patreon's "?auth=". A feed whose
+// token is in its path looks public. The user marks such a feed private when adding it.
 //
 // Parameters:
 //   - rawURL: the address.
@@ -78,8 +78,8 @@ func FeedItem(id int64) string {
 	return "podcast/" + strconv.FormatInt(id, 10) + "/feed"
 }
 
-// Shown returns a feed's address as gofi shows it: without user info, query string, and fragment,
-// which is all a private podcast's row keeps. The fragment that tells it apart is the exception.
+// Shown returns a feed's address as gofi shows it, without user info, query string, or fragment. A
+// private podcast's row keeps the same, except for the fragment that tells it apart.
 //
 // Parameters:
 //   - rawURL: the address.

@@ -93,8 +93,8 @@ func playFiles(ctx context.Context, opts playOptions) error {
 		}
 	}
 
-	// The device opens as the player's does: at the rate given, or following each track's rate
-	// for auto where the sound server allows it. ffmpeg decodes the formats only it reads.
+	// The device opens as the player's does, at the rate given, or following each track's rate for
+	// auto where the sound server allows it. ffmpeg decodes the formats only it reads.
 	eng, sink, err := engine.Open(ctx, engine.OpenOptions{AppName: build.Name, SampleRate: rate, Output: nil})
 	if err != nil {
 		return fmt.Errorf("debug play: %w", err)
@@ -269,8 +269,8 @@ func (p *player) onKey(ctx context.Context, pressed key) bool {
 	return false
 }
 
-// onState shows a new state and reports whether playback has ended: at the end of the queue, or
-// with nothing heard once the items tried failed to open.
+// onState shows a new state and reports whether playback has ended. It has at the end of the queue,
+// or with nothing heard once the items tried failed to open.
 //
 // Parameters:
 //   - state: the new state.

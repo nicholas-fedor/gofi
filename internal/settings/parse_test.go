@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestParse covers Def.Parse for each kind: trimming, choice checks, int and bool normalization,
-// path expansion, and de-duplication, and the inputs it rejects with ErrInvalidValue, and Lookup of
-// an unknown key.
+// TestParse covers what Def.Parse does for each kind and Lookup of an unknown key. Parsing trims,
+// checks choices, normalizes an int or a bool, expands paths, and removes duplicates. It rejects a
+// bad input with ErrInvalidValue.
 func TestParse(t *testing.T) {
 	t.Parallel()
 
@@ -181,7 +181,7 @@ func TestBuiltinDefaultsAreCanonical(t *testing.T) {
 	}
 }
 
-// TestExportImportFloat covers a decimal setting in TOML: exported as a float, and imported from a
+// TestExportImportFloat covers a decimal setting in TOML. It exports as a float and imports from a
 // float or a whole number.
 func TestExportImportFloat(t *testing.T) {
 	t.Parallel()

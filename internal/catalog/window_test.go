@@ -414,8 +414,8 @@ func TestWindowFind(t *testing.T) {
 	assert.False(t, win.Idle())
 }
 
-// TestWindowBound covers the rows a list scrolls through: no bound while more rows may follow, and
-// the listing's row count once its total is known.
+// TestWindowBound covers the rows a list scrolls through. They have no bound while more rows may
+// follow, and the listing's row count once its total is known.
 func TestWindowBound(t *testing.T) {
 	t.Parallel()
 

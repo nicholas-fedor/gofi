@@ -89,7 +89,7 @@ func (*Null) Buffered() int {
 	return 0
 }
 
-// Device returns what the output plays through: no device, at its sample rate and format.
+// Device returns no device, with the output's sample rate and format.
 //
 // Returns:
 //   - Device: the device, named null.

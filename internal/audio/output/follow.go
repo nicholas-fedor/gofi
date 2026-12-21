@@ -86,8 +86,8 @@ var errNoFollowing = errors.New("no output that follows the tracks' rates")
 
 var _ DeviceSink = (*Following)(nil)
 
-// Device returns what the output plays through: its sound system, its format, and the rate it runs
-// at now.
+// Device returns the sound system the output plays through, its format, and the rate it runs at
+// now.
 //
 // Returns:
 //   - Device: the device.

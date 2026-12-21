@@ -49,9 +49,9 @@ const (
 // Parameters:
 //   - flags: the flag set of playlist add.
 func (af *AddFlags) Bind(flags *pflag.FlagSet) {
-	// --current, -c: Add the item being heard.
+	// --current (-c) adds the item being heard.
 	flags.BoolVarP(&af.Current, CurrentFlag, "c", false, "Add the current track")
-	// --queue, -q: Add every queued item.
+	// --queue (-q) adds every queued item.
 	flags.BoolVarP(&af.Queue, QueueFlag, "q", false, "Add every track in the queue in play order")
 }
 
@@ -60,7 +60,7 @@ func (af *AddFlags) Bind(flags *pflag.FlagSet) {
 // Parameters:
 //   - flags: the flag set of playlist delete.
 func (df *DeleteFlags) Bind(flags *pflag.FlagSet) {
-	// --yes, -y: Delete without asking.
+	// --yes (-y) deletes without asking.
 	df.Flags.Bind(flags, "Delete")
 }
 
@@ -69,7 +69,7 @@ func (df *DeleteFlags) Bind(flags *pflag.FlagSet) {
 // Parameters:
 //   - flags: the flag set of playlist list.
 func (lf *ListFlags) Bind(flags *pflag.FlagSet) {
-	// --sort: The order of the playlists.
+	// --sort is the order of the playlists.
 	flags.StringVarP(&lf.Sort, "sort", "", playlists.DefaultSort.String(),
 		"Order of the playlists: "+playlists.SortNames())
 }
@@ -79,6 +79,6 @@ func (lf *ListFlags) Bind(flags *pflag.FlagSet) {
 // Parameters:
 //   - flags: the flag set of playlist play.
 func (pf *PlayFlags) Bind(flags *pflag.FlagSet) {
-	// --shuffle, -s: Turn shuffle on and start at a random entry.
+	// --shuffle (-s) turns shuffle on and starts at a random entry.
 	flags.BoolVarP(&pf.Shuffle, "shuffle", "s", false, "Turn shuffle on and start at a random track")
 }

@@ -16,8 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
-// TestWithStations covers the stations a command works on: a session's library of its own while
-// no gofi runs, and the running gofi while one serves the data directory's socket.
+// TestWithStations covers the stations a command works on. While no gofi runs, it works on a
+// session's library of its own. While one serves the data directory's socket, it works on the
+// running gofi's.
 func TestWithStations(t *testing.T) {
 	t.Parallel()
 

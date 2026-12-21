@@ -80,9 +80,9 @@ func (f Finder) Remember(found []Station) error {
 	return nil
 }
 
-// Search returns the working stations of a query: a top list when the query has no criteria and
-// sorts by votes or clicks, or a search otherwise. The caller calls [Finder.Remember] once it has
-// shown them.
+// Search returns the working stations of a query. It takes a top list when the query has no
+// criteria and sorts by votes or clicks, and searches otherwise. The caller calls [Finder.Remember]
+// once it has shown them.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -107,8 +107,8 @@ func (f Finder) Search(ctx context.Context, query *Query) ([]Station, error) {
 	}
 }
 
-// Station returns the station an ID names: a full UUID names itself, and the start of one, such as
-// a short ID a search showed, names the station of the last search whose UUID it starts.
+// Station returns the station an ID names. A full UUID names itself. The start of one, such as a
+// short ID a search showed, names the station of the last search whose UUID it starts.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -150,8 +150,8 @@ func (f Finder) recall() ([]string, error) {
 	return memory.Stations, nil
 }
 
-// resolve returns the UUID an ID names: a full UUID names itself, and the start of one, such as a
-// short ID a search showed, names the station of the last search whose UUID it starts.
+// resolve returns the UUID an ID names. A full UUID names itself. The start of one, such as a short
+// ID a search showed, names the station of the last search whose UUID it starts.
 //
 // Parameters:
 //   - id: the ID, in any case.
@@ -192,8 +192,8 @@ func (f Finder) resolve(id string) (string, error) {
 	}
 }
 
-// ShortIDs returns the IDs a search shows: the first eight characters of each station's UUID, or
-// more of them while two stations of the search share their start.
+// ShortIDs returns the IDs a search shows. Each is the first eight characters of a station's UUID,
+// or more of them while two stations of the search share their start.
 //
 // Parameters:
 //   - found: the stations.

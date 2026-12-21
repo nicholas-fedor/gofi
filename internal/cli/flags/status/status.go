@@ -20,9 +20,9 @@ type Flags struct {
 
 // Bind attaches the status flags to the provided flag set.
 func (sf *Flags) Bind(flags *pflag.FlagSet) {
-	// --json: Print the state as JSON.
+	// --json prints the state as JSON.
 	sf.Flags.Bind(flags, "Print the state as JSON")
-	// --follow, -f: Keep printing the state as it changes.
+	// --follow (-f) keeps printing the state as it changes.
 	flags.BoolVarP(&sf.Follow, "follow", "f", false,
 		"Keep printing the state as it changes")
 }

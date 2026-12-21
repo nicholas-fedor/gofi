@@ -16,7 +16,8 @@ import (
 type Entry struct {
 	// At is when the play started.
 	At time.Time
-	// Service names where the play goes: a scrobbling service, or a music server's source key.
+	// Service names where the play goes, which is a scrobbling service or a music server's source
+	// key.
 	Service string
 	// Artist is the track artist, or "" when unknown.
 	Artist string

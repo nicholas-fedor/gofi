@@ -93,9 +93,9 @@ func TestOriginControl(t *testing.T) {
 	require.NoError(t, from.control(false, false)("tcp", "10.0.0.7:80", nil))
 }
 
-// TestPublicAddr covers the addresses taken as public. It also covers those that are not: the local
-// network, the loopback, a link-local network, or the shared address space, and unspecified or
-// multicast addresses.
+// TestPublicAddr covers the addresses taken as public. It also covers the ones refused, which are
+// on the local network, the loopback, a link-local network, or the shared address space, or are
+// unspecified or multicast.
 func TestPublicAddr(t *testing.T) {
 	t.Parallel()
 

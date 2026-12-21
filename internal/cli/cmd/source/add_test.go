@@ -304,8 +304,8 @@ func TestAddSubsonicAPIKey(t *testing.T) {
 	assert.Len(t, store.Items(), 1)
 }
 
-// TestAddSubsonicRefusals covers the ways an add fails before anything is stored: no user, an
-// unavailable store, no answer, a bad URL, and a refused login.
+// TestAddSubsonicRefusals covers the ways an add fails before anything is stored. They are no user,
+// an unavailable store, no answer, a bad URL, and a refused login.
 func TestAddSubsonicRefusals(t *testing.T) {
 	t.Parallel()
 

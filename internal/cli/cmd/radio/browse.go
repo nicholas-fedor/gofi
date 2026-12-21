@@ -28,7 +28,7 @@ const (
 var errBadList = errors.New("lists are tags, countries, or languages")
 
 // browseList writes one of radio-browser.info's lists with how many working stations each entry
-// has, most first: the tags, the countries with their codes, or the languages.
+// has, most first. The lists are the tags, the countries with their codes, and the languages.
 //
 // Parameters:
 //   - ctx: bounds the requests.

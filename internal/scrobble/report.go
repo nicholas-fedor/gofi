@@ -23,7 +23,7 @@ type Report struct {
 
 // ServiceReport is how one service stands.
 type ServiceReport struct {
-	// Service names the service: [ListenBrainz] or [Lastfm].
+	// Service is [ListenBrainz] or [Lastfm].
 	Service string
 	// Queued counts the plays waiting for the service.
 	Queued int
@@ -54,7 +54,8 @@ type notices struct {
 	refused map[string]bool
 }
 
-// Notice is a change of a service the user hears of: plays that wait for it, or a refused sign-in.
+// Notice is a change of a service the user hears of, either plays that wait for it or a refused
+// sign-in.
 type Notice struct {
 	// Service names the service, such as [Lastfm].
 	Service string
@@ -64,9 +65,9 @@ type Notice struct {
 	Refused bool
 }
 
-// Reports is what a frontend keeps of the scrobbler's reports: the latest one, which the Now
-// playing view's Scrobble row and the Settings view's Scrobbling section show, and what the reports
-// told the user of so far.
+// Reports is what a frontend keeps of the scrobbler's reports. It keeps the latest one, which the
+// Now playing view's Scrobble row and the Settings view's Scrobbling section show, and what the
+// reports told the user of so far.
 //
 // It holds no lock, so only one goroutine may use it.
 type Reports struct {
@@ -100,7 +101,7 @@ func newNotices() notices {
 	return notices{failing: map[string]bool{}, refused: map[string]bool{}}
 }
 
-// NewReports returns the reports before the first one: no service linked, and nothing told.
+// NewReports returns the reports before the first one, with no service linked and nothing told.
 //
 // Returns:
 //   - Reports: the reports.

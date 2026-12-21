@@ -20,7 +20,7 @@ import (
 // TestSetSleep covers these cases:
 //   - a duration, minutes, end, and off, each of which sets its timer.
 //   - an argument that is none of them.
-//   - no argument printing the timer: off, a time left, and the end of the track.
+//   - no argument printing the timer as off, a time left, or the end of the track.
 //   - a failed status call naming what failed.
 func TestSetSleep(t *testing.T) {
 	t.Parallel()

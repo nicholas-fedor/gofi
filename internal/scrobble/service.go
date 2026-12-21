@@ -54,7 +54,7 @@ type Sender interface {
 	// the service until a new login.
 	Playing(ctx context.Context, play *Play) error
 	// Submit sends queued plays that count. On a failure, the outcomes cover the plays before the
-	// one that failed, and the error stands for the rest: one matching [ErrRejected] drops them
+	// one that failed, and the error stands for the rest. One matching [ErrRejected] drops them
 	// permanently, and one matching [ErrSignIn] keeps them for a new login.
 	Submit(ctx context.Context, plays []Play) ([]Outcome, error)
 }

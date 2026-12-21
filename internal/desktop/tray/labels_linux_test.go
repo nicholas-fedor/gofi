@@ -118,8 +118,9 @@ func TestMenuOfStates(t *testing.T) {
 	assert.Equal(t, "-", labels(menuOf(&untitled))[1], "no artist, no artist line")
 }
 
-// TestTooltipOf covers the tooltip, from the tooltip boards: the title over the artist and the
-// album, Paused before the title while paused, and Nothing playing.
+// TestTooltipOf covers the tooltip, from the tooltip boards. The title comes over the artist and
+// the album, with Paused before it while paused. With nothing playing, the tooltip says Nothing
+// playing.
 func TestTooltipOf(t *testing.T) {
 	t.Parallel()
 

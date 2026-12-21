@@ -81,8 +81,8 @@ func TestSeekAfterEngineMovedOn(t *testing.T) {
 	assert.Equal(t, "b", current(new(h.play(t, 100))))
 }
 
-// TestOpenErrors covers how a track that fails to open is handled: a manual play shows it in the
-// state once the open fails, auto advance skips it, and an empty queue reports the matching
+// TestOpenErrors covers how a track that fails to open is handled. A manual play shows it in the
+// state once the open fails, and auto advance skips it. An empty queue reports the matching
 // sentinel errors.
 func TestOpenErrors(t *testing.T) {
 	t.Parallel()

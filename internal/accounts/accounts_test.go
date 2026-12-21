@@ -315,8 +315,8 @@ func TestIsService(t *testing.T) {
 	assert.False(t, IsService(""))
 }
 
-// TestAccountSummary covers how a server's account reads after an edit: its user at its address, or
-// its address alone.
+// TestAccountSummary covers how a server's account reads after an edit. It gives the account's user
+// at its address, or the address alone.
 func TestAccountSummary(t *testing.T) {
 	t.Parallel()
 

@@ -18,8 +18,8 @@ type Page[T any] struct {
 	Total int
 }
 
-// DatedTrack is a listed track with what a copy of the source's track listing stores to sort by:
-// when its source added it, and the name the source sorts it under.
+// DatedTrack is a listed track with what a copy of the source's track listing stores to sort by.
+// That is when its source added it and the name the source sorts it under.
 //
 // A [Track] has neither, since the queue and the playlists store whole tracks and never sort by
 // them.

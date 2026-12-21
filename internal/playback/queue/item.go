@@ -78,8 +78,7 @@ func (r Repeat) String() string {
 //   - the source key and the ref for the source registry to open.
 //   - the album's ref that its cover art is fetched by.
 //   - the ReplayGain data the player applies.
-//   - the display metadata the player shows: the title, artist, album, format, year, track number,
-//     and length.
+//   - the title, artist, album, format, year, track number, and length the player shows.
 //
 // The item has its disc number only when that is past 1, which shows the album has several discs.
 // The disc's track count is 0 for unknown, since working it out takes the whole album. The item's
@@ -112,8 +111,8 @@ func (i *Item) IsFrom(origin catalog.Origin) bool {
 	return i.From.Ref != "" && i.From == origin
 }
 
-// IsOfAlbum reports whether the item comes from an album: the album's source, title, and artist. An
-// album two sources hold has the item only in the source it plays from.
+// IsOfAlbum reports whether the item comes from an album, by the album's source, title, and artist.
+// An album two sources have contains the item only in the source it plays from.
 //
 // Parameters:
 //   - album: the album.
@@ -124,8 +123,8 @@ func (i *Item) IsOfAlbum(album *catalog.Album) bool {
 	return i.Source == album.Source && i.Album == album.Title && i.Artist == album.Artist
 }
 
-// IsTrack reports whether the item is a track: the same ref from the same source. A track two
-// sources hold is the item only in the source it plays from, and the zero item is no track.
+// IsTrack reports whether the item is a track, which has the same ref from the same source. A track
+// two sources have is the item only in the source it plays from, and the zero item is no track.
 //
 // Parameters:
 //   - track: the track.
@@ -254,8 +253,8 @@ func OfList(tracks []catalog.Track, from catalog.Origin) []Item {
 	return items
 }
 
-// albumKey names the album of an item within its source: its album ref, or else its album title,
-// which is all that entries queued without an album ref have.
+// albumKey names the album of an item within its source by its album ref, or else by its album
+// title. The title is all that entries queued without an album ref have.
 //
 // Parameters:
 //   - item: the item.

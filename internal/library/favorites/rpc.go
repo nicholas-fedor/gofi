@@ -66,8 +66,8 @@ func Serve(srv *ipc.Server, lib *Library) {
 	})
 }
 
-// Mark marks what a target names as one of the running gofi's favorites: its current item, that
-// item's album or artist, or a station.
+// Mark marks the running gofi's current item, that item's album or artist, or a station as a
+// favorite, as the target names.
 //
 // Parameters:
 //   - ctx: bounds the call.

@@ -17,8 +17,8 @@ import (
 
 // Clock positions.
 const (
-	// clockParts is the most colon-separated parts a clock position has: hours, minutes, and
-	// seconds.
+	// clockParts is the most colon-separated parts a clock position has, which are hours, minutes,
+	// and seconds.
 	clockParts = 3
 	// clockBase is the number of seconds in a minute and minutes in an hour.
 	clockBase = 60

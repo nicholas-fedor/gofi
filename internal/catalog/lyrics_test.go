@@ -20,9 +20,9 @@ func syncedVerse() Lyrics {
 	}, Synced: true}
 }
 
-// TestLyricsLineAt covers finding the line sung at a position: none before the first line, the
-// last of the lines that start together, and the last line past the end. Lyrics that are not
-// synced name no line.
+// TestLyricsLineAt covers finding the line sung at a position. None is before the first line, and
+// the last line is past the end. Of lines that start together, the last one is sung. Lyrics that
+// are not synced have no such line.
 func TestLyricsLineAt(t *testing.T) {
 	t.Parallel()
 

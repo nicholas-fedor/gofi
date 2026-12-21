@@ -29,7 +29,7 @@ const (
 	goneKey = "subsonic:9"
 )
 
-// favoritesList returns Favorites as its board lists its first rows: Reckoner, In Rainbows,
+// favoritesList returns Favorites with the first rows of its board. They are Reckoner, In Rainbows,
 // Dissolved Girl, Groove Salad, Massive Attack, Teardrop from the removed server, Mezzanine, and
 // Hyperballad.
 //
@@ -70,9 +70,9 @@ func favoritesList() OpenList {
 	return list
 }
 
-// recentList returns Recently played as its board lists its first rows: Dissolved Girl, Teardrop,
-// two plays of Groove Salad, and the plays after them, the last of which is Teardrop from the
-// removed server.
+// recentList returns Recently played with the first rows of its board. They are Dissolved Girl,
+// Teardrop, two plays of Groove Salad, and the plays after them, the last of which is Teardrop from
+// the removed server.
 //
 // Returns:
 //   - OpenList: the list.

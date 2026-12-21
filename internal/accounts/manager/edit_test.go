@@ -159,9 +159,11 @@ func TestManagerSignInAgain(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
 
-// TestManagerPlanEdit covers planning an edit through the source's kind: the kind refuses what it
-// cannot take, an edit that keeps the sign-in revises, and one that asks to sign in again names the
-// method. An unknown source is refused.
+// TestManagerPlanEdit covers planning an edit through the source's kind:
+//   - the kind refuses what it cannot take.
+//   - an edit that keeps the sign-in revises.
+//   - an edit that asks to sign in again names the method.
+//   - an unknown source is refused.
 func TestManagerPlanEdit(t *testing.T) {
 	t.Parallel()
 

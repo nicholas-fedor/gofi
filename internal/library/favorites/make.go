@@ -22,7 +22,7 @@ import (
 // addressMark is what every address a ref could hold contains, as a scheme's end.
 const addressMark = "://"
 
-// Current returns the favorite of a queue item of a kind: the track itself, its album, or its
+// Current returns the favorite of a queue item. The kind picks the track itself, its album, or its
 // artist.
 //
 // A radio stream's item is its station, as a track or a station, whose ref is the stream's address.
@@ -72,7 +72,7 @@ func (l *Library) station(ctx context.Context, name string) (Favorite, error) {
 	return FromStation(&station), nil
 }
 
-// fromItem returns the favorite of a queue item of a kind: the track itself, its album, or its
+// fromItem returns the favorite of a queue item. The kind picks the track itself, its album, or its
 // artist.
 //
 // An artist is kept by its ref in its source or by its name when the item does not know the ref.

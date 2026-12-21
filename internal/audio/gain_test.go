@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// tagged is gain data with every value given: a track gain of -7 dB at a peak of 0.5, and an album
-// gain of -5 dB at a peak of 0.8.
+// tagged is gain data with every value given. The track gain is -7 dB at a peak of 0.5, and the
+// album gain is -5 dB at a peak of 0.8.
 var tagged = Gain{
 	TrackGain: -7, TrackPeak: 0.5, AlbumGain: -5, AlbumPeak: 0.8,
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,

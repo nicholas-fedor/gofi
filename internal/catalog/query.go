@@ -33,9 +33,9 @@ type AlbumQuery struct {
 	// Sort is the order of the listing. The zero value, [SortAdded], lists the most recently
 	// added albums first.
 	Sort AlbumSort
-	// Reversed runs the order the other way: the oldest added first, names from Z to A, the
-	// newest year first, or the least played first. Albums missing what the order sorts by still
-	// come last. A random order never runs the other way.
+	// Reversed runs the order the other way, such as the oldest added first, names from Z to A, or
+	// the newest year first. Albums missing what the order sorts by still come last. A random order
+	// never runs the other way.
 	Reversed bool
 }
 
@@ -47,8 +47,8 @@ type ArtistQuery struct {
 	Limit int
 	// Sort is the order of the listing. The zero value, [ArtistName], lists the artists by name.
 	Sort ArtistSort
-	// Reversed runs the order the other way: names from Z to A, the fewest albums first, or the
-	// oldest added first. Artists missing what the order sorts by still come last.
+	// Reversed runs the order the other way, such as names from Z to A or the fewest albums first.
+	// Artists missing what the order sorts by still come last.
 	Reversed bool
 }
 
@@ -60,8 +60,8 @@ type TrackQuery struct {
 	Limit int
 	// Sort is the order of the listing. The zero value, [TrackArtist], lists the tracks by artist.
 	Sort TrackSort
-	// Reversed runs the order the other way: names from Z to A, the oldest added first, or the
-	// longest first. Tracks missing what the order sorts by still come last.
+	// Reversed runs the order the other way, such as names from Z to A or the longest first. Tracks
+	// missing what the order sorts by still come last.
 	Reversed bool
 }
 
@@ -76,9 +76,9 @@ type PlaylistQuery struct {
 	Limit int
 	// Sort is the order of the listing, one of those the source offers.
 	Sort PlaylistSort
-	// Reversed runs the order the other way: the oldest added first, names from Z to A, the least
-	// recently changed first, or the fewest tracks first. Playlists missing what the order sorts
-	// by still come last. The source's own order never runs the other way.
+	// Reversed runs the order the other way, such as the oldest added first or names from Z to A.
+	// Playlists missing what the order sorts by still come last. The source's own order never runs
+	// the other way.
 	Reversed bool
 }
 

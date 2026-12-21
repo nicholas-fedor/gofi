@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 )
 
-// stationPlayer plays a station: the running gofi.
+// stationPlayer is the running gofi, which plays a station.
 type stationPlayer interface {
 	// PlayStation replaces the queue with the station called name and plays it.
 	PlayStation(ctx context.Context, name string) error

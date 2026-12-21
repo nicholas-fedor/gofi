@@ -271,8 +271,8 @@ func TestSnapshotOutput(t *testing.T) {
 	assert.Equal(t, 2*testRate, st.Output.SampleRate)
 }
 
-// TestSaved covers the saved queue of the current snapshot: the items in added order, the play
-// order, and the current entry, and a stopped controller's ErrClosed.
+// TestSaved covers the saved queue of the current snapshot, with the items in added order, the play
+// order, and the current entry. It also covers a stopped controller's ErrClosed.
 func TestSaved(t *testing.T) {
 	t.Parallel()
 

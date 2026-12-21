@@ -29,8 +29,7 @@ type Stream struct {
 	src beep.Streamer
 	// filter is the filter the frames are made with.
 	filter *sincFilter
-	// buf is two blocks of the source: the latest, and the one before it, which a window may extend
-	// back into.
+	// buf has the source's latest block and the one before it, which a window may extend back into.
 	buf [][2]float64
 	// ratio is the source rate over the target rate.
 	ratio float64
@@ -72,8 +71,8 @@ const (
 	resamplePhases = 512
 	// resampleBlock is the fewest frames the resampler reads from its source at a time.
 	resampleBlock = 512
-	// resampleBlocks is how many blocks the buffer holds: the block before the latest, and the
-	// latest.
+	// resampleBlocks is how many blocks the buffer has room for. It keeps the latest and the one
+	// before it.
 	resampleBlocks = 2
 	// resampleSpareTaps is how many zero taps the table holds past the filter's reach, for the read
 	// between its last two taps.

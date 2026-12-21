@@ -195,9 +195,8 @@ func TestBufferedPanicEnds(t *testing.T) {
 	})
 }
 
-// TestBufferedFailureEnds covers a decoder that fails partway: the frames before the failure play
-// and then the track ends with the decoder's error, which the engine reports as the track's
-// failure.
+// TestBufferedFailureEnds covers a decoder that fails partway. The frames before the failure play,
+// and then the track ends with the decoder's error. The engine reports it as the track's failure.
 func TestBufferedFailureEnds(t *testing.T) {
 	t.Parallel()
 

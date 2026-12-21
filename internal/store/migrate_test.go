@@ -73,8 +73,8 @@ func TestMigrationUpgradeBacksUp(t *testing.T) {
 	require.NoError(t, old.Close())
 }
 
-// TestMigrationErrors covers the migrations Open refuses: a database newer than the
-// known steps, a failing step that rolls back, and migration files numbered wrong.
+// TestMigrationErrors covers the migrations Open refuses. Those are a database newer than the known
+// steps, a failing step that rolls back, and migration files numbered wrong.
 func TestMigrationErrors(t *testing.T) {
 	t.Parallel()
 
@@ -147,8 +147,8 @@ func TestEmbeddedMigrationsAreValid(t *testing.T) {
 	assert.Len(t, steps, len(sub))
 }
 
-// TestMostlyFree covers the threshold for compacting: an empty database, exactly a quarter of
-// the pages free, one page under a quarter, and every page free.
+// TestMostlyFree covers the threshold for compacting. The cases are an empty database, exactly a
+// quarter of the pages free, one page under a quarter, and every page free.
 func TestMostlyFree(t *testing.T) {
 	t.Parallel()
 

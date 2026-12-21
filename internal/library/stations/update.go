@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// Change is what the user edits of a station: its name, its stream URL, and the genre and country
-// they give. A genre or country left "" is unknown, so the station's stream may report it.
+// Change is what the user edits of a station, which is its name, its stream URL, and the genre and
+// country they give. A genre or country left "" is unknown, so the station's stream may report it.
 type Change struct {
 	// Name is the station's new name.
 	Name string
@@ -32,10 +32,10 @@ type Change struct {
 // UpdateStation changes the name, the stream URL, the genre, the country, and the logo of the
 // station with name.
 //
-// It tells of the change. A station whose stream URL changes forgets what its old stream reported
-// and what radio-browser.info listed of it: its codec, bitrate, whether that bitrate varies, its
-// description, and its radio-browser ID. Its new stream fills them in as it plays. A play of it
-// tells the directory nothing, and its homepage stays.
+// It tells of the change. A station whose stream URL changes forgets its codec, its bitrate and
+// whether that varies, its description, and its radio-browser ID. Its old stream or
+// radio-browser.info gave those, and its new stream fills them in as it plays. A play of it tells
+// the directory nothing, and its homepage stays.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -199,8 +199,8 @@ func checkListing(details *Details) error {
 	}
 }
 
-// checkLinks checks the web addresses that radio-browser.info lists for a station: its homepage and its
-// logo.
+// checkLinks checks the web addresses of a station's homepage and logo that radio-browser.info
+// lists.
 //
 // Parameters:
 //   - details: the details, trimmed.

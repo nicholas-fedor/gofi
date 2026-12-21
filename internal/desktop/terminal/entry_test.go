@@ -81,7 +81,7 @@ func TestParseEntryDefaults(t *testing.T) {
 	}
 }
 
-// TestParseEntryFails covers the entries that do not parse: no Exec, an empty one, and an Exec
+// TestParseEntryFails covers the entries that do not parse. They have no Exec, an empty one, or one
 // whose quoting does not close.
 func TestParseEntryFails(t *testing.T) {
 	t.Parallel()

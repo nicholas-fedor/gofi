@@ -37,8 +37,8 @@ func saveQueue(ctx context.Context, db *store.Store, saved *queue.Saved) error {
 	return nil
 }
 
-// savePlayer writes the player state of saved alone: the current entry, the position, the volume,
-// and the modes. The queue must be the one saved last.
+// savePlayer writes the player state of saved alone, which is the current entry, the position, the
+// volume, and the modes. The queue must be the one saved last.
 //
 // Parameters:
 //   - ctx: cancellation for the write.

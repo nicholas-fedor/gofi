@@ -353,8 +353,8 @@ func TestNoRefererFollowsDowngrade(t *testing.T) {
 	require.ErrorIs(t, err, errRedirectLoop)
 }
 
-// TestCheckPrivateRedirect covers the redirects a private client follows: the first request,
-// another server, an upgrade, and a chain of up to ten, after which the eleventh is refused.
+// TestCheckPrivateRedirect covers the redirects a private client follows. It follows the first
+// request, another server, an upgrade, and a chain of up to ten. The eleventh is refused.
 func TestCheckPrivateRedirect(t *testing.T) {
 	t.Parallel()
 

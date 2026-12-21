@@ -13,8 +13,8 @@ import (
 const (
 	// flacMagic starts a FLAC stream.
 	flacMagic = "fLaC"
-	// flacBlockHeaderSize is the size of a metadata block header: the last-block flag and the block
-	// type in one byte, and then a 24-bit length.
+	// flacBlockHeaderSize is the size of a metadata block header, which has the last-block flag and
+	// the block type in one byte and then a 24-bit length.
 	flacBlockHeaderSize = 4
 	// flacTypeMask selects the block type from the first header byte.
 	flacTypeMask = 0x7f

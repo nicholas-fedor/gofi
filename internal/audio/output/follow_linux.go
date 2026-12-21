@@ -21,7 +21,7 @@ import (
 //
 // Parameters:
 //   - ctx: the lifetime of the pump, which closes the device as it stops.
-//   - opts: output configuration: the first rate and how much audio the ring holds.
+//   - opts: output configuration, with the first rate and how much audio the ring takes.
 //   - src: the frame source, called from the pump.
 //   - open: opens a device stream.
 //   - backend: names the sound system.

@@ -82,7 +82,7 @@ func SendClicks(
 		case state.Status == playback.StatusStopped:
 			started = 0
 		case !state.Heard() || state.Current == 0 || state.Current == started:
-			// This snapshot is not a start: playback is paused, the entry still opens, or the same
+			// This snapshot is not a start. Playback is paused, the entry still opens, or the same
 			// entry plays on.
 		default:
 			started = state.Current

@@ -43,13 +43,13 @@ const (
 // Parameters:
 //   - flags: the flag set of favorite add or favorite remove.
 func (tf *TargetFlags) Bind(flags *pflag.FlagSet) {
-	// --current, -c: Take the item being heard.
+	// --current (-c) takes the item being heard.
 	flags.BoolVarP(&tf.Current, CurrentFlag, "c", false, "Use the current track or station")
-	// --album: Take the current item's album.
+	// --album takes the current item's album.
 	flags.BoolVar(&tf.Album, AlbumFlag, false, "Use the album of the current track")
-	// --artist: Take the current item's artist.
+	// --artist takes the current item's artist.
 	flags.BoolVar(&tf.Artist, ArtistFlag, false, "Use the artist of the current track")
-	// --station, -s: Take a station.
+	// --station (-s) takes a station.
 	flags.StringVarP(&tf.Station, StationFlag, "s", "", "Name of one of your radio stations")
 }
 
@@ -58,6 +58,6 @@ func (tf *TargetFlags) Bind(flags *pflag.FlagSet) {
 // Parameters:
 //   - flags: the flag set of favorite list.
 func (lf *ListFlags) Bind(flags *pflag.FlagSet) {
-	// --kind, -k: List only one kind.
+	// --kind (-k) lists only one kind.
 	flags.StringVarP(&lf.Kind, "kind", "k", "", "List only one kind: track, album, artist, or station")
 }

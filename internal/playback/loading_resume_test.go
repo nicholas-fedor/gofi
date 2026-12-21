@@ -334,8 +334,8 @@ func (f *fakeResumer) lookups(ref string) int {
 	return f.asked[ref]
 }
 
-// resumingKinds lists the kinds of opener an item that resumes can come from: a local file that
-// seeks in place, and a server's stream that opens partway through.
+// resumingKinds lists the kinds of opener an item that resumes can come from. A local file seeks in
+// place, and a server's stream opens partway through.
 func resumingKinds() []resumingKind {
 	return []resumingKind{
 		{

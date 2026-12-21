@@ -16,8 +16,8 @@ func (c *Controller) unavailable(id uint64) bool {
 	return ok && c.opener.Unavailable(&entry.Item)
 }
 
-// passed reports whether playback moving forward passes over an entry: one that failed to open, or
-// one known to be unable to play.
+// passed reports whether playback moving forward passes over an entry, since it failed to open or
+// is known to be unable to play.
 //
 // Parameters:
 //   - id: the entry.

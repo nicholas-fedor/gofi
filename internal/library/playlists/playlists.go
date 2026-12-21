@@ -255,8 +255,8 @@ func summaries(ctx context.Context, db store.Querier, where, order string, args 
 // scanPlaylist reads one row of a playlists query.
 //
 // Parameters:
-//   - rows: the rows, at the row to read: a playlist's ID, name, created and updated times, entry
-//     count, and duration in milliseconds.
+//   - rows: the rows, at the row to read. Each has a playlist's ID, name, created and updated
+//     times, entry count, and duration in milliseconds.
 //
 // Returns:
 //   - Playlist: the playlist.

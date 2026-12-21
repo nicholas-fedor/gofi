@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// Setting is the equalizer as the user sets it: whether it is on, and its curve.
+// Setting is the equalizer as the user sets it, with whether it is on and its curve.
 type Setting struct {
 	// Curve is the curve, which plays while the equalizer is on.
 	Curve eq.Curve

@@ -67,9 +67,9 @@ func PlayItem(play *history.Play) queue.Item {
 	}
 }
 
-// PlayTrack returns the track a play shows as: a track's title and artist, or a station's stream
-// title with the station's name as the artist. When the stream gave no title, the station's name is
-// the title.
+// PlayTrack returns the track a play shows as. It has a track's title and artist, or a station's
+// stream title with the station's name as the artist. When the stream gave no title, the station's
+// name is the title.
 //
 // Parameters:
 //   - play: the play.

@@ -247,8 +247,8 @@ func (c *Controller) heardAll() {
 	}
 }
 
-// length returns how long entry id plays: the decoded length, or the length its metadata gives when
-// the stream does not say, such as with many remote MP3 streams.
+// length returns how long entry id plays. That is the decoded length, or the length its metadata
+// gives when the stream does not say, such as with many remote MP3 streams.
 func (c *Controller) length(id uint64, track *engine.Track) time.Duration {
 	decoded := track.Decoded().Duration()
 	if decoded > 0 {

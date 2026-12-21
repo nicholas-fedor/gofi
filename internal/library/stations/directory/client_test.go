@@ -133,9 +133,9 @@ func unreachable(t *testing.T) string {
 	return "http://" + listener.Addr().String()
 }
 
-// TestClientFallsBack covers servers making way for the next: one that cannot be reached, one that
-// fails, and one whose answer does not decode. It also covers the next request going straight to
-// the server that answered.
+// TestClientFallsBack covers servers making way for the next. One cannot be reached, one fails, and
+// one sends an answer that does not decode. It also covers the next request going straight to the
+// server that answered.
 func TestClientFallsBack(t *testing.T) {
 	t.Parallel()
 

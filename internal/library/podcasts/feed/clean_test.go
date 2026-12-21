@@ -46,7 +46,7 @@ func TestPlainText(t *testing.T) {
 	assert.LessOrEqual(t, len(bounded), 50)
 }
 
-// TestCleanURL covers keeping a feed's addresses: those of http and https stay, and others and
+// TestCleanURL covers keeping a feed's addresses. Those of http and https stay, and others and
 // overlong ones go.
 func TestCleanURL(t *testing.T) {
 	t.Parallel()

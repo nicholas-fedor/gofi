@@ -41,8 +41,8 @@ type lockedBuffer struct {
 	mu sync.Mutex
 }
 
-// rig is a dispatcher's world: a database, settings, secrets, fakes of both services, and a log,
-// with both services linked.
+// rig is a dispatcher's world, with a database, settings, secrets, a log, and linked fakes of both
+// services.
 type rig struct {
 	// deps is what the scrobbler gets.
 	deps *Deps

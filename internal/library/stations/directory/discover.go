@@ -177,8 +177,8 @@ func serverName(raw string) (string, bool) {
 	return name, true
 }
 
-// hostLabel reports whether label can be a part of a host name: letters, digits, and hyphens, with
-// no hyphen at either end.
+// hostLabel reports whether label can be a part of a host name. It must be letters, digits, and
+// hyphens, with no hyphen at either end.
 //
 // Parameters:
 //   - label: the part between two dots, in lower case.

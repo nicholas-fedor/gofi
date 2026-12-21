@@ -59,7 +59,7 @@ var (
 	ErrNotOpen = errors.New("the secrets store is not open")
 )
 
-// itemName is the form of an item name: lowercase words, digits, and dashes, separated by slashes.
+// itemName matches an item name of lowercase words, digits, and dashes, separated by slashes.
 var itemName = regexp.MustCompile(`^[a-z0-9-]+(/[a-z0-9-]+)*$`)
 
 // Item names one credential field of a source, such as "source/3/token".

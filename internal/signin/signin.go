@@ -78,9 +78,9 @@ type Done struct {
 	Result Result
 }
 
-// Result is what a sign-in found: the account to store with its credentials, and what to show of
-// it. The credentials are the ones the service hands out for later calls, such as a salted token,
-// and never a password the user typed.
+// Result is what a sign-in found, which is the account to store with its credentials and what to
+// show of it. The credentials are the ones the service hands out for later calls, such as a salted
+// token, and never a password the user typed.
 type Result struct {
 	// Secrets are the credentials to keep in the secrets store, by field name.
 	Secrets map[string]secrets.Secret

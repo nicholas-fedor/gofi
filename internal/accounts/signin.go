@@ -46,8 +46,8 @@ type Kind interface {
 		ctx context.Context, acct *Account, stored map[string]secrets.Secret, creds secrets.Store,
 		client *http.Client,
 	) (signin.Result, error)
-	// Declaration tells the frontends of the kind: its names, its sign-in methods, and the rules
-	// its add and edit follow.
+	// Declaration tells the frontends the kind's names, its sign-in methods, and the rules its add
+	// and edit follow.
 	Declaration() Declaration
 	// Ready refuses to add a source of the kind that could not play, such as a YouTube source on a
 	// computer without yt-dlp. A kind that needs nothing of the computer is always ready.
@@ -60,8 +60,8 @@ type Kind interface {
 	// CheckEdit refuses what an edit gives that the kind cannot take, before anything is asked,
 	// such as a new user without a new sign-in for a server whose credentials belong to its user.
 	CheckEdit(acct *Account, in *signin.Inputs) error
-	// PlanEdit plans an edit of a source: the sign-in it takes again, the method it revises the
-	// source with, and the credentials it forgets.
+	// PlanEdit plans an edit of a source. The plan has the sign-in it takes again, the method it
+	// revises the source with, and the credentials it forgets.
 	PlanEdit(acct *Account, in *signin.Inputs) (EditPlan, error)
 }
 
@@ -74,8 +74,8 @@ const (
 	finishTimeout = 2 * time.Minute
 )
 
-// RecordAgain stores what a sign-in to an account again found: the account's credentials, address,
-// user, and details.
+// RecordAgain stores the account's credentials, address, user, and details from a sign-in to the
+// account again.
 //
 // The account keeps its ID and name, so the queue's songs of the source still play. Stored
 // credential fields the sign-in no longer uses are deleted. When the account cannot be updated, the

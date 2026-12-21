@@ -28,8 +28,8 @@ func queued(source, title string) queue.Item {
 	return queue.Item{Source: source, Ref: title, Title: title, Artist: "", Album: "", Year: 0, Duration: 0}
 }
 
-// fiveQueued returns a queue of five items in added order: a, then b and c from plex:3, the
-// source the Forget tests drop, then d and e.
+// fiveQueued returns a queue of the five items a to e in added order. Of them, b and c come from
+// plex:3, the source the Forget tests drop.
 //
 // Returns:
 //   - []queue.Item: the items.

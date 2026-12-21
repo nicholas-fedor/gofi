@@ -219,9 +219,9 @@ func linkLastfm(
 	})
 }
 
-// TestLinkOf covers how a link stands: none before a link, active once linked, refused once the
-// service refused the sign-in, and active again after a new link, which makes the plays that waited
-// for the service due at once.
+// TestLinkOf covers how a link stands. It is none before a link, active once linked, and refused
+// once the service refused the sign-in. A new link makes it active again and makes the plays that
+// waited for the service due at once.
 func TestLinkOf(t *testing.T) {
 	t.Parallel()
 

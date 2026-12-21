@@ -19,8 +19,8 @@ import (
 // A chained stream starts a logical stream with headers of its own at each track, which are checked
 // as the first are. Bytes between pages pass as they are.
 type checkedOgg struct {
-	// err ends the stream once what was checked has been read: a header the decoder would read
-	// unsafely, or the source's failure, or a bare [io.EOF].
+	// err ends the stream once what was checked has been read. It is the refusal of a header the
+	// decoder would read unsafely, the source's failure, or a bare [io.EOF].
 	err error
 	// src is the stream.
 	src io.Reader

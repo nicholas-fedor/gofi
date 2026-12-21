@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 )
 
-// addFavorite marks what a target names as a favorite: the item playing, its album or artist, or a
-// station. While gofi runs, the item is the running gofi's, or else the saved queue's.
+// addFavorite marks the item playing, its album or artist, or a station as a favorite, as the
+// target names. While gofi runs, the item is the running gofi's, or else the saved queue's.
 //
 // Parameters:
 //   - ctx: bounds connecting, the reads, and the write.

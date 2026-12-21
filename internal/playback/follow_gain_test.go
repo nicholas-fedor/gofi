@@ -139,8 +139,8 @@ func TestSetReplayGainLive(t *testing.T) {
 	}
 }
 
-// TestSetEqualizerLive covers the equalizer's curve while a track plays: once the frames read
-// ahead have played, the output plays through the curve, and a nil curve plays it as it is again.
+// TestSetEqualizerLive covers the equalizer's curve while a track plays. Once the frames read ahead
+// have played, the output plays through the curve. A nil curve plays the track as it is again.
 func TestSetEqualizerLive(t *testing.T) {
 	t.Parallel()
 

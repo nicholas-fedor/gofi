@@ -10,7 +10,7 @@ import (
 	"math"
 )
 
-// box is one MP4 box: its type and where its body lies in the file.
+// box is one MP4 box, with its type and where its body lies in the file.
 type box struct {
 	// typ is the four-character box type.
 	typ string
@@ -65,8 +65,8 @@ const (
 	soundV1 = 1
 	// soundV2 is the QuickTime sound description version that moves the sample rate.
 	soundV2 = 2
-	// alacConfigSize is the size of an ALAC configuration box's body: version and flags, and then
-	// the ALACSpecificConfig.
+	// alacConfigSize is the size of an ALAC configuration box's body, which has the version and
+	// flags and then the ALACSpecificConfig.
 	alacConfigSize = 28
 	// alacDepthAt is the offset of the 8-bit bit depth in the configuration box's body.
 	alacDepthAt = 9

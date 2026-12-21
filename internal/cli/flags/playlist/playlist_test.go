@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
-// TestBind covers the add, delete, and play flags: off by default, and set when given in their long
-// and short forms.
+// TestBind covers the add, delete, and play flags. They are off by default, and set when given in
+// their long and short forms.
 func TestBind(t *testing.T) {
 	t.Parallel()
 
@@ -24,7 +24,7 @@ func TestBind(t *testing.T) {
 		name string
 		// args is the command line.
 		args []string
-		// want are the flags it sets: current, queue, yes, and shuffle.
+		// want says whether current, queue, yes, and shuffle are set.
 		want [4]bool
 	}{
 		{name: "none", args: nil, want: [4]bool{}},
@@ -54,8 +54,8 @@ func TestBind(t *testing.T) {
 	}
 }
 
-// TestBindList covers the sort of playlist list: the default order unless given, and the order
-// named when given.
+// TestBindList covers the sort of playlist list. It is the default order unless given, and the
+// order named when given.
 func TestBindList(t *testing.T) {
 	t.Parallel()
 

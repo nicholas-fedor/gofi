@@ -286,8 +286,8 @@ func (f *stationFavoritesFake) FavoriteStations(_ context.Context, ids []int64) 
 	return marked, nil
 }
 
-// TestFavoriteStations covers which stations are favorites: every listed station is asked about
-// at once, none is asked without favorites or stations, and a failure is wrapped.
+// TestFavoriteStations covers which stations are favorites. Every listed station is asked about at
+// once, and none is asked without favorites or stations. A failure is wrapped.
 func TestFavoriteStations(t *testing.T) {
 	t.Parallel()
 

@@ -43,7 +43,7 @@ func answers(replies ...string) secrets.Asker {
 	}
 }
 
-// storesOf returns what auth init reaches the stores through: keyring, answers, and a cheap work
+// storesOf returns what auth init opens the stores through, with keyring, answers, and a cheap work
 // factor.
 //
 // Parameters:

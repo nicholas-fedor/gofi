@@ -189,7 +189,7 @@ func (s *Stepper) next(
 	return s.step(stepCtx, out, flow, step, opts)
 }
 
-// step takes one step of a sign-in: a prompt shows, or reads a pasted address, and a choice takes
+// step takes one step of a sign-in. A prompt shows or reads a pasted address, and a choice takes
 // its only option.
 //
 // Parameters:

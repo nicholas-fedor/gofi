@@ -32,8 +32,8 @@ type DatedPlaylist struct {
 	Playlist Playlist
 }
 
-// AlbumSorts returns the album orders a server of every kind supports, in menu order: recently
-// added, name, artist, year, most played, and random.
+// AlbumSorts returns the album orders a server of every kind supports in menu order, which is
+// recently added, name, artist, year, most played, and random.
 //
 // Subsonic servers, Jellyfin, and Plex each list their albums in all six. An artist's album listing
 // comes in all six too, and gofi sorts it where the server does not.
@@ -127,8 +127,8 @@ func turned[T any](key func(a, b T) int) func(a, b T) int {
 	return func(first, second T) int { return key(second, first) }
 }
 
-// albumKey returns what an album order sorts by: how it compares two albums the way the order runs
-// first, and which albums lack the value it sorts by.
+// albumKey returns what an album order sorts by. The first function compares two albums the way the
+// order runs first, and the second tells which albums lack the value it sorts by.
 //
 // Parameters:
 //   - sort: the order, other than [SortRandom].
@@ -224,8 +224,8 @@ func playlistCompare(query *PlaylistQuery) (func(a, b *DatedPlaylist) int, error
 	return ordered(key, missing, tie), nil
 }
 
-// SortGenres returns genre names without repeats in the order a genre menu lists them: by name
-// ignoring case, and then exactly.
+// SortGenres returns genre names without repeats in the order a genre menu lists them, which is by
+// name ignoring case and then exactly.
 //
 // Parameters:
 //   - names: the names, which SortGenres reorders.

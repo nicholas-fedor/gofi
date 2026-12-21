@@ -234,8 +234,8 @@ func TestStartSecrets(t *testing.T) {
 	}
 }
 
-// TestDepsSetting covers the setting that turns each service on and off: a scrobbling service's
-// own, and the servers' for a music server's source key.
+// TestDepsSetting covers the setting that turns each service on and off. A scrobbling service has
+// its own, and a music server's source key has the servers' one.
 func TestDepsSetting(t *testing.T) {
 	t.Parallel()
 

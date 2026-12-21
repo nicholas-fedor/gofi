@@ -22,8 +22,8 @@ import (
 type Item struct {
 	// Published is when the episode came out, or the zero time when the feed does not say.
 	Published time.Time
-	// GUID identifies the episode in its feed: the feed's own GUID, or the enclosure address when
-	// the feed gives none.
+	// GUID identifies the episode in its feed. It is the feed's own GUID, or the enclosure address
+	// when the feed gives none.
 	GUID string
 	// Title is the episode's title.
 	Title string
@@ -93,8 +93,8 @@ func itemOf(raw *gofeed.Item) (Item, bool) {
 	return item, true
 }
 
-// audioEnclosure returns an item's first enclosure of audio gofi fetches: one whose media type is
-// audio, or whose type says nothing and whose file is audio by its extension.
+// audioEnclosure returns an item's first enclosure of audio gofi fetches. Its media type is audio,
+// or its type says nothing and its file is audio by its extension.
 //
 // Parameters:
 //   - enclosures: the item's enclosures.
@@ -240,7 +240,7 @@ func itemTime(item *gofeed.Item) time.Time {
 	}
 }
 
-// parseDuration reads an iTunes duration: seconds, such as 3723 or 3723.5, or a clock, such as
+// parseDuration reads an iTunes duration in seconds, such as 3723 or 3723.5, or as a clock, such as
 // 1:02:03 or 62:03.
 //
 // Parameters:

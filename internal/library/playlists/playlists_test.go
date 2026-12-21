@@ -268,8 +268,8 @@ func TestClean(t *testing.T) {
 	assert.Empty(t, Clean(" \t "))
 }
 
-// TestCheckName covers the names a playlist may take and the ones refused: empty, overlong, or
-// with control characters.
+// TestCheckName covers the names a playlist may take. It refuses one that is empty, overlong, or
+// has control characters.
 func TestCheckName(t *testing.T) {
 	t.Parallel()
 

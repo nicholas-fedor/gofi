@@ -154,8 +154,8 @@ func TestCountStation(t *testing.T) {
 	})
 }
 
-// TestCountStarts covers what starts a new play of the same entry: repeat one playing it again from
-// its end, and playing again after a stop. A pause starts none and adds nothing heard.
+// TestCountStarts covers what starts a new play of the same entry. Repeat one playing it again from
+// its end does, and so does playing again after a stop. A pause starts none and adds nothing heard.
 func TestCountStarts(t *testing.T) {
 	t.Parallel()
 

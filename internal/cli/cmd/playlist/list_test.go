@@ -43,9 +43,8 @@ func TestList(t *testing.T) {
 	require.ErrorIs(t, listPlaylists(ctx, failingWriter{}, sess, "added"), errFull)
 }
 
-// TestListSort covers the playlists in each order gofi lists its own in: the default, the most
-// recently created first, and by name. A name that is not an order's is refused before anything
-// is written.
+// TestListSort covers the playlists by most recently created first, which is the default, and by
+// name. A name that is not an order's is refused before anything is written.
 func TestListSort(t *testing.T) {
 	t.Parallel()
 

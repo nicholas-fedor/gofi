@@ -76,9 +76,9 @@ func TestSyncServer(t *testing.T) {
 	assert.True(t, isFavorite(t, lib, KindAlbum, "al1"), "a failed sync changes nothing")
 }
 
-// TestSyncServerRefusal covers a first sync whose marks the server refuses as one call: gofi marks
-// them one at a time, keeps the ones the server took, and drops the one it refused. A server that
-// does not answer then changes nothing.
+// TestSyncServerRefusal covers a first sync whose marks the server refuses as one call. gofi then
+// marks them one at a time, keeps the ones the server took, and drops the one it refused. A server
+// that does not answer then changes nothing.
 func TestSyncServerRefusal(t *testing.T) {
 	t.Parallel()
 

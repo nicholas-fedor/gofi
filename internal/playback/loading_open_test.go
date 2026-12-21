@@ -219,8 +219,8 @@ func (h *harness) await(t *testing.T, check func(st *State) bool) State {
 	}
 }
 
-// loadedTracks returns how many tracks the engine holds: the one it decodes and the one queued
-// after it.
+// loadedTracks returns how many tracks the engine has, counting the one it decodes and the one
+// queued after it.
 //
 // Parameters:
 //   - t: the test.

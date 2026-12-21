@@ -16,7 +16,8 @@ import (
 
 // Descriptors an attach passes.
 const (
-	// fdCount is how many descriptors an attach passes: the terminal's input and its output.
+	// fdCount is how many descriptors an attach passes, one for the terminal's input and one for
+	// its output.
 	fdCount = 2
 	// fdSize is the size of a C int, of which a control message has one for each descriptor.
 	fdSize = 4

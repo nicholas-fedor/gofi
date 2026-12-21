@@ -31,9 +31,9 @@ func (pinger) Ping() (string, *dbus.Error) {
 	return "pong", nil
 }
 
-// TestExport covers an object put on the bus with its interfaces: the methods of one with a value,
-// the properties served apart, and one description of them all. Taking it back leaves nothing a
-// client can call, and the connection keeps its other objects.
+// TestExport covers an object put on the bus with its interfaces. Clients see the methods of the
+// interface with a value, the properties served apart, and one description of them all. Taking it
+// back leaves nothing a client can call, and the connection keeps its other objects.
 func TestExport(t *testing.T) {
 	t.Parallel()
 
@@ -199,8 +199,8 @@ func TestUnexport(t *testing.T) {
 	assert.Error(t, obj.CallWithContext(t.Context(), testIface+".Ping", 0).Err, "the interface is gone")
 }
 
-// TestFailed covers the answer to a failed method: the client reads that gofi could not do it, with
-// none of the failure's detail, and the log keeps the detail and the method.
+// TestFailed covers the answer to a failed method. The client reads that gofi could not do it, with
+// none of the failure's detail. The log keeps the detail and the method.
 func TestFailed(t *testing.T) {
 	t.Parallel()
 

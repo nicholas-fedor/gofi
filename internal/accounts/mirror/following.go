@@ -42,8 +42,8 @@ const (
 //   - listing: the listed sources.
 //
 // Returns:
-//   - []string: the keys of the sources whose copies no longer hold: each one built again, since it
-//     may name another server now, and each one no longer listed.
+//   - []string: the keys of the sources whose copies are out of date. A source built again may name
+//     another server now, and one no longer listed needs no copy.
 func (f *following) take(listing *source.Listing) []string {
 	servers := make(map[string]source.Mirrored, len(f.servers))
 	stars := make(map[string]source.Starrer, len(f.stars))

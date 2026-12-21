@@ -150,8 +150,8 @@ func TestDecodeImage(t *testing.T) {
 	}
 }
 
-// TestDecodable covers the pixel limits each color model has: the whole limit for 8 bits a
-// channel, half for 16 bits a channel, and a quarter for CMYK.
+// TestDecodable covers the pixel limits each color model has. An image with 8 bits a channel has
+// the whole limit, one with 16 bits a channel has half, and a CMYK one has a quarter.
 func TestDecodable(t *testing.T) {
 	t.Parallel()
 
@@ -229,8 +229,8 @@ func TestShrink(t *testing.T) {
 	}
 }
 
-// TestShrinkForPicture covers a cover kept for a picture of another aspect ratio: the part at the
-// cover's center fills the picture, at the picture's size, and the cover's two ends are left out.
+// TestShrinkForPicture covers a cover kept for a picture of another aspect ratio. The part at the
+// cover's center fills the picture at the picture's size, and the cover's two ends are left out.
 func TestShrinkForPicture(t *testing.T) {
 	t.Parallel()
 

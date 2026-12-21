@@ -34,8 +34,8 @@ const (
 	GoogleFlag = "google"
 )
 
-// BindJellyfin registers the flags of "source add jellyfin": the user of a password login, and
-// Quick Connect.
+// BindJellyfin registers the flags of "source add jellyfin", which are the user of a password login
+// and Quick Connect.
 //
 // Parameters:
 //   - flags: the command's flag set.
@@ -53,7 +53,7 @@ func (af *AddFlags) BindPlex(flags *pflag.FlagSet) {
 	flags.StringVarP(&af.Server, "server", "", "", "Server to add when the Plex account has several")
 }
 
-// BindSubsonic registers the flags of source add subsonic: the user, and an API key.
+// BindSubsonic registers the flags of "source add subsonic", which are the user and an API key.
 //
 // Parameters:
 //   - flags: the command's flag set.
@@ -62,8 +62,8 @@ func (af *AddFlags) BindSubsonic(flags *pflag.FlagSet) {
 	flags.BoolVarP(&af.APIKey, "api-key", "", false, "Sign in with an API key instead of a password")
 }
 
-// BindYouTube registers the flags of "source add youtube": a browser's cookies, a Google account,
-// or both.
+// BindYouTube registers the flags of "source add youtube", which are a browser's cookies and a
+// Google account. Either or both may be given.
 //
 // Parameters:
 //   - flags: the command's flag set.

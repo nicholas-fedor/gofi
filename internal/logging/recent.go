@@ -219,7 +219,8 @@ func (e *Entry) set(key, value string) {
 	}
 }
 
-// text writes a decoded JSON value as text: a string as it is, and anything else as JSON.
+// text writes a decoded JSON value as text. A string comes back as it is, and anything else as
+// JSON.
 //
 // Parameters:
 //   - value: the value.

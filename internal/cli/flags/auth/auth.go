@@ -15,7 +15,7 @@ type InitFlags struct {
 
 // Bind attaches the auth init flags to the provided flag set.
 func (af *InitFlags) Bind(flags *pflag.FlagSet) {
-	// --backend: Where credentials are stored.
+	// --backend is where credentials are stored.
 	flags.StringVarP(&af.Backend, "backend", "", "keyring",
 		"Where to store credentials: keyring or file")
 }

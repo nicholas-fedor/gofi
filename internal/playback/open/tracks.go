@@ -12,8 +12,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/engine"
 )
 
-// Tracks keeps the tracks the playback controller loaded: the entry each one plays and the context
-// its stream was opened under. It holds no lock, so only the controller's goroutine may use it.
+// Tracks keeps the tracks the playback controller loaded, with the entry each one plays and the
+// context its stream was opened under. It holds no lock, so only the controller's goroutine may use
+// it.
 type Tracks struct {
 	// loaded maps each loaded track to the entry it plays.
 	loaded map[*engine.Track]uint64

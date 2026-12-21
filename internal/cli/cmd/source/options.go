@@ -21,8 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Deps is what the source commands get from the composition root: the kinds they sign in with,
-// and the yt-dlp a YouTube source runs.
+// Deps has the kinds the source commands sign in with and the yt-dlp a YouTube source runs. The
+// composition root gives them.
 type Deps struct {
 	// Kinds are the kinds the commands sign in with, by kind, such as [accounts.KindSubsonic].
 	Kinds map[string]accounts.Kind
@@ -46,7 +46,7 @@ type options struct {
 	Wait time.Duration
 }
 
-// newOptions returns the outside world the source commands use: the terminal for questions,
+// newOptions returns the outside world the source commands use. It has the terminal for questions,
 // the credential store the settings name, an HTTP client, and what the composition root gives.
 //
 // Parameters:

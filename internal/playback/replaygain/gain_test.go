@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
-// tagged is gain data with every value given: a track gain of -7 dB at a peak of 0.5, and an album
-// gain of -5 dB at a peak of 0.8.
+// tagged is gain data with every value given. The track gain is -7 dB at a peak of 0.5, and the
+// album gain is -5 dB at a peak of 0.8.
 var tagged = audio.Gain{
 	TrackGain: -7, TrackPeak: 0.5, AlbumGain: -5, AlbumPeak: 0.8,
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
@@ -164,7 +164,7 @@ func TestApplied(t *testing.T) {
 	}
 }
 
-// TestAppliedClipHoldsPeak covers the clip limit on its own terms: with the limit on, the chosen
+// TestAppliedClipHoldsPeak covers the clip limit on its own terms. With the limit on, the chosen
 // peak times the multiplier never exceeds full scale, for any preamp.
 func TestAppliedClipHoldsPeak(t *testing.T) {
 	t.Parallel()
